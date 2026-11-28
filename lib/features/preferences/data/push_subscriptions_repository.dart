@@ -33,9 +33,16 @@ abstract interface class PushSubscriptionsRepository {
 
 class SupabasePushSubscriptionsRepository
     implements PushSubscriptionsRepository {
-  SupabasePushSubscriptionsRepository(this._client);
+  SupabasePushSubscriptionsRepository(
+    this._client, {
+    Future<String?> Function()? unsubscribe,
+  }) : _unsubscribe = unsubscribe ?? pushUnsubscribe;
 
   final SupabaseClient _client;
+
+  /// Désabonnement du navigateur ; remplaçable dans les tests, où le
+  /// navigateur n'existe pas.
+  final Future<String?> Function() _unsubscribe;
 
   @override
   Future<bool> isSupported() => pushSupported();
@@ -158,7 +165,7 @@ class SupabasePushSubscriptionsRepository
   /// Désabonne le navigateur et supprime la ligne correspondante.
   @override
   Future<void> disable() async {
-    final json = await pushUnsubscribe();
+    final json = await _unsubscribe();
     if (json == null) return;
 
     final subscription = Map<String, dynamic>.from(jsonDecode(json) as Map);
@@ -168,12 +175,17 @@ class SupabasePushSubscriptionsRepository
     await _unregister(endpoint);
   }
 
-  /// Suppression côté serveur par une fonction dédiée : le rôle connecté n'a
-  /// pas le droit de lire la table, donc un DELETE filtré serait refusé.
-  Future<void> _unregister(String endpoint) => _client.rpc(
-        'unregister_push_subscription',
-        params: {'p_endpoint': endpoint},
-      );
+  /// Retire côté serveur l'abonnement du compte connecté pour [endpoint].
+  ///
+  /// Passe par une fonction serveur : un delete direct sur la table était
+  /// refusé (le compte n'a pas le droit de la lire), si bien que couper les
+  /// notifications échouait toujours, y compris à la déconnexion.
+  Future<void> _unregister(String endpoint) async {
+    await _client.rpc(
+      'unregister_push_subscription',
+      params: {'p_endpoint': endpoint},
+    );
+  }
 }
 
 final pushSubscriptionsRepositoryProvider =
