@@ -16,6 +16,7 @@ import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -280,6 +281,7 @@ class HomeMatchBubble extends ConsumerWidget {
               ownFirst ? opponent : own,
               if (!past && !cancelled) ...[
                 const SizedBox(height: 10),
+                _PredictionButton(match: match),
                 _PresenceCount(matchId: match.id),
                 const SizedBox(height: 6),
                 MatchAvailabilitySelector(
@@ -461,6 +463,42 @@ class _AddressButton extends StatelessWidget {
         icon: const Icon(Icons.location_on_outlined, size: 22),
         color: AppTheme.textPrimary,
         onPressed: () => showMatchAddressSheet(context, address),
+      ),
+    );
+  }
+}
+
+/// Raccourci « Prono » : ouvre l'onglet Prono de la fiche du match. Absent si
+/// les pronostics sont désactivés, pour un match entre nous, ou une fois les
+/// pronostics fermés.
+class _PredictionButton extends ConsumerWidget {
+  const _PredictionButton({required this.match});
+
+  final MatchModel match;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled =
+        ref.watch(clubModuleEnabledProvider(ClubModule.predictions));
+    if (!enabled ||
+        match.isInternal ||
+        match.isCancelled ||
+        isMatchPredictionClosed(match.kickoffAt)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: OutlinedButton(
+        onPressed: () =>
+            context.push('/matches/${match.id}/lineup?section=prediction'),
+        style: OutlinedButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          foregroundColor: AppTheme.textPrimary,
+          backgroundColor: Colors.white.withValues(alpha: .08),
+          side: BorderSide(color: Colors.white.withValues(alpha: .22)),
+        ),
+        child: const Text('Prono'),
       ),
     );
   }
