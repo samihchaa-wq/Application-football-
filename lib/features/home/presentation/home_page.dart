@@ -8,6 +8,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -250,6 +251,7 @@ class HomeMatchBubble extends ConsumerWidget {
                 ),
               ],
               _GoalBell(match: match),
+              _AddressButton(match: match),
               const SizedBox(height: 10),
               ownFirst ? own : opponent,
               const SizedBox(height: 6),
@@ -434,6 +436,31 @@ class _GoalBell extends ConsumerWidget {
           matchId: match.id,
           subscribed: status!.subscribed,
         ),
+      ),
+    );
+  }
+}
+
+/// Pastille de localisation : ouvre le même menu d'adresse que le Calendrier
+/// (itinéraire, copie). Absente si le match n'a pas d'adresse.
+class _AddressButton extends StatelessWidget {
+  const _AddressButton({required this.match});
+
+  final MatchModel match;
+
+  @override
+  Widget build(BuildContext context) {
+    final address = match.address?.trim();
+    if (address == null || address.isEmpty) return const SizedBox.shrink();
+    return Center(
+      child: IconButton(
+        tooltip: 'Adresse du match',
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+        padding: EdgeInsets.zero,
+        icon: const Icon(Icons.location_on_outlined, size: 22),
+        color: AppTheme.textPrimary,
+        onPressed: () => showMatchAddressSheet(context, address),
       ),
     );
   }
