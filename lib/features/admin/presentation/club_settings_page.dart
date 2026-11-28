@@ -3,6 +3,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/club_season_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
@@ -712,10 +713,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               (_searchMatches(_sectionTitles[category] ?? '') ||
                   _searchMatches(
                       '${module.label} ${module.description} ${module.key}')))
-            SwitchListTile.adaptive(
+            PfSwitchTile(
               key: ValueKey('club-module-${module.key}'),
-              contentPadding: EdgeInsets.zero,
-              title: _labelWithInfo(
+              label: module.label,
+              trailingInfo: _infoButton(
                 'module-${module.key}',
                 module.label,
                 '${module.description}\n\nLa désactivation conserve les données existantes.',
@@ -821,10 +822,11 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     await _setRule(rule, selected);
   }
 
-  Widget _boolRuleTile(ClubRule rule) => SwitchListTile.adaptive(
+  Widget _boolRuleTile(ClubRule rule) => PfSwitchTile(
         key: ValueKey('club-rule-${rule.key}'),
-        contentPadding: EdgeInsets.zero,
-        title: _labelWithInfo('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+        label: rule.label,
+        trailingInfo:
+            _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
         value: rule.value == 1,
         onChanged:
             _ruleLocked(rule) ? null : (value) => _setRule(rule, value ? 1 : 0),
@@ -870,31 +872,82 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           max: rule.max,
         );
     final locked = _ruleLocked(rule);
-    return _stepperTile(
-      key: ValueKey('club-rule-${rule.key}'),
-      title: _labelWithInfo('rule-${rule.key}', rule.label, _ruleInfo(rule)),
-      stepper: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
+    final valueLabel = _ruleValueLabel(rule, rule.value);
+    final canDecrease = !locked && rule.value > rule.min;
+    final canIncrease = !locked && rule.value < rule.max;
+    // Pas de ListTile : il fusionnait libellé, valeur et boutons dans un
+    // seul nœud d'accessibilité. La valeur est un nœud à part, annoncée avec
+    // le nom du réglage, et chaque bouton dit ce qu'il règle. Sous 420 px,
+    // les boutons passent sous le libellé pour ne pas couper ses mots.
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label: 'Diminuer : ${rule.label}',
+          button: true,
+          enabled: canDecrease,
+          excludeSemantics: true,
+          onTap: canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
+          child: IconButton(
             key: ValueKey('club-rule-${rule.key}-minus'),
             tooltip: 'Diminuer',
             icon: const Icon(Icons.remove_circle_outlined),
-            onPressed: locked || rule.value <= rule.min
-                ? null
-                : () => _setRule(rule, stepped(up: false)),
+            onPressed:
+                canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
           ),
-          Text(_ruleValueLabel(rule, rule.value)),
-          IconButton(
+        ),
+        Semantics(
+          key: ValueKey('club-rule-${rule.key}-value'),
+          container: true,
+          label: rule.label,
+          value: valueLabel,
+          excludeSemantics: true,
+          child: Text(valueLabel),
+        ),
+        Semantics(
+          label: 'Augmenter : ${rule.label}',
+          button: true,
+          enabled: canIncrease,
+          excludeSemantics: true,
+          onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
+          child: IconButton(
             key: ValueKey('club-rule-${rule.key}-plus'),
             tooltip: 'Augmenter',
             icon: const Icon(Icons.add_circle_outlined),
-            onPressed: locked || rule.value >= rule.max
-                ? null
-                : () => _setRule(rule, stepped(up: true)),
+            onPressed:
+                canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+    final title = Row(
+      children: [
+        Expanded(child: ExcludeSemantics(child: WordSafeText(rule.label))),
+        _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+      ],
+    );
+    return LayoutBuilder(
+      key: ValueKey('club-rule-${rule.key}'),
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _stepperInlineMinWidth) {
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Row(
+              children: [Expanded(child: title), stepper],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              Align(alignment: Alignment.centerRight, child: stepper),
+            ],
+          ),
+        );
+      },
     );
   }
 
