@@ -228,7 +228,7 @@ class HomeMatchBubble extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
@@ -251,8 +251,6 @@ class HomeMatchBubble extends ConsumerWidget {
                   ),
                 ),
               ],
-              _GoalBell(match: match),
-              _AddressButton(match: match),
               const SizedBox(height: 10),
               ownFirst ? own : opponent,
               const SizedBox(height: 6),
@@ -281,7 +279,6 @@ class HomeMatchBubble extends ConsumerWidget {
               ownFirst ? opponent : own,
               if (!past && !cancelled) ...[
                 const SizedBox(height: 10),
-                _PredictionButton(match: match),
                 _PresenceCount(matchId: match.id),
                 const SizedBox(height: 6),
                 MatchAvailabilitySelector(
@@ -290,6 +287,9 @@ class HomeMatchBubble extends ConsumerWidget {
                   compact: true,
                 ),
               ],
+              const Spacer(),
+              const SizedBox(height: 8),
+              _BubbleActions(match: match),
             ],
           ),
         ),
@@ -431,13 +431,11 @@ class _GoalBell extends ConsumerWidget {
     final status =
         ref.watch(matchLiveNotificationStatusProvider(match.id)).valueOrNull;
     if (status?.eligible != true) return const SizedBox.shrink();
-    return Center(
-      child: SizedBox.square(
-        dimension: 36,
-        child: MatchLiveNotificationBell(
-          matchId: match.id,
-          subscribed: status!.subscribed,
-        ),
+    return SizedBox.square(
+      dimension: 36,
+      child: MatchLiveNotificationBell(
+        matchId: match.id,
+        subscribed: status!.subscribed,
       ),
     );
   }
@@ -454,16 +452,14 @@ class _AddressButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final address = match.address?.trim();
     if (address == null || address.isEmpty) return const SizedBox.shrink();
-    return Center(
-      child: IconButton(
-        tooltip: 'Adresse du match',
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints.tightFor(width: 40, height: 40),
-        padding: EdgeInsets.zero,
-        icon: const Icon(Icons.location_on_outlined, size: 22),
-        color: AppTheme.textPrimary,
-        onPressed: () => showMatchAddressSheet(context, address),
-      ),
+    return IconButton(
+      tooltip: 'Adresse du match',
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      padding: EdgeInsets.zero,
+      icon: const Icon(Icons.location_on_outlined, size: 22),
+      color: AppTheme.textPrimary,
+      onPressed: () => showMatchAddressSheet(context, address),
     );
   }
 }
@@ -486,20 +482,35 @@ class _PredictionButton extends ConsumerWidget {
         isMatchPredictionClosed(match.kickoffAt)) {
       return const SizedBox.shrink();
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: OutlinedButton(
-        onPressed: () =>
-            context.push('/matches/${match.id}/lineup?section=prediction'),
-        style: OutlinedButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          foregroundColor: AppTheme.textPrimary,
-          backgroundColor: Colors.white.withValues(alpha: .08),
-          side: BorderSide(color: Colors.white.withValues(alpha: .22)),
-        ),
-        child: const Text('Prono'),
-      ),
+    return IconButton(
+      tooltip: 'Pronostic',
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      padding: EdgeInsets.zero,
+      icon: const Icon(Icons.sports_score_outlined, size: 22),
+      color: AppTheme.textPrimary,
+      onPressed: () =>
+          context.push('/matches/${match.id}/lineup?section=prediction'),
+    );
+  }
+}
+
+/// Ligne du bas de la bulle, comme le bandeau du bas des cartes du Calendrier :
+/// localisation, prono et cloche d'alerte de but, côte à côte.
+class _BubbleActions extends StatelessWidget {
+  const _BubbleActions({required this.match});
+
+  final MatchModel match;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        _AddressButton(match: match),
+        _PredictionButton(match: match),
+        _GoalBell(match: match),
+      ],
     );
   }
 }
