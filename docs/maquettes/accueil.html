@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<style>
+<style>.notif{display:flex;gap:10px;align-items:center;background:#141A22;border-radius:12px;padding:10px 12px;margin:0 0 4px}.notif small{color:#C3CBD4}.bd{flex:1;background:#141A22;border-radius:14px;padding:12px 4px;text-align:center}.bd .ic{margin:0 auto 6px}.bd small{display:block;color:#93A0AD;font-size:10px}
 body{margin:0;background:#0B0F14;color:#F2F4F7;font:14px system-ui;padding:16px 8px 90px;max-width:420px;margin:auto}
 h2{font-size:13px;color:#C3CBD4;margin:18px 8px 8px;font-weight:700}
 .row{display:flex;gap:8px}
@@ -20,12 +20,18 @@ h2{font-size:13px;color:#C3CBD4;margin:18px 8px 8px;font-weight:700}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:12px;padding:6px 14px 12px;max-width:392px;margin:auto}
 nav div{flex:1;text-align:center;padding:12px;border-radius:12px;background:#141A22;color:#C3CBD4}nav .s{background:#D71932;color:#fff}
 </style>
+<div class=notif><span>🔔</span><div style="flex:1"><b>Match modifié</b><br><small>Samedi 15h → 16h</small></div><span>›</span></div>
 <h2>Mes matchs</h2>
+
 <div class=row>
  <div class="b fin"><small>21/11</small><div class=vs>Grinta<br>Lyon</div><div class=sc>3 – 1</div><div class=tag style="color:#34C98A">Présent</div></div>
  <div class="b ch"><small>sam. 29/11 · 15h</small><div class=vs>Nice<br>Grinta</div><div class=pr>9 présents / 14</div><div class=btns><span class=on>✓</span><span>✕</span></div></div>
  <div class="b am"><small>06/12 · 14h</small><div class=vs>Grinta<br>Amicale Olympique Cornebarrieu</div><div class=pr>6 présents / 14</div><div class=btns><span>✓</span><span>✕</span></div></div>
 </div>
-<h2>Prochain badge</h2>
-<div class=badge><div class=ic>⚽</div><div style="flex:1"><b>Buteur en série</b><br><small style="color:#C3CBD4">Plus que 2 buts</small><div class=bar><i></i></div></div></div>
+<h2>Derniers badges remportés</h2>
+<div class=row>
+ <div class=bd><div class=ic>⚽</div><b>Buteur</b><small>12/11</small></div>
+ <div class=bd><div class=ic>🔥</div><b>Fidèle</b><small>05/11</small></div>
+ <div class=bd><div class=ic>🧤</div><b>Mur</b><small>29/10</small></div>
+</div>
 <nav><div>Accueil</div><div>Calendrier</div><div>Stats</div></nav>
