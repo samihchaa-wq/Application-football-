@@ -13,6 +13,8 @@ import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -247,6 +249,7 @@ class HomeMatchBubble extends ConsumerWidget {
                   ),
                 ),
               ],
+              _GoalBell(match: match),
               const SizedBox(height: 10),
               ownFirst ? own : opponent,
               const SizedBox(height: 6),
@@ -401,6 +404,35 @@ class _HomeBadgeTile extends StatelessWidget {
                   ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cloche d'alerte de but, comme sur les cartes du Calendrier : seulement pour
+/// un match à venir ou en cours pour lequel l'alerte est proposée.
+class _GoalBell extends ConsumerWidget {
+  const _GoalBell({required this.match});
+
+  final MatchModel match;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canHaveAlerts = !match.isInternal &&
+        !match.isCancelled &&
+        !match.isFinished &&
+        !match.isLiveSessionFinished;
+    if (!canHaveAlerts) return const SizedBox.shrink();
+    final status =
+        ref.watch(matchLiveNotificationStatusProvider(match.id)).valueOrNull;
+    if (status?.eligible != true) return const SizedBox.shrink();
+    return Center(
+      child: SizedBox.square(
+        dimension: 36,
+        child: MatchLiveNotificationBell(
+          matchId: match.id,
+          subscribed: status!.subscribed,
         ),
       ),
     );
