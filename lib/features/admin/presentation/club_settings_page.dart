@@ -10,8 +10,9 @@ import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -332,10 +333,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Future<void> _copyInviteLink() async {
     final club = _club;
     if (club == null) return;
-    await Clipboard.setData(ClipboardData(text: club.inviteLink));
-    if (mounted) {
-      _showMessage('Lien d’inscription copié — partage-le à tes joueurs.');
-    }
+    await copyLinkOrShow(
+      context,
+      link: club.inviteLink,
+      title: 'Lien d’inscription',
+      copiedMessage: 'Lien d’inscription copié — partage-le à tes joueurs.',
+    );
   }
 
   Future<void> _renewInviteCode() async {
@@ -446,9 +449,38 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         onPressed: () => _showInfo(title, description),
       );
 
+  /// Réglage chiffré avec boutons − / +. Sur un écran étroit, les boutons
+  /// passent sous le libellé : à côté, ils ne lui laissaient qu'une
+  /// soixantaine de pixels et les mots se coupaient en deux
+  /// (« Convoqué / s par défaut »).
+  Widget _stepperTile({
+    required Key key,
+    required Widget title,
+    required Widget stepper,
+  }) =>
+      LayoutBuilder(
+        key: key,
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= _stepperInlineMinWidth) {
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: title,
+              trailing: stepper,
+            );
+          }
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: title,
+            subtitle: Align(alignment: Alignment.centerRight, child: stepper),
+          );
+        },
+      );
+
+  static const double _stepperInlineMinWidth = 420;
+
   Widget _labelWithInfo(String key, String label, String description) => Row(
         children: [
-          Expanded(child: Text(label)),
+          Expanded(child: WordSafeText(label)),
           _infoButton(key, label, description),
         ],
       );
@@ -844,63 +876,78 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final canDecrease = !locked && rule.value > rule.min;
     final canIncrease = !locked && rule.value < rule.max;
     // Pas de ListTile : il fusionnait libellé, valeur et boutons dans un
-    // seul nœud d'accessibilité, et le lecteur d'écran ne lisait que
-    // « Diminuer, Augmenter ». La valeur est maintenant un nœud à part,
-    // annoncée avec le nom du réglage, et chaque bouton dit ce qu'il règle.
-    return ConstrainedBox(
-      key: ValueKey('club-rule-${rule.key}'),
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Row(
-        children: [
-          Expanded(
-            child: ExcludeSemantics(
-              child: Text(
-                rule.label,
-                style: Theme.of(context).listTileTheme.titleTextStyle ??
-                    Theme.of(context).textTheme.bodyLarge,
-              ),
-            ),
-          ),
-          _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
-          Semantics(
-            label: 'Diminuer : ${rule.label}',
-            button: true,
-            enabled: canDecrease,
-            excludeSemantics: true,
-            onTap:
+    // seul nœud d'accessibilité. La valeur est un nœud à part, annoncée avec
+    // le nom du réglage, et chaque bouton dit ce qu'il règle. Sous 420 px,
+    // les boutons passent sous le libellé pour ne pas couper ses mots.
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label: 'Diminuer : ${rule.label}',
+          button: true,
+          enabled: canDecrease,
+          excludeSemantics: true,
+          onTap: canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
+          child: IconButton(
+            key: ValueKey('club-rule-${rule.key}-minus'),
+            tooltip: 'Diminuer',
+            icon: const Icon(Icons.remove_circle_outlined),
+            onPressed:
                 canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
-            child: IconButton(
-              key: ValueKey('club-rule-${rule.key}-minus'),
-              tooltip: 'Diminuer',
-              icon: const Icon(Icons.remove_circle_outlined),
-              onPressed:
-                  canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
+          ),
+        ),
+        Semantics(
+          key: ValueKey('club-rule-${rule.key}-value'),
+          container: true,
+          label: rule.label,
+          value: valueLabel,
+          excludeSemantics: true,
+          child: Text(valueLabel),
+        ),
+        Semantics(
+          label: 'Augmenter : ${rule.label}',
+          button: true,
+          enabled: canIncrease,
+          excludeSemantics: true,
+          onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
+          child: IconButton(
+            key: ValueKey('club-rule-${rule.key}-plus'),
+            tooltip: 'Augmenter',
+            icon: const Icon(Icons.add_circle_outlined),
+            onPressed:
+                canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
+          ),
+        ),
+      ],
+    );
+    final title = Row(
+      children: [
+        Expanded(child: ExcludeSemantics(child: WordSafeText(rule.label))),
+        _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+      ],
+    );
+    return LayoutBuilder(
+      key: ValueKey('club-rule-${rule.key}'),
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _stepperInlineMinWidth) {
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Row(
+              children: [Expanded(child: title), stepper],
             ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              Align(alignment: Alignment.centerRight, child: stepper),
+            ],
           ),
-          Semantics(
-            key: ValueKey('club-rule-${rule.key}-value'),
-            container: true,
-            label: rule.label,
-            value: valueLabel,
-            excludeSemantics: true,
-            child: Text(valueLabel),
-          ),
-          Semantics(
-            label: 'Augmenter : ${rule.label}',
-            button: true,
-            enabled: canIncrease,
-            excludeSemantics: true,
-            onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-            child: IconButton(
-              key: ValueKey('club-rule-${rule.key}-plus'),
-              tooltip: 'Augmenter',
-              icon: const Icon(Icons.add_circle_outlined),
-              onPressed:
-                  canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1201,15 +1248,14 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         ),
         _section('squad', 'Effectif et convocations', [
           const SizedBox(height: 8),
-          ListTile(
+          _stepperTile(
             key: const Key('club-usual-squad-size'),
-            contentPadding: EdgeInsets.zero,
             title: _labelWithInfo(
               'quota',
               'Convoqués par défaut',
               'Nombre prévu à la création d’un match (1 à 30). Peut être modifié par rencontre.',
             ),
-            trailing: Row(
+            stepper: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
