@@ -17,6 +17,7 @@ import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -287,6 +288,10 @@ class HomeMatchBubble extends ConsumerWidget {
                   compact: true,
                 ),
               ],
+              if (past) ...[
+                const SizedBox(height: 10),
+                _MatchHighlights(matchId: match.id),
+              ],
               const Spacer(),
               const SizedBox(height: 8),
               _BubbleActions(match: match),
@@ -510,6 +515,92 @@ class _BubbleActions extends StatelessWidget {
         _AddressButton(match: match),
         _PredictionButton(match: match),
         _GoalBell(match: match),
+      ],
+    );
+  }
+}
+
+/// Buteurs, passeurs et homme du match d'un match terminé. Ne montre que les
+/// lignes qui ont un contenu ; rien tant que le compte rendu n'est pas là.
+class _MatchHighlights extends ConsumerWidget {
+  const _MatchHighlights({required this.matchId});
+
+  final String matchId;
+
+  static String _names(
+      List<MatchStatLine> lines, int Function(MatchStatLine) count) {
+    final withCount = lines.where((l) => count(l) > 0).toList()
+      ..sort((a, b) => count(b).compareTo(count(a)));
+    return withCount
+        .map((l) => count(l) > 1 ? '${l.name} ×${count(l)}' : l.name)
+        .join(', ');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final details = ref.watch(matchDetailsProvider(matchId)).valueOrNull;
+    if (details == null) return const SizedBox.shrink();
+    final scorers = _names(details.playerStats, (l) => l.goals);
+    final assisters = _names(details.playerStats, (l) => l.assists);
+    final motm = details.startingLineup
+        .where((p) => p.isManOfTheMatch)
+        .map((p) => p.name)
+        .join(', ');
+    final rows = <Widget>[
+      if (scorers.isNotEmpty)
+        _HighlightRow(icon: Icons.sports_soccer_outlined, text: scorers),
+      if (assisters.isNotEmpty)
+        _HighlightRow(icon: Icons.handshake_outlined, text: assisters),
+      if (motm.isNotEmpty)
+        _HighlightRow(
+          icon: Icons.star_outline_rounded,
+          text: motm,
+          color: AppTheme.reward,
+        ),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          rows[i],
+        ],
+      ],
+    );
+  }
+}
+
+class _HighlightRow extends StatelessWidget {
+  const _HighlightRow({
+    required this.icon,
+    required this.text,
+    this.color = AppTheme.textSecondary,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppTheme.textPrimary,
+                  height: 1.2,
+                ),
+          ),
+        ),
       ],
     );
   }
