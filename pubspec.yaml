@@ -45,7 +45,6 @@ flutter:
   assets:
     - assets/images/club_crest.webp
     - assets/images/petit_filet_logo.webp
-    - assets/images/badge_backgrounds/
     - assets/composition/
     - assets/audio/wrapped.mp3
     # Police des factures PDF : les polices intégrées au PDF n'ont ni « € »

@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_delivery.dart';
-import 'package:petit_filet/features/badges/presentation/badge_premium_skins.dart';
 import 'package:flutter/material.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
@@ -121,7 +120,6 @@ class BadgeEmblem extends StatelessWidget {
     final body = BadgeEmblemBody(
       size: size,
       base: base,
-      skin: badgePremiumSkinFor(color),
       descriptor: _descriptor,
       value: baremeLabel,
       child: illustration,
