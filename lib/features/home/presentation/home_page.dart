@@ -8,6 +8,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
@@ -91,9 +92,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final badges =
         armoire == null ? const <ArmoireBadge>[] : lastEarnedBadges(armoire);
 
-    return SafeArea(
-      bottom: false,
-      child: ListView(
+    // Même en-tête que le Calendrier : la cloche des notifications y est.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: PfAppBar(
+        title: const SizedBox.shrink(),
+        actions: pfHomeActions(context, labeled: true),
+      ),
+      body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.screenGutter,
           12,
