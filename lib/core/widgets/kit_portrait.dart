@@ -228,7 +228,15 @@ class PortraitJerseyPainter extends CustomPainter {
     final collar = this.collar;
     if (luma != null && collar != null) {
       canvas.saveLayer(area, Paint());
-      canvas.drawRect(area, Paint()..color = _lifted(body));
+      // L'aplat démarre un peu sous le haut de la zone, là où le modèle est
+      // encore transparent (ses premiers 3,3 % le sont). Peint depuis le bord
+      // exact, il laissait une ligne d'un pixel sur toute la largeur : ce
+      // bord tombe souvent entre deux pixels, et la découpe finale n'efface
+      // alors qu'une partie de cette rangée.
+      canvas.drawRect(
+        Rect.fromLTRB(0, _PortraitGeometry.jerseyTop + .02, 1, 1),
+        Paint()..color = _lifted(body),
+      );
       paintKitPattern(
         canvas,
         const Rect.fromLTWH(0, .64, 1, .38),
