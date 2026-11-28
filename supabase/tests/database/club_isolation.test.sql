@@ -427,6 +427,7 @@ select is(
         'stripe_attach_card_details(text,text,integer,text)',
         'stripe_record_refund(text,text,integer,text)',
         'stripe_record_dispute(text,text,integer,text,text)',
+        'stripe_record_payment_problem(text,uuid,text)',
         'platform_club_billing(uuid)',
         'platform_control_overview()',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).

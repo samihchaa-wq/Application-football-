@@ -188,13 +188,37 @@ Deno.test("une contestation devient une alerte", async () => {
 });
 
 Deno.test("un échec est tracé pour le Gestionnaire", async () => {
-  const { handler, calls } = fixture({ code: "22023", message: "Montant différent" });
+  const { handler, calls } = fixture({ code: "XX000", message: "Panne" });
   const response = await handler(await signedRequest(paidEvent));
   assertEquals(response.status, 500);
   const log = calls.find((call) => (call as { name?: string }).name === "stripe_log_event") as {
     args: { p_ok: boolean; p_error: string };
   };
   assertEquals(log.args.p_ok, false);
+});
+
+Deno.test("un montant différent laisse une alerte, sans relance", async () => {
+  const { handler, calls } = fixture({ code: "22023", message: "Montant différent" });
+  const response = await handler(await signedRequest(paidEvent));
+  assertEquals(response.status, 200);
+  const names = calls.map((call) => (call as { name?: string }).name);
+  assertEquals(names.includes("stripe_record_payment_problem"), true);
+});
+
+Deno.test("un paiement différé refusé laisse une alerte", async () => {
+  const { handler, calls } = fixture();
+  const response = await handler(
+    await signedRequest({
+      id: "evt_f1",
+      type: "checkout.session.async_payment_failed",
+      data: { object: { id: "cs_1", client_reference_id: "co_1" } },
+    }),
+  );
+  assertEquals(response.status, 200);
+  assertEquals(
+    (calls[0] as { name: string }).name,
+    "stripe_record_payment_problem",
+  );
 });
 
 Deno.test("une signature fausse ne déclenche rien", async () => {
