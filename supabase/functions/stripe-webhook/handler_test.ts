@@ -274,7 +274,7 @@ Deno.test("les autres événements sont ignorés", async () => {
 });
 
 Deno.test("un refus de la base renvoie une erreur pour que Stripe relance", async () => {
-  const { handler } = fixture({ code: "22023", message: "Montant différent" });
+  const { handler } = fixture({ code: "XX000", message: "Panne" });
   const response = await handler(await signedRequest(paidEvent));
   assertEquals(response.status, 500);
 });
