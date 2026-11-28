@@ -23,6 +23,7 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
     this.topSpacing = 0,
     this.bottomSpacing = 0,
     this.showManageShortcut = false,
+    this.compact = false,
   });
 
   final String matchId;
@@ -34,6 +35,9 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   /// composition » vers la gestion du match. Réservé à l'admin : c'est
   /// l'appelant (qui connaît le rôle) qui l'active.
   final bool showManageShortcut;
+
+  /// Version réduite de l'écran Accueil : deux boutons ✓ / ✕ sans texte.
+  final bool compact;
 
   @override
   ConsumerState<MatchAvailabilitySelector> createState() =>
@@ -99,6 +103,7 @@ class _MatchAvailabilitySelectorState
             onAbsent: () =>
                 _selectStatus(value, MatchAvailabilityStatus.absent),
             showManageShortcut: widget.showManageShortcut,
+            compact: widget.compact,
             onOpenEffectif: () => context.push(
               '/matches/${widget.matchId}/lineup?section=effectif',
             ),
@@ -239,6 +244,7 @@ class _AvailabilityPanel extends StatelessWidget {
     required this.onAvailable,
     required this.onAbsent,
     this.showManageShortcut = false,
+    this.compact = false,
     this.onOpenEffectif,
     this.onOpenComposition,
   });
@@ -249,6 +255,7 @@ class _AvailabilityPanel extends StatelessWidget {
   final VoidCallback onAvailable;
   final VoidCallback onAbsent;
   final bool showManageShortcut;
+  final bool compact;
   final VoidCallback? onOpenEffectif;
   final VoidCallback? onOpenComposition;
 
@@ -277,6 +284,7 @@ class _AvailabilityPanel extends StatelessWidget {
                   color: AppTheme.success,
                   solid: AppTheme.availabilityInSolid,
                   selected: selectedAvailable,
+                  compact: compact,
                   onPressed: saving ? null : onAvailable,
                 ),
               ),
@@ -288,6 +296,7 @@ class _AvailabilityPanel extends StatelessWidget {
                   color: AppTheme.error,
                   solid: AppTheme.availabilityOutSolid,
                   selected: selectedAbsent,
+                  compact: compact,
                   onPressed: saving ? null : onAbsent,
                 ),
               ),
@@ -356,8 +365,10 @@ class _AvailabilityChoice extends StatelessWidget {
     required this.solid,
     required this.selected,
     required this.onPressed,
+    this.compact = false,
   });
 
+  final bool compact;
   final String label;
   final IconData icon;
 
@@ -371,6 +382,30 @@ class _AvailabilityChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      final icon = this.icon == Icons.check_circle_outlined
+          ? Icons.check_rounded
+          : Icons.close_rounded;
+      return Semantics(
+        button: true,
+        label: label,
+        child: selected
+            ? FilledButton(
+                onPressed: onPressed,
+                style: PfButtonStyles.solid(solid, foreground: Colors.white),
+                child: Icon(icon),
+              )
+            : OutlinedButton(
+                onPressed: onPressed,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: .08),
+                  foregroundColor: color,
+                  side: BorderSide(color: Colors.white.withValues(alpha: .22)),
+                ),
+                child: Icon(icon),
+              ),
+      );
+    }
     if (selected) {
       return FilledButton.icon(
         onPressed: onPressed,

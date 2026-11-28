@@ -33,6 +33,10 @@ bool shouldRefocusMatchesAfterRouteReturn({
 /// Largeur maximale du contenu quand la barre latérale est affichée.
 const double _maxContentWidth = 1080;
 
+/// Index de la branche Accueil : ajoutée en dernier dans le routeur pour ne
+/// pas décaler Calendrier (0) et Statistiques (1).
+const int _homeBranch = 2;
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
     required this.navigationShell,
@@ -147,8 +151,16 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.read(statsResetRequestProvider.notifier).state++;
   }
 
+  void _openHome() {
+    if (widget.navigationShell.currentIndex != _homeBranch) {
+      _goBranchWithoutHistory(_homeBranch);
+    }
+  }
+
   void _selectDestination(int index) {
-    if (index == 0) {
+    if (index == _homeBranch) {
+      _openHome();
+    } else if (index == 0) {
       _openMatches();
     } else {
       _openStats();
@@ -224,10 +236,11 @@ class _AppShellState extends ConsumerState<AppShell>
                   child: useRail
                       ? Row(
                           children: [
-                            if (statsEnabled) ...[
+                            ...[
                               _DesktopNavigation(
                                 selectedIndex: _selectedIndex,
                                 extended: extendRail,
+                                showStats: statsEnabled,
                                 onSelected: _selectDestination,
                               ),
                               VerticalDivider(
@@ -244,7 +257,7 @@ class _AppShellState extends ConsumerState<AppShell>
               ],
             ),
           ),
-          bottomNavigationBar: useRail || !statsEnabled
+          bottomNavigationBar: useRail
               ? null
               : Padding(
                   // Deux gros boutons avec texte, détachés des bords.
@@ -255,21 +268,32 @@ class _AppShellState extends ConsumerState<AppShell>
                       children: [
                         Expanded(
                           child: ShellNavButton(
+                            icon: Icons.home_outlined,
+                            label: 'Accueil',
+                            selected: _selectedIndex == _homeBranch,
+                            onTap: () => _selectDestination(_homeBranch),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ShellNavButton(
                             icon: Icons.calendar_month_outlined,
                             label: 'Calendrier',
                             selected: _selectedIndex == 0,
                             onTap: () => _selectDestination(0),
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ShellNavButton(
-                            icon: Icons.bar_chart_outlined,
-                            label: 'Statistiques',
-                            selected: _selectedIndex == 1,
-                            onTap: () => _selectDestination(1),
+                        if (statsEnabled) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: ShellNavButton(
+                              icon: Icons.bar_chart_outlined,
+                              label: 'Statistiques',
+                              selected: _selectedIndex == 1,
+                              onTap: () => _selectDestination(1),
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -284,11 +308,13 @@ class _DesktopNavigation extends StatelessWidget {
   const _DesktopNavigation({
     required this.selectedIndex,
     required this.extended,
+    required this.showStats,
     required this.onSelected,
   });
 
   final int selectedIndex;
   final bool extended;
+  final bool showStats;
   final ValueChanged<int> onSelected;
 
   @override
@@ -327,22 +353,34 @@ class _DesktopNavigation extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: ShellNavButton(
-              icon: Icons.calendar_month_outlined,
-              label: 'Calendrier',
-              selected: selectedIndex == 0,
-              onTap: () => onSelected(0),
+              icon: Icons.home_outlined,
+              label: 'Accueil',
+              selected: selectedIndex == _homeBranch,
+              onTap: () => onSelected(_homeBranch),
             ),
           ),
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: ShellNavButton(
-              icon: Icons.bar_chart_outlined,
-              label: 'Statistiques',
-              selected: selectedIndex == 1,
-              onTap: () => onSelected(1),
+              icon: Icons.calendar_month_outlined,
+              label: 'Calendrier',
+              selected: selectedIndex == 0,
+              onTap: () => onSelected(0),
             ),
           ),
+          if (showStats) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ShellNavButton(
+                icon: Icons.bar_chart_outlined,
+                label: 'Statistiques',
+                selected: selectedIndex == 1,
+                onTap: () => onSelected(1),
+              ),
+            ),
+          ],
         ],
       ),
     );

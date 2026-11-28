@@ -59,6 +59,7 @@ import 'package:petit_filet/features/sports_management/presentation/admin_waitli
 import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
 import 'package:petit_filet/features/sports_management/presentation/sport_motm_vote_page.dart';
+import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:petit_filet/features/unavailability/presentation/unavailability_page.dart';
 import 'package:flutter/foundation.dart';
@@ -126,8 +127,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/matches'),
-      GoRoute(path: '/home', redirect: (_, __) => '/matches'),
-      GoRoute(path: '/accueil', redirect: (_, __) => '/matches'),
+      GoRoute(path: '/accueil', redirect: (_, __) => '/home'),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(
           location: state.uri.toString(),
@@ -387,6 +387,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                 ],
+              ),
+            ],
+          ),
+          // Accueil : ajouté en dernier pour ne pas décaler les deux autres
+          // onglets ; la barre de navigation le montre en premier.
+          StatefulShellBranch(
+            initialLocation: '/home',
+            routes: [
+              GoRoute(
+                path: '/home',
+                pageBuilder: (_, __) => const NoTransitionPage(
+                  key: ValueKey<String>('home-root'),
+                  child: HomePage(),
+                ),
               ),
             ],
           ),
