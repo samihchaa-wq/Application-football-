@@ -55,17 +55,19 @@ class ProductionWorkflowsFailClosedTests(unittest.TestCase):
         export = step_text(
             workflow, "Export commercial PostgreSQL and all Storage bytes and encrypt"
         )
-        archive = step_text(workflow, "Retain encrypted archive only")
+        archive = step_text(workflow, "Upload encrypted archive to private storage")
         self.assertIn("python3 tool/qa/commercial_backup_bundle.py verify", export)
         self.assertIn("supabase storage cp", export)
         self.assertIn("--symmetric", export)
         self.assertIn("--cipher-algo AES256", export)
         self.assertIn("gpg --batch --yes --pinentry-mode loopback", export)
         self.assertIn("trap 'rm -rf", export)
-        self.assertIn("if-no-files-found: error", archive)
         self.assertIn("tar.gz.gpg", archive)
+        self.assertIn("R2_BUCKET", archive)
+        self.assertIn("exit 1", archive)
         self.assertNotIn("data.sql", archive)
-        self.assertIn("retention-days: 90", archive)
+        # URG-03 : plus aucun artefact GitHub (le dépôt est public).
+        self.assertNotIn("upload-artifact", workflow)
 
 
 if __name__ == "__main__":

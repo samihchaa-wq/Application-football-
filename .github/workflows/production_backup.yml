@@ -1,10 +1,8 @@
 name: Production backup
 
 # Sauvegarde COMMERCIALE seulement : SQL + octets des objets Storage.
-# Archive chiffrée AVANT toute copie dans un artefact GitHub public.
-# Attention : cette automatisation ne prouve pas une restauration complète.
-# Prévoir un stockage externe privé durable et une restauration isolée réelle
-# avant de considérer la reprise après sinistre comme maîtrisée.
+# Archive chiffrée AVANT toute copie, rangée dans un stockage privé (R2).
+# La restauration est éprouvée chaque semaine par commercial_restore_drill.yml.
 on:
   workflow_dispatch:
   schedule:
@@ -141,12 +139,43 @@ jobs:
           (cd "$RUNNER_TEMP" && sha256sum "$(basename "$encrypted")")             > "$encrypted.sha256"
           echo "Sauvegarde commerciale chiffrée et relue. Aucun fichier clair déposé."
 
-      - name: Retain encrypted archive only
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: commercial-complete-backup-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/petit-filet-commercial-${{ github.run_id }}.tar.gz.gpg
-            ${{ runner.temp }}/petit-filet-commercial-${{ github.run_id }}.tar.gz.gpg.sha256
-          if-no-files-found: error
-          retention-days: 90
+      # URG-03 : l'archive part dans un coffre PRIVÉ (Cloudflare R2), jamais dans
+      # un artefact GitHub : le dépôt est public, donc ses artefacts aussi.
+      # Les 30 dernières sont gardées. Sans les secrets R2, la sauvegarde échoue
+      # franchement plutôt que de rester sans copie.
+      - name: Upload encrypted archive to private storage
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ACCOUNT_ID R2_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret de stockage privé manquant : $name. Aucune sauvegarde n'est conservée."
+              exit 1
+            fi
+          done
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          file="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
+          name="$(basename "$file")"
+          test -s "$file" && test -s "$file.sha256"
+          aws s3 cp --endpoint-url "$endpoint" --only-show-errors "$file" "s3://$R2_BUCKET/backups/$name"
+          aws s3 cp --endpoint-url "$endpoint" --only-show-errors "$file.sha256" "s3://$R2_BUCKET/backups/$name.sha256"
+          # Relecture : la taille du fichier rangé doit être celle du fichier envoyé.
+          remote_size="$(aws s3api head-object --endpoint-url "$endpoint" --bucket "$R2_BUCKET" \
+            --key "backups/$name" --query ContentLength --output text)"
+          local_size="$(stat -c %s "$file")"
+          [ "$remote_size" = "$local_size" ] || { echo '::error::Taille différente dans le stockage privé.'; exit 1; }
+          # Garde les 30 plus récentes, supprime le reste.
+          aws s3api list-objects-v2 --endpoint-url "$endpoint" --bucket "$R2_BUCKET" --prefix backups/ \
+            --query 'sort_by(Contents[?ends_with(Key, `.gpg`)], &LastModified)[].Key' --output text \
+            | tr '\t' '\n' | head -n -30 | while IFS= read -r old; do
+              [ -n "$old" ] || continue
+              aws s3 rm --endpoint-url "$endpoint" --only-show-errors "s3://$R2_BUCKET/$old"
+              aws s3 rm --endpoint-url "$endpoint" --only-show-errors "s3://$R2_BUCKET/$old.sha256" || true
+            done
+          echo "Sauvegarde rangée dans le stockage privé ($remote_size octets)."

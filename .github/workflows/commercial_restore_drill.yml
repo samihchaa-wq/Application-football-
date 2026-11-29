@@ -11,7 +11,8 @@ name: "M09 - exercice de restauration de la sauvegarde commerciale (copie jetabl
 #   - la durée totale (RTO mesuré) et l'âge de la sauvegarde (RPO constaté).
 #
 # Garanties :
-#   - aucune connexion à la base commerciale : seul l'artefact chiffré est lu ;
+#   - aucune connexion à la base commerciale : seule l'archive chiffrée du
+#     stockage privé est lue ;
 #   - seul secret reçu : la phrase de déchiffrement, écrite dans un fichier
 #     0600, lue par gpg à l'intérieur de l'espace isolé puis détruite ;
 #   - la pile restaurée ne peut joindre ni e-mail, ni push, ni webhook : pas de
@@ -60,22 +61,31 @@ jobs:
 
       - name: Download latest encrypted commercial backup and check its checksum
         env:
-          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          run_json="$(gh run list -R "$GITHUB_REPOSITORY" --workflow production_backup.yml \
-            --status success --limit 1 --json databaseId,createdAt)"
-          run_id="$(jq -r '.[0].databaseId // empty' <<<"$run_json")"
-          created_at="$(jq -r '.[0].createdAt // empty' <<<"$run_json")"
-          if [ -z "$run_id" ]; then
-            echo '::error::Aucune sauvegarde commerciale réussie trouvée.'
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY R2_ACCOUNT_ID R2_BUCKET; do
+            [ -n "${!name}" ] || { echo "::error::Secret de stockage privé manquant : $name"; exit 1; }
+          done
+          endpoint="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+          latest="$(aws s3api list-objects-v2 --endpoint-url "$endpoint" --bucket "$R2_BUCKET" --prefix backups/ \
+            --query 'sort_by(Contents[?ends_with(Key, `.gpg`)], &LastModified)[-1].[Key,LastModified]' --output text)"
+          key="$(awk '{print $1}' <<<"$latest")"
+          created_at="$(awk '{print $2}' <<<"$latest")"
+          if [ -z "$key" ] || [ "$key" = "None" ]; then
+            echo '::error::Aucune sauvegarde commerciale trouvée dans le stockage privé.'
             exit 1
           fi
+          run_id="$(sed -E 's/.*commercial-([0-9]+)\.tar\.gz\.gpg/\1/' <<<"$key")"
           mkdir -p "$RUNNER_TEMP/pf-backup"
-          gh run download "$run_id" -R "$GITHUB_REPOSITORY" \
-            -n "commercial-complete-backup-$run_id" -D "$RUNNER_TEMP/pf-backup"
+          aws s3 cp --endpoint-url "$endpoint" --only-show-errors "s3://$R2_BUCKET/$key" "$RUNNER_TEMP/pf-backup/"
+          aws s3 cp --endpoint-url "$endpoint" --only-show-errors "s3://$R2_BUCKET/$key.sha256" "$RUNNER_TEMP/pf-backup/"
           cd "$RUNNER_TEMP/pf-backup"
           test "$(ls -1 *.gpg | wc -l)" -eq 1
           sha256sum -c --quiet ./*.gpg.sha256
