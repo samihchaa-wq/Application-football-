@@ -274,7 +274,7 @@ def main() -> int:
         require(marker in account_email, f"account-email: garde absente: {marker}")
     require(
         account_email.count(
-            'verifyInternalCall(req, String(config.token), "account-email")'
+            'verifyInternalCallCached(req, "account-email"'
         ) == 2,
         "account-email: les deux actions internes doivent exiger la signature propre à account-email",
     )
@@ -348,7 +348,7 @@ def main() -> int:
         'req.method !== "POST"',
         'req.headers.get("x-push-signature")',
         '"internal_push_config"',
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        "verifyInternalCallCached(",
         "readBoundedJson<PushRequestBody>(req)",
         "RequestBodyTooLargeError",
         'return new Response("non autorisé", { status: 401 })',
@@ -361,13 +361,13 @@ def main() -> int:
     )
     require_in_order(
         push,
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        'await verifyInternalCallCached(req,"send-push"',
         "readBoundedJson<PushRequestBody>(req)",
         "send-push doit valider le secret interne avant de traiter le corps",
     )
     require_in_order(
         push,
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        'await verifyInternalCallCached(req,"send-push"',
         'supabase.rpc("internal_push_dispatch"',
         "send-push doit valider le secret interne avant toute distribution",
     )
