@@ -1,12 +1,13 @@
 // Les dépendances réelles sont branchées ici ; le même handler est testé
 // sans compte ni requête vers un projet Supabase distant.
 import "jsr:@supabase/functions-js@2.95.0/edge-runtime.d.ts";
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import { readMailConfig, sendMail } from "../account-email/account_email.ts";
 import { createManageUserHandler } from "./handler.ts";
 import { adminPasswordResetAlertMail } from "./handler.ts";
 
-Deno.serve(createManageUserHandler({
+Deno.serve(withCors(createManageUserHandler({
   createClient,
   getEnv: (name) => Deno.env.get(name),
   notifyAdminPasswordReset: async (email) => {
@@ -19,4 +20,4 @@ Deno.serve(createManageUserHandler({
     );
     await sendMail(mail, email, message.subject, message.text);
   },
-}));
+}})));

@@ -116,10 +116,22 @@ def main() -> int:
         "stripe-refund doit vérifier l’éditeur et le montant avant Stripe",
     )
 
+    # Les fonctions appelées depuis le navigateur n'acceptent que les sites
+    # autorisés (supabase/functions/_shared/cors.ts), jamais `*`.
+    for slug in (
+        "register-account", "account-email", "claim-club",
+        "manage-user", "stripe-checkout", "stripe-refund",
+    ):
+        require(
+            "withCors(" in source(slug)
+            and 'from "../_shared/cors.ts"' in source(slug),
+            f"{slug} doit restreindre les sites autorisés (withCors)",
+        )
+
     manage_entry = source("manage-user")
     require(
         'import { createManageUserHandler } from "./handler.ts"' in manage_entry
-        and "Deno.serve(createManageUserHandler({" in manage_entry
+        and "Deno.serve(withCors(createManageUserHandler({" in manage_entry
         and "getEnv: (name) => Deno.env.get(name)" in manage_entry,
         "manage-user doit exposer le handler testé avec les dépendances réelles",
     )
@@ -260,7 +272,7 @@ def main() -> int:
         require(marker in account_email, f"account-email: garde absente: {marker}")
     require(
         account_email.count(
-            'verifyInternalCall(req, String(config.token), "account-email")'
+            'verifyInternalCallCached(req, "account-email"'
         ) == 2,
         "account-email: les deux actions internes doivent exiger la signature propre à account-email",
     )
@@ -334,7 +346,7 @@ def main() -> int:
         'req.method !== "POST"',
         'req.headers.get("x-push-signature")',
         '"internal_push_config"',
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        "verifyInternalCallCached(",
         "readBoundedJson<PushRequestBody>(req)",
         "RequestBodyTooLargeError",
         'return new Response("non autorisé", { status: 401 })',
@@ -347,13 +359,13 @@ def main() -> int:
     )
     require_in_order(
         push,
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        'await verifyInternalCallCached(req,"send-push"',
         "readBoundedJson<PushRequestBody>(req)",
         "send-push doit valider le secret interne avant de traiter le corps",
     )
     require_in_order(
         push,
-        'await verifyInternalCall(req, String(config.token), "send-push")',
+        'await verifyInternalCallCached(req,"send-push"',
         'supabase.rpc("internal_push_dispatch"',
         "send-push doit valider le secret interne avant toute distribution",
     )

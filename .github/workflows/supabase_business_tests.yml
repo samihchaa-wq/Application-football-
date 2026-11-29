@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2
@@ -77,6 +79,10 @@ jobs:
             supabase/functions/send-push/history_test.ts \
             supabase/functions/send-push/request_security_test.ts \
             supabase/functions/_shared/internal_call_test.ts \
+            supabase/functions/_shared/internal_token_cache_test.ts \
+            supabase/functions/_shared/miss_throttle_test.ts \
+            supabase/functions/register-account/captcha_test.ts \
+            supabase/functions/_shared/cors_test.ts \
             supabase/functions/register-account/password_policy_test.ts \
             supabase/functions/register-account/consent_test.ts \
             supabase/functions/register-account/username_test.ts \
@@ -187,6 +193,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2
