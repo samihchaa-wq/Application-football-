@@ -53,5 +53,14 @@ insert into private.payment_alerts (kind, stripe_object_id, message)
 values ('other', 'x_test_1', 'Autre alerte');
 select is(jsonb_array_length(pg_temp.alerts()), 3, 'sans adresse de contact, aucun e-mail ne part');
 
+-- EXP-01 : plusieurs adresses d'alerte, sans doublon avec l'adresse de contact.
+update private.invoice_settings
+set contact_email = 'a@example.invalid',
+    alert_emails = array['a@example.invalid', 'b@example.invalid'];
+insert into private.payment_alerts (kind, stripe_object_id, message)
+values ('other', 'x_test_2', 'Autre alerte 2');
+select is(jsonb_array_length(pg_temp.alerts()), 5,
+  'deux adresses distinctes reçoivent chacune un e-mail (sans doublon)');
+
 select * from finish();
 rollback;
