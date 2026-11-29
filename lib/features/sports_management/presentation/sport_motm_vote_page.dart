@@ -7,6 +7,8 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart' show CancelledMatchBanner;
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
@@ -93,6 +95,21 @@ class _SportMotmVotePageState extends ConsumerState<SportMotmVotePage> {
   @override
   Widget build(BuildContext context) {
     final voteAsync = ref.watch(sportMotmVoteProvider(widget.matchId));
+    // Match annulé : pas de vote, juste l'information (APP-27).
+    final cancelled = ref
+            .watch(matchDetailsProvider(widget.matchId))
+            .valueOrNull
+            ?.isCancelled ??
+        false;
+    if (cancelled) {
+      return Scaffold(
+        appBar: PfAppBar(title: const Text('Homme du match')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: const [CancelledMatchBanner()],
+        ),
+      );
+    }
 
     return NotificationSeenMarker(
       matchId: widget.matchId,
