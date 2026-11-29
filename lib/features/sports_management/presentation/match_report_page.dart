@@ -17,6 +17,8 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/matc
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
+    show CancelledMatchBanner;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -33,11 +35,20 @@ class MatchReportPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Match annulé : ni compte rendu ni validation (APP-27).
+    final cancelled =
+        ref.watch(matchDetailsProvider(matchId)).valueOrNull?.isCancelled ??
+            false;
     return Scaffold(
       appBar: PfAppBar(
         title: const Text('Compte rendu'),
       ),
-      body: MatchReportView(matchId: matchId),
+      body: cancelled
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [CancelledMatchBanner()],
+            )
+          : MatchReportView(matchId: matchId),
     );
   }
 }
