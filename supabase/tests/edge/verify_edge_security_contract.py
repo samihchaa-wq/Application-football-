@@ -118,10 +118,22 @@ def main() -> int:
         "stripe-refund doit vérifier l’éditeur et le montant avant Stripe",
     )
 
+    # Les fonctions appelées depuis le navigateur n'acceptent que les sites
+    # autorisés (supabase/functions/_shared/cors.ts), jamais `*`.
+    for slug in (
+        "register-account", "account-email", "claim-club",
+        "manage-user", "stripe-checkout", "stripe-refund",
+    ):
+        require(
+            "withCors(" in source(slug)
+            and 'from "../_shared/cors.ts"' in source(slug),
+            f"{slug} doit restreindre les sites autorisés (withCors)",
+        )
+
     manage_entry = source("manage-user")
     require(
         'import { createManageUserHandler } from "./handler.ts"' in manage_entry
-        and "Deno.serve(createManageUserHandler({" in manage_entry
+        and "Deno.serve(withCors(createManageUserHandler({" in manage_entry
         and "getEnv: (name) => Deno.env.get(name)" in manage_entry,
         "manage-user doit exposer le handler testé avec les dépendances réelles",
     )

@@ -18,6 +18,7 @@ import { checkCaptcha } from "./captcha.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
 import { validatePassword } from "./password_policy.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const USERNAME_DOMAIN = Deno.env.get("USERNAME_DOMAIN")?.trim() ||
   "comptes.club-app.local";
@@ -104,7 +105,7 @@ function requestOrigin(req: Request): string {
   ).slice(0, 128);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -477,4 +478,4 @@ Deno.serve(async (req: Request) => {
       400,
     );
   }
-});
+}));
