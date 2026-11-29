@@ -709,7 +709,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<DropdownButton<int>>(select).onChanged, isNotNull);
   });
-  testWidgets('32 options visibles, persistées, avec dépendances',
+  testWidgets('30 options visibles, persistées, avec dépendances',
       (tester) async {
     for (final feature in ClubFeature.values) {
       addRule(feature.key, feature.key, 'bool', feature.defaultEnabled ? 1 : 0,
@@ -726,8 +726,11 @@ void main() {
       await openSection(tester, section);
       for (final feature
           in ClubFeature.values.where((f) => f.section == section)) {
-        expect(
-            find.byKey(ValueKey('club-rule-${feature.key}')), findsOneWidget);
+        // Relances J-3 / J-1 : jamais envoyées par le serveur, donc masquées.
+        final dead = feature == ClubFeature.notifyAvailabilityJ3 ||
+            feature == ClubFeature.notifyAvailabilityJ1;
+        expect(find.byKey(ValueKey('club-rule-${feature.key}')),
+            dead ? findsNothing : findsOneWidget);
       }
       // Chaque catégorie se vérifie réellement à l’écran, puis se replie.
       // Le ListView peut détruire ses enfants très éloignés du viewport.
