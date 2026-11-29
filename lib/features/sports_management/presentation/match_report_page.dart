@@ -17,7 +17,6 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/matc
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
-import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
     show CancelledMatchBanner;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
