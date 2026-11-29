@@ -224,6 +224,9 @@ select is(
   'match_live_sessions.updated_by est réattribué (bug 20)'
 );
 
+-- Ce test vérifie les clés étrangères, pas la règle du dernier administrateur.
+set local pf.skip_last_admin_guard = 'on';
+
 select lives_ok(
   $$delete from public.profiles
     where id = '40000000-0000-0000-0000-000000000001'$$,
