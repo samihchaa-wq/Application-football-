@@ -14,9 +14,11 @@ import {
   sendMail,
   sha256Hex,
 } from "./account_email.ts";
+import { checkCaptcha } from "./captcha.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
 import { validatePassword } from "./password_policy.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const USERNAME_DOMAIN = Deno.env.get("USERNAME_DOMAIN")?.trim() ||
   "comptes.club-app.local";
@@ -103,7 +105,7 @@ function requestOrigin(req: Request): string {
   ).slice(0, 128);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -214,6 +216,26 @@ Deno.serve(async (req: Request) => {
   const normalizedInitial = normalizeName(lastName).slice(0, 1);
   if (!normalizedFirst || !normalizedInitial) {
     return jsonResponse({ error: "Prénom ou nom invalide." }, 400);
+  }
+
+  // Captcha (facultatif tant que TURNSTILE_SECRET_KEY n'est pas défini) :
+  // vérifié avant toute écriture et avant le quota, pour qu'un robot ne
+  // consomme ni l'un ni l'autre.
+  const captcha = await checkCaptcha(
+    body.captchaToken,
+    Deno.env.get("TURNSTILE_SECRET_KEY")?.trim(),
+    requestOrigin(req),
+  );
+  if (captcha === "missing" || captcha === "failed") {
+    return jsonResponse(
+      {
+        error: captcha === "missing"
+          ? "Vérification anti-robot requise. Recharge la page."
+          : "Vérification anti-robot échouée. Réessaie.",
+        code: "captcha_" + captcha,
+      },
+      400,
+    );
   }
 
   let newUserId: string | null = null;
@@ -456,4 +478,4 @@ Deno.serve(async (req: Request) => {
       400,
     );
   }
-});
+}));

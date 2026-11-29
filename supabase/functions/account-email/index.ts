@@ -38,7 +38,8 @@ import {
   parseSubscriptionReminder,
   subscriptionReminderMail,
 } from "./subscription_reminder.ts";
-import { verifyInternalCall } from "../_shared/internal_call.ts";
+import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const MAX_BODY_BYTES = 2_048;
 
@@ -49,6 +50,17 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
+
+async function internalToken(
+  admin: {
+    // deno-lint-ignore no-explicit-any
+    rpc: (name: string) => PromiseLike<{ data: any; error: unknown }>;
+  },
+): Promise<string | null> {
+  const { data: config, error } = await admin.rpc("internal_push_config");
+  if (error || !config?.token) return null;
+  return String(config.token);
+}
 
 class RequestBodyTooLargeError extends Error {
   constructor() {
@@ -219,7 +231,7 @@ async function deleteInactiveAccount(
   return "deleted";
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -288,17 +300,10 @@ Deno.serve(async (req: Request) => {
     if (action === "subscription-reminder") {
       // Seule la base connaît le jeton interne : personne d'autre ne peut
       // faire envoyer cet e-mail.
-      const { data: config, error: configError } = await admin.rpc(
-        "internal_push_config",
-      );
-      if (configError || !config?.token) {
-        throw configError ?? new Error("Missing internal token");
-      }
       // Signature propre à account-email (et au club pour le rappel
-      // d'abonnement) : le mot de passe brut ne suffit plus.
-      if (
-        !(await verifyInternalCall(req, String(config.token), "account-email"))
-      ) {
+      // d'abonnement) : le mot de passe brut ne suffit plus. Une fausse
+      // signature est refusée sans lire la base (cache de 60 s).
+      if (!(await verifyInternalCallCached(req, "account-email", () => internalToken(admin)))) {
         return jsonResponse({ error: "Non autorisé." }, 401);
       }
       const reminder = parseSubscriptionReminder(body);
@@ -320,17 +325,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "inactive-accounts") {
-      const { data: config, error: configError } = await admin.rpc(
-        "internal_push_config",
-      );
-      if (configError || !config?.token) {
-        throw configError ?? new Error("Missing internal token");
-      }
       // Signature propre à account-email (et au club pour le rappel
-      // d'abonnement) : le mot de passe brut ne suffit plus.
-      if (
-        !(await verifyInternalCall(req, String(config.token), "account-email"))
-      ) {
+      // d'abonnement) : le mot de passe brut ne suffit plus. Une fausse
+      // signature est refusée sans lire la base (cache de 60 s).
+      if (!(await verifyInternalCallCached(req, "account-email", () => internalToken(admin)))) {
         return jsonResponse({ error: "Non autorisé." }, 401);
       }
 
@@ -497,4 +495,4 @@ Deno.serve(async (req: Request) => {
       500,
     );
   }
-});
+}));

@@ -35,3 +35,6 @@ __pycache__/
 
 # Graphify : carte du code, régénérée localement (graphify update .)
 graphify-out/
+
+# Paquets Python téléchargés à la main : ne pas les versionner
+*.whl
