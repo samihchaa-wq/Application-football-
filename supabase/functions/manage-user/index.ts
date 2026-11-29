@@ -20,4 +20,4 @@ Deno.serve(withCors(createManageUserHandler({
     );
     await sendMail(mail, email, message.subject, message.text);
   },
-}})));
+})));

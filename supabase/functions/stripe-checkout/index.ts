@@ -9,4 +9,4 @@ Deno.serve(withCors(createStripeCheckoutHandler({
   createClient,
   getEnv: (name) => Deno.env.get(name),
   fetch,
-}})));
+})));
