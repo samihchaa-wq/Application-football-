@@ -29,9 +29,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   late final TextEditingController _lastNameController;
   late final TextEditingController _surnomController;
   final _phoneController = TextEditingController();
-  DateTime? _birthDate;
-  // Téléphone et date de naissance : chargés à part. Tant qu'ils ne sont pas
-  // lus, on ne les renvoie pas, pour ne jamais effacer une valeur existante.
+  // Téléphone : chargé à part. Tant qu'il n'est pas lu, on ne le renvoie
+  // pas, pour ne jamais effacer une valeur existante.
   PrivateDetails? _savedDetails;
   bool _detailsFailed = false;
   String? _phoneError;
@@ -64,26 +63,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         _savedDetails = details;
         _detailsFailed = false;
         _phoneController.text = details.phone ?? '';
-        _birthDate = details.birthDate;
       });
     } catch (_) {
       if (mounted) setState(() => _detailsFailed = true);
     }
-  }
-
-  Future<void> _pickBirthDate() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthDate ?? DateTime(now.year - 25, 1, 1),
-      firstDate: DateTime(1900),
-      lastDate: now,
-      initialEntryMode: DatePickerEntryMode.input,
-      helpText: 'Date de naissance',
-      fieldLabelText: 'Date de naissance',
-      fieldHintText: 'jj/mm/aaaa',
-    );
-    if (picked != null && mounted) setState(() => _birthDate = picked);
   }
 
   @override
@@ -283,52 +266,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           isDense: true,
                         ),
                       ),
-                      SizedBox(height: fieldGap),
-                      InputDecorator(
-                        key: const Key('profile-birth-date'),
-                        isEmpty: _birthDate == null,
-                        decoration: InputDecoration(
-                          labelText: 'Date de naissance (optionnel)',
-                          isDense: true,
-                          enabled: _savedDetails != null,
-                          suffixIcon: _birthDate == null
-                              ? const Icon(Icons.calendar_today_outlined)
-                              : IconButton(
-                                  tooltip: 'Effacer la date de naissance',
-                                  icon: const Icon(Icons.close_outlined),
-                                  onPressed: _savedDetails == null || busy
-                                      ? null
-                                      : () => setState(() => _birthDate = null),
-                                ),
-                        ),
-                        // Sans nom, le lecteur d'écran annonçait un bouton
-                        // vide quand aucune date n'est choisie.
-                        child: Semantics(
-                          label: _birthDate == null
-                              ? 'Choisir la date de naissance'
-                              : 'Date de naissance : '
-                                  '${formatDay(_birthDate!)}, modifier',
-                          excludeSemantics: true,
-                          child: InkWell(
-                            onTap: _savedDetails == null || busy
-                                ? null
-                                : _pickBirthDate,
-                            child: Text(
-                              _birthDate == null ? '' : formatDay(_birthDate!),
-                            ),
-                          ),
-                        ),
-                      ),
                       Padding(
                         padding: EdgeInsets.only(top: fieldGap),
                         child: Text(
                           _detailsFailed
-                              ? 'Téléphone et date de naissance '
-                                  'indisponibles pour le moment.'
-                              // Une seule mention (il y en avait deux qui
-                              // disaient la même chose l'une sous l'autre).
-                              : 'Téléphone et date de naissance sont visibles '
-                                  'par les membres du club dans l’Effectif.',
+                              ? 'Téléphone indisponible pour le moment.'
+                              : 'Le téléphone est visible par les membres '
+                                  'du club dans l’Effectif.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -485,28 +429,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         .showSnackBar(SnackBar(content: Text(error ?? 'Profil enregistré.')));
   }
 
-  /// Enregistre le téléphone et la date de naissance s'ils ont changé.
+  /// Enregistre le téléphone s'il a changé.
   /// Renvoie un message d'erreur, ou null si tout va bien.
   Future<String?> _savePrivateDetails(String phone) async {
     final saved = _savedDetails;
     if (saved == null) return null;
-    final birthDate = _birthDate;
-    final unchanged = (saved.phone ?? '') == phone &&
-        saved.birthDate?.toIso8601String() == birthDate?.toIso8601String();
-    if (unchanged) return null;
+    if ((saved.phone ?? '') == phone) return null;
     try {
       final updated =
           await ref.read(personalDataRepositoryProvider).savePrivateDetails(
-                PrivateDetails(
-                  phone: phone.isEmpty ? null : phone,
-                  birthDate: birthDate,
-                ),
+                PrivateDetails(phone: phone.isEmpty ? null : phone),
               );
       if (mounted) setState(() => _savedDetails = updated);
       return null;
     } catch (_) {
-      return 'Le téléphone et la date de naissance n’ont pas pu être '
-          'enregistrés.';
+      return 'Le téléphone n’a pas pu être enregistré.';
     }
   }
 
