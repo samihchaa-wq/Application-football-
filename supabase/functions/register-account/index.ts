@@ -14,6 +14,7 @@ import {
   sendMail,
   sha256Hex,
 } from "./account_email.ts";
+import { checkCaptcha } from "./captcha.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
 import { validatePassword } from "./password_policy.ts";
@@ -214,6 +215,26 @@ Deno.serve(async (req: Request) => {
   const normalizedInitial = normalizeName(lastName).slice(0, 1);
   if (!normalizedFirst || !normalizedInitial) {
     return jsonResponse({ error: "Prénom ou nom invalide." }, 400);
+  }
+
+  // Captcha (facultatif tant que TURNSTILE_SECRET_KEY n'est pas défini) :
+  // vérifié avant toute écriture et avant le quota, pour qu'un robot ne
+  // consomme ni l'un ni l'autre.
+  const captcha = await checkCaptcha(
+    body.captchaToken,
+    Deno.env.get("TURNSTILE_SECRET_KEY")?.trim(),
+    requestOrigin(req),
+  );
+  if (captcha === "missing" || captcha === "failed") {
+    return jsonResponse(
+      {
+        error: captcha === "missing"
+          ? "Vérification anti-robot requise. Recharge la page."
+          : "Vérification anti-robot échouée. Réessaie.",
+        code: "captcha_" + captcha,
+      },
+      400,
+    );
   }
 
   let newUserId: string | null = null;

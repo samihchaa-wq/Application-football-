@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js@2.95.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
+import { callerAddress, MissThrottle } from "../_shared/miss_throttle.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -123,13 +124,30 @@ function subscribePageUrl(supabaseUrl: string, token: string): string {
   return `${SUBSCRIBE_PAGE_URL}#${new URLSearchParams({ feed })}`;
 }
 
+// Un lien d'agenda inconnu qui revient en boucle = balayage automatique :
+// au-delà de 30 essais ratés par minute pour une même adresse, on répond 429
+// sans interroger la base. Les liens valides ne comptent pas (les serveurs
+// de Google/Apple partagent leurs adresses entre de nombreux abonnés).
+const unknownLinks = new MissThrottle(30, 60_000);
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
   }
 
+  const caller = callerAddress(req);
+  if (unknownLinks.blocked(caller)) {
+    return new Response("Too many requests", {
+      status: 429,
+      headers: { "Retry-After": "60" },
+    });
+  }
+
   const token = new URL(req.url).searchParams.get("token")?.trim() ?? "";
-  if (!UUID_RE.test(token)) return new Response("Not found", { status: 404 });
+  if (!UUID_RE.test(token)) {
+    unknownLinks.record(caller);
+    return new Response("Not found", { status: 404 });
+  }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -153,7 +171,10 @@ Deno.serve(async (req: Request) => {
     console.error("calendar-feed subscription lookup failed", subscriptionError);
     return new Response("Calendar unavailable", { status: 500 });
   }
-  if (!subscription) return new Response("Not found", { status: 404 });
+  if (!subscription) {
+    unknownLinks.record(caller);
+    return new Response("Not found", { status: 404 });
+  }
 
   if (isBrowserNavigation(req)) {
     return new Response(null, {
