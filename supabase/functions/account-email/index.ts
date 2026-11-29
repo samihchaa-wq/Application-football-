@@ -39,6 +39,7 @@ import {
   subscriptionReminderMail,
 } from "./subscription_reminder.ts";
 import { verifyInternalCall } from "../_shared/internal_call.ts";
+import { withCors } from "../_shared/cors.ts";
 
 const MAX_BODY_BYTES = 2_048;
 
@@ -219,7 +220,7 @@ async function deleteInactiveAccount(
   return "deleted";
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -497,4 +498,4 @@ Deno.serve(async (req: Request) => {
       500,
     );
   }
-});
+}));
