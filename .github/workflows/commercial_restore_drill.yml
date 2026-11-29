@@ -25,11 +25,10 @@ on:
   schedule:
     # Le lundi, une heure après la sauvegarde hebdomadaire (02:23 UTC).
     - cron: '37 3 * * 1'
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/commercial_restore_drill.yml'
-      - 'tool/qa/commercial_restore_drill.py'
+  # Pas de déclencheur pull_request : une PR qui modifie ce workflow ou
+  # tool/qa/commercial_restore_drill.py pourrait lire la phrase de
+  # déchiffrement des sauvegardes. Les tests hors ligne tournent déjà dans
+  # PR quality guard.
 
 permissions:
   contents: read
@@ -41,13 +40,13 @@ concurrency:
 
 jobs:
   restore-drill:
-    # Une PR venue d'une copie du dépôt ne reçoit pas le secret : ne pas lancer.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout commercial code only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Run offline safety tests
         run: |
