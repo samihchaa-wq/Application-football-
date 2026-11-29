@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -1163,9 +1164,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             .read(matchesControllerProvider.notifier)
             .load(allSeasons: true, forceRefresh: true);
       } else {
-        final win = _oddsWin;
-        final draw = _oddsDraw;
-        final loss = _oddsLoss;
+        final win = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final draw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final loss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (win == null || draw == null || loss == null) {
           throw StateError(
             'Sélectionne un adversaire pour calculer les cotes.',
