@@ -68,7 +68,7 @@ jobs:
           ref=jvxkhgdopslctpcjrhzw
           base="https://$ref.supabase.co/storage/v1"
           key="$(curl -fsS -m 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
-            "https://api.supabase.com/v1/projects/$ref/api-keys" \
+            "https://api.supabase.com/v1/projects/$ref/api-keys?reveal=true" \
             | jq -r '.[] | select(.name=="service_role") | .api_key' | head -n1)"
           [ -n "$key" ] || { echo '::error::Clé de service introuvable.'; exit 1; }
           echo "::add-mask::$key"

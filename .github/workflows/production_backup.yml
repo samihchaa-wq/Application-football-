@@ -148,10 +148,18 @@ jobs:
           umask 077
           api="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF"
           base="https://$SUPABASE_PROJECT_REF.supabase.co/storage/v1"
-          key="$(curl -fsS -m 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/api-keys" \
+          key="$(curl -fsS -m 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/api-keys?reveal=true" \
             | jq -r '.[] | select(.name=="service_role") | .api_key' | head -n1)"
           [ -n "$key" ] || { echo '::error::Clé de service introuvable.'; exit 1; }
           echo "::add-mask::$key"
+          # Crée le coffre privé s'il n'existe pas encore (la migration qui le
+          # crée ne passe qu'après cette sauvegarde, lors de la publication).
+          if ! curl -fsS -m 30 -H "Authorization: Bearer $key" -H "apikey: $key" \
+              "$base/bucket/sauvegardes" > /dev/null 2>&1; then
+            curl -fsS -m 30 -X POST "$base/bucket" \
+              -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
+              -d '{"id":"sauvegardes","name":"sauvegardes","public":false,"file_size_limit":52428800}' > /dev/null
+          fi
           enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
           for f in "$enc" "$enc.sha256"; do
             name="backups/$(basename "$f")"
