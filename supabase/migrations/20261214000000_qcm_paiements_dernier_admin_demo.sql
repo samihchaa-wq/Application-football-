@@ -9,7 +9,8 @@
 --
 -- SQL-04. Un club ne peut plus perdre son dernier administrateur actif, par
 -- aucune voie (suppression du profil, changement de rôle ou de statut).
--- Exceptions : suppression du club entier, remise à zéro de la démo.
+-- Exceptions : suppression du club entier, dernier membre du club (droit à
+-- l'effacement), remise à zéro de la démo.
 --
 -- DAT-01 / SEC-09. Les comptes du club de démonstration sont marqués « compte
 -- de test » : ils sortent des classements et statistiques.
@@ -61,6 +62,11 @@ begin
      )
      -- Suppression du club entier : le club n'existe déjà plus.
      and exists (select 1 from public.clubs club where club.id = old.club_id)
+     -- Seul membre du club : il garde le droit d'effacer son compte (RGPD).
+     and exists (
+       select 1 from public.profiles member
+       where member.club_id = old.club_id and member.id <> old.id
+     )
      and not exists (
        select 1
        from public.profiles other
