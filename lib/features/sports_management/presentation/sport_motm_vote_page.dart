@@ -8,7 +8,8 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
-import 'package:petit_filet/features/matches/presentation/match_details_page.dart' show CancelledMatchBanner;
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
+    show CancelledMatchBanner;
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
