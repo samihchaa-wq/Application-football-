@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -538,7 +539,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                 ],
               ],
             ),
-            if (!_isInternal) ...[
+            if (!_isInternal && !ClubRules.oddsDisabled) ...[
               const SizedBox(height: 18),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -894,9 +895,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           customLaunchAt: _launchScheduleChanged ? _customLaunchAt : null,
         );
       } else {
-        final oddsWin = _oddsWin;
-        final oddsDraw = _oddsDraw;
-        final oddsLoss = _oddsLoss;
+        final oddsWin = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsDraw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsLoss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (oddsWin == null || oddsDraw == null || oddsLoss == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -976,9 +977,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           address: address.isEmpty ? null : address,
         );
       } else {
-        final oddsWin = _oddsWin;
-        final oddsDraw = _oddsDraw;
-        final oddsLoss = _oddsLoss;
+        final oddsWin = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsDraw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsLoss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (oddsWin == null || oddsDraw == null || oddsLoss == null) {
           throw StateError(
             'Sélectionne un adversaire pour calculer les cotes.',

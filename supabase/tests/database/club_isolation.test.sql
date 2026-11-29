@@ -444,6 +444,8 @@ select is(
         'platform_discard_pending_invoice(uuid)',
         -- Triggers internes des factures : créent ou écartent la facture du
         -- paiement qui vient d'être noté ou supprimé par l'éditeur.
+        -- Garde du dernier administrateur : trigger interne, ne lit que le club de la ligne modifiée.
+        'private.guard_last_club_admin()',
         'private.create_invoice_for_payment()',
         'private.discard_pending_invoice_of_payment()',
         'private.is_platform_operator()',
