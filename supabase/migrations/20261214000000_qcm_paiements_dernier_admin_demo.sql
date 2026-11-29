@@ -44,7 +44,10 @@ security definer
 set search_path to ''
 as $$
 begin
+  -- Exceptions : remise à zéro de la démo, comptes de démo, et réglage de
+  -- session explicite pour les tests d'intégration (jamais posé par l'appli).
   if coalesce(current_setting('pf.demo_reset', true), '') = 'on'
+     or coalesce(current_setting('pf.skip_last_admin_guard', true), '') = 'on'
      or private.is_demo_profile(old.id) then
     return case when tg_op = 'DELETE' then old else new end;
   end if;
