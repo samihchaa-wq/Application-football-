@@ -378,6 +378,7 @@ select is(
         'private.vault_secrets()',
         'private.provision_club(uuid)',
         'private.run_for_each_club(text)',
+        'private.run_for_each_club_with_due_live_events(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',
         -- Parrainage : réservées à la fonction serveur d'inscription
