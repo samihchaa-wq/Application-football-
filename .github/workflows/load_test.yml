@@ -4,12 +4,10 @@ name: Load test (hundreds of clubs)
 # fictifs, lectures et saisies de score simultanées, tâches planifiées,
 # cloisonnement entre clubs. Ne se connecte jamais à une base réelle.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/**'
-      - 'supabase/tests/load/**'
-      - '.github/workflows/load_test.yml'
+  # Test lourd (~15 min) : une fois par semaine plutôt qu'à chaque push de PR
+  # touchant une migration (économie de minutes GitHub Actions).
+  schedule:
+    - cron: '47 4 * * 1'
   workflow_dispatch:
     inputs:
       clubs:
