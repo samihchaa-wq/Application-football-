@@ -29,8 +29,8 @@ select is(
     'custom_le_malchanceux_1790198253832',
     'custom_le_boucher_1790198376585',
     'custom_le_plongeur_1790198344854')),
-  14::bigint,
-  '14 of the 23 imported badges stay templates for new clubs (20261203010000 removed jokes, duplicates and mocking badges)'
+  13::bigint,
+  '13 of the 23 imported badges stay templates for new clubs (20261203010000 removed jokes, duplicates and mocking badges; 20261129000143 removed the Clutch duplicate)'
 );
 
 select is(
@@ -83,8 +83,8 @@ select is(
     'custom_le_boucher_1790198376585',
     'custom_le_plongeur_1790198344854')
      and auto_rule is not null),
-  11::bigint,
-  'All 11 automatic badge rules are retained'
+  10::bigint,
+  'All 10 automatic badge rules are retained (Clutch removed as a duplicate)'
 );
 
 select ok(
