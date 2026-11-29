@@ -93,12 +93,24 @@ function makeDeps(sql: postgres.Sql, source: Record<string, unknown[]>, failTabl
         const offset = Number(url.searchParams.get("offset") ?? 0);
         return Response.json(offset === 0 ? source[table] ?? [] : []);
       }
+      if (url.origin === AS_GRINTA_URL && url.pathname.endsWith("/object/list/profile-photos")) {
+        const prefix = JSON.parse(String(init?.body)).prefix as string;
+        if (prefix === "") return Response.json([{ name: P1, id: null, metadata: null }]);
+        if (prefix === P1) {
+          return Response.json([{ name: "avatar_1793.png", id: "x", metadata: { size: 3 } }]);
+        }
+        return Response.json([]);
+      }
+      if (url.origin === AS_GRINTA_URL && url.pathname.includes("/object/profile-photos/")) {
+        return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png" } });
+      }
       if (url.origin === AS_GRINTA_URL && url.pathname.includes("/badge-images/")) {
         return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } });
       }
       if (url.origin === PROJECT && init?.method === "POST") {
-        const name = decodeURIComponent(url.pathname.split("/storage/v1/object/badge-images/")[1]);
-        await sql`insert into storage.objects (bucket_id, name) values ('badge-images', ${name})`;
+        const [realBucket, ...rest] = url.pathname.split("/storage/v1/object/")[1].split("/");
+        const name = decodeURIComponent(rest.join("/"));
+        await sql`insert into storage.objects (bucket_id, name) values (${realBucket}, ${name})`;
         return new Response("{}", { status: 200 });
       }
       return new Response("inattendu", { status: 404 });
@@ -177,9 +189,13 @@ Deno.test({
       const [badge] = await sql`select image_url from public.badges`;
       assertEquals(badge.image_url, `${PROJECT}/storage/v1/object/public/badge-images/as-grinta/custom/1786.jpg`);
 
-      // 4. Photos : fichier du dossier si présent, sinon aucune photo.
+      // 4. Photos : fichier d'origine recopié, sinon aucune photo.
       const photos = await sql`select id, photo_url from public.profiles order by id`;
-      assertEquals(photos.map((r) => r.photo_url), [`${P1}/avatar_player_1794.png`, null]);
+      assertEquals(photos.map((r) => r.photo_url), [`${P1}/avatar_1793.png`, null]);
+      // Le fichier d'origine a été recopié au même chemin (jamais écrasé ensuite).
+      const [{ copiedFiles }] = await sql`select count(*)::int as "copiedFiles" from storage.objects
+        where bucket_id = 'profile-photos' and name = ${`${P1}/avatar_1793.png`}`;
+      assertEquals(copiedFiles, 1);
 
       // Une deuxième copie identique ne change rien (pas de rafraîchissement inutile).
       const second = await run(makeDeps(sql, baseSource()));
