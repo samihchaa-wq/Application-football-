@@ -3,6 +3,9 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
+-- Fixture : des administrateurs sont archivés sans autre administrateur (SQL-04).
+set local pf.skip_last_admin_guard = 'on';
+
 -- E-mail « L'abonnement arrive à échéance » aux administrateurs à J-10, et
 -- suspension le jour même de l'échéance (plus de délai de grâce).
 

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -232,7 +233,8 @@ class MatchesController extends StateNotifier<MatchesState> {
       );
       return;
     }
-    if (!_validOdds(oddsWin, oddsDraw, oddsLoss)) {
+    // Club « sans cotes » : le barème seul fait les points, rien à valider.
+    if (!ClubRules.oddsDisabled && !_validOdds(oddsWin, oddsDraw, oddsLoss)) {
       state = state.copyWith(
         isLoading: false,
         error: 'Chaque cote doit être comprise entre 1,01 et 100.',
