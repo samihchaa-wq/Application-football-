@@ -378,6 +378,10 @@ select is(
         'private.vault_secrets()',
         'private.provision_club(uuid)',
         'private.run_for_each_club(text)',
+        -- Alertes e-mail à l'éditeur (PAY-06) : texte fixe, aucun accès aux données d'un club.
+        'private.notify_publisher(text,text)',
+        'private.email_payment_alert()',
+        'private.email_failed_stripe_event()',
         'private.run_for_each_club_with_due_live_events(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',

@@ -38,6 +38,7 @@ import {
   parseSubscriptionReminder,
   subscriptionReminderMail,
 } from "./subscription_reminder.ts";
+import { parsePlatformAlert, platformAlertMail } from "./platform_alert.ts";
 import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
 import { withCors } from "../_shared/cors.ts";
 
@@ -257,6 +258,7 @@ Deno.serve(withCors(async (req: Request) => {
       "request-reset",
       "subscription-reminder",
       "inactive-accounts",
+      "platform-alert",
     ].includes(action)
   ) {
     return jsonResponse({ error: "Action inconnue." }, 400);
@@ -322,6 +324,21 @@ Deno.serve(withCors(async (req: Request) => {
         }
       }
       return jsonResponse({ sent });
+    }
+
+    if (action === "platform-alert") {
+      // Alerte pour l'éditeur (paiement, litige, échec de webhook) : demandée
+      // uniquement par la base, avec la signature propre à account-email.
+      if (!(await verifyInternalCallCached(req, "account-email", () => internalToken(admin)))) {
+        return jsonResponse({ error: "Non autorisé." }, 401);
+      }
+      const alert = parsePlatformAlert(body);
+      if (!alert) {
+        return jsonResponse({ error: "Requête invalide." }, 400);
+      }
+      const message = platformAlertMail(alert, publicAppUrl);
+      await sendMail(mail, alert.recipient, message.subject, message.text);
+      return jsonResponse({ sent: 1 });
     }
 
     if (action === "inactive-accounts") {
