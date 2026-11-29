@@ -16,7 +16,7 @@ select ok(
 );
 
 create temporary table passages (n integer) on commit drop;
-select private.run_for_each_club_with_due_live_events('select 1');
+select private.run_for_each_club_with_due_live_events('insert into pg_temp.passages values (1)');
 select is((select count(*) from passages), 0::bigint,
   'sans événement de direct en attente, aucun club n''est parcouru');
 
