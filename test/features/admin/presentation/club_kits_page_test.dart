@@ -77,10 +77,13 @@ void main() {
   testWidgets('la tenue sur les photos est toujours automatique',
       (tester) async {
     await pumpPage(tester);
-    expect(
-      find.byKey(const ValueKey('kits-photos-automatic')),
-      findsOneWidget,
-    );
+    // L'explication n'est plus affichée en permanence : elle est derrière le « i ».
+    expect(find.textContaining('s’ajoute automatiquement'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('kits-info')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('s’ajoute automatiquement'), findsOneWidget);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('dress-players')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('kit-pattern-france')));
     await tester.pumpAndSettle();
