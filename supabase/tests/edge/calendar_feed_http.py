@@ -112,7 +112,7 @@ def main() -> None:
 
             sql(f"update public.clubs set status='active' where id='{alpha}'")
             assert request(token_a)[0] == 200, "Reactivated club must recover its feed"
-            sql(f"update public.profiles set status='pending' where id='{user_a}'")
+            sql(f"set pf.skip_last_admin_guard = 'on'; update public.profiles set status='pending' where id='{user_a}'")
             assert request(token_a)[0] == 404, "Inactive profile must be refused"
             sql(f"update public.profiles set status='active' where id='{user_a}'")
             sql(f"delete from public.calendar_subscriptions where profile_id='{user_a}'")
