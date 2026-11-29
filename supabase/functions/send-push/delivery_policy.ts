@@ -163,9 +163,44 @@ function pushKeyBytes(encoded: string): Uint8Array | null {
   }
 }
 
+// Services de notification des navigateurs (Chrome/Android, Firefox, Safari,
+// Edge). Un abonnement pointant ailleurs n'est jamais contacté : sans cette
+// liste, un membre pouvait faire envoyer une requête du serveur vers
+// n'importe quelle adresse HTTPS (faille « SSRF »).
+const PUSH_HOST_EXACT = new Set(["fcm.googleapis.com"]);
+const PUSH_HOST_SUFFIXES = [
+  ".push.services.mozilla.com",
+  ".push.apple.com",
+  ".notify.windows.com",
+];
+
+/// Vrai seulement pour une adresse https://<service push connu>/... sans
+/// identifiants ni port particulier.
+export function isAllowedPushEndpoint(endpoint: unknown): boolean {
+  if (typeof endpoint !== "string" || endpoint.length > 2048) return false;
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (url.username !== "" || url.password !== "" || url.port !== "") {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  return PUSH_HOST_EXACT.has(host) ||
+    PUSH_HOST_SUFFIXES.some((suffix) =>
+      host.endsWith(suffix) && host.length > suffix.length
+    );
+}
+
 export function invalidPushSubscriptionReason(
-  subscription: { p256dh: string; auth: string },
+  subscription: { endpoint: string; p256dh: string; auth: string },
 ): string | null {
+  if (!isAllowedPushEndpoint(subscription.endpoint)) {
+    return "Push endpoint is not an allowed push service";
+  }
   const dh = pushKeyBytes(subscription.p256dh);
   if (dh === null || dh.length !== 65 || dh[0] !== 4) {
     return "Invalid Web Push p256dh key";
@@ -182,7 +217,7 @@ export function invalidPushSubscriptionReason(
 /// L'appelant utilise déjà ce statut pour retirer les endpoints périmés.
 /// Les erreurs réseau temporaires, elles, continuent d'être réessayées.
 export async function executeValidatedPushDelivery<T>(
-  subscription: { p256dh: string; auth: string },
+  subscription: { endpoint: string; p256dh: string; auth: string },
   operation: () => Promise<T>,
 ): Promise<PushDeliveryOutcome<T>> {
   const reason = invalidPushSubscriptionReason(subscription);
