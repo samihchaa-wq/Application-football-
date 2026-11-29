@@ -1,7 +1,7 @@
 name: Production backup
 
 # Sauvegarde COMMERCIALE seulement : SQL + octets des objets Storage.
-# Archive chiffrée AVANT toute copie dans un artefact GitHub public.
+# Archive chiffrée, copiée dans un coffre Supabase PRIVÉ (jamais en artefact public).
 # Attention : cette automatisation ne prouve pas une restauration complète.
 # Prévoir un stockage externe privé durable et une restauration isolée réelle
 # avant de considérer la reprise après sinistre comme maîtrisée.
@@ -84,13 +84,13 @@ jobs:
           inventory_sql="$(cat <<'SQL'
           select jsonb_build_object(
             'buckets', coalesce(
-              (select jsonb_agg(id order by id) from storage.buckets), '[]'::jsonb
+              (select jsonb_agg(id order by id) from storage.buckets where id <> 'sauvegardes'), '[]'::jsonb
             ),
             'objects', coalesce(
               (select jsonb_agg(jsonb_build_object(
                  'id', id::text, 'bucket_id', bucket_id,
                  'name', name, 'updated_at', updated_at::text
-               ) order by bucket_id, name, id) from storage.objects),
+               ) order by bucket_id, name, id) from storage.objects where bucket_id <> 'sauvegardes'),
               '[]'::jsonb
             )
           )::text;
@@ -141,12 +141,44 @@ jobs:
           (cd "$RUNNER_TEMP" && sha256sum "$(basename "$encrypted")")             > "$encrypted.sha256"
           echo "Sauvegarde commerciale chiffrée et relue. Aucun fichier clair déposé."
 
-      - name: Retain encrypted archive only
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: commercial-complete-backup-${{ github.run_id }}
-          path: |
-            ${{ runner.temp }}/petit-filet-commercial-${{ github.run_id }}.tar.gz.gpg
-            ${{ runner.temp }}/petit-filet-commercial-${{ github.run_id }}.tar.gz.gpg.sha256
-          if-no-files-found: error
-          retention-days: 90
+      - name: Upload encrypted archive to private vault
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          api="https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF"
+          base="https://$SUPABASE_PROJECT_REF.supabase.co/storage/v1"
+          key="$(curl -fsS -m 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "$api/api-keys?reveal=true" \
+            | jq -r '.[] | select(.name=="service_role") | .api_key' | head -n1)"
+          [ -n "$key" ] || { echo '::error::Clé de service introuvable.'; exit 1; }
+          echo "::add-mask::$key"
+          # Crée le coffre privé s'il n'existe pas encore (la migration qui le
+          # crée ne passe qu'après cette sauvegarde, lors de la publication).
+          if ! curl -fsS -m 30 -H "Authorization: Bearer $key" -H "apikey: $key" \
+              "$base/bucket/sauvegardes" > /dev/null 2>&1; then
+            curl -fsS -m 30 -X POST "$base/bucket" \
+              -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
+              -d '{"id":"sauvegardes","name":"sauvegardes","public":false,"file_size_limit":52428800}' > /dev/null
+          fi
+          enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
+          for f in "$enc" "$enc.sha256"; do
+            name="backups/$(basename "$f")"
+            curl -fsS -m 300 -X POST "$base/object/sauvegardes/$name" \
+              -H "Authorization: Bearer $key" -H "apikey: $key" \
+              -H "Content-Type: application/octet-stream" --data-binary "@$f" > /dev/null
+            size="$(curl -fsS -m 300 -H "Authorization: Bearer $key" -H "apikey: $key" \
+              "$base/object/authenticated/sauvegardes/$name" | wc -c)"
+            test "$size" -eq "$(stat -c %s "$f")" || { echo '::error::Taille copiée différente.'; exit 1; }
+          done
+          # Garde les 30 plus récentes (fichiers .gpg et .sha256 par paire).
+          curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
+            -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
+            | jq -r '[.[]|select(.name|endswith(".gpg"))] | .[30:][] | .name' > "$RUNNER_TEMP/old.txt"
+          while IFS= read -r n; do
+            for ext in "" ".sha256"; do
+              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$n$ext" \
+                -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
+            done
+          done < "$RUNNER_TEMP/old.txt"
+          echo "Sauvegarde chiffrée copiée dans le coffre privé et relue (taille conforme)."
