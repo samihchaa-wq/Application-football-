@@ -244,9 +244,7 @@ begin
         -- legalVersion (tool/tests/test_commercial_legal_versions.py).
         terms_version = '2026-11-20',
         terms_accepted_at = now(),
-        age_confirmation = '15_or_more',
-        -- Hors classements et statistiques (DAT-01).
-        is_test_account = true
+        age_confirmation = '15_or_more'
     where id = v_player.profile_id;
   end loop;
 end;

@@ -90,7 +90,5 @@ create trigger guard_last_club_admin
   before update of role, status, club_id or delete on public.profiles
   for each row execute function private.guard_last_club_admin();
 
-update public.profiles
-set is_test_account = true
-where private.is_demo_profile(id)
-  and is_test_account is distinct from true;
+-- Les comptes de démo ne sont volontairement PAS marqués is_test_account :
+-- ce marquage les retire des classements, et la démo montrerait un classement vide.
