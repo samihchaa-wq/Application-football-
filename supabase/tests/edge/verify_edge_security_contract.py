@@ -50,12 +50,10 @@ def main() -> int:
 
     expected_jwt = {
         "manage-user": True,
-        "claim-account": True,
         "register-account": False,
         "account-email": False,
         "claim-club": True,
         "send-push": False,
-        "send-prediction-reminders": True,
         "calendar-feed": False,
         "stripe-checkout": True,
         "stripe-webhook": False,
@@ -458,12 +456,13 @@ def main() -> int:
         "sync-as-grinta: suppressions non bornées au club cible",
     )
 
-    for slug in ("claim-account", "send-prediction-reminders"):
-        retired = source(slug)
-        require('req.method !== "POST"' in retired, f"{slug}: méthode non filtrée")
+    # Fonctions retirées : plus dans le dépôt (l'inventaire ci-dessus l'impose
+    # déjà) ni dans la configuration. Les copies encore déployées en ligne
+    # doivent être supprimées à la main (supabase functions delete).
+    for slug in ("claim-account", "send-prediction-reminders", "peek-asg-file"):
         require(
-            'status: 410' in retired and '"Endpoint retired"' in retired,
-            f"{slug}: l’endpoint neutralisé doit répondre 410",
+            not (FUNCTIONS_DIR / slug).exists() and slug not in functions,
+            f"{slug}: fonction retirée, ne doit pas revenir",
         )
 
     print("Edge security contract: OK")
