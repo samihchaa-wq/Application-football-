@@ -704,8 +704,17 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     return lines.join('\n\n');
   }
 
-  bool _isRelevantRule(ClubRule rule) =>
-      rule.key != 'waitlist_cutoff_days' && rule.key != 'waitlist_cutoff_hour';
+  // Réglages sans effet : aucune relance J-3 / J-1 n'est envoyée par le
+  // serveur (seule l'ouverture et la relance manuelle existent).
+  static const _hiddenRuleKeys = <String>{
+    'waitlist_cutoff_days',
+    'waitlist_cutoff_hour',
+    'notify_availability_reminders',
+    'notify_availability_j3',
+    'notify_availability_j1',
+  };
+
+  bool _isRelevantRule(ClubRule rule) => !_hiddenRuleKeys.contains(rule.key);
 
   List<Widget> _modulesFor(String category) => [
         for (final module in ClubModule.values)
