@@ -1,5 +1,4 @@
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
-import 'package:petit_filet/features/badges/presentation/badge_premium_skins.dart';
 import 'package:flutter/material.dart';
 
 /// Proportions des zones de l'emblème, rapportées à sa largeur.
@@ -72,7 +71,6 @@ class BadgeEmblemBody extends StatelessWidget {
     required this.base,
     required this.descriptor,
     this.value,
-    this.skin,
   });
 
   final Widget child;
@@ -80,14 +78,13 @@ class BadgeEmblemBody extends StatelessWidget {
   final Color base;
   final BadgeDescriptor descriptor;
   final String? value;
-  final BadgePremiumSkin? skin;
 
   @override
   Widget build(BuildContext context) {
     final hasValue = value?.isNotEmpty == true;
     final period = descriptor.period;
     final illustrationTone = _shiftBadgeTone(base, 0.02);
-    final bandsTone = skin == null ? _socleTone(base) : badgePremiumDark(skin!);
+    final bandsTone = _socleTone(base);
     // Le critère prend tout ce que le nombre et la temporalité laissent du
     // socle : une ligne sur un badge complet, bien plus sur un badge sans
     // nombre.
@@ -103,51 +100,22 @@ class BadgeEmblemBody extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: bandsTone,
-        image: skin == null
-            ? null
-            : DecorationImage(
-                image: AssetImage(badgePremiumBackgroundAsset(skin!)),
-                fit: BoxFit.fill,
-              ),
         borderRadius: BorderRadius.circular(size * 0.16),
       ),
-      foregroundDecoration: skin == null
-          ? null
-          : BoxDecoration(
-              borderRadius: BorderRadius.circular(size * .16),
-              border: Border.all(
-                color: badgePremiumAccent(skin!).withValues(alpha: .78),
-                width: size * .017,
-              ),
-            ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             height: size * kBadgeIllustrationRatio,
             width: size,
-            color: skin == null ? illustrationTone : Colors.transparent,
+            color: illustrationTone,
             alignment: Alignment.center,
-            child: skin == null
-                ? child
-                : Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Center(child: child),
-                      IgnorePointer(
-                        child: CustomPaint(
-                          painter: BadgePremiumFramePainter(skin!),
-                        ),
-                      ),
-                    ],
-                  ),
+            child: child,
           ),
           if (hasValue)
             _Band(
               height: size * _valueRatio,
-              color:
-                  skin == null ? bandsTone : bandsTone.withValues(alpha: .80),
-              skin: null,
+              color: bandsTone,
               child: _BandText(
                 value!,
                 fontSize: size * 0.16,
@@ -157,8 +125,7 @@ class BadgeEmblemBody extends StatelessWidget {
             ),
           _Band(
             height: size * labelRatio,
-            color: skin == null ? bandsTone : bandsTone.withValues(alpha: .80),
-            skin: null,
+            color: bandsTone,
             child: hasValue
                 ? _BandText(
                     descriptor.label,
@@ -176,9 +143,7 @@ class BadgeEmblemBody extends StatelessWidget {
           if (period != null)
             _Band(
               height: size * _lineRatio,
-              color:
-                  skin == null ? bandsTone : bandsTone.withValues(alpha: .80),
-              skin: null,
+              color: bandsTone,
               child: _BandText(
                 period,
                 fontSize: size * 0.095,
@@ -193,17 +158,11 @@ class BadgeEmblemBody extends StatelessWidget {
 
 /// Une bande pleine largeur de l'emblème, collée à celle du dessus.
 class _Band extends StatelessWidget {
-  const _Band({
-    required this.height,
-    required this.color,
-    required this.child,
-    this.skin,
-  });
+  const _Band({required this.height, required this.color, required this.child});
 
   final double height;
   final Color color;
   final Widget child;
-  final BadgePremiumSkin? skin;
 
   @override
   Widget build(BuildContext context) {
@@ -212,18 +171,7 @@ class _Band extends StatelessWidget {
       width: double.infinity,
       alignment: Alignment.center,
       color: color,
-      child: skin == null
-          ? child
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                CustomPaint(
-                  painter:
-                      BadgePremiumTexturePainter(skin: skin!, footer: true),
-                ),
-                Center(child: child),
-              ],
-            ),
+      child: child,
     );
   }
 }
