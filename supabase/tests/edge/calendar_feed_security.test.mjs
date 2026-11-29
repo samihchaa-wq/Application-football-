@@ -187,3 +187,12 @@ test('unknown links are throttled after 30 misses per address, valid links are n
   const fresh = harness();
   for (let i = 0; i < 40; i++) assert.equal((await fresh.request()).status, 200);
 });
+
+test('club name with line breaks cannot inject calendar lines', async () => {
+  const h = harness();
+  h.state.subscriptions[0].clubs.name = 'FC Pirate\r\nBEGIN:VEVENT\nSUMMARY:faux';
+  const body = await (await h.request()).text();
+  assert.doesNotMatch(body, /^BEGIN:VEVENT\r?\nSUMMARY:faux/m);
+  assert.doesNotMatch(body, /^SUMMARY:faux/m);
+  assert.match(body, /X-WR-CALNAME:FC Pirate/);
+});

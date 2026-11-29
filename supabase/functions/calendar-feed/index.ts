@@ -211,7 +211,9 @@ Deno.serve(async (req: Request) => {
   ics += "CALSCALE:GREGORIAN\r\n";
   ics += "METHOD:PUBLISH\r\n";
   ics += foldLine(
-    `X-WR-CALNAME:${clubNameOf(subscription as Record<string, unknown>)}`,
+    // Nom du club échappé : un saut de ligne dans le nom ne doit pas pouvoir
+    // ajouter de fausses lignes au calendrier des abonnés.
+    `X-WR-CALNAME:${escapeIcs(clubNameOf(subscription as Record<string, unknown>))}`,
   );
   ics += "REFRESH-INTERVAL;VALUE=DURATION:PT15M\r\n";
   ics += "X-PUBLISHED-TTL:PT15M\r\n";
