@@ -89,6 +89,12 @@ String humanizeError(Object? error) {
   if (error is PostgrestException) {
     switch (error.code) {
       case '23505':
+        // Un seul match par jour et par club : le dire, au lieu d'un
+        // « Cet élément existe déjà. » sans explication.
+        if (error.message.contains('matches_match_date_uidx')) {
+          return 'Un match est déjà prévu ce jour-là pour ton club. '
+              'Un seul match par jour est possible pour le moment.';
+        }
         return 'Cet élément existe déjà.';
       case '23503':
         return 'Action impossible : cet élément est encore utilisé ailleurs.';
