@@ -10,7 +10,7 @@ select * from public.create_club('FC Création Tests', null, null, null, null, n
 grant select on test_club to authenticated;
 
 select matches(
-  (select invite_code from test_club), '^[A-Z2-9]{8}$',
+  (select invite_code from test_club), '^[A-Z2-9]{10}$',
   'un nouveau club reçoit un code d’invitation lisible'
 );
 select is(
@@ -181,7 +181,7 @@ select set_config(
 set local role authenticated;
 create temporary table new_code on commit drop as
 select public.admin_regenerate_club_invite_code() as code;
-select matches((select code from new_code), '^[A-Z2-9]{8}$', 'le nouveau code est valide');
+select matches((select code from new_code), '^[A-Z2-9]{10}$', 'le nouveau code est valide');
 select isnt(
   (select code from new_code), (select invite_code from test_club),
   'le code a bien changé'
