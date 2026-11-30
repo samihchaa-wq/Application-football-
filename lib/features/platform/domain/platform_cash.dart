@@ -226,7 +226,7 @@ const _monthNames = [
 /// Registre de caisse au format tableur (CSV « ; » pour Excel en français) :
 /// une ligne par mouvement, du plus ancien au plus récent, puis les totaux.
 String ledgerToCsv(PlatformLedger ledger) {
-  String cell(String value) => '"${value.replaceAll('"', '""')}"';
+  final cell = csvCell;
   String euros(int cents) {
     final sign = cents < 0 ? '-' : '';
     final value = cents.abs();
