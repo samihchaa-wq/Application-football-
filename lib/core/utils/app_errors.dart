@@ -169,6 +169,8 @@ String _fromMessage(String raw) {
     'matchs non terminés ne peut pas être archivée':
         'Il reste des matchs à jouer ou à valider dans cette saison. '
             'Valide-les ou annule-les avant de finir la saison.',
+    'season not found': 'Aucune saison n’est ouverte pour le moment. '
+        'Crée une saison dans Paramètres › Saison pour utiliser cet écran.',
     'admin role required': 'Action réservée à l’administrateur.',
     'staff role required': 'Action réservée au staff.',
     'admin or moderator role required': 'Action réservée au staff.',

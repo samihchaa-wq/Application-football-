@@ -23,4 +23,12 @@ void main() {
     );
     expect(humanizeError(error), 'Cet élément existe déjà.');
   });
+
+  test('liste d’attente sans saison : message qui dit quoi faire', () {
+    const error = PostgrestException(
+      message: 'Season not found',
+      code: 'P0002',
+    );
+    expect(humanizeError(error), contains('Aucune saison'));
+  });
 }
