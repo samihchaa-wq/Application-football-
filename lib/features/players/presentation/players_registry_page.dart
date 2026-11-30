@@ -504,7 +504,11 @@ Future<void> _showPlayerDialog(
               TextField(
                 controller: firstName,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Prénom'),
+                maxLength: 80,
+                decoration: const InputDecoration(
+                  labelText: 'Prénom',
+                  counterText: '',
+                ),
               ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
