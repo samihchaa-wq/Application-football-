@@ -10,7 +10,10 @@ void main() {
           '"matches_match_date_uidx"',
       code: '23505',
     );
-    expect(humanizeError(error), contains('Un match est déjà prévu ce jour-là'));
+    expect(
+      humanizeError(error),
+      contains('Un match est déjà prévu ce jour-là'),
+    );
   });
 
   test('autre doublon : message générique inchangé', () {
