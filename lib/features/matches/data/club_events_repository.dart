@@ -16,7 +16,16 @@ class ClubEventsRepository {
   int _cacheGeneration = 0;
 
   static const _cacheTtl = Duration(minutes: 2);
-  static const _persistentKey = 'club_events_v1';
+  static const _persistentKeyPrefix = 'club_events_v2';
+
+  /// Copie locale propre au compte connecté, comme les autres caches : deux
+  /// personnes de clubs différents sur le même navigateur ne voient jamais les
+  /// événements l'une de l'autre. Sans compte, rien n'est gardé.
+  String? get _persistentKey {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) return null;
+    return '${_persistentKeyPrefix}_$userId';
+  }
 
   Future<List<ClubEvent>> fetchEvents({bool forceRefresh = false}) {
     final cached = _cache;
@@ -75,9 +84,11 @@ class ClubEventsRepository {
   }
 
   Future<List<ClubEvent>?> _readPersistent() async {
+    final key = _persistentKey;
+    if (key == null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_persistentKey);
+      final raw = prefs.getString(key);
       if (raw == null || raw.isEmpty) return null;
       final decoded = jsonDecode(raw);
       if (decoded is! List) return null;
@@ -91,10 +102,12 @@ class ClubEventsRepository {
   }
 
   Future<void> _writePersistent(List<ClubEvent> events) async {
+    final key = _persistentKey;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        _persistentKey,
+        key,
         jsonEncode(
           events
               .map(
@@ -176,9 +189,11 @@ class ClubEventsRepository {
     _fetchInFlight = null;
     _cache = null;
     _cacheAt = null;
+    final key = _persistentKey;
+    if (key == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_persistentKey);
+      await prefs.remove(key);
     } catch (_) {
       // Le stockage local est une optimisation : l'invalidation mémoire suffit
       // pour continuer à fonctionner si SharedPreferences est indisponible.
