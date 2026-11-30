@@ -10,6 +10,12 @@ alter table public.clubs
   add column if not exists invite_code_expires_at timestamptz,
   add column if not exists invite_code_uses integer not null default 0;
 
+-- Les nouveaux codes ont 10 caractères : la règle de format accepte 8 à 12.
+alter table public.clubs drop constraint clubs_invite_code_check;
+alter table public.clubs
+  add constraint clubs_invite_code_check
+  check (invite_code ~ '^[A-Z2-9]{8,12}$');
+
 update public.clubs
 set invite_code_expires_at = now() + interval '30 days'
 where invite_code_expires_at is null;
