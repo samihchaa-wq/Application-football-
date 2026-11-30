@@ -181,6 +181,13 @@ void main() {
       findsOneWidget,
     );
 
+    // Le mot de passe actuel est redemandé : sans lui, rien ne part.
+    await tester.enterText(password, 'GrandePhrase2026');
+    await tester.enterText(confirmation, 'GrandePhrase2026');
+    await tester.tap(submit);
+    await tester.pump();
+    expect(find.text('Saisis ton mot de passe actuel.'), findsOneWidget);
+
     // Tant que la saisie est refusée, rien n'est envoyé et la fenêtre reste
     // ouverte. La fermeture n'est pas testée ici : l'écran libère ses champs
     // avant la fin de l'animation de fermeture, ce que le mode test refuse.
