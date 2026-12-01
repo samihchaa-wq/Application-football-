@@ -229,8 +229,8 @@ void main() {
     );
     expect(find.text('Maxime'), findsOneWidget);
     expect(find.text('Karim'), findsNothing);
-    // Aucune passe enregistrée sur cette période : pas de colonne vide.
-    expect(find.text('PD'), findsNothing);
+    // Les colonnes ne changent pas d'une période à l'autre, même sans passe.
+    expect(find.text('PD'), findsOneWidget);
   });
 
   testWidgets('l’onglet Équipe affiche le bilan de l’équipe', (tester) async {

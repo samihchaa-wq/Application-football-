@@ -70,25 +70,11 @@ void main() {
     expect(find.text('Ext A'), findsOneWidget);
   });
 
-  testWidgets('la coche est sur le maillot joueur sélectionné', (tester) async {
+  testWidgets('le maillot sélectionné a un cadre, sans coche', (tester) async {
     await showPicker(tester, selected: JerseyOption.orange, onChanged: (_) {});
 
-    final selectedTile = find.ancestor(
-      of: find.byIcon(Icons.check_outlined),
-      matching: find.byType(JerseyOptionTile),
-    );
-    expect(selectedTile, findsOneWidget);
-    expect(
-      tester.widget<JerseyOptionTile>(selectedTile).option,
-      JerseyOption.orange,
-    );
-
-    final jersey = find.descendant(
-      of: selectedTile,
-      matching: find.byType(KitJersey),
-    );
-    final checkRect = tester.getRect(find.byIcon(Icons.check_outlined));
-    expect(tester.getRect(jersey).contains(checkRect.center), isTrue);
+    expect(find.byIcon(Icons.check_outlined), findsNothing);
+    expect(find.byKey(const ValueKey('jersey-selected-frame')), findsOneWidget);
   });
 
   testWidgets('la sélection et la désélection restent inchangées', (

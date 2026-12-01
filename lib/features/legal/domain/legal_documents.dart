@@ -2,8 +2,8 @@
 /// d'utilisation (membres), politique de confidentialité, conditions
 /// d'abonnement (clubs) et accord sur le traitement des données (clubs).
 ///
-/// Les passages entre crochets [ … ] sont à compléter par l'éditeur avant
-/// l'ouverture à un premier club. Ces textes sont des projets : ils doivent
+/// Les coordonnées de l'éditeur sont celles de l'extrait d'immatriculation
+/// du 01/12/2026. Ces textes sont des projets : ils doivent
 /// être relus par un professionnel du droit avant toute commercialisation
 /// (voir docs/legal/README.md).
 ///
@@ -45,16 +45,18 @@ class LegalDocument {
 // Coordonnées de l'éditeur : à compléter une fois l'entreprise créée.
 // ---------------------------------------------------------------------------
 
-const String _editorName = '[Prénom NOM], entrepreneur individuel (EI)';
-const String _editorShortName = '[Prénom NOM]';
-const String _editorAddress = '[Adresse postale de l’éditeur]';
-const String _editorEmail = '[adresse e-mail de contact]';
+const String _editorName = 'Samih Chaa, entrepreneur individuel (EI), '
+    'nom commercial « Petit Filet »';
+const String _editorShortName = 'Samih Chaa';
+const String _editorAddress =
+    'Bâtiment C, appartement C103, 19 avenue de Montauban, 31150 Bruguières';
+const String _editorEmail = 'samihchaa@hotmail.com';
 
 /// Adresse de contact de l'appli (support), déjà affichée aux clubs.
 const String _contactEmail = 'contact@petitfilet.fr';
-const String _editorPhone = '[numéro de téléphone]';
 const String _editorSiret =
-    'SIREN : [numéro], immatriculé au registre national des entreprises';
+    'SIREN : 133 091 215, immatriculé au RCS de Toulouse (début d’activité '
+    'le 18/11/2026)';
 const String _vatMention = 'TVA non applicable, article 293 B du CGI';
 const String _dataRetentionAfterEnd = '3 ans';
 const String _inactiveAccountDelay = '3 ans';
@@ -65,7 +67,7 @@ const LegalDocument legalNotice = LegalDocument(
   sections: [
     LegalSection('Éditeur', [
       '$_editorName\n$_editorAddress\nE-mail : $_editorEmail\n'
-          'Téléphone : $_editorPhone\n$_editorSiret\n$_vatMention.',
+          '$_editorSiret\n$_vatMention.',
       'Directeur de la publication : $_editorShortName.',
     ]),
     LegalSection('Hébergement', [
