@@ -469,7 +469,9 @@ select is(
         -- Recalcul des badges (D10) : appelé par le trigger et la tâche planifiée,
         -- sans droit pour un compte connecté ; le club est passé en argument.
         'private.recalculate_club_badges(uuid)',
-        'private.process_badge_recalc()'
+        'private.process_badge_recalc()',
+        -- Garde de suppression d'un joueur (D06) : trigger interne.
+        'private.guard_season_player_delete()'
       )
   ),
   '',
