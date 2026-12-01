@@ -109,7 +109,7 @@ select is((select count(*) from public.club_venues), 0::bigint,
   'un autre club ne voit aucun stade du club A');
 select throws_ok(
   $$insert into public.club_venues (club_id, name, address)
-    select id, 'Intrus', '9 rue Pirate' from public.clubs where name = 'Club Stades A'$$,
+    select id, 'Intrus', '9 rue Pirate' from test_clubs where label = 'a'$$,
   '42501', null,
   'un admin ne peut pas écrire dans la liste d''un autre club'
 );
