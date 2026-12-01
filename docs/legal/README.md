@@ -28,6 +28,8 @@ des textes officiels et des conditions des prestataires. Ils réduisent le
 risque mais ne remplacent pas un avis professionnel : en faire relire au
 moins les conditions d'abonnement dès que possible.
 
+Registre des traitements : `REGISTRE_TRAITEMENTS.md`. Procédure en cas de fuite : `PROCEDURE_FUITE_DONNEES.md` (audit L04, projets à valider).
+
 ## Décisions prises le 19/11/2026
 
 | Sujet | Décision | Pourquoi |
