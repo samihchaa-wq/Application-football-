@@ -346,7 +346,9 @@ select is(
         'private.stripe_events',
         'private.payment_alerts',
         -- File d'attente des recalculs de badges : aucun droit pour un compte connecté.
-        'private.badge_recalc_pending'
+        'private.badge_recalc_pending',
+        -- Journal des actions de la console éditeur : global, sans droit pour un compte.
+        'private.platform_audit_log'
       )
       and not exists (
         select 1 from pg_policy p
