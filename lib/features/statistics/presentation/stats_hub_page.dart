@@ -186,6 +186,8 @@ const _playerBadgeSize = statisticsBadgeSize;
 /// zone défilante. On réserve à chacune la même largeur qu'avant l'arrivée des
 /// passes décisives, sinon « HDM » et sa flèche de tri ne tiennent plus.
 const _playerColumnWidth = 64.0;
+// La colonne PD est affichée sur toutes les périodes : le tableau garde les
+// mêmes colonnes quand on change de période.
 const _playerColumnCountWithoutAssists = 7;
 
 /// Les passes décisives ne sont suivies que depuis leur mise en service : une
@@ -308,12 +310,8 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           );
         }
 
-        final showsAssists = statisticsShowsAssistsColumn(data);
         final players = [...data.players];
-        // Trier sur une colonne que cette période n'affiche pas donnerait un
-        // classement inexplicable : on retombe sur l'ordre par défaut.
-        final sort =
-            !showsAssists && _sort == _PlayerStatCol.assists ? null : _sort;
+        final sort = _sort;
         if (sort != null) {
           players.sort((a, b) {
             final comparison = sort == _PlayerStatCol.name
@@ -359,8 +357,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                   onRefresh: _refresh,
                   pinnedWidth: pinnedWidth,
                   minWidth: pinnedWidth +
-                      (_playerColumnCountWithoutAssists +
-                              (showsAssists ? 1 : 0)) *
+                      (_playerColumnCountWithoutAssists + 1) *
                           _playerColumnWidth,
                   pinnedHeader: _PlayersPinnedHeader(
                     period: widget.period,
@@ -370,7 +367,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                     sort: sort,
                     descending: _descending,
                     onSort: _onSort,
-                    showsAssists: showsAssists,
+                    showsAssists: true,
                   ),
                   rows: [
                     for (var index = 0; index < players.length; index++)
@@ -380,7 +377,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                         player: players[index],
                         isCurrentUser: currentProfileId != null &&
                             players[index].profileId == currentProfileId,
-                        showsAssists: showsAssists,
+                        showsAssists: true,
                       ),
                   ],
                 ),
@@ -389,7 +386,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                 key: const ValueKey('stats-columns-legend'),
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Text(
-                  _playerColumnsLegend(showsAssists: showsAssists),
+                  _playerColumnsLegend(showsAssists: true),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.textSecondary,
                       ),
