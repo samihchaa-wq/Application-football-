@@ -473,7 +473,10 @@ select is(
         'private.recalculate_club_badges(uuid)',
         'private.process_badge_recalc()',
         -- Garde de suppression d'un joueur (D06) : trigger interne.
-        'private.guard_season_player_delete()'
+        'private.guard_season_player_delete()',
+        -- Un seul match par jour dans l'historique (D5) : trigger interne qui
+        -- ne compare que les lignes du club de la ligne insérée.
+        'private.refuse_second_historical_match_same_day()'
       )
   ),
   '',
