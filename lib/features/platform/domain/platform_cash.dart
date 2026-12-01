@@ -316,6 +316,7 @@ class PlatformAlert {
         'refund_unmatched' => 'Remboursement Stripe inconnu',
         'payment_failed' => 'Paiement en échec',
         'sync_failed' => 'Copie AS Grinta en échec',
+        'anonymization_failed' => 'Joueur à anonymiser à la main',
         _ => 'Alerte de paiement',
       };
 }
