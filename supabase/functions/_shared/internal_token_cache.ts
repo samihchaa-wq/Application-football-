@@ -23,8 +23,10 @@ export async function verifyInternalCallCached(
   fetchToken: () => Promise<string | null>,
   now: () => number = Date.now,
 ): Promise<boolean> {
-  // Pas de signature : refus immédiat, sans base.
-  const signature = req.headers.get("x-push-signature")?.trim() ?? "";
+  // Pas de signature : refus immédiat, sans base. La signature horodatée
+  // (audit S02) compte seule quand elle est présente.
+  const signature = req.headers.get("x-push-signature-v2")?.trim() ||
+    req.headers.get("x-push-signature")?.trim() || "";
   if (!/^[0-9a-fA-F]{64}$/.test(signature)) return false;
 
   if (!cached || now() - cached.at > FRESH_MS) {
