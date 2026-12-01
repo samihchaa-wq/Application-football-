@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/features/matches/domain/club_venue.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -74,6 +75,40 @@ class MatchesRepository {
     return (response as List)
         .map((row) => Map<String, dynamic>.from(row))
         .toList();
+  }
+
+  /// Stades connus du club, par ordre alphabétique.
+  Future<List<ClubVenue>> fetchClubVenues() async {
+    final response = await _client
+        .from('club_venues')
+        .select('id, name, address')
+        .order('name');
+    return (response as List)
+        .map((row) => ClubVenue.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  /// Ajoute un stade (administrateur). Renvoie le stade existant si l'adresse
+  /// est déjà enregistrée.
+  Future<ClubVenue> addClubVenue({
+    required String name,
+    required String address,
+  }) async {
+    final cleanAddress = address.trim();
+    // La liste d'un club est courte : on compare en local, sans tenir compte
+    // des majuscules (comme l'unicité côté base).
+    final known = await fetchClubVenues();
+    for (final venue in known) {
+      if (venue.address.toLowerCase() == cleanAddress.toLowerCase()) {
+        return venue;
+      }
+    }
+    final row = await _client
+        .from('club_venues')
+        .insert({'name': name.trim(), 'address': cleanAddress})
+        .select('id, name, address')
+        .single();
+    return ClubVenue.fromJson(Map<String, dynamic>.from(row));
   }
 
   /// Adresse par défaut du terrain du club courant (matchs à domicile).

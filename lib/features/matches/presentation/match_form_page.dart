@@ -20,6 +20,7 @@ import 'package:petit_filet/features/matches/presentation/matches_controller.dar
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
@@ -136,6 +137,29 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _squadSizeController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  /// Ouvre la liste des stades connus ; le stade choisi remplit l'adresse.
+  /// On décoche « Garder cette adresse » : un stade ponctuel ne doit pas
+  /// remplacer le terrain par défaut.
+  Future<void> _pickVenue(bool canAdd) async {
+    final repository = ref.read(matchesRepositoryProvider);
+    final venues = await repository.fetchClubVenues();
+    if (!mounted) return;
+    final venue = await showVenuePickerSheet(
+      context: context,
+      venues: venues,
+      onAdd: canAdd
+          ? (name, address) =>
+              repository.addClubVenue(name: name, address: address)
+          : null,
+    );
+    if (venue == null || !mounted) return;
+    setState(() {
+      _addressController.text = venue.address;
+      _addressEditedByUser = true;
+      _rememberAddressAsDefault = false;
+    });
   }
 
   void _prefillAddress() {
@@ -518,6 +542,15 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   decoration: const InputDecoration(
                     labelText: 'Adresse (facultatif)',
                     alignLabelWithHint: true,
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('match-form-other-venue'),
+                    onPressed: busy ? null : () => _pickVenue(canManage),
+                    icon: const Icon(Icons.stadium_outlined),
+                    label: const Text('Autre stade'),
                   ),
                 ),
                 if (!_isInternal) ...[
