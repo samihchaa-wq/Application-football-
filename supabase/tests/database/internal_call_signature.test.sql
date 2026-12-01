@@ -43,11 +43,11 @@ select private.http_post(
   )
 );
 
-select is(
-  (select headers ->> 'x-push-signature' from net.http_request_queue
+select ok(
+  (select not (headers ? 'x-push-signature') and headers ? 'x-push-signature-v2'
+   from net.http_request_queue
    where url = 'http://127.0.0.1:9/functions/v1/send-push' order by id desc limit 1),
-  'd3b9f952dbad38be36c72a87896de7dcd6ee179caa8a83be9a2f2f17f575d6ab',
-  'un appel interne vers une fonction serveur porte sa signature'
+  'un appel interne ne porte plus que la signature horodatée'
 );
 
 select ok(

@@ -131,8 +131,10 @@ select is(
   (select count(*)::int from net.http_request_queue queue
    where queue.id > current_setting('test.marker')::bigint
      and queue.url like '%/functions/v1/account-email'
-     and queue.headers ->> 'x-push-signature' = private.internal_call_signature(
-       'test-token', 'account-email', queue.headers ->> 'x-club-id')
+     and queue.headers ->> 'x-push-signature-v2' = private.internal_call_signature_v2(
+       'test-token', 'account-email', queue.headers ->> 'x-club-id',
+       (queue.headers ->> 'x-push-timestamp')::bigint,
+       encode(sha256(queue.body), 'hex'))
      and not (queue.headers ? 'x-push-token')),
   2,
   'chaque demande porte la signature interne du club, sans le mot de passe brut'
