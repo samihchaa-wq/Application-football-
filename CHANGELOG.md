@@ -31,6 +31,13 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 ### Produit
 
+- « Ajouter » (match ou événement) reprend les retouches de « Modifier » :
+  mêmes blocs et même ordre, ligne Adversaire + « + » seul, journée de
+  championnat et nombre de joueurs convoqués en simples champs encadrés,
+  bouton « Autre stade », case « Garder cette adresse pour cette équipe » sur
+  une ligne, plus de champ « Stade de l'adversaire » ni d'icônes dans les
+  champs d'un événement. Les deux écrans partagent désormais leurs champs
+  (`match_form_fields.dart`) ;
 - après-match et saison : un pronostic fermé sur un match fini ou annulé le
   dit (au lieu de « le Live est ouvert ») ; les dates des confrontations ne
   sont plus coupées ; le nom proposé pour la nouvelle saison n'est jamais

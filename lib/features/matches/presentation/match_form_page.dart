@@ -10,7 +10,6 @@ import 'package:petit_filet/features/feature_flags/presentation/feature_flags_co
 import 'package:petit_filet/features/matches/data/match_edit_schedule_repository.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/data/scheduled_match_creation_repository.dart';
-import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -20,11 +19,10 @@ import 'package:petit_filet/features/matches/presentation/matches_controller.dar
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -143,16 +141,10 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   /// On décoche « Garder cette adresse » : un stade ponctuel ne doit pas
   /// remplacer le terrain par défaut.
   Future<void> _pickVenue(bool canAdd) async {
-    final repository = ref.read(matchesRepositoryProvider);
-    final venues = await repository.fetchClubVenues();
-    if (!mounted) return;
-    final venue = await showVenuePickerSheet(
+    final venue = await pickClubVenue(
       context: context,
-      venues: venues,
-      onAdd: canAdd
-          ? (name, address) =>
-              repository.addClubVenue(name: name, address: address)
-          : null,
+      ref: ref,
+      canAdd: canAdd,
     );
     if (venue == null || !mounted) return;
     setState(() {
@@ -286,10 +278,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     }
 
     final seasonRounds = state.matches
-        .where((match) =>
-            match.seasonId == _seasonId &&
-            match.matchType == 'championnat' &&
-            match.id != widget.match!.id)
+        .where(
+          (match) =>
+              match.seasonId == _seasonId &&
+              match.matchType == 'championnat' &&
+              match.id != widget.match!.id,
+        )
         .map((match) => match.championshipRound)
         .toList(growable: false);
 
@@ -312,18 +306,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                     subtitle: Text('Le type ne peut pas être changé.'),
                   )
                 else ...[
-                  Text(
-                    'Type',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Type'),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Championnat',
                           selected: _matchType == 'championnat',
                           enabled: !busy,
@@ -332,7 +320,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Amical',
                           selected: _matchType == 'amical',
                           enabled: !busy,
@@ -378,36 +366,19 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Tooltip(
-                          message: 'Ajouter un adversaire',
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(56),
-                              padding: EdgeInsets.zero,
-                            ),
-                            onPressed: busy ? null : _createOpponent,
-                            child: const Icon(
-                              Icons.add_outlined,
-                              semanticLabel: 'Ajouter un adversaire',
-                            ),
-                          ),
+                        child: MatchAddOpponentButton(
+                          onPressed: busy ? null : _createOpponent,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Lieu',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Lieu'),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Domicile',
                           selected: _isHome,
                           enabled: !busy,
@@ -416,7 +387,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Extérieur',
                           selected: !_isHome,
                           enabled: !busy,
@@ -426,13 +397,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'Maillot',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Maillot'),
                   const SizedBox(height: 8),
                   JerseyOptionPicker(
                     selected: _selectedJersey,
@@ -472,35 +437,15 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                 if (_matchType == 'championnat' && !_isInternal)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: TextFormField(
+                    child: MatchChampionshipRoundField(
                       controller: _roundController,
                       enabled: !busy,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      onChanged: (value) => setState(
-                        () => _championshipRound = int.tryParse(value.trim()),
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Journée de championnat',
-                        helperText: _championshipRound != null &&
-                                championshipRoundIsAlreadyUsed(
-                                  round: _championshipRound!,
-                                  roundsOfSeason: seasonRounds,
-                                )
-                            ? 'Déjà utilisée cette saison'
-                            : (_championshipRound == null
-                                ? 'Vide : la journée enregistrée reste inchangée'
-                                : null),
-                      ),
-                      validator: (value) {
-                        final text = (value ?? '').trim();
-                        if (text.isEmpty) return null;
-                        final n = int.tryParse(text);
-                        if (n == null || n < 1 || n > maxChampionshipRound) {
-                          return 'Entre 1 et $maxChampionshipRound';
-                        }
-                        return null;
-                      },
+                      round: _championshipRound,
+                      roundsOfSeason: seasonRounds,
+                      emptyHelper:
+                          'Vide : la journée enregistrée reste inchangée',
+                      onChanged: (value) =>
+                          setState(() => _championshipRound = value),
                     ),
                   ),
                 const SizedBox(height: 12),
@@ -530,68 +475,22 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             const SizedBox(height: 14),
             MatchFormSection(
               children: [
-                TextFormField(
+                MatchAddressFields(
                   controller: _addressController,
                   enabled: !busy,
-                  onChanged: (_) => _addressEditedByUser = true,
-                  textCapitalization: TextCapitalization.words,
-                  keyboardType: TextInputType.multiline,
-                  minLines: 2,
-                  maxLines: null,
-                  maxLength: 300,
-                  decoration: const InputDecoration(
-                    labelText: 'Adresse (facultatif)',
-                    alignLabelWithHint: true,
-                  ),
+                  onEdited: () => _addressEditedByUser = true,
+                  onPickVenue: () => _pickVenue(canManage),
+                  showRemember: !_isInternal,
+                  remember: _rememberAddressAsDefault,
+                  onRememberChanged: (value) =>
+                      setState(() => _rememberAddressAsDefault = value),
                 ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const Key('match-form-other-venue'),
-                    onPressed: busy ? null : () => _pickVenue(canManage),
-                    icon: const Icon(Icons.stadium_outlined),
-                    label: const Text('Autre stade'),
+                if (!_isInternal && sportsEnabled) ...[
+                  const SizedBox(height: 4),
+                  MatchSquadSizeField(
+                    controller: _squadSizeController,
+                    enabled: !busy,
                   ),
-                ),
-                if (!_isInternal) ...[
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _rememberAddressAsDefault,
-                    onChanged: busy
-                        ? null
-                        : (value) => setState(
-                              () => _rememberAddressAsDefault = value ?? false,
-                            ),
-                    title: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Garder cette adresse pour cette équipe',
-                        maxLines: 1,
-                        softWrap: false,
-                      ),
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                  if (sportsEnabled) ...[
-                    const SizedBox(height: 4),
-                    TextFormField(
-                      controller: _squadSizeController,
-                      enabled: !busy,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      decoration: const InputDecoration(
-                        labelText: 'Nombre de joueurs convoqués',
-                      ),
-                      validator: (value) {
-                        final n = int.tryParse((value ?? '').trim());
-                        if (n == null || n < 1 || n > 30) {
-                          return 'Entre 1 et 30';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
                 ],
               ],
             ),
@@ -813,9 +712,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     if (_seasonId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Crée d’abord la saison : Réglages du club › Saison.',
-          ),
+          content: Text('Crée d’abord la saison : Réglages du club › Saison.'),
         ),
       );
       return;
@@ -1008,44 +905,4 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   String _formatTime(DateTime value) =>
       '${value.hour.toString().padLeft(2, '0')}:'
       '${value.minute.toString().padLeft(2, '0')}';
-}
-
-class _CompactChoiceButton extends StatelessWidget {
-  const _CompactChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = ButtonStyle(
-      minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
-      padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      ),
-      textStyle: WidgetStateProperty.all(
-        const TextStyle(fontWeight: FontWeight.w400),
-      ),
-    );
-    final child = Text(label, textAlign: TextAlign.center, maxLines: 2);
-    if (selected) {
-      return FilledButton(
-        style: style,
-        onPressed: enabled ? onPressed : null,
-        child: child,
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: enabled ? onPressed : null,
-      child: child,
-    );
-  }
 }

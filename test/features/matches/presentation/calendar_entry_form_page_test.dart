@@ -27,17 +27,37 @@ void main() {
     expect(find.textContaining('touche « Choisir »'), findsOneWidget);
   });
 
-  testWidgets('le stade de l’adversaire disparaît pour un match entre nous',
+  testWidgets(
+      'Ajouter reprend les retouches de Modifier : champs simples, '
+      'Autre stade, case sur une ligne', (tester) async {
+    await _openForm(tester);
+
+    // Champ « Adversaire » (4/5) + « + » seul, comme dans Modifier.
+    expect(find.text('Adversaire'), findsOneWidget);
+    expect(find.byTooltip('Ajouter un adversaire'), findsOneWidget);
+    // Journée : simple champ encadré, plus de ligne à menu.
+    expect(find.widgetWithText(TextFormField, 'Journée de championnat'),
+        findsOneWidget);
+    expect(find.byIcon(Icons.unfold_more_outlined), findsNWidgets(2));
+    // Adresse : bouton « Autre stade » et case sur une ligne.
+    expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
+    expect(find.text('Garder cette adresse pour cette équipe'), findsOneWidget);
+    // Plus de champ « Stade de l’adversaire » avec phrase d’aide.
+    expect(find.text('Stade de l’adversaire'), findsNothing);
+  });
+
+  testWidgets('un match entre nous n’a ni adversaire ni case d’adresse',
       (tester) async {
     await _openForm(tester);
-    expect(find.text('Stade de l’adversaire'), findsOneWidget);
 
     final internal = find.text('Match entre nous');
     await tester.ensureVisible(internal);
     await tester.tap(internal);
     await tester.pumpAndSettle();
 
-    expect(find.text('Stade de l’adversaire'), findsNothing);
+    expect(find.text('Adversaire'), findsNothing);
+    expect(find.text('Garder cette adresse pour cette équipe'), findsNothing);
+    expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
   });
 
   testWidgets(
@@ -62,8 +82,10 @@ void main() {
       ],
     );
 
-    expect(find.text('Journée de championnat J9'), findsOneWidget);
-    expect(find.textContaining('J23'), findsNothing);
+    final field = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Journée de championnat'),
+    );
+    expect(field.controller!.text, '9');
   });
 }
 
