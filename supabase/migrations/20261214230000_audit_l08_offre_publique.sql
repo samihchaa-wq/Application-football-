@@ -1,8 +1,9 @@
 -- Audit L08 : les conditions d'abonnement affichent le prix, l'essai et le
 -- parrainage réellement réglés (au lieu de valeurs écrites en dur).
--- Les conditions se lisent avant de créer un compte : on publie les 4 chiffres
--- de l'offre dans une table en lecture seule, copie de private.billing_settings
--- (aucune fonction appelable sans compte : règle de l'audit S14).
+-- Les 4 chiffres de l'offre sont copiés dans une table en lecture seule pour
+-- les comptes connectés (copie de private.billing_settings). Un visiteur non
+-- connecté ne peut rien lire (règles S14 : aucun droit de données pour anon) ;
+-- l'appli lui montre alors les valeurs de référence.
 create table public.public_offer_terms (
   singleton boolean primary key default true
     constraint public_offer_terms_singleton_check check (singleton),
@@ -17,9 +18,13 @@ comment on table public.public_offer_terms is
 
 alter table public.public_offer_terms enable row level security;
 revoke all on public.public_offer_terms from public, anon, authenticated;
-grant select on public.public_offer_terms to anon, authenticated, service_role;
+grant select on public.public_offer_terms to authenticated, service_role;
 create policy public_offer_terms_read on public.public_offer_terms
-  for select to anon, authenticated using (true);
+  for select to authenticated using (true);
+create policy active_authenticated_profile_only on public.public_offer_terms
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
 
 create function private.sync_public_offer_terms() returns trigger
 language plpgsql security definer

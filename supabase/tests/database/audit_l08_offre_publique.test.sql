@@ -4,10 +4,10 @@ set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
 select ok(
-  has_table_privilege('anon', 'public.public_offer_terms', 'SELECT')
-  and not has_table_privilege('anon', 'public.public_offer_terms', 'INSERT')
+  not has_table_privilege('anon', 'public.public_offer_terms', 'SELECT')
+  and has_table_privilege('authenticated', 'public.public_offer_terms', 'SELECT')
   and not has_table_privilege('authenticated', 'public.public_offer_terms', 'UPDATE'),
-  'les conditions se lisent sans connexion, personne ne peut les modifier'
+  'lecture réservée aux comptes connectés, personne ne peut modifier'
 );
 
 select is(
