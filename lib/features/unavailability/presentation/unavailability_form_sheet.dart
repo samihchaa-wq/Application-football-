@@ -78,10 +78,6 @@ class _UnavailabilityFormSheetState
 
   Future<void> _save() async {
     final reason = _reason.text.trim();
-    if (reason.isEmpty) {
-      setState(() => _error = 'Indique la raison de ton absence.');
-      return;
-    }
     if (_endsOn.isBefore(_startsOn)) {
       setState(() => _error = 'La fin ne peut pas précéder le début.');
       return;
@@ -98,7 +94,7 @@ class _UnavailabilityFormSheetState
             id: widget.existing?.id,
             startsOn: _startsOn,
             endsOn: _endsOn,
-            reason: reason,
+            reason: reason.isEmpty ? null : reason,
           );
       navigator.pop(true);
     } catch (error) {
@@ -159,11 +155,11 @@ class _UnavailabilityFormSheetState
                   LengthLimitingTextInputFormatter(_reasonMaxLength),
                 ],
                 decoration: const InputDecoration(
-                  labelText: 'Raison',
+                  labelText: 'Raison (facultatif)',
                   // Une raison de santé est une donnée très protégée : on
                   // invite à ne pas la détailler.
-                  helperText: 'Visible par toi et les admins. Pas de détail '
-                      'médical.',
+                  helperText: 'Facultatif. Visible par toi et les admins. Pas de '
+                      'détail médical.',
                 ),
               ),
               const SizedBox(height: AppSpacing.contentGap),

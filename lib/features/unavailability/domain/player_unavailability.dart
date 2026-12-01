@@ -11,7 +11,7 @@ class PlayerUnavailability {
     required this.id,
     required this.startsOn,
     required this.endsOn,
-    required this.reason,
+    this.reason,
     required this.createdAt,
     required this.isPast,
     required this.isCurrent,
@@ -25,7 +25,7 @@ class PlayerUnavailability {
   final String id;
   final DateTime startsOn;
   final DateTime endsOn;
-  final String reason;
+  final String? reason;
   final DateTime createdAt;
 
   /// La période est entièrement passée : elle n'est plus modifiable.
@@ -63,8 +63,8 @@ class PlayerUnavailability {
     }
     final map = Map<String, dynamic>.from(raw);
     final id = map['id']?.toString();
-    final reason = map['reason']?.toString().trim();
-    if (id == null || id.isEmpty || reason == null || reason.isEmpty) {
+    final reason = _optionalText(map['reason']);
+    if (id == null || id.isEmpty) {
       throw const FormatException('Indisponibilité incomplète');
     }
 
