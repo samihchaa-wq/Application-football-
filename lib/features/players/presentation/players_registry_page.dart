@@ -454,30 +454,55 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
 }
 
 Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
-  return await showDialog<bool>(
+  final typed = TextEditingController();
+  final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text('Supprimer ${player.displayName} ?'),
-          content: const Text(
-            'Le joueur est retiré définitivement de l’effectif. Ses buts, '
-            'clean sheets et les pronostics de saison le concernant sont '
-            'également supprimés. Pour simplement le sortir sans rien effacer, '
-            'utilise plutôt « Archiver ».',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              style: PfButtonStyles.danger,
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Supprimer'),
-            ),
-          ],
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setState) {
+            final matches = typed.text.trim().toLowerCase() ==
+                player.firstName.trim().toLowerCase();
+            return AlertDialog(
+              title: Text('Supprimer ${player.displayName} ?'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Le joueur est retiré définitivement de l’effectif. '
+                    'Impossible s’il a déjà des matchs ou des statistiques : '
+                    'utilise alors « Archiver », qui ne supprime rien.',
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: typed,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText:
+                          'Retape « ${player.firstName} » pour confirmer',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  style: PfButtonStyles.danger,
+                  onPressed:
+                      matches ? () => Navigator.pop(dialogContext, true) : null,
+                  child: const Text('Supprimer'),
+                ),
+              ],
+            );
+          },
         ),
       ) ??
       false;
+  typed.dispose();
+  return confirmed;
 }
 
 Future<void> _showPlayerDialog(
