@@ -1,6 +1,6 @@
 // Envoi des notifications Web Push (VAPID) et jobs internes protégés.
 // Appelée par la base via pg_net, avec une signature interne propre à cette
-// fonction et au club (x-push-signature, voir _shared/internal_call.ts).
+// fonction et au club (x-push-signature-v2, voir _shared/internal_call.ts).
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import webpush from "npm:web-push@3.6.7";
 
@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
   // Une requête sans signature n'a aucune chance d'être acceptée : on la
   // refuse avant toute lecture en base, pour qu'un flot de requêtes
   // anonymes ne coûte rien.
-  if (!req.headers.get("x-push-signature")) {
+  if (!req.headers.get("x-push-signature-v2")) {
     return new Response("non autorisé", { status: 401 });
   }
 

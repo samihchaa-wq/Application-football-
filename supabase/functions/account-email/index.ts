@@ -6,9 +6,9 @@
 // - confirm (sans compte) : valide le lien reçu ;
 // - request-reset (sans compte) : envoie, à l'adresse confirmée d'un compte, un
 //   lien pour choisir un nouveau mot de passe ;
-// - subscription-reminder (base seulement, signature interne x-push-signature) :
+// - subscription-reminder (base seulement, signature interne x-push-signature-v2) :
 //   prévient les administrateurs d'un club que l'abonnement arrive à échéance ;
-// - inactive-accounts (base seulement, signature interne x-push-signature) : prévient
+// - inactive-accounts (base seulement, signature interne x-push-signature-v2) : prévient
 //   les comptes inutilisés depuis près de 3 ans et supprime ceux qui ont été
 //   prévenus depuis au moins un mois (voir inactive_accounts.ts).
 //
