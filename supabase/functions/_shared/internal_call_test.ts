@@ -3,7 +3,11 @@ import {
   assertEquals,
   assertFalse,
 } from "jsr:@std/assert@1.0.13";
-import { internalCallSignature, verifyInternalCall } from "./internal_call.ts";
+import {
+  internalCallSignature,
+  internalCallSignatureV2,
+  verifyInternalCall,
+} from "./internal_call.ts";
 
 const CLUB = "00000000-0000-0000-0000-000000000001";
 
@@ -88,6 +92,87 @@ Deno.test("sans mot de passe configuré, rien n'est accepté", async () => {
       request({ "x-push-signature": SEND_PUSH_CLUB, "x-club-id": CLUB }),
       "",
       "send-push",
+    ),
+  );
+});
+
+// Signature horodatée (audit S02). Valeur calculée indépendamment : HMAC-SHA256,
+// clé « secret », texte
+// « send-push|<club>|1700000000|<SHA-256 de {"kind":"test"}> ».
+const BODY = '{"kind":"test"}';
+const BODY_HASH =
+  "12aaed84d588265b7ffe1b482a573a47e271256da638c627b78b38b4606fd1ba";
+const V2_SIGNATURE =
+  "885d0d18f22265f876f491fc3c18202b17c30530489a830aca46a2a0c0c1ae39";
+const TIMESTAMP = 1700000000;
+
+function signedRequest(
+  overrides: Record<string, string> = {},
+  body = BODY,
+): Request {
+  return new Request("https://example.invalid/functions/v1/send-push", {
+    method: "POST",
+    headers: {
+      "x-push-signature-v2": V2_SIGNATURE,
+      "x-push-timestamp": String(TIMESTAMP),
+      "x-club-id": CLUB,
+      ...overrides,
+    },
+    body,
+  });
+}
+
+Deno.test("la signature horodatée est celle calculée indépendamment", async () => {
+  assertEquals(
+    await internalCallSignatureV2("secret", "send-push", CLUB, TIMESTAMP, BODY_HASH),
+    V2_SIGNATURE,
+  );
+});
+
+Deno.test("une signature horodatée récente est acceptée", async () => {
+  assert(
+    await verifyInternalCall(signedRequest(), "secret", "send-push", () => TIMESTAMP + 30),
+  );
+});
+
+Deno.test("une signature horodatée de plus de 60 s est refusée", async () => {
+  assertFalse(
+    await verifyInternalCall(signedRequest(), "secret", "send-push", () => TIMESTAMP + 61),
+  );
+});
+
+Deno.test("une signature horodatée ne vaut pas pour un autre contenu", async () => {
+  assertFalse(
+    await verifyInternalCall(
+      signedRequest({}, '{"kind":"autre"}'),
+      "secret",
+      "send-push",
+      () => TIMESTAMP,
+    ),
+  );
+});
+
+Deno.test("une signature horodatée avec une autre heure est refusée", async () => {
+  assertFalse(
+    await verifyInternalCall(
+      signedRequest({ "x-push-timestamp": String(TIMESTAMP + 1) }),
+      "secret",
+      "send-push",
+      () => TIMESTAMP,
+    ),
+  );
+});
+
+Deno.test("la signature horodatée présente empêche de retomber sur l'ancienne", async () => {
+  assertFalse(
+    await verifyInternalCall(
+      signedRequest({
+        "x-push-signature-v2": "0".repeat(64),
+        "x-push-signature": SEND_PUSH_CLUB,
+      }),
+      "secret",
+      "send-push",
+      () => TIMESTAMP,
     ),
   );
 });
