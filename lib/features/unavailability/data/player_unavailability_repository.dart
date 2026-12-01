@@ -39,7 +39,7 @@ class PlayerUnavailabilityRepository {
     String? id,
     required DateTime startsOn,
     required DateTime endsOn,
-    required String reason,
+    String? reason,
   }) async {
     await _client.rpc(
       'set_my_unavailability',
@@ -47,7 +47,7 @@ class PlayerUnavailabilityRepository {
         'p_id': id,
         'p_starts_on': encodeUnavailabilityDate(startsOn),
         'p_ends_on': encodeUnavailabilityDate(endsOn),
-        'p_reason': reason.trim(),
+        'p_reason': reason?.trim(),
       },
     ).timeout(_unavailabilityWriteTimeout);
   }
