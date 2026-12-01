@@ -385,8 +385,9 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
           );
         }
         // Garde-fou : un identifiant déjà pris par un autre club ne doit
-        // jamais être écrasé.
-        if (pk.length && rows.length) {
+        // jamais être écrasé. Inutile quand la clé contient club_id : elle est
+        // alors propre à chaque club et deux clubs peuvent partager le reste.
+        if (pk.length && rows.length && !pk.includes("club_id")) {
           const [{ foreign }] = await tx.unsafe(
             `select count(*)::int as foreign
                from public.${q(table)} t
