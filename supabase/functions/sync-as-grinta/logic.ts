@@ -134,3 +134,14 @@ export function failureMessage(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   return `La copie automatique AS Grinta a échoué : ${detail}`.slice(0, 500);
 }
+
+/**
+ * Garde-fou D01 : refuse une copie qui ferait disparaître trop de lignes du
+ * club (source vide ou tronquée). Seuil : plus de 20 % de lignes en moins,
+ * à partir de 10 lignes existantes (en dessous, une petite table peut
+ * légitimement varier beaucoup).
+ */
+export function shrinksTooMuch(existing: number, incoming: number): boolean {
+  if (existing < 10) return false;
+  return incoming < existing * 0.8;
+}

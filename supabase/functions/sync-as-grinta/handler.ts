@@ -29,6 +29,7 @@ import {
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
+  shrinksTooMuch,
   type Row,
   TABLES,
   TARGET_CLUB_ID,
@@ -371,6 +372,32 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
           const copied = await mirrorBadgeImages(tx, rows, notes);
           const projectUrl = deps.env("SUPABASE_URL")!;
           rows = rows.map((row) => rewriteBadgeRow(row, projectUrl, copied));
+        }
+
+        // Garde-fou : une source vide ou tronquée ne doit pas vider le club.
+        const [{ existing }] = await tx.unsafe(
+          `select count(*)::int as existing from public.${q(table)} where club_id = $1`,
+          [clubId],
+        ) as unknown as Row[];
+        if (shrinksTooMuch(Number(existing), rows.length)) {
+          throw new Error(
+            `${table} : la source n'a que ${rows.length} ligne(s) pour ${existing} dans le club ; copie refusée.`,
+          );
+        }
+        // Garde-fou : un identifiant déjà pris par un autre club ne doit
+        // jamais être écrasé.
+        if (pk.length && rows.length) {
+          const [{ foreign }] = await tx.unsafe(
+            `select count(*)::int as foreign
+               from public.${q(table)} t
+               join jsonb_populate_recordset(null::public.${q(table)}, $1::text::jsonb) r
+                 on ${pk.filter((c) => c !== "club_id").map((c) => `t.${q(c)} = r.${q(c)}`).join(" and ") || "false"}
+              where t.club_id <> $2`,
+            [JSON.stringify(rows), clubId],
+          ) as unknown as Row[];
+          if (Number(foreign) > 0) {
+            throw new Error(`${table} : ${foreign} identifiant(s) appartiennent à un autre club ; copie refusée.`);
+          }
         }
 
         const cols = rows.length
