@@ -16,6 +16,7 @@ create table if not exists private.badge_recalc_pending (
   requested_at timestamptz not null default now()
 );
 
+alter table private.badge_recalc_pending enable row level security;
 revoke all on table private.badge_recalc_pending from public, anon, authenticated;
 
 create or replace function private.recalculate_club_badges(p_club uuid)
