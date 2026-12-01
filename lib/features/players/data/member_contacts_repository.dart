@@ -3,9 +3,10 @@ import 'package:petit_filet/features/profile/data/personal_data_repository.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Téléphone des membres du club, affiché dans l'Effectif. Tous les
-/// membres actifs le voient ; le membre modifie le sien depuis son Profil,
-/// un administrateur celui de n'importe quel membre.
+/// Téléphone des membres du club, affiché dans l'Effectif. Les
+/// administrateurs voient celui de tous les membres, un membre ne voit que
+/// le sien. Le membre modifie le sien depuis son Profil, un administrateur
+/// celui de n'importe quel membre.
 class MemberContactsRepository {
   MemberContactsRepository(this._client);
 
