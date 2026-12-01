@@ -55,6 +55,34 @@ export function isValidEmail(email: string): boolean {
   return email.length <= 254 && EMAIL_PATTERN.test(email);
 }
 
+/**
+ * Plafond interne d'e-mails par jour (le service gratuit coupe à 300).
+ * Renvoie false seulement si la base répond que le plafond est dépassé ; si
+ * la base ne répond pas, l'envoi continue (mieux vaut un e-mail de trop
+ * qu'un compte bloqué).
+ */
+async function consumeEmailQuota(): Promise<boolean> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return true;
+  try {
+    const response = await fetch(`${url}/rest/v1/rpc/consume_email_quota`, {
+      method: "POST",
+      headers: {
+        apikey: key,
+        authorization: `Bearer ${key}`,
+        "content-type": "application/json",
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!response.ok) return true;
+    return (await response.json()) !== false;
+  } catch {
+    return true;
+  }
+}
+
 /** Envoie un e-mail texte. Lève une erreur si le service refuse. */
 export async function sendMail(
   config: MailConfig,
@@ -62,6 +90,9 @@ export async function sendMail(
   subject: string,
   text: string,
 ): Promise<void> {
+  if (!(await consumeEmailQuota())) {
+    throw new Error("Daily mail quota reached");
+  }
   const response = await fetch(config.apiUrl, {
     method: "POST",
     headers: {

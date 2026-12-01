@@ -317,6 +317,7 @@ class PlatformAlert {
         'payment_failed' => 'Paiement en échec',
         'sync_failed' => 'Copie AS Grinta en échec',
         'anonymization_failed' => 'Joueur à anonymiser à la main',
+        'email_quota' => 'Quota d’e-mails du jour',
         _ => 'Alerte de paiement',
       };
 }
