@@ -112,35 +112,48 @@ void main() {
     expect(find.byKey(const ValueKey('season-wrapped-button')), findsNothing);
   });
 
-  test('le lien d’aperçu Wrapped est bloqué même pour un admin', () {
-    const state = AuthState(
+  test('l’aperçu Wrapped est ouvert à un admin, fermé aux autres', () {
+    const admin = AuthState(
       isLoading: false,
       isAuthenticated: true,
       hasSession: true,
       profile: _adminProfile,
     );
+    const player = AuthState(
+      isLoading: false,
+      isAuthenticated: true,
+      hasSession: true,
+      profile: _playerProfile,
+    );
 
     expect(
       resolveAuthRedirect(
-        authState: state,
+        authState: admin,
+        uri: Uri.parse('/wrapped?apercu=1'),
+        matchedLocation: '/wrapped',
+      ),
+      isNull,
+    );
+    expect(
+      resolveAuthRedirect(
+        authState: player,
         uri: Uri.parse('/wrapped?apercu=1'),
         matchedLocation: '/wrapped',
       ),
       '/matches',
     );
-
-    // La vraie route reste disponible : son contenu est ensuite servi par les
-    // RPC uniquement lorsque le bilan d’intersaison existe réellement.
-    expect(
-      resolveAuthRedirect(
-        authState: state,
-        uri: Uri.parse('/wrapped'),
-        matchedLocation: '/wrapped',
-      ),
-      isNull,
-    );
   });
 }
+
+const _playerProfile = AuthProfile(
+  id: 'player',
+  firstName: 'Joueur',
+  lastName: 'One',
+  role: AuthRole.pronostiqueur,
+  isGoalkeeper: false,
+  isActive: true,
+  mustChangePassword: false,
+);
 
 const _adminProfile = AuthProfile(
   id: 'admin',

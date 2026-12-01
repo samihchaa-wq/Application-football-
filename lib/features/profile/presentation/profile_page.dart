@@ -468,9 +468,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _changePassword(BuildContext context) async {
+    final currentController = TextEditingController();
     final passwordController = TextEditingController();
     final confirmationController = TextEditingController();
-    final result = await showDialog<String>(
+    final result = await showDialog<({String current, String next})>(
       context: context,
       builder: (dialogContext) {
         String? validationError;
@@ -489,6 +490,15 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 AutofillGroup(
                   child: Column(
                     children: [
+                      TextField(
+                        controller: currentController,
+                        obscureText: true,
+                        autofillHints: const [AutofillHints.password],
+                        decoration: const InputDecoration(
+                          labelText: 'Mot de passe actuel',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
                       TextField(
                         controller: passwordController,
                         obscureText: true,
@@ -533,12 +543,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   final error = policyError ??
                       (password != confirmationController.text
                           ? 'Les deux mots de passe ne correspondent pas.'
-                          : null);
+                          : (currentController.text.isEmpty
+                              ? 'Saisis ton mot de passe actuel.'
+                              : null));
                   if (error != null) {
                     setDialogState(() => validationError = error);
                     return;
                   }
-                  Navigator.pop(dialogContext, password);
+                  Navigator.pop(
+                    dialogContext,
+                    (current: currentController.text, next: password),
+                  );
                 },
                 child: const Text('Modifier'),
               ),
@@ -547,10 +562,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         );
       },
     );
+    currentController.dispose();
     passwordController.dispose();
     confirmationController.dispose();
     if (result == null || !mounted) return;
-    await ref.read(authControllerProvider.notifier).updatePassword(result);
+    await ref.read(authControllerProvider.notifier).changePassword(
+          currentPassword: result.current,
+          newPassword: result.next,
+        );
   }
 }
 

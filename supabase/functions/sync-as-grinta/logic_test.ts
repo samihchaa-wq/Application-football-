@@ -9,6 +9,7 @@ import {
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
+  shrinksTooMuch,
   TABLES,
 } from "./logic.ts";
 
@@ -91,4 +92,13 @@ Deno.test("message d'alerte borné à 500 caractères", () => {
   const message = failureMessage(new Error("duplicate key value violates unique constraint"));
   assertEquals(message.startsWith("La copie automatique AS Grinta a échoué : duplicate key"), true);
   assertEquals(failureMessage("x".repeat(2000)).length, 500);
+});
+
+Deno.test("garde-fou : une copie qui vide ou tronque le club est refusée", () => {
+  assertEquals(shrinksTooMuch(100, 0), true);
+  assertEquals(shrinksTooMuch(100, 79), true);
+  assertEquals(shrinksTooMuch(100, 80), false);
+  assertEquals(shrinksTooMuch(100, 120), false);
+  // Petite table : variation libre.
+  assertEquals(shrinksTooMuch(9, 0), false);
 });

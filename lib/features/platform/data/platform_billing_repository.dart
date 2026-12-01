@@ -30,9 +30,24 @@ class GrantedPeriod {
 
 /// Résultat d'un remboursement : numéro d'avoir s'il a pu être émis.
 class RecordedRefund {
-  const RecordedRefund({this.creditNoteNumber, this.recorded = true});
+  const RecordedRefund({
+    this.creditNoteNumber,
+    this.recorded = true,
+    this.accessRemoved,
+  });
 
   final String? creditNoteNumber;
+
+  /// Null quand l'éditeur n'a pas demandé de retirer l'accès du club ; vrai si
+  /// le club a été suspendu ; faux si la suspension a échoué (le
+  /// remboursement, lui, est bien fait).
+  final bool? accessRemoved;
+
+  RecordedRefund withAccessRemoved(bool value) => RecordedRefund(
+        creditNoteNumber: creditNoteNumber,
+        recorded: recorded,
+        accessRemoved: value,
+      );
 
   /// Faux quand Stripe a remboursé mais que l'appli l'enregistrera plus tard
   /// (à la confirmation de Stripe).

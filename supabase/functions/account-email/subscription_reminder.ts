@@ -68,7 +68,7 @@ export function subscriptionReminderMail(
         : "Le plus simple : payer par carte depuis l'application, écran Abonnement.",
       `Tu préfères un virement ou un chèque ? Écris-nous à ${contactEmail}.`,
       "",
-      `Sans paiement à cette date, l'accès du club sera suspendu. Les données sont conservées et l'accès revient dès le paiement enregistré.`,
+      `Sans paiement dans les 7 jours qui suivent cette date, l'accès du club sera suspendu. Les données sont conservées et l'accès revient dès le paiement enregistré.`,
       "",
       "Tu reçois ce message parce que tu es administrateur de ce club.",
     ].join("\n"),

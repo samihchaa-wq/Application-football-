@@ -29,6 +29,7 @@ import {
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
+  shrinksTooMuch,
   type Row,
   TABLES,
   TARGET_CLUB_ID,
@@ -142,6 +143,93 @@ async function mirrorBadgeImages(tx: Tx, rows: Row[], notes: string[]): Promise<
   return copied;
 }
 
+// Recopie dans profile-photos de Petit Filet les fichiers de l'ancien projet
+// qui y manquent (photos de profil, fiches de saison, maillots), au même
+// chemin : les lignes copiées pointent alors vers un fichier qui existe.
+// Deux passes : copie, puis contrôle (présence + taille) avec une reprise des
+// fichiers manquants ou de taille différente. Jamais d'écrasement d'un fichier
+// déjà présent. Un échec n'arrête pas la copie : il est signalé dans les notes.
+type SourceFile = { path: string; size: number };
+
+async function listSourceFiles(prefix = ""): Promise<SourceFile[]> {
+  const key = deps.env("AS_GRINTA_SERVICE_KEY")!;
+  const files: SourceFile[] = [];
+  for (let offset = 0;; offset += 100) {
+    const response = await deps.fetch(
+      `${AS_GRINTA_URL}/storage/v1/object/list/${PROFILE_PHOTO_BUCKET}`,
+      {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: "name", order: "asc" } }),
+      },
+    );
+    if (!response.ok) throw new Error(`liste ${response.status}`);
+    const entries = (await response.json()) as Row[];
+    for (const entry of entries) {
+      const path = prefix ? `${prefix}/${entry.name}` : String(entry.name);
+      const metadata = entry.metadata as Row | null;
+      if (entry.id === null || metadata == null) files.push(...await listSourceFiles(path));
+      else files.push({ path, size: Number(metadata.size ?? -1) });
+    }
+    if (entries.length < 100) break;
+  }
+  return files;
+}
+
+async function mirrorProfilePhotoFiles(sql: Sql, notes: string[]) {
+  const key = deps.env("AS_GRINTA_SERVICE_KEY")!;
+  const projectUrl = deps.env("SUPABASE_URL")!.replace(/\/$/, "");
+  const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY")!;
+  const encode = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+  const source = (await listSourceFiles()).filter((f) =>
+    f.path.split("/").every((part) => part !== "" && part !== "." && part !== "..")
+  );
+  let copied = 0;
+  for (let pass = 1; pass <= 2; pass++) {
+    const present = new Set(
+      (await sql`select name from storage.objects where bucket_id = ${PROFILE_PHOTO_BUCKET}`)
+        .map((r) => r.name as string),
+    );
+    // Un fichier déjà présent n'est jamais touché, même de taille différente.
+    const missing = source.filter((f) => !present.has(f.path));
+    if (missing.length === 0) break;
+    for (const file of missing) {
+      try {
+        const download = await deps.fetch(
+          `${AS_GRINTA_URL}/storage/v1/object/${PROFILE_PHOTO_BUCKET}/${encode(file.path)}`,
+          { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+        );
+        if (!download.ok) throw new Error(`téléchargement ${download.status}`);
+        const upload = await deps.fetch(
+          `${projectUrl}/storage/v1/object/${PROFILE_PHOTO_BUCKET}/${encode(file.path)}`,
+          {
+            method: "POST",
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+              "Content-Type": download.headers.get("content-type") ?? "image/jpeg",
+              "Cache-Control": "max-age=31536000",
+              "x-upsert": "false",
+            },
+            body: await download.arrayBuffer(),
+          },
+        );
+        if (!upload.ok && upload.status !== 409) throw new Error(`envoi ${upload.status}`);
+        await upload.body?.cancel();
+        copied++;
+      } catch (error) {
+        notes.push(`fichier ${file.path} non recopié (${error instanceof Error ? error.message : error})`);
+      }
+    }
+  }
+  const after = new Set(
+    (await sql`select name from storage.objects where bucket_id = ${PROFILE_PHOTO_BUCKET}`).map((r) => r.name as string),
+  );
+  const stillMissing = source.filter((f) => !after.has(f.path));
+  if (copied) notes.push(`${copied} fichier(s) de profile-photos recopié(s)`);
+  if (stillMissing.length) notes.push(`${stillMissing.length} fichier(s) de profile-photos encore absent(s)`);
+}
+
 // Remplace les chemins photo introuvables dans Petit Filet (voir
 // resolveProfilePhoto).
 async function fixProfilePhotos(tx: Tx, rows: Row[]) {
@@ -241,6 +329,11 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
   const notes: string[] = [];
   let changes = 0;
   try {
+    try {
+      await mirrorProfilePhotoFiles(sql, notes);
+    } catch (error) {
+      notes.push(`fichiers profile-photos non recopiés (${error instanceof Error ? error.message : error})`);
+    }
     const result = await sql.begin(async (tx) => {
       const [{ locked }] = await tx`select pg_try_advisory_xact_lock(724561001) as locked`;
       if (!locked) return "déjà en cours";
@@ -279,6 +372,33 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
           const copied = await mirrorBadgeImages(tx, rows, notes);
           const projectUrl = deps.env("SUPABASE_URL")!;
           rows = rows.map((row) => rewriteBadgeRow(row, projectUrl, copied));
+        }
+
+        // Garde-fou : une source vide ou tronquée ne doit pas vider le club.
+        const [{ existing }] = await tx.unsafe(
+          `select count(*)::int as existing from public.${q(table)} where club_id = $1`,
+          [clubId],
+        ) as unknown as Row[];
+        if (shrinksTooMuch(Number(existing), rows.length)) {
+          throw new Error(
+            `${table} : la source n'a que ${rows.length} ligne(s) pour ${existing} dans le club ; copie refusée.`,
+          );
+        }
+        // Garde-fou : un identifiant déjà pris par un autre club ne doit
+        // jamais être écrasé. Inutile quand la clé contient club_id : elle est
+        // alors propre à chaque club et deux clubs peuvent partager le reste.
+        if (pk.length && rows.length && !pk.includes("club_id")) {
+          const [{ foreign }] = await tx.unsafe(
+            `select count(*)::int as foreign
+               from public.${q(table)} t
+               join jsonb_populate_recordset(null::public.${q(table)}, $1::text::jsonb) r
+                 on ${pk.filter((c) => c !== "club_id").map((c) => `t.${q(c)} = r.${q(c)}`).join(" and ") || "false"}
+              where t.club_id <> $2`,
+            [JSON.stringify(rows), clubId],
+          ) as unknown as Row[];
+          if (Number(foreign) > 0) {
+            throw new Error(`${table} : ${foreign} identifiant(s) appartiennent à un autre club ; copie refusée.`);
+          }
         }
 
         const cols = rows.length

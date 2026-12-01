@@ -25,11 +25,10 @@ on:
   schedule:
     # Le lundi, une heure après la sauvegarde hebdomadaire (02:23 UTC).
     - cron: '37 3 * * 1'
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/commercial_restore_drill.yml'
-      - 'tool/qa/commercial_restore_drill.py'
+  # Pas de déclencheur pull_request : une PR qui modifie ce workflow ou
+  # tool/qa/commercial_restore_drill.py pourrait lire la phrase de
+  # déchiffrement des sauvegardes. Les tests hors ligne tournent déjà dans
+  # PR quality guard.
 
 permissions:
   contents: read
@@ -41,13 +40,13 @@ concurrency:
 
 jobs:
   restore-drill:
-    # Une PR venue d'une copie du dépôt ne reçoit pas le secret : ne pas lancer.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Checkout commercial code only
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Run offline safety tests
         run: |
@@ -59,30 +58,42 @@ jobs:
         with:
           version: 2.111.0
 
-      - name: Download latest encrypted commercial backup and check its checksum
+      - name: Download latest encrypted commercial backup from private vault and check its checksum
         env:
-          GH_TOKEN: ${{ github.token }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           umask 077
-          run_json="$(gh run list -R "$GITHUB_REPOSITORY" --workflow production_backup.yml \
-            --status success --limit 1 --json databaseId,createdAt)"
-          run_id="$(jq -r '.[0].databaseId // empty' <<<"$run_json")"
-          created_at="$(jq -r '.[0].createdAt // empty' <<<"$run_json")"
-          if [ -z "$run_id" ]; then
-            echo '::error::Aucune sauvegarde commerciale réussie trouvée.'
+          ref=jvxkhgdopslctpcjrhzw
+          base="https://$ref.supabase.co/storage/v1"
+          key="$(curl -fsS -m 30 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$ref/api-keys?reveal=true" \
+            | jq -r '.[] | select(.name=="service_role") | .api_key' | head -n1)"
+          [ -n "$key" ] || { echo '::error::Clé de service introuvable.'; exit 1; }
+          echo "::add-mask::$key"
+          latest="$(curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
+            -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
+            | jq -r '[.[]|select(.name|endswith(".gpg"))][0] | "\(.name) \(.created_at)"')"
+          name="${latest% *}"; created_at="${latest#* }"
+          if [ -z "$name" ] || [ "$name" = null ]; then
+            echo '::error::Aucune sauvegarde commerciale trouvée dans le coffre.'
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/pf-backup"
-          gh run download "$run_id" -R "$GITHUB_REPOSITORY" \
-            -n "commercial-complete-backup-$run_id" -D "$RUNNER_TEMP/pf-backup"
+          for n in "$name" "$name.sha256"; do
+            curl -fsS -m 600 -o "$RUNNER_TEMP/pf-backup/$n" \
+              -H "Authorization: Bearer $key" -H "apikey: $key" \
+              "$base/object/authenticated/sauvegardes/backups/$n"
+          done
           cd "$RUNNER_TEMP/pf-backup"
           test "$(ls -1 *.gpg | wc -l)" -eq 1
           sha256sum -c --quiet ./*.gpg.sha256
+          run_id="$(echo "$name" | sed -E 's/.*-([0-9]+)\.tar\.gz\.gpg/\1/')"
           echo "PF_BACKUP_RUN_ID=$run_id" >> "$GITHUB_ENV"
           echo "PF_BACKUP_CREATED_AT=$created_at" >> "$GITHUB_ENV"
-          echo "Sauvegarde du $created_at (exécution $run_id) téléchargée ; empreinte conforme."
+          echo "Sauvegarde du $created_at téléchargée depuis le coffre ; empreinte conforme."
 
       # La pile locale doit avoir les mêmes versions d'Auth et de Storage que la
       # production, sinon leurs tables diffèrent et l'import échoue. Lecture des

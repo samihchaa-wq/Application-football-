@@ -184,10 +184,24 @@ String formatInvoiceDay(DateTime? day) {
       '${day.month.toString().padLeft(2, '0')}/${day.year}';
 }
 
+final _csvFormulaStart = RegExp(r'^[=+\-@\t\r]');
+final _csvAmount = RegExp(r'^-?\d+,\d{2}$');
+
+/// Cellule de tableur entre guillemets. Un texte qui commence par =, +, -, @
+/// (ou une tabulation) serait exécuté comme formule par Excel : on le fait
+/// précéder d'une apostrophe. Les montants négatifs (« -12,00 ») restent des
+/// nombres.
+String csvCell(String value) {
+  final dangerous =
+      _csvFormulaStart.hasMatch(value) && !_csvAmount.hasMatch(value);
+  final safe = dangerous ? "'$value" : value;
+  return '"${safe.replaceAll('"', '""')}"';
+}
+
 /// Livre des recettes au format tableur (CSV, séparateur « ; » pour Excel
 /// en français) : une ligne par facture émise, dans l'ordre des numéros.
 String invoicesToCsv(Iterable<Invoice> invoices) {
-  String cell(String value) => '"${value.replaceAll('"', '""')}"';
+  final cell = csvCell;
   final issued = invoices.where((invoice) => invoice.isIssued).toList()
     ..sort((a, b) => a.number!.compareTo(b.number!));
   final rows = <String>[

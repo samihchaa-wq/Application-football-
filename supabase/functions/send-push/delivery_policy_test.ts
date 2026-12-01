@@ -6,6 +6,7 @@ import {
   executePushDelivery,
   executeValidatedPushDelivery,
   invalidPushSubscriptionReason,
+  isAllowedPushEndpoint,
   MAX_PUSH_DELIVERY_ATTEMPTS,
   PUSH_DELIVERY_TTL_SECONDS,
   pushRetryDelayMs,
@@ -140,6 +141,7 @@ function base64Url(bytes: number[]): string {
 
 function validWebPushKeys() {
   return {
+    endpoint: "https://web.push.apple.com/abc123",
     p256dh: base64Url([4, ...Array(64).fill(42)]),
     auth: base64Url(Array(16).fill(7)),
   };
@@ -211,4 +213,51 @@ Deno.test("la raison donnée par Apple est gardée dans le journal", () => {
 Deno.test("sans corps de réponse, le message reste tel quel et borné", () => {
   assertEquals(describePushError(new Error("timeout")), "timeout");
   assertEquals(describePushError("x".repeat(800)).length, 500);
+});
+
+Deno.test("n'accepte que les vrais services push des navigateurs", () => {
+  for (
+    const ok of [
+      "https://fcm.googleapis.com/fcm/send/abc",
+      "https://updates.push.services.mozilla.com/wpush/v2/abc",
+      "https://web.push.apple.com/abc",
+      "https://wns2-par02p.notify.windows.com/w/?token=abc",
+    ]
+  ) {
+    assertEquals(isAllowedPushEndpoint(ok), true, ok);
+  }
+  for (
+    const bad of [
+      "http://fcm.googleapis.com/fcm/send/abc",
+      "https://evil.example/push",
+      "https://169.254.169.254/latest/meta-data",
+      "https://localhost/x",
+      "https://fcm.googleapis.com@evil.example/x",
+      "https://fcm.googleapis.com:8443/x",
+      "https://user:pw@web.push.apple.com/x",
+      "https://push.apple.com.evil.example/x",
+      "https://evilpush.apple.com.evil.example/x",
+      "https://push.apple.com/x",
+      "javascript:alert(1)",
+      "",
+      "not a url",
+    ]
+  ) {
+    assertEquals(isAllowedPushEndpoint(bad), false, bad);
+  }
+  assertEquals(isAllowedPushEndpoint(null), false);
+});
+
+Deno.test("ne contacte jamais une adresse push hors liste", async () => {
+  let called = 0;
+  const outcome = await executeValidatedPushDelivery(
+    { ...validWebPushKeys(), endpoint: "https://evil.example/x" },
+    async () => {
+      called++;
+      return { statusCode: 201 };
+    },
+  );
+  assertEquals(outcome.success, false);
+  assertEquals(called, 0);
+  if (!outcome.success) assertEquals(outcome.failureClass, "expired");
 });

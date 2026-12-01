@@ -361,6 +361,57 @@ void main() {
     expect(find.text('Créer une saison'), findsOneWidget);
     expect(find.text('Finir la saison'), findsNothing);
   });
+
+  group('cycle de la saison', () {
+    const open = [
+      AdminSeasonItem(id: 's-2', name: '2026-2027', status: 'open'),
+    ];
+
+    testWidgets('finir la saison demande une confirmation puis l’archive',
+        (tester) async {
+      repository.seasons = open;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      expect(find.text('Finir la saison\u00A0?'), findsOneWidget);
+      expect(repository.seasonStatusChanges, isEmpty);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+
+      expect(repository.seasonStatusChanges, [('s-2', 'archived')]);
+    });
+
+    testWidgets('annuler la confirmation laisse la saison ouverte',
+        (tester) async {
+      repository.seasons = open;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+
+      expect(repository.seasonStatusChanges, isEmpty);
+      expect(find.text('Saison 2026-2027'), findsOneWidget);
+    });
+
+    testWidgets('un refus du serveur est signalé et la saison reste ouverte',
+        (tester) async {
+      repository.seasons = open;
+      repository.failSeasonChange = true;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Saison 2026-2027'), findsOneWidget);
+    });
+  });
 }
 
 AdminProfileItem _profile(
@@ -403,6 +454,14 @@ class _FakeAdminRepository implements AdminRepository {
   int dashboardLoads = 0;
   final statusChanges = <(String, String)>[];
   final deletedAccounts = <String>[];
+  final seasonStatusChanges = <(String, String)>[];
+  bool failSeasonChange = false;
+
+  @override
+  Future<void> setSeasonStatus(String seasonId, String status) async {
+    seasonStatusChanges.add((seasonId, status));
+    if (failSeasonChange) throw StateError('refus du serveur');
+  }
 
   @override
   Future<AdminDashboardData> fetchDashboard() async {

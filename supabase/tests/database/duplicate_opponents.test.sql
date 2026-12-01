@@ -48,10 +48,10 @@ select set_config(
 
 reset role;
 
-select isnt(
+select is(
   current_setting('test.opponent_duplicate_first'),
   current_setting('test.opponent_duplicate_second'),
-  'deux créations avec exactement le même nom produisent deux adversaires distincts'
+  'D04 : deux créations avec le même nom renvoient le même adversaire'
 );
 
 select is(
@@ -60,8 +60,27 @@ select is(
     from public.opponents
     where name = 'Duplicate FC'
   ),
-  2,
-  'les deux fiches adversaires homonymes sont conservées'
+  1,
+  'D04 : une seule fiche adversaire est créée'
+);
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"94000000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated"}',
+  true
+);
+set local role authenticated;
+select set_config(
+  'test.opponent_duplicate_third',
+  public.get_or_create_opponent('  duplicate fc ')::text,
+  true
+);
+reset role;
+
+select is(
+  current_setting('test.opponent_duplicate_third'),
+  current_setting('test.opponent_duplicate_first'),
+  'D04 : majuscules et espaces autour sont ignorés'
 );
 
 select * from finish();

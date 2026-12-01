@@ -7,9 +7,6 @@ sql_paths = ['./seed.sql']
 [functions.manage-user]
 verify_jwt = true
 
-[functions.claim-account]
-verify_jwt = true
-
 [functions.register-account]
 verify_jwt = false
 
@@ -24,9 +21,6 @@ verify_jwt = false
 
 [functions.sync-as-grinta]
 verify_jwt = false
-
-[functions.send-prediction-reminders]
-verify_jwt = true
 
 [functions.calendar-feed]
 verify_jwt = false

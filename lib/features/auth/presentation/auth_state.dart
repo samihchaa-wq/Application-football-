@@ -401,6 +401,25 @@ class AuthController extends StateNotifier<AuthState> {
   ({String firstName, String lastName}) get suggestedNames =>
       _repository.suggestedNames;
 
+  /// Changement depuis le profil : le mot de passe actuel est redemandé.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      await _repository.verifyCurrentPassword(currentPassword);
+    } catch (error, stackTrace) {
+      AppLogger.error('auth.verify_current_password', error, stackTrace);
+      state = state.copyWith(
+        isSaving: false,
+        error: 'Mot de passe actuel incorrect.',
+      );
+      return false;
+    }
+    return updatePassword(newPassword);
+  }
+
   Future<bool> updatePassword(String password) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {

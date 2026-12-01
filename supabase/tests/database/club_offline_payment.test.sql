@@ -60,8 +60,8 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 select ok(
   (public.admin_get_club_subscription() ->> 'suspension_on')::timestamptz
-    between now() + interval '4 days' and now() + interval '6 days',
-  'l''administrateur voit la date de suspension : le jour de la fin de l''essai'
+    between now() + interval '11 days' and now() + interval '13 days',
+  'l''administrateur voit la date de suspension : 7 jours après la fin de l''essai'
 );
 reset role;
 
@@ -83,8 +83,8 @@ select is(
   'un club en essai n''est pas touché'
 );
 
--- Alpha dépasse à son tour son échéance (essai fini hier).
-update public.club_subscriptions set trial_ends_at = now() - interval '1 day'
+-- Alpha dépasse à son tour son échéance et le délai de grâce (essai fini il y a 8 jours).
+update public.club_subscriptions set trial_ends_at = now() - interval '8 days'
 where club_id = (select id from test_clubs where label = 'a');
 select is(private.suspend_unpaid_clubs(now()), 1,
   'l''échéance passée, le club suivant est suspendu');

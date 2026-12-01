@@ -193,7 +193,7 @@ def smoke(status_file: Path):
 
     # Reuse the signed JWT after server-side status changes; no fresh login.
     for inactive_status in ("pending", "archived"):
-        sql(f"update public.profiles set status='{inactive_status}' where id='{ua}'")
+        sql(f"set pf.skip_last_admin_guard = 'on'; update public.profiles set status='{inactive_status}' where id='{ua}'")
         if get(ta, "/rest/v1/rpc/is_admin") is not False:
             raise AssertionError("Un ancien JWT conserve le rôle admin")
         if get(ta, "/rest/v1/profiles?select=id") != []:

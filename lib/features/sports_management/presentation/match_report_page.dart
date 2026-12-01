@@ -17,6 +17,8 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/matc
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
+    show CancelledMatchBanner;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -33,11 +35,20 @@ class MatchReportPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Match annulé : ni compte rendu ni validation (APP-27).
+    final cancelled =
+        ref.watch(matchDetailsProvider(matchId)).valueOrNull?.isCancelled ??
+            false;
     return Scaffold(
       appBar: PfAppBar(
         title: const Text('Compte rendu'),
       ),
-      body: MatchReportView(matchId: matchId),
+      body: cancelled
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: const [CancelledMatchBanner()],
+            )
+          : MatchReportView(matchId: matchId),
     );
   }
 }
@@ -78,6 +89,10 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   bool _loading = true;
   bool _saving = false;
+
+  /// `true` dès que la saisie diffère de l'état enregistré : quitter l'écran
+  /// demande alors confirmation au lieu de tout perdre en silence.
+  bool _edited = false;
   String? _error;
 
   /// Dernier refus du serveur à la validation. Il reste affiché au-dessus du
@@ -118,6 +133,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   /// terminé sans Live arrive avec un score et aucun but, il faut donc créer
   /// les buts à compléter.
   void _adopt(MatchSportReport report) {
+    _edited = false;
     _report = report;
     _lineup = report.lineup;
     _scoreOwn = report.finalization.scoreOwn;
@@ -157,6 +173,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   void _updateLineup(MatchComposition next) {
     setState(() {
+      _edited = true;
       _lineup = next;
       // Un joueur qui n'est plus dans l'effectif perd ses attributions, mais
       // son but reste au score.
@@ -238,6 +255,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         scoreAdverse: own ? _scoreAdverse : next,
       );
       setState(() {
+        _edited = true;
         _goals = addMissingGoals(
           goalActions: _goals,
           plan: plan,
@@ -258,7 +276,11 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       count: current - next,
     );
     if (removed == null || !mounted) return;
+    final goalsBefore = _goals;
+    final scoreOwnBefore = _scoreOwn;
+    final scoreAdverseBefore = _scoreAdverse;
     setState(() {
+      _edited = true;
       _goals = removeGoals(goalActions: _goals, localKeys: removed);
       if (own) {
         _scoreOwn = next;
@@ -266,6 +288,27 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         _scoreAdverse = next;
       }
     });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(
+            removed.length == 1 ? 'But supprimé.' : 'Buts supprimés.',
+          ),
+          action: SnackBarAction(
+            label: 'Annuler',
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                _goals = goalsBefore;
+                _scoreOwn = scoreOwnBefore;
+                _scoreAdverse = scoreAdverseBefore;
+              });
+            },
+          ),
+        ),
+      );
   }
 
   Future<Set<String>?> _askWhichGoalsToRemove({
@@ -338,6 +381,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   void _updateGoal(MatchGoalAction updated) {
     setState(() {
+      _edited = true;
       _goals = [
         for (final goal in _goals)
           if (goal.localKey == updated.localKey) updated else goal,
@@ -347,6 +391,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   void _reorderGoals(int oldIndex, int newIndex) {
     setState(() {
+      _edited = true;
       _goals = moveGoal(
         goalActions: _goals,
         oldIndex: oldIndex,
@@ -555,6 +600,32 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   // ----------------------------------------------------------------- vue
 
+  Future<void> _onBackRequested(bool didPop, Object? result) async {
+    if (didPop) return;
+    final leave = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Quitter sans valider ?'),
+            content: const Text(
+              'Le compte rendu n’est pas encore validé : ce que tu as saisi '
+              'sera perdu.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Continuer la saisie'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Quitter'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (leave && mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: PfProgressIndicator());
@@ -577,126 +648,130 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final lineup = _lineup;
     if (report == null || lineup == null) return const SizedBox.shrink();
 
-    return Column(
-      mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (!report.isEditable) const _ReadOnlyNotice(),
-        // Juste après « Fin du match », la page change sans prévenir et le
-        // bouton de validation est tout en bas : on dit où l'on est et quoi
-        // faire.
-        if (widget.embedded && _editable && !report.isCorrection)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-            child: PfStatusBanner(
-              key: ValueKey('match-report-next-step'),
-              title: 'Compte rendu du match',
-              message: 'Vérifie le score, l’effectif et les buteurs, puis '
-                  'touche « Valider le compte rendu » en bas de page.',
-              tone: PfStatusTone.info,
-              compact: true,
+    return PopScope(
+      canPop: !_edited || _saving,
+      onPopInvokedWithResult: _onBackRequested,
+      child: Column(
+        mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!report.isEditable) const _ReadOnlyNotice(),
+          // Juste après « Fin du match », la page change sans prévenir et le
+          // bouton de validation est tout en bas : on dit où l'on est et quoi
+          // faire.
+          if (widget.embedded && _editable && !report.isCorrection)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: PfStatusBanner(
+                key: ValueKey('match-report-next-step'),
+                title: 'Compte rendu du match',
+                message: 'Vérifie le score, l’effectif et les buteurs, puis '
+                    'touche « Valider le compte rendu » en bas de page.',
+                tone: PfStatusTone.info,
+                compact: true,
+              ),
             ),
+          _ReportScoreHeader(
+            opponentName: report.opponentName,
+            scoreOwn: _scoreOwn,
+            scoreAdverse: _scoreAdverse,
+            enabled: _editable && !_saving,
+            onOwnChanged: (value) => _changeScore(own: true, next: value),
+            onAdverseChanged: (value) => _changeScore(own: false, next: value),
           ),
-        _ReportScoreHeader(
-          opponentName: report.opponentName,
-          scoreOwn: _scoreOwn,
-          scoreAdverse: _scoreAdverse,
-          enabled: _editable && !_saving,
-          onOwnChanged: (value) => _changeScore(own: true, next: value),
-          onAdverseChanged: (value) => _changeScore(own: false, next: value),
-        ),
-        TabBar(
-          controller: _tabs,
-          indicatorColor: AppTheme.primaryBright,
-          labelColor: AppTheme.primaryBright,
-          unselectedLabelColor: AppTheme.textSecondary,
-          dividerColor: AppTheme.outline.withValues(alpha: .45),
-          labelStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w400,
-          ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w400,
-          ),
-          tabs: const [
-            Tab(height: 42, text: 'Effectif'),
-            Tab(height: 42, text: 'Faits du match'),
-          ],
-        ),
-        if (widget.embedded)
-          // Imbriquer une zone de défilement dans celle de la page couperait
-          // la liste en deux et rendrait le bouton du bas inatteignable :
-          // l'onglet actif s'affiche donc entier, et c'est la page qui défile.
-          AnimatedBuilder(
-            animation: _tabs,
-            builder: (context, _) => Padding(
-              padding: _tabs.index == 0 ? _squadPadding : _goalsPadding,
-              child: _tabs.index == 0 ? _squadTab(lineup) : _goalsTab(report),
+          TabBar(
+            controller: _tabs,
+            indicatorColor: AppTheme.primaryBright,
+            labelColor: AppTheme.primaryBright,
+            unselectedLabelColor: AppTheme.textSecondary,
+            dividerColor: AppTheme.outline.withValues(alpha: .45),
+            labelStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
             ),
-          )
-        else
-          Expanded(
-            child: TabBarView(
-              controller: _tabs,
-              children: [
-                // Les deux onglets gardent leur état : passer de l'un à
-                // l'autre ne perd aucune modification.
-                SingleChildScrollView(
-                  padding: _squadPadding,
-                  child: _squadTab(lineup),
-                ),
-                SingleChildScrollView(
-                  padding: _goalsPadding,
-                  child: _goalsTab(report),
-                ),
-              ],
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
             ),
+            tabs: const [
+              Tab(height: 42, text: 'Effectif'),
+              Tab(height: 42, text: 'Faits du match'),
+            ],
           ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_submitError != null) ...[
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      'Validation refusée : $_submitError',
-                      key: const ValueKey('match-report-submit-error'),
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+          if (widget.embedded)
+            // Imbriquer une zone de défilement dans celle de la page couperait
+            // la liste en deux et rendrait le bouton du bas inatteignable :
+            // l'onglet actif s'affiche donc entier, et c'est la page qui défile.
+            AnimatedBuilder(
+              animation: _tabs,
+              builder: (context, _) => Padding(
+                padding: _tabs.index == 0 ? _squadPadding : _goalsPadding,
+                child: _tabs.index == 0 ? _squadTab(lineup) : _goalsTab(report),
+              ),
+            )
+          else
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  // Les deux onglets gardent leur état : passer de l'un à
+                  // l'autre ne perd aucune modification.
+                  SingleChildScrollView(
+                    padding: _squadPadding,
+                    child: _squadTab(lineup),
+                  ),
+                  SingleChildScrollView(
+                    padding: _goalsPadding,
+                    child: _goalsTab(report),
+                  ),
+                ],
+              ),
+            ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_submitError != null) ...[
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Validation refusée : $_submitError',
+                        key: const ValueKey('match-report-submit-error'),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                  ],
+                  FilledButton.icon(
+                    onPressed: _editable && !_saving ? _submit : null,
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: PfProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.verified_outlined),
+                    // Une fois validé, le bouton enregistre une correction (journal
+                    // et nouveau calcul des statistiques) : l'ancien libellé laissait
+                    // croire que la validation n'avait pas été prise en compte.
+                    label: Text(
+                      report.isCorrection
+                          ? 'Corriger le compte rendu'
+                          : 'Valider le compte rendu',
+                    ),
                   ),
-                  const SizedBox(height: 8),
                 ],
-                FilledButton.icon(
-                  onPressed: _editable && !_saving ? _submit : null,
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: PfProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.verified_outlined),
-                  // Une fois validé, le bouton enregistre une correction (journal
-                  // et nouveau calcul des statistiques) : l'ancien libellé laissait
-                  // croire que la validation n'avait pas été prise en compte.
-                  label: Text(
-                    report.isCorrection
-                        ? 'Corriger le compte rendu'
-                        : 'Valider le compte rendu',
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

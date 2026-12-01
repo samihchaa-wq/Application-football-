@@ -42,6 +42,12 @@ Grinta de Petit Filet est écrasé à la copie suivante.
   dossier du joueur, ou aucune photo (initiales). L'appli ne redemande plus
   une photo introuvable pendant 30 minutes.
 
+- Fichiers `profile-photos` (photos de profil, fiches de saison, maillots) :
+  avant chaque copie, les fichiers de l'ancien stockage absents de Petit Filet
+  sont recopiés au même chemin, en deux passes (copie puis reprise de ce qui
+  manque). Un fichier déjà présent n'est jamais écrasé. Les manques restants
+  sont écrits dans les notes de la réponse.
+
 ## Limites connues
 
 - Si la fonction ne répond pas du tout (panne, délai dépassé), aucune alerte

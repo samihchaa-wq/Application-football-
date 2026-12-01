@@ -945,6 +945,15 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             ),
           ],
         ),
+        if (!_postMatch && !_compositionLocked)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Enregistrer publie la composition : les joueurs convoqués '
+              'peuvent la voir.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         if (_locked && !_postMatch)
           const Padding(
             padding: EdgeInsets.only(top: 10),
