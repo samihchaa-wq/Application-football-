@@ -257,6 +257,8 @@ class SupabaseMatchCompositionRepository implements MatchCompositionRepository {
         ],
         'p_allow_squad_size_exception': allowSquadSizeException,
         'p_reason': _clean(reason),
+        // Concurrence optimiste, comme pour la composition avant match.
+        'p_expected_version': composition.version,
       },
     );
     final published = MatchComposition.tryFromRpc(response);
