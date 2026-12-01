@@ -351,7 +351,7 @@ def main() -> int:
     push = source("send-push")
     for marker in (
         'req.method !== "POST"',
-        'req.headers.get("x-push-signature")',
+        'req.headers.get("x-push-signature-v2")',
         '"internal_push_config"',
         "verifyInternalCallCached(",
         "readBoundedJson<PushRequestBody>(req)",
