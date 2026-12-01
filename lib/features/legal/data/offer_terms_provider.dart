@@ -9,11 +9,12 @@ final offerTermsProvider = FutureProvider<OfferTerms>((ref) async {
   try {
     final client = ref.watch(supabaseClientProvider);
     final result = await client
-        .rpc('public_offer_terms')
+        .from('public_offer_terms')
+        .select()
+        .limit(1)
+        .maybeSingle()
         .timeout(const Duration(seconds: 8));
-    if (result is Map) {
-      return OfferTerms.fromJson(Map<String, dynamic>.from(result));
-    }
+    if (result != null) return OfferTerms.fromJson(result);
   } catch (_) {}
   return const OfferTerms();
 });
