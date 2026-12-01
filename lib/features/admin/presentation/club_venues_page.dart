@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/theme/pf_button_styles.dart';
+import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/features/matches/data/matches_repository.dart';
+import 'package:petit_filet/features/matches/domain/club_venue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
+
+/// Gestion des stades connus du club (administrateurs) : ajouter, modifier,
+/// supprimer. Les matchs et adversaires gardent leur adresse en texte, donc
+/// modifier ou supprimer un stade ne change jamais l'existant.
+class ClubVenuesPage extends ConsumerStatefulWidget {
+  const ClubVenuesPage({super.key});
+
+  @override
+  ConsumerState<ClubVenuesPage> createState() => _ClubVenuesPageState();
+}
+
+class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
+  List<ClubVenue> _venues = const [];
+  bool _loading = true;
+  bool _saving = false;
+  String? _error;
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final venues =
+          await ref.read(matchesRepositoryProvider).fetchClubVenues();
+      if (!mounted) return;
+      setState(() {
+        _venues = venues;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = humanizeError(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    setState(() => _saving = true);
+    try {
+      await action();
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(humanizeError(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _edit([ClubVenue? venue]) async {
+    final draft = await showDialog<({String name, String address})>(
+      context: context,
+      builder: (context) => VenueFormDialog(initial: venue),
+    );
+    if (draft == null || !mounted) return;
+    final repository = ref.read(matchesRepositoryProvider);
+    await _run(
+      () async {
+        if (venue == null) {
+          await repository.addClubVenue(
+            name: draft.name,
+            address: draft.address,
+          );
+        } else {
+          await repository.updateClubVenue(
+            id: venue.id,
+            name: draft.name,
+            address: draft.address,
+          );
+        }
+      },
+      venue == null ? 'Stade ajouté.' : 'Stade mis à jour.',
+    );
+  }
+
+  Future<void> _delete(ClubVenue venue) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Supprimer ce stade ?'),
+            content: Text(
+              '« ${venue.name} » disparaît de la liste. Les matchs déjà '
+              'créés gardent leur adresse.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                style: PfButtonStyles.danger,
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Supprimer'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed || !mounted) return;
+    await _run(
+      () => ref.read(matchesRepositoryProvider).deleteClubVenue(venue.id),
+      'Stade supprimé.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = _venues.where((v) => v.matches(_query)).toList();
+    return Scaffold(
+      appBar: PfAppBar(title: const Text('Stades du club')),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('venues-add'),
+        onPressed: _saving ? null : () => _edit(),
+        icon: const Icon(Icons.add_outlined),
+        label: const Text('Ajouter'),
+      ),
+      body: _loading
+          ? const Center(child: PfProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Rechercher',
+                      prefixIcon: Icon(Icons.search_outlined),
+                    ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  const SizedBox(height: 14),
+                  if (_error != null)
+                    Text(_error!)
+                  else if (shown.isEmpty)
+                    const Text('Aucun stade enregistré.')
+                  else
+                    for (final venue in shown)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.stadium_outlined),
+                          title: Text(venue.name),
+                          subtitle: Text(venue.address),
+                          onTap: _saving ? null : () => _edit(venue),
+                          trailing: IconButton(
+                            tooltip: 'Supprimer',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: _saving ? null : () => _delete(venue),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+    );
+  }
+}

@@ -36,7 +36,7 @@ class _VenuePickerSheetState extends State<_VenuePickerSheet> {
     if (onAdd == null) return;
     final draft = await showDialog<({String name, String address})>(
       context: context,
-      builder: (context) => const _NewVenueDialog(),
+      builder: (context) => const VenueFormDialog(),
     );
     if (draft == null || !mounted) return;
     try {
@@ -111,17 +111,21 @@ class _VenuePickerSheetState extends State<_VenuePickerSheet> {
   }
 }
 
-class _NewVenueDialog extends StatefulWidget {
-  const _NewVenueDialog();
+/// Fenêtre nom + adresse (les deux obligatoires) pour créer ou modifier un
+/// stade. Renvoie le nom et l'adresse saisis, ou null si on annule.
+class VenueFormDialog extends StatefulWidget {
+  const VenueFormDialog({super.key, this.initial});
+
+  final ClubVenue? initial;
 
   @override
-  State<_NewVenueDialog> createState() => _NewVenueDialogState();
+  State<VenueFormDialog> createState() => _VenueFormDialogState();
 }
 
-class _NewVenueDialogState extends State<_NewVenueDialog> {
+class _VenueFormDialogState extends State<VenueFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _address = TextEditingController();
+  late final _name = TextEditingController(text: widget.initial?.name);
+  late final _address = TextEditingController(text: widget.initial?.address);
 
   @override
   void dispose() {
@@ -133,7 +137,8 @@ class _NewVenueDialogState extends State<_NewVenueDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Nouveau stade'),
+      title:
+          Text(widget.initial == null ? 'Nouveau stade' : 'Modifier le stade'),
       content: Form(
         key: _formKey,
         child: Column(

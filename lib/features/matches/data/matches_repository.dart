@@ -111,6 +111,23 @@ class MatchesRepository {
     return ClubVenue.fromJson(Map<String, dynamic>.from(row));
   }
 
+  /// Modifie un stade. Les matchs déjà créés gardent leur adresse.
+  Future<void> updateClubVenue({
+    required String id,
+    required String name,
+    required String address,
+  }) async {
+    await _client
+        .from('club_venues')
+        .update({'name': name.trim(), 'address': address.trim()}).eq('id', id);
+  }
+
+  /// Supprime un stade de la liste. Les matchs et adversaires gardent leur
+  /// adresse (copiée en texte).
+  Future<void> deleteClubVenue(String id) async {
+    await _client.from('club_venues').delete().eq('id', id);
+  }
+
   /// Adresse par défaut du terrain du club courant (matchs à domicile).
   Future<String?> fetchClubHomeAddress() async {
     final row = await _client
