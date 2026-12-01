@@ -71,8 +71,7 @@ void main() {
     expect(find.text('Se connecter'), findsOneWidget);
   });
 
-  testWidgets('lien valide, connecté : retour à l’application',
-      (tester) async {
+  testWidgets('lien valide, connecté : retour à l’application', (tester) async {
     final emails = _FakeEmailRepository(result: true);
     await pumpPage(tester, token: 'bon', emails: emails, authenticated: true);
     expect(find.text('Adresse confirmée'), findsOneWidget);
