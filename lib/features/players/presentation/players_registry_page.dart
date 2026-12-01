@@ -455,13 +455,11 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
 
 Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
   final typed = TextEditingController();
-  final confirmed =
-      await showDialog<bool>(
+  final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setState) {
-            final matches =
-                typed.text.trim().toLowerCase() ==
+            final matches = typed.text.trim().toLowerCase() ==
                 player.firstName.trim().toLowerCase();
             return AlertDialog(
               title: Text('Supprimer ${player.displayName} ?'),
@@ -479,7 +477,8 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
                     controller: typed,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: 'Retape « ${player.firstName} » pour confirmer',
+                      labelText:
+                          'Retape « ${player.firstName} » pour confirmer',
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -492,9 +491,8 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
                 ),
                 FilledButton(
                   style: PfButtonStyles.danger,
-                  onPressed: matches
-                      ? () => Navigator.pop(dialogContext, true)
-                      : null,
+                  onPressed:
+                      matches ? () => Navigator.pop(dialogContext, true) : null,
                   child: const Text('Supprimer'),
                 ),
               ],
