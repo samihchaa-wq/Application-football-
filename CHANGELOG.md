@@ -8,7 +8,7 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 - la date de naissance est supprimée de l'application (profil, saisie par un
   administrateur, Effectif, textes légaux) et de la base (migration
-  20261213000000). Le téléphone reste. La case « 15 ans ou plus / moins de
+  20261214120000). Le téléphone reste. La case « 15 ans ou plus / moins de
   15 ans avec accord d'un parent » à l'inscription est inchangée : elle ne
   dépendait pas de la date de naissance.
 
