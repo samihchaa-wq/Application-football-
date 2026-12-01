@@ -32,6 +32,6 @@ begin
 end;
 $$;
 
-alter function public.admin_update_postmatch_composition(uuid, text, jsonb, boolean, text, integer) owner to postgres;
+alter function public.admin_update_postmatch_composition(uuid, text, jsonb, boolean, text, integer) owner to club_scope;
 revoke all on function public.admin_update_postmatch_composition(uuid, text, jsonb, boolean, text, integer) from public, anon;
 grant execute on function public.admin_update_postmatch_composition(uuid, text, jsonb, boolean, text, integer) to authenticated, service_role;
