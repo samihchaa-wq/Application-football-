@@ -168,8 +168,7 @@ void main() {
     }
   });
 
-  testWidgets('l’admin saisit le téléphone et la date de naissance d’un membre',
-      (tester) async {
+  testWidgets('l’admin saisit le téléphone d’un membre', (tester) async {
     repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
     roster.seasonId = 's-1';
     contacts.byProfile['p-1'] = const PrivateDetails(phone: '0611223344');

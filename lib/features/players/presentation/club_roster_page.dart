@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Effectif de la saison en lecture seule, pour tous les membres : nom,
-/// photo, téléphone et date de naissance. Les admins le modifient depuis
+/// photo et téléphone. Les admins le modifient depuis
 /// leur propre écran Effectif.
 class ClubRosterPage extends ConsumerWidget {
   const ClubRosterPage({super.key});
@@ -123,7 +123,6 @@ class _PlayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = details?.phone;
-    final birthDate = details?.birthDate;
     final role = [
       if (player.isGoalkeeper) 'Gardien',
       if (player.isCoach) 'Coach',
@@ -146,12 +145,7 @@ class _PlayerTile extends StatelessWidget {
           if (role.isNotEmpty)
             Text(role, style: TextStyle(color: AppTheme.textFaint)),
           if (phone != null) Text(phone),
-          if (birthDate != null)
-            Text(
-              'Né(e) le ${formatDay(birthDate)} '
-              '(${ageOn(birthDate, DateTime.now())} ans)',
-            ),
-          if (phone == null && birthDate == null)
+          if (phone == null)
             Text(
               'Pas de coordonnées',
               style: TextStyle(color: AppTheme.textFaint),

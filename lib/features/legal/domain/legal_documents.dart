@@ -230,8 +230,8 @@ const LegalDocument privacyPolicy = LegalDocument(
           '(demandée à l’inscription ; un compte créé par un administrateur '
           'peut ne pas en avoir), photo si tu en ajoutes une, ta déclaration '
           'd’âge et la date à laquelle tu as accepté les conditions.',
-      '• Coordonnées facultatives : téléphone et date de naissance, si toi '
-          'ou un administrateur du club les renseignez.',
+      '• Coordonnées facultatives : téléphone, si toi ou un administrateur '
+          'du club le renseignez.',
       '• Vie du club : rôle, disponibilités et absences déclarées, '
           'participations aux matchs, statistiques, pronostics, votes, badges.',
       '• Coordonnées du club : nom, e-mail et téléphone de la personne à '
@@ -279,8 +279,8 @@ const LegalDocument privacyPolicy = LegalDocument(
     ]),
     LegalSection('Qui les voit ?', [
       'Les membres actifs de ton club voient ton nom, ta photo, ta vie '
-          'sportive, et ton téléphone et ta date de naissance si tu les as '
-          'renseignés (effaçables à tout moment depuis ton profil). Les '
+          'sportive, et ton téléphone si tu l’as '
+          'renseigné (effaçable à tout moment depuis ton profil). Les '
           'administrateurs voient en plus tes absences et leur motif. Aucun autre club n’a accès à tes données. Les votes '
           'pour l’homme du match sont anonymes.',
       'L’éditeur n’accède aux données d’un club que si c’est nécessaire : '
@@ -326,7 +326,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'son compte, son nom est remplacé par « Ancien joueur ». Pour toute '
           'autre demande, écrire à $_contactEmail.',
       'Quand ton compte est supprimé, tes données de compte sont effacées '
-          '(identifiant, e-mail, téléphone, date de naissance, photo, '
+          '(identifiant, e-mail, téléphone, photo, '
           'pronostics, votes, préférences). Seul ce qui sert aux statistiques '
           'du club reste, sous le nom « Ancien joueur ».',
       'Si ton club arrête l’application, ses données sont gardées '
@@ -516,7 +516,7 @@ const LegalDocument clubDataProcessingAgreement = LegalDocument(
       '• Personnes concernées : membres, joueurs (y compris mineurs), '
           'dirigeants, entraîneurs et invités du club.',
       '• Données : identité, photo facultative, adresse e-mail, téléphone '
-          'et date de naissance facultatifs, coordonnées du club, '
+          'facultatif, coordonnées du club, '
           'rôle, vie sportive, disponibilités et absences, votes et '
           'pronostics, données techniques de notification.',
       '• Durée : celle de l’abonnement, puis $_dataRetentionAfterEnd avant '
