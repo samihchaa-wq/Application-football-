@@ -158,7 +158,8 @@ class _UnavailabilityFormSheetState
                   labelText: 'Raison (facultatif)',
                   // Une raison de santé est une donnée très protégée : on
                   // invite à ne pas la détailler.
-                  helperText: 'Facultatif. Visible par toi et les admins. Pas de '
+                  helperText:
+                      'Facultatif. Visible par toi et les admins. Pas de '
                       'détail médical.',
                 ),
               ),
