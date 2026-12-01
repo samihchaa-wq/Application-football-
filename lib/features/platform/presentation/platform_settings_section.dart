@@ -70,16 +70,6 @@ class _OfferCard extends ConsumerWidget {
                 'Essai gratuit : ${value.trialDays} jours',
                 key: const Key('platform-offer-summary'),
               ),
-              if (!value.matchesPublishedTerms) ...[
-                const SizedBox(height: 8),
-                const Text(
-                  'Différent des conditions d’abonnement publiées (79 €, '
-                  '−5 % jusqu’à −100 %, 30 jours) : mets-les à jour avant '
-                  'de proposer cette offre.',
-                  key: Key('platform-offer-terms-warning'),
-                  style: TextStyle(color: AppTheme.warning),
-                ),
-              ],
               const SizedBox(height: 8),
               const Text(
                 'Les clubs existants gardent leur tarif (modifiable dans leur '
