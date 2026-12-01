@@ -344,7 +344,9 @@ select is(
         'private.billing_settings',
         'private.credit_note_counters',
         'private.stripe_events',
-        'private.payment_alerts'
+        'private.payment_alerts',
+        -- File d'attente des recalculs de badges : aucun droit pour un compte connecté.
+        'private.badge_recalc_pending'
       )
       and not exists (
         select 1 from pg_policy p
@@ -463,7 +465,11 @@ select is(
         -- the snapshot table has restrictive tenant RLS and read-only grants.
         'private.capture_match_kit_snapshot(uuid)',
         'private.trigger_match_kit_snapshot()',
-        'private.ci_direct_player_identity_default()'
+        'private.ci_direct_player_identity_default()',
+        -- Recalcul des badges (D10) : appelé par le trigger et la tâche planifiée,
+        -- sans droit pour un compte connecté ; le club est passé en argument.
+        'private.recalculate_club_badges(uuid)',
+        'private.process_badge_recalc()'
       )
   ),
   '',
