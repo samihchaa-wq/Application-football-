@@ -308,12 +308,11 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           );
         }
 
-        final showsAssists = statisticsShowsAssistsColumn(data);
+        // Même colonnes sur Actuelle, Précédente et Toutes : une colonne qui
+        // apparaît ou disparaît d'une période à l'autre décale tout le tableau.
+        const showsAssists = true;
         final players = [...data.players];
-        // Trier sur une colonne que cette période n'affiche pas donnerait un
-        // classement inexplicable : on retombe sur l'ordre par défaut.
-        final sort =
-            !showsAssists && _sort == _PlayerStatCol.assists ? null : _sort;
+        final sort = _sort;
         if (sort != null) {
           players.sort((a, b) {
             final comparison = sort == _PlayerStatCol.name
