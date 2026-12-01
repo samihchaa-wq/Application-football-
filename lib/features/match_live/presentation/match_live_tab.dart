@@ -17,6 +17,7 @@ import 'package:petit_filet/features/match_live/presentation/match_live_provider
 import 'package:petit_filet/features/match_live/presentation/match_live_running_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Point d'entrée de l'onglet "Tableau blanc" dans la fiche du match :
 /// aiguille vers l'écran de préparation, le direct ou le récapitulatif selon
@@ -107,6 +108,10 @@ class MatchLiveTab extends ConsumerWidget {
                           'dans Réglages du club, rubrique Mode live : '
                           '« Direct : qui le pilote ».',
                       compact: true,
+                      action: TextButton(
+                        onPressed: () => context.go('/effectif'),
+                        child: const Text('Désigner le coach'),
+                      ),
                     ),
                   ),
                   child,
