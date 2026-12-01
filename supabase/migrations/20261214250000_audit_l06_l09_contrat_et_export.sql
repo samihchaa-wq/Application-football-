@@ -86,7 +86,7 @@ begin
   where p.club_id = v_club;
   v_result := v_result || jsonb_build_object('profiles', v_rows);
 
-  foreach v_table in array v_tables loop
+  for v_table in select unnest(v_tables) loop
     if exists (
       select 1 from information_schema.columns c
       where c.table_schema = 'public' and c.table_name = v_table
