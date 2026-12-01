@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -788,6 +790,20 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         }
 
         final sportsEnabled = ref.read(sportsManagementEnabledProvider);
+        // Limite d'effectif jamais relue : le champ affiche encore 14 par
+        // défaut. L'envoyer écraserait la vraie limite du match.
+        if (sportsEnabled && !_squadLimitLoaded) {
+          unawaited(_loadSquadLimit());
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'La limite d\u2019effectif n\u2019a pas pu être lue. '
+                'Réessaie dans un instant : rien n\u2019a été modifié.',
+              ),
+            ),
+          );
+          return;
+        }
         final squadSizeLimit =
             sportsEnabled ? int.parse(_squadSizeController.text.trim()) : null;
         await repository.updateMatch(
