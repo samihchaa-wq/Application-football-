@@ -4,7 +4,7 @@ import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
 import 'package:flutter/material.dart';
 
-/// Vignette d'un maillot proposé pour un match, avec sa coche quand il est
+/// Vignette d'un maillot proposé pour un match, avec son cadre quand il est
 /// choisi. Partagée par le formulaire de création et celui de modification
 /// d'un match.
 /// Rangée des maillots proposés. Chaque vignette prend une part égale de la
@@ -83,9 +83,8 @@ class JerseyOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Le maillot choisi doit se voir au premier coup d'œil, quelle que soit la
-    // couleur du maillot : cadre rouge + fond teinté autour de la tuile, et
-    // coche franche. (Avant : une petite coche orange de 20 px sur le torse,
-    // invisible sur un maillot bleu ou foncé.) La bordure garde la même
+    // couleur du maillot : cadre rouge + fond teinté autour de la tuile
+    // (pas de coche : elle masquait le maillot). La bordure garde la même
     // épaisseur choisie ou non : rien ne bouge au toucher.
     final accent = AppTheme.primaryBright;
     return InkWell(
@@ -115,27 +114,6 @@ class JerseyOptionTile extends StatelessWidget {
                         // Le choix concerne la tenue du match : celle des
                         // joueurs. Le gardien porte sa déclinaison automatique.
                         KitJersey(kit: option.kit),
-                        if (selected)
-                          Positioned(
-                            top: 33,
-                            right: 18,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: AppTheme.primary,
-                                shape: BoxShape.circle,
-                                border:
-                                    Border.all(color: Colors.white, width: 2),
-                              ),
-                              child: const Padding(
-                                padding: EdgeInsets.all(2),
-                                child: Icon(
-                                  Icons.check_outlined,
-                                  size: 18,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ),
                       ],
                     ),
                   ),
