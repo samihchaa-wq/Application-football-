@@ -21,7 +21,9 @@ class MatchFormLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: Theme.of(context).textTheme.titleSmall
+      style: Theme.of(context)
+          .textTheme
+          .titleSmall
           ?.copyWith(fontWeight: FontWeight.w400),
     );
   }
@@ -144,8 +146,7 @@ class MatchChampionshipRoundField extends StatelessWidget {
       onChanged: (value) => onChanged(int.tryParse(value.trim())),
       decoration: InputDecoration(
         labelText: 'Journée de championnat',
-        helperText:
-            current != null &&
+        helperText: current != null &&
                 championshipRoundIsAlreadyUsed(
                   round: current,
                   roundsOfSeason: roundsOfSeason,
@@ -283,7 +284,7 @@ Future<ClubVenue?> pickClubVenue({
     venues: venues,
     onAdd: canAdd
         ? (name, address) =>
-              repository.addClubVenue(name: name, address: address)
+            repository.addClubVenue(name: name, address: address)
         : null,
   );
 }

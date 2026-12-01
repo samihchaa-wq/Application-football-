@@ -83,9 +83,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       _oddsDraw = null;
       _oddsLoss = null;
     });
-    final odds = await ref
-        .read(matchesRepositoryProvider)
-        .previewMatchOdds(
+    final odds = await ref.read(matchesRepositoryProvider).previewMatchOdds(
           opponentId: _opponentId,
           isHome: _isHome,
           referenceDate: _kickoffAt,
@@ -107,8 +105,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final tomorrow = ClubTime.now().add(const Duration(days: 1));
     _seasonId = match?.seasonId ?? '';
     _opponentId = match?.opponentId ?? '';
-    _kickoffAt =
-        match?.kickoffAt ??
+    _kickoffAt = match?.kickoffAt ??
         ClubTime.wallClock(tomorrow.year, tomorrow.month, tomorrow.day, 21);
     _isHome = match?.isHome ?? true;
     _matchType = match?.matchType ?? 'championnat';
@@ -124,9 +121,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _selectedJersey = JerseyOption.fromId(match?.jerseyNote);
 
     Future.microtask(() async {
-      final home = await ref
-          .read(matchesRepositoryProvider)
-          .fetchClubHomeAddress();
+      final home =
+          await ref.read(matchesRepositoryProvider).fetchClubHomeAddress();
       if (!mounted) return;
       setState(() => _clubHomeAddress = home);
       _prefillAddress();
@@ -177,10 +173,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     if (_isHome) {
       remembered = _clubHomeAddress;
     } else if (_opponentId.isNotEmpty) {
-      final opponent = ref
-          .read(matchesControllerProvider)
-          .opponents
-          .firstWhere(
+      final opponent = ref.read(matchesControllerProvider).opponents.firstWhere(
             (item) => item['id'].toString() == _opponentId,
             orElse: () => const <String, dynamic>{},
           );
@@ -200,8 +193,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       final limit = _isInternal
           ? 30
           : await ref
-                .read(matchesRepositoryProvider)
-                .fetchSportSquadLimit(match.id);
+              .read(matchesRepositoryProvider)
+              .fetchSportSquadLimit(match.id);
       if (!mounted) return;
       setState(() {
         _squadSizeController.text = limit.toString();
@@ -264,10 +257,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final role = ref.watch(authControllerProvider).profile?.role;
     final canManage = role?.isAdmin ?? false;
     final sportsEnabled = ref.watch(sportsManagementEnabledProvider);
-    final feature = ref
-        .watch(featureFlagsControllerProvider)
-        .valueOrNull
-        ?.sportsManagement;
+    final feature =
+        ref.watch(featureFlagsControllerProvider).valueOrNull?.sportsManagement;
     final openSeasons = state.seasons
         .where((season) => season['status']?.toString() == 'open')
         .toList(growable: false);
@@ -346,9 +337,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                         flex: 4,
                         child: DropdownButtonFormField<String>(
                           isExpanded: true,
-                          initialValue: _opponentId.isEmpty
-                              ? null
-                              : _opponentId,
+                          initialValue:
+                              _opponentId.isEmpty ? null : _opponentId,
                           decoration: const InputDecoration(
                             labelText: 'Adversaire',
                           ),
@@ -571,8 +561,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         .opponents
         .any((opponent) => opponent['name']?.toString() == trimmedName);
     if (alreadyExists) {
-      final createAnyway =
-          await showDialog<bool>(
+      final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: const Text('Adversaire déjà existant'),
@@ -618,8 +607,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   Future<void> _confirmDelete() async {
     final match = widget.match;
     if (match == null) return;
-    final confirmed =
-        await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Supprimer ce match\u00A0?'),
@@ -800,9 +788,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         }
 
         final sportsEnabled = ref.read(sportsManagementEnabledProvider);
-        final squadSizeLimit = sportsEnabled
-            ? int.parse(_squadSizeController.text.trim())
-            : null;
+        final squadSizeLimit =
+            sportsEnabled ? int.parse(_squadSizeController.text.trim()) : null;
         await repository.updateMatch(
           id: widget.match!.id,
           seasonId: _seasonId,
@@ -877,9 +864,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           );
         }
         final sportsEnabled = ref.read(sportsManagementEnabledProvider);
-        final squadSizeLimit = sportsEnabled
-            ? int.parse(_squadSizeController.text.trim())
-            : null;
+        final squadSizeLimit =
+            sportsEnabled ? int.parse(_squadSizeController.text.trim()) : null;
         await repository.createMatch(
           seasonId: _seasonId,
           opponentId: _opponentId,

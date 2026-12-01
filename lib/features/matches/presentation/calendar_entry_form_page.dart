@@ -181,8 +181,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     _kind = event == null
         ? _CalendarEntryKind.championnat
         : _CalendarEntryKind.event;
-    _startsAt =
-        event?.startsAt ??
+    _startsAt = event?.startsAt ??
         ClubTime.wallClock(tomorrow.year, tomorrow.month, tomorrow.day, 21);
     _initialStartsAt = _startsAt;
     _seasonId = event?.seasonId ?? '';
@@ -195,9 +194,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         await controller.load(allSeasons: true);
       }
       if (!mounted) return;
-      final home = await ref
-          .read(matchesRepositoryProvider)
-          .fetchClubHomeAddress();
+      final home =
+          await ref.read(matchesRepositoryProvider).fetchClubHomeAddress();
       if (!mounted) return;
       setState(() => _clubHomeAddress = home);
       if (widget.event == null && !_isEvent) _prefillAddress();
@@ -228,8 +226,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       Navigator.of(context).pop();
       return;
     }
-    final leave =
-        await showDialog<bool>(
+    final leave = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Quitter sans enregistrer ?'),
@@ -255,14 +252,12 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final state = ref.watch(matchesControllerProvider);
     final isAdmin = ref.watch(isAdminViewProvider);
     final sportsEnabled = ref.watch(sportsManagementEnabledProvider);
-    final feature = ref
-        .watch(featureFlagsControllerProvider)
-        .valueOrNull
-        ?.sportsManagement;
+    final feature =
+        ref.watch(featureFlagsControllerProvider).valueOrNull?.sportsManagement;
     final seasons = widget.event == null
         ? state.seasons
-              .where((season) => season['status']?.toString() == 'open')
-              .toList(growable: false)
+            .where((season) => season['status']?.toString() == 'open')
+            .toList(growable: false)
         : state.seasons;
     final opponents = [...state.opponents]
       ..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
@@ -274,8 +269,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       _squadDefaultApplied = true;
       _squadSizeController.text = (feature?.usualSquadSize ?? 14).toString();
     }
-    final seasonRounds = _championshipRoundsOfSeason(state.matches)
-        .toList(growable: false);
+    final seasonRounds =
+        _championshipRoundsOfSeason(state.matches).toList(growable: false);
     if (!_championshipRoundDefaultApplied &&
         _seasonId.isNotEmpty &&
         !state.isLoading) {
@@ -631,8 +626,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           final byScore = a.key.compareTo(b.key);
           if (byScore != 0) return byScore;
           return a.value['name'].toString().compareTo(
-            b.value['name'].toString(),
-          );
+                b.value['name'].toString(),
+              );
         });
         return ranked.take(8).map((entry) => entry.value);
       },
@@ -754,9 +749,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       _oddsDraw = null;
       _oddsLoss = null;
     });
-    final odds = await ref
-        .read(matchesRepositoryProvider)
-        .previewMatchOdds(
+    final odds = await ref.read(matchesRepositoryProvider).previewMatchOdds(
           opponentId: _opponentId,
           isHome: _isHome,
           referenceDate: _startsAt,
@@ -791,10 +784,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     if (_isHome) {
       remembered = _clubHomeAddress;
     } else if (_opponentId.isNotEmpty) {
-      final opponent = ref
-          .read(matchesControllerProvider)
-          .opponents
-          .firstWhere(
+      final opponent = ref.read(matchesControllerProvider).opponents.firstWhere(
             (item) => item['id'].toString() == _opponentId,
             orElse: () => const <String, dynamic>{},
           );
@@ -834,8 +824,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         .opponents
         .any((opponent) => opponent['name']?.toString() == trimmedName);
     if (alreadyExists) {
-      final createAnyway =
-          await showDialog<bool>(
+      final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
               title: const Text('Adversaire déjà existant'),
@@ -883,8 +872,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final firstDate = widget.event == null
         ? today
         : DateUtils.dateOnly(_startsAt).isBefore(today)
-        ? DateUtils.dateOnly(_startsAt)
-        : today;
+            ? DateUtils.dateOnly(_startsAt)
+            : today;
     final date = await MatchWheelPicker.pickDate(
       context: context,
       initialDate: _startsAt,
@@ -1087,8 +1076,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   Future<void> _confirmDeleteEvent() async {
     final event = widget.event;
     if (event == null) return;
-    final confirmed =
-        await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Supprimer cet événement\u00A0?'),
