@@ -38,8 +38,9 @@ class OfferTerms {
   }
 
   /// Nombre de filleuls qu'il faut pour atteindre le plafond.
-  int get _referralsToCap =>
-      referralRatePercent <= 0 ? 0 : (referralCapPercent / referralRatePercent).ceil();
+  int get _referralsToCap => referralRatePercent <= 0
+      ? 0
+      : (referralCapPercent / referralRatePercent).ceil();
 
   /// Remplace les repères `{prix}`, `{essai}`, `{taux}`, `{plafond}` et
   /// `{filleuls}` d'un texte légal.
