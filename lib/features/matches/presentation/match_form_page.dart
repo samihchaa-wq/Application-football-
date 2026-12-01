@@ -464,11 +464,13 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                                   roundsOfSeason: seasonRounds,
                                 )
                             ? 'Déjà utilisée cette saison'
-                            : null,
+                            : (_championshipRound == null
+                                ? 'Vide : la journée enregistrée reste inchangée'
+                                : null),
                       ),
                       validator: (value) {
                         final text = (value ?? '').trim();
-                        if (text.isEmpty) return 'Indique la journée';
+                        if (text.isEmpty) return null;
                         final n = int.tryParse(text);
                         if (n == null || n < 1 || n > maxChampionshipRound) {
                           return 'Entre 1 et $maxChampionshipRound';
