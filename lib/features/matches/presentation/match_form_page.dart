@@ -468,7 +468,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       validator: (value) {
                         final text = (value ?? '').trim();
-                        if (text.isEmpty) return null;
+                        if (text.isEmpty) return 'Indique la journée';
                         final n = int.tryParse(text);
                         if (n == null || n < 1 || n > maxChampionshipRound) {
                           return 'Entre 1 et $maxChampionshipRound';
