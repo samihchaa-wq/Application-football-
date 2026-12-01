@@ -17,12 +17,22 @@ function assertEquals<T>(actual: T, expected: T, message?: string): void {
 const CLUB = "11111111-1111-4111-8111-111111111111";
 
 async function request(token: string, fn = "send-push", club = CLUB) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const body = '{"kind":"test"}';
   return new Request("https://f/x", {
     method: "POST",
     headers: {
       "x-club-id": club,
-      "x-push-signature": await internalCallSignature(token, fn, club),
+      "x-push-timestamp": String(timestamp),
+      "x-push-signature-v2": await internalCallSignatureV2(
+        token,
+        fn,
+        club,
+        timestamp,
+        await bodySha256(body),
+      ),
     },
+    body,
   });
 }
 
@@ -48,7 +58,7 @@ Deno.test("jeton interne : sans signature ou mal formée, aucune lecture de base
   const fetchToken = async () => (reads++, "secret-token");
   for (const sig of [null, "", "abc", "z".repeat(64)]) {
     const headers = new Headers({ "x-club-id": CLUB });
-    if (sig !== null) headers.set("x-push-signature", sig);
+    if (sig !== null) headers.set("x-push-signature-v2", sig);
     assertEquals(
       await verifyInternalCallCached(new Request("https://f/x", { headers }), "send-push", fetchToken),
       false,
@@ -90,28 +100,17 @@ Deno.test("jeton interne : suit une rotation du mot de passe, refuse une autre f
   );
 });
 
-Deno.test("jeton interne : une requête qui porte seulement la signature horodatée passe", async () => {
+Deno.test("jeton interne : l'ancienne signature seule est refusée sans lire la base", async () => {
   resetInternalTokenCache();
-  const timestamp = Math.floor(Date.now() / 1000);
-  const body = '{"kind":"test"}';
-  const signature = await internalCallSignatureV2(
-    "secret-token",
-    "send-push",
-    CLUB,
-    timestamp,
-    await bodySha256(body),
-  );
+  let reads = 0;
+  const fetchToken = async () => (reads++, "secret-token");
   const req = new Request("https://f/x", {
     method: "POST",
     headers: {
       "x-club-id": CLUB,
-      "x-push-timestamp": String(timestamp),
-      "x-push-signature-v2": signature,
+      "x-push-signature": await internalCallSignature("secret-token", "send-push", CLUB),
     },
-    body,
   });
-  assertEquals(
-    await verifyInternalCallCached(req, "send-push", async () => "secret-token"),
-    true,
-  );
+  assertEquals(await verifyInternalCallCached(req, "send-push", fetchToken), false);
+  assertEquals(reads, 0);
 });

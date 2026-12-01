@@ -36,40 +36,17 @@ Deno.test("la signature est la même que celle calculée par la base", async () 
   );
 });
 
-Deno.test("une signature valide pour la fonction et le club est acceptée", async () => {
-  assert(
+Deno.test("l'ancienne signature (sans heure) n'est plus acceptée", async () => {
+  assertFalse(
     await verifyInternalCall(
       request({ "x-push-signature": SEND_PUSH_CLUB, "x-club-id": CLUB }),
       "secret",
       "send-push",
     ),
   );
-  assert(
+  assertFalse(
     await verifyInternalCall(
       request({ "x-push-signature": ACCOUNT_EMAIL_NO_CLUB }),
-      "secret",
-      "account-email",
-    ),
-  );
-});
-
-Deno.test("la signature d'un club ne vaut pas pour un autre club", async () => {
-  assertFalse(
-    await verifyInternalCall(
-      request({
-        "x-push-signature": SEND_PUSH_CLUB,
-        "x-club-id": "00000000-0000-0000-0000-000000000002",
-      }),
-      "secret",
-      "send-push",
-    ),
-  );
-});
-
-Deno.test("la signature d'une fonction ne vaut pas pour une autre", async () => {
-  assertFalse(
-    await verifyInternalCall(
-      request({ "x-push-signature": SEND_PUSH_CLUB, "x-club-id": CLUB }),
       "secret",
       "account-email",
     ),
@@ -81,16 +58,6 @@ Deno.test("le mot de passe brut seul n'est plus accepté", async () => {
     await verifyInternalCall(
       request({ "x-push-token": "secret", "x-club-id": CLUB }),
       "secret",
-      "send-push",
-    ),
-  );
-});
-
-Deno.test("sans mot de passe configuré, rien n'est accepté", async () => {
-  assertFalse(
-    await verifyInternalCall(
-      request({ "x-push-signature": SEND_PUSH_CLUB, "x-club-id": CLUB }),
-      "",
       "send-push",
     ),
   );
@@ -174,5 +141,28 @@ Deno.test("la signature horodatée présente empêche de retomber sur l'ancienne
       "send-push",
       () => TIMESTAMP,
     ),
+  );
+});
+
+Deno.test("la signature horodatée d'un club ne vaut pas pour un autre club", async () => {
+  assertFalse(
+    await verifyInternalCall(
+      signedRequest({ "x-club-id": "00000000-0000-0000-0000-000000000002" }),
+      "secret",
+      "send-push",
+      () => TIMESTAMP,
+    ),
+  );
+});
+
+Deno.test("la signature horodatée d'une fonction ne vaut pas pour une autre", async () => {
+  assertFalse(
+    await verifyInternalCall(signedRequest(), "secret", "account-email", () => TIMESTAMP),
+  );
+});
+
+Deno.test("sans mot de passe configuré, rien n'est accepté", async () => {
+  assertFalse(
+    await verifyInternalCall(signedRequest(), "", "send-push", () => TIMESTAMP),
   );
 });
