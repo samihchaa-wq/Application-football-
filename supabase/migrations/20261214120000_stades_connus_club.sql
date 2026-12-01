@@ -134,6 +134,12 @@ create trigger trg_club_home_address_to_venue
 after insert or update of home_address on public.club_settings
 for each row execute function private.venue_from_club_home();
 
+-- Comme toutes les fonctions du club : propriétaire club_scope, donc soumises
+-- aux règles de cloisonnement (aucune ne contourne les règles d'accès).
+alter function private.ensure_club_venue(uuid, text, text) owner to club_scope;
+alter function private.venue_from_opponent() owner to club_scope;
+alter function private.venue_from_club_home() owner to club_scope;
+
 -- Reprise de l'existant : terrain du club, puis terrains des adversaires.
 -- Les adresses en double (casse différente) ne créent qu'un seul stade.
 insert into public.club_venues (club_id, name, address)
