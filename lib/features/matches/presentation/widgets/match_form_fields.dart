@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/matches/data/matches_repository.dart';
+import 'package:petit_filet/features/matches/domain/championship_round.dart';
+import 'package:petit_filet/features/matches/domain/club_venue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
+
+/// Éléments communs aux écrans « Ajouter » et « Modifier » d'un match ou
+/// d'un événement. Un réglage fait ici se voit sur les deux écrans : ils ne
+/// peuvent plus diverger.
+
+/// Libellé d'un groupe de choix (Type, Lieu, Maillot).
+class MatchFormLabel extends StatelessWidget {
+  const MatchFormLabel(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.w400),
+    );
+  }
+}
+
+/// Bouton de choix (Championnat / Amical, Domicile / Extérieur…).
+class MatchChoiceButton extends StatelessWidget {
+  const MatchChoiceButton({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ButtonStyle(
+      minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
+      padding: WidgetStateProperty.all(
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      ),
+      textStyle: WidgetStateProperty.all(
+        const TextStyle(fontWeight: FontWeight.w400),
+      ),
+    );
+    final child = Text(
+      label,
+      textAlign: TextAlign.center,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (selected) {
+      // Texte blanc par défaut : l'orange sur fond rouge était illisible.
+      return FilledButton(
+        style: style.copyWith(
+          // Fond uni arrondi : le dégradé du thème ignorait les coins ronds.
+          backgroundBuilder: (context, states, child) => child!,
+          elevation: const WidgetStatePropertyAll(0),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+            ),
+          ),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+        ),
+        onPressed: enabled ? onPressed : null,
+        child: child,
+      );
+    }
+    return OutlinedButton(
+      style: style,
+      onPressed: enabled ? onPressed : null,
+      child: child,
+    );
+  }
+}
+
+/// Bouton « + » carré, seul sur sa part de la ligne Adversaire.
+class MatchAddOpponentButton extends StatelessWidget {
+  const MatchAddOpponentButton({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Ajouter un adversaire',
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(56),
+          padding: EdgeInsets.zero,
+        ),
+        onPressed: onPressed,
+        child: const Icon(
+          Icons.add_outlined,
+          semanticLabel: 'Ajouter un adversaire',
+        ),
+      ),
+    );
+  }
+}
+
+/// Journée de championnat : simple champ encadré, sans menu ni icône.
+class MatchChampionshipRoundField extends StatelessWidget {
+  const MatchChampionshipRoundField({
+    required this.controller,
+    required this.enabled,
+    required this.round,
+    required this.roundsOfSeason,
+    required this.emptyHelper,
+    required this.onChanged,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+
+  /// Journée actuellement saisie (`null` si le champ est vide).
+  final int? round;
+  final List<int?> roundsOfSeason;
+
+  /// Phrase affichée quand le champ est vide.
+  final String emptyHelper;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = round;
+    return TextFormField(
+      controller: controller,
+      enabled: enabled,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: (value) => onChanged(int.tryParse(value.trim())),
+      decoration: InputDecoration(
+        labelText: 'Journée de championnat',
+        helperText:
+            current != null &&
+                championshipRoundIsAlreadyUsed(
+                  round: current,
+                  roundsOfSeason: roundsOfSeason,
+                )
+            ? 'Déjà utilisée cette saison'
+            : (current == null ? emptyHelper : null),
+      ),
+      validator: (value) {
+        final text = (value ?? '').trim();
+        if (text.isEmpty) return null;
+        final n = int.tryParse(text);
+        if (n == null || n < 1 || n > maxChampionshipRound) {
+          return 'Entre 1 et $maxChampionshipRound';
+        }
+        return null;
+      },
+    );
+  }
+}
+
+/// Nombre de joueurs convoqués : simple champ encadré, sans menu ni icône.
+class MatchSquadSizeField extends StatelessWidget {
+  const MatchSquadSizeField({
+    required this.controller,
+    required this.enabled,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      enabled: enabled,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      decoration: const InputDecoration(
+        labelText: 'Nombre de joueurs convoqués',
+      ),
+      validator: (value) {
+        final n = int.tryParse((value ?? '').trim());
+        if (n == null || n < 1 || n > 30) return 'Entre 1 et 30';
+        return null;
+      },
+    );
+  }
+}
+
+/// Adresse du match : champ sans icône, bouton « Autre stade » et, pour un
+/// match avec adversaire, la case « Garder cette adresse… » sur une ligne.
+class MatchAddressFields extends StatelessWidget {
+  const MatchAddressFields({
+    required this.controller,
+    required this.enabled,
+    required this.onEdited,
+    required this.onPickVenue,
+    required this.showRemember,
+    required this.remember,
+    required this.onRememberChanged,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback onEdited;
+  final VoidCallback onPickVenue;
+  final bool showRemember;
+  final bool remember;
+  final ValueChanged<bool>? onRememberChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextFormField(
+          controller: controller,
+          enabled: enabled,
+          onChanged: (_) => onEdited(),
+          textCapitalization: TextCapitalization.words,
+          keyboardType: TextInputType.multiline,
+          minLines: 2,
+          maxLines: null,
+          maxLength: 300,
+          decoration: const InputDecoration(
+            labelText: 'Adresse (facultatif)',
+            alignLabelWithHint: true,
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('match-form-other-venue'),
+            onPressed: enabled ? onPickVenue : null,
+            icon: const Icon(Icons.stadium_outlined),
+            label: const Text('Autre stade'),
+          ),
+        ),
+        if (showRemember)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: remember,
+            onChanged: enabled && onRememberChanged != null
+                ? (value) => onRememberChanged!(value ?? false)
+                : null,
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Garder cette adresse pour cette équipe',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+      ],
+    );
+  }
+}
+
+/// Ouvre la liste des stades connus du club ; renvoie le stade choisi.
+Future<ClubVenue?> pickClubVenue({
+  required BuildContext context,
+  required WidgetRef ref,
+  required bool canAdd,
+}) async {
+  final repository = ref.read(matchesRepositoryProvider);
+  final venues = await repository.fetchClubVenues();
+  if (!context.mounted) return null;
+  return showVenuePickerSheet(
+    context: context,
+    venues: venues,
+    onAdd: canAdd
+        ? (name, address) =>
+              repository.addClubVenue(name: name, address: address)
+        : null,
+  );
+}
