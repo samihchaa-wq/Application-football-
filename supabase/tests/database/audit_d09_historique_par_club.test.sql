@@ -36,12 +36,17 @@ select is(
     where n.nspname = 'public'
       and c.relkind = 'r'
       and c.relname like 'historical\_%'
-      and not exists (
+      and (
+        not c.relrowsecurity
+        or not exists (
         select 1 from pg_policies p
         where p.schemaname = 'public'
           and p.tablename = c.relname
           and p.policyname = 'club_isolation'
           and p.permissive = 'RESTRICTIVE'
+          and p.qual like '%club_id%'
+          and p.qual like '%current_club_id%'
+        )
       )
   ),
   0,
