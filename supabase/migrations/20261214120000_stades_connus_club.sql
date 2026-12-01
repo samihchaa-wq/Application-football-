@@ -78,13 +78,13 @@ set search_path to ''
 as $$
 declare
   v_address text := btrim(coalesce(p_address, ''));
-  v_name text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', ' ', 'g')), 120);
+  v_name text := btrim(left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', ' ', 'g')), 120));
 begin
   if v_address = '' or char_length(v_address) > 300 then
     return;
   end if;
   if v_name = '' then
-    v_name := left(btrim(regexp_replace(v_address, '[[:cntrl:]]', ' ', 'g')), 120);
+    v_name := btrim(left(btrim(regexp_replace(v_address, '[[:cntrl:]]', ' ', 'g')), 120));
   end if;
   if v_name = '' then
     return;
@@ -144,12 +144,20 @@ where nullif(btrim(home_address), '') is not null
 on conflict (club_id, lower(address)) do nothing;
 
 insert into public.club_venues (club_id, name, address)
-select o.club_id,
-       left(btrim(regexp_replace(
-         coalesce(nullif(btrim(o.stadium_name), ''), 'Stade de ' || o.name),
-         '[[:cntrl:]]', ' ', 'g')), 120),
-       btrim(o.address)
+select o.club_id, n.name, btrim(o.address)
 from public.opponents o
+cross join lateral (
+  -- Nom nettoyé des caractères de contrôle ; repli sur « Stade de … » s'il
+  -- ne reste rien (contrainte : 1 à 120 caractères, sans espace en bordure).
+  select coalesce(
+    nullif(btrim(left(btrim(regexp_replace(
+      coalesce(nullif(btrim(o.stadium_name), ''), 'Stade de ' || o.name),
+      '[[:cntrl:]]', ' ', 'g')), 120)), ''),
+    nullif(btrim(left(btrim(regexp_replace(
+      'Stade de ' || o.name, '[[:cntrl:]]', ' ', 'g')), 120)), ''),
+    'Stade'
+  ) as name
+) n
 where nullif(btrim(o.address), '') is not null
   and char_length(btrim(o.address)) <= 300
 order by o.created_at, o.id
