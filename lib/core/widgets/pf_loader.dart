@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -36,43 +38,143 @@ class PfStartupProgressBar extends StatelessWidget {
   }
 }
 
-/// Compatibilité avec les anciens appels de chargement.
-///
-/// Tous les loaders intervenant après le démarrage sont volontairement
-/// invisibles. Les écrans conservent simplement leur état d'attente jusqu'à
-/// l'arrivée des données.
+/// Délai avant d'afficher un indicateur d'attente : une réponse rapide ne
+/// fait ainsi jamais clignoter l'écran.
+const Duration pfLoadingRevealDelay = Duration(milliseconds: 400);
+
+/// Affiche [child] seulement une fois [delay] écoulé.
+class PfDelayedReveal extends StatefulWidget {
+  const PfDelayedReveal({
+    super.key,
+    required this.child,
+    this.delay = pfLoadingRevealDelay,
+  });
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<PfDelayedReveal> createState() => _PfDelayedRevealState();
+}
+
+class _PfDelayedRevealState extends State<PfDelayedReveal> {
+  Timer? _timer;
+  late bool _visible = widget.delay == Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_visible) {
+      _timer = Timer(widget.delay, () {
+        if (mounted) setState(() => _visible = true);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _visible ? widget.child : const SizedBox.shrink();
+}
+
+/// Barre fine d'attente, annoncée aux lecteurs d'écran.
+class _PfThinBar extends StatelessWidget {
+  const _PfThinBar({
+    required this.width,
+    required this.semanticLabel,
+    this.message,
+  });
+
+  final double? width;
+  final String semanticLabel;
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = SizedBox(
+      width: width,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(999),
+        child: LinearProgressIndicator(
+          minHeight: 3,
+          backgroundColor: AppTheme.primaryBright.withValues(alpha: 0.2),
+          color: AppTheme.accent,
+        ),
+      ),
+    );
+    return Semantics(
+      label: semanticLabel,
+      liveRegion: true,
+      child: ExcludeSemantics(
+        child: message == null
+            ? bar
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  bar,
+                  const SizedBox(height: 10),
+                  Text(
+                    message!,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Indicateur de chargement après le démarrage : une barre fine, affichée
+/// seulement si l'attente dépasse [pfLoadingRevealDelay] (immédiate pour un
+/// bouton, qui doit répondre au toucher).
 class PfLoader extends StatelessWidget {
   const PfLoader.page({
     super.key,
     this.message,
     this.semanticLabel = 'Chargement de la page',
-  }) : size = 92;
+  })  : size = 92,
+        _delay = pfLoadingRevealDelay;
 
   const PfLoader.inline({
     super.key,
     this.message,
     this.semanticLabel = 'Chargement en cours',
-  }) : size = 58;
+  })  : size = 58,
+        _delay = pfLoadingRevealDelay;
 
   const PfLoader.button({
     super.key,
     this.semanticLabel = 'Action en cours',
   })  : size = 32,
-        message = null;
+        message = null,
+        _delay = Duration.zero;
 
   final double size;
   final String? message;
   final String semanticLabel;
+  final Duration _delay;
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => PfDelayedReveal(
+        delay: _delay,
+        child: _PfThinBar(
+          width: size + 40,
+          semanticLabel: semanticLabel,
+          message: message,
+        ),
+      );
 }
 
 /// Remplacement compatible des anciens [CircularProgressIndicator].
 ///
-/// Les valeurs déterminées restent visibles lorsqu'elles représentent une
-/// donnée réelle (statistique, jauge, progression connue). Tout indicateur
-/// indéterminé, donc tout loader, est supprimé visuellement.
+/// Les valeurs déterminées (statistique, jauge) s'affichent telles quelles.
+/// Un indicateur indéterminé devient une barre fine après 400 ms.
 class PfProgressIndicator extends StatelessWidget {
   const PfProgressIndicator({
     super.key,
@@ -105,7 +207,17 @@ class PfProgressIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (value == null) return const SizedBox.shrink();
+    if (value == null) {
+      // Petit indicateur dans un bouton (trait fin) : le bouton change déjà de
+      // libellé et se désactive, pas de barre en plus.
+      if (strokeWidth <= 2) return const SizedBox.shrink();
+      return PfDelayedReveal(
+        child: _PfThinBar(
+          width: 40,
+          semanticLabel: semanticsLabel ?? 'Chargement en cours',
+        ),
+      );
+    }
 
     return CircularProgressIndicator(
       value: value,
@@ -123,8 +235,8 @@ class PfProgressIndicator extends StatelessWidget {
   }
 }
 
-/// Préserve uniquement les barres de progression déterminées.
-/// Toute barre indéterminée secondaire est supprimée.
+/// Barre déterminée telle quelle ; barre indéterminée : barre fine après
+/// 400 ms.
 class PfLinearProgressIndicator extends StatelessWidget {
   const PfLinearProgressIndicator({
     super.key,
@@ -157,7 +269,14 @@ class PfLinearProgressIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (value == null) return const SizedBox.shrink();
+    if (value == null) {
+      return PfDelayedReveal(
+        child: _PfThinBar(
+          width: null,
+          semanticLabel: semanticsLabel ?? 'Chargement en cours',
+        ),
+      );
+    }
 
     return LinearProgressIndicator(
       value: value,
