@@ -252,12 +252,13 @@ class _MyUnavailabilityCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.microGap),
-            Text(
-              unavailability.reason,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (unavailability.reason != null)
+              Text(
+                unavailability.reason!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
             if (onEdit != null || onCancel != null) ...[
               const SizedBox(height: AppSpacing.contentGap),
               Row(
@@ -404,12 +405,13 @@ class _ClubUnavailabilityCard extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w400),
             ),
             const SizedBox(height: 2),
-            Text(
-              unavailability.reason,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (unavailability.reason != null)
+              Text(
+                unavailability.reason!,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: AppSpacing.microGap),
             Text(
               'Saisie le ${formatUnavailabilityDay(unavailability.createdAt.toClub())}',
