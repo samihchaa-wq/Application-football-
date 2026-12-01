@@ -1,4 +1,8 @@
-import { internalCallSignature } from "./internal_call.ts";
+import {
+  bodySha256,
+  internalCallSignature,
+  internalCallSignatureV2,
+} from "./internal_call.ts";
 import {
   resetInternalTokenCache,
   verifyInternalCallCached,
@@ -83,5 +87,31 @@ Deno.test("jeton interne : suit une rotation du mot de passe, refuse une autre f
   assertEquals(
     await verifyInternalCallCached(await request("nouveau", "send-push"), "account-email", fetchToken, clock),
     false,
+  );
+});
+
+Deno.test("jeton interne : une requête qui porte seulement la signature horodatée passe", async () => {
+  resetInternalTokenCache();
+  const timestamp = Math.floor(Date.now() / 1000);
+  const body = '{"kind":"test"}';
+  const signature = await internalCallSignatureV2(
+    "secret-token",
+    "send-push",
+    CLUB,
+    timestamp,
+    await bodySha256(body),
+  );
+  const req = new Request("https://f/x", {
+    method: "POST",
+    headers: {
+      "x-club-id": CLUB,
+      "x-push-timestamp": String(timestamp),
+      "x-push-signature-v2": signature,
+    },
+    body,
+  });
+  assertEquals(
+    await verifyInternalCallCached(req, "send-push", async () => "secret-token"),
+    true,
   );
 });
