@@ -49,7 +49,7 @@ insert into pg_temp.public_targets(signature) values
   ('public.admin_save_match_composition(uuid,text,jsonb,boolean,text,integer)'),
   ('public.admin_save_match_effectif(uuid,integer,jsonb,text)'),
   ('public.admin_set_match_convocation(uuid,uuid,text,boolean,text)'),
-  ('public.admin_update_postmatch_composition(uuid,text,jsonb,boolean,text)'),
+  ('public.admin_update_postmatch_composition(uuid,text,jsonb,boolean,text,integer)'),
   ('public.get_published_match_composition(uuid)'),
   ('public.get_sport_waitlist(uuid)');
 
