@@ -22,7 +22,7 @@ import { withCors } from "../_shared/cors.ts";
 
 const USERNAME_DOMAIN = Deno.env.get("USERNAME_DOMAIN")?.trim() ||
   "comptes.club-app.local";
-const INVITE_CODE_PATTERN = /^[A-Z2-9]{8}$/;
+const INVITE_CODE_PATTERN = /^[A-Z2-9]{8,12}$/;
 const REFERRAL_CODE_PATTERN = /^PF[A-Z2-9]{6}$/;
 const MAX_BODY_BYTES = 4_096;
 

@@ -276,6 +276,9 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       count: current - next,
     );
     if (removed == null || !mounted) return;
+    final goalsBefore = _goals;
+    final scoreOwnBefore = _scoreOwn;
+    final scoreAdverseBefore = _scoreAdverse;
     setState(() {
       _edited = true;
       _goals = removeGoals(goalActions: _goals, localKeys: removed);
@@ -285,6 +288,27 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         _scoreAdverse = next;
       }
     });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Text(
+            removed.length == 1 ? 'But supprimé.' : 'Buts supprimés.',
+          ),
+          action: SnackBarAction(
+            label: 'Annuler',
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                _goals = goalsBefore;
+                _scoreOwn = scoreOwnBefore;
+                _scoreAdverse = scoreAdverseBefore;
+              });
+            },
+          ),
+        ),
+      );
   }
 
   Future<Set<String>?> _askWhichGoalsToRemove({
