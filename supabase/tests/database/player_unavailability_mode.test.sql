@@ -456,16 +456,14 @@ select throws_ok(
   'une période déjà terminée ne peut pas être déclarée'
 );
 
-select throws_ok(
+select lives_ok(
   format(
     'select public.set_my_unavailability(null, %L::date, %L::date, %L)',
     (now() at time zone 'Europe/Paris')::date + 40,
     (now() at time zone 'Europe/Paris')::date + 45,
     '   '
   ),
-  '22023',
-  null,
-  'la raison est obligatoire'
+  'la raison est facultative (audit L03)'
 );
 
 select lives_ok(
