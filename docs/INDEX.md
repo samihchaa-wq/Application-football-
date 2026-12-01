@@ -119,7 +119,9 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 
 ## legal
 
+- [Procédure en cas de fuite de données](legal/PROCEDURE_FUITE_DONNEES.md) — Projet rédigé le 01/12/2026 pour l'audit L04. À relire par l'éditeur. Objectif : savoir quoi faire dans…
 - [Textes légaux et conformité](legal/README.md) — Mis à jour le 12/11/2026. Le dossier complet destiné à Samih (risques,
+- [Registre des traitements (article 30 du RGPD)](legal/REGISTRE_TRAITEMENTS.md) — Projet rédigé le 01/12/2026 pour l'audit L04. À relire et valider par l'éditeur : les durées et les…
 
 ## missions
 
