@@ -99,8 +99,8 @@ class MatchLiveTab extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: PfStatusBanner(
                       title: 'Seul le coach de la saison lance le direct',
                       message: 'Désigne-le dans Effectif (fiche du membre, '
