@@ -348,7 +348,9 @@ select is(
         -- File d'attente des recalculs de badges : aucun droit pour un compte connecté.
         'private.badge_recalc_pending',
         -- Journal des actions de la console éditeur : global, sans droit pour un compte.
-        'private.platform_audit_log'
+        'private.platform_audit_log',
+        -- Compteur d'e-mails du jour : global, sans droit pour un compte.
+        'private.email_daily_usage'
       )
       and not exists (
         select 1 from pg_policy p
@@ -479,7 +481,9 @@ select is(
         'private.recalculate_club_badges(uuid)',
         'private.process_badge_recalc()',
         -- Garde de suppression d'un joueur (D06) : trigger interne.
-        'private.guard_season_player_delete()'
+        'private.guard_season_player_delete()',
+        -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
+        'consume_email_quota(integer)'
       )
   ),
   '',
