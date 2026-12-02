@@ -178,6 +178,9 @@ begin
   perform set_config('demo.club_id', v_club::text, true);
   perform set_config('app.club_id', v_club::text, true);
 
+  -- Repère « démo » : la suspension automatique pour impayé l'ignore (audit P04).
+  update public.clubs set is_demo = true where id = v_club;
+
   -- Coupe-circuit avant toute écriture : aucune notification ne part.
   update private.app_feature_flags
   set enabled = true, updated_at = now()

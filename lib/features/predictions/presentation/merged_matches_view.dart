@@ -9,7 +9,7 @@ import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/home/presentation/home_next_match_card.dart';
@@ -417,8 +417,12 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   padding: EdgeInsets.symmetric(
                                     horizontal: AppSpacing.screenGutter,
                                   ),
-                                  sliver:
-                                      SliverToBoxAdapter(child: _LoadingCard()),
+                                  sliver: SliverToBoxAdapter(
+                                    child: PfSkeleton.list(
+                                      itemCount: 4,
+                                      itemHeight: 108,
+                                    ),
+                                  ),
                                 )
                               else if (state.error != null)
                                 SliverPadding(
@@ -474,10 +478,9 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
             ),
           ),
         ),
+        // Positionnement très bref : rien à afficher par-dessus.
         if (hideUntilPositioned)
-          const Positioned.fill(
-            child: IgnorePointer(child: _LoadingCard()),
-          ),
+          const Positioned.fill(child: IgnorePointer(child: SizedBox.expand())),
       ],
     );
   }
@@ -1004,18 +1007,6 @@ _FeedSectionKind _feedSectionKind(_FeedKind kind) {
     case _FeedKind.awaitingValidationMatch:
     case _FeedKind.event:
       return _FeedSectionKind.upcoming;
-  }
-}
-
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: AppSpacing.contentGap),
-      child: Center(child: PfProgressIndicator()),
-    );
   }
 }
 

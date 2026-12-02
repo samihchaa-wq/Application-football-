@@ -124,6 +124,21 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
 
   bool get _compositionLocked => _busy || (!_postMatch && _locked);
 
+  /// Tirer pour rafraîchir ne doit jamais écraser une saisie en cours : la
+  /// composition modifiée mais pas enregistrée, ou une écriture qui tourne.
+  Future<void> _refreshMatches() async {
+    if (_busy || _compositionDirty) {
+      _showMessage(
+        _busy
+            ? 'Une opération est en cours : réessaie dans un instant.'
+            : 'Enregistre ta composition avant d\u2019actualiser : '
+                'elle serait perdue.',
+      );
+      return;
+    }
+    await _loadMatches();
+  }
+
   Future<void> _loadMatches() async {
     setState(() {
       _loading = true;
@@ -463,7 +478,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         !liveTooEarly;
     if (liveTakesOver) {
       return RefreshIndicator(
-        onRefresh: _loadMatches,
+        onRefresh: _refreshMatches,
         child: MatchSheetListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(
@@ -481,7 +496,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     }
 
     return RefreshIndicator(
-      onRefresh: _loadMatches,
+      onRefresh: _refreshMatches,
       child: MatchSheetListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
