@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
@@ -202,6 +203,8 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
                               : PlayerStat.goals),
                       onStatChanged: (stat) =>
                           setState(() => _evolutionStat = stat),
+                      onRetry: () =>
+                          ref.invalidate(playerSeasonStatsProvider(key)),
                     ),
                 ],
               );

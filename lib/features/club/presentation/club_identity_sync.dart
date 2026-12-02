@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -79,6 +81,7 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
         applyClubColors(club);
         ClubKits.setFromJson(club.kits);
         ClubTime.use(club.timezone);
+        unawaited(ServerClock.sync(ref.read(supabaseClientProvider)));
         ClubIdentity.setLogoUrl(ref.read(clubRepositoryProvider).logoUrl(club));
       }),
     );

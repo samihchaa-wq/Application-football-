@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 part of 'admin_squad_plan_page.dart';
 
 /// Variante compacte de la gestion d'effectif : trois colonnes fixes, avec la
@@ -105,22 +106,20 @@ class _EffectifAvatarColumn extends StatelessWidget {
             );
 
             if (!canTapTarget) return section;
-            return MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (owner == null) return;
-                  final selected = _EffectifTapSelection.selectedFor(
-                    owner: owner,
-                    matchId: matchId,
-                  );
-                  if (selected == null || !_canAccept(selected)) return;
-                  onAccept?.call(selected);
-                  _EffectifTapSelection.clear();
-                },
-                child: section,
-              ),
+            return PfTapTarget(
+              isZone: true,
+              semanticLabel: 'Placer le joueur sélectionné : $title',
+              onTap: () {
+                if (owner == null) return;
+                final selected = _EffectifTapSelection.selectedFor(
+                  owner: owner,
+                  matchId: matchId,
+                );
+                if (selected == null || !_canAccept(selected)) return;
+                onAccept?.call(selected);
+                _EffectifTapSelection.clear();
+              },
+              child: section,
             );
           },
         );

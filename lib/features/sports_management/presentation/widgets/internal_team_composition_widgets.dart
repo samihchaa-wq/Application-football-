@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 part of 'internal_team_composition_view.dart';
 
 class _PaperTeams extends StatelessWidget {
@@ -705,9 +706,10 @@ class _GroupedUnassignedPools extends StatelessWidget {
       );
     }
 
-    return GestureDetector(
+    return PfTapTarget(
       key: const ValueKey('internal-unassigned-pool'),
-      behavior: HitTestBehavior.opaque,
+      isZone: true,
+      semanticLabel: 'Remettre le joueur sélectionné dans les joueurs à placer',
       onTap: canReceiveSelected ? onPoolTap : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -758,8 +760,9 @@ class _WaitingPool extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PfTapTarget(
+      isZone: true,
+      semanticLabel: 'Remettre le joueur sélectionné dans les joueurs à placer',
       onTap: canReceiveSelected ? onPoolTap : null,
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),

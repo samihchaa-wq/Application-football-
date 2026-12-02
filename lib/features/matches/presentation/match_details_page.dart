@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -322,7 +323,11 @@ class _PostgameAdminActions extends ConsumerWidget {
 
     return ref.watch(sportMotmVoteProvider(matchId)).when(
           loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => PfInlineErrorRetry(
+            message: 'Les boutons de correction sont momentanément '
+                'indisponibles.',
+            onRetry: () => ref.invalidate(sportMotmVoteProvider(matchId)),
+          ),
           data: (vote) {
             final deadline = _deadlineFromVote(anchor, vote);
             if (deadline == null) return const SizedBox.shrink();
@@ -364,7 +369,7 @@ class _PostgameDeadlineGateState extends State<_PostgameDeadlineGate> {
 
   void _scheduleDeadlineRefresh() {
     final generation = ++_generation;
-    final delay = widget.deadline.difference(DateTime.now());
+    final delay = widget.deadline.difference(ServerClock.now());
     if (delay <= Duration.zero) return;
 
     Future<void>.delayed(delay, () {
@@ -381,7 +386,7 @@ class _PostgameDeadlineGateState extends State<_PostgameDeadlineGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (!DateTime.now().isBefore(widget.deadline)) {
+    if (!ServerClock.now().isBefore(widget.deadline)) {
       return const SizedBox.shrink();
     }
     return widget.child;
@@ -528,7 +533,7 @@ bool isMatchDirectShortcutVisible({
 }) {
   if (status != 'a_venir') return false;
   if (isMatchLiveTooEarly(kickoffAt, now: now)) return false;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return reference.isBefore(
     kickoffAt.toUtc().add(kMatchDirectShortcutHiddenAfterKickoff),
   );

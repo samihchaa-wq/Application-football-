@@ -27,6 +27,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_pi
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
 class MatchFormPage extends ConsumerStatefulWidget {
   const MatchFormPage({super.key, this.match});
@@ -68,6 +69,38 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   int _oddsRequestToken = 0;
   String? _clubHomeAddress;
+
+  /// Photo des champs au moment où le formulaire est prêt : sert à savoir si
+  /// la personne a changé quelque chose avant de quitter.
+  String? _baseline;
+
+  String _signature() => [
+        _seasonId,
+        _opponentId,
+        _kickoffAt.toIso8601String(),
+        _isHome,
+        _matchType,
+        _isInternal,
+        _roundController.text.trim(),
+        _squadSizeController.text.trim(),
+        _addressController.text.trim(),
+        _selectedJersey?.id,
+        _meetingAt?.toIso8601String(),
+        _launchMode,
+        _customLaunchAt?.toIso8601String(),
+        _rememberAddressAsDefault,
+      ].join('|');
+
+  /// Remet la photo de départ à jour quand une donnée chargée en retard
+  /// (adresse du club, effectif) change les champs sans action de la personne.
+  void _refreshBaselineIfUntouched(String before) {
+    if (_baseline == before) _baseline = _signature();
+  }
+
+  bool get _hasUnsavedChanges {
+    final baseline = _baseline;
+    return baseline != null && baseline != _signature();
+  }
 
   Future<void> _suggestOdds() async {
     final token = ++_oddsRequestToken;
@@ -122,12 +155,17 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _roundController.text = _championshipRound?.toString() ?? '';
     _selectedJersey = JerseyOption.fromId(match?.jerseyNote);
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _baseline ??= _signature();
+    });
     Future.microtask(() async {
       final home =
           await ref.read(matchesRepositoryProvider).fetchClubHomeAddress();
       if (!mounted) return;
+      final before = _signature();
       setState(() => _clubHomeAddress = home);
       _prefillAddress();
+      _refreshBaselineIfUntouched(before);
     });
   }
 
@@ -188,6 +226,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final match = widget.match;
     if (match == null || _squadLimitLoading || _squadLimitLoaded) return;
     setState(() => _squadLimitLoading = true);
+    final before = _signature();
     try {
       final schedule = await ref
           .read(matchEditScheduleRepositoryProvider)
@@ -205,6 +244,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         _launchScheduleChanged = false;
         _squadLimitLoaded = true;
       });
+      _refreshBaselineIfUntouched(before);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -251,6 +291,15 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.match == null) return const CalendarEntryFormPage();
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedChanges,
+      saving: _saving,
+      child: _buildForm(context),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     // All creation entry points now share the richer four-choice form so
     // Championnat / Amical / Match entre nous / Événement stay consistent.
     if (widget.match == null) return const CalendarEntryFormPage();

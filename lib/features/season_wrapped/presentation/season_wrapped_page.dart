@@ -217,6 +217,22 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     });
   }
 
+  bool _pausedForScreenReader = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Lecteur d'écran actif : le défilement automatique se met en pause une
+    // fois, la personne reprend elle-même quand elle le souhaite.
+    final screenReader = MediaQuery.accessibleNavigationOf(context);
+    if (screenReader && !_pausedForScreenReader) {
+      _pausedForScreenReader = true;
+      _pause();
+    } else if (!screenReader) {
+      _pausedForScreenReader = false;
+    }
+  }
+
   @override
   void dispose() {
     _progress.dispose();
@@ -241,6 +257,8 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     _progress
       ..duration = _index == 0 ? _openingDuration : _slideDuration
       ..forward(from: 0);
+    // En pause : on change d'écran sans relancer le défilement.
+    if (_suspended) _progress.stop();
   }
 
   void _onSegmentFinished(AnimationStatus status) {
@@ -414,7 +432,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
             _goTo(_index - 1),
         const SingleActivator(LogicalKeyboardKey.space): () =>
-            _suspended ? _resume() : _pause(),
+            setState(() => _suspended ? _resume() : _pause()),
         const SingleActivator(LogicalKeyboardKey.escape): () =>
             Navigator.of(context).maybePop(),
       },
@@ -502,26 +520,54 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 
   Widget _buildGestureLayer() {
     // La zone basse est laissée libre : c'est là que se trouvent les boutons
-    // de la dernière page.
-    return Row(
+    // de la dernière page. Chaque zone est aussi un bouton nommé pour les
+    // lecteurs d'écran et les commandes à contacteur.
+    return Stack(
       children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => _goTo(_index - 1),
-            onLongPressStart: (_) => _pause(),
-            onLongPressEnd: (_) => _resume(),
-            onLongPressCancel: _resume,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: 'Page précédente',
+                onTap: () => _goTo(_index - 1),
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => _goTo(_index - 1),
+                  onLongPressStart: (_) => _pause(),
+                  onLongPressEnd: (_) => _resume(),
+                  onLongPressCancel: _resume,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 2,
+              child: Semantics(
+                button: true,
+                label: 'Page suivante',
+                enabled: !_isLastSlide,
+                onTap: _isLastSlide ? null : () => _goTo(_index + 1),
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: _isLastSlide ? null : () => _goTo(_index + 1),
+                  onLongPressStart: (_) => _pause(),
+                  onLongPressEnd: (_) => _resume(),
+                  onLongPressCancel: _resume,
+                ),
+              ),
+            ),
+          ],
         ),
-        Expanded(
-          flex: 2,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: _isLastSlide ? null : () => _goTo(_index + 1),
-            onLongPressStart: (_) => _pause(),
-            onLongPressEnd: (_) => _resume(),
-            onLongPressCancel: _resume,
+        Align(
+          alignment: Alignment.topCenter,
+          child: Semantics(
+            button: true,
+            label: _suspended ? 'Reprendre le défilement' : 'Mettre en pause',
+            onTap: () => setState(() => _suspended ? _resume() : _pause()),
+            excludeSemantics: true,
+            child: const SizedBox(width: 48, height: 48),
           ),
         ),
       ],
