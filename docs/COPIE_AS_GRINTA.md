@@ -38,7 +38,8 @@ Grinta de Petit Filet est écrasé à la copie suivante.
   `20261210050000` les recale une première fois.
 - Échec visible : un échec crée (ou rouvre) une alerte « Copie AS Grinta en
   échec » dans l'onglet « À faire » du Poste de contrôle. La tâche planifiée,
-  elle, affiche toujours « succeeded ».
+  elle, affiche toujours « succeeded ». Dès qu'une copie réussit, l'alerte
+  ouverte est refermée toute seule.
 - Badges : les images restaient chez l'ancien projet, bloquées par la
   sécurité du navigateur. Elles sont recopiées une fois dans le stockage de
   Petit Filet (dossier `as-grinta/` du seau `badge-images`), puis seulement
