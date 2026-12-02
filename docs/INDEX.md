@@ -112,6 +112,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Une notification attend désormais vingt-quatre heures, pas une](changes/push-notification-lifetime.md) — Correctif du 15 septembre 2026.
 - [Recadrage de photo minimal — deux patrons uniquement](changes/recadrage-photo-deux-patrons-20261114.md) — Décision utilisateur du 14 novembre 2026. Implémentée dans photocroppreview.dart et…
 - [Refonte de la liste d'attente — historique des règles (novembre 2026)](changes/refonte-liste-attente-3-regles.md) — 1. Priorité des convocations — Pour un match et un quota X, les convoqués sont exactement les min(X,…
+- [Sauvegardes, journal des tâches, e-mails de compte (audit performance du 02/12)](changes/retention-sauvegardes-journal-account-email-20261202.md) — Coffre sauvegardes et copie externe : 7 quotidiennes, 4 hebdomadaires,
 - [Un membre ajouté à l'effectif rejoint les matchs déjà programmés](changes/roster-member-joins-upcoming-matches.md) — Correctif du 15 septembre 2026.
 - [Statistiques et rétrospective après clôture](changes/season-close-statistics-retrospective-20261117.md) — La consultation de « Précédente » dépendait d'une saison ouverte. Entre la
 - [Petit Filet — correctif de la liste d'attente : +1 réservés aux administrateurs](changes/waitlist-admin-only-correctif-20261113.md) — Décision produit en vigueur : aucun +1 automatique. Les changements de crédits
