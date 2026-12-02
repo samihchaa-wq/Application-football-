@@ -26,6 +26,8 @@ import {
   failureMessage,
   photoFolder,
   PROFILE_PHOTO_BUCKET,
+  ID_COLLISION_TABLES,
+  remapCollidingIds,
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
@@ -400,6 +402,19 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
           throw new Error(
             `${table} : la source n'a que ${rows.length} ligne(s) pour ${existing} dans le club ; copie refusée.`,
           );
+        }
+        // Journaux à compteur partagé : un identifiant source déjà pris par un
+        // autre club passe en négatif au lieu de bloquer toute la copie.
+        if (ID_COLLISION_TABLES.has(table) && pk.length === 1 && pk[0] === "id" && rows.length) {
+          const taken = await tx.unsafe(
+            `select t.id::text as id
+               from public.${q(table)} t
+               join jsonb_populate_recordset(null::public.${q(table)}, $1::text::jsonb) r on t.id = r.id
+              where t.club_id <> $2`,
+            [JSON.stringify(rows), clubId],
+          ) as unknown as Row[];
+          const moved = remapCollidingIds(rows, new Set(taken.map((r) => r.id as string)));
+          if (moved > 0) notes.push(`${table} : ${moved} identifiant(s) déjà pris par un autre club, copiés en négatif`);
         }
         // Garde-fou : un identifiant déjà pris par un autre club ne doit
         // jamais être écrasé. Inutile quand la clé contient club_id : elle est
