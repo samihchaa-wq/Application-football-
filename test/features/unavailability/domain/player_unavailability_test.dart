@@ -33,17 +33,15 @@ void main() {
       expect(period.displayName, 'Sami');
     });
 
-    test('refuse une période sans raison', () {
-      expect(
-        () => PlayerUnavailability.fromRpc(<String, dynamic>{
-          'id': 'period-1',
-          'starts_on': '2026-10-12',
-          'ends_on': '2026-10-25',
-          'reason': '   ',
-          'created_at': '2026-09-15T10:30:00+00:00',
-        }),
-        throwsA(isA<FormatException>()),
-      );
+    test('accepte une période sans raison (facultative)', () {
+      final period = PlayerUnavailability.fromRpc(<String, dynamic>{
+        'id': 'period-1',
+        'starts_on': '2026-10-12',
+        'ends_on': '2026-10-25',
+        'reason': '   ',
+        'created_at': '2026-09-15T10:30:00+00:00',
+      });
+      expect(period.reason, isNull);
     });
 
     test('une liste vide reste une liste vide', () {

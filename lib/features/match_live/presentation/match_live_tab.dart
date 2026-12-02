@@ -81,7 +81,8 @@ class MatchLiveTab extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Aucune information disponible pour ce match.',
+                  'Ce match a commencé sans direct : les pronostics sont clos. '
+                  'Le compte rendu apparaîtra ici une fois validé.',
                   textAlign: TextAlign.center,
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -71,6 +72,13 @@ class ClubSuspendedPage extends ConsumerWidget {
                     const SupportContact(
                       subject: 'Club suspendu : régler l’abonnement',
                       center: true,
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      key: const Key('club-suspended-sign-out'),
+                      onPressed: () => confirmAndSignOut(context, ref),
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Se déconnecter'),
                     ),
                   ],
                 ),

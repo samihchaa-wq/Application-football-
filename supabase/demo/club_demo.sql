@@ -178,6 +178,9 @@ begin
   perform set_config('demo.club_id', v_club::text, true);
   perform set_config('app.club_id', v_club::text, true);
 
+  -- Repère « démo » : la suspension automatique pour impayé l'ignore (audit P04).
+  update public.clubs set is_demo = true where id = v_club;
+
   -- Coupe-circuit avant toute écriture : aucune notification ne part.
   update private.app_feature_flags
   set enabled = true, updated_at = now()
@@ -242,7 +245,7 @@ begin
         -- Compte fictif de l'éditeur : conditions du jour acceptées, pour que
         -- le prospect arrive directement sur l'appli. Même valeur que
         -- legalVersion (tool/tests/test_commercial_legal_versions.py).
-        terms_version = '2026-11-20',
+        terms_version = '2026-12-01',
         terms_accepted_at = now(),
         age_confirmation = '15_or_more'
     where id = v_player.profile_id;
