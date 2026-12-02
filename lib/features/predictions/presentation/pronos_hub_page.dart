@@ -6,6 +6,7 @@ import 'package:petit_filet/core/utils/ranking.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/core/widgets/match_date_column.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/widgets/sticky_header_table.dart';

@@ -317,6 +317,7 @@ class PlatformAlert {
         'payment_failed' => 'Paiement en échec',
         'sync_failed' => 'Copie AS Grinta en échec',
         'anonymization_failed' => 'Joueur à anonymiser à la main',
+        'email_quota' => 'Quota d’e-mails du jour',
         _ => 'Alerte de paiement',
       };
 }
@@ -445,13 +446,6 @@ class PlatformBillingSettings {
   final int referralCapPercent;
   final int trialDays;
   final DateTime? updatedAt;
-
-  /// Valeurs des conditions d'abonnement publiées (version 2026-11-19).
-  bool get matchesPublishedTerms =>
-      basePriceCents == 7900 &&
-      referralRatePercent == 5 &&
-      referralCapPercent == 100 &&
-      trialDays == 30;
 }
 
 /// Avoir (remboursement facturé), pour son PDF.
