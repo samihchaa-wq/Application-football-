@@ -223,6 +223,12 @@ Deno.test({
       // L'échec n'a rien laissé à moitié écrit.
       const after = await sql`select count(*)::int as n from public.sport_waitlist_entries`;
       assertEquals(after[0].n, 3);
+
+      // 6. Copie réussie ensuite : l'alerte est refermée.
+      const recovered = await run(makeDeps(sql, baseSource()));
+      assertEquals(recovered.status, 200);
+      const [closed] = await sql`select resolved_at from private.payment_alerts`;
+      assert(closed.resolved_at !== null);
     } finally {
       await sql.end();
     }

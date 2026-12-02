@@ -329,6 +329,17 @@ async function recordFailure(sql: Sql, error: unknown) {
   }
 }
 
+// Copie réussie : referme l'alerte « copie en échec » restée ouverte.
+async function resolveFailure(sql: Sql) {
+  try {
+    await sql`update private.payment_alerts
+                 set resolved_at = now(), updated_at = now()
+               where stripe_object_id = ${ALERT_KEY} and resolved_at is null`;
+  } catch (error) {
+    console.error("sync-as-grinta: alerte non refermée", error);
+  }
+}
+
 export async function handleSync(req: Request, override?: Partial<SyncDeps>): Promise<Response> {
   deps = { ...defaultDeps, ...override };
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -514,6 +525,7 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
     } catch (error) {
       notes.push(`propriétaire des fichiers non posé (${error instanceof Error ? error.message : error})`);
     }
+    if (result === "ok") await resolveFailure(sql);
     return json({ result, changes, seconds: (Date.now() - started) / 1000, tables: report, notes });
   } catch (error) {
     await recordFailure(sql, error);
