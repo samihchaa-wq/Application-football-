@@ -141,6 +141,34 @@ jobs:
           (cd "$RUNNER_TEMP" && sha256sum "$(basename "$encrypted")")             > "$encrypted.sha256"
           echo "Sauvegarde commerciale chiffrée et relue. Aucun fichier clair déposé."
 
+      # Audit X07 : le coffre de secrets (clés de notification push, jeton
+      # interne) n'est pas dans l'archive SQL, car sa clé de chiffrement reste
+      # chez Supabase. Copie à part, chiffrée avec la même phrase, relue.
+      - name: Export vault secrets encrypted
+        # Nouvelle étape, jamais encore vue en production : un échec ne doit pas
+        # bloquer les mises en ligne. Il est signalé en avertissement.
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d "$RUNNER_TEMP/petit-filet-coffre.XXXXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c \
+            "select coalesce(jsonb_agg(jsonb_build_object('name', name, 'secret', decrypted_secret) order by name), '[]'::jsonb)::text from vault.decrypted_secrets" \
+            > "$work/coffre.json"
+          count="$(jq 'length' "$work/coffre.json")"
+          jq -r '.[].secret // empty' "$work/coffre.json" | while IFS= read -r v; do echo "::add-mask::$v"; done
+          [ "$count" -gt 0 ] || { echo '::error::Le coffre est vide : copie refusée.'; exit 1; }
+          enc="$RUNNER_TEMP/petit-filet-coffre-${GITHUB_RUN_ID}.json.enc"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 -o "$enc" "$work/coffre.json"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --decrypt -o "$work/probe.json" "$enc"
+          test "$(jq 'length' "$work/probe.json")" -eq "$count"
+          (cd "$RUNNER_TEMP" && sha256sum "$(basename "$enc")") > "$enc.sha256"
+          echo "Coffre copié, chiffré et relu : $count secret(s). Aucun secret affiché."
+
       - name: Upload encrypted archive to private vault
         shell: bash
         run: |
@@ -161,7 +189,10 @@ jobs:
               -d '{"id":"sauvegardes","name":"sauvegardes","public":false,"file_size_limit":52428800}' > /dev/null
           fi
           enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
-          for f in "$enc" "$enc.sha256"; do
+          coffre="$RUNNER_TEMP/petit-filet-coffre-${GITHUB_RUN_ID}.json.enc"
+          files=("$enc" "$enc.sha256")
+          if [ -s "$coffre" ]; then files+=("$coffre" "$coffre.sha256"); else echo "::warning::Copie du coffre absente : seule l'archive principale est déposée."; fi
+          for f in "${files[@]}"; do
             name="backups/$(basename "$f")"
             curl -fsS -m 300 -X POST "$base/object/sauvegardes/$name" \
               -H "Authorization: Bearer $key" -H "apikey: $key" \
@@ -181,4 +212,15 @@ jobs:
                 -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
             done
           done < "$RUNNER_TEMP/old.txt"
+          # Même rétention pour les copies du coffre de secrets.
+          curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
+            -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
+            | jq -r '[.[]|select(.name|endswith(".json.enc"))] | .[30:][] | .name' > "$RUNNER_TEMP/old-coffre.txt"
+          while IFS= read -r n; do
+            for ext in "" ".sha256"; do
+              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$n$ext" \
+                -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
+            done
+          done < "$RUNNER_TEMP/old-coffre.txt"
           echo "Sauvegarde chiffrée copiée dans le coffre privé et relue (taille conforme)."
