@@ -143,7 +143,7 @@ class _PfFocusRingState extends State<PfFocusRing> {
     // Les nœuds qui ne servent qu'à regrouper (route, page) n'ont pas de
     // contour : seul un élément qu'on peut actionner en reçoit un.
     if (!node.canRequestFocus || node.skipTraversal) return null;
-    if (focusContext.widget is EditableText) return null;
+    if (_isTextInput(focusContext)) return null;
     final box = focusContext.findRenderObject();
     final stack = _stackKey.currentContext?.findRenderObject();
     if (box is! RenderBox ||
@@ -161,6 +161,27 @@ class _PfFocusRingState extends State<PfFocusRing> {
       return null;
     }
     return rect;
+  }
+
+  /// Vrai si le focus est celui d'un champ de saisie (le nœud est posé sur un
+  /// widget autour ou au-dessus du vrai champ selon les cas).
+  bool _isTextInput(BuildContext focusContext) {
+    if (focusContext.widget is EditableText ||
+        focusContext.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return true;
+    }
+    var found = false;
+    void visit(Element element) {
+      if (found) return;
+      if (element.widget is EditableText) {
+        found = true;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    (focusContext as Element).visitChildren(visit);
+    return found;
   }
 
   void _update() {
