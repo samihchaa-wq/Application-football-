@@ -349,6 +349,8 @@ select is(
         'private.badge_recalc_pending',
         -- Journal des actions de la console éditeur : global, sans droit pour un compte.
         'private.platform_audit_log',
+        -- Copie publique de l'offre commerciale (audit L08) : lecture seule, sans club.
+        'public.public_offer_terms',
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
         'private.email_daily_usage'
       )
@@ -479,6 +481,7 @@ select is(
         -- Un seul match par jour dans l'historique (D5) : trigger interne qui
         -- ne compare que les lignes du club de la ligne insérée.
         'private.refuse_second_historical_match_same_day()',
+        'private.sync_public_offer_terms()',
         -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
         'consume_email_quota(integer)'
       )

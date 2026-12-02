@@ -87,7 +87,29 @@ class _SportMotmVotePageState extends ConsumerState<SportMotmVotePage> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = humanizeError(error));
+      // Le vote est définitif : une erreur réseau ne dit pas s'il a été
+      // pris en compte. On relit l'état côté serveur avant d'afficher une
+      // erreur (audit D05, MV1b).
+      var recorded = false;
+      try {
+        ref.invalidate(sportMotmVoteProvider(widget.matchId));
+        final fresh =
+            await ref.read(sportMotmVoteProvider(widget.matchId).future);
+        recorded = fresh?.hasVoted ?? false;
+      } catch (_) {
+        // Relecture impossible : on garde l'erreur d'origine.
+      }
+      if (mounted) {
+        setState(() {
+          _error = recorded ? null : humanizeError(error);
+          if (recorded) _selectedCandidateId = null;
+        });
+        if (recorded) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Vote enregistré définitivement.')),
+          );
+        }
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
