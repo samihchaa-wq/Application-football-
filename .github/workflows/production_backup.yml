@@ -224,3 +224,45 @@ jobs:
             done
           done < "$RUNNER_TEMP/old-coffre.txt"
           echo "Sauvegarde chiffrée copiée dans le coffre privé et relue (taille conforme)."
+
+      # Copie HORS Supabase : si le projet Supabase est perdu, les archives
+      # chiffrées existent encore ailleurs. Stockage compatible S3 (Cloudflare R2,
+      # Backblaze B2...). Les fichiers sont déjà chiffrés (AES256) avant l'envoi.
+      # Sans les 4 secrets OFFSITE_S3_*, l'étape est ignorée avec un avertissement.
+      - name: Copy encrypted archives to external storage (off Supabase)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OFFSITE_S3_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OFFSITE_S3_SECRET }}
+          AWS_DEFAULT_REGION: auto
+          OFFSITE_S3_ENDPOINT: ${{ secrets.OFFSITE_S3_ENDPOINT }}
+          OFFSITE_S3_BUCKET: ${{ secrets.OFFSITE_S3_BUCKET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] \
+             || [ -z "$OFFSITE_S3_ENDPOINT" ] || [ -z "$OFFSITE_S3_BUCKET" ]; then
+            echo "::warning::Stockage externe non configuré (secrets OFFSITE_S3_*) : la sauvegarde reste uniquement dans Supabase."
+            exit 0
+          fi
+          echo "::add-mask::$OFFSITE_S3_ENDPOINT"
+          s3() { aws --endpoint-url "$OFFSITE_S3_ENDPOINT" s3 "$@"; }
+          enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
+          coffre="$RUNNER_TEMP/petit-filet-coffre-${GITHUB_RUN_ID}.json.enc"
+          for f in "$enc" "$enc.sha256" "$coffre" "$coffre.sha256"; do
+            [ -s "$f" ] || continue
+            name="$(basename "$f")"
+            s3 cp --only-show-errors "$f" "s3://$OFFSITE_S3_BUCKET/backups/$name"
+            # Relecture : la copie distante doit avoir exactement la même taille.
+            remote="$(s3 ls "s3://$OFFSITE_S3_BUCKET/backups/$name" | awk '{print $3}')"
+            test "$remote" = "$(stat -c %s "$f")" || { echo '::error::Copie externe : taille différente.'; exit 1; }
+          done
+          # Garde les 30 archives principales les plus récentes (+ leurs fichiers liés).
+          s3 ls "s3://$OFFSITE_S3_BUCKET/backups/" | awk '{print $4}' \
+            | grep -E '^petit-filet-commercial-[0-9]+\.tar\.gz\.gpg$' | sort -t- -k4 -n | head -n -30 \
+            | while IFS= read -r n; do
+                id="${n#petit-filet-commercial-}"; id="${id%.tar.gz.gpg}"
+                for x in "$n" "$n.sha256" "petit-filet-coffre-$id.json.enc" "petit-filet-coffre-$id.json.enc.sha256"; do
+                  s3 rm --only-show-errors "s3://$OFFSITE_S3_BUCKET/backups/$x" || true
+                done
+              done
+          echo "Archives chiffrées copiées hors Supabase et relues (taille conforme)."

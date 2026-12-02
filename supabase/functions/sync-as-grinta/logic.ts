@@ -43,6 +43,25 @@ export const REPLACE_TABLES = new Set([
   "match_sport_goal_actions",
 ]);
 
+// Journaux dont l'identifiant vient d'un compteur partagé entre tous les clubs
+// de Petit Filet. AS Grinta (source) numérote de son côté : ses identifiants
+// finissent par tomber sur ceux d'un autre club (cas du 01-02/12 : 13 lignes
+// du club de test DEMO4). Aucune table ne pointe vers ces identifiants : en cas
+// de collision, la ligne copiée prend l'identifiant négatif (stable d'un
+// passage à l'autre, sans toucher au compteur ni aux autres clubs).
+export const ID_COLLISION_TABLES = new Set(["match_sport_participant_events"]);
+
+export function remapCollidingIds(rows: Row[], takenIds: Set<string>): number {
+  let moved = 0;
+  for (const row of rows) {
+    if (takenIds.has(String(row.id))) {
+      row.id = -Math.abs(Number(row.id));
+      moved++;
+    }
+  }
+  return moved;
+}
+
 export const AS_GRINTA_URL = "https://ovzijmqrnsgcmryinkfa.supabase.co";
 export const TARGET_CLUB_ID = "d309a2dd-5060-42e1-9d07-a2153a5f2519";
 export const TARGET_USERNAME_DOMAIN = "comptes.club-app.local";

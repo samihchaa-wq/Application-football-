@@ -149,10 +149,17 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           .read(sportWaitlistRepositoryProvider)
           .fetchUpcomingMatches();
       if (!mounted) return;
-      final selected = _selectedMatchId != null &&
-              matches.any((match) => match.id == _selectedMatchId)
-          ? _selectedMatchId
-          : defaultAdminMatchId(matches);
+      final requestedMissing = _selectedMatchId != null &&
+          _selectedMatchId == widget.initialMatchId &&
+          !matches.any((match) => match.id == _selectedMatchId);
+      // Match demandé absent de la liste : on le dit, on n'en ouvre pas un
+      // autre en silence.
+      final selected = requestedMissing
+          ? null
+          : _selectedMatchId != null &&
+                  matches.any((match) => match.id == _selectedMatchId)
+              ? _selectedMatchId
+              : defaultAdminMatchId(matches);
       if (selected != _selectedMatchId) {
         _clearEffectifTapSelection();
       }
@@ -160,6 +167,10 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         _matches = matches;
         _selectedMatchId = selected;
         _loading = false;
+        if (requestedMissing) {
+          _error = 'Match introuvable : il n’est plus dans la liste '
+              '(terminé, annulé ou supprimé).';
+        }
       });
       if (selected != null) {
         ref

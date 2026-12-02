@@ -32,7 +32,7 @@ const SPECIAL: Record<string, string> = {
   match_sport_participant_events: `id bigserial primary key, club_id uuid not null, note text`,
   player_aliases: `id serial primary key, club_id uuid not null, alias text`,
   badges: `id uuid primary key, club_id uuid not null, image_url text`,
-  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text`,
+  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text, role text`,
 };
 
 async function resetSchema(sql: postgres.Sql) {
@@ -40,7 +40,7 @@ async function resetSchema(sql: postgres.Sql) {
     drop schema if exists public cascade; create schema public;
     drop schema if exists private cascade; create schema private;
     drop schema if exists storage cascade; create schema storage;
-    create table storage.objects (bucket_id text, name text, created_at timestamptz default now(),
+    create table storage.objects (bucket_id text, name text, owner_id text, created_at timestamptz default now(),
       primary key (bucket_id, name));
     create table private.payment_alerts (
       id uuid primary key default gen_random_uuid(),
@@ -196,6 +196,14 @@ Deno.test({
       const [{ copiedFiles }] = await sql`select count(*)::int as "copiedFiles" from storage.objects
         where bucket_id = 'profile-photos' and name = ${`${P1}/avatar_1793.png`}`;
       assertEquals(copiedFiles, 1);
+      // Tous les fichiers copiés ont un propriétaire du club (sinon la règle
+      // d'isolation par club les rend illisibles).
+      const [{ orphans }] = await sql`select count(*)::int as orphans from storage.objects
+        where bucket_id in ('profile-photos', 'badge-images') and owner_id is null`;
+      assertEquals(orphans, 0, JSON.stringify(first.body.notes));
+      const [{ foreign_owner }] = await sql`select count(*)::int as foreign_owner from storage.objects o
+        where not exists (select 1 from public.profiles p where p.id::text = o.owner_id and p.club_id = ${CLUB})`;
+      assertEquals(foreign_owner, 0);
 
       // Une deuxième copie identique ne change rien (pas de rafraîchissement inutile).
       const second = await run(makeDeps(sql, baseSource()));
