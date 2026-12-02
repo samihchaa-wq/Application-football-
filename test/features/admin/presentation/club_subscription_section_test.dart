@@ -1,7 +1,9 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
 import 'package:petit_filet/features/admin/presentation/club_subscription_section.dart';
+import 'package:petit_filet/features/club/data/club_contract_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +29,10 @@ void main() {
           clubSubscriptionProvider.overrideWith((ref) async => subscription),
           clubStorageUsageProvider.overrideWith((ref) async => null),
           clubReferralsProvider.overrideWith((ref) async => null),
+          clubContractProvider.overrideWith(
+            (ref) async =>
+                const ClubContract(acceptedVersion: clubContractVersion),
+          ),
         ],
         child: const MaterialApp(
           home: Scaffold(

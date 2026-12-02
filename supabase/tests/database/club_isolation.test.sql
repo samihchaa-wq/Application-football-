@@ -442,6 +442,12 @@ select is(
         'stripe_record_dispute(text,text,integer,text,text)',
         'platform_club_billing(uuid)',
         'platform_control_overview()',
+        -- Contrat du club et export de ses données (audit L06/L09) : administrateur
+        -- seulement, tout est filtré par le club courant ; l'export lit des tables
+        -- fermées au rôle de cloisonnement.
+        'admin_get_club_contract()',
+        'admin_accept_club_contract(text)',
+        'admin_export_club_data()',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).
         'private.purge_expired_clubs(timestamp with time zone)',
         -- Comptes inactifs depuis 3 ans (tâche de nuit) : réservées à la
