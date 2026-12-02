@@ -6,6 +6,8 @@ import {
   failureMessage,
   photoFolder,
   publicBadgeUrl,
+  ID_COLLISION_TABLES,
+  remapCollidingIds,
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
@@ -103,4 +105,12 @@ Deno.test("garde-fou : une copie qui vide ou tronque le club est refusée", () =
   assertEquals(shrinksTooMuch(100, 120), false);
   // Petite table : variation libre.
   assertEquals(shrinksTooMuch(9, 0), false);
+});
+
+Deno.test("identifiant pris par un autre club : la ligne copiée passe en négatif", () => {
+  const rows = [{ id: 1781 }, { id: 1794 }];
+  assertEquals(remapCollidingIds(rows, new Set(["1781"])), 1);
+  assertEquals(rows, [{ id: -1781 }, { id: 1794 }]);
+  assertEquals(ID_COLLISION_TABLES.has("match_sport_participant_events"), true);
+  for (const table of ID_COLLISION_TABLES) assertEquals(TABLES.includes(table), true);
 });
