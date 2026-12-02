@@ -32,7 +32,11 @@ export const TABLES = [
 // (saison, position) : quand deux joueurs échangent leur rang (ajout en fin
 // de liste, renumérotation au coup d'envoi), la mise à jour ligne par ligne
 // heurte la contrainte et toute la copie échouait.
-export const REPLACE_TABLES = new Set(["sport_waitlist_entries"]);
+// match_player_stats : contrainte unique (match, joueur de saison) ; quand une
+// ligne est recréée avec un autre identifiant côté AS Grinta, la mise à jour
+// ligne par ligne heurtait cette contrainte (erreur « doublon » à chaque
+// passage) et les statistiques n'étaient plus recopiées.
+export const REPLACE_TABLES = new Set(["sport_waitlist_entries", "match_player_stats"]);
 
 export const AS_GRINTA_URL = "https://ovzijmqrnsgcmryinkfa.supabase.co";
 export const TARGET_CLUB_ID = "d309a2dd-5060-42e1-9d07-a2153a5f2519";

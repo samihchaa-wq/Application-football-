@@ -19,6 +19,7 @@ const NEW_PROJECT = "https://jvxkhgdopslctpcjrhzw.supabase.co";
 Deno.test("la liste d'attente est recopiée en remplacement complet", () => {
   // Échanger deux rangs heurtait la contrainte unique (saison, position).
   assertEquals(REPLACE_TABLES.has("sport_waitlist_entries"), true);
+  assertEquals(REPLACE_TABLES.has("match_player_stats"), true);
   for (const table of REPLACE_TABLES) assertEquals(TABLES.includes(table), true);
 });
 
