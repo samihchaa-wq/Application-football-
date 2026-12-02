@@ -2,7 +2,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
@@ -24,7 +24,10 @@ class ClubRosterPage extends ConsumerWidget {
     return Scaffold(
       appBar: PfAppBar(title: const Text('Effectif')),
       body: seasonAsync.when(
-        loading: () => const Center(child: PfProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(16),
+          child: PfSkeleton.rows(itemCount: 8),
+        ),
         error: (error, _) => Center(child: Text(humanizeError(error))),
         data: (seasonId) => seasonId == null
             ? const Center(
@@ -54,7 +57,10 @@ class _RosterList extends ConsumerWidget {
         ref.watch(clubMemberContactsProvider).asData?.value ?? const {};
 
     return rosterAsync.when(
-      loading: () => const Center(child: PfProgressIndicator()),
+      loading: () => const Padding(
+        padding: EdgeInsets.all(16),
+        child: PfSkeleton.rows(itemCount: 8),
+      ),
       error: (error, _) => Center(child: Text(humanizeError(error))),
       data: (all) {
         final players = [

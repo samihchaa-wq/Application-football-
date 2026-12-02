@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_loading_page.dart';
@@ -11,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 void main() {
-  testWidgets('post-startup loading screen renders no loader visual',
+  testWidgets('post-startup loading screen shows no loader before 400 ms',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -67,7 +68,7 @@ void main() {
     expect(values, [0, .5, 1]);
   });
 
-  testWidgets('indeterminate progress indicator renders nothing',
+  testWidgets('indeterminate progress indicator shows nothing before 400 ms',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -93,6 +94,47 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('loader page shows a thin bar after 400 ms', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home:
+            Scaffold(body: Center(child: PfLoader.page(message: 'Un instant'))),
+      ),
+    );
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 399));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.pump(const Duration(milliseconds: 2));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.text('Un instant'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byType(LinearProgressIndicator),
+          )
+          .minHeight,
+      3,
+    );
+  });
+
+  testWidgets('button loader shows at once', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Center(child: PfLoader.button()))),
+    );
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('skeleton rows appear after 400 ms', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: PfSkeleton.rows(itemCount: 3)),
+      ),
+    );
+    expect(find.byType(Container), findsNothing);
+    await tester.pump(const Duration(milliseconds: 401));
+    expect(find.byType(Container), findsNWidgets(3));
   });
 
   testWidgets('startup progress bar is the only indeterminate loader visual',

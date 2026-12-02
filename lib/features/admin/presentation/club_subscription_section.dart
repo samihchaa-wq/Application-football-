@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
+import 'package:petit_filet/features/admin/presentation/club_contract_section.dart';
 import 'package:petit_filet/features/admin/presentation/club_referral_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,8 @@ class ClubSubscriptionSection extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         const ClubReferralSection(),
+        const SizedBox(height: 20),
+        const ClubContractSection(),
         const SizedBox(height: 20),
         Text('Espace photos', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
