@@ -36,7 +36,12 @@ export const TABLES = [
 // ligne est recréée avec un autre identifiant côté AS Grinta, la mise à jour
 // ligne par ligne heurtait cette contrainte (erreur « doublon » à chaque
 // passage) et les statistiques n'étaient plus recopiées.
-export const REPLACE_TABLES = new Set(["sport_waitlist_entries", "match_player_stats"]);
+// match_sport_goal_actions : contrainte unique (match, ordinal), même cause.
+export const REPLACE_TABLES = new Set([
+  "sport_waitlist_entries",
+  "match_player_stats",
+  "match_sport_goal_actions",
+]);
 
 export const AS_GRINTA_URL = "https://ovzijmqrnsgcmryinkfa.supabase.co";
 export const TARGET_CLUB_ID = "d309a2dd-5060-42e1-9d07-a2153a5f2519";
