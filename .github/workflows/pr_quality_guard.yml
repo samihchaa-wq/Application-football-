@@ -45,6 +45,9 @@ jobs:
       - name: Check isolated restore target fails closed (synthetic fixtures only)
         run: python3 -m unittest discover -s tool/qa -p 'test_restore_isolation_gate.py' -v
 
+      - name: Backup retention policy tests (7 daily, 4 weekly, 3 monthly)
+        run: python3 -m unittest discover -s tool/qa -p 'test_backup_retention.py' -v
+
       - name: Offline restore drill tests (no secret, moved here from the drill workflow)
         run: python3 -m unittest discover -s tool/qa -p 'test_commercial_restore_drill.py' -v
 

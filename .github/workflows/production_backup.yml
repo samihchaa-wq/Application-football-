@@ -201,28 +201,21 @@ jobs:
               "$base/object/authenticated/sauvegardes/$name" | wc -c)"
             test "$size" -eq "$(stat -c %s "$f")" || { echo '::error::Taille copiée différente.'; exit 1; }
           done
-          # Garde les 30 plus récentes (fichiers .gpg et .sha256 par paire).
+          # Rétention : 7 quotidiennes + 4 hebdomadaires + 3 mensuelles (la plus
+          # récente est toujours gardée). Le script décide, ce bloc supprime
+          # l'archive, son empreinte et la copie du coffre de secrets du même run.
           curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
             -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
             -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
-            | jq -r '[.[]|select(.name|endswith(".gpg"))] | .[30:][] | .name' > "$RUNNER_TEMP/old.txt"
+            | jq -r '.[]|select(.name|endswith(".tar.gz.gpg"))|"\(.name) \(.created_at)"' \
+            | python3 tool/qa/backup_retention.py > "$RUNNER_TEMP/old.txt"
           while IFS= read -r n; do
-            for ext in "" ".sha256"; do
-              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$n$ext" \
+            id="${n#petit-filet-commercial-}"; id="${id%.tar.gz.gpg}"
+            for x in "$n" "$n.sha256" "petit-filet-coffre-$id.json.enc" "petit-filet-coffre-$id.json.enc.sha256"; do
+              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$x" \
                 -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
             done
           done < "$RUNNER_TEMP/old.txt"
-          # Même rétention pour les copies du coffre de secrets.
-          curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
-            -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
-            -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
-            | jq -r '[.[]|select(.name|endswith(".json.enc"))] | .[30:][] | .name' > "$RUNNER_TEMP/old-coffre.txt"
-          while IFS= read -r n; do
-            for ext in "" ".sha256"; do
-              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$n$ext" \
-                -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
-            done
-          done < "$RUNNER_TEMP/old-coffre.txt"
           echo "Sauvegarde chiffrée copiée dans le coffre privé et relue (taille conforme)."
 
       # Copie HORS Supabase : si le projet Supabase est perdu, les archives
@@ -256,9 +249,13 @@ jobs:
             remote="$(s3 ls "s3://$OFFSITE_S3_BUCKET/backups/$name" | awk '{print $3}')"
             test "$remote" = "$(stat -c %s "$f")" || { echo '::error::Copie externe : taille différente.'; exit 1; }
           done
-          # Garde les 30 archives principales les plus récentes (+ leurs fichiers liés).
-          s3 ls "s3://$OFFSITE_S3_BUCKET/backups/" | awk '{print $4}' \
-            | grep -E '^petit-filet-commercial-[0-9]+\.tar\.gz\.gpg$' | sort -t- -k4 -n | head -n -30 \
+          # Même rétention que le coffre Supabase (7 + 4 + 3, voir
+          # tool/qa/backup_retention.py).
+          aws --endpoint-url "$OFFSITE_S3_ENDPOINT" s3api list-objects-v2 \
+              --bucket "$OFFSITE_S3_BUCKET" --prefix backups/ \
+              --query 'Contents[].[Key,LastModified]' --output text \
+            | awk -F'\t' '$1 ~ /backups\/petit-filet-commercial-[0-9]+\.tar\.gz\.gpg$/ {sub("backups/","",$1); print $1" "$2}' \
+            | python3 tool/qa/backup_retention.py \
             | while IFS= read -r n; do
                 id="${n#petit-filet-commercial-}"; id="${id%.tar.gz.gpg}"
                 for x in "$n" "$n.sha256" "petit-filet-coffre-$id.json.enc" "petit-filet-coffre-$id.json.enc.sha256"; do

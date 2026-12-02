@@ -166,3 +166,20 @@ Deno.test("sans mot de passe configuré, rien n'est accepté", async () => {
     await verifyInternalCall(signedRequest(), "", "send-push", () => TIMESTAMP),
   );
 });
+
+Deno.test("corps déjà lu : la signature se vérifie avec le texte fourni (bug account-email 500)", async () => {
+  const req = signedRequest();
+  await req.text(); // comme la fonction, qui lit le corps avant de vérifier
+  assert(
+    await verifyInternalCall(req, "secret", "send-push", () => TIMESTAMP + 30, BODY),
+  );
+  assertFalse(
+    await verifyInternalCall(
+      req,
+      "secret",
+      "send-push",
+      () => TIMESTAMP + 30,
+      '{"kind":"autre"}',
+    ),
+  );
+});
