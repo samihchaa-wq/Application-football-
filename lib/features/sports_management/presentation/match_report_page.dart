@@ -16,6 +16,7 @@ import 'package:petit_filet/features/sports_management/domain/match_squad_editin
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_goal_actions_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
     show CancelledMatchBanner;
@@ -623,7 +624,13 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
           ),
         ) ??
         false;
-    if (leave && mounted) Navigator.of(context).pop();
+    if (!leave || !mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      context.go('/matches');
+    }
   }
 
   @override
