@@ -238,7 +238,7 @@ async function mirrorProfilePhotoFiles(sql: Sql, notes: string[]) {
 async function claimMirroredFiles(sql: Sql, clubId: string, notes: string[]) {
   const claimed = await sql`
     update storage.objects
-       set owner_id = (select id::::text from public.profiles
+       set owner_id = (select id::text from public.profiles
                         where club_id = ${clubId}::uuid
                         order by (role::text = 'admin') desc, id limit 1)
      where bucket_id in (${PROFILE_PHOTO_BUCKET}, ${BADGE_BUCKET}) and owner_id is null
