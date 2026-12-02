@@ -101,8 +101,7 @@ void main() {
     expect(find.text('calendrier'), findsOneWidget);
   });
 
-  testWidgets('déconnecté : « Retour à l’accueil » mène à la connexion',
-      (tester) async {
+  testWidgets('déconnecté : retour à l’accueil', (tester) async {
     final testRouter = GoRouter(
       initialLocation: '/nimportequoi',
       errorBuilder: (_, state) => NotFoundPage(
