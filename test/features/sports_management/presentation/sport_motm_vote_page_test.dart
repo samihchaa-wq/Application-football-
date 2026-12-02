@@ -228,6 +228,41 @@ void main() {
     expect(find.text('Scrutin annulé'), findsWidgets);
     expect(validateButton(), findsNothing);
   });
+
+  testWidgets(
+      'erreur à l’envoi mais vote bien pris : on relit et on confirme (MV1b)',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final failing = _FailingRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sportMotmVoteProvider('m1').overrideWith(
+            (ref) async => SportMotmVote.fromJson(
+              _vote(hasVoted: failing.attempted),
+            ),
+          ),
+          sportMotmVoteRepositoryProvider.overrideWithValue(failing),
+          matchDetailsProvider('m1').overrideWith(
+            (ref) => Completer<MatchDetailsData>().future,
+          ),
+        ],
+        child: const MaterialApp(home: SportMotmVotePage(matchId: 'm1')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ami'));
+    await tester.pump();
+    await tester.tap(validateButton());
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Voter'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vote enregistré définitivement.'), findsOneWidget);
+    expect(find.textContaining('Exception'), findsNothing);
+  });
 }
 
 class _FakeRepository implements SportMotmVoteRepository {
@@ -241,6 +276,23 @@ class _FakeRepository implements SportMotmVoteRepository {
   }) async {
     casts.add((matchId, candidateParticipantId));
     await gate?.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Le serveur enregistre le vote, puis la réponse se perd.
+class _FailingRepository implements SportMotmVoteRepository {
+  bool attempted = false;
+
+  @override
+  Future<void> castVote({
+    required String matchId,
+    required String candidateParticipantId,
+  }) async {
+    attempted = true;
+    throw Exception('délai dépassé');
   }
 
   @override
