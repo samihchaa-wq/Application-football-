@@ -349,6 +349,8 @@ select is(
         'private.badge_recalc_pending',
         -- Journal des actions de la console éditeur : global, sans droit pour un compte.
         'private.platform_audit_log',
+        -- Copie publique de l'offre commerciale (audit L08) : lecture seule, sans club.
+        'public.public_offer_terms',
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
         'private.email_daily_usage'
       )
@@ -476,6 +478,7 @@ select is(
         'private.process_badge_recalc()',
         -- Garde de suppression d'un joueur (D06) : trigger interne.
         'private.guard_season_player_delete()',
+        'private.sync_public_offer_terms()',
         -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
         'consume_email_quota(integer)'
       )

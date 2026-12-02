@@ -446,13 +446,6 @@ class PlatformBillingSettings {
   final int referralCapPercent;
   final int trialDays;
   final DateTime? updatedAt;
-
-  /// Valeurs des conditions d'abonnement publiées (version 2026-11-19).
-  bool get matchesPublishedTerms =>
-      basePriceCents == 7900 &&
-      referralRatePercent == 5 &&
-      referralCapPercent == 100 &&
-      trialDays == 30;
 }
 
 /// Avoir (remboursement facturé), pour son PDF.
