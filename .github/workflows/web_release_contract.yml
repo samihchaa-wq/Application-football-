@@ -82,7 +82,7 @@ jobs:
           mkdir -p /tmp/ck/canvaskit/chromium
           echo wasm > /tmp/ck/canvaskit/chromium/canvaskit.wasm
           printf '%s\n' '_flutter.buildConfig = {"builds":[{"mainJsPath":"main.dart.js"}]};' '_flutter.loader.load();' > /tmp/ck/bootstrap.js
-          cp /tmp/as-grinta-index-abs.html /tmp/ck/index.html
+          sed 's#\$FLUTTER_BASE_HREF#/#' web/index.html > /tmp/ck/index.html
           WEB_INDEX_PATH=/tmp/ck/index.html \
           WEB_BOOTSTRAP_PATH=/tmp/ck/bootstrap.js \
           WEB_CANVASKIT_DIR=/tmp/ck/canvaskit \
