@@ -13,8 +13,12 @@ const source = readFileSync(
 const throttleSource = readFileSync(
   new URL('../../functions/_shared/miss_throttle.ts', import.meta.url), 'utf8',
 ).replaceAll('export ', '');
+// Le découpage des lignes ICS vit dans fold.ts : exécuté tel quel aussi.
+const foldSource = readFileSync(
+  new URL('../../functions/calendar-feed/fold.ts', import.meta.url), 'utf8',
+).replaceAll('export ', '');
 const executable = stripTypeScriptTypes(
-  throttleSource + '\n' + source.replace(/^import .*;\r?\n/gm, ''), { mode: 'strip' },
+  throttleSource + '\n' + foldSource + '\n' + source.replace(/^import .*;\r?\n/gm, ''), { mode: 'strip' },
 );
 const TOKEN = 'c1000000-0000-4000-8000-000000000001';
 const CLUB = 'c2000000-0000-4000-8000-000000000001';
