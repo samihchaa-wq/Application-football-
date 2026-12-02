@@ -281,10 +281,11 @@ const LegalDocument privacyPolicy = LegalDocument(
           'preuve de l’éditeur.',
     ]),
     LegalSection('Qui les voit ?', [
-      'Les membres actifs de ton club voient ton nom, ta photo, ta vie '
-          'sportive, et ton téléphone si tu l’as '
-          'renseigné (effaçable à tout moment depuis ton profil). Les '
-          'administrateurs voient en plus tes absences et leur motif. Aucun autre club n’a accès à tes données. Les votes '
+      'Les membres actifs de ton club voient ton nom, ta photo et ta vie '
+          'sportive. Ton téléphone, si tu l’as renseigné (effaçable à tout '
+          'moment depuis ton profil), n’est visible que de toi et des '
+          'administrateurs, qui voient en plus tes absences et leur motif. '
+          'Aucun autre club n’a accès à tes données. Les votes '
           'pour l’homme du match sont anonymes.',
       'L’éditeur n’accède aux données d’un club que si c’est nécessaire : '
           'assistance demandée, sécurité, obligation légale.',
