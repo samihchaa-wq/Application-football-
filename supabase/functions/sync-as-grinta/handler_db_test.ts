@@ -32,7 +32,7 @@ const SPECIAL: Record<string, string> = {
   match_sport_participant_events: `id bigserial primary key, club_id uuid not null, note text`,
   player_aliases: `id serial primary key, club_id uuid not null, alias text`,
   badges: `id uuid primary key, club_id uuid not null, image_url text`,
-  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text`,
+  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text, role text`,
 };
 
 async function resetSchema(sql: postgres.Sql) {
