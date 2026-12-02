@@ -78,15 +78,15 @@ class _PfAccessibilityScopeState extends State<PfAccessibilityScope> {
             DirectionalFocusIntent(TraversalDirection.right),
       },
       child: FocusTraversalGroup(
-      policy: ReadingOrderTraversalPolicy(),
-      child: ScrollConfiguration(
-        behavior: const _PfScrollBehavior(),
-        child: Semantics(
-          container: true,
-          explicitChildNodes: false,
-          child: PfFocusRing(child: widget.child),
+        policy: ReadingOrderTraversalPolicy(),
+        child: ScrollConfiguration(
+          behavior: const _PfScrollBehavior(),
+          child: Semantics(
+            container: true,
+            explicitChildNodes: false,
+            child: PfFocusRing(child: widget.child),
+          ),
         ),
-      ),
       ),
     );
   }
