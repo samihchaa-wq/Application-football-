@@ -8,6 +8,7 @@ select no_plan();
 -- intact, compte de l'éditeur conservé, factures et avoirs conservés.
 
 create temporary table test_clubs (label text primary key, id uuid not null) on commit drop;
+grant select on test_clubs to authenticated;
 insert into test_clubs
 select 'a', (public.create_club('Club Effacement Alpha', 'CEA', null, null, null, null)).id;
 insert into test_clubs
