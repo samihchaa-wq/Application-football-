@@ -10,4 +10,11 @@ revoke execute on function public.admin_save_internal_composition_v2(uuid,text,t
 revoke execute on function public.admin_update_match_complete_v2(uuid,uuid,uuid,date,time without time zone,text,text,numeric,numeric,numeric,timestamp with time zone,integer,text,boolean,text,text,timestamp with time zone) from authenticated;
 revoke execute on function public.update_internal_match_v2(uuid,uuid,date,time without time zone,text,timestamp with time zone,timestamp with time zone) from authenticated;
 
-alter function grinta_sync.ping() set search_path = '';
+-- grinta_sync n'existe qu'en production (reste de l'ancien projet) : on
+-- n'agit que si la fonction est là.
+do $$
+begin
+  if to_regprocedure('grinta_sync.ping()') is not null then
+    alter function grinta_sync.ping() set search_path = '';
+  end if;
+end $$;
