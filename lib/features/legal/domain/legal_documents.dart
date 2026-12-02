@@ -391,12 +391,12 @@ const LegalDocument clubSalesTerms = LegalDocument(
           'sur le traitement des données des membres, qui en fait partie.',
     ]),
     LegalSection('2. Essai gratuit', [
-      'Chaque nouveau club bénéficie d’un essai gratuit de 30 jours, sans '
+      'Chaque nouveau club bénéficie d’un essai gratuit de {essai}, sans '
           'engagement et sans moyen de paiement. À la fin de l’essai, le club '
           'choisit de s’abonner ou non ; rien n’est facturé automatiquement.',
     ]),
     LegalSection('3. Prix', [
-      'L’abonnement est annuel. Son prix est un forfait de 79 € par club et '
+      'L’abonnement est annuel. Son prix est un forfait de {prix} par club et '
           'par an, quel que soit le nombre de joueurs, sauf devis particulier. '
           'Le montant exact est indiqué au club avant tout paiement. '
           '$_vatMention.',
@@ -472,9 +472,9 @@ const LegalDocument clubSalesTerms = LegalDocument(
       'Chaque club dispose d’un code parrain. Un nouveau club qui le saisit à '
           'sa création devient son filleul.',
       'Quand le filleul paie son premier abonnement, le parrain obtient une '
-          'réduction de 5 % sur son prochain renouvellement, cumulable jusqu’à '
-          '100 % (20 filleuls : une année offerte). La réduction s’applique '
-          'au paiement suivant du parrain ; elle n’est ni remboursable, ni '
+          'réduction de {taux} sur son prochain renouvellement, cumulable '
+          'jusqu’à {plafond} ({filleuls} filleuls pour atteindre ce plafond). '
+          'La réduction s’applique au paiement suivant du parrain ; elle n’est ni remboursable, ni '
           'convertible en argent.',
       'L’éditeur peut modifier ou arrêter le parrainage pour l’avenir ; les '
           'réductions déjà acquises restent dues.',
