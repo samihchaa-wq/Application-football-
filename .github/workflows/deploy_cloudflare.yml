@@ -265,11 +265,22 @@ jobs:
           if ! $wrangler pages project list 2>/dev/null | grep -qw "$PAGES_PROJECT"; then
             $wrangler pages project create "$PAGES_PROJECT" --production-branch=main
           fi
-          $wrangler pages deploy build/web \
-            --project-name="$PAGES_PROJECT" \
-            --branch=main \
-            --commit-hash="$TARGET_SHA" \
-            --commit-dirty=true
+          # Audit X03 : une livraison interrompue (erreur 502 de Cloudflare)
+          # laissait des fichiers à moitié envoyés. On recommence jusqu'à
+          # 3 fois ; les fichiers déjà envoyés ne sont pas renvoyés.
+          deployed=0
+          for attempt in 1 2 3; do
+            if $wrangler pages deploy build/web \
+                --project-name="$PAGES_PROJECT" \
+                --branch=main \
+                --commit-hash="$TARGET_SHA" \
+                --commit-dirty=true; then
+              deployed=1; break
+            fi
+            echo "::warning::Publication Cloudflare échouée (essai $attempt/3), nouvel essai dans 30 s."
+            sleep 30
+          done
+          (( deployed )) || { echo '::error::Publication Cloudflare impossible après 3 essais.'; exit 1; }
 
       - name: Vérifier le site en ligne
         shell: bash
@@ -297,4 +308,14 @@ jobs:
           grep -qi '^permissions-policy:' /tmp/headers.txt
           curl -LfsS "${base}.well-known/security.txt" -o /tmp/security.txt
           grep -q '^Contact: ' /tmp/security.txt
+          # Audit X03 : test de fumée du serveur après la publication, pour ne
+          # pas annoncer « publié » si les comptes ne répondent plus.
+          anon_key=$(jq -r '.SUPABASE_ANON_KEY // .SUPABASE_PUBLISHABLE_KEY // empty' config/production.json)
+          if [[ -n "$anon_key" ]]; then
+            curl -fsS --retry 3 --retry-delay 5 -H "apikey: $anon_key" \
+              "https://$project_host/auth/v1/health" -o /tmp/auth_health.json
+            echo "Serveur de comptes joignable."
+          else
+            echo "::warning::Clé publique introuvable dans config/production.json : test de fumée du serveur ignoré."
+          fi
           echo "Site publié et vérifié : $base"

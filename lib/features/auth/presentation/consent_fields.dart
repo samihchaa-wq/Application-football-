@@ -50,11 +50,19 @@ class ConsentFields extends StatelessWidget {
                 key: Key('register-age-parental-consent'),
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  'J’ai moins de 15 ans et un de mes parents est d’accord',
+                  'J’ai 13 ou 14 ans. J’atteste que mon parent (ou tuteur '
+                  'légal) m’autorise à utiliser l’appli et a lu les conditions',
                 ),
                 value: AgeConfirmation.parentalConsent,
               ),
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 8, bottom: 4),
+          child: Text(
+            'L’appli est interdite aux moins de 13 ans.',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
         CheckboxListTile(

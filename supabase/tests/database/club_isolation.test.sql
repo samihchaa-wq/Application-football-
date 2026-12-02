@@ -349,6 +349,8 @@ select is(
         'private.badge_recalc_pending',
         -- Journal des actions de la console éditeur : global, sans droit pour un compte.
         'private.platform_audit_log',
+        -- Copie publique de l'offre commerciale (audit L08) : lecture seule, sans club.
+        'public.public_offer_terms',
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
         'private.email_daily_usage'
       )
@@ -440,6 +442,12 @@ select is(
         'stripe_record_dispute(text,text,integer,text,text)',
         'platform_club_billing(uuid)',
         'platform_control_overview()',
+        -- Contrat du club et export de ses données (audit L06/L09) : administrateur
+        -- seulement, tout est filtré par le club courant ; l'export lit des tables
+        -- fermées au rôle de cloisonnement.
+        'admin_get_club_contract()',
+        'admin_accept_club_contract(text)',
+        'admin_export_club_data()',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).
         'private.purge_expired_clubs(timestamp with time zone)',
         -- Comptes inactifs depuis 3 ans (tâche de nuit) : réservées à la
@@ -476,6 +484,10 @@ select is(
         'private.process_badge_recalc()',
         -- Garde de suppression d'un joueur (D06) : trigger interne.
         'private.guard_season_player_delete()',
+        -- Un seul match par jour dans l'historique (D5) : trigger interne qui
+        -- ne compare que les lignes du club de la ligne insérée.
+        'private.refuse_second_historical_match_same_day()',
+        'private.sync_public_offer_terms()',
         -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
         'consume_email_quota(integer)'
       )

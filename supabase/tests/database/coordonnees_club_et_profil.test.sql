@@ -117,10 +117,15 @@ select is(
   'le membre relit ses propres coordonnées, saisies par l’administrateur'
 );
 select is(
-  (select item ->> 'phone' from jsonb_array_elements(public.get_club_member_contacts()) item
+  (select count(*) from jsonb_array_elements(public.get_club_member_contacts()) item
    where item ->> 'profile_id' = '1f000000-0000-0000-0000-00000000000a'),
-  '+33 6 11 22 33 44',
-  'un membre voit le téléphone d’un autre membre dans l’Effectif'
+  0::bigint,
+  'un membre ne voit pas le téléphone d’un autre membre (audit L02)'
+);
+select is(
+  (select count(*) from jsonb_array_elements(public.get_club_member_contacts())),
+  1::bigint,
+  'un membre ne voit que son propre téléphone dans l’Effectif'
 );
 select throws_ok(
   $$select public.admin_set_member_private_details(
