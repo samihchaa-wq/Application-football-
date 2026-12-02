@@ -4,7 +4,7 @@ set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
 -- Le journal des tâches planifiées est purgé chaque nuit : seules les
--- exécutions terminées depuis plus de sept jours disparaissent.
+-- exécutions terminées depuis plus de deux jours disparaissent.
 
 select is(
   (select count(*)::int from cron.job where jobname = 'purge-cron-job-run-details'),
@@ -18,8 +18,8 @@ select is(
     from cron.job
     where jobname = 'purge-cron-job-run-details'
   ),
-  '23 3 * * * | delete from cron.job_run_details where end_time < now() - interval ''7 days''',
-  'la purge tourne chaque nuit et ne vise que les exécutions de plus de sept jours'
+  '23 3 * * * | delete from cron.job_run_details where end_time < now() - interval ''2 days''',
+  'la purge tourne chaque nuit et ne vise que les exécutions de plus de deux jours'
 );
 
 select ok(
@@ -32,9 +32,9 @@ insert into cron.job_run_details (
   return_message, start_time, end_time
 ) values
   (0, -910001, 1, current_database(), 'postgres', 'select 1', 'succeeded', '1 row',
-   now() - interval '8 days', now() - interval '8 days'),
+   now() - interval '3 days', now() - interval '3 days'),
   (0, -910002, 1, current_database(), 'postgres', 'select 1', 'succeeded', '1 row',
-   now() - interval '6 days', now() - interval '6 days'),
+   now() - interval '1 day', now() - interval '1 day'),
   (0, -910003, 1, current_database(), 'postgres', 'select 1', 'running', null,
    now() - interval '9 days', null);
 
@@ -49,13 +49,13 @@ $$;
 select is(
   (select count(*)::int from cron.job_run_details where runid = -910001),
   0,
-  'une exécution terminée il y a plus de sept jours est supprimée'
+  'une exécution terminée il y a plus de deux jours est supprimée'
 );
 
 select is(
   (select count(*)::int from cron.job_run_details where runid = -910002),
   1,
-  'une exécution de moins de sept jours est conservée'
+  'une exécution de moins de deux jours est conservée'
 );
 
 select is(
