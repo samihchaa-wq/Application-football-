@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-11-20';
+const String legalVersion = '2026-12-01';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -133,8 +133,11 @@ const LegalDocument termsOfUse = LegalDocument(
       'L’utilisation de l’application est gratuite pour les membres.',
     ]),
     LegalSection('4. Mineurs', [
-      'Un mineur de moins de 15 ans ne peut s’inscrire qu’avec l’accord d’un '
-          'titulaire de l’autorité parentale. Les parents peuvent à tout moment '
+      'L’application est interdite aux moins de 13 ans. Un mineur de 13 ou '
+          '14 ans ne peut s’inscrire qu’avec l’accord d’un titulaire de '
+          'l’autorité parentale, dont il atteste l’accord en cochant la case '
+          'prévue à l’inscription ; cette attestation est enregistrée avec la '
+          'date d’acceptation. Les parents peuvent à tout moment '
           'demander la consultation, la correction ou la suppression des '
           'données de leur enfant, auprès du club ou en écrivant à '
           '$_editorEmail.',
@@ -347,7 +350,8 @@ const LegalDocument privacyPolicy = LegalDocument(
           'CNIL (cnil.fr).',
     ]),
     LegalSection('Mineurs', [
-      'En France, un mineur de moins de 15 ans ne peut s’inscrire qu’avec '
+      'L’application est interdite aux moins de 13 ans. En France, un mineur '
+          'de moins de 15 ans ne peut s’inscrire qu’avec '
           'l’accord d’un titulaire de l’autorité parentale, qui peut exercer '
           'ses droits à sa place auprès du club ou en écrivant à '
           '$_editorEmail.',
