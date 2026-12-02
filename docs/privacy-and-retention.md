@@ -32,6 +32,25 @@ Les faits sportifs déjà validés peuvent rester dans l’historique du club af
 
 Les noms présents dans les effectifs, invités ou imports historiques ne sont pas automatiquement anonymisés par la seule suppression du compte. Une demande d’anonymisation complète doit donc être traitée séparément et vérifiée sur les statistiques et feuilles de match.
 
+## Effacement d'un club impayé (3 ans)
+
+Un club suspendu pour impayé depuis 3 ans est effacé automatiquement
+(`private.purge_expired_clubs`), testé dans
+`supabase/tests/database/audit_l10_effacement_club.test.sql`.
+
+| Donnée | Sort |
+|---|---|
+| Club, effectif, matchs, pronostics, notifications, réglages | supprimés |
+| Comptes de connexion des membres (sauf l'éditeur) | supprimés |
+| Photos et badges des membres (stockage) | lignes supprimées avec les comptes |
+| Factures et avoirs | conservés 10 ans (obligation comptable), sans lien vers le club |
+| Export des données (« Mes données ») | impossible après l'effacement : le club doit exporter avant (parcours « Exporter les données du club ») |
+| Sauvegardes | les données effacées disparaissent des sauvegardes à leur expiration |
+
+Limite connue : la suppression des lignes de stockage retire l'accès aux
+fichiers ; les fichiers eux-mêmes sont ramassés par Supabase Storage. Un
+contrôle périodique des fichiers orphelins reste prévu (voir plus haut).
+
 ## Photos
 
 Les photos sont facultatives. Les uploads applicatifs sont limités à 5 Mo et aux formats JPEG, PNG ou WebP par les contrôles Storage concernés.
