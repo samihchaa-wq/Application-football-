@@ -24,7 +24,6 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_sec
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
