@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 part of 'internal_team_composition_view.dart';
 
 class _PaperTeams extends StatelessWidget {

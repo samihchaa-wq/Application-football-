@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 part of 'admin_squad_plan_page.dart';
 
 /// Variante compacte de la gestion d'effectif : trois colonnes fixes, avec la
