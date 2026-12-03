@@ -224,6 +224,18 @@ jobs:
             Cache-Control: no-cache
           /build_version.js
             Cache-Control: no-cache
+          /canvaskit-*
+            Cache-Control: public, max-age=31536000, immutable
+          /main.dart.js
+            Cache-Control: public, max-age=31536000, immutable
+          /assets/assets/images/*
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+          /assets/assets/fonts/*
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+          /assets/fonts/fallback/*
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+          /petit_filet_logo.webp
+            Cache-Control: public, max-age=86400, stale-while-revalidate=604800
           TXT
 
       - name: Contrôler le contenu construit
@@ -234,6 +246,13 @@ jobs:
             test -s "build/web/$f"
           done
           grep -Fq "$WEB_VERSION" build/web/build_version.js
+          # Moteur graphique sous une adresse propre à son contenu (cache
+          # « pour toujours » dans _headers) : sans lui, on ne publie pas.
+          ck=$(ls -d build/web/canvaskit-* | head -n1)
+          test -s "$ck/chromium/canvaskit.wasm"
+          test ! -e build/web/canvaskit
+          grep -Fq "canvasKitBaseUrl: \"/$(basename "$ck")/\"" build/web/flutter_bootstrap.js
+          grep -Fq 'main.dart.js?v=' build/web/flutter_bootstrap.js
           test -s build/web/.well-known/security.txt
           expires=$(sed -n 's/^Expires: //p' build/web/.well-known/security.txt)
           if (( $(date -d "$expires" +%s) < $(date -d '+30 days' +%s) )); then

@@ -4,6 +4,13 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 ## Non publié
 
+### Performance
+
+- le moteur graphique (2 Mo) prend une adresse propre à son contenu et, avec le
+  programme principal, les polices et le logo, reçoit un cache long : les
+  ouvertures suivantes ne retéléchargent plus ces fichiers. La toute première
+  ouverture pèse toujours ~4 Mo.
+
 ### Données personnelles
 
 - la date de naissance est supprimée de l'application (profil, saisie par un
