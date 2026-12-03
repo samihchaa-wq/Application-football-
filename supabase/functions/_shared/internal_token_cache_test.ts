@@ -114,3 +114,17 @@ Deno.test("jeton interne : l'ancienne signature seule est refusée sans lire la 
   assertEquals(await verifyInternalCallCached(req, "send-push", fetchToken), false);
   assertEquals(reads, 0);
 });
+
+Deno.test("jeton interne : corps déjà lu, la signature passe avec le texte fourni", async () => {
+  resetInternalTokenCache();
+  const req = await request("secret-lu");
+  await req.text();
+  const ok = await verifyInternalCallCached(
+    req,
+    "send-push",
+    () => Promise.resolve("secret-lu"),
+    Date.now,
+    '{"kind":"test"}',
+  );
+  assertEquals(ok, true);
+});
