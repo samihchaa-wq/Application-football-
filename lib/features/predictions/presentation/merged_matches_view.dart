@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'dart:async';
@@ -773,7 +774,7 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final opponent = match.opponentName ?? 'Adversaire';
     final homeName = match.isHome ? ClubIdentity.name : opponent;
     final awayName = match.isHome ? opponent : ClubIdentity.name;
-    final now = DateTime.now();
+    final now = ServerClock.now();
     final availability = ref.watch(myMatchAvailabilityProvider(match.id));
     final serverAvailability = availability.valueOrNull;
     final fallbackOpensAt = matchFeaturesOpenAt(match.kickoffAt);

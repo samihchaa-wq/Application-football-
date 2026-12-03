@@ -94,11 +94,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Page introuvable'), findsNWidgets(2));
-    expect(find.textContaining('/nimportequoi'), findsOneWidget);
+    expect(find.textContaining('/nimportequoi'), findsNothing);
 
     await tester.tap(find.text('Retour au calendrier'));
     await tester.pumpAndSettle();
     expect(find.text('calendrier'), findsOneWidget);
+  });
+
+  testWidgets('déconnecté : retour à l’accueil', (tester) async {
+    final testRouter = GoRouter(
+      initialLocation: '/nimportequoi',
+      errorBuilder: (_, state) => NotFoundPage(
+        location: state.uri.toString(),
+        signedIn: false,
+      ),
+      routes: [
+        GoRoute(
+          path: '/auth/sign-in',
+          builder: (_, __) => const Scaffold(body: Text('connexion')),
+        ),
+      ],
+    );
+    addTearDown(testRouter.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.light, routerConfig: testRouter),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retour au calendrier'), findsNothing);
+    await tester.tap(find.text('Retour à l’accueil'));
+    await tester.pumpAndSettle();
+    expect(find.text('connexion'), findsOneWidget);
   });
 }
 

@@ -5,18 +5,20 @@ import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 
 /// Page affichée pour une adresse que l'appli ne connaît pas.
 ///
-/// Avant, l'écran ne montrait guère qu'un bouton : la personne ne savait pas
-/// si l'appli avait planté ou si le lien était mauvais. Le titre dans la
-/// barre du haut le dit tout de suite, et le message rappelle l'adresse.
+/// Le titre dit tout de suite que le lien est mauvais (et non que l'appli a
+/// planté). L'adresse technique n'est pas affichée. Déconnecté, le bouton
+/// ramène à l'accueil : le calendrier exige un compte.
 class NotFoundPage extends StatelessWidget {
-  const NotFoundPage({super.key, this.location});
+  const NotFoundPage({super.key, this.location, this.signedIn = true});
 
-  /// Adresse demandée, montrée telle quelle pour qu'on reconnaisse le lien.
+  /// Adresse demandée (gardée pour les journaux, jamais affichée).
   final String? location;
+
+  /// Faux si personne n'est connecté : le bouton mène alors à la connexion.
+  final bool signedIn;
 
   @override
   Widget build(BuildContext context) {
-    final address = location?.trim() ?? '';
     return Scaffold(
       appBar: PfAppBar(title: const Text('Page introuvable')),
       body: SafeArea(
@@ -26,13 +28,13 @@ class NotFoundPage extends StatelessWidget {
               key: const Key('not-found-page'),
               icon: Icons.explore_off_outlined,
               title: 'Page introuvable',
-              message: address.isEmpty
-                  ? 'Cette adresse n’existe pas ou n’est plus disponible.'
-                  : 'L’adresse « $address » n’existe pas ou n’est plus '
-                      'disponible.',
+              message: 'Cette adresse n’existe pas ou n’est plus disponible.',
               action: FilledButton(
-                onPressed: () => context.go('/matches'),
-                child: const Text('Retour au calendrier'),
+                onPressed: () =>
+                    context.go(signedIn ? '/matches' : '/auth/sign-in'),
+                child: Text(
+                  signedIn ? 'Retour au calendrier' : 'Retour à l’accueil',
+                ),
               ),
             ),
           ),

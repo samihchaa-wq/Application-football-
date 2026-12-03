@@ -95,7 +95,8 @@ jobs:
             supabase/functions/account-email/inactive_accounts_test.ts \
             supabase/functions/account-email/platform_alert_test.ts \
             supabase/functions/sync-as-grinta/logic_test.ts \
-            supabase/functions/sync-as-grinta/handler_test.ts
+            supabase/functions/sync-as-grinta/handler_test.ts \
+            supabase/functions/calendar-feed/fold_test.ts
 
       - name: Test AS Grinta copy end to end on a throwaway Postgres
         shell: bash

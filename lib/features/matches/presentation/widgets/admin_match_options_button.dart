@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
@@ -20,7 +21,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
   /// crayon n'est pas affiché : les cartes ne doivent alors pas lui réserver
   /// de place, sans quoi le score se décale vers la gauche.
   static bool hasOptions(MatchModel match, {DateTime? now}) =>
-      _MatchAdminOptions.of(match, now ?? DateTime.now()).any;
+      _MatchAdminOptions.of(match, now ?? ServerClock.now()).any;
 
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
     await Navigator.of(
@@ -120,7 +121,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final now = DateTime.now();
+    final now = ServerClock.now();
     final warning = _deleteWarning(now);
     // Un match déjà joué emporte son score, ses stats et les classements :
     // un simple appui ne suffit pas, il faut taper le mot de confirmation.
@@ -164,7 +165,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final options = _MatchAdminOptions.of(match, DateTime.now());
+    final options = _MatchAdminOptions.of(match, ServerClock.now());
 
     // Match validé depuis plus de 24 h : plus rien à modifier, annuler ou
     // supprimer. Le crayon ouvrirait un menu vide, on ne l'affiche pas.
@@ -231,7 +232,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
             value: 'delete',
             child: PfMenuItemLabel(
               icon: Icons.delete_outlined,
-              label: isPlayedMatch(match, now: DateTime.now())
+              label: isPlayedMatch(match, now: ServerClock.now())
                   ? 'Supprimer définitivement…'
                   : 'Supprimer',
             ),
@@ -291,7 +292,7 @@ class _MatchAdminOptions {
 bool isPlayedMatch(MatchModel match, {DateTime? now}) {
   if (match.isCancelled) return false;
   if (match.isFinished || match.isArchived) return true;
-  return !(now ?? DateTime.now()).isBefore(match.kickoffAt);
+  return !(now ?? ServerClock.now()).isBefore(match.kickoffAt);
 }
 
 /// Mot à taper pour supprimer un match déjà joué.

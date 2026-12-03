@@ -118,8 +118,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     overridePlatformDefaultLocation: kIsWeb,
     refreshListenable: refreshNotifier,
     // Adresse inconnue : vraie page « Page introuvable », en français.
-    errorBuilder: (context, state) =>
-        NotFoundPage(location: state.uri.toString()),
+    errorBuilder: (context, state) => NotFoundPage(
+      location: state.uri.toString(),
+      signedIn: ref.read(authControllerProvider).isAuthenticated,
+    ),
     redirect: (context, state) => resolveAuthRedirect(
       authState: ref.read(authControllerProvider),
       uri: state.uri,

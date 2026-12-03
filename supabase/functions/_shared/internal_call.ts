@@ -84,6 +84,9 @@ async function constantTimeEqual(a: string, b: string): Promise<boolean> {
 }
 
 /**
+ * `rawBody` : texte du corps quand l'appelant l'a déjà lu (un corps lu une
+ * fois ne peut plus être cloné : sans cela, la vérification plantait en 500).
+ *
  * Vrai si la requête porte une signature valide pour `functionName` et pour
  * le club de son en-tête `x-club-id` (vide quand l'appel ne vise aucun club).
  */
@@ -92,6 +95,7 @@ export async function verifyInternalCall(
   token: string,
   functionName: string,
   nowSeconds: () => number = () => Math.floor(Date.now() / 1000),
+  rawBody?: string,
 ): Promise<boolean> {
   // Signature horodatée (audit S02) : elle couvre aussi le contenu et ne vaut
   // que 60 s. Elle est la seule acceptée.
@@ -104,7 +108,7 @@ export async function verifyInternalCall(
       return false;
     }
     const club = req.headers.get("x-club-id")?.trim() ?? "";
-    const hash = await bodySha256(await req.clone().text());
+    const hash = await bodySha256(rawBody ?? await req.clone().text());
     const expectedV2 = await internalCallSignatureV2(
       token,
       functionName,

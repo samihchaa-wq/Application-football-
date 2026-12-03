@@ -193,4 +193,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pf-focus-ring')), findsNothing);
   });
+  testWidgets('flèches : déplacent le focus, contour discret non jaune',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: PfAccessibilityScope(
+        child: Scaffold(
+          body: Column(
+            children: [
+              TextButton(onPressed: () {}, child: const Text('Un')),
+              TextButton(onPressed: () {}, child: const Text('Deux')),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final first = FocusManager.instance.primaryFocus;
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus, isNot(same(first)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(FocusManager.instance.primaryFocus, same(first));
+    expect(PfFocusRing.color, isNot(const Color(0xFFFFD54F)));
+  });
+
+  testWidgets('champ de saisie : pas de contour en plus de sa bordure',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: PfAccessibilityScope(
+        child: Scaffold(body: Center(child: TextField())),
+      ),
+    ));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pf-focus-ring')), findsNothing);
+  });
 }
