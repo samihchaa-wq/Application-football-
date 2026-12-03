@@ -36,8 +36,9 @@ class ServerClock {
 
   /// Mesure l'écart avec le serveur. Sans réponse (hors ligne, fonction
   /// absente), l'écart précédent est gardé : jamais d'erreur affichée.
-  static Future<void> sync(SupabaseClient client) async {
+  static Future<void> sync(SupabaseClient Function() clientOf) async {
     try {
+      final client = clientOf();
       final sentAt = DateTime.now();
       final value = await client.rpc<dynamic>('server_now');
       final receivedAt = DateTime.now();

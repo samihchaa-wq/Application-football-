@@ -81,7 +81,7 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
         applyClubColors(club);
         ClubKits.setFromJson(club.kits);
         ClubTime.use(club.timezone);
-        unawaited(ServerClock.sync(ref.read(supabaseClientProvider)));
+        unawaited(ServerClock.sync(() => ref.read(supabaseClientProvider)));
         ClubIdentity.setLogoUrl(ref.read(clubRepositoryProvider).logoUrl(club));
       }),
     );

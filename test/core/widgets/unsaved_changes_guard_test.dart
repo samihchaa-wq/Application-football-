@@ -31,7 +31,7 @@ void main() {
   testWidgets('sans changement, le retour quitte tout de suite',
       (tester) async {
     await open(tester, dirty: false);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('formulaire'), findsNothing);
     expect(find.text('Quitter sans enregistrer ?'), findsNothing);
@@ -39,7 +39,7 @@ void main() {
 
   testWidgets('avec des changements, on demande confirmation', (tester) async {
     await open(tester, dirty: true);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Quitter sans enregistrer ?'), findsOneWidget);
 
@@ -47,7 +47,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('formulaire'), findsOneWidget);
 
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quitter'));
     await tester.pumpAndSettle();
