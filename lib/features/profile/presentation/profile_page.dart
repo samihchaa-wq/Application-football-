@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
@@ -78,8 +79,31 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     super.dispose();
   }
 
+  /// Vrai si un champ diffère de ce qui est enregistré.
+  bool _hasUnsavedChanges() {
+    final profile = ref.read(authControllerProvider).profile;
+    if (_firstNameController.text.trim() != (profile?.firstName ?? '')) {
+      return true;
+    }
+    if (_lastNameController.text.trim() != (profile?.lastName ?? '')) {
+      return true;
+    }
+    if (_surnomController.text.trim() != (profile?.surnom ?? '')) return true;
+    final saved = _savedDetails;
+    if (saved == null) return false;
+    return _phoneController.text.trim() != (saved.phone ?? '');
+  }
+
   @override
   Widget build(BuildContext context) {
+    return UnsavedChangesGuard(
+      hasChanges: _hasUnsavedChanges,
+      saving: ref.watch(authControllerProvider).isBusy,
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final profile = authState.profile;
     final busy = authState.isBusy;

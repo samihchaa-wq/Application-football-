@@ -4,6 +4,7 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
@@ -226,24 +227,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       Navigator.of(context).pop();
       return;
     }
-    final leave = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Quitter sans enregistrer ?'),
-            content: const Text('Ce que tu as saisi sera perdu.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Continuer la saisie'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Quitter'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final leave = await confirmDiscardChanges(context);
     if (leave && mounted) Navigator.of(context).pop();
   }
 

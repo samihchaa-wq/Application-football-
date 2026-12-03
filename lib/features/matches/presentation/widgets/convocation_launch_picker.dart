@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -33,7 +34,8 @@ class ConvocationLaunchPicker extends StatelessWidget {
     // Un match proche (moins de J-6) : l'ouverture automatique est déjà
     // passée, donc tout s'ouvre dès l'enregistrement. Le dire au lieu
     // d'afficher une date passée comme si elle était à venir.
-    final automaticAlreadyPassed = !automaticAt.isAfter(now ?? DateTime.now());
+    final automaticAlreadyPassed =
+        !automaticAt.isAfter(now ?? ServerClock.now());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
