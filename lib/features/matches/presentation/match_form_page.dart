@@ -313,8 +313,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final openSeasons = state.seasons
         .where((season) => season['status']?.toString() == 'open')
         .toList(growable: false);
-    final opponents = [...state.opponents]
-      ..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    final opponents = [
+      ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
+    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
 
     if (_seasonId.isEmpty && openSeasons.isNotEmpty) {
       _seasonId = openSeasons.first['id'].toString();
@@ -546,6 +547,10 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
               ],
             ),
             const SizedBox(height: 24),
+            if (_saving) ...[
+              const PfLinearProgressIndicator(),
+              const SizedBox(height: 12),
+            ],
             FilledButton.icon(
               onPressed: canManage && !busy ? _submit : null,
               icon: busy
@@ -555,7 +560,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       child: PfProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
-              label: const Text('Enregistrer'),
+              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
             ),
             if (canManage) ...[
               const SizedBox(height: 12),
@@ -896,7 +901,11 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         forceRefresh: true,
       );
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Match enregistré.')),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

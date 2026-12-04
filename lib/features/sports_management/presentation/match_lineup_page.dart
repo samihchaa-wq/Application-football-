@@ -109,14 +109,8 @@ class MatchLineupPage extends ConsumerWidget {
                 ? (!isInternal && !liveTooEarly ? 'live' : 'effectif')
                 : section;
 
-    // À partir de T-15, le Live occupe toute la fiche : ni encadré du
-    // match ni onglets Info / Effectif / Compo / Prono. Tant que l'heure du
-    // match n'est pas chargée, on ne bascule pas : sinon le Live s'affichait
-    // une fraction de seconde plusieurs jours avant le match.
-    final liveTakesOver = matchInfo?.kickoffAt != null &&
-        !isInternal &&
-        !tooFarAway &&
-        !liveTooEarly;
+    // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
+    // Effectif / Compo restent accessibles.
     final showInfo = resolvedSection == 'info';
     final showEffectif = resolvedSection == 'effectif';
     final showComposition = resolvedSection == 'composition';
@@ -157,95 +151,87 @@ class MatchLineupPage extends ConsumerWidget {
                 AppSpacing.screenGutter,
                 40,
               ),
-              children: liveTakesOver
-                  ? [
-                      const MatchSheetTopRow(bottomSpacing: 0),
-                      MatchLiveTab(matchId: matchId),
-                    ]
-                  : [
-                      MatchSheetTopRow(
-                        header: UpcomingMatchFixtureHeader(
-                          matchId: matchId,
-                          bottomSpacing: 0,
-                        ),
+              children: [
+                MatchSheetTopRow(
+                  header: UpcomingMatchFixtureHeader(
+                    matchId: matchId,
+                    bottomSpacing: 0,
+                  ),
+                ),
+                SegmentedButton<String>(
+                  showSelectedIcon: false,
+                  segments: [
+                    const ButtonSegment(value: 'info', label: Text('Info')),
+                    if (!tooFarAway)
+                      const ButtonSegment(
+                        value: 'effectif',
+                        label: Text('Effectif'),
                       ),
-                      SegmentedButton<String>(
-                        showSelectedIcon: false,
-                        segments: [
-                          const ButtonSegment(
-                              value: 'info', label: Text('Info')),
-                          if (!tooFarAway)
-                            const ButtonSegment(
-                              value: 'effectif',
-                              label: Text('Effectif'),
-                            ),
-                          if (!tooFarAway)
-                            const ButtonSegment(
-                              value: 'composition',
-                              label: Text('Compo'),
-                            ),
-                          if (!isInternal && !tooFarAway && !liveTooEarly)
-                            const ButtonSegment(
-                              value: 'live',
-                              label: Text('Live'),
-                            ),
-                          if (!isInternal && !tooFarAway && !predictionClosed)
-                            const ButtonSegment(
-                              value: 'prediction',
-                              label: Text('Prono'),
-                            ),
-                        ],
-                        selected: {resolvedSection},
-                        onSelectionChanged: (selection) {
-                          // La vidéo de la compo peut se lancer à l'arrivée :
-                          // l'appui la débloque sur iPhone.
-                          if (selection.first == 'composition') {
-                            primeStadiumVideo();
-                          }
-                          context.go(
-                            '/matches/$matchId/lineup?section=${selection.first}',
-                          );
-                        },
+                    if (!tooFarAway)
+                      const ButtonSegment(
+                        value: 'composition',
+                        label: Text('Compo'),
                       ),
-                      const SizedBox(height: AppSpacing.sectionGap),
-                      if (showInfo) MatchInfoTab(matchId: matchId),
-                      if (showEffectif)
-                        MatchAvailabilityBoardCard(
-                          matchId: matchId,
-                          showAfterComposition: true,
-                        ),
-                      if (showEffectif)
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            key: const ValueKey(
-                                'match-effectif-waitlist-readonly'),
-                            onPressed: () => context.push('/waitlist'),
-                            child: const Text('Voir la liste d’attente'),
-                          ),
-                        ),
-                      if (showComposition && isInternal)
-                        InternalTeamCompositionView(
-                          matchId: matchId,
-                          editable: false,
-                        )
-                      else if (showComposition)
-                        PlayerCompositionTab(
-                          matchId: matchId,
-                          fromNotification: queryParameters['from'] ==
-                              compositionOpenedFromNotification,
-                          lineupBuilder: (landing) => PublishedLineupPreview(
-                            matchId: matchId,
-                            expanded: true,
-                            fallbackToEffectif: false,
-                            emptyMessage: 'Composition non publiée.',
-                            landing: landing,
-                          ),
-                        ),
-                      if (showLive) MatchLiveTab(matchId: matchId),
-                      if (showPrediction)
-                        InlineMatchPredictionCard(matchId: matchId),
-                    ],
+                    if (!isInternal && !tooFarAway && !liveTooEarly)
+                      const ButtonSegment(
+                        value: 'live',
+                        label: Text('Live'),
+                      ),
+                    if (!isInternal && !tooFarAway && !predictionClosed)
+                      const ButtonSegment(
+                        value: 'prediction',
+                        label: Text('Prono'),
+                      ),
+                  ],
+                  selected: {resolvedSection},
+                  onSelectionChanged: (selection) {
+                    // La vidéo de la compo peut se lancer à l'arrivée :
+                    // l'appui la débloque sur iPhone.
+                    if (selection.first == 'composition') {
+                      primeStadiumVideo();
+                    }
+                    context.go(
+                      '/matches/$matchId/lineup?section=${selection.first}',
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sectionGap),
+                if (showInfo) MatchInfoTab(matchId: matchId),
+                if (showEffectif)
+                  MatchAvailabilityBoardCard(
+                    matchId: matchId,
+                    showAfterComposition: true,
+                  ),
+                if (showEffectif)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: const ValueKey('match-effectif-waitlist-readonly'),
+                      onPressed: () => context.push('/waitlist'),
+                      child: const Text('Voir la liste d’attente'),
+                    ),
+                  ),
+                if (showComposition && isInternal)
+                  InternalTeamCompositionView(
+                    matchId: matchId,
+                    editable: false,
+                  )
+                else if (showComposition)
+                  PlayerCompositionTab(
+                    matchId: matchId,
+                    fromNotification: queryParameters['from'] ==
+                        compositionOpenedFromNotification,
+                    lineupBuilder: (landing) => PublishedLineupPreview(
+                      matchId: matchId,
+                      expanded: true,
+                      fallbackToEffectif: false,
+                      emptyMessage: 'Composition non publiée.',
+                      landing: landing,
+                    ),
+                  ),
+                if (showLive) MatchLiveTab(matchId: matchId),
+                if (showPrediction) InlineMatchPredictionCard(matchId: matchId),
+              ],
             ),
           ),
         ),

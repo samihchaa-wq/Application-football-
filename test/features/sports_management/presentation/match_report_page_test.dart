@@ -151,13 +151,33 @@ void main() {
 
     await tester.tap(find.text('Valider le compte rendu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+    await tester.tap(_dialogConfirm());
     await tester.pumpAndSettle();
 
     expect(repository.submitted, isNotNull);
     expect(repository.submitted!.scoreOwn, 1);
     expect(repository.submitted!.goalActions.length, 1);
     expect(repository.submitted!.lineup.entries.length, 3);
+  });
+
+  testWidgets('sans titulaire, la validation avertit comme le Live', (
+    tester,
+  ) async {
+    final repository = _repository(_report(scoreOwn: 1));
+    await _pump(tester, repository);
+
+    await tester.tap(find.text('Valider le compte rendu'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('report-no-starter-warning')),
+      findsOneWidget,
+    );
+    expect(find.text('Valider quand même'), findsOneWidget);
+    // « Corriger » revient au formulaire sans rien envoyer.
+    await tester.tap(find.widgetWithText(TextButton, 'Corriger'));
+    await tester.pumpAndSettle();
+    expect(repository.submitted, isNull);
   });
 
   testWidgets('la validation transmet la version affichee au depot', (
@@ -172,7 +192,7 @@ void main() {
     expect(find.text('Valider le compte rendu'), findsNothing);
     await tester.tap(find.text('Corriger le compte rendu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Corriger'));
+    await tester.tap(_dialogConfirm());
     await tester.pumpAndSettle();
 
     expect(repository.submittedKnownVersion, 1);
@@ -377,3 +397,8 @@ class _FakeReportRepository implements MatchSportReportRepository {
   }) async =>
       report;
 }
+
+Finder _dialogConfirm() => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(FilledButton),
+    );

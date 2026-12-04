@@ -130,6 +130,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   bool _isHome = true;
   bool _rememberAddressAsDefault = true;
   bool _saving = false;
+
+  /// Champ de recherche de l'adversaire (créé par l'Autocomplete) : sert à
+  /// repérer un nom tapé mais pas encore choisi.
+  TextEditingController? _opponentTextController;
   bool _squadDefaultApplied = false;
   bool _championshipRoundDefaultApplied = false;
   int? _championshipRound;
@@ -219,6 +223,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       (_eventTitleController.text.trim().isNotEmpty ||
           _addressEditedByUser ||
           _opponentId.isNotEmpty ||
+          (_opponentTextController?.text.trim().isNotEmpty ?? false) ||
           _startsAt != _initialStartsAt);
 
   Future<void> _onBackRequested(bool didPop, Object? result) async {
@@ -243,8 +248,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             .where((season) => season['status']?.toString() == 'open')
             .toList(growable: false)
         : state.seasons;
-    final opponents = [...state.opponents]
-      ..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    final opponents = [
+      ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
+    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
 
     if (_seasonId.isEmpty && seasons.isNotEmpty) {
       _seasonId = seasons.first['id'].toString();
@@ -312,6 +318,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                   busy: busy,
                 ),
               const SizedBox(height: 24),
+              if (_saving) ...[
+                const PfLinearProgressIndicator(),
+                const SizedBox(height: 12),
+              ],
               FilledButton.icon(
                 onPressed: isAdmin && !busy ? _submit : null,
                 icon: busy
@@ -321,7 +331,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                         child: PfProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(widget.event == null ? 'Ajouter' : 'Enregistrer'),
+                label: Text(
+                  _saving
+                      ? 'Enregistrement…'
+                      : widget.event == null
+                          ? 'Ajouter'
+                          : 'Enregistrer',
+                ),
               ),
               if (widget.event != null && isAdmin) ...[
                 const SizedBox(height: 12),
@@ -616,6 +632,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         return ranked.take(8).map((entry) => entry.value);
       },
       fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
+        _opponentTextController = textController;
         return TextFormField(
           controller: textController,
           focusNode: focusNode,
