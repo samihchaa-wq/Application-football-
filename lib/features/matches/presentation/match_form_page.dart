@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/widgets/pf_form_validation.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -40,6 +41,9 @@ class MatchFormPage extends ConsumerStatefulWidget {
 
 class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   final _formKey = GlobalKey<FormState>();
+
+  /// Après un premier envoi refusé, les erreurs disparaissent dès la saisie.
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   final _roundController = TextEditingController();
   final _squadSizeController = TextEditingController(text: '14');
   final _addressController = TextEditingController();
@@ -344,6 +348,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       appBar: PfAppBar(title: const Text('Modifier')),
       body: Form(
         key: _formKey,
+        autovalidateMode: _autovalidate,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
@@ -768,7 +773,10 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       );
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndRevealFirstError(_formKey.currentState!)) {
+      setState(() => _autovalidate = AutovalidateMode.always);
+      return;
+    }
 
     final pastError = pastKickoffError(_kickoffAt);
     if (pastError != null) {
