@@ -434,6 +434,10 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     }
 
     final unattributed = _goals.where((goal) => goal.hasUnknownScorer).length;
+    // Même garde-fou que le Live : un compte rendu sans titulaire fausse les
+    // statistiques de l'équipe et des joueurs.
+    final noStarter = lineup.entriesFor(MatchCompositionZone.field).isEmpty;
+    final hasWarning = noStarter || unattributed > 0;
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -454,9 +458,26 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                     '${lineup.entriesFor(MatchCompositionZone.bench).length} '
                     'remplaçants.',
                   ),
+                  if (noStarter) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Aucun titulaire sur le terrain : le compte rendu '
+                      'comptera 0 titulaire et les statistiques seront '
+                      'faussées. Place tes joueurs avant de valider, ou '
+                      'valide quand même.',
+                      key: const ValueKey('report-no-starter-warning'),
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
+                    ),
+                  ],
                   if (unattributed > 0) ...[
                     const SizedBox(height: 10),
                     Text(
+                      key: const ValueKey('report-unattributed-warning'),
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
                       unattributed == 1
                           ? 'Un but reste sans buteur attribué.'
                           : '$unattributed buts restent sans buteur attribué.',
@@ -473,11 +494,17 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annuler'),
+                child: Text(hasWarning ? 'Corriger' : 'Annuler'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: Text(report.isCorrection ? 'Corriger' : 'Valider'),
+                child: Text(
+                  hasWarning
+                      ? 'Valider quand même'
+                      : report.isCorrection
+                          ? 'Corriger'
+                          : 'Valider',
+                ),
               ),
             ],
           ),

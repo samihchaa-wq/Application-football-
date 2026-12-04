@@ -49,6 +49,7 @@ class MatchMeetingTimePicker extends StatelessWidget {
             Expanded(
               child: _ChoiceButton(
                 label: 'Choisir',
+                semanticLabel: 'Choisir l’heure de rendez-vous',
                 selected: customMeetingAt != null,
                 enabled: enabled,
                 onPressed: () => _pickCustom(context),
@@ -118,8 +119,10 @@ class _ChoiceButton extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onPressed,
+    this.semanticLabel,
   });
 
+  final String? semanticLabel;
   final String label;
   final bool selected;
   final bool enabled;
@@ -127,6 +130,19 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      excludeSemantics: true,
+      enabled: enabled,
+      label: semanticLabel ?? label,
+      onTap: enabled ? onPressed : null,
+      child: _button(context),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     if (selected) {
       // Texte blanc par défaut : l'orange sur fond rouge était illisible.
       return FilledButton(

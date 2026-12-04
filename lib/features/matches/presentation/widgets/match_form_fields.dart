@@ -61,6 +61,19 @@ class MatchChoiceButton extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      excludeSemantics: true,
+      enabled: enabled,
+      label: label,
+      onTap: enabled ? onPressed : null,
+      child: _button(style, child),
+    );
+  }
+
+  Widget _button(ButtonStyle style, Widget child) {
     if (selected) {
       // Texte blanc par défaut : l'orange sur fond rouge était illisible.
       return FilledButton(
