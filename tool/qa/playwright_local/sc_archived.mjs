@@ -1,0 +1,10 @@
+import * as h from './h.mjs';
+const b=await h.chromium.launch(); const ctx=await b.newContext({viewport:{width:390,height:844},storageState:'state_joueur3.json'});
+const P=await h.openApp(ctx,'matches',5000); console.log('avant',(await h.body(P)).length);
+h.sql(`update profiles set status='archived' where username='joueur3'`);
+await P.mouse.move(200,400); await P.mouse.wheel(0,200); await h.sleep(500);
+await h.tap(P,'Paramètres',{wait:3000}); await h.shot(P,'arch_1_settings'); console.log('1',(await h.body(P)).slice(0,5));
+await P.reload(); await h.sleep(5000); await h.sem(P); await h.shot(P,'arch_2_reload'); console.log('2',(await h.body(P)).slice(0,6));
+h.sql(`update profiles set status='active' where username='joueur3'`);
+const Q=await h.openApp(await b.newContext({viewport:{width:390,height:844},storageState:'state_invite1.json'}),'',5000); await h.shot(Q,'pending_invite'); console.log('invite',(await h.body(Q)).slice(0,6));
+await b.close();
