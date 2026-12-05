@@ -1,0 +1,16 @@
+import * as h from './h.mjs';
+const reset=()=>h.sql(`update match_sport_participants set availability_status='no_response' where id in (select p.id from match_sport_participants p join season_players sp on sp.id=p.season_player_id join profiles pr on pr.id=sp.profile_id where pr.username='joueur2' and match_id='${h.MATCH}')`);
+const b=await h.chromium.launch();
+const ctx=await b.newContext({viewport:{width:390,height:844}});
+let P=await h.openApp(ctx,'',3000); await h.loginXY(P,'joueur2'); reset();
+await h.sleep(1500);
+const net=[]; P.on('response',r=>{ if(/127.0.0.1:54321/.test(r.url())) net.push(r.status()+' '+r.request().method()+' '+r.url().replace('http://127.0.0.1:54321','').slice(0,70)); });
+h.sql(`delete from auth.sessions where user_id=(select id from profiles where username='joueur2')`);
+await P.evaluate(()=>{const k=Object.keys(localStorage).find(k=>k.includes('auth-token')); const v=JSON.parse(localStorage[k]); v.expires_at=Math.floor(Date.now()/1000)-100; localStorage[k]=JSON.stringify(v);});
+await P.reload(); await h.sleep(5000); await h.sem(P);
+console.log('after reload, requests:',net.slice(0,12)); net.length=0;
+await h.shot(P,'sess_a_reload');
+await h.tap(P,'Absent',{wait:3500}); await h.shot(P,'sess_a_action');
+console.log('after action:',net, 'DB=',h.avail('joueur2'));
+console.log('UI',(await h.body(P)).filter(t=>/session|connect|erreur|expir|Absent|Présent|échou/i.test(t)));
+await b.close();
