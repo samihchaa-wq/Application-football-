@@ -97,11 +97,33 @@ class SportWaitlistEntry {
   }
 }
 
+/// Coach de la saison : affiché à part au-dessus de la liste, sans position
+/// ni compteur, et jamais dans l'ordre de rotation.
+class SportWaitlistCoach {
+  const SportWaitlistCoach({
+    required this.seasonPlayerId,
+    required this.name,
+  });
+
+  factory SportWaitlistCoach.fromJson(Map<String, dynamic> json) {
+    final display = (json['display_name'] ?? '').toString().trim();
+    final first = (json['first_name'] ?? '').toString().trim();
+    return SportWaitlistCoach(
+      seasonPlayerId: (json['season_player_id'] ?? '').toString(),
+      name: display.isNotEmpty ? display : first,
+    );
+  }
+
+  final String seasonPlayerId;
+  final String name;
+}
+
 class SportWaitlist {
   const SportWaitlist({
     required this.seasonId,
     required this.seasonName,
     required this.entries,
+    this.coaches = const [],
   });
 
   factory SportWaitlist.fromRpc(Object? raw) {
@@ -115,12 +137,19 @@ class SportWaitlist {
               .map((row) => SportWaitlistEntry.fromJson(_map(row)))
               .toList()
           : const [],
+      coaches: json['coaches'] is List
+          ? (json['coaches'] as List)
+              .map((row) => SportWaitlistCoach.fromJson(_map(row)))
+              .where((coach) => coach.name.isNotEmpty)
+              .toList()
+          : const [],
     );
   }
 
   final String seasonId;
   final String seasonName;
   final List<SportWaitlistEntry> entries;
+  final List<SportWaitlistCoach> coaches;
 }
 
 class AdminSportMatch {
