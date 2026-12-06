@@ -245,6 +245,15 @@ select throws_ok(
   'le joueur ne peut pas se remettre disponible sans annuler sa période'
 );
 
+select lives_ok(
+  format(
+    'select public.set_my_match_availability(%L::uuid, %L, null)',
+    current_setting('test.unavailability_match'),
+    'absent'
+  ),
+  'le joueur indisponible peut toujours se déclarer absent (audit N4)'
+);
+
 reset role;
 
 select set_config(
