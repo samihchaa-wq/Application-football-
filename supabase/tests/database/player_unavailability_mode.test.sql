@@ -245,6 +245,8 @@ select throws_ok(
   'le joueur ne peut pas se remettre disponible sans annuler sa période'
 );
 
+savepoint avant_absent;
+
 select lives_ok(
   format(
     'select public.set_my_match_availability(%L::uuid, %L, null)',
@@ -253,6 +255,8 @@ select lives_ok(
   ),
   'le joueur indisponible peut toujours se déclarer absent (audit N4)'
 );
+
+rollback to savepoint avant_absent;
 
 reset role;
 
