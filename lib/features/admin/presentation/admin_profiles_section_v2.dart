@@ -487,8 +487,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                                     builder: (dialogContext) => AlertDialog(
                                       title: Text(
                                         granting
-                                            ? 'Donner les droits d’administrateur ?'
-                                            : 'Retirer les droits d’administrateur ?',
+                                            ? 'Donner les droits d’administrateur\u00A0?'
+                                            : 'Retirer les droits d’administrateur\u00A0?',
                                       ),
                                       content: Text(
                                         granting

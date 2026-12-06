@@ -726,7 +726,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       rule.description,
       'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
       if (_parentDisabled(rule.key))
-        'Activez d’abord le réglage parent pour modifier cette option.',
+        'Active d’abord le réglage parent pour modifier cette option.',
       if (module != null && !_modules.isEnabled(module))
         'Sans effet tant que « ${module.label} » est désactivé.',
     ];
