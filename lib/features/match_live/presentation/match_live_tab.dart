@@ -430,6 +430,7 @@ class _SomeoneElsePilots extends ConsumerWidget {
           if (ClubRules.enabled(ClubFeature.liveTakeover))
             OutlinedButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
@@ -447,12 +448,20 @@ class _SomeoneElsePilots extends ConsumerWidget {
                   ),
                 );
                 if (confirmed != true) return;
-                onTookOver();
                 try {
                   await ref
                       .read(matchLiveStateProvider(matchId).notifier)
                       .takeOverPilot();
-                } catch (_) {}
+                  onTookOver();
+                } catch (_) {
+                  messenger?.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Impossible de prendre la main. Réessaie dans un instant.',
+                      ),
+                    ),
+                  );
+                }
               },
               child: const Text('Prendre la main'),
             ),
