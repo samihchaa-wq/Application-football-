@@ -62,7 +62,7 @@ insert into expected_defaults values
   ('notify_badges', 1), ('notify_admin_signups', 1),
   ('odds_mode', 0), ('odds_draw_factor', 15),
   ('odds_form_memory_days', 180), ('odds_h2h_memory_days', 900),
-  ('match_duration_minutes', 90), ('live_pilot_mode', 0),
+  ('match_duration_minutes', 90), ('live_pilot_mode', 1),
   ('motm_self_vote', 0), ('wrapped_music', 1);
 
 select is(
@@ -261,20 +261,20 @@ reset role;
 select set_config('request.jwt.claims',
   '{"sub":"5e000000-0000-0000-0000-00000000000a","role":"authenticated","aud":"authenticated"}', true);
 select ok(
-  not private.is_match_live_pilot_coach(current_setting('test.match')::uuid),
-  'sans réglage, un administrateur qui n’est pas coach ne pilote pas le direct'
+  private.is_match_live_pilot_coach(current_setting('test.match')::uuid),
+  'sans réglage, un administrateur qui n’est pas coach peut piloter le direct (LG4)'
 );
 
 set local role authenticated;
 select lives_ok(
-  $$select public.admin_set_club_rule('live_pilot_mode', 1)$$,
-  'l’administrateur ouvre le pilotage du direct aux administrateurs'
+  $$select public.admin_set_club_rule('live_pilot_mode', 0)$$,
+  'l’administrateur réserve le pilotage du direct au coach'
 );
 reset role;
 
 select ok(
-  private.is_match_live_pilot_coach(current_setting('test.match')::uuid),
-  'avec le réglage, l’administrateur peut piloter le direct'
+  not private.is_match_live_pilot_coach(current_setting('test.match')::uuid),
+  'avec « coach seulement », l’administrateur ne pilote plus le direct'
 );
 select set_config('request.jwt.claims',
   '{"sub":"5e000000-0000-0000-0000-00000000000c","role":"authenticated","aud":"authenticated"}', true);

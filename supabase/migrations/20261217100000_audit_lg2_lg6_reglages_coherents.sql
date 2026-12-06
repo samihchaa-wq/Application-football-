@@ -8,6 +8,12 @@
 -- « report / annulation / tout le monde rentre » (waitlist_passages_exempt)
 -- est bien lu par le serveur : il est conservé.
 --
+-- LG3 (texte) : la durée du vote de l'Homme du match se compte depuis la
+--   validation du résultat (la logique est dans la migration du thème
+--   « Live, vote, saison »).
+-- LG4 (défaut) : « Live : qui le pilote » vaut « coach et administrateurs »
+--   par défaut, pour qu'un club sans coach puisse piloter.
+--
 -- LG6 : le barème des pronostics doit se tenir. Score exact >= bon écart de
 -- buts >= un des deux scores >= bon vainqueur.
 begin;
@@ -35,7 +41,7 @@ AS $function$
      'Si le match commence avant l’heure du rappel, le rappel part ce nombre de minutes avant la fermeture des pronostics.',
      'min', 'Pronostics', 60, 15, 600, 45),
     ('motm_window_hours', 'Durée du vote de l’Homme du match',
-     'Combien d’heures après le coup d’envoi le vote reste ouvert.',
+     'Combien d’heures après la validation du résultat le vote reste ouvert.',
      'h', 'Après le match', 24, 6, 168, 50),
     ('correction_window_hours', 'Délai de correction du résultat',
      'Combien d’heures après sa validation le résultat peut encore être corrigé.',
@@ -101,8 +107,8 @@ AS $function$
      'Temps de jeu prévu (90 min pour deux mi-temps de 45 min). Proposé pour chaque nouveau match et à l’ouverture du direct, modifiable à chaque match.',
      'min', 'Matchs', 90, 20, 120, 120),
     ('live_pilot_mode', 'Live : qui le pilote',
-     'Le coach de la saison seulement, ou aussi les administrateurs. Utile si le club n’a pas désigné de coach.',
-     'mode', 'Mode live', 0, 0, 1, 121),
+     'Le coach de la saison et les administrateurs (par défaut), ou le coach seulement.',
+     'mode', 'Mode live', 1, 0, 1, 121),
     ('notify_live_kickoff', 'Notification : coup d’envoi et fin du match',
      'Pendant le direct, prévenir au coup d’envoi et au coup de sifflet final.',
      'bool', 'Notifications', 1, 0, 1, 122),
