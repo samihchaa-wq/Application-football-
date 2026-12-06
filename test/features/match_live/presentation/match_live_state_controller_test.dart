@@ -7,6 +7,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'réseau coupé : le pilote est prévenu, sa saisie attend puis part au retour',
+    () async {
+      final repository = _ControlledMatchLiveRepository(_bundle(score: 0));
+      final container = ProviderContainer(
+        overrides: [matchLiveRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      addTearDown(repository.dispose);
+
+      final provider = matchLiveStateProvider('match-1');
+      final subscription =
+          container.listen(provider, (_, __) {}, fireImmediately: true);
+      addTearDown(subscription.close);
+      for (final p in [
+        matchLiveConnectionLostSinceProvider('match-1'),
+        matchLivePendingScoreCountProvider('match-1'),
+        matchLiveActionMessageProvider('match-1'),
+      ]) {
+        final sub = container.listen(p, (_, __) {}, fireImmediately: true);
+        addTearDown(sub.close);
+      }
+      await container.read(provider.future);
+      await _waitUntil(() => repository.pendingFetches.length == 1);
+      repository.pendingFetches.removeAt(0).complete(_bundle(score: 0));
+      await _flush();
+
+      final notifier = container.read(provider.notifier);
+      repository.heartbeatErrors.add(TimeoutException('coupure'));
+      await notifier.heartbeatPilot();
+      expect(
+        container.read(matchLiveConnectionLostSinceProvider('match-1')),
+        isNotNull,
+      );
+
+      await notifier.adjustScore(team: 'us', delta: 1);
+      expect(
+        container.read(matchLivePendingScoreCountProvider('match-1')),
+        1,
+      );
+      expect(repository.scoreOperationIds, isEmpty);
+      expect(
+        container.read(matchLiveActionMessageProvider('match-1')),
+        contains('gardée'),
+      );
+
+      await notifier.heartbeatPilot();
+      await _flush();
+      expect(
+        container.read(matchLiveConnectionLostSinceProvider('match-1')),
+        isNull,
+      );
+      expect(repository.claimCalls, 1);
+      expect(repository.scoreOperationIds, hasLength(1));
+      expect(
+        container.read(matchLivePendingScoreCountProvider('match-1')),
+        0,
+      );
+    },
+  );
+
   test('an older Live refresh cannot overwrite a newer snapshot', () async {
     final repository = _ControlledMatchLiveRepository(_bundle(score: 0));
     final container = ProviderContainer(
@@ -278,6 +339,8 @@ class _ControlledMatchLiveRepository implements MatchLiveRepository {
   var _fetchCount = 0;
   var endMatchCalls = 0;
   bool hangOnEndMatch = false;
+  final List<Object> heartbeatErrors = [];
+  int claimCalls = 0;
 
   void emitChange() => _changes.add(null);
 
@@ -304,6 +367,21 @@ class _ControlledMatchLiveRepository implements MatchLiveRepository {
       throw scoreMutationErrors.removeAt(0);
     }
     return scoreMutationResult ?? initial;
+  }
+
+  @override
+  Future<MatchLiveStateBundle> heartbeatPilot({required String matchId}) async {
+    if (heartbeatErrors.isNotEmpty) throw heartbeatErrors.removeAt(0);
+    return initial;
+  }
+
+  @override
+  Future<MatchLiveStateBundle> claimPilot({
+    required String matchId,
+    int? plannedDurationMinutes,
+  }) async {
+    claimCalls += 1;
+    return initial;
   }
 
   @override
