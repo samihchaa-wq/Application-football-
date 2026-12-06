@@ -157,7 +157,7 @@ class _CalendarSubscriptionTileState
     // Les étapes détaillées sont sur la page d'abonnement : le message n'a
     // plus à les répéter (il tenait sur 4 lignes pendant 20 secondes).
     _showActionMessage(
-      'Pas de « S’abonner » dans Calendrier ? Ouvre la page d’abonnement.',
+      'Pas de « S’abonner » dans Calendrier\u00A0? Ouvre la page d’abonnement.',
       actionLabel: 'Ouvrir',
       onAction: () => _openSubscribePage(httpsUri),
       duration: const Duration(seconds: 20),
@@ -311,7 +311,7 @@ class _CalendarSubscriptionTileState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Changer le lien du calendrier ?'),
+        title: const Text('Changer le lien du calendrier\u00A0?'),
         content: const Text(
           'L’ancien lien cessera de fonctionner. Il faudra t’abonner à '
           'nouveau dans ton agenda avec le nouveau lien.',

@@ -52,6 +52,8 @@ flutter:
     # Police des factures PDF : les polices intégrées au PDF n'ont ni « € »
     # ni « ’ ». Licence Apache 2.0 dans assets/fonts.
     - assets/fonts/Roboto-Regular.ttf
+    # Les polices de assets/fonts sont réduites au latin (pyftsubset) pour
+    # alléger la 1re visite ; refaire de même si on les remplace.
 
   # La condensée de stade du bilan de saison : elle porte les chiffres et les
   # titres. Licence SIL OFL dans assets/fonts.

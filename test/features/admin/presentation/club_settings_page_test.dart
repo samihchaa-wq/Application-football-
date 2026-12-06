@@ -691,7 +691,7 @@ void main() {
   testWidgets('un réglage est grisé quand sa fonctionnalité est désactivée', (
     tester,
   ) async {
-    addRule('live_pilot_mode', 'Direct : qui le pilote', 'mode', 0, 0, 1);
+    addRule('live_pilot_mode', 'Live : qui le pilote', 'mode', 0, 0, 1);
     repository.modules['live_mode'] = false;
     await pumpPage(tester);
     await openSection(tester, 'matches');
