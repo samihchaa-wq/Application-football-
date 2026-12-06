@@ -144,5 +144,15 @@ select throws_ok(
 );
 reset role;
 
+-- LG5 : un club suspendu garde ses comptes (conservation promise : 3 ans).
+update public.clubs set status = 'suspended' where id = (select id from test_club);
+select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000002'), 'rien',
+  'LG5 : aucun avertissement pour un compte d’un club suspendu');
+select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000005'), 'rien',
+  'LG5 : aucune suppression pour un compte d’un club suspendu');
+update public.clubs set status = 'active' where id = (select id from test_club);
+select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000002'), 'notify',
+  'LG5 : le club réactivé redevient concerné');
+
 select * from finish();
 rollback;

@@ -48,8 +48,9 @@ insert into revoked_rpcs (signature) values
   ('public.staff_revoke_badge(uuid,text)'),
   ('public.update_internal_match(uuid,uuid,date,time without time zone,text,timestamp with time zone)'),
   ('public.update_match_with_odds(uuid,uuid,uuid,date,time without time zone,text,text,numeric,numeric,numeric)'),
-  ('public.update_match_with_odds_and_sport_limit(uuid,uuid,uuid,date,time without time zone,text,text,numeric,numeric,numeric,integer)'),
-  ('public.update_my_app_preferences(boolean,boolean,boolean)');
+  ('public.update_match_with_odds_and_sport_limit(uuid,uuid,uuid,date,time without time zone,text,text,numeric,numeric,numeric,integer)');
+-- update_my_app_preferences(boolean,boolean,boolean) a ensuite été supprimée
+-- (migration 20261217150000, LG15).
 
 select is(
   (select count(*) from revoked_rpcs where to_regprocedure(signature) is null),

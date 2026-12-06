@@ -488,9 +488,9 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
 }
 
 /// Durée pendant laquelle le dernier match joué reste en haut du calendrier
-/// après son coup d'envoi. Le vote de l’Homme du match se ferme 24 h après le coup
-/// d'envoi (`private.match_motm_closes_at`) ; le résultat reste ensuite en
-/// vue 24 h.
+/// après son coup d'envoi. Le vote de l’Homme du match se ferme 24 h après la
+/// validation du résultat (`private.match_motm_closes_at`) ; le résultat reste
+/// ensuite en vue.
 const lastMatchFocusDuration = Duration(hours: 48);
 
 int? _lastPlayedMatchIndex(List<_FeedEntry> entries, DateTime now) {

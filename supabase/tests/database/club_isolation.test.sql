@@ -507,7 +507,11 @@ select is(
         -- Preuve d'acceptation des CGU (RG1) : table sans club, déclencheurs et purge internes.
         'private.record_terms_proof()',
         'private.mark_terms_proof_account_deleted()',
-        'private.purge_terms_proofs(timestamp with time zone)'
+        'private.purge_terms_proofs(timestamp with time zone)',
+        -- Annulation d'un match (LG1) : lit seulement si le Live d'UN match a
+        -- démarré ; appelé par cancel_match et le garde du match (déjà
+        -- cloisonnés), sans droit pour un compte connecté.
+        'private.match_live_started(uuid)'
       )
   ),
   '',
