@@ -51,24 +51,24 @@ export function subscriptionReminderMail(
   appUrl = "",
 ): { subject: string; text: string } {
   const what = reminder.trial
-    ? `L'essai gratuit de ${reminder.clubName} sur Petit Filet se termine le ${reminder.dueOn}.`
-    : `L'abonnement de ${reminder.clubName} à Petit Filet arrive à échéance le ${reminder.dueOn}.`;
+    ? `L’essai gratuit de ${reminder.clubName} sur Petit Filet se termine le ${reminder.dueOn}.`
+    : `L’abonnement de ${reminder.clubName} à Petit Filet arrive à échéance le ${reminder.dueOn}.`;
   const base = appUrl.trim().replace(/\/+$/, "");
   const payLink = base ? `${base}/#/admin/abonnement` : "";
   return {
-    subject: "L'abonnement arrive à échéance",
+    subject: "L’abonnement arrive à échéance",
     text: [
       "Bonjour,",
       "",
       what,
       "",
-      `Pour continuer à utiliser l'application, il reste à régler l'abonnement annuel du club : ${euros(reminder.amountCents)}.`,
+      `Pour continuer à utiliser l’application, il reste à régler l’abonnement annuel du club : ${euros(reminder.amountCents)}.`,
       payLink
-        ? `Le plus simple : payer par carte depuis l'application, écran Abonnement : ${payLink}`
-        : "Le plus simple : payer par carte depuis l'application, écran Abonnement.",
+        ? `Le plus simple : payer par carte depuis l’application, écran Abonnement : ${payLink}`
+        : "Le plus simple : payer par carte depuis l’application, écran Abonnement.",
       `Tu préfères un virement ou un chèque ? Écris-nous à ${contactEmail}.`,
       "",
-      `Sans paiement dans les 7 jours qui suivent cette date, l'accès du club sera suspendu. Les données sont conservées et l'accès revient dès le paiement enregistré.`,
+      `Sans paiement dans les 7 jours qui suivent cette date, l’accès du club sera suspendu. Les données sont conservées et l’accès revient dès le paiement enregistré.`,
       "",
       "Tu reçois ce message parce que tu es administrateur de ce club.",
     ].join("\n"),

@@ -280,8 +280,8 @@ def main() -> int:
     require(
         account_email.count(
             'verifyInternalCallCached(req, "account-email"'
-        ) == 3,
-        "account-email: les trois actions internes doivent exiger la signature propre à account-email",
+        ) == 4,
+        "account-email: les quatre actions internes doivent exiger la signature propre à account-email",
     )
     for name, text in (("account-email", account_email), ("send-push", source("send-push"))):
         require(
@@ -317,7 +317,13 @@ def main() -> int:
         "la clé du service d'e-mail doit venir de l'environnement",
     )
 
-    claim_club = source("claim-club")
+    claim_entry = source("claim-club")
+    require(
+        "Deno.serve(withCors(createClaimClubHandler({" in claim_entry
+        and "getEnv: (name) => Deno.env.get(name)" in claim_entry,
+        "claim-club doit exposer le handler testé avec les dépendances réelles",
+    )
+    claim_club = function_file("claim-club", "handler.ts")
     for marker in (
         'req.method !== "POST"',
         "MAX_BODY_BYTES = 4_096",
