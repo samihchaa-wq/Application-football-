@@ -42,7 +42,8 @@ lien du reçu (visibles dans la Caisse et la fiche club).
 4. Stripe › Développeurs › Webhooks › Ajouter un point de terminaison :
    - URL : `https://jvxkhgdopslctpcjrhzw.supabase.co/functions/v1/stripe-webhook`
    - événements : `checkout.session.completed`,
-     `checkout.session.async_payment_succeeded`, `refund.created`,
+     `checkout.session.async_payment_succeeded`,
+     `checkout.session.async_payment_failed`, `refund.created`,
      `refund.updated`, `charge.dispute.created`, `charge.dispute.updated`,
      `charge.dispute.closed`.
 5. Tester en mode test (carte `4242 4242 4242 4242`), puis passer en clés live
