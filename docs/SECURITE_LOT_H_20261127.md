@@ -12,7 +12,7 @@ du profil (`<id du profil>/...`). Vaut aussi pour un admin qui change la photo
 d'un joueur (l'appli range déjà le fichier dans le dossier du joueur). Les
 photos déjà enregistrées ne sont pas relues : elles s'affichent comme avant.
 
-Migration `20261210070000_photos_profil_dossier_et_lecture.sql`, test
+Migration `20261215100000_photos_profil_dossier_et_lecture.sql`, test
 `profile_photo_folder_and_read.test.sql`.
 
 ## Point 21 — lecture des photos limitée aux dossiers du club (fait)
