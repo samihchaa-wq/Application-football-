@@ -171,10 +171,10 @@ void main() {
     final board =
         _board(convocationState: 'published', compositionPublished: true);
 
-    testWidgets('pas de carte « Suivre le direct » plusieurs jours avant',
+    testWidgets('pas de carte « Suivre le Live » plusieurs jours avant',
         (tester) async {
       await _pump(tester, isAdmin: false, board: board);
-      expect(find.text('Suivre le direct'), findsNothing);
+      expect(find.text('Suivre le Live'), findsNothing);
     });
 
     testWidgets('à 10 min du coup d’envoi, le joueur peut suivre le direct',
@@ -185,7 +185,7 @@ void main() {
         board: board,
         untilKickoff: const Duration(minutes: 10),
       );
-      expect(find.text('Suivre le direct'), findsOneWidget);
+      expect(find.text('Suivre le Live'), findsOneWidget);
     });
 
     testWidgets('pendant le match, la carte reste là', (tester) async {
@@ -195,11 +195,11 @@ void main() {
         board: board,
         untilKickoff: const Duration(minutes: -30),
       );
-      expect(find.text('Suivre le direct'), findsOneWidget);
+      expect(find.text('Suivre le Live'), findsOneWidget);
       expect(find.text('Effectif'), findsOneWidget);
     });
 
-    testWidgets('match passé non validé : plus de carte « Suivre le direct »',
+    testWidgets('match passé non validé : plus de carte « Suivre le Live »',
         (tester) async {
       await _pump(
         tester,
@@ -207,7 +207,7 @@ void main() {
         board: board,
         untilKickoff: const Duration(hours: -5),
       );
-      expect(find.text('Suivre le direct'), findsNothing);
+      expect(find.text('Suivre le Live'), findsNothing);
     });
   });
 
@@ -234,7 +234,7 @@ void main() {
 
           expect(find.byType(CancelledMatchBanner), findsOneWidget);
           expect(find.text('Match annulé'), findsOneWidget);
-          expect(find.text('Suivre le direct'), findsNothing);
+          expect(find.text('Suivre le Live'), findsNothing);
           expect(find.text('Effectif'), findsNothing);
           expect(find.text('Composition'), findsNothing);
           expect(find.text('Prono'), findsNothing);

@@ -221,7 +221,7 @@ void main() {
     testWidgets(
       'un admin qui ne peut pas piloter apprend comment lancer le direct',
       (tester) async {
-        const hint = 'Seul le coach de la saison lance le direct';
+        const hint = 'Seul le coach de la saison lance le Live';
 
         await _pump(tester, state: 'not_started', coach: false, admin: true);
         expect(find.text(hint), findsOneWidget);
