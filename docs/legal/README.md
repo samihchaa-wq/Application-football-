@@ -46,7 +46,7 @@ Registre des traitements : `REGISTRE_TRAITEMENTS.md`. Procédure en cas de fuite
 | E-mail | **Obligatoire** à l'inscription (rejoindre ou créer un club) | Récupération du compte et avertissement avant suppression pour inactivité. Les comptes créés par un administrateur peuvent ne pas en avoir |
 | Suivi des e-mails | Ouvertures comptées **anonymement** (`contactPixelTrackingConsent: false` à chaque envoi) + option « Anonymous email tracking » à activer dans Brevo | La CNIL dispense de consentement un comptage global servant à vérifier la délivrabilité |
 | Connexion Facebook | Retirée des textes | Désactivée ; à remettre dans la politique (et Meta dans les prestataires) le jour où elle est activée |
-| Durées | 3 ans sans connexion pour un compte, 3 ans après la fin de l'abonnement pour un club | Couvre l'arrêt d'une ou deux saisons |
+| Durées | 2 ans sans connexion pour un compte, 3 ans après la fin de l'abonnement pour un club | Couvre l'arrêt d'une ou deux saisons |
 | Parrainage | Clause ajoutée aux conditions d'abonnement | Le programme existait sans aucune règle écrite |
 | Mineurs | Déclaration cochée à l'inscription (15 ans ou plus, ou accord parental) | Pratique courante ; aucune vérification d'identité n'est exigée par la loi |
 | Paiement par carte (20/11/2026) | Stripe ajouté à la politique de confidentialité (pour la seule personne qui paie) et aux conditions d'abonnement ; versions `2026-11-20` des deux textes | Le paiement par carte est en service ; Stripe ne traite pas les données des membres, il n'entre donc pas dans l'accord sur les données |
@@ -106,7 +106,7 @@ annoncent quelque chose de faux :
 
 - **Comptes inactifs** : construit le 19/11/2026, **pas encore déployé ni
   testé en conditions réelles**. Chaque nuit, la base repère les comptes
-  inutilisés depuis 3 ans moins un mois (une session restée ouverte compte
+  inutilisés depuis 2 ans moins un mois (une session restée ouverte compte
   comme une utilisation) ; la fonction `account-email` envoie l'e-mail
   d'avertissement, puis supprime un mois plus tard, avec les mêmes étapes
   qu'une suppression demandée par le membre. Rien ne se passe tant que

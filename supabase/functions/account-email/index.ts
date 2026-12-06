@@ -9,7 +9,7 @@
 // - subscription-reminder (base seulement, signature interne x-push-signature-v2) :
 //   prévient les administrateurs d'un club que l'abonnement arrive à échéance ;
 // - inactive-accounts (base seulement, signature interne x-push-signature-v2) : prévient
-//   les comptes inutilisés depuis près de 3 ans et supprime ceux qui ont été
+//   les comptes inutilisés depuis près de 2 ans et supprime ceux qui ont été
 //   prévenus depuis au moins un mois (voir inactive_accounts.ts).
 //
 // La réponse à request-reset est toujours la même : elle ne révèle pas si

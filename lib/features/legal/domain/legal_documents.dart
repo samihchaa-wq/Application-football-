@@ -59,7 +59,7 @@ const String _editorSiret =
     'le 18/11/2026)';
 const String _vatMention = 'TVA non applicable, article 293 B du CGI';
 const String _dataRetentionAfterEnd = '3 ans';
-const String _inactiveAccountDelay = '3 ans';
+const String _inactiveAccountDelay = '2 ans';
 
 const LegalDocument legalNotice = LegalDocument(
   slug: 'mentions',
