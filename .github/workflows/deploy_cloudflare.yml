@@ -237,6 +237,19 @@ jobs:
           /petit_filet_logo.webp
             Cache-Control: public, max-age=86400, stale-while-revalidate=604800
           TXT
+          # CSP en vraie en-tête HTTP (la balise <meta> ne permet pas
+          # frame-ancestors) : même contenu que la balise de index.html,
+          # déjà tamponnée avec le domaine Supabase, plus frame-ancestors.
+          csp=$(python3 - <<'PY'
+          import re
+          html = open('build/web/index.html', encoding='utf-8').read()
+          m = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html)
+          assert m, 'CSP absente de index.html'
+          print(m.group(1) + "; frame-ancestors 'none'")
+          PY
+          )
+          test -n "$csp"
+          printf '/*\n  Content-Security-Policy: %s\n' "$csp" >> build/web/_headers
 
       - name: Contrôler le contenu construit
         shell: bash
@@ -260,6 +273,8 @@ jobs:
           fi
           grep -q '<base href="/">' build/web/index.html
           grep -q 'Content-Security-Policy' build/web/index.html
+          grep -q "frame-ancestors 'none'" build/web/_headers
+          grep -q 'og:image' build/web/index.html
           if grep -Fq 'a-remplacer.supabase.co' build/web/index.html; then
             echo '::error::CSP resté sur la configuration provisoire.'
             exit 1
