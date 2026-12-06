@@ -62,6 +62,23 @@ void main() {
   });
 
   testWidgets(
+      'un match verrouillé (10 min avant le coup d’envoi) peut encore être '
+      'annulé, mais plus modifié', (tester) async {
+    await _pump(
+      tester,
+      _match(
+        kickoffAt: DateTime.now().add(const Duration(minutes: 10)),
+        status: 'a_venir',
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Annuler'), findsOneWidget);
+    expect(find.text('Modifier'), findsNothing);
+    expect(find.text('Terminer'), findsNothing);
+  });
+
+  testWidgets(
       'lecteur d’écran : chaque ligne du menu Options du match a son nom',
       (tester) async {
     final semantics = tester.ensureSemantics();
