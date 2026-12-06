@@ -38,6 +38,15 @@ class LegalVersionsTest(unittest.TestCase):
                     _ts_const(path, "CURRENT_CLUB_CONTRACT_VERSION"), contract
                 )
 
+    def test_database_accepts_only_the_published_terms(self) -> None:
+        # accept_terms (dernière migration qui la redéfinit) compare à la version publiée.
+        migrations = sorted((ROOT / "supabase/migrations").glob("*.sql"))
+        last = [m for m in migrations
+                if "function public.accept_terms" in m.read_text().lower()][-1]
+        match = re.search(r"v_version <> '([^']+)'", last.read_text())
+        self.assertIsNotNone(match, last.name)
+        self.assertEqual(match.group(1), _dart_const("legalVersion"))
+
     def test_demo_accounts_accept_the_published_terms(self) -> None:
         # Sinon chaque prospect tombe d'abord sur « Les conditions ont changé ».
         match = re.search(r"terms_version = '([^']+)'", DEMO_SCRIPT.read_text())
