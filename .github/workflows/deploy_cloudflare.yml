@@ -334,14 +334,28 @@ jobs:
             echo "::error::La nouvelle version n'est pas visible sur $base (domaine pas encore relié ?)."
             exit 1
           fi
-          curl -LfsS "${base}?audit=$(date +%s)" -o /tmp/index.html
-          grep -Fq "https://$project_host" /tmp/index.html
-          grep -Fq "wss://$project_host" /tmp/index.html
-          curl -I -LfsS "$base" -o /tmp/headers.txt
-          grep -qi '^strict-transport-security:' /tmp/headers.txt
-          grep -qi '^permissions-policy:' /tmp/headers.txt
-          curl -LfsS "${base}.well-known/security.txt" -o /tmp/security.txt
-          grep -q '^Contact: ' /tmp/security.txt
+          # Chaque contrôle dit lui-même ce qui manque (et montre les en-têtes
+          # reçus), pour ne plus échouer en silence.
+          fail() { echo "::error::Contrôle en ligne échoué : $1"; exit 1; }
+          curl -LfsS "${base}?audit=$(date +%s)" -o /tmp/index.html \
+            || fail "page d'accueil illisible sur $base"
+          grep -Fq "https://$project_host" /tmp/index.html \
+            || fail "adresse https du serveur absente de index.html"
+          grep -Fq "wss://$project_host" /tmp/index.html \
+            || fail "adresse wss du serveur absente de index.html"
+          curl -sSL -D /tmp/headers.txt -o /dev/null "$base" \
+            || fail "en-têtes illisibles sur $base"
+          tr -d '\r' < /tmp/headers.txt | awk 'BEGIN{IGNORECASE=1} /^(HTTP|strict-|permissions-|x-frame|content-sec|x-content|referrer)/ {print substr($0,1,120)}'
+          # Dernière réponse seulement (les réponses 103 « early hints » ne
+          # portent pas les en-têtes de sécurité).
+          tr -d '\r' < /tmp/headers.txt | awk 'BEGIN{RS="";ORS="\n\n"} {last=$0} END{print last}' > /tmp/final_headers.txt
+          grep -qi '^strict-transport-security:' /tmp/final_headers.txt \
+            || fail "en-tête Strict-Transport-Security absent"
+          grep -qi '^permissions-policy:' /tmp/final_headers.txt \
+            || fail "en-tête Permissions-Policy absent"
+          curl -LfsS "${base}.well-known/security.txt" -o /tmp/security.txt \
+            || fail "security.txt illisible"
+          grep -q '^Contact: ' /tmp/security.txt || fail "security.txt sans Contact"
           # Audit X03 : test de fumée du serveur après la publication, pour ne
           # pas annoncer « publié » si les comptes ne répondent plus.
           anon_key=$(jq -r '.SUPABASE_ANON_KEY // .SUPABASE_PUBLISHABLE_KEY // empty' config/production.json)
