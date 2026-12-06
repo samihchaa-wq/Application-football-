@@ -1104,7 +1104,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         title: const Text('Recommencer le match\u00A0?'),
         content: const Text(
           'Le chrono revient à zéro, et les buts et changements de ce '
-          'direct sont effacés.',
+          'Live sont effacés.',
         ),
         actions: [
           TextButton(

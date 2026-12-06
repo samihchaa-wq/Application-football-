@@ -152,7 +152,7 @@ class _AcceptUpdatedTermsPageState
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Tu ne veux pas accepter ? Tu peux supprimer ton '
+                        'Tu ne veux pas accepter\u00A0? Tu peux supprimer ton '
                         'compte, ou simplement te déconnecter.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall,

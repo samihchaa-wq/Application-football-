@@ -450,7 +450,7 @@ class _UpcomingModules extends ConsumerWidget {
     final live = liveOpen
         ? _MatchModule(
             icon: Icons.sensors_outlined,
-            title: 'Suivre le direct',
+            title: 'Suivre le Live',
             onTap: () => context.push(
               isAdmin
                   ? '/matches/$matchId/composition?step=live'
@@ -576,7 +576,7 @@ class CancelledMatchBanner extends StatelessWidget {
                   const SizedBox(height: 4),
                   const Text(
                     'Ce match n’aura pas lieu. Pronostics, effectif, '
-                    'composition et direct sont fermés.',
+                    'composition et Live sont fermés.',
                   ),
                 ],
               ),

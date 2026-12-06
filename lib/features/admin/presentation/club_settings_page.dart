@@ -534,9 +534,9 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'identity': 'Identité et maillots',
     'contact': 'Coordonnées du club',
     'squad': 'Effectif et convocations',
-    'matches': 'Matchs et direct',
+    'matches': 'Matchs et Live',
     'composition': 'Composition et vidéo',
-    'live': 'Direct : outils du coach',
+    'live': 'Live : outils du coach',
     'predictions': 'Pronostics',
     'rewards': 'Statistiques et récompenses',
     'other': 'Autres réglages',
@@ -726,7 +726,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       rule.description,
       'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
       if (_parentDisabled(rule.key))
-        'Activez d’abord le réglage parent pour modifier cette option.',
+        'Active d’abord le réglage parent pour modifier cette option.',
       if (module != null && !_modules.isEnabled(module))
         'Sans effet tant que « ${module.label} » est désactivé.',
     ];
@@ -1321,7 +1321,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           ),
           ..._rulesFor('squad'),
         ]),
-        _section('matches', 'Matchs et direct', [
+        _section('matches', 'Matchs et Live', [
           const SizedBox(height: 8),
           const SizedBox(height: 12),
           TextField(
@@ -1360,7 +1360,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           'Composition et vidéo',
           [..._rulesFor('composition')],
         ),
-        _section('live', 'Direct : outils du coach', [
+        _section('live', 'Live : outils du coach', [
           ..._rulesFor('live'),
         ]),
         _section('predictions', 'Pronostics', [
