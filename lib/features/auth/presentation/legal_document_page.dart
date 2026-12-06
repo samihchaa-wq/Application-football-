@@ -33,35 +33,41 @@ class LegalDocumentPage extends ConsumerWidget {
       ),
       body: document == null
           ? const Center(child: Text('Ce document n’existe pas.'))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-              children: [
-                for (final section in document.sections) ...[
-                  Text(section.title, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  for (final paragraph in section.paragraphs) ...[
-                    SelectableText(terms.apply(paragraph)),
-                    const SizedBox(height: 8),
-                  ],
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  'Version du ${legalVersionOf(document)}',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                   children: [
-                    for (final other in legalDocuments)
-                      if (other.slug != document.slug)
-                        TextButton(
-                          onPressed: () => context.go('/legal/${other.slug}'),
-                          child: Text(other.title),
-                        ),
+                    for (final section in document.sections) ...[
+                      Text(section.title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      for (final paragraph in section.paragraphs) ...[
+                        SelectableText(terms.apply(paragraph)),
+                        const SizedBox(height: 8),
+                      ],
+                      const SizedBox(height: 12),
+                    ],
+                    Text(
+                      'Version du ${legalVersionOf(document)}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final other in legalDocuments)
+                          if (other.slug != document.slug)
+                            TextButton(
+                              onPressed: () =>
+                                  context.go('/legal/${other.slug}'),
+                              child: Text(other.title),
+                            ),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
     );
   }
