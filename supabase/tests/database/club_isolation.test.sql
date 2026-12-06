@@ -1,5 +1,14 @@
 begin;
 
+-- Fonctions retirées aux comptes connectés par la migration 20261217000000 :
+-- ce test s'en sert comme outil de préparation, il leur redonne le droit dans
+-- sa propre transaction (annulée à la fin).
+do $grant$ declare r record; begin
+  for r in select p.oid::regprocedure as sig from pg_proc p
+    where (p.pronamespace::regnamespace::text, p.proname) in (('public','platform_list_clubs'), ('public','platform_update_club'), ('public','platform_record_offline_payment'), ('private','is_platform_operator'), ('private','jwt'), ('private','role'))
+  loop execute format('grant execute on function %s to authenticated', r.sig); end loop;
+end $grant$;
+
 -- Ancienne(s) RPC retirée(s) aux comptes connectés par la migration
 -- 20261125000000 (l'appli ne les appelle plus). Ce test exerce encore leur
 -- logique interne : le droit est rendu le temps du test, annulé au rollback.
@@ -492,7 +501,11 @@ select is(
         'consume_email_quota(integer)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
-        'private.report_scheduled_task_failure(text,uuid,text,text)'
+        'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Annulation d'un match (LG1) : lit seulement si le Live d'UN match a
+        -- démarré ; appelé par cancel_match et le garde du match (déjà
+        -- cloisonnés), sans droit pour un compte connecté.
+        'private.match_live_started(uuid)'
       )
   ),
   '',

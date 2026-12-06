@@ -380,30 +380,6 @@ class MatchesController extends StateNotifier<MatchesState> {
       return humanizeError(error);
     }
   }
-
-  /// Clôture un match entre nous une fois joué : il n'a ni pronostics, ni
-  /// feuille de match à valider, donc pas d'autre façon de sortir de
-  /// « à venir » que cette bascule directe en archivé.
-  ///
-  /// Renvoie le message d'erreur à afficher, ou `null` en cas de réussite.
-  Future<String?> finishInternalMatch(String id) async {
-    if (!_canManageMatches) {
-      return 'Seul le staff peut terminer un match.';
-    }
-    state = state.copyWith(isLoading: true, clearError: true);
-    try {
-      await _repository.updateMatchStatus(id: id, status: 'archive');
-      await load(
-        seasonId: state.selectedSeasonId,
-        allSeasons: state.includesAllSeasons,
-        forceRefresh: true,
-      );
-      return null;
-    } catch (error) {
-      state = state.copyWith(isLoading: false);
-      return humanizeError(error);
-    }
-  }
 }
 
 final matchesControllerProvider =
