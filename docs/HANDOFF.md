@@ -2,6 +2,13 @@
 
 **Actualisé le 25 novembre 2026 (audit complet, voir plus bas ; sections datées du 17 au 25/11 ci-dessous).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
+## Fonctions exposées de la base (06/12/2026, branche claude/project-thread-m2ujkk)
+
+- Fait : relevé prod (194 fonctions `public` + 52 `private` appelables par un compte connecté, 0 par visiteur). Migration 20261217000000 : retire l'accès à 10 fonctions inutilisées (liste dans `supabase/SECURITY_RPC_MATRIX.md`). Les `admin_/staff_/coach_/platform_` restantes ont toutes un contrôle de rôle.
+- Gardées exprès : `admin_create_match_complete`, `admin_finalize_match_sport_postgame`, `admin_publish_match_convocations` (le script du club de démo s'en sert chaque nuit).
+- Vérifié : Suite rejouée en local jusqu’à 190 fichiers sur 233 avant réduction du périmètre (0 échec réel), puis les 17 fichiers concernés, le script démo et le nouveau test après réduction : tous verts. Non lancé en CI (budget Actions à 0). Rien appliqué en production.
+- Reste : appliquer la migration en prod après fusion ; décision de Samih sur la fonction de debug `peek-asg-file` (toujours déployée) et les deux anciennes `claim-account` / `send-prediction-reminders`.
+
 ## Copie AS Grinta réparée (27/11/2026, branche claude/project-thread-zijikz)
 
 - Fait : code de la copie dans le dépôt (supabase/functions/sync-as-grinta), liste d'attente réécrite d'un bloc, compteurs d'id recalés (migration 20261210050000 + à chaque copie), alerte « Copie AS Grinta en échec » dans « À faire », images de badge recopiées dans Petit Filet, photos de profil introuvables remplacées, appli qui ne redemande plus une photo introuvable.

@@ -1,5 +1,14 @@
 begin;
 
+-- Fonctions retirées aux comptes connectés par la migration 20261217000000 :
+-- ce test s'en sert comme outil de préparation, il leur redonne le droit dans
+-- sa propre transaction (annulée à la fin).
+do $grant$ declare r record; begin
+  for r in select p.oid::regprocedure as sig from pg_proc p
+    where (p.pronamespace::regnamespace::text, p.proname) in (('public','platform_update_club'))
+  loop execute format('grant execute on function %s to authenticated', r.sig); end loop;
+end $grant$;
+
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
