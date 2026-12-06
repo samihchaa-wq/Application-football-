@@ -8,6 +8,7 @@ import 'package:petit_filet/features/sports_management/domain/match_availability
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/effectif_avatar_grid.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class MatchAvailabilityBoardCard extends ConsumerWidget {
@@ -34,7 +35,7 @@ class MatchAvailabilityBoardCard extends ConsumerWidget {
     final isInternal =
         ref.watch(matchInfoProvider(matchId)).valueOrNull?.isInternal ?? false;
     return boardAsync.when(
-      loading: () => const SizedBox.shrink(),
+      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
       error: (_, __) => Padding(
         padding: EdgeInsets.only(bottom: bottomSpacing),
         child: PfInlineErrorRetry(

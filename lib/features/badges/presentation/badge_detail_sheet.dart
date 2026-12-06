@@ -7,6 +7,7 @@ import 'package:petit_filet/features/badges/presentation/badge_text_editor.dart'
 import 'package:petit_filet/features/badges/presentation/badge_threshold_editor.dart';
 import 'package:petit_filet/features/badges/presentation/locked_badge_emblem.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Ouvre la feuille de détail d'un badge : sa description, tout son barème
@@ -289,7 +290,7 @@ class _BadgeHolders extends ConsumerWidget {
     final holdersAsync = ref.watch(badgeHoldersProvider);
     final textTheme = Theme.of(context).textTheme;
     return holdersAsync.when(
-      loading: () => const SizedBox.shrink(),
+      loading: () => const SizedBox(height: 72, child: PfLoader.inline()),
       error: (_, __) => Text(
         'Impossible de charger les joueurs qui l’ont obtenu.',
         style: textTheme.bodySmall?.copyWith(color: AppTheme.textFaint),
