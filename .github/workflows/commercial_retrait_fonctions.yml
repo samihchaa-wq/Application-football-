@@ -1,0 +1,53 @@
+name: "Supabase commercial : retrait de fonctions serveur"
+
+# Lancement manuel uniquement (onglet Actions > ce workflow > Run workflow).
+# Supprime de la base commerciale les fonctions serveur retirées du dépôt
+# (audit prod du 06/12/2026). Sans effet si elles n'existent plus.
+# Prérequis : secret GitHub SUPABASE_ACCESS_TOKEN.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commercial-supabase-setup
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: jvxkhgdopslctpcjrhzw
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+jobs:
+  retrait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Refuse any personal project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$SUPABASE_PROJECT_REF" = jvxkhgdopslctpcjrhzw
+          test -n "$SUPABASE_ACCESS_TOKEN" || {
+            echo '::error::Ajouter le secret GitHub SUPABASE_ACCESS_TOKEN.'
+            exit 1
+          }
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2
+        with:
+          version: 2.111.0
+
+      - name: Delete removed Edge Functions
+        shell: bash
+        run: |
+          set -euo pipefail
+          for slug in peek-asg-file claim-account send-prediction-reminders; do
+            if supabase functions list --project-ref "$SUPABASE_PROJECT_REF" | grep -qw "$slug"; then
+              supabase functions delete "$slug" --project-ref "$SUPABASE_PROJECT_REF"
+              echo "Supprimée : $slug"
+            else
+              echo "Déjà absente : $slug"
+            fi
+          done
+          supabase functions list --project-ref "$SUPABASE_PROJECT_REF"

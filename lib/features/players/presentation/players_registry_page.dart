@@ -2,6 +2,7 @@ import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
@@ -519,110 +520,112 @@ Future<void> _showPlayerDialog(
 
   await showDialog<void>(
     context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(existing == null ? 'Ajouter un joueur' : 'Modifier'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: firstName,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 80,
-                decoration: const InputDecoration(
-                  labelText: 'Prénom',
-                  counterText: '',
+    builder: (dialogContext) => DisposeWith(
+      onDispose: firstName.dispose,
+      child: StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(existing == null ? 'Ajouter un joueur' : 'Modifier'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: firstName,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 80,
+                  decoration: const InputDecoration(
+                    labelText: 'Prénom',
+                    counterText: '',
+                  ),
                 ),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Gardien'),
-                value: isGoalkeeper,
-                onChanged: saving || isCoach
-                    ? null
-                    : (value) => setState(() => isGoalkeeper = value),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Coach'),
-                // Depuis le 15 septembre 2026, le coach est un membre comme
-                // les autres : il répond et apparaît dans l'effectif. Il reste
-                // seulement hors composition, liste d'attente et statistiques
-                // joueurs.
-                subtitle: const Text(
-                  'Se déclare présent/absent, pronostique et vote comme les autres. '
-                  'Reste hors composition et liste d’attente.',
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Gardien'),
+                  value: isGoalkeeper,
+                  onChanged: saving || isCoach
+                      ? null
+                      : (value) => setState(() => isGoalkeeper = value),
                 ),
-                value: isCoach,
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() {
-                          isCoach = value;
-                          if (value) isGoalkeeper = false;
-                        }),
-              ),
-              if (error != null)
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Coach'),
+                  // Depuis le 15 septembre 2026, le coach est un membre comme
+                  // les autres : il répond et apparaît dans l'effectif. Il reste
+                  // seulement hors composition, liste d'attente et statistiques
+                  // joueurs.
+                  subtitle: const Text(
+                    'Se déclare présent/absent, pronostique et vote comme les autres. '
+                    'Reste hors composition et liste d’attente.',
+                  ),
+                  value: isCoach,
+                  onChanged: saving
+                      ? null
+                      : (value) => setState(() {
+                            isCoach = value;
+                            if (value) isGoalkeeper = false;
+                          }),
                 ),
-            ],
+                if (error != null)
+                  Text(
+                    error!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: saving ? null : () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: saving
-                ? null
-                : () async {
-                    setState(() {
-                      saving = true;
-                      error = null;
-                    });
-                    try {
-                      final repo = ref.read(rosterRepositoryProvider);
-                      if (existing == null) {
-                        await repo.addPlayer(
-                          seasonId: seasonId,
-                          firstName: firstName.text,
-                          isGoalkeeper: isGoalkeeper,
-                          isCoach: isCoach,
-                        );
-                      } else {
-                        await repo.updatePlayer(
-                          id: existing.id,
-                          firstName: firstName.text,
-                          isGoalkeeper: isGoalkeeper,
-                          isCoach: isCoach,
-                        );
-                      }
-                      ref.invalidate(rosterProvider(seasonId));
-                      if (dialogContext.mounted) Navigator.pop(dialogContext);
-                    } catch (exception) {
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
                       setState(() {
-                        saving = false;
-                        error = humanizeError(exception);
+                        saving = true;
+                        error = null;
                       });
-                    }
-                  },
-            child: saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Enregistrer'),
-          ),
-        ],
+                      try {
+                        final repo = ref.read(rosterRepositoryProvider);
+                        if (existing == null) {
+                          await repo.addPlayer(
+                            seasonId: seasonId,
+                            firstName: firstName.text,
+                            isGoalkeeper: isGoalkeeper,
+                            isCoach: isCoach,
+                          );
+                        } else {
+                          await repo.updatePlayer(
+                            id: existing.id,
+                            firstName: firstName.text,
+                            isGoalkeeper: isGoalkeeper,
+                            isCoach: isCoach,
+                          );
+                        }
+                        ref.invalidate(rosterProvider(seasonId));
+                        if (dialogContext.mounted) Navigator.pop(dialogContext);
+                      } catch (exception) {
+                        setState(() {
+                          saving = false;
+                          error = humanizeError(exception);
+                        });
+                      }
+                    },
+              child: saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: PfProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Enregistrer'),
+            ),
+          ],
+        ),
       ),
     ),
   );
-
-  firstName.dispose();
 }
 
 /// Actions d'administration d'une fiche de l'effectif. Réutilisé par l'onglet

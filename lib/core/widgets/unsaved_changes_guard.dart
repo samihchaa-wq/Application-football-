@@ -5,7 +5,7 @@ Future<bool> confirmDiscardChanges(BuildContext context) async {
   final leave = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const Text('Quitter sans enregistrer ?'),
+      title: const Text('Quitter sans enregistrer\u00A0?'),
       content: const Text('Ce que tu as saisi sera perdu.'),
       actions: [
         TextButton(
