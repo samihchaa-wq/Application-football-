@@ -138,7 +138,8 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
     return PfAuthSurface(
       maxWidth: 760,
       title: 'Ton club',
-      subtitle: 'Dernière étape : rejoins ton club ou crée-le.',
+      subtitle: 'Dernière étape : rejoins ton club ou crée-le. Un compte = '
+          'un seul club : pour jouer dans un autre club, crée un second compte.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

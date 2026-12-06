@@ -8,8 +8,10 @@
 //   lien pour choisir un nouveau mot de passe ;
 // - subscription-reminder (base seulement, signature interne x-push-signature-v2) :
 //   prévient les administrateurs d'un club que l'abonnement arrive à échéance ;
+// - club-purge-warning (base seulement, même signature) : prévient les
+//   administrateurs d'un club impayé 30 jours avant son effacement ;
 // - inactive-accounts (base seulement, signature interne x-push-signature-v2) : prévient
-//   les comptes inutilisés depuis près de 3 ans et supprime ceux qui ont été
+//   les comptes inutilisés depuis près de 2 ans et supprime ceux qui ont été
 //   prévenus depuis au moins un mois (voir inactive_accounts.ts).
 //
 // La réponse à request-reset est toujours la même : elle ne révèle pas si
@@ -38,6 +40,7 @@ import {
   parseSubscriptionReminder,
   subscriptionReminderMail,
 } from "./subscription_reminder.ts";
+import { clubPurgeWarningMail, parseClubPurgeWarning } from "./club_purge_warning.ts";
 import { parsePlatformAlert, platformAlertMail } from "./platform_alert.ts";
 import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
 import { withCors } from "../_shared/cors.ts";
@@ -261,6 +264,7 @@ Deno.serve(withCors(async (req: Request) => {
       "confirm",
       "request-reset",
       "subscription-reminder",
+      "club-purge-warning",
       "inactive-accounts",
       "platform-alert",
     ].includes(action)
@@ -325,6 +329,29 @@ Deno.serve(withCors(async (req: Request) => {
           sent += 1;
         } catch (error) {
           console.error("account-email reminder delivery failure", error);
+        }
+      }
+      return jsonResponse({ sent });
+    }
+
+    if (action === "club-purge-warning") {
+      // Même contrôle de signature que le rappel d'abonnement.
+      if (!(await verifyInternalCallCached(req, "account-email", () => internalToken(admin), Date.now, rawBody))) {
+        return jsonResponse({ error: "Non autorisé." }, 401);
+      }
+      const warning = parseClubPurgeWarning(body);
+      if (!warning) {
+        return jsonResponse({ error: "Requête invalide." }, 400);
+      }
+      const contact = Deno.env.get("SUPPORT_EMAIL")?.trim() || mail.fromEmail;
+      const message = clubPurgeWarningMail(warning, contact, publicAppUrl);
+      let sent = 0;
+      for (const recipient of warning.recipients) {
+        try {
+          await sendMail(mail, recipient, message.subject, message.text);
+          sent += 1;
+        } catch (error) {
+          console.error("account-email purge warning delivery failure", error);
         }
       }
       return jsonResponse({ sent });

@@ -34,14 +34,14 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('formulaire'), findsNothing);
-    expect(find.text('Quitter sans enregistrer ?'), findsNothing);
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsNothing);
   });
 
   testWidgets('avec des changements, on demande confirmation', (tester) async {
     await open(tester, dirty: true);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Quitter sans enregistrer ?'), findsOneWidget);
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
 
     await tester.tap(find.text('Continuer la saisie'));
     await tester.pumpAndSettle();
