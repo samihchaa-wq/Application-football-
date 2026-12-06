@@ -23,6 +23,7 @@ create table private.push_request_log (
   settled boolean not null default false
 );
 
+create index push_request_log_club_idx on private.push_request_log (club_id);
 create index push_request_log_open_idx on private.push_request_log (sent_at) where not settled;
 
 comment on table private.push_request_log is
