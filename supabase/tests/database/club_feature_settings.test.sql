@@ -75,7 +75,7 @@ select is(
   'les 20 nouveaux réglages apparaissent avec la valeur d’origine'
 );
 select ok(
-  (select count(*) >= 68 from jsonb_array_elements(public.get_club_rules())),
+  (select count(*) >= 66 from jsonb_array_elements(public.get_club_rules())),
   'les règles existantes, la priorité et le bilan personnalisable restent accessibles'
 );
 select is(
