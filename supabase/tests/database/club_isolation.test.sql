@@ -489,7 +489,10 @@ select is(
         'private.refuse_second_historical_match_same_day()',
         'private.sync_public_offer_terms()',
         -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
-        'consume_email_quota(integer)'
+        'consume_email_quota(integer)',
+        -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
+        -- éditeur, sans droit pour un compte connecté.
+        'private.report_scheduled_task_failure(text,uuid,text,text)'
       )
   ),
   '',
