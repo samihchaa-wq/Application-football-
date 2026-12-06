@@ -222,7 +222,7 @@ set status = 'termine', updated_at = now()
 where id = current_setting('test.lifecycle_replacement_match')::uuid;
 set local role authenticated;
 select ok(public.archive_match(current_setting('test.lifecycle_replacement_match')::uuid),'archivage initial réussi');
-select throws_ok(format('select public.archive_match(%L::uuid)',current_setting('test.lifecycle_replacement_match')),'P0002','double archivage refusé');
+select throws_ok(format('select public.archive_match(%L::uuid)',current_setting('test.lifecycle_replacement_match')),'PT404','double archivage refusé');
 
 -- Create a normal, still-editable match through the complete admin workflow so
 -- address/type/jersey finishing updates are exercised under real permissions.

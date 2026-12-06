@@ -91,7 +91,7 @@ select is(
 select throws_ok(
   $$select public.admin_set_member_private_details(
       '1f000000-0000-0000-0000-00000000000b', '0600000000')$$,
-  'P0002', null, 'un administrateur ne touche pas un membre d’un autre club'
+  'PT404', null, 'un administrateur ne touche pas un membre d’un autre club'
 );
 select is(
   public.set_my_private_details('+33 6 11 22 33 44'),
