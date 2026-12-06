@@ -66,25 +66,30 @@ class _PfAccessibilityScopeState extends State<PfAccessibilityScope> {
     // flèche). Un champ de saisie, un curseur ou la visionneuse du bilan
     // gardent leurs propres flèches : leurs raccourcis sont plus bas dans
     // l'arbre et passent en premier.
-    return Shortcuts(
-      shortcuts: const <ShortcutActivator, Intent>{
-        SingleActivator(LogicalKeyboardKey.arrowUp):
-            DirectionalFocusIntent(TraversalDirection.up),
-        SingleActivator(LogicalKeyboardKey.arrowDown):
-            DirectionalFocusIntent(TraversalDirection.down),
-        SingleActivator(LogicalKeyboardKey.arrowLeft):
-            DirectionalFocusIntent(TraversalDirection.left),
-        SingleActivator(LogicalKeyboardKey.arrowRight):
-            DirectionalFocusIntent(TraversalDirection.right),
+    return Actions(
+      actions: <Type, Action<Intent>>{
+        DirectionalFocusIntent: _PfArrowAction(),
       },
-      child: FocusTraversalGroup(
-        policy: ReadingOrderTraversalPolicy(),
-        child: ScrollConfiguration(
-          behavior: const _PfScrollBehavior(),
-          child: Semantics(
-            container: true,
-            explicitChildNodes: false,
-            child: PfFocusRing(child: widget.child),
+      child: Shortcuts(
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.arrowUp):
+              DirectionalFocusIntent(TraversalDirection.up),
+          SingleActivator(LogicalKeyboardKey.arrowDown):
+              DirectionalFocusIntent(TraversalDirection.down),
+          SingleActivator(LogicalKeyboardKey.arrowLeft):
+              DirectionalFocusIntent(TraversalDirection.left),
+          SingleActivator(LogicalKeyboardKey.arrowRight):
+              DirectionalFocusIntent(TraversalDirection.right),
+        },
+        child: FocusTraversalGroup(
+          policy: ReadingOrderTraversalPolicy(),
+          child: ScrollConfiguration(
+            behavior: const _PfScrollBehavior(),
+            child: Semantics(
+              container: true,
+              explicitChildNodes: false,
+              child: PfFocusRing(child: widget.child),
+            ),
           ),
         ),
       ),
@@ -156,8 +161,9 @@ class _PfFocusRingState extends State<PfFocusRing> {
     final size = stack.size;
     final topLeft = box.localToGlobal(Offset.zero, ancestor: stack);
     final rect = topLeft & box.size;
-    // Élément couvrant tout l'écran (page entière) : pas de contour.
-    if (rect.width >= size.width - 1 && rect.height >= size.height - 1) {
+    // Élément couvrant presque tout l'écran (la page elle-même, à côté du
+    // menu ou sous le bandeau) : pas de contour.
+    if (rect.width >= size.width * .6 && rect.height >= size.height * .75) {
       return null;
     }
     return rect;
@@ -223,6 +229,80 @@ class _PfFocusRingState extends State<PfFocusRing> {
           ),
       ],
     );
+  }
+}
+
+/// Flèches gauche et droite : on reste sur la même ligne ou on va vers ce qui
+/// est visible de ce côté, menu latéral compris. La règle par défaut de
+/// Flutter choisissait aussi des fiches hors écran (la liste sautait) et ne
+/// sortait jamais de la page vers le menu. Haut et bas gardent la règle par
+/// défaut.
+class _PfArrowAction extends DirectionalFocusAction {
+  @override
+  void invoke(DirectionalFocusIntent intent) {
+    final left = intent.direction == TraversalDirection.left;
+    final current = FocusManager.instance.primaryFocus;
+    final context = current?.context;
+    if ((!left && intent.direction != TraversalDirection.right) ||
+        current == null ||
+        current is FocusScopeNode ||
+        context == null) {
+      super.invoke(intent);
+      return;
+    }
+
+    // Une fenêtre ouverte par-dessus la page (dialogue, menu) garde le focus.
+    final Iterable<FocusNode> nodes = ModalRoute.of(context) is PopupRoute
+        ? current.nearestScope!.traversalDescendants
+        : FocusManager.instance.rootScope.descendants;
+
+    final from = current.rect;
+    FocusNode? best;
+    var bestScore = double.infinity;
+    for (final node in nodes) {
+      if (node == current ||
+          node is FocusScopeNode ||
+          !node.canRequestFocus ||
+          node.skipTraversal ||
+          !_isVisible(node)) {
+        continue;
+      }
+      final to = node.rect;
+      final gap = left ? from.left - to.right : to.left - from.right;
+      if (gap < -1) continue;
+      final sameRow = to.top < from.bottom && to.bottom > from.top;
+      // La même ligne passe toujours avant le reste.
+      final score = sameRow
+          ? gap
+          : 100000 + gap + 2 * (to.center.dy - from.center.dy).abs();
+      if (score < bestScore) {
+        bestScore = score;
+        best = node;
+      }
+    }
+    best?.requestFocus();
+  }
+
+  /// Vrai si l'élément est réellement à l'écran et non recouvert.
+  bool _isVisible(FocusNode node) {
+    final context = node.context;
+    if (context == null || !context.mounted) return false;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      result,
+      node.rect.center,
+      View.of(context).viewId,
+    );
+    return result.path.any((entry) {
+      Object? target = entry.target;
+      while (target is RenderObject) {
+        if (identical(target, box)) return true;
+        target = target.parent;
+      }
+      return false;
+    });
   }
 }
 
