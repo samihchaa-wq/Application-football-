@@ -3,8 +3,8 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
--- Coordonnées du club (admin) et téléphone / date de naissance du membre
--- (visibles par lui seul). Deux clubs pour vérifier le cloisonnement.
+-- Coordonnées du club (admin) et téléphone du membre
+-- (visible par les membres du club). Deux clubs pour vérifier le cloisonnement.
 select ok(
   not has_function_privilege(
     'anon', 'public.admin_set_club_contact(text,text,text,text,text,text)', 'EXECUTE'
@@ -12,7 +12,7 @@ select ok(
   'un visiteur anonyme ne peut pas changer les coordonnées d’un club'
 );
 select ok(
-  not has_function_privilege('anon', 'public.set_my_private_details(text,date)', 'EXECUTE'),
+  not has_function_privilege('anon', 'public.set_my_private_details(text)', 'EXECUTE'),
   'un visiteur anonyme ne peut pas écrire de coordonnées personnelles'
 );
 select ok(
@@ -83,19 +83,19 @@ select throws_ok(
 );
 select is(
   public.admin_set_member_private_details(
-    '1f000000-0000-0000-0000-00000000000c', '07 00 00 00 01', date '2001-03-04'
+    '1f000000-0000-0000-0000-00000000000c', '07 00 00 00 01'
   ) ->> 'phone',
   '07 00 00 00 01',
   'l’administrateur saisit le téléphone d’un membre de son club'
 );
 select throws_ok(
   $$select public.admin_set_member_private_details(
-      '1f000000-0000-0000-0000-00000000000b', '0600000000', null)$$,
+      '1f000000-0000-0000-0000-00000000000b', '0600000000')$$,
   'P0002', null, 'un administrateur ne touche pas un membre d’un autre club'
 );
 select is(
-  public.set_my_private_details('+33 6 11 22 33 44', date '1990-05-12'),
-  jsonb_build_object('phone', '+33 6 11 22 33 44', 'birth_date', '1990-05-12'),
+  public.set_my_private_details('+33 6 11 22 33 44'),
+  jsonb_build_object('phone', '+33 6 11 22 33 44'),
   'l’administrateur enregistre ses propres coordonnées'
 );
 reset role;
@@ -113,26 +113,31 @@ select throws_ok(
 );
 select is(
   public.get_my_private_details(),
-  jsonb_build_object('phone', '07 00 00 00 01', 'birth_date', '2001-03-04'),
+  jsonb_build_object('phone', '07 00 00 00 01'),
   'le membre relit ses propres coordonnées, saisies par l’administrateur'
 );
 select is(
-  (select item ->> 'phone' from jsonb_array_elements(public.get_club_member_contacts()) item
+  (select count(*) from jsonb_array_elements(public.get_club_member_contacts()) item
    where item ->> 'profile_id' = '1f000000-0000-0000-0000-00000000000a'),
-  '+33 6 11 22 33 44',
-  'un membre voit le téléphone d’un autre membre dans l’Effectif'
+  0::bigint,
+  'un membre ne voit pas le téléphone d’un autre membre (audit L02)'
+);
+select is(
+  (select count(*) from jsonb_array_elements(public.get_club_member_contacts())),
+  1::bigint,
+  'un membre ne voit que son propre téléphone dans l’Effectif'
 );
 select throws_ok(
   $$select public.admin_set_member_private_details(
-      '1f000000-0000-0000-0000-00000000000a', '0600000000', null)$$,
+      '1f000000-0000-0000-0000-00000000000a', '0600000000')$$,
   '42501', null, 'un simple membre ne modifie pas les coordonnées d’un autre'
 );
 select throws_ok(
-  $$select public.set_my_private_details(null, current_date + 1)$$,
-  '22023', null, 'une date de naissance dans le futur est refusée'
+  $$select public.set_my_private_details('abc')$$,
+  '22023', null, 'un téléphone invalide est refusé'
 );
 select is(
-  public.set_my_private_details('0611223344', null) ->> 'phone', '0611223344',
+  public.set_my_private_details('0611223344') ->> 'phone', '0611223344',
   'le membre enregistre son téléphone'
 );
 select is(
@@ -140,12 +145,20 @@ select is(
   'le membre relit son téléphone'
 );
 select ok(
+  not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'profile_private_details'
+      and column_name = 'birth_date'
+  ),
+  'la colonne date de naissance n’existe plus'
+);
+select ok(
   public.export_my_data() ? 'profile_private_details',
   'le téléphone part dans l’export « Mes données »'
 );
 select is(
-  public.set_my_private_details('', null),
-  jsonb_build_object('phone', null, 'birth_date', null),
+  public.set_my_private_details(''),
+  jsonb_build_object('phone', null),
   'le membre peut tout effacer'
 );
 reset role;

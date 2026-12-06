@@ -3,8 +3,11 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
+-- Fixture : des administrateurs sont archivés sans autre administrateur (SQL-04).
+set local pf.skip_last_admin_guard = 'on';
+
 -- E-mail « L'abonnement arrive à échéance » aux administrateurs à J-10, et
--- suspension le jour même de l'échéance (plus de délai de grâce).
+-- suspension 7 jours après l'échéance.
 
 select vault.create_secret('test-token', 'push_internal_token')
 where not exists (
@@ -104,7 +107,7 @@ select is(
   1,
   'le rappel d''échéance est planifié chaque matin'
 );
-select is(private.unpaid_grace_period(), interval '0 days', 'plus de délai de grâce');
+select is(private.unpaid_grace_period(), interval '7 days', '7 jours de grâce après l''échéance');
 select is(private.subscription_reminder_lead(), interval '10 days', 'le rappel part 10 jours avant');
 
 select is(private.send_subscription_due_reminders(now()), 3,
@@ -128,8 +131,10 @@ select is(
   (select count(*)::int from net.http_request_queue queue
    where queue.id > current_setting('test.marker')::bigint
      and queue.url like '%/functions/v1/account-email'
-     and queue.headers ->> 'x-push-signature' = private.internal_call_signature(
-       'test-token', 'account-email', queue.headers ->> 'x-club-id')
+     and queue.headers ->> 'x-push-signature-v2' = private.internal_call_signature_v2(
+       'test-token', 'account-email', queue.headers ->> 'x-club-id',
+       (queue.headers ->> 'x-push-timestamp')::bigint,
+       encode(sha256(queue.body), 'hex'))
      and not (queue.headers ? 'x-push-token')),
   2,
   'chaque demande porte la signature interne du club, sans le mot de passe brut'
@@ -179,10 +184,12 @@ select is(private.send_subscription_due_reminders(now()), 0,
 select is((select count(*)::int from private.club_subscription_reminders), 0,
   'les rappels restent à envoyer');
 
--- Suspension le jour de l'échéance.
+-- Suspension 7 jours après l'échéance.
 -- « year » (échéance J+3) et « noadmin » (J+6) n'ont pas payé ; « soon » a payé.
-select is(private.suspend_unpaid_clubs(now() + interval '8 days' + interval '1 minute'), 2,
-  'à l''échéance, sans paiement, les clubs sont suspendus le jour même');
+select is(private.suspend_unpaid_clubs(now() + interval '8 days' + interval '1 minute'), 0,
+  'le jour de l''échéance, le délai de grâce protège encore les clubs');
+select is(private.suspend_unpaid_clubs(now() + interval '15 days' + interval '1 minute'), 2,
+  'à l''échéance plus 7 jours, sans paiement, les clubs sont suspendus');
 select is(
   (select status from public.clubs where id = (select id from test_clubs where label = 'soon')),
   'active',

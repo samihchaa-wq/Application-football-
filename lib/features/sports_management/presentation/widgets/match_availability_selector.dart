@@ -268,30 +268,40 @@ class _AvailabilityPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _AvailabilityChoice(
-                  label: 'Présent',
-                  icon: Icons.check_circle_outlined,
-                  color: AppTheme.success,
-                  solid: AppTheme.availabilityInSolid,
-                  selected: selectedAvailable,
-                  onPressed: saving ? null : onAvailable,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _AvailabilityChoice(
-                  label: 'Absent',
-                  icon: Icons.cancel_outlined,
-                  color: AppTheme.error,
-                  solid: AppTheme.availabilityOutSolid,
-                  selected: selectedAbsent,
-                  onPressed: saving ? null : onAbsent,
-                ),
-              ),
-            ],
+          // Écran étroit (zoom 200 %) : côte à côte, « Présent » et « Absent »
+          // s'écrasent lettre par lettre ; on les empile alors.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final present = _AvailabilityChoice(
+                label: 'Présent',
+                icon: Icons.check_circle_outlined,
+                color: AppTheme.success,
+                solid: AppTheme.availabilityInSolid,
+                selected: selectedAvailable,
+                onPressed: saving ? null : onAvailable,
+              );
+              final absent = _AvailabilityChoice(
+                label: 'Absent',
+                icon: Icons.cancel_outlined,
+                color: AppTheme.error,
+                solid: AppTheme.availabilityOutSolid,
+                selected: selectedAbsent,
+                onPressed: saving ? null : onAbsent,
+              );
+              if (constraints.maxWidth < 260) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [present, const SizedBox(height: 8), absent],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: present),
+                  const SizedBox(width: 8),
+                  Expanded(child: absent),
+                ],
+              );
+            },
           ),
           if (saving) ...[
             const SizedBox(height: 8),

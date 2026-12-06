@@ -4,12 +4,10 @@ name: Load test (hundreds of clubs)
 # fictifs, lectures et saisies de score simultanées, tâches planifiées,
 # cloisonnement entre clubs. Ne se connecte jamais à une base réelle.
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'supabase/migrations/**'
-      - 'supabase/tests/load/**'
-      - '.github/workflows/load_test.yml'
+  # Test lourd (~15 min) : une fois par semaine plutôt qu'à chaque push de PR
+  # touchant une migration (économie de minutes GitHub Actions).
+  schedule:
+    - cron: '47 4 * * 1'
   workflow_dispatch:
     inputs:
       clubs:
@@ -37,6 +35,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Verify load runner propagates pgbench errors
         run: python3 -m unittest discover -s supabase/tests/load -p 'test_*.py' -v

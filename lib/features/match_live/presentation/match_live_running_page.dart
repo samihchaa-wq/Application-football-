@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 
@@ -244,7 +245,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                                       ),
                                       events: bundle.events,
                                       elapsed: bundle.session
-                                          .elapsedAt(DateTime.now()),
+                                          .elapsedAt(ServerClock.now()),
                                     ).entries)
                                       key: "$value'",
                                   },

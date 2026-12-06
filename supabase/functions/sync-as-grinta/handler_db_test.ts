@@ -32,7 +32,7 @@ const SPECIAL: Record<string, string> = {
   match_sport_participant_events: `id bigserial primary key, club_id uuid not null, note text`,
   player_aliases: `id serial primary key, club_id uuid not null, alias text`,
   badges: `id uuid primary key, club_id uuid not null, image_url text`,
-  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text`,
+  profiles: `id uuid primary key, club_id uuid not null, username text, email text, photo_url text, role text`,
 };
 
 async function resetSchema(sql: postgres.Sql) {
@@ -40,7 +40,7 @@ async function resetSchema(sql: postgres.Sql) {
     drop schema if exists public cascade; create schema public;
     drop schema if exists private cascade; create schema private;
     drop schema if exists storage cascade; create schema storage;
-    create table storage.objects (bucket_id text, name text, created_at timestamptz default now(),
+    create table storage.objects (bucket_id text, name text, owner_id text, created_at timestamptz default now(),
       primary key (bucket_id, name));
     create table private.payment_alerts (
       id uuid primary key default gen_random_uuid(),
@@ -93,12 +93,24 @@ function makeDeps(sql: postgres.Sql, source: Record<string, unknown[]>, failTabl
         const offset = Number(url.searchParams.get("offset") ?? 0);
         return Response.json(offset === 0 ? source[table] ?? [] : []);
       }
+      if (url.origin === AS_GRINTA_URL && url.pathname.endsWith("/object/list/profile-photos")) {
+        const prefix = JSON.parse(String(init?.body)).prefix as string;
+        if (prefix === "") return Response.json([{ name: P1, id: null, metadata: null }]);
+        if (prefix === P1) {
+          return Response.json([{ name: "avatar_1793.png", id: "x", metadata: { size: 3 } }]);
+        }
+        return Response.json([]);
+      }
+      if (url.origin === AS_GRINTA_URL && url.pathname.includes("/object/profile-photos/")) {
+        return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/png" } });
+      }
       if (url.origin === AS_GRINTA_URL && url.pathname.includes("/badge-images/")) {
         return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } });
       }
       if (url.origin === PROJECT && init?.method === "POST") {
-        const name = decodeURIComponent(url.pathname.split("/storage/v1/object/badge-images/")[1]);
-        await sql`insert into storage.objects (bucket_id, name) values ('badge-images', ${name})`;
+        const [realBucket, ...rest] = url.pathname.split("/storage/v1/object/")[1].split("/");
+        const name = decodeURIComponent(rest.join("/"));
+        await sql`insert into storage.objects (bucket_id, name) values (${realBucket}, ${name})`;
         return new Response("{}", { status: 200 });
       }
       return new Response("inattendu", { status: 404 });
@@ -177,9 +189,21 @@ Deno.test({
       const [badge] = await sql`select image_url from public.badges`;
       assertEquals(badge.image_url, `${PROJECT}/storage/v1/object/public/badge-images/as-grinta/custom/1786.jpg`);
 
-      // 4. Photos : fichier du dossier si présent, sinon aucune photo.
+      // 4. Photos : fichier d'origine recopié, sinon aucune photo.
       const photos = await sql`select id, photo_url from public.profiles order by id`;
-      assertEquals(photos.map((r) => r.photo_url), [`${P1}/avatar_player_1794.png`, null]);
+      assertEquals(photos.map((r) => r.photo_url), [`${P1}/avatar_1793.png`, null]);
+      // Le fichier d'origine a été recopié au même chemin (jamais écrasé ensuite).
+      const [{ copiedFiles }] = await sql`select count(*)::int as "copiedFiles" from storage.objects
+        where bucket_id = 'profile-photos' and name = ${`${P1}/avatar_1793.png`}`;
+      assertEquals(copiedFiles, 1);
+      // Tous les fichiers copiés ont un propriétaire du club (sinon la règle
+      // d'isolation par club les rend illisibles).
+      const [{ orphans }] = await sql`select count(*)::int as orphans from storage.objects
+        where bucket_id in ('profile-photos', 'badge-images') and owner_id is null`;
+      assertEquals(orphans, 0, JSON.stringify(first.body.notes));
+      const [{ foreign_owner }] = await sql`select count(*)::int as foreign_owner from storage.objects o
+        where not exists (select 1 from public.profiles p where p.id::text = o.owner_id and p.club_id = ${CLUB})`;
+      assertEquals(foreign_owner, 0);
 
       // Une deuxième copie identique ne change rien (pas de rafraîchissement inutile).
       const second = await run(makeDeps(sql, baseSource()));
@@ -199,6 +223,12 @@ Deno.test({
       // L'échec n'a rien laissé à moitié écrit.
       const after = await sql`select count(*)::int as n from public.sport_waitlist_entries`;
       assertEquals(after[0].n, 3);
+
+      // 6. Copie réussie ensuite : l'alerte est refermée.
+      const recovered = await run(makeDeps(sql, baseSource()));
+      assertEquals(recovered.status, 200);
+      const [closed] = await sql`select resolved_at from private.payment_alerts`;
+      assert(closed.resolved_at !== null);
     } finally {
       await sql.end();
     }

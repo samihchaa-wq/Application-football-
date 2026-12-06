@@ -206,7 +206,10 @@ def cmd_storage(payload: Path) -> dict:
         raise UnsafeRestore("Clé de service locale absente.")
     manifest = json.loads((payload / "manifest.json").read_text(encoding="utf-8"))
     entries = manifest.get("objects") or []
-    restored_rows = _select("select count(*) from storage.objects;", environ)
+    # Le coffre « sauvegardes » est exclu de l'inventaire (voir production_backup) :
+    # sa copie SQL contient les lignes des anciennes archives, sans leurs octets.
+    restored_rows = _select(
+        "select count(*) from storage.objects where bucket_id <> 'sauvegardes';", environ)
     if restored_rows != str(len(entries)):
         raise UnsafeRestore("Métadonnées Storage restaurées incomplètes.")
     # Le dépôt via l'API locale réécrit le propriétaire du fichier : on garde
@@ -214,7 +217,7 @@ def cmd_storage(payload: Path) -> dict:
     _select(
         "create table if not exists public.drill_storage_owner as "
         "select bucket_id, name, owner, owner_id, metadata->>'mimetype' as mimetype "
-        "from storage.objects;", environ)
+        "from storage.objects where bucket_id <> 'sauvegardes';", environ)
     mimetypes = {
         (row["b"], row["n"]): row["m"] or "application/octet-stream"
         for row in json.loads(_select(
@@ -253,7 +256,8 @@ def cmd_storage(payload: Path) -> dict:
             raise UnsafeRestore("Fichier relu différent de la sauvegarde.")
         verified += 1
         total_bytes += len(body)
-    if _select("select count(*) from storage.objects;", environ) != str(len(entries)):
+    if _select("select count(*) from storage.objects where bucket_id <> 'sauvegardes';",
+               environ) != str(len(entries)):
         raise UnsafeRestore("Le Storage local contient des fichiers en trop ou en moins.")
     return {"storage_objects_verified": verified, "storage_bytes_verified": total_bytes,
             "storage_seconds": round(time.monotonic() - started, 1)}

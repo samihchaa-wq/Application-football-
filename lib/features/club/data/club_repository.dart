@@ -106,7 +106,7 @@ class ClubContact {
   final String? registrationNumber;
 }
 
-final RegExp inviteCodePattern = RegExp(r'^[A-Z2-9]{8}$');
+final RegExp inviteCodePattern = RegExp(r'^[A-Z2-9]{8,12}$');
 
 /// Nettoie ce que la personne a tapé ou collé : espaces, tirets, minuscules.
 String normalizeInviteCode(String input) =>

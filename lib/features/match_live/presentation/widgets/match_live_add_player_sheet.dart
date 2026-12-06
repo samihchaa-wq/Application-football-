@@ -376,10 +376,12 @@ class _GuestPicker extends StatelessWidget {
           controller: firstNameController,
           enabled: !busy,
           textCapitalization: TextCapitalization.words,
+          maxLength: 80,
           onChanged: (_) => onNameChanged(),
           decoration: const InputDecoration(
             labelText: 'Prénom',
             border: OutlineInputBorder(),
+            counterText: '',
           ),
         ),
         const SizedBox(height: 8),
@@ -387,10 +389,12 @@ class _GuestPicker extends StatelessWidget {
           controller: lastNameController,
           enabled: !busy,
           textCapitalization: TextCapitalization.words,
+          maxLength: 80,
           onChanged: (_) => onNameChanged(),
           decoration: const InputDecoration(
             labelText: 'Nom (optionnel)',
             border: OutlineInputBorder(),
+            counterText: '',
           ),
         ),
         SwitchListTile.adaptive(

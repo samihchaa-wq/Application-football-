@@ -2,8 +2,8 @@
 /// d'utilisation (membres), politique de confidentialité, conditions
 /// d'abonnement (clubs) et accord sur le traitement des données (clubs).
 ///
-/// Les passages entre crochets [ … ] sont à compléter par l'éditeur avant
-/// l'ouverture à un premier club. Ces textes sont des projets : ils doivent
+/// Les coordonnées de l'éditeur sont celles de l'extrait d'immatriculation
+/// du 01/12/2026. Ces textes sont des projets : ils doivent
 /// être relus par un professionnel du droit avant toute commercialisation
 /// (voir docs/legal/README.md).
 ///
@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-11-20';
+const String legalVersion = '2026-12-01';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -45,16 +45,18 @@ class LegalDocument {
 // Coordonnées de l'éditeur : à compléter une fois l'entreprise créée.
 // ---------------------------------------------------------------------------
 
-const String _editorName = '[Prénom NOM], entrepreneur individuel (EI)';
-const String _editorShortName = '[Prénom NOM]';
-const String _editorAddress = '[Adresse postale de l’éditeur]';
-const String _editorEmail = '[adresse e-mail de contact]';
+const String _editorName = 'Samih Chaa, entrepreneur individuel (EI), '
+    'nom commercial « Petit Filet »';
+const String _editorShortName = 'Samih Chaa';
+const String _editorAddress =
+    'Bâtiment C, appartement C103, 19 avenue de Montauban, 31150 Bruguières';
+const String _editorEmail = 'samihchaa@hotmail.com';
 
 /// Adresse de contact de l'appli (support), déjà affichée aux clubs.
 const String _contactEmail = 'contact@petitfilet.fr';
-const String _editorPhone = '[numéro de téléphone]';
 const String _editorSiret =
-    'SIREN : [numéro], immatriculé au registre national des entreprises';
+    'SIREN : 133 091 215, immatriculé au RCS de Toulouse (début d’activité '
+    'le 18/11/2026)';
 const String _vatMention = 'TVA non applicable, article 293 B du CGI';
 const String _dataRetentionAfterEnd = '3 ans';
 const String _inactiveAccountDelay = '3 ans';
@@ -65,7 +67,7 @@ const LegalDocument legalNotice = LegalDocument(
   sections: [
     LegalSection('Éditeur', [
       '$_editorName\n$_editorAddress\nE-mail : $_editorEmail\n'
-          'Téléphone : $_editorPhone\n$_editorSiret\n$_vatMention.',
+          '$_editorSiret\n$_vatMention.',
       'Directeur de la publication : $_editorShortName.',
     ]),
     LegalSection('Hébergement', [
@@ -131,8 +133,11 @@ const LegalDocument termsOfUse = LegalDocument(
       'L’utilisation de l’application est gratuite pour les membres.',
     ]),
     LegalSection('4. Mineurs', [
-      'Un mineur de moins de 15 ans ne peut s’inscrire qu’avec l’accord d’un '
-          'titulaire de l’autorité parentale. Les parents peuvent à tout moment '
+      'L’application est interdite aux moins de 13 ans. Un mineur de 13 ou '
+          '14 ans ne peut s’inscrire qu’avec l’accord d’un titulaire de '
+          'l’autorité parentale, dont il atteste l’accord en cochant la case '
+          'prévue à l’inscription ; cette attestation est enregistrée avec la '
+          'date d’acceptation. Les parents peuvent à tout moment '
           'demander la consultation, la correction ou la suppression des '
           'données de leur enfant, auprès du club ou en écrivant à '
           '$_editorEmail.',
@@ -228,8 +233,8 @@ const LegalDocument privacyPolicy = LegalDocument(
           '(demandée à l’inscription ; un compte créé par un administrateur '
           'peut ne pas en avoir), photo si tu en ajoutes une, ta déclaration '
           'd’âge et la date à laquelle tu as accepté les conditions.',
-      '• Coordonnées facultatives : téléphone et date de naissance, si toi '
-          'ou un administrateur du club les renseignez.',
+      '• Coordonnées facultatives : téléphone, si toi ou un administrateur '
+          'du club le renseignez.',
       '• Vie du club : rôle, disponibilités et absences déclarées, '
           'participations aux matchs, statistiques, pronostics, votes, badges.',
       '• Coordonnées du club : nom, e-mail et téléphone de la personne à '
@@ -276,10 +281,11 @@ const LegalDocument privacyPolicy = LegalDocument(
           'preuve de l’éditeur.',
     ]),
     LegalSection('Qui les voit ?', [
-      'Les membres actifs de ton club voient ton nom, ta photo, ta vie '
-          'sportive, et ton téléphone et ta date de naissance si tu les as '
-          'renseignés (effaçables à tout moment depuis ton profil). Les '
-          'administrateurs voient en plus tes absences et leur motif. Aucun autre club n’a accès à tes données. Les votes '
+      'Les membres actifs de ton club voient ton nom, ta photo et ta vie '
+          'sportive. Ton téléphone, si tu l’as renseigné (effaçable à tout '
+          'moment depuis ton profil), n’est visible que de toi et des '
+          'administrateurs, qui voient en plus tes absences et leur motif. '
+          'Aucun autre club n’a accès à tes données. Les votes '
           'pour l’homme du match sont anonymes.',
       'L’éditeur n’accède aux données d’un club que si c’est nécessaire : '
           'assistance demandée, sécurité, obligation légale.',
@@ -324,7 +330,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'son compte, son nom est remplacé par « Ancien joueur ». Pour toute '
           'autre demande, écrire à $_contactEmail.',
       'Quand ton compte est supprimé, tes données de compte sont effacées '
-          '(identifiant, e-mail, téléphone, date de naissance, photo, '
+          '(identifiant, e-mail, téléphone, photo, '
           'pronostics, votes, préférences). Seul ce qui sert aux statistiques '
           'du club reste, sous le nom « Ancien joueur ».',
       'Si ton club arrête l’application, ses données sont gardées '
@@ -345,7 +351,8 @@ const LegalDocument privacyPolicy = LegalDocument(
           'CNIL (cnil.fr).',
     ]),
     LegalSection('Mineurs', [
-      'En France, un mineur de moins de 15 ans ne peut s’inscrire qu’avec '
+      'L’application est interdite aux moins de 13 ans. En France, un mineur '
+          'de moins de 15 ans ne peut s’inscrire qu’avec '
           'l’accord d’un titulaire de l’autorité parentale, qui peut exercer '
           'ses droits à sa place auprès du club ou en écrivant à '
           '$_editorEmail.',
@@ -389,12 +396,12 @@ const LegalDocument clubSalesTerms = LegalDocument(
           'sur le traitement des données des membres, qui en fait partie.',
     ]),
     LegalSection('2. Essai gratuit', [
-      'Chaque nouveau club bénéficie d’un essai gratuit de 30 jours, sans '
+      'Chaque nouveau club bénéficie d’un essai gratuit de {essai}, sans '
           'engagement et sans moyen de paiement. À la fin de l’essai, le club '
           'choisit de s’abonner ou non ; rien n’est facturé automatiquement.',
     ]),
     LegalSection('3. Prix', [
-      'L’abonnement est annuel. Son prix est un forfait de 79 € par club et '
+      'L’abonnement est annuel. Son prix est un forfait de {prix} par club et '
           'par an, quel que soit le nombre de joueurs, sauf devis particulier. '
           'Le montant exact est indiqué au club avant tout paiement. '
           '$_vatMention.',
@@ -470,9 +477,9 @@ const LegalDocument clubSalesTerms = LegalDocument(
       'Chaque club dispose d’un code parrain. Un nouveau club qui le saisit à '
           'sa création devient son filleul.',
       'Quand le filleul paie son premier abonnement, le parrain obtient une '
-          'réduction de 5 % sur son prochain renouvellement, cumulable jusqu’à '
-          '100 % (20 filleuls : une année offerte). La réduction s’applique '
-          'au paiement suivant du parrain ; elle n’est ni remboursable, ni '
+          'réduction de {taux} sur son prochain renouvellement, cumulable '
+          'jusqu’à {plafond} ({filleuls} filleuls pour atteindre ce plafond). '
+          'La réduction s’applique au paiement suivant du parrain ; elle n’est ni remboursable, ni '
           'convertible en argent.',
       'L’éditeur peut modifier ou arrêter le parrainage pour l’avenir ; les '
           'réductions déjà acquises restent dues.',
@@ -514,7 +521,7 @@ const LegalDocument clubDataProcessingAgreement = LegalDocument(
       '• Personnes concernées : membres, joueurs (y compris mineurs), '
           'dirigeants, entraîneurs et invités du club.',
       '• Données : identité, photo facultative, adresse e-mail, téléphone '
-          'et date de naissance facultatifs, coordonnées du club, '
+          'facultatif, coordonnées du club, '
           'rôle, vie sportive, disponibilités et absences, votes et '
           'pronostics, données techniques de notification.',
       '• Durée : celle de l’abonnement, puis $_dataRetentionAfterEnd avant '

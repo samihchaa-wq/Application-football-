@@ -1,7 +1,10 @@
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
+import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 
 void main() {
   test('les cinq textes légaux existent, chacun à sa propre adresse', () {
@@ -68,7 +71,12 @@ void main() {
 
   testWidgets('la page affiche le document demandé', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: LegalDocumentPage(slug: 'cgu')),
+      ProviderScope(
+        overrides: [
+          offerTermsProvider.overrideWith((ref) async => const OfferTerms()),
+        ],
+        child: const MaterialApp(home: LegalDocumentPage(slug: 'cgu')),
+      ),
     );
     expect(find.text('Conditions générales d’utilisation'), findsOneWidget);
     expect(find.text('1. Objet'), findsOneWidget);
@@ -76,7 +84,12 @@ void main() {
 
   testWidgets('une adresse inconnue ne plante pas', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(home: LegalDocumentPage(slug: 'rien')),
+      ProviderScope(
+        overrides: [
+          offerTermsProvider.overrideWith((ref) async => const OfferTerms()),
+        ],
+        child: const MaterialApp(home: LegalDocumentPage(slug: 'rien')),
+      ),
     );
     expect(find.text('Ce document n’existe pas.'), findsOneWidget);
   });

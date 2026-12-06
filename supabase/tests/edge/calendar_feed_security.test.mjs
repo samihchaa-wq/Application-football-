@@ -9,8 +9,16 @@ import test from 'node:test';
 const source = readFileSync(
   new URL('../../functions/calendar-feed/index.ts', import.meta.url), 'utf8',
 );
+// Le frein anti-balayage vit dans un module partagé : on l'exécute tel quel.
+const throttleSource = readFileSync(
+  new URL('../../functions/_shared/miss_throttle.ts', import.meta.url), 'utf8',
+).replaceAll('export ', '');
+// Le découpage des lignes ICS vit dans fold.ts : exécuté tel quel aussi.
+const foldSource = readFileSync(
+  new URL('../../functions/calendar-feed/fold.ts', import.meta.url), 'utf8',
+).replaceAll('export ', '');
 const executable = stripTypeScriptTypes(
-  source.replace(/^import .*;\r?\n/gm, ''), { mode: 'strip' },
+  throttleSource + '\n' + foldSource + '\n' + source.replace(/^import .*;\r?\n/gm, ''), { mode: 'strip' },
 );
 const TOKEN = 'c1000000-0000-4000-8000-000000000001';
 const CLUB = 'c2000000-0000-4000-8000-000000000001';
@@ -164,4 +172,31 @@ test('malformed token and disallowed method never create a privileged client', a
   assert.equal((await h.request({ method: 'POST' })).status, 405);
   assert.equal(h.clientCount(), 0);
   assert.deepEqual(h.reads, []);
+});
+
+test('unknown links are throttled after 30 misses per address, valid links are not counted', async () => {
+  const h = harness();
+  const stranger = '4f1b3a7e-6c2d-4e8f-9a0b-1c2d3e4f5a6b';
+  for (let i = 0; i < 30; i++) {
+    assert.equal((await h.request({}, stranger)).status, 404);
+  }
+  const blocked = await h.request({}, stranger);
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '60');
+  assert.equal((await h.request({}, 'pas-un-uuid')).status, 429);
+  const readsBefore = h.reads.length;
+  await h.request({}, stranger);
+  assert.equal(h.reads.length, readsBefore, 'no database read once throttled');
+
+  const fresh = harness();
+  for (let i = 0; i < 40; i++) assert.equal((await fresh.request()).status, 200);
+});
+
+test('club name with line breaks cannot inject calendar lines', async () => {
+  const h = harness();
+  h.state.subscriptions[0].clubs.name = 'FC Pirate\r\nBEGIN:VEVENT\nSUMMARY:faux';
+  const body = await (await h.request()).text();
+  assert.doesNotMatch(body, /^BEGIN:VEVENT\r?\nSUMMARY:faux/m);
+  assert.doesNotMatch(body, /^SUMMARY:faux/m);
+  assert.match(body, /X-WR-CALNAME:FC Pirate/);
 });

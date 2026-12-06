@@ -145,6 +145,9 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> verifyCurrentPassword(String password) async {}
+
+  @override
   Future<void> updatePassword(String password) async {}
 
   @override

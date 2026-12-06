@@ -95,7 +95,7 @@ void main() {
 
   testWidgets('pré-remplit et enregistre le téléphone', (tester) async {
     final personalData = _FakePersonalData(
-      PrivateDetails(phone: '0611223344', birthDate: DateTime(1990, 5, 12)),
+      const PrivateDetails(phone: '0611223344'),
     );
     await pumpProfile(tester, personalData: personalData);
     await tester.pump();
@@ -104,7 +104,7 @@ void main() {
       tester.widget<TextField>(field('Téléphone (optionnel)')).controller!.text,
       '0611223344',
     );
-    expect(find.text('12/05/1990'), findsOneWidget);
+    expect(find.textContaining('naissance'), findsNothing);
 
     await tester.enterText(
         field('Téléphone (optionnel)'), ' +33 6 99 88 77 66 ');
@@ -113,7 +113,6 @@ void main() {
 
     expect(personalData.saved, hasLength(1));
     expect(personalData.saved.single.phone, '+33 6 99 88 77 66');
-    expect(personalData.saved.single.birthDate, DateTime(1990, 5, 12));
     expect(find.text('Profil enregistré.'), findsOneWidget);
   });
 
@@ -180,6 +179,13 @@ void main() {
       find.text('Les deux mots de passe ne correspondent pas.'),
       findsOneWidget,
     );
+
+    // Le mot de passe actuel est redemandé : sans lui, rien ne part.
+    await tester.enterText(password, 'GrandePhrase2026');
+    await tester.enterText(confirmation, 'GrandePhrase2026');
+    await tester.tap(submit);
+    await tester.pump();
+    expect(find.text('Saisis ton mot de passe actuel.'), findsOneWidget);
 
     // Tant que la saisie est refusée, rien n'est envoyé et la fenêtre reste
     // ouverte. La fermeture n'est pas testée ici : l'écran libère ses champs

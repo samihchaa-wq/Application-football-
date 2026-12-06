@@ -294,17 +294,22 @@ class _EvolutionCard extends StatelessWidget {
     required this.seasons,
     required this.stat,
     required this.onStatChanged,
+    required this.onRetry,
   });
 
   final AsyncValue<List<PlayerSeasonStats>> seasons;
   final PlayerStat stat;
   final ValueChanged<PlayerStat> onStatChanged;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
     return seasons.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, __) => PfInlineErrorRetry(
+        message: 'Évolution par saison indisponible.',
+        onRetry: onRetry,
+      ),
       data: (list) {
         if (list.length < 2) return const SizedBox.shrink();
         final last = list.last;

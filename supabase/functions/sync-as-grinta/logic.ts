@@ -32,7 +32,35 @@ export const TABLES = [
 // (saison, position) : quand deux joueurs échangent leur rang (ajout en fin
 // de liste, renumérotation au coup d'envoi), la mise à jour ligne par ligne
 // heurte la contrainte et toute la copie échouait.
-export const REPLACE_TABLES = new Set(["sport_waitlist_entries"]);
+// match_player_stats : contrainte unique (match, joueur de saison) ; quand une
+// ligne est recréée avec un autre identifiant côté AS Grinta, la mise à jour
+// ligne par ligne heurtait cette contrainte (erreur « doublon » à chaque
+// passage) et les statistiques n'étaient plus recopiées.
+// match_sport_goal_actions : contrainte unique (match, ordinal), même cause.
+export const REPLACE_TABLES = new Set([
+  "sport_waitlist_entries",
+  "match_player_stats",
+  "match_sport_goal_actions",
+]);
+
+// Journaux dont l'identifiant vient d'un compteur partagé entre tous les clubs
+// de Petit Filet. AS Grinta (source) numérote de son côté : ses identifiants
+// finissent par tomber sur ceux d'un autre club (cas du 01-02/12 : 13 lignes
+// du club de test DEMO4). Aucune table ne pointe vers ces identifiants : en cas
+// de collision, la ligne copiée prend l'identifiant négatif (stable d'un
+// passage à l'autre, sans toucher au compteur ni aux autres clubs).
+export const ID_COLLISION_TABLES = new Set(["match_sport_participant_events"]);
+
+export function remapCollidingIds(rows: Row[], takenIds: Set<string>): number {
+  let moved = 0;
+  for (const row of rows) {
+    if (takenIds.has(String(row.id))) {
+      row.id = -Math.abs(Number(row.id));
+      moved++;
+    }
+  }
+  return moved;
+}
 
 export const AS_GRINTA_URL = "https://ovzijmqrnsgcmryinkfa.supabase.co";
 export const TARGET_CLUB_ID = "d309a2dd-5060-42e1-9d07-a2153a5f2519";
@@ -133,4 +161,15 @@ export function photoFolder(photoUrl: unknown): string | null {
 export function failureMessage(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   return `La copie automatique AS Grinta a échoué : ${detail}`.slice(0, 500);
+}
+
+/**
+ * Garde-fou D01 : refuse une copie qui ferait disparaître trop de lignes du
+ * club (source vide ou tronquée). Seuil : plus de 20 % de lignes en moins,
+ * à partir de 10 lignes existantes (en dessous, une petite table peut
+ * légitimement varier beaucoup).
+ */
+export function shrinksTooMuch(existing: number, incoming: number): boolean {
+  if (existing < 10) return false;
+  return incoming < existing * 0.8;
 }

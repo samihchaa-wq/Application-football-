@@ -139,6 +139,10 @@ select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match
   jsonb_build_object('scorers', jsonb_build_array(jsonb_build_object('name', 'Bruno Buteur', 'goals', 2)))))$$,
   current_setting('test.cutoff')::date - 10),
   '22023', null, 'plus de buts que le score est refusé');
+select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0))$$,
+  current_setting('test.cutoff')::date - 60),
+  '22023', 'Un match est déjà prévu ce jour-là pour ton club. Un seul match par jour est possible pour le moment.',
+  'un second match passé le même jour est refusé comme au calendrier');
 select throws_ok($$select public.admin_add_historical_match('{"date":"2001-01-01","score_for":1,"score_against":0}'::jsonb)$$,
   '22023', null, 'un match sans adversaire est refusé');
 reset role;

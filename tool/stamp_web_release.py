@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -21,6 +22,40 @@ MAIN_JS_REFERENCE = '"mainJsPath":"main.dart.js"'
 def encode_version(version: str) -> str:
     """Encode comme `encodeURIComponent` en JavaScript (web/sw.js)."""
     return quote(version, safe="-_.!~*'()")
+
+
+CANVASKIT_DIR = Path(os.environ.get("WEB_CANVASKIT_DIR", "build/web/canvaskit"))
+LOADER_CALL = "_flutter.loader.load();"
+
+
+def stamp_canvaskit(prefix: str) -> None:
+    """Donne au moteur graphique (2 Mo) une adresse propre à son contenu.
+
+    L'adresse `canvaskit/…` ne change pas quand Flutter est mis à jour : on ne
+    pouvait donc pas la garder longtemps dans le navigateur. Le dossier prend
+    un nom tiré du contenu (`canvaskit-<empreinte>`) et le chargeur est
+    pointé dessus ; le serveur peut alors le servir « pour toujours »
+    (`immutable`, voir _headers) sans risque de moteur périmé.
+    """
+    if not CANVASKIT_DIR.is_dir():
+        print(f"Moteur graphique absent ({CANVASKIT_DIR}) : adresse non versionnée.")
+        return
+    digest = hashlib.sha256()
+    for path in sorted(CANVASKIT_DIR.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(CANVASKIT_DIR).as_posix().encode())
+            digest.update(path.read_bytes())
+    target = CANVASKIT_DIR.with_name(f"canvaskit-{digest.hexdigest()[:12]}")
+    script = BOOTSTRAP_PATH.read_text(encoding="utf-8")
+    if script.count(LOADER_CALL) != 1:
+        raise SystemExit(
+            f"Appel du chargeur introuvable ou ambigu dans {BOOTSTRAP_PATH}: {LOADER_CALL}"
+        )
+    CANVASKIT_DIR.rename(target)
+    base = f"{prefix}{target.name}/"
+    stamped = f'_flutter.loader.load({{ config: {{ canvasKitBaseUrl: "{base}" }} }});'
+    BOOTSTRAP_PATH.write_text(script.replace(LOADER_CALL, stamped, 1), encoding="utf-8")
+    print(f"Moteur graphique versionné : {base}")
 
 
 BASE_HREF_PATTERN = re.compile(r'<base href="([^"]*)">')
@@ -98,8 +133,10 @@ def main() -> int:
     if not BOOTSTRAP_PATH.is_file():
         raise SystemExit(f"Bootstrap Web absent : {BOOTSTRAP_PATH}")
 
+    prefix = absolute_prefix(INDEX_PATH.read_text(encoding="utf-8"))
     stamp_index()
     stamp_bootstrap()
+    stamp_canvaskit(prefix)
     print(f"Shell Web versionné pour {WEB_VERSION}")
     return 0
 

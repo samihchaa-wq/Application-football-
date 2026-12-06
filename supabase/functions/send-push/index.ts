@@ -1,6 +1,6 @@
 // Envoi des notifications Web Push (VAPID) et jobs internes protégés.
 // Appelée par la base via pg_net, avec une signature interne propre à cette
-// fonction et au club (x-push-signature, voir _shared/internal_call.ts).
+// fonction et au club (x-push-signature-v2, voir _shared/internal_call.ts).
 import { createClient } from "npm:@supabase/supabase-js@2.95.0";
 import webpush from "npm:web-push@3.6.7";
 
@@ -29,7 +29,7 @@ import {
   RequestBodyTooLargeError,
   safeNotificationUrl,
 } from "./request_security.ts";
-import { verifyInternalCall } from "../_shared/internal_call.ts";
+import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
 import { refreshMatchWeather } from "./weather_refresh.ts";
 
 // Sujet VAPID propre au service commercial (jamais AS Grinta).
@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
   // Une requête sans signature n'a aucune chance d'être acceptée : on la
   // refuse avant toute lecture en base, pour qu'un flot de requêtes
   // anonymes ne coûte rien.
-  if (!req.headers.get("x-push-signature")) {
+  if (!req.headers.get("x-push-signature-v2")) {
     return new Response("non autorisé", { status: 401 });
   }
 
@@ -256,18 +256,38 @@ Deno.serve(async (req: Request) => {
     global: { headers: { "x-club-id": clubId } },
   });
 
-  const { data: config, error: configError } = await supabase.rpc(
-    "internal_push_config",
-  );
-  if (configError || !config?.token) {
-    console.error("send-push config failure", configError);
-    return new Response("configuration indisponible", { status: 500 });
-  }
-
+  // Le mot de passe interne est gardé 60 s en mémoire : une fausse signature
+  // est refusée sans lire la base (voir _shared/internal_token_cache.ts).
   // Seule une signature propre à send-push et à ce club est acceptée : le
   // mot de passe brut, ou la signature d'un autre club, ne suffit pas.
-  if (!(await verifyInternalCall(req, String(config.token), "send-push"))) {
+  // deno-lint-ignore no-explicit-any
+  const fetched: { config: any } = { config: null };
+  const signatureValid = await verifyInternalCallCached(
+    req,
+    "send-push",
+    async () => {
+      const { data, error } = await supabase.rpc("internal_push_config");
+      if (error || !data?.token) {
+        console.error("send-push config failure", error);
+        return null;
+      }
+      fetched.config = data;
+      return String(data.token);
+    },
+  );
+  if (!signatureValid) {
     return new Response("non autorisé", { status: 401 });
+  }
+  let config = fetched.config;
+  if (!config) {
+    const { data, error: configError } = await supabase.rpc(
+      "internal_push_config",
+    );
+    if (configError || !data?.token) {
+      console.error("send-push config failure", configError);
+      return new Response("configuration indisponible", { status: 500 });
+    }
+    config = data;
   }
 
   let body: PushRequestBody;
