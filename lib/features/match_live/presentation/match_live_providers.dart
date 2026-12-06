@@ -12,6 +12,7 @@ import 'package:petit_filet/features/match_live/domain/match_live_add_player_opt
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pilot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 final Random _scoreOperationRandom = Random.secure();
 const Duration matchLiveFallbackPollInterval = Duration(seconds: 30);
@@ -89,6 +90,36 @@ final matchLiveWriteTimeoutProvider = Provider<Duration>(
 final matchLiveReadTimeoutProvider = Provider<Duration>(
   (ref) => kConfirmedReadTimeout,
 );
+
+/// Depuis quand le réseau est coupé pour le pilote (signe de vie sans
+/// réponse). Nul tant que la connexion tient. Sert à avertir le pilote que sa
+/// place expire côté serveur (~1 min).
+final matchLiveConnectionLostSinceProvider =
+    StateProvider.autoDispose.family<DateTime?, String>(
+  (ref, matchId) => null,
+);
+
+/// Nombre de changements de score gardés en attente sur l'appareil, envoyés
+/// dès que le réseau revient.
+final matchLivePendingScoreCountProvider =
+    StateProvider.autoDispose.family<int, String>((ref, matchId) => 0);
+
+/// Durée au-delà de laquelle le serveur libère la place de pilote.
+const Duration matchLivePilotLockLifetime = Duration(seconds: 60);
+
+class _PendingScore {
+  const _PendingScore({
+    required this.team,
+    required this.delta,
+    required this.operationId,
+    required this.scorerParticipantId,
+  });
+
+  final String team;
+  final int delta;
+  final String operationId;
+  final String? scorerParticipantId;
+}
 
 final matchLiveActionMessageProvider =
     StateProvider.autoDispose.family<String?, String>((ref, matchId) => null);
@@ -205,7 +236,9 @@ class MatchLiveStateController
             refreshError,
             refreshStackTrace,
           );
-          if (generation == _stateGeneration) {
+          // En pleine coupure, on garde le dernier écran connu plutôt que de
+          // le remplacer par une erreur.
+          if (generation == _stateGeneration && !state.hasValue) {
             state = AsyncError(refreshError, refreshStackTrace);
           }
         }
@@ -254,10 +287,105 @@ class MatchLiveStateController
     );
   }
 
-  Future<void> heartbeatPilot() {
-    return _pilotSignal(
-      (repository) => repository.heartbeatPilot(matchId: arg),
-    );
+  /// Changements de score faits sans réseau, rejoués dans l'ordre au retour
+  /// du réseau. Chacun garde son identifiant d'opération : le serveur ignore
+  /// un doublon, rejouer est donc sans risque.
+  final List<_PendingScore> _pendingScores = [];
+  bool _flushing = false;
+
+  void _syncPendingCount() {
+    ref.read(matchLivePendingScoreCountProvider(arg).notifier).state =
+        _pendingScores.length;
+  }
+
+  /// Signe de vie du pilote. Si le réseau est coupé, on le signale (la place
+  /// expire côté serveur au bout d'une minute) ; au retour, on reprend la
+  /// place si personne ne l'a prise, puis on envoie les saisies en attente.
+  Future<void> heartbeatPilot() async {
+    final lostProvider = matchLiveConnectionLostSinceProvider(arg);
+    final repository = ref.read(matchLiveRepositoryProvider);
+    final generation = ++_stateGeneration;
+    MatchLiveStateBundle? bundle;
+    var serverAnswered = true;
+    try {
+      bundle = await repository
+          .heartbeatPilot(matchId: arg)
+          .timeout(ref.read(matchLiveWriteTimeoutProvider));
+    } catch (error, stackTrace) {
+      AppLogger.error('match_live.pilot_signal', error, stackTrace);
+      if (error is! PostgrestException) {
+        serverAnswered = false;
+        final notifier = ref.read(lostProvider.notifier);
+        notifier.state ??= DateTime.now();
+        return;
+      }
+    }
+
+    final wasLost = ref.read(lostProvider) != null;
+    ref.read(lostProvider.notifier).state = null;
+    if (serverAnswered && bundle != null) {
+      if (generation == _stateGeneration) state = AsyncData(bundle);
+    } else if (generation == _stateGeneration) {
+      await _refresh();
+    }
+    if (!wasLost) return;
+
+    // Réseau revenu : reprendre la place si le serveur l'a libérée et que
+    // personne d'autre ne l'a prise.
+    final session = state.valueOrNull?.session;
+    if (session != null && !session.pilotActive) {
+      try {
+        await claimPilot();
+        ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+            'Réseau revenu : tu pilotes de nouveau le Live.';
+      } catch (_) {
+        return;
+      }
+    } else if (session != null && !session.pilotIsMe) {
+      return;
+    }
+    await _flushPendingScores();
+  }
+
+  Future<void> _flushPendingScores() async {
+    if (_flushing || _pendingScores.isEmpty) return;
+    _flushing = true;
+    try {
+      final repository = ref.read(matchLiveRepositoryProvider);
+      while (_pendingScores.isNotEmpty) {
+        final item = _pendingScores.first;
+        try {
+          final bundle = await repository
+              .adjustScore(
+                matchId: arg,
+                team: item.team,
+                delta: item.delta,
+                operationId: item.operationId,
+                scorerParticipantId: item.scorerParticipantId,
+              )
+              .timeout(ref.read(matchLiveWriteTimeoutProvider));
+          state = AsyncData(bundle);
+          _pendingScores.removeAt(0);
+        } on PostgrestException catch (error, stackTrace) {
+          // Le serveur refuse (place perdue, match terminé…) : inutile de
+          // réessayer, la saisie est abandonnée et on le dit.
+          AppLogger.error(
+              'match_live.pending_score_rejected', error, stackTrace);
+          _pendingScores.removeAt(0);
+          ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+              'Une saisie faite hors connexion a été refusée par le serveur. '
+              'Vérifie le score.';
+        } catch (error, stackTrace) {
+          AppLogger.error('match_live.pending_score_retry', error, stackTrace);
+          break;
+        }
+        _syncPendingCount();
+      }
+      _syncPendingCount();
+      if (_pendingScores.isEmpty) unawaited(_refresh());
+    } finally {
+      _flushing = false;
+    }
   }
 
   Future<void> releasePilot() {
@@ -338,6 +466,27 @@ class MatchLiveStateController
     final operationId = _newScoreOperationId();
     final attemptTimeout = ref.read(matchLiveWriteTimeoutProvider);
     final attemptBudget = attemptTimeout * 2 + const Duration(seconds: 1);
+    // Réseau déjà coupé (signe de vie sans réponse) ou envoi qui échoue sans
+    // réponse du serveur : on garde la saisie sur l'appareil.
+    void keepForLater() {
+      _pendingScores.add(
+        _PendingScore(
+          team: team,
+          delta: delta,
+          operationId: operationId,
+          scorerParticipantId: scorerParticipantId,
+        ),
+      );
+      _syncPendingCount();
+      ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+          'Pas de réseau : ta saisie est gardée et sera envoyée dès que la '
+          'connexion revient.';
+    }
+
+    if (ref.read(matchLiveConnectionLostSinceProvider(arg)) != null) {
+      keepForLater();
+      return Future<void>.value();
+    }
     return _mutate((repository) async {
       Future<MatchLiveStateBundle> send() => repository
           .adjustScore(
@@ -354,7 +503,15 @@ class MatchLiveStateController
       } catch (_) {
         return send();
       }
-    }, writeTimeout: attemptBudget);
+    }, writeTimeout: attemptBudget)
+        .catchError((Object error, StackTrace st) {
+      if (error is PostgrestException ||
+          error is AuthException ||
+          error is StateError) {
+        Error.throwWithStackTrace(error, st);
+      }
+      keepForLater();
+    });
   }
 
   Future<void> saveLiveLineup({

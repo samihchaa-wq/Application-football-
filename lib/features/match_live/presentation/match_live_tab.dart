@@ -512,6 +512,10 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          child: _ConnectionLostNotice(matchId: matchId),
+        ),
         if (realtimeDegraded)
           const Padding(
             padding: EdgeInsets.fromLTRB(12, 6, 12, 2),
@@ -519,6 +523,65 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
           ),
         child,
       ],
+    );
+  }
+}
+
+/// Prévient le pilote quand le réseau est coupé : sa place expire côté
+/// serveur au bout d'une minute, et ses saisies sont gardées en attente.
+class _ConnectionLostNotice extends ConsumerWidget {
+  const _ConnectionLostNotice({required this.matchId});
+
+  final String matchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lostSince = ref.watch(matchLiveConnectionLostSinceProvider(matchId));
+    final pending = ref.watch(matchLivePendingScoreCountProvider(matchId));
+    if (lostSince == null && pending == 0) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return StreamBuilder<int>(
+      stream: Stream<int>.periodic(const Duration(seconds: 1), (i) => i),
+      builder: (context, _) {
+        final String text;
+        if (lostSince != null) {
+          final left = matchLivePilotLockLifetime.inSeconds -
+              DateTime.now().difference(lostSince).inSeconds;
+          final place = left > 0
+              ? 'ta place de pilote expire dans $left s'
+              : 'ta place de pilote a expiré, elle sera reprise au retour du '
+                  'réseau si personne ne l’a prise';
+          text = 'Connexion perdue : $place.'
+              '${pending > 0 ? ' $pending saisie(s) en attente.' : ''}';
+        } else {
+          text = '$pending saisie(s) en cours d’envoi.';
+        }
+        return Semantics(
+          liveRegion: true,
+          label: text,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.errorContainer,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.wifi_off_outlined, color: colors.onErrorContainer),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      text,
+                      style: TextStyle(color: colors.onErrorContainer),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
