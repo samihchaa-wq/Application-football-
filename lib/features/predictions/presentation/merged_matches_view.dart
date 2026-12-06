@@ -307,7 +307,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     entries.addAll(events.map((event) => _FeedEntry.event(event, now: now)));
     entries.addAll(historicalMatches.map(_FeedEntry.historical));
 
-    entries.sort((a, b) => a.date.compareTo(b.date));
+    entries.sort(_compareFeedEntries);
     final feedSections = _buildFeedSections(entries);
 
     final requestedIndex = widget.focusMatchId == null
@@ -1006,6 +1006,15 @@ List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
 String _seasonNameFor(DateTime date) {
   final startYear = date.month >= DateTime.july ? date.year : date.year - 1;
   return '$startYear-${startYear + 1}';
+}
+
+/// Tout ce qui est terminé précède tout ce qui est à venir, puis par date : un
+/// match en attente de compte rendu, plus ancien qu'un match terminé, faisait
+/// sinon apparaître « À venir » deux fois.
+int _compareFeedEntries(_FeedEntry a, _FeedEntry b) {
+  final bySection =
+      _feedSectionKind(a.kind).index.compareTo(_feedSectionKind(b.kind).index);
+  return bySection != 0 ? bySection : a.date.compareTo(b.date);
 }
 
 _FeedSectionKind _feedSectionKind(_FeedKind kind) {

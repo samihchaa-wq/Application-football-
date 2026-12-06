@@ -278,18 +278,6 @@ Deno.serve(async (req: Request) => {
   if (!signatureValid) {
     return new Response("non autorisé", { status: 401 });
   }
-  let config = fetched.config;
-  if (!config) {
-    const { data, error: configError } = await supabase.rpc(
-      "internal_push_config",
-    );
-    if (configError || !data?.token) {
-      console.error("send-push config failure", configError);
-      return new Response("configuration indisponible", { status: 500 });
-    }
-    config = data;
-  }
-
   let body: PushRequestBody;
   try {
     body = await readBoundedJson<PushRequestBody>(req);
@@ -315,6 +303,21 @@ Deno.serve(async (req: Request) => {
       console.error("match-weather worker failure", error);
       return new Response("météo indisponible", { status: 500 });
     }
+  }
+
+  // La config complète (clés d'envoi, coupe-circuit, réglages du club) n'est
+  // lue qu'ici : la météo, appelée toutes les 15 min pour chaque club, n'en a
+  // pas besoin et ne relit donc plus les secrets du coffre à chaque passage.
+  let config = fetched.config;
+  if (!config) {
+    const { data, error: configError } = await supabase.rpc(
+      "internal_push_config",
+    );
+    if (configError || !data?.token) {
+      console.error("send-push config failure", configError);
+      return new Response("configuration indisponible", { status: 500 });
+    }
+    config = data;
   }
 
   // Coupe-circuit admin : quand actif, aucun envoi ne part (test compris),

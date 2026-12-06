@@ -59,9 +59,12 @@ class PfClubHomeButton extends StatelessWidget {
       // Pas d'effet visuel au toucher : l'écusson renvoie au calendrier sans
       // faire apparaître de carré gris. Pas d'infobulle non plus : sur mobile,
       // un appui long l'affichait par-dessus l'en-tête sans rien apporter.
-      child: GestureDetector(
+      // InkWell : atteignable à la touche Tab, sans effet au toucher.
+      child: InkWell(
         key: pfClubHomeBadgeKey,
-        behavior: HitTestBehavior.opaque,
+        splashFactory: NoSplash.splashFactory,
+        highlightColor: Colors.transparent,
+        hoverColor: Colors.transparent,
         onTap: () => _returnToCalendar(context),
         child: SizedBox(
           width: 48,

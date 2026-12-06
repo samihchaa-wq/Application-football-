@@ -70,8 +70,8 @@ select is(
 
 select like(
   pg_get_functiondef('public.push_prediction_j5_notifications()'::regprocedure),
-  '%private.match_prediction_notification_at(m.kickoff_at)%+ interval ''10 minutes''%',
-  'le rappel prono n’est plus envoyé après 16 h 10'
+  '%private.match_prediction_notification_at(m.kickoff_at)%+ interval ''60 minutes''%',
+  'le rappel prono n’est plus envoyé après 17 h'
 );
 
 select is(

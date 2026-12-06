@@ -4,6 +4,7 @@ import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
 
 /// Affiche d'une rencontre sur une seule ligne, pour les cartes du calendrier :
 ///
@@ -353,10 +354,26 @@ class CalendarTeamName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _style(context, color, fontSize: fontSize);
+    final baseStyle = _style(context, color, fontSize: fontSize);
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Zoom très fort : on réduit un peu la police pour que le mot le
+        // plus long tienne, au lieu de l'écrire lettre par lettre.
+        final merged = DefaultTextStyle.of(context).style.merge(baseStyle);
+        final factor = MediaQuery.textScalerOf(context).scale(10) < 15
+            ? 1.0
+            : WordSafeText.scaleFor(
+                text: name.trim(),
+                style: merged,
+                maxWidth: constraints.maxWidth,
+                textScaler: MediaQuery.textScalerOf(context),
+                textDirection: Directionality.of(context),
+                minScale: 0.5,
+              );
+        final style = factor < 1
+            ? baseStyle.copyWith(fontSize: fontSize * factor)
+            : baseStyle;
         double widthOf(String line) => _lineWidth(context, line, style);
 
         final lines = balancedLines(

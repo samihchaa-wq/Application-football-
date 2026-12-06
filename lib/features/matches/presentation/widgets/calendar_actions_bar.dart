@@ -20,7 +20,8 @@ class CalendarActionsBar extends StatelessWidget {
         icon: const Icon(Icons.add_outlined, size: 20),
         label: const Text(
           'Nouvel événement',
-          maxLines: 1,
+          maxLines: 2,
+          textAlign: TextAlign.center,
           overflow: TextOverflow.ellipsis,
         ),
         style: FilledButton.styleFrom(
