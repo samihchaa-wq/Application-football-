@@ -94,7 +94,7 @@ abstract final class ClubRules {
     predictionPointsOneScoreKey: 15,
     predictionPointsWinnerKey: 10,
     oddsModeKey: 0,
-    livePilotModeKey: 0,
+    livePilotModeKey: 1,
     motmSelfVoteKey: 0,
     wrappedMusicKey: 1,
     showCrestInFixturesKey: 1,
