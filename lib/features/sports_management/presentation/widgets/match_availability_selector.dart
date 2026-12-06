@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -46,6 +47,8 @@ class _MatchAvailabilitySelectorState
 
   @override
   Widget build(BuildContext context) {
+    // Garde l'état du réseau à jour pour _save.
+    ref.watch(onlineStatusProvider);
     if (!ref.watch(sportsManagementEnabledProvider) ||
         _isPredictionRoute(context)) {
       return const SizedBox.shrink();
@@ -165,6 +168,19 @@ class _MatchAvailabilitySelectorState
     String? privateComment,
   }) async {
     if (_saving) return;
+    // Hors ligne avant l'envoi : rien n'est parti, inutile de dire
+    // « peut-être enregistré ».
+    if (ref.read(onlineStatusProvider).asData?.value == false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Pas de connexion : rien n’a été envoyé. '
+            'Réessaie quand le réseau est revenu.',
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _saving = true);
 
     try {

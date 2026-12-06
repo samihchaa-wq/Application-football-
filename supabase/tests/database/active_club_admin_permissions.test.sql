@@ -107,7 +107,7 @@ select lives_ok(
   'une modification de badge légitime est conservée');
 select throws_ok(
   $$select public.staff_validate_profile('6b000000-0000-0000-0000-000000000002')$$,
-  'P0002', null, 'admin A ne peut pas valider un membre du club B');
+  'PT404', null, 'admin A ne peut pas valider un membre du club B');
 select throws_ok(
   $$select public.platform_update_club((select id from test_clubs where label = 'a'), p_status => 'active')$$,
   '42501', null, 'un admin de club ne devient pas opérateur de plateforme');

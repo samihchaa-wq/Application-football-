@@ -61,6 +61,41 @@ void main() {
   });
 
   testWidgets(
+      'un envoi refusé ramène l’erreur à l’écran, et elle disparaît dès la '
+      'saisie', (tester) async {
+    await _openForm(tester);
+    final event = find.text('Événement');
+    await tester.ensureVisible(event);
+    await tester.tap(event);
+    await tester.pumpAndSettle();
+
+    await tester.binding.setSurfaceSize(const Size(900, 420));
+    await tester.pumpAndSettle();
+    final submit = find.descendant(
+      of: find.byType(ListView),
+      matching: find.text('Ajouter'),
+    );
+    await tester.scrollUntilVisible(
+      submit,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    final error = find.text('Écris le nom de l’événement');
+    expect(error.hitTestable(), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Nom de l’événement'),
+      'Repas',
+    );
+    await tester.pumpAndSettle();
+    expect(error, findsNothing);
+  });
+
+  testWidgets(
       'la journée proposée suit la dernière journée prévue, pas la plus haute',
       (tester) async {
     final now = DateTime.now();
