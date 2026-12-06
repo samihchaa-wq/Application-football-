@@ -501,7 +501,11 @@ select is(
         'consume_email_quota(integer)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
-        'private.report_scheduled_task_failure(text,uuid,text,text)'
+        'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Annulation d'un match (LG1) : lit seulement si le Live d'UN match a
+        -- démarré ; appelé par cancel_match et le garde du match (déjà
+        -- cloisonnés), sans droit pour un compte connecté.
+        'private.match_live_started(uuid)'
       )
   ),
   '',
