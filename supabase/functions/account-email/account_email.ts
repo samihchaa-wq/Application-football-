@@ -131,24 +131,24 @@ export function confirmationMail(link: string): { subject: string; text: string 
       "Pour confirmer cette adresse e-mail sur ton compte, ouvre ce lien :",
       link,
       "",
-      "Il est valable 24 heures et ne sert qu'une fois.",
-      "Une fois l'adresse confirmée, tu pourras retrouver ton compte par e-mail si tu perds ton mot de passe.",
+      "Il est valable 24 heures et ne sert qu’une fois.",
+      "Une fois l’adresse confirmée, tu pourras retrouver ton compte par e-mail si tu perds ton mot de passe.",
       "",
-      "Si tu n'es pas à l'origine de cette demande, ignore simplement ce message.",
+      "Si tu n’es pas à l’origine de cette demande, ignore simplement ce message.",
     ].join("\n"),
   };
 }
 
 export function recoveryMail(link: string): { subject: string; text: string } {
   return {
-    subject: "Retrouve l'accès à ton compte",
+    subject: "Retrouve l’accès à ton compte",
     text: [
       "Bonjour,",
       "",
-      "Tu as demandé à retrouver l'accès à ton compte. Ouvre ce lien pour choisir un nouveau mot de passe :",
+      "Tu as demandé à retrouver l’accès à ton compte. Ouvre ce lien pour choisir un nouveau mot de passe :",
       link,
       "",
-      "Il ne sert qu'une fois. Si tu n'es pas à l'origine de cette demande, ignore ce message : ton mot de passe actuel reste valable.",
+      "Il ne sert qu’une fois. Si tu n’es pas à l’origine de cette demande, ignore ce message : ton mot de passe actuel reste valable.",
     ].join("\n"),
   };
 }

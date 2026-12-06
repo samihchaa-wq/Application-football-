@@ -54,7 +54,7 @@ Deno.test("limite le nombre de destinataires", () => {
 Deno.test("e-mail de fin d'année : objet, date, prix et contact", () => {
   const reminder = parseSubscriptionReminder(valid)!;
   const mail = subscriptionReminderMail(reminder, "contact@petitfilet.fr");
-  assertEquals(mail.subject, "L'abonnement arrive à échéance");
+  assertEquals(mail.subject, "L’abonnement arrive à échéance");
   assertStringIncludes(mail.text, "FC Démo à Petit Filet arrive à échéance le 30/11/2026");
   assertStringIncludes(mail.text, "79 €");
   assertStringIncludes(mail.text, "contact@petitfilet.fr");
@@ -64,7 +64,7 @@ Deno.test("e-mail de fin d'année : objet, date, prix et contact", () => {
 Deno.test("e-mail de fin d'essai : parle de l'essai gratuit", () => {
   const reminder = parseSubscriptionReminder({ ...valid, trial: true })!;
   const mail = subscriptionReminderMail(reminder, "contact@petitfilet.fr");
-  assertStringIncludes(mail.text, "L'essai gratuit de FC Démo sur Petit Filet se termine le 30/11/2026");
+  assertStringIncludes(mail.text, "L’essai gratuit de FC Démo sur Petit Filet se termine le 30/11/2026");
 });
 
 Deno.test("e-mail de rappel : paiement par carte avec le lien de l'écran Abonnement", () => {
