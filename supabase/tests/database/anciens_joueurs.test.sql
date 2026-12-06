@@ -143,7 +143,7 @@ select is(
   2, 'les deux joueurs restent distincts dans les statistiques du match');
 select throws_ok(
   $$select private.anonymize_player('00000000-0000-0000-0000-0000000000ff')$$,
-  'P0002', null, 'un identifiant inconnu est refusé');
+  'PT404', null, 'un identifiant inconnu est refusé');
 
 -- Règle 2 : suppression d'un compte.
 select set_config('request.jwt.claims', '', true);

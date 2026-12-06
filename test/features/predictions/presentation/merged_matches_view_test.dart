@@ -427,6 +427,30 @@ void main() {
     await disposeCalendar(tester);
   });
 
+  testWidgets(
+      'un compte rendu en attente plus ancien qu’un match terminé ne fait pas '
+      'apparaître « À venir » deux fois', (tester) async {
+    final now = DateTime.now();
+    await pumpCalendar(
+      tester,
+      pastMatches: 1,
+      upcomingMatches: 1,
+      extraMatches: [
+        _match(
+          'attente-1',
+          now.subtract(const Duration(days: 3)),
+          finished: false,
+        ),
+      ],
+    );
+
+    expect(find.text('Clubattente1'), findsOneWidget);
+    expect(find.text('Terminés'), findsOneWidget);
+    expect(find.text('À venir'), findsOneWidget);
+
+    await disposeCalendar(tester);
+  });
+
   testWidgets('une longue saison ne construit pas toutes les cartes d’un coup',
       (tester) async {
     await pumpCalendar(tester, pastMatches: 80, upcomingMatches: 4);
