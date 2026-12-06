@@ -12,6 +12,7 @@ import { optionalMatchId, targetedDeliveryLogKind } from "./delivery_log.ts";
 import {
   describePushError,
   executeValidatedPushDelivery,
+  LIVE_PUSH_DELIVERY_TTL_SECONDS,
   PUSH_DELIVERY_TTL_SECONDS,
 } from "./delivery_policy.ts";
 import {
@@ -438,7 +439,7 @@ Deno.serve(async (req: Request) => {
               keys: { p256dh: sub.p256dh, auth: sub.auth },
             },
             payloadForProfile(dispatch.payload ?? {}, sub.profile_id, unread),
-            { TTL: PUSH_DELIVERY_TTL_SECONDS, urgency: "high" },
+            { TTL: LIVE_PUSH_DELIVERY_TTL_SECONDS, urgency: "high" },
           )
         );
 
