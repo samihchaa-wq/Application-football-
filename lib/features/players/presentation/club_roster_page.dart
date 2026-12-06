@@ -2,7 +2,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Effectif de la saison en lecture seule, pour tous les membres : nom,
-/// photo, téléphone et date de naissance. Les admins le modifient depuis
+/// photo et téléphone. Les admins le modifient depuis
 /// leur propre écran Effectif.
 class ClubRosterPage extends ConsumerWidget {
   const ClubRosterPage({super.key});
@@ -24,7 +24,10 @@ class ClubRosterPage extends ConsumerWidget {
     return Scaffold(
       appBar: PfAppBar(title: const Text('Effectif')),
       body: seasonAsync.when(
-        loading: () => const Center(child: PfProgressIndicator()),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(16),
+          child: PfSkeleton.rows(itemCount: 8),
+        ),
         error: (error, _) => Center(child: Text(humanizeError(error))),
         data: (seasonId) => seasonId == null
             ? const Center(
@@ -54,7 +57,10 @@ class _RosterList extends ConsumerWidget {
         ref.watch(clubMemberContactsProvider).asData?.value ?? const {};
 
     return rosterAsync.when(
-      loading: () => const Center(child: PfProgressIndicator()),
+      loading: () => const Padding(
+        padding: EdgeInsets.all(16),
+        child: PfSkeleton.rows(itemCount: 8),
+      ),
       error: (error, _) => Center(child: Text(humanizeError(error))),
       data: (all) {
         final players = [
@@ -123,7 +129,6 @@ class _PlayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = details?.phone;
-    final birthDate = details?.birthDate;
     final role = [
       if (player.isGoalkeeper) 'Gardien',
       if (player.isCoach) 'Coach',
@@ -146,12 +151,7 @@ class _PlayerTile extends StatelessWidget {
           if (role.isNotEmpty)
             Text(role, style: TextStyle(color: AppTheme.textFaint)),
           if (phone != null) Text(phone),
-          if (birthDate != null)
-            Text(
-              'Né(e) le ${formatDay(birthDate)} '
-              '(${ageOn(birthDate, DateTime.now())} ans)',
-            ),
-          if (phone == null && birthDate == null)
+          if (phone == null)
             Text(
               'Pas de coordonnées',
               style: TextStyle(color: AppTheme.textFaint),

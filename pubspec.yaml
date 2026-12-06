@@ -34,6 +34,7 @@ dependencies:
   pdf: ^3.13.1
   # QR code de la double authentification (déjà présent via pdf).
   qr: ^3.0.2
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:
@@ -46,7 +47,6 @@ flutter:
   assets:
     - assets/images/club_crest.webp
     - assets/images/petit_filet_logo.webp
-    - assets/images/badge_backgrounds/
     - assets/composition/
     - assets/audio/wrapped.mp3
     # Police des factures PDF : les polices intégrées au PDF n'ont ni « € »

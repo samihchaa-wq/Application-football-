@@ -1,8 +1,10 @@
-import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
@@ -15,9 +17,9 @@ import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/domain/match_meeting.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/championship_round_tile.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
@@ -117,8 +119,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _eventTitleController = TextEditingController();
   final _addressController = TextEditingController();
-  final _stadiumNameController = TextEditingController();
   final _squadSizeController = TextEditingController(text: '14');
+  final _roundController = TextEditingController();
 
   late _CalendarEntryKind _kind;
   late DateTime _startsAt;
@@ -128,6 +130,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   bool _isHome = true;
   bool _rememberAddressAsDefault = true;
   bool _saving = false;
+
+  /// Champ de recherche de l'adversaire (créé par l'Autocomplete) : sert à
+  /// repérer un nom tapé mais pas encore choisi.
+  TextEditingController? _opponentTextController;
   bool _squadDefaultApplied = false;
   bool _championshipRoundDefaultApplied = false;
   int? _championshipRound;
@@ -151,21 +157,37 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   Iterable<int?> _championshipRoundsOfSeason(List<MatchModel> matches) {
     return matches
-        .where((match) =>
-            match.seasonId == _seasonId && match.matchType == 'championnat')
+        .where(
+          (match) =>
+              match.seasonId == _seasonId && match.matchType == 'championnat',
+        )
         .map((match) => match.championshipRound);
   }
+
+  int _suggestedRound(List<MatchModel> matches) =>
+      suggestedChampionshipRoundAfterLatest(
+        matches
+            .where(
+              (match) =>
+                  match.seasonId == _seasonId &&
+                  match.matchType == 'championnat',
+            )
+            .map(
+              (match) =>
+                  (kickoffAt: match.kickoffAt, round: match.championshipRound),
+            ),
+      );
 
   @override
   void initState() {
     super.initState();
     final event = widget.event;
-    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final tomorrow = ClubTime.now().add(const Duration(days: 1));
     _kind = event == null
         ? _CalendarEntryKind.championnat
         : _CalendarEntryKind.event;
     _startsAt = event?.startsAt ??
-        DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 21);
+        ClubTime.wallClock(tomorrow.year, tomorrow.month, tomorrow.day, 21);
     _initialStartsAt = _startsAt;
     _seasonId = event?.seasonId ?? '';
     _eventTitleController.text = event?.title ?? '';
@@ -189,8 +211,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   void dispose() {
     _eventTitleController.dispose();
     _addressController.dispose();
-    _stadiumNameController.dispose();
     _squadSizeController.dispose();
+    _roundController.dispose();
     super.dispose();
   }
 
@@ -201,6 +223,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       (_eventTitleController.text.trim().isNotEmpty ||
           _addressEditedByUser ||
           _opponentId.isNotEmpty ||
+          (_opponentTextController?.text.trim().isNotEmpty ?? false) ||
           _startsAt != _initialStartsAt);
 
   Future<void> _onBackRequested(bool didPop, Object? result) async {
@@ -209,24 +232,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       Navigator.of(context).pop();
       return;
     }
-    final leave = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Quitter sans enregistrer ?'),
-            content: const Text('Ce que tu as saisi sera perdu.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Continuer la saisie'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Quitter'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final leave = await confirmDiscardChanges(context);
     if (leave && mounted) Navigator.of(context).pop();
   }
 
@@ -242,8 +248,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             .where((season) => season['status']?.toString() == 'open')
             .toList(growable: false)
         : state.seasons;
-    final opponents = [...state.opponents]
-      ..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    final opponents = [
+      ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
+    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
 
     if (_seasonId.isEmpty && seasons.isNotEmpty) {
       _seasonId = seasons.first['id'].toString();
@@ -258,7 +265,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         _seasonId.isNotEmpty &&
         !state.isLoading) {
       _championshipRoundDefaultApplied = true;
-      _championshipRound = suggestedChampionshipRound(seasonRounds);
+      _championshipRound = _suggestedRound(state.matches);
+      _roundController.text = _championshipRound.toString();
     }
 
     final busy = _saving || state.isLoading;
@@ -270,8 +278,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       onPopInvokedWithResult: _onBackRequested,
       child: Scaffold(
         appBar: PfAppBar(
-          title:
-              Text(widget.event == null ? 'Ajouter' : 'Modifier l’événement'),
+          title: Text(
+            widget.event == null ? 'Ajouter' : 'Modifier l’événement',
+          ),
           actions: [
             if (widget.event != null && isAdmin)
               IconButton(
@@ -287,54 +296,32 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
               if (widget.event == null && _isEvent) ...[
-                _CriterionCard(
-                  lighter: false,
-                  child: _EntryKindPicker(
-                    value: _kind,
-                    enabled: !busy,
-                    onChanged: _changeKind,
-                  ),
+                MatchFormSection(
+                  children: [
+                    _EntryKindPicker(
+                      value: _kind,
+                      enabled: !busy,
+                      onChanged: _changeKind,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
-              ] else if (widget.event != null) ...[
-                const ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.event_outlined),
-                  title: Text('Événement'),
-                  subtitle:
-                      Text('Rendez-vous du club, indépendant des matchs.'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _seasonId.isEmpty ? null : _seasonId,
-                  decoration: const InputDecoration(labelText: 'Saison'),
-                  items: seasons
-                      .map(
-                        (season) => DropdownMenuItem<String>(
-                          value: season['id'].toString(),
-                          child: Text(season['name'].toString()),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => _seasonId = value ?? ''),
-                  validator: (value) => value == null || value.isEmpty
-                      ? 'Sélectionne une saison'
-                      : null,
-                ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
               ],
               if (_isEvent)
-                ..._buildEventFields(busy: busy)
+                ..._buildEventFields(busy: busy, seasons: seasons)
               else
                 ..._buildMatchFields(
                   opponents: opponents,
                   seasonRounds: seasonRounds,
                   sportsEnabled: sportsEnabled,
+                  canManage: isAdmin,
                   busy: busy,
                 ),
               const SizedBox(height: 24),
+              if (_saving) ...[
+                const PfLinearProgressIndicator(),
+                const SizedBox(height: 12),
+              ],
               FilledButton.icon(
                 onPressed: isAdmin && !busy ? _submit : null,
                 icon: busy
@@ -344,7 +331,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                         child: PfProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(widget.event == null ? 'Ajouter' : 'Enregistrer'),
+                label: Text(
+                  _saving
+                      ? 'Enregistrement…'
+                      : widget.event == null
+                          ? 'Ajouter'
+                          : 'Enregistrer',
+                ),
               ),
               if (widget.event != null && isAdmin) ...[
                 const SizedBox(height: 12),
@@ -364,60 +357,110 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     );
   }
 
-  List<Widget> _buildEventFields({required bool busy}) {
+  List<Widget> _buildEventFields({
+    required bool busy,
+    required List<Map<String, dynamic>> seasons,
+  }) {
     return [
-      TextFormField(
-        controller: _eventTitleController,
-        enabled: !busy,
-        autofocus: widget.event == null,
-        textCapitalization: TextCapitalization.sentences,
-        maxLength: 120,
-        decoration: const InputDecoration(
-          labelText: 'Nom de l’événement',
-          prefixIcon: Icon(Icons.edit_calendar_outlined),
-        ),
-        validator: (raw) {
-          final value = raw?.trim() ?? '';
-          if (value.isEmpty) return 'Écris le nom de l’événement';
-          if (value.length > 120) return '120 caractères maximum';
-          return null;
-        },
+      MatchFormSection(
+        children: [
+          // Seule la modification d'un événement permet de changer de
+          // saison : à l'ajout, la saison ouverte est choisie d'office.
+          if (widget.event != null) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _seasonId.isEmpty ? null : _seasonId,
+              decoration: const InputDecoration(labelText: 'Saison'),
+              items: seasons
+                  .map(
+                    (season) => DropdownMenuItem<String>(
+                      value: season['id'].toString(),
+                      child: Text(season['name'].toString()),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: busy
+                  ? null
+                  : (value) => setState(() => _seasonId = value ?? ''),
+              validator: (value) => value == null || value.isEmpty
+                  ? 'Sélectionne une saison'
+                  : null,
+            ),
+            const SizedBox(height: 14),
+          ],
+          TextFormField(
+            controller: _eventTitleController,
+            enabled: !busy,
+            autofocus: widget.event == null,
+            textCapitalization: TextCapitalization.sentences,
+            maxLength: 120,
+            decoration: const InputDecoration(labelText: 'Nom de l’événement'),
+            validator: (raw) {
+              final value = raw?.trim() ?? '';
+              if (value.isEmpty) return 'Écris le nom de l’événement';
+              if (value.length > 120) return '120 caractères maximum';
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _addressController,
+            enabled: !busy,
+            textCapitalization: TextCapitalization.words,
+            keyboardType: TextInputType.multiline,
+            minLines: 2,
+            maxLines: null,
+            maxLength: 300,
+            decoration: const InputDecoration(
+              labelText: 'Lieu de rendez-vous',
+              alignLabelWithHint: true,
+            ),
+            validator: (raw) {
+              final value = raw?.trim() ?? '';
+              if (value.isEmpty) return 'Indique le lieu de rendez-vous';
+              if (value.length > 300) return '300 caractères maximum';
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          _dateTimeRow(busy: busy),
+        ],
       ),
-      const SizedBox(height: 12),
-      TextFormField(
-        controller: _addressController,
-        enabled: !busy,
-        textCapitalization: TextCapitalization.words,
-        keyboardType: TextInputType.multiline,
-        minLines: 2,
-        maxLines: null,
-        maxLength: 300,
-        decoration: const InputDecoration(
-          labelText: 'Lieu de rendez-vous',
-          prefixIcon: Icon(Icons.place_outlined),
-          alignLabelWithHint: true,
-        ),
-        validator: (raw) {
-          final value = raw?.trim() ?? '';
-          if (value.isEmpty) return 'Indique le lieu de rendez-vous';
-          if (value.length > 300) return '300 caractères maximum';
-          return null;
-        },
-      ),
-      const SizedBox(height: 8),
-      _dateTile(busy: busy),
-      _timeTile(busy: busy),
     ];
+  }
+
+  Widget _dateTimeRow({required bool busy}) {
+    return Row(
+      children: [
+        Expanded(
+          child: MatchFormPickerTile(
+            label: 'Date',
+            value: _formatDate(_startsAt),
+            icon: Icons.calendar_today_outlined,
+            enabled: !busy,
+            onTap: _pickDate,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: MatchFormPickerTile(
+            label: 'Heure${ClubTime.suffix}',
+            value: _formatTime(_startsAt),
+            icon: Icons.schedule_outlined,
+            enabled: !busy,
+            onTap: _pickTime,
+          ),
+        ),
+      ],
+    );
   }
 
   List<Widget> _buildMatchFields({
     required List<Map<String, dynamic>> opponents,
     required List<int?> seasonRounds,
     required bool sportsEnabled,
+    required bool canManage,
     required bool busy,
   }) {
-    final fields = <Widget>[];
-    var cardIndex = 0;
     var selectedOpponentName = '';
     if (_opponentId.isNotEmpty) {
       for (final opponent in opponents) {
@@ -428,173 +471,49 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       }
     }
 
-    void addCard(Widget child) {
-      if (fields.isNotEmpty) fields.add(const SizedBox(height: 10));
-      fields.add(_CriterionCard(lighter: cardIndex.isOdd, child: child));
-      cardIndex += 1;
-    }
-
-    if (widget.event == null) {
-      addCard(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _EntryKindPicker(
-              value: _kind,
-              enabled: !busy,
-              onChanged: _changeKind,
-            ),
-            if (_isChampionship) ...[
-              const SizedBox(height: 10),
-              ChampionshipRoundTile(
-                round: _championshipRound,
-                roundsOfSeason: seasonRounds,
-                enabled: !busy,
-                onTap: _pickChampionshipRound,
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-
-    if (!_isInternal) {
-      addCard(
-        Builder(
-          builder: (opponentSectionContext) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Adversaire',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: 8),
-              Row(
+    return [
+      // Mêmes blocs, dans le même ordre que l'écran « Modifier » :
+      // Type / adversaire / lieu / maillot, puis dates, puis adresse.
+      MatchFormSection(
+        children: [
+          _EntryKindPicker(
+            value: _kind,
+            enabled: !busy,
+            onChanged: _changeKind,
+          ),
+          if (!_isInternal) ...[
+            const SizedBox(height: 14),
+            Builder(
+              builder: (opponentSectionContext) => Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
-                    flex: 2,
-                    child: Autocomplete<Map<String, dynamic>>(
-                      initialValue:
-                          TextEditingValue(text: selectedOpponentName),
-                      displayStringForOption: (opponent) =>
-                          opponent['name'].toString(),
-                      optionsBuilder: (textEditingValue) {
-                        final query = textEditingValue.text.trim();
-                        if (query.isEmpty) return opponents.take(8);
-
-                        final ranked = <MapEntry<int, Map<String, dynamic>>>[];
-                        for (final opponent in opponents) {
-                          final score = _opponentMatchScore(
-                            opponent['name'].toString(),
-                            query,
-                          );
-                          if (score != null) {
-                            ranked.add(MapEntry(score, opponent));
-                          }
-                        }
-                        ranked.sort((a, b) {
-                          final byScore = a.key.compareTo(b.key);
-                          if (byScore != 0) return byScore;
-                          return a.value['name'].toString().compareTo(
-                                b.value['name'].toString(),
-                              );
-                        });
-                        return ranked.take(8).map((entry) => entry.value);
-                      },
-                      fieldViewBuilder: (context, textController, focusNode,
-                          onFieldSubmitted) {
-                        return TextFormField(
-                          controller: textController,
-                          focusNode: focusNode,
-                          enabled: !busy,
-                          textAlign: TextAlign.start,
-                          textAlignVertical: TextAlignVertical.center,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            labelText: 'Rechercher',
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 16,
-                            ),
-                          ),
-                          onTap: () => _scrollOpponentSearchIntoView(
-                            opponentSectionContext,
-                          ),
-                          onFieldSubmitted: (_) => onFieldSubmitted(),
-                          onChanged: (value) {
-                            if (_opponentId.isEmpty) return;
-                            if (_normalizeOpponentSearch(value) ==
-                                _normalizeOpponentSearch(
-                                  selectedOpponentName,
-                                )) {
-                              return;
-                            }
-                            setState(() {
-                              _opponentId = '';
-                              _oddsWin = null;
-                              _oddsDraw = null;
-                              _oddsLoss = null;
-                            });
-                          },
-                          validator: (_) =>
-                              _isNormalMatch && _opponentId.isEmpty
-                                  ? 'Sélectionne un adversaire'
-                                  : null,
-                        );
-                      },
-                      onSelected: (opponent) {
-                        setState(() {
-                          _opponentId = opponent['id'].toString();
-                          _refreshAddressForSelection();
-                        });
-                        _suggestOdds();
-                      },
+                    flex: 4,
+                    child: _buildOpponentSearch(
+                      opponents: opponents,
+                      selectedOpponentName: selectedOpponentName,
+                      sectionContext: opponentSectionContext,
+                      busy: busy,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Tooltip(
-                      message: 'Ajouter un adversaire',
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(56),
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: busy ? null : _createOpponent,
-                        child: const Icon(Icons.add_outlined),
-                      ),
+                    child: MatchAddOpponentButton(
+                      onPressed: busy ? null : _createOpponent,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_isNormalMatch) {
-      addCard(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Lieu',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w400),
             ),
+          ],
+          if (_isNormalMatch) ...[
+            const SizedBox(height: 14),
+            const MatchFormLabel('Lieu'),
             const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: _CompactChoiceButton(
+                  child: MatchChoiceButton(
                     label: 'Domicile',
                     selected: _isHome,
                     enabled: !busy,
@@ -603,7 +522,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _CompactChoiceButton(
+                  child: MatchChoiceButton(
                     label: 'Extérieur',
                     selected: !_isHome,
                     enabled: !busy,
@@ -612,113 +531,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                 ),
               ],
             ),
-          ],
-        ),
-      );
-    }
-
-    addCard(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (!_isEvent) ...[
-            TextFormField(
-              controller: _stadiumNameController,
-              // Le nom du stade vient de la fiche de l'adversaire : le
-              // formulaire ne l'enregistre pas. Le rendre modifiable faisait
-              // perdre la saisie en silence.
-              readOnly: true,
-              enabled: !busy,
-              decoration: const InputDecoration(
-                labelText: 'Stade de l’adversaire',
-                helperText:
-                    'Repris de la fiche de l’adversaire (Bibliothèque des stades).',
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          TextFormField(
-            controller: _addressController,
-            enabled: !busy,
-            onChanged: (_) => _addressEditedByUser = true,
-            textCapitalization: TextCapitalization.words,
-            keyboardType: TextInputType.multiline,
-            minLines: 2,
-            maxLines: null,
-            maxLength: 300,
-            decoration: const InputDecoration(
-              labelText: 'Adresse (facultatif)',
-              alignLabelWithHint: true,
-            ),
-          ),
-          if (_isNormalMatch)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              visualDensity: const VisualDensity(vertical: -4),
-              value: _rememberAddressAsDefault,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(
-                        () => _rememberAddressAsDefault = value ?? false,
-                      ),
-              title: Text(
-                'Garder cette adresse',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              controlAffinity: ListTileControlAffinity.leading,
-            ),
-        ],
-      ),
-    );
-
-    addCard(
-      Row(
-        children: [
-          Expanded(
-            child: MatchFormPickerTile(
-              label: 'Date',
-              value: _formatDate(_startsAt),
-              enabled: !busy,
-              onTap: _pickDate,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: MatchFormPickerTile(
-              label: 'Heure',
-              value: _formatTime(_startsAt),
-              enabled: !busy,
-              onTap: _pickTime,
-            ),
-          ),
-        ],
-      ),
-    );
-
-    addCard(
-      MatchMeetingTimePicker(
-        kickoffAt: _startsAt,
-        customMeetingAt: _meetingAt,
-        enabled: !busy,
-        onChanged: (value) => setState(() => _meetingAt = value),
-      ),
-    );
-
-    if (_isNormalMatch) {
-      addCard(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Maillot',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w400),
-            ),
+            const SizedBox(height: 16),
+            const MatchFormLabel('Maillot'),
             const SizedBox(height: 8),
             JerseyOptionPicker(
               selected: _selectedJersey,
@@ -727,41 +541,152 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                   : (option) => setState(() => _selectedJersey = option),
             ),
           ],
-        ),
-      );
-    }
-
-    if (_isNormalMatch && sportsEnabled) {
-      addCard(
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          // Titre + valeur sur deux lignes, comme dans l'autre formulaire :
-          // « … convoqués 14 joueurs » répétait le mot « joueurs » sur une seule
-          // ligne réduite par un FittedBox.
-          title: const Text('Nombre de joueurs convoqués'),
-          subtitle: Text(
-            '${_squadSizeController.text} joueur${_squadSizeController.text == '1' ? '' : 's'}',
+        ],
+      ),
+      const SizedBox(height: 14),
+      MatchFormSection(
+        children: [
+          _dateTimeRow(busy: busy),
+          if (_isChampionship)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: MatchChampionshipRoundField(
+                controller: _roundController,
+                enabled: !busy,
+                round: _championshipRound,
+                roundsOfSeason: seasonRounds,
+                emptyHelper: 'Vide : numéro automatique',
+                onChanged: (value) =>
+                    setState(() => _championshipRound = value),
+              ),
+            ),
+          const SizedBox(height: 12),
+          MatchMeetingTimePicker(
+            kickoffAt: _startsAt,
+            customMeetingAt: _meetingAt,
+            enabled: !busy,
+            onChanged: (value) => setState(() => _meetingAt = value),
           ),
-          trailing: const Icon(Icons.unfold_more_outlined),
-          onTap: busy ? null : _pickSquadSize,
-        ),
-      );
-    }
+          const SizedBox(height: 14),
+          ConvocationLaunchPicker(
+            kickoffAt: _startsAt,
+            mode: _launchMode,
+            customAt: _customLaunchAt,
+            enabled: !busy,
+            onModeChanged: (mode) => setState(() => _launchMode = mode),
+            onCustomAtChanged: (value) =>
+                setState(() => _customLaunchAt = value),
+          ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      MatchFormSection(
+        children: [
+          MatchAddressFields(
+            controller: _addressController,
+            enabled: !busy,
+            onEdited: () => _addressEditedByUser = true,
+            onPickVenue: () => _pickVenue(canManage),
+            showRemember: _isNormalMatch,
+            remember: _rememberAddressAsDefault,
+            onRememberChanged: (value) =>
+                setState(() => _rememberAddressAsDefault = value),
+          ),
+          if (_isNormalMatch && sportsEnabled) ...[
+            const SizedBox(height: 4),
+            MatchSquadSizeField(
+              controller: _squadSizeController,
+              enabled: !busy,
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
 
-    if (widget.event == null) {
-      addCard(
-        ConvocationLaunchPicker(
-          kickoffAt: _startsAt,
-          mode: _launchMode,
-          customAt: _customLaunchAt,
+  Widget _buildOpponentSearch({
+    required List<Map<String, dynamic>> opponents,
+    required String selectedOpponentName,
+    required BuildContext sectionContext,
+    required bool busy,
+  }) {
+    return Autocomplete<Map<String, dynamic>>(
+      initialValue: TextEditingValue(text: selectedOpponentName),
+      displayStringForOption: (opponent) => opponent['name'].toString(),
+      optionsBuilder: (textEditingValue) {
+        final query = textEditingValue.text.trim();
+        if (query.isEmpty) return opponents.take(8);
+
+        final ranked = <MapEntry<int, Map<String, dynamic>>>[];
+        for (final opponent in opponents) {
+          final score = _opponentMatchScore(opponent['name'].toString(), query);
+          if (score != null) ranked.add(MapEntry(score, opponent));
+        }
+        ranked.sort((a, b) {
+          final byScore = a.key.compareTo(b.key);
+          if (byScore != 0) return byScore;
+          return a.value['name'].toString().compareTo(
+                b.value['name'].toString(),
+              );
+        });
+        return ranked.take(8).map((entry) => entry.value);
+      },
+      fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
+        _opponentTextController = textController;
+        return TextFormField(
+          controller: textController,
+          focusNode: focusNode,
           enabled: !busy,
-          onModeChanged: (mode) => setState(() => _launchMode = mode),
-          onCustomAtChanged: (value) => setState(() => _customLaunchAt = value),
-        ),
-      );
-    }
+          textCapitalization: TextCapitalization.words,
+          textInputAction: TextInputAction.done,
+          // Même libellé que le menu « Adversaire » de l'écran « Modifier » ;
+          // ici on tape pour chercher dans la liste.
+          decoration: const InputDecoration(labelText: 'Adversaire'),
+          onTap: () => _scrollOpponentSearchIntoView(sectionContext),
+          onFieldSubmitted: (_) => onFieldSubmitted(),
+          onChanged: (value) {
+            if (_opponentId.isEmpty) return;
+            if (_normalizeOpponentSearch(value) ==
+                _normalizeOpponentSearch(selectedOpponentName)) {
+              return;
+            }
+            setState(() {
+              _opponentId = '';
+              _oddsWin = null;
+              _oddsDraw = null;
+              _oddsLoss = null;
+            });
+          },
+          validator: (_) => _isNormalMatch && _opponentId.isEmpty
+              ? 'Sélectionne un adversaire'
+              : null,
+        );
+      },
+      onSelected: (opponent) {
+        setState(() {
+          _opponentId = opponent['id'].toString();
+          _refreshAddressForSelection();
+        });
+        _suggestOdds();
+      },
+    );
+  }
 
-    return fields;
+  /// Ouvre la liste des stades connus ; le stade choisi remplit l'adresse et
+  /// décoche « Garder cette adresse » (un stade ponctuel ne remplace pas le
+  /// terrain par défaut).
+  Future<void> _pickVenue(bool canAdd) async {
+    final venue = await pickClubVenue(
+      context: context,
+      ref: ref,
+      canAdd: canAdd,
+    );
+    if (venue == null || !mounted) return;
+    setState(() {
+      _addressController.text = venue.address;
+      _addressEditedByUser = true;
+      _rememberAddressAsDefault = false;
+    });
   }
 
   void _scrollOpponentSearchIntoView(BuildContext sectionContext) {
@@ -775,22 +700,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       );
     });
   }
-
-  Widget _dateTile({required bool busy}) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Date'),
-        subtitle: Text(_formatDate(_startsAt)),
-        trailing: const Icon(Icons.unfold_more_outlined),
-        onTap: busy ? null : _pickDate,
-      );
-
-  Widget _timeTile({required bool busy}) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('Heure'),
-        subtitle: Text(_formatTime(_startsAt)),
-        trailing: const Icon(Icons.unfold_more_outlined),
-        onTap: busy ? null : _pickTime,
-      );
 
   void _changeKind(_CalendarEntryKind? kind) {
     if (kind == null || kind == _kind) return;
@@ -807,7 +716,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       if (_isEvent) {
         _addressController.clear();
         _addressEditedByUser = false;
-        _stadiumNameController.clear();
         _meetingAt = null;
       } else {
         _applyRememberedAddress();
@@ -874,7 +782,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       return;
     }
     String? remembered;
-    String? stadium;
     if (_isHome) {
       remembered = _clubHomeAddress;
     } else if (_opponentId.isNotEmpty) {
@@ -883,10 +790,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             orElse: () => const <String, dynamic>{},
           );
       remembered = opponent['address']?.toString().trim();
-      stadium = opponent['stadium_name']?.toString().trim();
     }
     _addressController.text = remembered ?? '';
-    _stadiumNameController.text = stadium ?? '';
   }
 
   Future<void> _createOpponent() async {
@@ -964,7 +869,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   Future<void> _pickDate() async {
     final previousKickoff = _startsAt;
-    final today = DateUtils.dateOnly(DateTime.now());
+    final today = DateUtils.dateOnly(ClubTime.now());
     final firstDate = widget.event == null
         ? today
         : DateUtils.dateOnly(_startsAt).isBefore(today)
@@ -978,7 +883,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     );
     if (date == null || !mounted) return;
     setState(() {
-      _startsAt = DateTime(
+      _startsAt = ClubTime.wallClock(
         date.year,
         date.month,
         date.day,
@@ -1001,7 +906,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     );
     if (time == null || !mounted) return;
     setState(() {
-      _startsAt = DateTime(
+      _startsAt = ClubTime.wallClock(
         _startsAt.year,
         _startsAt.month,
         _startsAt.day,
@@ -1011,36 +916,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       _repairCustomLaunchIfNeeded();
       _repairMeetingAt(previousKickoffAt: previousKickoff);
     });
-  }
-
-  Future<void> _pickSquadSize() async {
-    final current = int.tryParse(_squadSizeController.text.trim()) ?? 14;
-    final value = await MatchWheelPicker.pickInt(
-      context: context,
-      initialValue: current,
-      minValue: 1,
-      maxValue: 30,
-      title: 'Nombre de joueurs convoqués',
-      labelBuilder: (number) => '$number joueur${number == 1 ? '' : 's'}',
-    );
-    if (value == null || !mounted) return;
-    setState(() => _squadSizeController.text = value.toString());
-  }
-
-  Future<void> _pickChampionshipRound() async {
-    final rounds = _championshipRoundsOfSeason(
-      ref.read(matchesControllerProvider).matches,
-    ).toList(growable: false);
-    final value = await MatchWheelPicker.pickInt(
-      context: context,
-      initialValue: _championshipRound ?? suggestedChampionshipRound(rounds),
-      minValue: 1,
-      maxValue: maxChampionshipRound,
-      title: 'Journée de championnat',
-      labelBuilder: (number) => 'J$number',
-    );
-    if (value == null || !mounted) return;
-    setState(() => _championshipRound = value);
   }
 
   void _repairMeetingAt({required DateTime previousKickoffAt}) {
@@ -1064,9 +939,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     if (_seasonId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Crée d’abord la saison : Réglages du club › Saison.',
-          ),
+          content: Text('Crée d’abord la saison : Réglages du club › Saison.'),
         ),
       );
       return;
@@ -1074,7 +947,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     if (!_formKey.currentState!.validate()) return;
 
     if (widget.event == null) {
-      final pastError = pastKickoffError(_startsAt);
+      final pastError = _isEvent
+          ? pastKickoffError(_startsAt)
+          : newMatchKickoffError(_startsAt);
       if (pastError != null) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(pastError)));
@@ -1144,9 +1019,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             .read(matchesControllerProvider.notifier)
             .load(allSeasons: true, forceRefresh: true);
       } else {
-        final win = _oddsWin;
-        final draw = _oddsDraw;
-        final loss = _oddsLoss;
+        final win = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final draw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final loss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (win == null || draw == null || loss == null) {
           throw StateError(
             'Sélectionne un adversaire pour calculer les cotes.',
@@ -1262,18 +1137,12 @@ class _EntryKindPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Type',
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w400),
-        ),
+        const MatchFormLabel('Type'),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: _CompactChoiceButton(
+              child: MatchChoiceButton(
                 label: 'Championnat',
                 selected: value == _CalendarEntryKind.championnat,
                 enabled: enabled,
@@ -1282,7 +1151,7 @@ class _EntryKindPicker extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _CompactChoiceButton(
+              child: MatchChoiceButton(
                 label: 'Amical',
                 selected: value == _CalendarEntryKind.amical,
                 enabled: enabled,
@@ -1295,7 +1164,7 @@ class _EntryKindPicker extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _CompactChoiceButton(
+              child: MatchChoiceButton(
                 label: 'Match entre nous',
                 selected: value == _CalendarEntryKind.internal,
                 enabled: enabled,
@@ -1304,7 +1173,7 @@ class _EntryKindPicker extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _CompactChoiceButton(
+              child: MatchChoiceButton(
                 label: 'Événement',
                 selected: value == _CalendarEntryKind.event,
                 enabled: enabled,
@@ -1314,92 +1183,6 @@ class _EntryKindPicker extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _CompactChoiceButton extends StatelessWidget {
-  const _CompactChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = ButtonStyle(
-      minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
-      padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      ),
-      textStyle: WidgetStateProperty.all(
-        const TextStyle(fontWeight: FontWeight.w400),
-      ),
-    );
-    final child = Text(
-      label,
-      textAlign: TextAlign.center,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
-    if (selected) {
-      // Texte blanc par défaut : l'orange sur fond rouge était illisible.
-      return FilledButton(
-        style: style.copyWith(
-          // Fond uni arrondi : le dégradé du thème ignorait les coins ronds.
-          backgroundBuilder: (context, states, child) => child!,
-          elevation: const WidgetStatePropertyAll(0),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-            ),
-          ),
-          foregroundColor: const WidgetStatePropertyAll(Colors.white),
-        ),
-        onPressed: enabled ? onPressed : null,
-        child: child,
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: enabled ? onPressed : null,
-      child: child,
-    );
-  }
-}
-
-class _CriterionCard extends StatelessWidget {
-  const _CriterionCard({required this.child, required this.lighter});
-
-  final Widget child;
-  final bool lighter;
-
-  @override
-  Widget build(BuildContext context) {
-    // Gris-bleu comme les autres cartes de l'appli : les blocs de ce
-    // formulaire étaient teintés de bordeaux, un fond d'une autre couleur que
-    // partout ailleurs. Les deux nuances alternées gardent les blocs distincts.
-    final background = lighter
-        ? Color.alphaBlend(
-            AppTheme.surfaceHigh.withValues(alpha: .55),
-            AppTheme.surface,
-          )
-        : AppTheme.surface;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppTheme.outline.withValues(alpha: .28)),
-      ),
-      child: child,
     );
   }
 }

@@ -3,6 +3,11 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
+-- Coordonnées de l'éditeur complètes : le paiement par carte est ouvert (PAY-01).
+update private.invoice_settings
+set seller_name = 'Éditeur Test', seller_address = '1 rue Test, Paris',
+    siret = '12345678900012', contact_email = 'editeur@example.invalid';
+
 -- Paiement par carte (Stripe) : montant figé au clic avec le parrainage,
 -- confirmation réservée au serveur, idempotente, club suspendu qui rouvre,
 -- année offerte à 100 %.
@@ -213,6 +218,14 @@ select lives_ok($$select public.admin_claim_free_year()$$,
   'à 100 %, l’admin active lui-même son année offerte');
 select throws_ok($$select public.admin_claim_free_year()$$, '22023', null,
   'l’année offerte ne se réclame pas deux fois d’avance');
+reset role;
+
+-- PAY-01 : sans SIRET de l'éditeur, le paiement par carte reste fermé.
+update private.invoice_settings set siret = '';
+select pg_temp.act_as('7a000000-0000-0000-0000-000000000004');
+set local role authenticated;
+select throws_ok($$select public.admin_prepare_card_payment()$$, '22023', null,
+  'sans SIRET de l''éditeur, pas de paiement par carte');
 reset role;
 
 -- Le paiement noté à la main refuse la carte.

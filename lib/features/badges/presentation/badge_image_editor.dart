@@ -12,7 +12,6 @@ import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provid
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_picker.dart';
-import 'package:petit_filet/features/badges/presentation/badge_premium_skins.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -128,18 +127,37 @@ class _BadgeImageEditorButtonState
     final hasImage = widget.badge.imageUrl?.trim().isNotEmpty == true;
     final tooltip = hasImage ? 'Recadrer l’image' : 'Ajouter une image';
     final icon = hasImage ? Icons.crop_outlined : Icons.photo_camera_outlined;
+    // Le nom du badge dans le libellé lu : sur la liste admin, tous les
+    // boutons se ressemblaient (« Recadrer l’image », « Recadrer l’image »…).
+    final badgeName = widget.badge.name.trim();
+    final spokenLabel =
+        badgeName.isEmpty ? tooltip : '$tooltip du badge « $badgeName »';
 
     if (widget.compact) {
-      return IconButton.filledTonal(
-        tooltip: tooltip,
-        onPressed: _busy ? null : _editImage,
-        icon: Icon(icon),
+      return Semantics(
+        label: spokenLabel,
+        button: true,
+        enabled: !_busy,
+        excludeSemantics: true,
+        onTap: _busy ? null : _editImage,
+        child: IconButton.filledTonal(
+          tooltip: tooltip,
+          onPressed: _busy ? null : _editImage,
+          icon: Icon(icon),
+        ),
       );
     }
 
-    return FilledButton.tonal(
-      onPressed: _busy ? null : _editImage,
-      child: Text(hasImage ? 'Image' : 'Ajouter une image'),
+    return Semantics(
+      label: spokenLabel,
+      button: true,
+      enabled: !_busy,
+      excludeSemantics: true,
+      onTap: _busy ? null : _editImage,
+      child: FilledButton.tonal(
+        onPressed: _busy ? null : _editImage,
+        child: Text(hasImage ? 'Image' : 'Ajouter une image'),
+      ),
     );
   }
 }
@@ -158,13 +176,6 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
   static const double _size = 220;
   static const int _exportWidth = 400;
   static const double _exportScale = _exportWidth / _size;
-
-  // La couleur historique de l'objet n'est plus celle de son habillage.
-  BadgePremiumSkin get _skin =>
-      badgePremiumSkinFor(
-        '#${widget.badgeColor.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}',
-      ) ??
-      BadgePremiumSkin.violet;
 
   final TransformationController _controller = TransformationController();
   Uint8List? _bytes;
@@ -242,11 +253,12 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
       ui.Rect.fromLTWH(0, 0, visibleRect.width, visibleRect.height),
     );
 
-    // Le JPEG n'a pas d'alpha : les zones libres reçoivent le nouveau
-    // traitement premium, jamais l'ancien orange (#F97316).
-    BadgePremiumTexturePainter(skin: _skin).paint(
-      canvas,
-      ui.Size(visibleRect.width, visibleRect.height),
+    // Le JPEG n'a pas d'alpha. Les zones transparentes ou laissées découvertes
+    // reprennent donc la couleur réelle du badge, ce qui conserve le rendu que
+    // donnait auparavant le PNG transparent posé sur l'emblème.
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, visibleRect.width, visibleRect.height),
+      ui.Paint()..color = widget.badgeColor,
     );
 
     canvas.translate(-visibleRect.left, -visibleRect.top);
@@ -307,7 +319,8 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final border = badgePremiumAccent(_skin);
+    final border =
+        Color.lerp(widget.badgeColor, Colors.white, .38) ?? widget.badgeColor;
     final bytes = _bytes;
 
     return AlertDialog(
@@ -319,11 +332,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [badgePremiumDark(_skin), badgePremiumAccent(_skin)],
-              ),
+              color: widget.badgeColor,
               borderRadius: BorderRadius.circular(28),
               border: Border.all(color: border, width: 2),
             ),

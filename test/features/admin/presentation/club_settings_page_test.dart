@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -24,8 +25,11 @@ void main() {
     AppTheme.resetClubColors();
   });
 
-  Future<void> pumpPage(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(900, 3000);
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    Size size = const Size(900, 3000),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -65,7 +69,9 @@ void main() {
   Future<void> openSection(WidgetTester tester, String key) async {
     final finder = find.byKey(ValueKey('club-section-$key'));
     await tester.ensureVisible(finder);
-    await tester.tap(finder);
+    // On touche l'en-tête : le centre d'une section ouverte tombe sur une
+    // de ses lignes (et basculait un interrupteur au passage).
+    await tester.tapAt(tester.getTopLeft(finder) + const Offset(40, 24));
     await tester.pumpAndSettle();
   }
 
@@ -169,7 +175,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.modules['weather'], isFalse);
-    final tile = tester.widget<SwitchListTile>(
+    final tile = tester.widget<PfSwitchTile>(
       find.byKey(const ValueKey('club-module-weather')),
     );
     expect(tile.value, isFalse);
@@ -228,6 +234,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.homeAddress, isNull);
     expect(find.text('Adresse du terrain effacée.'), findsOneWidget);
+  });
+
+  testWidgets('à 320 px, « Convoqués par défaut » n’est pas coupé en deux',
+      (tester) async {
+    await pumpPage(tester, size: const Size(320, 3000));
+    await openSection(tester, 'squad');
+    final label = find.text('Convoqués par défaut');
+    await tester.ensureVisible(label);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final width = tester.getSize(label).width;
+    final text = tester.widget<Text>(label);
+    for (final word in ['Convoqués', 'défaut']) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: word,
+          style: DefaultTextStyle.of(tester.element(label))
+              .style
+              .merge(text.style),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      expect(painter.width, lessThanOrEqualTo(width + 0.5), reason: word);
+      painter.dispose();
+    }
+    // Les boutons − / + passent sous le libellé.
+    final plus = find.byKey(const Key('club-usual-squad-size-plus'));
+    expect(
+      tester.getTopLeft(plus).dy,
+      greaterThan(tester.getBottomLeft(label).dy - 1),
+    );
   });
 
   testWidgets('le quota habituel est réglable de 1 à 30', (tester) async {
@@ -549,7 +586,7 @@ void main() {
 
     final finder = find.byKey(const ValueKey('club-rule-notify_live_goals'));
     await tester.ensureVisible(finder);
-    expect(tester.widget<SwitchListTile>(finder).value, isTrue);
+    expect(tester.widget<PfSwitchTile>(finder).value, isTrue);
     // Pas de compteur +/- pour un oui/non.
     expect(
       find.byKey(const ValueKey('club-rule-notify_live_goals-plus')),
@@ -558,7 +595,7 @@ void main() {
     await tester.tap(finder);
     await tester.pumpAndSettle();
     expect(repository.ruleValues['notify_live_goals'], 0);
-    expect(tester.widget<SwitchListTile>(finder).value, isFalse);
+    expect(tester.widget<PfSwitchTile>(finder).value, isFalse);
 
     // L'alerte d'inscription est rangée avec les membres.
     await openSection(tester, 'members');
@@ -583,6 +620,57 @@ void main() {
 
     expect(repository.ruleValues['odds_mode'], 1);
     expect(ClubRules.oddsDisabled, isTrue);
+  });
+
+  testWidgets(
+      'lecteur d’écran : chaque interrupteur annonce son état, '
+      'chaque compteur sa valeur', (tester) async {
+    final semantics = tester.ensureSemantics();
+    addRule('odds_h2h_memory_days', 'Cotes : mémoire des confrontations',
+        'jours', 900, 90, 3600);
+    addRule(
+        'notify_live_goals', 'Notification : buts en direct', 'bool', 1, 0, 1);
+    await pumpPage(tester);
+
+    await openSection(tester, 'predictions');
+    final value =
+        find.byKey(const ValueKey('club-rule-odds_h2h_memory_days-value'));
+    await tester.ensureVisible(value);
+    expect(
+      tester.getSemantics(value),
+      matchesSemantics(
+        label: 'Cotes : mémoire des confrontations',
+        value: '900 jours',
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Augmenter : Cotes : mémoire des confrontations'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('Diminuer : Cotes : mémoire des confrontations'),
+      findsOneWidget,
+    );
+
+    await openSection(tester, 'live');
+    final tile = find.byKey(const ValueKey('club-rule-notify_live_goals'));
+    await tester.ensureVisible(tile);
+    expect(
+      tester.getSemantics(
+        find.descendant(of: tile, matching: find.byType(Switch)),
+      ),
+      matchesSemantics(
+        label: 'Notification : buts en direct',
+        hasToggledState: true,
+        isToggled: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    semantics.dispose();
   });
 
   testWidgets('les longues durées avancent par grands pas', (tester) async {
@@ -621,7 +709,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<DropdownButton<int>>(select).onChanged, isNotNull);
   });
-  testWidgets('32 options visibles, persistées, avec dépendances',
+  testWidgets('30 options visibles, persistées, avec dépendances',
       (tester) async {
     for (final feature in ClubFeature.values) {
       addRule(feature.key, feature.key, 'bool', feature.defaultEnabled ? 1 : 0,
@@ -638,8 +726,11 @@ void main() {
       await openSection(tester, section);
       for (final feature
           in ClubFeature.values.where((f) => f.section == section)) {
-        expect(
-            find.byKey(ValueKey('club-rule-${feature.key}')), findsOneWidget);
+        // Relances J-3 / J-1 : jamais envoyées par le serveur, donc masquées.
+        final dead = feature == ClubFeature.notifyAvailabilityJ3 ||
+            feature == ClubFeature.notifyAvailabilityJ1;
+        expect(find.byKey(ValueKey('club-rule-${feature.key}')),
+            dead ? findsNothing : findsOneWidget);
       }
       // Chaque catégorie se vérifie réellement à l’écran, puis se replie.
       // Le ListView peut détruire ses enfants très éloignés du viewport.
@@ -652,12 +743,12 @@ void main() {
     await tester.tap(scorer);
     await tester.pumpAndSettle();
     expect(repository.ruleValues['live_scorers'], 0);
-    expect(tester.widget<SwitchListTile>(assist).onChanged, isNull);
+    expect(tester.widget<PfSwitchTile>(assist).onChanged, isNull);
     expect(repository.ruleValues['live_assists'], 1); // conservé, pas effacé
     await tester.ensureVisible(scorer);
     await tester.tap(scorer);
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(assist).onChanged, isNotNull);
+    expect(tester.widget<PfSwitchTile>(assist).onChanged, isNotNull);
     expect(ClubRules.enabled(ClubFeature.liveAssists), isTrue);
   });
 }

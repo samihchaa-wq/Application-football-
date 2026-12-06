@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -6,6 +7,9 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
+    show CancelledMatchBanner;
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
@@ -83,7 +87,29 @@ class _SportMotmVotePageState extends ConsumerState<SportMotmVotePage> {
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = humanizeError(error));
+      // Le vote est définitif : une erreur réseau ne dit pas s'il a été
+      // pris en compte. On relit l'état côté serveur avant d'afficher une
+      // erreur (audit D05, MV1b).
+      var recorded = false;
+      try {
+        ref.invalidate(sportMotmVoteProvider(widget.matchId));
+        final fresh =
+            await ref.read(sportMotmVoteProvider(widget.matchId).future);
+        recorded = fresh?.hasVoted ?? false;
+      } catch (_) {
+        // Relecture impossible : on garde l'erreur d'origine.
+      }
+      if (mounted) {
+        setState(() {
+          _error = recorded ? null : humanizeError(error);
+          if (recorded) _selectedCandidateId = null;
+        });
+        if (recorded) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Vote enregistré définitivement.')),
+          );
+        }
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -92,6 +118,21 @@ class _SportMotmVotePageState extends ConsumerState<SportMotmVotePage> {
   @override
   Widget build(BuildContext context) {
     final voteAsync = ref.watch(sportMotmVoteProvider(widget.matchId));
+    // Match annulé : pas de vote, juste l'information (APP-27).
+    final cancelled = ref
+            .watch(matchDetailsProvider(widget.matchId))
+            .valueOrNull
+            ?.isCancelled ??
+        false;
+    if (cancelled) {
+      return Scaffold(
+        appBar: PfAppBar(title: const Text('Homme du match')),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: const [CancelledMatchBanner()],
+        ),
+      );
+    }
 
     return NotificationSeenMarker(
       matchId: widget.matchId,
@@ -354,9 +395,9 @@ class _VoteHeader extends StatelessWidget {
     };
     final date = switch (vote.state) {
       SportMotmVoteState.open when vote.closesAt != null =>
-        'Clôture ${AppFormats.dateTime(vote.closesAt!.toLocal())}',
+        'Clôture ${AppFormats.dateTime(vote.closesAt!.toClub())}',
       SportMotmVoteState.closed when vote.closedAt != null =>
-        'Clôturé ${AppFormats.dateTime(vote.closedAt!.toLocal())}',
+        'Clôturé ${AppFormats.dateTime(vote.closedAt!.toClub())}',
       _ => null,
     };
 

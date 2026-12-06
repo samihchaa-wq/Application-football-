@@ -89,8 +89,17 @@ String humanizeError(Object? error) {
   if (error is PostgrestException) {
     switch (error.code) {
       case '23505':
+        // Un seul match par jour et par club : le dire, au lieu d'un
+        // « Cet élément existe déjà. » sans explication.
+        if (error.message.contains('matches_match_date_uidx')) {
+          return 'Un match est déjà prévu ce jour-là pour ton club. '
+              'Un seul match par jour est possible pour le moment.';
+        }
         return 'Cet élément existe déjà.';
       case '23503':
+        // Suppression d'un joueur qui a de l'historique : la base explique
+        // quoi faire à la place (« Archiver »).
+        if (error.message.contains('Archiver')) return error.message;
         return 'Action impossible : cet élément est encore utilisé ailleurs.';
       case 'PGRST116':
         return 'Ce contenu est introuvable ou a été supprimé.';
@@ -163,6 +172,8 @@ String _fromMessage(String raw) {
     'matchs non terminés ne peut pas être archivée':
         'Il reste des matchs à jouer ou à valider dans cette saison. '
             'Valide-les ou annule-les avant de finir la saison.',
+    'season not found': 'Aucune saison n’est ouverte pour le moment. '
+        'Crée une saison dans Réglages du club › Saison pour utiliser cet écran.',
     'admin role required': 'Action réservée à l’administrateur.',
     'staff role required': 'Action réservée au staff.',
     'admin or moderator role required': 'Action réservée au staff.',
@@ -180,6 +191,15 @@ String _fromMessage(String raw) {
         'Termine le match avant d’exporter le compte rendu.',
     'already been exported': 'Ce match a déjà été exporté.',
     'the match is not currently live': 'Le match n’est pas en cours.',
+    // Messages serveur hérités qui citent « AS Grinta » quel que soit le
+    // club : on les traduit sans nom de club.
+    'only an as grinta goal can have a scorer':
+        'Seul un but de ton équipe peut avoir un buteur.',
+    'attributed goals exceed the as grinta score':
+        'Il y a plus de buteurs que de buts marqués par ton équipe.',
+    'event not found': 'Cette action du match a déjà été supprimée.',
+    'match kickoff is required':
+        'Indique l’heure du coup d’envoi avant d’ouvrir le Live.',
     'coach or administrator role required':
         'Action réservée au coach ou à l’administrateur.',
     'administrator role required': 'Action réservée à l’administrateur.',
@@ -236,6 +256,10 @@ String _fromMessage(String raw) {
 
   // Message déjà rédigé en français par l'application : on le garde tel quel.
   if (knownFrench.any(lower.contains)) return message;
+
+  // Les messages du serveur (Live, compte rendu…) sont rédigés en français
+  // simple : on les montre tels quels plutôt qu'un message générique.
+  if (looksFrench(message)) return message;
 
   return 'Une erreur est survenue. Réessaie dans un instant.';
 }

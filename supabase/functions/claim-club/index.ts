@@ -5,8 +5,9 @@ import "jsr:@supabase/functions-js@2.95.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
+import { withCors } from "../_shared/cors.ts";
 
-const INVITE_CODE_PATTERN = /^[A-Z2-9]{8}$/;
+const INVITE_CODE_PATTERN = /^[A-Z2-9]{8,12}$/;
 const MAX_BODY_BYTES = 4_096;
 
 const corsHeaders = {
@@ -98,7 +99,7 @@ async function sha256Hex(value: string): Promise<string> {
     .join("");
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withCors(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -358,4 +359,4 @@ Deno.serve(async (req: Request) => {
       400,
     );
   }
-});
+}));

@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -100,8 +102,8 @@ class MatchPredictionItem {
       (predictionsClosedAt != null && !now.isBefore(predictionsClosedAt!));
 
   bool canEditAt(DateTime now) => !isClosedAt(now);
-  bool get isClosed => isClosedAt(DateTime.now());
-  bool get canEdit => canEditAt(DateTime.now());
+  bool get isClosed => isClosedAt(ServerClock.now());
+  bool get canEdit => canEditAt(ServerClock.now());
   bool get hasResult => actualScoreOwn != null && actualScoreOpponent != null;
 
   double? get earnedPoints {
@@ -188,7 +190,7 @@ class PredictionsRepository {
     final matchId = matchMap['id'].toString();
     final serverKickoff = DateTime.tryParse(
       '${matchMap['kickoff_at'] ?? ''}',
-    )?.toLocal();
+    )?.toClub();
     final date = matchMap['match_date']?.toString() ?? '';
     final time = matchMap['match_time']?.toString() ?? '00:00:00';
     final kickoffAt =
@@ -225,7 +227,7 @@ class PredictionsRepository {
           : int.tryParse('${matchMap['score_adverse']}'),
       predictionsClosedAt: DateTime.tryParse(
         '${matchMap['predictions_closed_at'] ?? ''}',
-      )?.toLocal(),
+      )?.toClub(),
       availabilityOpensAt: embeddedAvailabilityOpensAt(
         matchMap['match_sport_workflows'],
       ),

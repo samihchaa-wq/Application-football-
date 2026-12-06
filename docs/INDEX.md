@@ -21,6 +21,8 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Pilotage du chantier — Application football](CHANTIER.md) — 1. Ne jamais modifier le dépôt ni les données d'AS Grinta original, ni ceux de Carte soirée.
 - [Préparer la première publication commerciale](COMMERCIAL_LAUNCH_CHECKLIST.md) — État au 12 novembre 2026 — ne pas réactiver le déploiement sans suivre cette liste.
 - [Mission 06 — Stratégie commerciale, tarification et lancement](COMMERCIAL_STRATEGIE_M06.md) — Cible principale : une équipe adulte de football loisir, vétérans ou entreprise, avec environ 15 à 30…
+- [Copie automatique AS Grinta](COPIE_AS_GRINTA.md) — Mise à jour : 27/11/2026.
+- [Guide d'exploitation de Petit Filet (30/11/2026)](GUIDE_EXPLOITATION.md) — Pour quelqu'un qui n'est pas développeur. Aucun mot de passe ni clé dans ce document : ils sont dans ton…
 - [Relais entre assistants — Petit Filet (application commerciale)](HANDOFF.md) — Actualisé le 25 novembre 2026 (audit complet, voir plus bas ; sections datées du 17 au 25/11 ci-dessous).…
 - [Mission 05 — Audit d'identité visuelle et UX (avant toute création de marque)](IDENTITE_VISUELLE_MISSION05.md) — État : audit de code et inspection visuelle des fichiers image sources documentés ; interface applicative…
 - [Import des matchs historiques — contrat Petit Filet v1](IMPORT_HISTORIQUE_V1.md) — Une équipe importe un fichier .json généré à partir de ses propres données (SportEasy ou autre source).…
@@ -41,6 +43,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Mission 08 — Kit d'exécution des séances pilotes (sans données réelles)](PILOTE_FICHES_EXECUTION.md) — Aucun statut ci-dessus ne permet d'affirmer que le lancement est autorisé. Les PR #24, #25, #26, #29 et…
 - [Plan d'audit complet — 25/11/2026](PLAN_AUDIT_COMPLET_20261125.md) — Statut : plan validé par QCM, audit pas commencé.
 - [Plan d'audit UX/UI complet (4 axes)](PLAN_AUDIT_UX_COMPLET.md) — Statut : plan à valider. Aucun code modifié.
+- [Plan de découpage des modules (27/11/2026)](PLAN_DECOUPAGE_MODULES_20261127.md) — Point 37 de l'audit du 26/11. Mesuré sur lib/ au commit de cette note, en
 - [Petit Filet — Plan directeur 2027–2028 et prompts de missions](PLAN_DIRECTEUR_2027_2028.md) — Document de pilotage proposé par le fil 00 le 15 novembre 2026, actualisé le 16 novembre 2026 (Europe/Paris).
 - [PETIT FILET — PLAN DIRECTEUR DE LANCEMENT 2026–2027](PLAN_DIRECTEUR_LANCEMENT_STORES_2026_2027.md) — Édition : 14 novembre 2026 — document de pilotage proposé, non encore approuvé.
 - [Prompt de relais — suite du chantier UX/UI de Petit Filet](PROMPT_SUITE_UX_UI.md) — À coller tel quel au début d'une nouvelle session d'assistant (Claude Code ou
@@ -52,6 +55,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Sécurité de la base et des comptes — lot H (27/11/2026)](SECURITE_LOT_H_20261127.md) — Suite de l'audit du 26/11/2026, points 47, 21, 39 et 9.
 - [Média du stade neutre — contrôle préalable obligatoire](STADIUM_MEDIA_AUDIT.md) — Problème de l'[issue #71](https://github.com/samihchaa-wq/Application-football-/issues/71) : les mots AS…
 - [Paiement par carte (Stripe)](STRIPE.md) — 1. L'admin du club appuie sur « Payer par carte » (écran Abonnement, ou écran
+- [Tester le paiement par carte de bout en bout (Stripe, mode test)](STRIPE_TEST_BOUT_EN_BOUT.md) — But : vérifier toute la chaîne avant d'encaisser un vrai club. Un admin paie
 - [Correction vidéo — stade Petit Filet, 13 novembre 2026](VIDEO_STADE_NEUTRE_20261113.md) — assets/composition/stade.mp4 : 1080 × 2338, H.264, 30 images/seconde, 451 images, 15,033 secondes.
 - [Matrice de sécurité métier](business-security-matrix.md) — Cette matrice décrit les invariants de sécurité actuels. PostgreSQL, Storage et les Edge Functions font…
 - [Processus de livraison Supabase](database-release-process.md) — La production distante est la source de vérité de l’état réellement en service.
@@ -109,6 +113,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 - [Une notification attend désormais vingt-quatre heures, pas une](changes/push-notification-lifetime.md) — Correctif du 15 septembre 2026.
 - [Recadrage de photo minimal — deux patrons uniquement](changes/recadrage-photo-deux-patrons-20261114.md) — Décision utilisateur du 14 novembre 2026. Implémentée dans photocroppreview.dart et…
 - [Refonte de la liste d'attente — historique des règles (novembre 2026)](changes/refonte-liste-attente-3-regles.md) — 1. Priorité des convocations — Pour un match et un quota X, les convoqués sont exactement les min(X,…
+- [Sauvegardes, journal des tâches, e-mails de compte (audit performance du 02/12)](changes/retention-sauvegardes-journal-account-email-20261202.md) — Coffre sauvegardes et copie externe : 7 quotidiennes, 4 hebdomadaires,
 - [Un membre ajouté à l'effectif rejoint les matchs déjà programmés](changes/roster-member-joins-upcoming-matches.md) — Correctif du 15 septembre 2026.
 - [Statistiques et rétrospective après clôture](changes/season-close-statistics-retrospective-20261117.md) — La consultation de « Précédente » dépendait d'une saison ouverte. Entre la
 - [Petit Filet — correctif de la liste d'attente : +1 réservés aux administrateurs](changes/waitlist-admin-only-correctif-20261113.md) — Décision produit en vigueur : aucun +1 automatique. Les changements de crédits
@@ -116,7 +121,9 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 
 ## legal
 
+- [Procédure en cas de fuite de données](legal/PROCEDURE_FUITE_DONNEES.md) — Projet rédigé le 01/12/2026 pour l'audit L04. À relire par l'éditeur. Objectif : savoir quoi faire dans…
 - [Textes légaux et conformité](legal/README.md) — Mis à jour le 12/11/2026. Le dossier complet destiné à Samih (risques,
+- [Registre des traitements (article 30 du RGPD)](legal/REGISTRE_TRAITEMENTS.md) — Projet rédigé le 01/12/2026 pour l'audit L04. À relire et valider par l'éditeur : les durées et les…
 
 ## missions
 

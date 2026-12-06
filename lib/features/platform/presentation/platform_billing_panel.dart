@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -558,13 +559,19 @@ class _HistoryCard extends ConsumerWidget {
     );
     if (result == null) return;
     _refreshClub(ref, team.id);
+    final base = !result.recorded
+        ? 'Remboursé par Stripe. Il apparaîtra ici dans quelques instants.'
+        : result.creditNoteNumber == null
+            ? 'Remboursement noté. L’avoir sera émis avec la facture.'
+            : 'Remboursement noté, avoir ${result.creditNoteNumber}.';
     _toast(
       messenger,
-      !result.recorded
-          ? 'Remboursé par Stripe. Il apparaîtra ici dans quelques instants.'
-          : result.creditNoteNumber == null
-              ? 'Remboursement noté. L’avoir sera émis avec la facture.'
-              : 'Remboursement noté, avoir ${result.creditNoteNumber}.',
+      switch (result.accessRemoved) {
+        true => '$base Accès du club retiré.',
+        false => '$base Mais la suspension du club a échoué : '
+            'suspends-le à la main.',
+        null => base,
+      },
     );
   }
 }
@@ -872,6 +879,8 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   // Même identifiant pour chaque nouvel essai : Stripe ne rembourse qu'une
   // fois même après un double appui.
   final _requestId = newRequestId();
+  // PAY-08 : le retrait de l'accès se décide à chaque remboursement.
+  bool _removeAccess = false;
 
   @override
   void dispose() {
@@ -891,19 +900,31 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
           '${formatEuros(widget.payment.refundableCents)} sur ce paiement.');
       return;
     }
-    run(() => _method == 'carte'
-        ? widget.repository.refundCard(
-            paymentId: widget.payment.id!,
-            amountCents: cents,
-            reason: _reason.text,
-            requestId: _requestId,
-          )
-        : widget.repository.recordManualRefund(
-            paymentId: widget.payment.id!,
-            amountCents: cents,
-            method: _method,
-            reason: _reason.text,
-          ));
+    run(() async {
+      final refund = _method == 'carte'
+          ? await widget.repository.refundCard(
+              paymentId: widget.payment.id!,
+              amountCents: cents,
+              reason: _reason.text,
+              requestId: _requestId,
+            )
+          : await widget.repository.recordManualRefund(
+              paymentId: widget.payment.id!,
+              amountCents: cents,
+              method: _method,
+              reason: _reason.text,
+            );
+      if (!_removeAccess) return refund;
+      // Le remboursement est fait : un échec de suspension ne doit pas le
+      // faire rejouer (un virement serait noté deux fois).
+      try {
+        await widget.repository
+            .setClubAccess(clubId: widget.team.id, suspended: true);
+        return refund.withAccessRemoved(true);
+      } catch (_) {
+        return refund.withAccessRemoved(false);
+      }
+    });
   }
 
   @override
@@ -954,9 +975,22 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
             maxLength: 300,
             decoration: const InputDecoration(labelText: 'Motif'),
           ),
+          CheckboxListTile(
+            key: const Key('platform-refund-remove-access'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _removeAccess,
+            onChanged: saving
+                ? null
+                : (value) => setState(() => _removeAccess = value ?? false),
+            title: const Text('Retirer aussi l’accès du club'),
+            subtitle: const Text(
+              'Le club est suspendu tout de suite. Un nouveau paiement le '
+              'rouvre. Décoché : le club garde son année payée.',
+            ),
+          ),
           const Text(
-            'Un avoir est émis pour la facture du paiement. L’accès du club '
-            'n’est pas modifié : suspends-le à part si besoin.',
+            'Un avoir est émis pour la facture du paiement.',
             style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
           ),
         ],
@@ -1111,7 +1145,7 @@ class _BillingDetailsDialogState
 /// Jour à la française, dans le fuseau de l'appareil.
 String platformDay(DateTime? date) {
   if (date == null) return 'date inconnue';
-  final local = date.toLocal();
+  final local = date.toClub();
   return '${local.day.toString().padLeft(2, '0')}/'
       '${local.month.toString().padLeft(2, '0')}/${local.year}';
 }

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -137,17 +138,28 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final batch = _batch;
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Importer l’historique')),
+      appBar: PfAppBar(
+        title: const Text('Importer l’historique'),
+        actions: const [
+          PfInfoButton(
+            key: Key('history-import-info'),
+            title: 'Importer l’historique',
+            message: 'Transfère les anciens matchs de ton équipe. Aucune '
+                'donnée ne quitte ton appareil avant confirmation.\n\n'
+                '1. Fournis tes anciens matchs et le prompt à ton IA, puis '
+                'demande historique_petit_filet.json. Contrôle les '
+                'informations générées.\n\n'
+                '2. Maximum 400 matchs jusqu’à aujourd’hui, y compris dans '
+                'une saison déjà suivie. Les doublons sont contrôlés. '
+                'N’inclus aucune donnée inutile.',
+          ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'Transfère les anciens matchs de ton équipe. '
-                  'Aucune donnée ne quitte ton appareil avant confirmation.',
-                ),
-                const SizedBox(height: 16),
                 Card(
                     child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -157,10 +169,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       Text('1. Préparer le fichier',
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
-                      const Text(
-                          'Fournis tes anciens matchs et ce prompt à ton IA, '
-                          'puis demande historique_petit_filet.json. '
-                          'Contrôle les informations générées.'),
                       const SizedBox(height: 12),
                       OutlinedButton(
                         key: const Key('history-import-copy-prompt'),
@@ -179,10 +187,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       Text('2. Choisir le document JSON',
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
-                      const Text(
-                          'Maximum 400 matchs jusqu’à aujourd’hui, y compris '
-                          'dans une saison déjà suivie. Les doublons sont '
-                          'contrôlés. N’inclus aucune donnée inutile.'),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         key: const Key('history-import-select'),

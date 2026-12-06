@@ -226,7 +226,7 @@ const _monthNames = [
 /// Registre de caisse au format tableur (CSV « ; » pour Excel en français) :
 /// une ligne par mouvement, du plus ancien au plus récent, puis les totaux.
 String ledgerToCsv(PlatformLedger ledger) {
-  String cell(String value) => '"${value.replaceAll('"', '""')}"';
+  final cell = csvCell;
   String euros(int cents) {
     final sign = cents < 0 ? '-' : '';
     final value = cents.abs();
@@ -283,7 +283,8 @@ String ledgerToCsv(PlatformLedger ledger) {
   return '﻿${rows.join('\r\n')}\r\n';
 }
 
-/// Alerte de paiement à traiter (contestation de carte…).
+/// Alerte à traiter : paiement (contestation de carte…) ou copie AS Grinta
+/// en échec.
 class PlatformAlert {
   const PlatformAlert({
     required this.id,
@@ -314,6 +315,9 @@ class PlatformAlert {
         'dispute' => 'Contestation de carte',
         'refund_unmatched' => 'Remboursement Stripe inconnu',
         'payment_failed' => 'Paiement en échec',
+        'sync_failed' => 'Copie AS Grinta en échec',
+        'anonymization_failed' => 'Joueur à anonymiser à la main',
+        'email_quota' => 'Quota d’e-mails du jour',
         _ => 'Alerte de paiement',
       };
 }
@@ -442,13 +446,6 @@ class PlatformBillingSettings {
   final int referralCapPercent;
   final int trialDays;
   final DateTime? updatedAt;
-
-  /// Valeurs des conditions d'abonnement publiées (version 2026-11-19).
-  bool get matchesPublishedTerms =>
-      basePriceCents == 7900 &&
-      referralRatePercent == 5 &&
-      referralCapPercent == 100 &&
-      trialDays == 30;
 }
 
 /// Avoir (remboursement facturé), pour son PDF.

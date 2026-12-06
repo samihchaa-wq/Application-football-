@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/matches/domain/match_meeting.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +49,7 @@ class MatchMeetingTimePicker extends StatelessWidget {
             Expanded(
               child: _ChoiceButton(
                 label: 'Choisir',
+                semanticLabel: 'Choisir l’heure de rendez-vous',
                 selected: customMeetingAt != null,
                 enabled: enabled,
                 onPressed: () => _pickCustom(context),
@@ -68,7 +70,7 @@ class MatchMeetingTimePicker extends StatelessWidget {
 
   Future<void> _pickCustom(BuildContext context) async {
     final latest = kickoffAt.subtract(const Duration(minutes: 1));
-    final earliest = DateTime(
+    final earliest = ClubTime.wallClock(
       kickoffAt.year - 1,
       kickoffAt.month,
       kickoffAt.day,
@@ -117,8 +119,10 @@ class _ChoiceButton extends StatelessWidget {
     required this.selected,
     required this.enabled,
     required this.onPressed,
+    this.semanticLabel,
   });
 
+  final String? semanticLabel;
   final String label;
   final bool selected;
   final bool enabled;
@@ -126,6 +130,19 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      excludeSemantics: true,
+      enabled: enabled,
+      label: semanticLabel ?? label,
+      onTap: enabled ? onPressed : null,
+      child: _button(context),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     if (selected) {
       // Texte blanc par défaut : l'orange sur fond rouge était illisible.
       return FilledButton(

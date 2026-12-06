@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
@@ -183,7 +184,7 @@ class SupabaseMatchCompositionRepository implements MatchCompositionRepository {
     return PlayedPosition(
       playerId: playerId,
       position: Offset(x, y),
-      kickoffAt: kickoffAt.toLocal(),
+      kickoffAt: kickoffAt.toClub(),
     );
   }
 
@@ -256,6 +257,8 @@ class SupabaseMatchCompositionRepository implements MatchCompositionRepository {
         ],
         'p_allow_squad_size_exception': allowSquadSizeException,
         'p_reason': _clean(reason),
+        // Concurrence optimiste, comme pour la composition avant match.
+        'p_expected_version': composition.version,
       },
     );
     final published = MatchComposition.tryFromRpc(response);

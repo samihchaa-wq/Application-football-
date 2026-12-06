@@ -433,4 +433,48 @@ void main() {
     expect(find.byType(KitPortrait), findsNothing);
     expect(find.byIcon(Icons.checkroom), findsNothing);
   });
+
+  test('aucune ligne parasite en haut du maillot', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    Future<ui.Image> load(String asset) async {
+      final bytes = await rootBundle.load(asset);
+      final codec = await ui.instantiateImageCodec(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+      final frame = await codec.getNextFrame();
+      codec.dispose();
+      return frame.image;
+    }
+
+    final luma = await load('assets/composition/portrait_jersey_luma.png');
+    final collar = await load('assets/composition/portrait_jersey_collar.png');
+    // 246 px = avatar du profil (82 points) sur un écran x3 : le haut du
+    // maillot (60 %) tombe à 147,6 px, entre deux rangées de pixels.
+    for (final dimension in [222, 246, 287]) {
+      final recorder = ui.PictureRecorder();
+      PortraitJerseyPainter(
+        body: Colors.white,
+        trim: Colors.red,
+        pattern: KitPattern.plain,
+        luma: luma,
+        collar: collar,
+      ).paint(Canvas(recorder), Size.square(dimension.toDouble()));
+      final picture = recorder.endRecording();
+      final raster = await picture.toImage(dimension, dimension);
+      final bytes = (await raster.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!
+          .buffer
+          .asUint8List();
+      // Au-dessus des épaules, rien ne doit être peint, sur toute la largeur.
+      for (var y = (dimension * .55).floor(); y < dimension * .62; y++) {
+        for (final x in [2, dimension ~/ 2, dimension - 3]) {
+          expect(bytes[(y * dimension + x) * 4 + 3], 0,
+              reason: 'pixel ($x, $y) à $dimension px');
+        }
+      }
+      raster.dispose();
+      picture.dispose();
+    }
+  });
 }

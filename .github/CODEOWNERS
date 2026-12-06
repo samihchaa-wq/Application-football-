@@ -1,0 +1,6 @@
+# Audit S05 : les fichiers qui touchent aux secrets, à la base de données et
+# aux paiements demandent l'avis du propriétaire du dépôt.
+/.github/                       @samihchaa-wq
+/supabase/migrations/           @samihchaa-wq
+/supabase/functions/            @samihchaa-wq
+/tool/                          @samihchaa-wq

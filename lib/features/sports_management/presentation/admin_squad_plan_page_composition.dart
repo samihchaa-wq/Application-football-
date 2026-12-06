@@ -338,9 +338,30 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
   Future<void> _simulateComposition() async {
     final composition = _composition;
     if (composition == null ||
-        _compositionLocked ||
-        _postMatch ||
+        _busy ||
         !ClubRules.enabled(ClubFeature.compositionSimulation)) {
+      return;
+    }
+    // Un appui sans effet visible laissait croire à une panne : on dit
+    // pourquoi rien ne bouge.
+    if (_postMatch) {
+      _showMessage(
+        'La simulation sert à préparer un match à venir : elle n’est pas '
+        'proposée pour un match terminé.',
+      );
+      return;
+    }
+    if (_compositionLocked) {
+      _showMessage(
+        'La composition ne se modifie plus : le Live du match est ouvert.',
+      );
+      return;
+    }
+    if (_simulationCandidates(composition).isEmpty) {
+      _showMessage(
+        'Personne n’est convoqué pour ce match. Convoque d’abord des '
+        'joueurs dans l’onglet Effectif, puis relance la simulation.',
+      );
       return;
     }
 
@@ -438,6 +459,14 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         return;
       }
     }
+    // Limite illisible : ne jamais retomber sur 14, ce qui autoriserait ou
+    // refuserait à tort une exception d'effectif.
+    final squadLimit =
+        int.tryParse(_limitController.text) ?? _convocations?.squadSizeLimit;
+    if (squadLimit == null) {
+      _showMessage('Limite d\u2019effectif illisible : recharge l\u2019écran.');
+      return;
+    }
     final ready = _compositionReadyToSave();
     // La première mise en ligne prévient les convoqués, et le message ne se
     // rattrape pas : on le dit avant, une seule fois, celle qui compte.
@@ -460,9 +489,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
     _updateState(() => _busy = true);
     try {
       final repository = ref.read(matchCompositionRepositoryProvider);
-      final limit = int.tryParse(_limitController.text) ??
-          _convocations?.squadSizeLimit ??
-          14;
+      final limit = squadLimit;
       final selectedCount =
           ready.entriesFor(MatchCompositionZone.field).length +
               ready.entriesFor(MatchCompositionZone.bench).length;
@@ -806,7 +833,9 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                         child: SizedBox(
                           height: 56,
                           child: OutlinedButton(
-                            onPressed: _compositionLocked ||
+                            // Reste appuyable quand la compo est verrouillée :
+                            // l'appui explique pourquoi rien ne se passe.
+                            onPressed: _busy ||
                                     !ClubRules.enabled(
                                       ClubFeature.compositionSimulation,
                                     )
@@ -922,6 +951,15 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             ),
           ],
         ),
+        if (!_postMatch && !_compositionLocked)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Enregistrer publie la composition : les joueurs convoqués '
+              'peuvent la voir.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         if (_locked && !_postMatch)
           const Padding(
             padding: EdgeInsets.only(top: 10),

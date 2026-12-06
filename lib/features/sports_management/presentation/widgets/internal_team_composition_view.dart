@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';

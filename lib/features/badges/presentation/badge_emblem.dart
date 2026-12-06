@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_delivery.dart';
-import 'package:petit_filet/features/badges/presentation/badge_premium_skins.dart';
 import 'package:flutter/material.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
@@ -18,6 +17,17 @@ Color? parseBadgeColor(String? hex) {
   final parsed = int.tryParse(value, radix: 16);
   return parsed == null ? null : Color(parsed);
 }
+
+/// Emoji tel qu'il s'affiche sur un badge.
+///
+/// L'icône calendrier (📅, 📆) est dessinée avec une date en anglais
+/// (« JULY 17 ») par la plupart des téléphones : elle est remplacée par le
+/// calendrier à spirale, sans texte. Les badges déjà créés gardent leur
+/// emoji en base ; seul l'affichage change.
+String displayBadgeEmoji(String emoji) => switch (emoji.trim()) {
+      '📅' || '📆' => '🗓️',
+      _ => emoji,
+    };
 
 String? baremeLabelFor(String? metric, int? value) {
   if (metric == null || value == null) return null;
@@ -74,7 +84,10 @@ class BadgeEmblem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = parseBadgeColor(color) ?? kDefaultBadgeColor;
-    final fallback = Text(emoji, style: TextStyle(fontSize: size * 0.49));
+    final fallback = Text(
+      displayBadgeEmoji(emoji),
+      style: TextStyle(fontSize: size * 0.49),
+    );
     final sourceUrl = imageUrl?.trim();
     final localBytes = imageBytes;
     final decodedWidth = (size * MediaQuery.devicePixelRatioOf(context))
@@ -107,7 +120,6 @@ class BadgeEmblem extends StatelessWidget {
     final body = BadgeEmblemBody(
       size: size,
       base: base,
-      skin: badgePremiumSkinFor(color),
       descriptor: _descriptor,
       value: baremeLabel,
       child: illustration,

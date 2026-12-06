@@ -1,0 +1,31 @@
+name: Garde des tâches planifiées
+
+# Audit X08 : sur un dépôt public sans activité pendant 60 jours, GitHub coupe
+# toutes les tâches planifiées (surveillance, sauvegardes, test de
+# restauration). Chaque semaine, ce workflow les réactive explicitement (appel
+# d'API « enable » sur chacune, lui compris), ce qui repart pour 60 jours.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Réactiver les workflows planifiés
+        shell: bash
+        run: |
+          set -euo pipefail
+          for wf in scheduled_keepalive.yml production_watch.yml production_backup.yml \
+                    commercial_restore_drill.yml load_test.yml demo_nightly_reset.yml; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/enable" \
+              && echo "Réactivé : $wf"
+          done

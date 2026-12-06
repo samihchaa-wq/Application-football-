@@ -78,6 +78,30 @@ void main() {
     expect(find.text('Valider ce compte'), findsOneWidget);
   });
 
+  testWidgets('lecteur d’écran : « Valider » et « Refuser » disent quel compte',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    repository.profiles = [_profile('p-2', 'Maxime', status: 'pending')];
+
+    await pumpAdmin(tester);
+    await tester.tap(find.textContaining('En attente'));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getSemantics(find.text('Valider ce compte')),
+      matchesSemantics(
+        label: 'Valider le compte de Maxime Test',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      find.bySemanticsLabel('Refuser et supprimer le compte de Maxime Test'),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   testWidgets(
       'deux comptes en attente au même prénom se distinguent par leur nom',
       (tester) async {
@@ -144,8 +168,7 @@ void main() {
     }
   });
 
-  testWidgets('l’admin saisit le téléphone et la date de naissance d’un membre',
-      (tester) async {
+  testWidgets('l’admin saisit le téléphone d’un membre', (tester) async {
     repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
     roster.seasonId = 's-1';
     contacts.byProfile['p-1'] = const PrivateDetails(phone: '0611223344');
@@ -338,6 +361,57 @@ void main() {
     expect(find.text('Créer une saison'), findsOneWidget);
     expect(find.text('Finir la saison'), findsNothing);
   });
+
+  group('cycle de la saison', () {
+    const open = [
+      AdminSeasonItem(id: 's-2', name: '2026-2027', status: 'open'),
+    ];
+
+    testWidgets('finir la saison demande une confirmation puis l’archive',
+        (tester) async {
+      repository.seasons = open;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      expect(find.text('Finir la saison\u00A0?'), findsOneWidget);
+      expect(repository.seasonStatusChanges, isEmpty);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+
+      expect(repository.seasonStatusChanges, [('s-2', 'archived')]);
+    });
+
+    testWidgets('annuler la confirmation laisse la saison ouverte',
+        (tester) async {
+      repository.seasons = open;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+
+      expect(repository.seasonStatusChanges, isEmpty);
+      expect(find.text('Saison 2026-2027'), findsOneWidget);
+    });
+
+    testWidgets('un refus du serveur est signalé et la saison reste ouverte',
+        (tester) async {
+      repository.seasons = open;
+      repository.failSeasonChange = true;
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.text('Saison 2026-2027'), findsOneWidget);
+    });
+  });
 }
 
 AdminProfileItem _profile(
@@ -380,6 +454,14 @@ class _FakeAdminRepository implements AdminRepository {
   int dashboardLoads = 0;
   final statusChanges = <(String, String)>[];
   final deletedAccounts = <String>[];
+  final seasonStatusChanges = <(String, String)>[];
+  bool failSeasonChange = false;
+
+  @override
+  Future<void> setSeasonStatus(String seasonId, String status) async {
+    seasonStatusChanges.add((seasonId, status));
+    if (failSeasonChange) throw StateError('refus du serveur');
+  }
 
   @override
   Future<AdminDashboardData> fetchDashboard() async {

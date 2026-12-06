@@ -1,8 +1,10 @@
+import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -176,7 +178,17 @@ class _OpponentStadiumLibraryPageState
   Widget build(BuildContext context) {
     final items = _filteredItems;
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Équipes & stades')),
+      appBar: PfAppBar(
+        title: const Text('Équipes & stades'),
+        actions: [
+          IconButton(
+            key: const Key('open-club-venues'),
+            tooltip: 'Stades du club',
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () => context.push('/admin/venues'),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _saving ? null : () => _openEditor(),
         icon: const Icon(Icons.add_outlined),
@@ -281,19 +293,14 @@ class _OpponentStadiumLibraryPageState
                         itemBuilder: (context) => const [
                           PopupMenuItem(
                             value: 'edit',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.edit_outlined),
-                              title: Text('Modifier'),
-                            ),
+                            child: PfMenuItemLabel(
+                                icon: Icons.edit_outlined, label: 'Modifier'),
                           ),
                           PopupMenuItem(
                             value: 'delete',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.delete_outlined),
-                              title: Text('Supprimer'),
-                            ),
+                            child: PfMenuItemLabel(
+                                icon: Icons.delete_outlined,
+                                label: 'Supprimer'),
                           ),
                         ],
                       ),

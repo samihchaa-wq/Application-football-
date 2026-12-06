@@ -129,6 +129,9 @@ class _StartupAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> verifyCurrentPassword(String password) async {}
+
+  @override
   Future<void> updatePassword(String password) async {}
 
   @override

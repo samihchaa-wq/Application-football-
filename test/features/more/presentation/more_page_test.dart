@@ -466,6 +466,9 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async => signOutCalls += 1;
 
   @override
+  Future<void> verifyCurrentPassword(String password) async {}
+
+  @override
   Future<void> updatePassword(String password) async {}
 
   @override

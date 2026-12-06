@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/config/app_config.dart';
@@ -222,42 +223,50 @@ class _CalendarSubscriptionTileState
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'S’abonner au calendrier',
-                  style: Theme.of(
-                    sheetContext,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w400),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'S’abonner au calendrier',
+                        style: Theme.of(sheetContext)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w400),
+                      ),
+                    ),
+                    const PfInfoButton(
+                      title: 'S’abonner au calendrier',
+                      message: 'Apple Calendrier : iPhone, iPad et Mac.\n\n'
+                          'Google Agenda : sur Android, l’abonnement se fait '
+                          'sur Google Agenda en version web.\n\n'
+                          'Outlook : Outlook.com ou Outlook sur le web.\n\n'
+                          'Copier le lien : pour toute autre application '
+                          'compatible ICS.',
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 ListTile(
                   leading: const Icon(Icons.calendar_month_outlined),
                   title: const Text('Apple Calendrier'),
-                  subtitle: const Text('iPhone, iPad et Mac'),
                   trailing: const Icon(Icons.chevron_right_outlined),
                   onTap: () => choose(() => _openAppleCalendar(httpsUri)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.event_outlined),
                   title: const Text('Google Agenda'),
-                  subtitle: const Text(
-                    'Android : abonnement à faire sur Google Agenda en version web',
-                  ),
                   trailing: const Icon(Icons.content_copy_outlined),
                   onTap: () => choose(() => _useGoogleCalendar(httpsUri)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.mail_outlined),
                   title: const Text('Outlook'),
-                  subtitle: const Text('Outlook.com ou Outlook sur le web'),
                   trailing: const Icon(Icons.chevron_right_outlined),
                   onTap: () => choose(() => _useOutlookCalendar(httpsUri)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.link_outlined),
                   title: const Text('Copier le lien du calendrier'),
-                  subtitle: const Text(
-                    'Pour toute autre application compatible ICS',
-                  ),
                   trailing: const Icon(Icons.content_copy_outlined),
                   onTap: () => choose(() async {
                     final copied = await _copyCalendarLink(httpsUri);

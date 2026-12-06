@@ -17,14 +17,18 @@ affichés à `/legal/<slug>` sans connexion :
 | `cgv` | Conditions d'abonnement des clubs | la personne qui crée le club |
 | `donnees-club` | Accord sur le traitement des données (art. 28 RGPD) | la personne qui crée le club |
 
-Les passages `[ … ]` sont à compléter : nom, adresse, e-mail, téléphone et
-SIREN de l'éditeur, médiateur de la consommation.
+Les coordonnées de l'éditeur (nom, adresse, SIREN, RCS Toulouse) viennent de
+l'extrait d'immatriculation du 01/12/2026 ; e-mail : samihchaa@hotmail.com.
+Restent à compléter : médiateur de la consommation ; numéro de téléphone
+(facultatif, volontairement non publié).
 
 **Pas de relecture par un juriste pour l'instant (décision de l'éditeur du
 19/11/2026, faute de budget).** Les choix ci-dessous ont été tranchés à partir
 des textes officiels et des conditions des prestataires. Ils réduisent le
 risque mais ne remplacent pas un avis professionnel : en faire relire au
 moins les conditions d'abonnement dès que possible.
+
+Registre des traitements : `REGISTRE_TRAITEMENTS.md`. Procédure en cas de fuite : `PROCEDURE_FUITE_DONNEES.md` (audit L04, projets à valider).
 
 ## Décisions prises le 19/11/2026
 
@@ -51,8 +55,8 @@ moins les conditions d'abonnement dès que possible.
 
 ## À faire avant d'ouvrir au public
 
-- Compléter les crochets : nom, adresse du domicile, numéro de téléphone
-  personnel, SIREN (choix de l'éditeur : coordonnées personnelles).
+- Mentions légales renseignées (adresse du domicile publiée : choix de
+  l'éditeur, à revoir si masquage ou domiciliation). Reste le médiateur.
 - Noms des anciens joueurs (migrations `20261129010000` et
   `20261202000000`) : « Ancien joueur » automatique à la suppression d'un
   compte ; plus d'écran « Anciens joueurs » ; anonymisation à la main par

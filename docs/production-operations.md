@@ -20,11 +20,9 @@ La production utilise actuellement les fonctions Edge suivantes :
 
 - `manage-user` ;
 - `register-account` ;
-- `send-push` ;
-- `claim-account`, endpoint de compatibilité retiré qui répond `410 Gone` ;
-- `send-prediction-reminders`, endpoint de compatibilité retiré qui répond `410 Gone`.
+- `send-push`.
 
-Les deux endpoints `410` ne doivent pas être réactivés. Leur suppression physique n’est autorisée qu’après preuve qu’aucun ancien client ou appel externe ne les utilise encore.
+Les endpoints retirés `claim-account`, `send-prediction-reminders` et `peek-asg-file` ne sont plus dans le dépôt (retrait du 29/11/2026). Leurs copies déployées répondent encore `410 Gone` jusqu'à leur suppression à la main (`supabase functions delete <nom>`), à faire après avoir vérifié dans les journaux qu'aucun appel ne les vise. Elles ne doivent pas être réactivées.
 
 Les tâches planifiées métier attendues sont :
 

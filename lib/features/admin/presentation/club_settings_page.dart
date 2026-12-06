@@ -1,16 +1,19 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/club_season_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -52,6 +55,32 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   final Set<ClubModule> _pendingModules = {};
 
+  /// Dernière valeur enregistrée de chaque champ : sert à prévenir la
+  /// personne avant de quitter avec une saisie non enregistrée.
+  final Map<TextEditingController, String> _saved = {};
+
+  void _setSaved(TextEditingController controller, String text) {
+    controller.text = text;
+    _saved[controller] = text.trim();
+  }
+
+  bool _hasUnsavedChanges() {
+    for (final controller in [
+      _nameController,
+      _shortNameController,
+      _homeAddressController,
+      _contactNameController,
+      _contactEmailController,
+      _contactPhoneController,
+      _postalAddressController,
+      _websiteController,
+      _registrationNumberController,
+    ]) {
+      if (controller.text.trim() != (_saved[controller] ?? '')) return true;
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -92,9 +121,9 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         _club = club;
         _modules = modules;
         _rules = rules;
-        _nameController.text = club.name;
-        _shortNameController.text = club.shortName;
-        _homeAddressController.text = homeAddress ?? '';
+        _setSaved(_nameController, club.name);
+        _setSaved(_shortNameController, club.shortName);
+        _setSaved(_homeAddressController, homeAddress ?? '');
         _usualSquadSize = usualSquadSize;
         _loading = false;
       });
@@ -132,6 +161,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           .updateIdentity(name: name, shortName: shortName);
       if (!mounted) return;
       final previous = _club;
+      _saved[_nameController] = name;
+      _saved[_shortNameController] = shortName;
       setState(() {
         _club = Club(
           id: club.id,
@@ -167,7 +198,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           .read(clubRepositoryProvider)
           .updateHomeAddress(address.isEmpty ? null : address);
       if (!mounted) return;
-      _homeAddressController.text = saved ?? '';
+      _setSaved(_homeAddressController, saved ?? '');
       _showMessage(
         saved == null
             ? 'Adresse du terrain effacée.'
@@ -183,12 +214,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   }
 
   void _fillContact(ClubContact contact) {
-    _contactNameController.text = contact.contactName ?? '';
-    _contactEmailController.text = contact.email ?? '';
-    _contactPhoneController.text = contact.phone ?? '';
-    _postalAddressController.text = contact.postalAddress ?? '';
-    _websiteController.text = contact.website ?? '';
-    _registrationNumberController.text = contact.registrationNumber ?? '';
+    _setSaved(_contactNameController, contact.contactName ?? '');
+    _setSaved(_contactEmailController, contact.email ?? '');
+    _setSaved(_contactPhoneController, contact.phone ?? '');
+    _setSaved(_postalAddressController, contact.postalAddress ?? '');
+    _setSaved(_websiteController, contact.website ?? '');
+    _setSaved(_registrationNumberController, contact.registrationNumber ?? '');
   }
 
   static String? _clean(TextEditingController controller) {
@@ -331,10 +362,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Future<void> _copyInviteLink() async {
     final club = _club;
     if (club == null) return;
-    await Clipboard.setData(ClipboardData(text: club.inviteLink));
-    if (mounted) {
-      _showMessage('Lien d’inscription copié — partage-le à tes joueurs.');
-    }
+    await copyLinkOrShow(
+      context,
+      link: club.inviteLink,
+      title: 'Lien d’inscription',
+      copiedMessage: 'Lien d’inscription copié — partage-le à tes joueurs.',
+    );
   }
 
   Future<void> _renewInviteCode() async {
@@ -445,9 +478,38 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         onPressed: () => _showInfo(title, description),
       );
 
+  /// Réglage chiffré avec boutons − / +. Sur un écran étroit, les boutons
+  /// passent sous le libellé : à côté, ils ne lui laissaient qu'une
+  /// soixantaine de pixels et les mots se coupaient en deux
+  /// (« Convoqué / s par défaut »).
+  Widget _stepperTile({
+    required Key key,
+    required Widget title,
+    required Widget stepper,
+  }) =>
+      LayoutBuilder(
+        key: key,
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= _stepperInlineMinWidth) {
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: title,
+              trailing: stepper,
+            );
+          }
+          return ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: title,
+            subtitle: Align(alignment: Alignment.centerRight, child: stepper),
+          );
+        },
+      );
+
+  static const double _stepperInlineMinWidth = 420;
+
   Widget _labelWithInfo(String key, String label, String description) => Row(
         children: [
-          Expanded(child: Text(label)),
+          Expanded(child: WordSafeText(label)),
           _infoButton(key, label, description),
         ],
       );
@@ -671,8 +733,17 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     return lines.join('\n\n');
   }
 
-  bool _isRelevantRule(ClubRule rule) =>
-      rule.key != 'waitlist_cutoff_days' && rule.key != 'waitlist_cutoff_hour';
+  // Réglages sans effet : aucune relance J-3 / J-1 n'est envoyée par le
+  // serveur (seule l'ouverture et la relance manuelle existent).
+  static const _hiddenRuleKeys = <String>{
+    'waitlist_cutoff_days',
+    'waitlist_cutoff_hour',
+    'notify_availability_reminders',
+    'notify_availability_j3',
+    'notify_availability_j1',
+  };
+
+  bool _isRelevantRule(ClubRule rule) => !_hiddenRuleKeys.contains(rule.key);
 
   List<Widget> _modulesFor(String category) => [
         for (final module in ClubModule.values)
@@ -680,10 +751,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               (_searchMatches(_sectionTitles[category] ?? '') ||
                   _searchMatches(
                       '${module.label} ${module.description} ${module.key}')))
-            SwitchListTile.adaptive(
+            PfSwitchTile(
               key: ValueKey('club-module-${module.key}'),
-              contentPadding: EdgeInsets.zero,
-              title: _labelWithInfo(
+              label: module.label,
+              trailingInfo: _infoButton(
                 'module-${module.key}',
                 module.label,
                 '${module.description}\n\nLa désactivation conserve les données existantes.',
@@ -789,10 +860,11 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     await _setRule(rule, selected);
   }
 
-  Widget _boolRuleTile(ClubRule rule) => SwitchListTile.adaptive(
+  Widget _boolRuleTile(ClubRule rule) => PfSwitchTile(
         key: ValueKey('club-rule-${rule.key}'),
-        contentPadding: EdgeInsets.zero,
-        title: _labelWithInfo('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+        label: rule.label,
+        trailingInfo:
+            _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
         value: rule.value == 1,
         onChanged:
             _ruleLocked(rule) ? null : (value) => _setRule(rule, value ? 1 : 0),
@@ -838,32 +910,82 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           max: rule.max,
         );
     final locked = _ruleLocked(rule);
-    return ListTile(
-      key: ValueKey('club-rule-${rule.key}'),
-      contentPadding: EdgeInsets.zero,
-      title: _labelWithInfo('rule-${rule.key}', rule.label, _ruleInfo(rule)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
+    final valueLabel = _ruleValueLabel(rule, rule.value);
+    final canDecrease = !locked && rule.value > rule.min;
+    final canIncrease = !locked && rule.value < rule.max;
+    // Pas de ListTile : il fusionnait libellé, valeur et boutons dans un
+    // seul nœud d'accessibilité. La valeur est un nœud à part, annoncée avec
+    // le nom du réglage, et chaque bouton dit ce qu'il règle. Sous 420 px,
+    // les boutons passent sous le libellé pour ne pas couper ses mots.
+    final stepper = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label: 'Diminuer : ${rule.label}',
+          button: true,
+          enabled: canDecrease,
+          excludeSemantics: true,
+          onTap: canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
+          child: IconButton(
             key: ValueKey('club-rule-${rule.key}-minus'),
             tooltip: 'Diminuer',
             icon: const Icon(Icons.remove_circle_outlined),
-            onPressed: locked || rule.value <= rule.min
-                ? null
-                : () => _setRule(rule, stepped(up: false)),
+            onPressed:
+                canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
           ),
-          Text(_ruleValueLabel(rule, rule.value)),
-          IconButton(
+        ),
+        Semantics(
+          key: ValueKey('club-rule-${rule.key}-value'),
+          container: true,
+          label: rule.label,
+          value: valueLabel,
+          excludeSemantics: true,
+          child: Text(valueLabel),
+        ),
+        Semantics(
+          label: 'Augmenter : ${rule.label}',
+          button: true,
+          enabled: canIncrease,
+          excludeSemantics: true,
+          onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
+          child: IconButton(
             key: ValueKey('club-rule-${rule.key}-plus'),
             tooltip: 'Augmenter',
             icon: const Icon(Icons.add_circle_outlined),
-            onPressed: locked || rule.value >= rule.max
-                ? null
-                : () => _setRule(rule, stepped(up: true)),
+            onPressed:
+                canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
           ),
-        ],
-      ),
+        ),
+      ],
+    );
+    final title = Row(
+      children: [
+        Expanded(child: ExcludeSemantics(child: WordSafeText(rule.label))),
+        _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+      ],
+    );
+    return LayoutBuilder(
+      key: ValueKey('club-rule-${rule.key}'),
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= _stepperInlineMinWidth) {
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Row(
+              children: [Expanded(child: title), stepper],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              title,
+              Align(alignment: Alignment.centerRight, child: stepper),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -922,9 +1044,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Réglages du club')),
-      body: _buildBody(context),
+    return UnsavedChangesGuard(
+      hasChanges: _hasUnsavedChanges,
+      child: Scaffold(
+        appBar: PfAppBar(title: const Text('Réglages du club')),
+        body: _buildBody(context),
+      ),
     );
   }
 
@@ -1164,15 +1289,14 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         ),
         _section('squad', 'Effectif et convocations', [
           const SizedBox(height: 8),
-          ListTile(
+          _stepperTile(
             key: const Key('club-usual-squad-size'),
-            contentPadding: EdgeInsets.zero,
             title: _labelWithInfo(
               'quota',
               'Convoqués par défaut',
               'Nombre prévu à la création d’un match (1 à 30). Peut être modifié par rencontre.',
             ),
-            trailing: Row(
+            stepper: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(

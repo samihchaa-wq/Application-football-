@@ -222,10 +222,25 @@ export function createManageUserHandler({
         .eq("id", userData.user.id)
         .single();
 
+      // L'en-tête de taille peut mentir (envoi fractionné) : le corps est lu
+      // une seule fois, par morceaux, et coupé au-delà de la limite, pour
+      // toutes les actions (y compris la suppression de son propre compte).
+      let body: Record<string, unknown>;
+      try {
+        body = await readBoundedJson<Record<string, unknown>>(req, 16_384);
+      } catch (error) {
+        if (error instanceof RequestBodyTooLargeError) {
+          return jsonResponse({ error: "Request body too large" }, 413);
+        }
+        return jsonResponse({ error: "Invalid request body" }, 400);
+      }
+      if (body === null || typeof body !== "object" || Array.isArray(body)) {
+        return jsonResponse({ error: "Invalid request body" }, 400);
+      }
+
       // Suppression de son propre compte (droit à l'effacement du RGPD) :
       // ouverte à tout membre, sans passer par un administrateur.
-      const peekedBody = await req.clone().json().catch(() => ({}));
-      if (String(peekedBody?.action ?? "") === "delete-self") {
+      if (String(body.action ?? "") === "delete-self") {
         const selfClubId = String(callerProfile?.club_id ?? "");
         if (profileError || !selfClubId) {
           return jsonResponse({ error: "Compte introuvable." }, 404);
@@ -331,20 +346,6 @@ export function createManageUserHandler({
         global: { headers: { "x-club-id": clubId } },
       });
 
-      // L'en-tête de taille peut mentir (envoi fractionné) : le corps est lu
-      // par morceaux et coupé au-delà de la limite.
-      let body: Record<string, unknown>;
-      try {
-        body = await readBoundedJson<Record<string, unknown>>(req, 16_384);
-      } catch (error) {
-        if (error instanceof RequestBodyTooLargeError) {
-          return jsonResponse({ error: "Request body too large" }, 413);
-        }
-        return jsonResponse({ error: "Invalid request body" }, 400);
-      }
-      if (body === null || typeof body !== "object" || Array.isArray(body)) {
-        return jsonResponse({ error: "Invalid request body" }, 400);
-      }
       const action = String(body.action ?? "");
 
       if (action === "reset-password") {

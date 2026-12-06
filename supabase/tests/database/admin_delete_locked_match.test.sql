@@ -141,5 +141,13 @@ select is(
   'le match ancien est conservé'
 );
 
+select is(
+  (select count(*)::int from private.sport_admin_audit_log
+   where action = 'delete_match'
+     and actor_profile_id = '4d000000-0000-0000-0000-000000000001'),
+  1,
+  'D11 : la suppression du match est inscrite au journal'
+);
+
 select * from finish();
 rollback;

@@ -23,22 +23,9 @@ Future<void> _open(WidgetTester tester, PrivateDetails initial) async {
 }
 
 void main() {
-  testWidgets(
-      'le champ date de naissance vide a un nom pour le lecteur d’écran',
-      (tester) async {
-    final semantics = tester.ensureSemantics();
-    await _open(tester, const PrivateDetails());
-    expect(find.bySemanticsLabel('Choisir la date de naissance'), findsOne);
-    semantics.dispose();
-  });
-
-  testWidgets('une date choisie est annoncée avec sa valeur', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await _open(tester, PrivateDetails(birthDate: DateTime(1990, 5, 14)));
-    expect(
-      find.bySemanticsLabel(RegExp(r'^Date de naissance : .+, modifier$')),
-      findsOne,
-    );
-    semantics.dispose();
+  testWidgets('la saisie ne propose que le téléphone', (tester) async {
+    await _open(tester, const PrivateDetails(phone: '0611223344'));
+    expect(find.byKey(const Key('member-contact-phone')), findsOneWidget);
+    expect(find.textContaining('naissance'), findsNothing);
   });
 }
