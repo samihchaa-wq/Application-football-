@@ -121,15 +121,8 @@ class _SubscriptionCard extends StatelessWidget {
     final advice = _advice;
     final warning = _suspensionWarning;
     final periodEnd = subscription.currentPeriodEnd;
-    final players = subscription.billablePlayers;
-    final perPlayer = subscription.pricePerPlayerCents;
-    final base = subscription.basePriceCents;
-    // Forfait seul (tarif standard) : le nombre de joueurs ne change rien.
-    final pricing = perPlayer == 0
-        ? 'Forfait club, quel que soit le nombre de joueurs'
-        : '$players joueur${players > 1 ? 's' : ''} dans l’effectif de la '
-            'saison × ${formatEuros(perPlayer)} par an'
-            '${base > 0 ? ' + forfait de ${formatEuros(base)}' : ''}';
+    // Forfait du club : le nombre de joueurs ne change rien au prix.
+    const pricing = 'Forfait club, quel que soit le nombre de joueurs';
 
     final alert = subscription.state.needsAttention || _renewalDue;
     return Card(

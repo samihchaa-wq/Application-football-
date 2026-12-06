@@ -113,6 +113,10 @@ select lives_ok(
   'l’administrateur passe le score exact à × 3'
 );
 select lives_ok(
+  $$select public.admin_set_club_rule('prediction_points_one_score', 10)$$,
+  'l’administrateur baisse « un des deux scores » d’abord (le barème reste dans l’ordre)'
+);
+select lives_ok(
   $$select public.admin_set_club_rule('prediction_points_goal_difference', 10)$$,
   'l’administrateur passe le bon écart à × 1'
 );

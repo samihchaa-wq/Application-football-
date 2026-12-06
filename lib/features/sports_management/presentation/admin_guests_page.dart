@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/sports_management/data/guest_players_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
@@ -124,82 +125,86 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
     String? firstNameError;
     final input = await showDialog<_NewGuestInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Créer un invité'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstName,
-                  autofocus: true,
-                  maxLength: 80,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: 'Prénom *',
-                    border: const OutlineInputBorder(),
-                    errorText: firstNameError,
+      builder: (dialogContext) => DisposeWith(
+        onDispose: () {
+          firstName.dispose();
+          lastName.dispose();
+        },
+        child: StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Créer un invité'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: firstName,
+                    autofocus: true,
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: 'Prénom *',
+                      border: const OutlineInputBorder(),
+                      errorText: firstNameError,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: lastName,
-                  maxLength: 80,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom facultatif',
-                    border: OutlineInputBorder(),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: lastName,
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom facultatif',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: isGoalkeeper,
-                  title: const Text('Gardien'),
-                  subtitle: const Text(
-                    'Pris en compte dans l’avertissement de composition.',
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: isGoalkeeper,
+                    title: const Text('Gardien'),
+                    subtitle: const Text(
+                      'Pris en compte dans l’avertissement de composition.',
+                    ),
+                    onChanged: (value) {
+                      setDialogState(() => isGoalkeeper = value);
+                    },
                   ),
-                  onChanged: (value) {
-                    setDialogState(() => isGoalkeeper = value);
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final first = firstName.text.trim();
-                // Une sortie silencieuse laissait l'admin cliquer sans
-                // comprendre ; le dialogue équivalent de l'effectif affiche
-                // déjà ce message.
-                if (first.isEmpty) {
-                  setDialogState(
-                    () => firstNameError = 'Le prénom est obligatoire.',
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final first = firstName.text.trim();
+                  // Une sortie silencieuse laissait l'admin cliquer sans
+                  // comprendre ; le dialogue équivalent de l'effectif affiche
+                  // déjà ce message.
+                  if (first.isEmpty) {
+                    setDialogState(
+                      () => firstNameError = 'Le prénom est obligatoire.',
+                    );
+                    return;
+                  }
+                  Navigator.pop(
+                    dialogContext,
+                    _NewGuestInput(
+                      firstName: first,
+                      lastName: lastName.text.trim(),
+                      isGoalkeeper: isGoalkeeper,
+                    ),
                   );
-                  return;
-                }
-                Navigator.pop(
-                  dialogContext,
-                  _NewGuestInput(
-                    firstName: first,
-                    lastName: lastName.text.trim(),
-                    isGoalkeeper: isGoalkeeper,
-                  ),
-                );
-              },
-              child: const Text('Créer et ajouter'),
-            ),
-          ],
+                },
+                child: const Text('Créer et ajouter'),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    firstName.dispose();
-    lastName.dispose();
     if (input == null) return;
 
     setState(() => _busy = true);

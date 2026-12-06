@@ -1,4 +1,13 @@
 begin;
+-- Fonctions retirées aux comptes connectés par la migration 20261217000000 :
+-- ce test s'en sert comme outil de préparation, il leur redonne le droit dans
+-- sa propre transaction (annulée à la fin).
+do $grant$ declare r record; begin
+  for r in select p.oid::regprocedure as sig from pg_proc p
+    where (p.pronamespace::regnamespace::text, p.proname) in (('public','get_match_live_timeline'))
+  loop execute format('grant execute on function %s to authenticated', r.sig); end loop;
+end $grant$;
+
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
@@ -25,6 +34,12 @@ where key='sports_management';
 
 insert into public.seasons(id,name,status)
 values('4a200000-0000-0000-0000-000000000001','2104-2105','open');
+
+-- Réglage « coach seulement » (le défaut du club est « coach et administrateurs »
+-- depuis LG4) : ce test vérifie le cas où seul le coach pilote.
+insert into private.club_rules(club_id, key, value)
+select club_id, 'live_pilot_mode', 0 from public.profiles
+where id = '4a100000-0000-0000-0000-000000000001';
 
 -- Le pilote est le coach de la saison ; l'autre administrateur ne l'est pas.
 insert into public.season_players(

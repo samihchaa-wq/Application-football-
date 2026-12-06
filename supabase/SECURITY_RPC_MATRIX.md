@@ -30,7 +30,6 @@ Audit préparatoire réalisé sur le projet de production le 20 juillet 2026, sa
 | `save_match_prediction(uuid,integer,integer,boolean)` | identité courante, profil actif, premier match ouvert | écriture atomique et contrôle concurrent du ×2 |
 | `set_badge_featured(text,boolean)` | `auth.uid()` propriétaire du badge | mise à jour limitée aux badges du compte courant |
 | `unregister_push_subscription(text)` | identité courante | supprimer l’abonnement du demandeur sans exposer la table (couper les notifications, déconnexion) |
-| `update_my_app_preferences(boolean,boolean,boolean)` | identité courante | mise à jour limitée aux préférences du compte |
 
 ## RPC d’administration conservées
 
@@ -87,3 +86,17 @@ Elles conservent RLS et reçoivent une politique restrictive `false` ciblant `an
 3. Vérifier l’administration Flutter : création et modification de match, finalisation, profils, saisons et badges.
 4. Relancer le conseiller de sécurité Supabase et comparer la liste des avertissements.
 5. Appliquer en production seulement après autorisation explicite.
+
+## Passe du 06/12/2026 (audit prod, migration 20261217000000)
+
+Relevé en production : 194 fonctions de `public` et 52 de `private` exécutables par `authenticated`, aucune par `anon`. Toutes les fonctions `admin_*`, `staff_*`, `coach_*` et `platform_*` restantes ont un contrôle de rôle (`is_admin`, `is_match_staff`, `is_platform_operator`, pilote du Live) dans leur corps ou celui de leur aide `private`. Les autres RPC sont limitées à l'identité courante.
+
+Retirées à `authenticated` (rien n'est supprimé, `service_role` garde l'accès) :
+
+- `public.get_match_live_timeline` : l'appli ne l'appelle plus.
+- `public.platform_list_clubs`, `platform_update_club`, `platform_record_offline_payment` : outils éditeur lancés depuis l'éditeur SQL.
+- `private.club_rule_catalogue`, `club_module_keys`, `is_club_bucket`, `is_platform_operator`, `jwt`, `role` : aucun appelant côté compte connecté.
+
+`admin_create_match_complete`, `admin_finalize_match_sport_postgame` et `admin_publish_match_convocations` ne sont pas appelées par l'appli mais restent ouvertes : le script du club de démo (`supabase/demo/club_demo.sql`, remis à zéro chaque nuit) s'en sert avec un compte connecté.
+
+Les aides `private` appelées par une RPC `public` en `SECURITY INVOKER` (par exemple `private.get_guest_players`) doivent rester exécutables : le droit est contrôlé deux fois, dans la RPC et dans l'aide.

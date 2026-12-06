@@ -277,20 +277,6 @@ StickyTableRow _leaderboardRow(
   return StickyTableRow(pinned: pinned, scrollable: scrollable);
 }
 
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Card(
-      child: Padding(
-        padding: EdgeInsets.all(28),
-        child: Center(child: PfProgressIndicator()),
-      ),
-    );
-  }
-}
-
 class _MessageCard extends StatelessWidget {
   const _MessageCard({
     required this.title,

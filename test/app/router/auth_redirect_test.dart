@@ -736,6 +736,53 @@ void main() {
         );
       });
     });
+
+    group('module Badges coupé (LG14)', () {
+      const player = AuthState(
+        isLoading: false,
+        isAuthenticated: true,
+        hasSession: true,
+        profile: _userProfile,
+      );
+
+      test(
+          'lien direct /armoire renvoie vers « Plus » quand le module est coupé',
+          () {
+        expect(
+          resolveAuthRedirect(
+            authState: player,
+            uri: Uri.parse('/armoire'),
+            matchedLocation: '/armoire',
+            badgesEnabled: false,
+          ),
+          '/more',
+        );
+      });
+
+      test('/armoire reste ouverte quand le module est actif', () {
+        expect(
+          resolveAuthRedirect(
+            authState: player,
+            uri: Uri.parse('/armoire'),
+            matchedLocation: '/armoire',
+            badgesEnabled: true,
+          ),
+          isNull,
+        );
+      });
+
+      test('/armoire attend le chargement des réglages du club', () {
+        expect(
+          resolveAuthRedirect(
+            authState: player,
+            uri: Uri.parse('/armoire'),
+            matchedLocation: '/armoire',
+            badgesEnabled: null,
+          ),
+          startsWith('/auth/loading'),
+        );
+      });
+    });
   });
 }
 

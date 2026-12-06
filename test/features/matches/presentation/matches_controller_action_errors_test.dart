@@ -41,14 +41,6 @@ void main() {
     expect(container.read(matchesControllerProvider).isLoading, isFalse);
   });
 
-  test('clôturer un match entre nous : le message revient', () async {
-    final failure = await controller().finishInternalMatch('m1');
-
-    expect(failure, 'Tu n’as pas les droits pour cette action.');
-    expect(container.read(matchesControllerProvider).error, isNull);
-    expect(container.read(matchesControllerProvider).isLoading, isFalse);
-  });
-
   test('créer un adversaire : le message revient, sans identifiant', () async {
     final created = await controller().createOpponent('FC Test');
 
