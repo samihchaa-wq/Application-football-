@@ -5,12 +5,14 @@ import 'package:petit_filet/features/badges/domain/badge_admin_access.dart';
 /// [sportsManagementEnabled] vaut `null` tant que les réglages du club
 /// chargent : une page sportive attend alors sur l'écran de chargement, avec
 /// sa destination, au lieu d'être traitée comme si la gestion sportive était
-/// coupée.
+/// coupée. Même principe pour [badgesEnabled] : module « Badges » coupé, la
+/// page `/armoire` ne s'ouvre plus par lien direct.
 String? resolveAuthRedirect({
   required AuthState authState,
   required Uri uri,
   required String matchedLocation,
   bool? sportsManagementEnabled = false,
+  bool? badgesEnabled = true,
 }) {
   final location = matchedLocation;
 
@@ -162,6 +164,12 @@ String? resolveAuthRedirect({
         return _sportsManagementDisabledFallback(destination);
       }
     }
+    if (destination.path == '/armoire') {
+      if (badgesEnabled == null) {
+        return _loadingRedirect(destination, destination.path);
+      }
+      if (!badgesEnabled) return '/more';
+    }
     return _roleRedirect(authState, destination, destination.path) ?? redirect;
   }
 
@@ -183,6 +191,11 @@ String? resolveAuthRedirect({
 
   if (_isSportsManagementRoute(uri) && sportsManagementEnabled == false) {
     return _sportsManagementDisabledFallback(uri);
+  }
+
+  if (location == '/armoire') {
+    if (badgesEnabled == null) return _loadingRedirect(uri, location);
+    if (!badgesEnabled) return '/more';
   }
 
   return _roleRedirect(authState, uri, location);

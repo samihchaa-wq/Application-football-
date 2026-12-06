@@ -415,8 +415,9 @@ const LegalDocument clubSalesTerms = LegalDocument(
           'facture acquittée est émise après chaque paiement.',
       'Le paiement est attendu à la fin de l’essai, puis à la fin de chaque '
           'période payée. L’administrateur du club est prévenu dans '
-          'l’application et par e-mail 10 jours avant cette échéance. Sans '
-          'paiement à l’échéance, l’accès du club est suspendu '
+          'l’application et par e-mail 10 jours avant cette échéance. Le club '
+          'dispose ensuite d’un délai de grâce de 7 jours après l’échéance : '
+          'sans paiement à l’issue de ce délai, l’accès du club est suspendu '
           'automatiquement ; ses '
           'données sont conservées et l’accès revient dès que le paiement est '
           'enregistré.',
