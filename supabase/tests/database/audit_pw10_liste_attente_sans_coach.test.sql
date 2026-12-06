@@ -25,5 +25,16 @@ select is(
   'seul le joueur de rotation reste'
 );
 
+select is(
+  private.sport_waitlist_payload('98000000-0000-0000-0000-0000000000e1')->'coaches'->0->>'first_name',
+  'Coach',
+  'le coach est renvoyé à part, dans « coaches »'
+);
+select is(
+  (private.sport_waitlist_payload('98000000-0000-0000-0000-0000000000e1')->'coaches'->0) ? 'position',
+  false,
+  'sans numéro de position'
+);
+
 select * from finish();
 rollback;
