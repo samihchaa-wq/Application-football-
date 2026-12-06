@@ -8,6 +8,7 @@ import {
   invalidPushSubscriptionReason,
   isAllowedPushEndpoint,
   MAX_PUSH_DELIVERY_ATTEMPTS,
+  LIVE_PUSH_DELIVERY_TTL_SECONDS,
   PUSH_DELIVERY_TTL_SECONDS,
   pushRetryDelayMs,
 } from "./delivery_policy.ts";
@@ -260,4 +261,8 @@ Deno.test("ne contacte jamais une adresse push hors liste", async () => {
   assertEquals(outcome.success, false);
   assertEquals(called, 0);
   if (!outcome.success) assertEquals(outcome.failureClass, "expired");
+});
+
+Deno.test("une alerte de match en direct expire en quelques minutes", () => {
+  assertEquals(LIVE_PUSH_DELIVERY_TTL_SECONDS, 180);
 });
