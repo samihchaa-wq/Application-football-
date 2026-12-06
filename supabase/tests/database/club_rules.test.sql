@@ -154,11 +154,11 @@ select is(
   'match tôt : le rappel part 60 min avant la fermeture des pronostics'
 );
 
--- Bornes : jamais la veille, jamais avant l'ouverture, changement d'heure.
+-- Bornes : jamais la nuit (avant 7 h), jamais avant l'ouverture, changement d'heure.
 select is(
   private.match_prediction_notification_at('2030-05-09 22:30+00'),
-  '2030-05-09 22:00+00'::timestamptz,
-  'match à 00 h 30 : le rappel part à minuit le jour du match, pas la veille'
+  '2030-05-09 21:15+00'::timestamptz,
+  'match à 00 h 30 : le rappel part 60 min avant la fermeture (23 h 15 la veille, après 7 h : audit TA6)'
 );
 select is(
   private.match_prediction_notification_at('2030-01-10 13:00+00'),

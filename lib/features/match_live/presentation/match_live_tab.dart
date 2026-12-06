@@ -260,9 +260,13 @@ class _CoachLiveViewState extends ConsumerState<_CoachLiveView>
                   canEdit: true,
                 ),
         ),
-      LivePilot.other => _SomeoneElsePilots(
-          matchId: matchId,
-          onTookOver: () => _wantsPilot = true,
+      LivePilot.other => _withReadOnlyView(
+          started,
+          bundle,
+          _SomeoneElsePilots(
+            matchId: matchId,
+            onTookOver: () => _wantsPilot = true,
+          ),
         ),
       LivePilot.nobody when _claiming => const Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
@@ -273,12 +277,31 @@ class _CoachLiveViewState extends ConsumerState<_CoachLiveView>
             ),
           ),
         ),
-      LivePilot.nobody => PilotPlaceAvailable(
-          kickoffAt:
-              ref.watch(matchInfoProvider(matchId)).valueOrNull?.kickoffAt,
-          onClaim: _claimFromButton,
+      LivePilot.nobody => _withReadOnlyView(
+          started,
+          bundle,
+          PilotPlaceAvailable(
+            kickoffAt:
+                ref.watch(matchInfoProvider(matchId)).valueOrNull?.kickoffAt,
+            onClaim: _claimFromButton,
+          ),
         ),
     };
+  }
+
+  /// Le coach qui ne pilote pas (personne, ou un autre téléphone) voit quand
+  /// même le score et les faits du match, en lecture seule, sous le bouton.
+  Widget _withReadOnlyView(
+    bool started,
+    MatchLiveStateBundle bundle,
+    Widget top,
+  ) {
+    if (!started) return top;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [top, _spectatorView(bundle)],
+    );
   }
 }
 
