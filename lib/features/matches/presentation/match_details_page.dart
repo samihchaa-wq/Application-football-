@@ -322,7 +322,7 @@ class _PostgameAdminActions extends ConsumerWidget {
     if (!sportsEnabled) return _actions(context, anchor);
 
     return ref.watch(sportMotmVoteProvider(matchId)).when(
-          loading: () => const SizedBox.shrink(),
+          loading: () => const SizedBox(height: 64, child: PfLoader.inline()),
           error: (_, __) => PfInlineErrorRetry(
             message: 'Les boutons de correction sont momentanément '
                 'indisponibles.',

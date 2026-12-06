@@ -313,7 +313,7 @@ class MatchMotmVoteCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncVote = ref.watch(sportMotmVoteProvider(matchId));
     return asyncVote.when(
-      loading: () => const SizedBox.shrink(),
+      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
       error: (_, __) => Padding(
         padding: EdgeInsets.only(bottom: bottomSpacing),
         child: PfInlineErrorRetry(

@@ -20,6 +20,7 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/football_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:flutter/scheduler.dart';
 
 part 'composition_presentation_stage.dart';
@@ -704,7 +705,8 @@ class _CompositionPresentationPageState
               Expanded(
                 child: !widget.preview
                     ? const SizedBox.shrink()
-                    : GestureDetector(
+                    : PfTapTarget(
+                        semanticLabel: 'Voir l’état de la vidéo',
                         onTap: _videoStatus == null ? null : _showVideoStatus,
                         child: Column(
                           mainAxisSize: MainAxisSize.min,

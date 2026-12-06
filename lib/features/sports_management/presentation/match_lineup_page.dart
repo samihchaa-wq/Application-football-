@@ -26,6 +26,7 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/stad
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_board_card.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -378,7 +379,7 @@ class PublishedLineupPreview extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(top: topSpacing, bottom: bottomSpacing),
       child: lineup.when(
-        loading: () => const SizedBox.shrink(),
+        loading: () => const SizedBox(height: 120, child: PfLoader.inline()),
         error: (_, __) => PfInlineErrorRetry(
           message: 'Composition momentanément indisponible.',
           onRetry: () =>

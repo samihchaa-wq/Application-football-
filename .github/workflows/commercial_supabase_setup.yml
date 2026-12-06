@@ -65,7 +65,7 @@ jobs:
       - name: Create missing vault secrets
         if: inputs.vault
         run: |
-          python3 -m pip install --quiet 'cryptography==44.0.0'
+          python3 -m pip install --quiet 'cryptography==50.0.2'
           python3 tool/commercial_supabase_setup.py vault
 
       - name: Setup Supabase CLI

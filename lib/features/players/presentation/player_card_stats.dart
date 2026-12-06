@@ -305,7 +305,7 @@ class _EvolutionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return seasons.when(
-      loading: () => const SizedBox.shrink(),
+      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
       error: (_, __) => PfInlineErrorRetry(
         message: 'Évolution par saison indisponible.',
         onRetry: onRetry,
