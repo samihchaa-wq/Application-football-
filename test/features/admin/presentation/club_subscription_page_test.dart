@@ -24,7 +24,6 @@ void main() {
               trialDaysLeft: 5,
               currentPeriodEnd: null,
               billablePlayers: 24,
-              pricePerPlayerCents: 0,
               basePriceCents: 7900,
               yearlyAmountCents: 7900,
             ),

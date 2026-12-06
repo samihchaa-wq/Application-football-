@@ -67,40 +67,6 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     );
   }
 
-  Future<void> _finish(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Terminer ce match\u00A0?'),
-            content: const Text(
-              'Le match entre nous sera marqué comme terminé et sortira des '
-              'matchs en cours. Cette action ne peut pas être annulée depuis '
-              'l’application.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Retour'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Terminer'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final failure = await ref
-        .read(matchesControllerProvider.notifier)
-        .finishInternalMatch(match.id);
-    ref.invalidate(matchDetailsProvider(match.id));
-    if (failure != null) {
-      messenger.showSnackBar(SnackBar(content: Text(failure)));
-    }
-  }
-
   /// Le contenu du message change selon l'état du match : pendant le Live et
   /// après la validation, la suppression emporte plus de choses qu'un simple
   /// match à venir.
@@ -184,9 +150,6 @@ class AdminMatchOptionsButton extends ConsumerWidget {
               context.push('/matches/${match.id}/finalize');
             }
             return;
-          case 'finish':
-            await _finish(context, ref);
-            return;
           case 'cancel':
             await _cancel(context, ref);
             return;
@@ -208,12 +171,6 @@ class AdminMatchOptionsButton extends ConsumerWidget {
             child: PfMenuItemLabel(
                 icon: Icons.query_stats_outlined, label: 'Saisir les stats'),
           ),
-        if (options.canFinishInternal)
-          const PopupMenuItem(
-            value: 'finish',
-            child: PfMenuItemLabel(
-                icon: Icons.check_circle_outlined, label: 'Terminer'),
-          ),
         if (options.canCancel)
           const PopupMenuItem(
             value: 'cancel',
@@ -225,7 +182,6 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           // match déjà joué : c'était le seul choix du menu, à un appui.
           if (options.canEditIdentity ||
               options.canEnterStats ||
-              options.canFinishInternal ||
               options.canCancel)
             const PopupMenuDivider(),
           PopupMenuItem(
@@ -248,7 +204,6 @@ class _MatchAdminOptions {
   const _MatchAdminOptions({
     required this.canEditIdentity,
     required this.canEnterStats,
-    required this.canFinishInternal,
     required this.canCancel,
     required this.canDelete,
   });
@@ -259,32 +214,22 @@ class _MatchAdminOptions {
         isMatchAdminEditLocked(match.kickoffAt) || match.isFinished;
     return _MatchAdminOptions(
       canEditIdentity: !editLocked && !match.isCancelled,
-      canCancel: !editLocked && !match.isCancelled,
+      // Un match peut être annulé tant que son Live n'a pas démarré (même
+      // après le verrou de modification) : le serveur refuse ensuite.
+      canCancel: !match.isCancelled && !match.isFinished && !match.isArchived,
       canDelete: canDeleteMatch(match, now: now),
       canEnterStats: !match.isInternal &&
           !match.isArchived &&
           phase == MatchDisplayPhase.awaitingValidation,
-      canFinishInternal: match.isInternal &&
-          !match.isFinished &&
-          !match.isCancelled &&
-          !now.isBefore(match.kickoffAt) &&
-          (phase == MatchDisplayPhase.live ||
-              phase == MatchDisplayPhase.awaitingValidation),
     );
   }
 
   final bool canEditIdentity;
   final bool canEnterStats;
-  final bool canFinishInternal;
   final bool canCancel;
   final bool canDelete;
 
-  bool get any =>
-      canEditIdentity ||
-      canEnterStats ||
-      canFinishInternal ||
-      canCancel ||
-      canDelete;
+  bool get any => canEditIdentity || canEnterStats || canCancel || canDelete;
 }
 
 /// Vrai pour un match déjà joué (coup d'envoi passé, ou résultat validé) et

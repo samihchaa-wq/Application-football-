@@ -44,5 +44,9 @@ void main() {
 
     expect(find.text('Ouverture le 29/11/2026 à 12:00'), findsOneWidget);
     expect(find.textContaining('déjà passé'), findsNothing);
+    expect(
+      find.text('Cette date ouvre aussi la composition et les pronostics.'),
+      findsOneWidget,
+    );
   });
 }
