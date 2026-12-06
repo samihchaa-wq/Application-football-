@@ -368,7 +368,7 @@ class _MinuteFieldState extends State<_MinuteField> {
               return;
             }
             final minute = int.tryParse(text);
-            // Une minute hors de 0–90 n'est jamais enregistrée : le champ la
+            // Une minute hors de 0–$kMatchGoalMaxMinute n'est jamais enregistrée : le champ la
             // refuse au lieu de laisser la validation échouer plus tard.
             if (minute == null || minute < 0 || minute > kMatchGoalMaxMinute) {
               return;

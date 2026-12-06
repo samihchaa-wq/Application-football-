@@ -736,8 +736,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   // Réglages sans effet : aucune relance J-3 / J-1 n'est envoyée par le
   // serveur (seule l'ouverture et la relance manuelle existent).
   static const _hiddenRuleKeys = <String>{
-    'waitlist_cutoff_days',
-    'waitlist_cutoff_hour',
     'notify_availability_reminders',
     'notify_availability_j3',
     'notify_availability_j1',
