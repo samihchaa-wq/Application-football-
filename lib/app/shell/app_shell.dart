@@ -369,10 +369,15 @@ class ShellNavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(18);
-    // Texte agrandi (réglage du téléphone) : l'icône laisse sa place au
-    // libellé, qui sinon était coupé (« Statisti… » à 130 %).
-    final showIcon =
-        icon != null && MediaQuery.textScalerOf(context).scale(17) <= 17 * 1.25;
+    // Texte très agrandi (réglage du téléphone, zoom 200 %) : le libellé
+    // serait coupé (« Ca… »), on garde l'icône seule ; le nom reste lu par le
+    // lecteur d'écran. Sans icône, le texte est toujours affiché.
+    final bigText = MediaQuery.textScalerOf(context).scale(17) > 17 * 1.75;
+    final iconOnly = icon != null && bigText;
+    // Texte un peu agrandi : l'icône laisse sa place au libellé.
+    final showIcon = icon != null &&
+            MediaQuery.textScalerOf(context).scale(17) <= 17 * 1.25 ||
+        iconOnly;
     // Le libellé est posé ici et le contenu exclu, mais l'InkWell reste dans
     // l'arbre d'accessibilité : c'est lui qui rend le bouton atteignable à
     // la touche Tab (sémantique activée sur le web).
@@ -421,21 +426,22 @@ class ShellNavButton extends StatelessWidget {
                           size: 22,
                           color: selected ? Colors.white : Colors.white70,
                         ),
-                        const SizedBox(width: 8),
+                        if (!iconOnly) const SizedBox(width: 8),
                       ],
-                      Flexible(
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppTheme.displayFont,
-                            fontSize: 17,
-                            letterSpacing: .6,
-                            color: selected ? Colors.white : Colors.white70,
+                      if (!iconOnly)
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: AppTheme.displayFont,
+                              fontSize: 17,
+                              letterSpacing: .6,
+                              color: selected ? Colors.white : Colors.white70,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
