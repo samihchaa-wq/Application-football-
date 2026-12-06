@@ -107,7 +107,7 @@ class MatchLiveTab extends ConsumerWidget {
                       message: 'Désigne-le dans Effectif (fiche du membre, '
                           'bouton Coach), ou autorise les administrateurs '
                           'dans Réglages du club, rubrique Mode live : '
-                          '« Direct : qui le pilote ».',
+                          '« Live : qui le pilote ».',
                       compact: true,
                       action: TextButton(
                         onPressed: () => context.go('/effectif'),
