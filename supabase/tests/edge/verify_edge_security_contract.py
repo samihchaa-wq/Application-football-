@@ -280,8 +280,8 @@ def main() -> int:
     require(
         account_email.count(
             'verifyInternalCallCached(req, "account-email"'
-        ) == 3,
-        "account-email: les trois actions internes doivent exiger la signature propre à account-email",
+        ) == 4,
+        "account-email: les quatre actions internes doivent exiger la signature propre à account-email",
     )
     for name, text in (("account-email", account_email), ("send-push", source("send-push"))):
         require(

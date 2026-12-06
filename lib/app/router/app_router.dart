@@ -5,11 +5,14 @@ import 'package:petit_filet/app/router/deferred_route_page.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
-import 'package:petit_filet/features/admin/presentation/club_kits_page.dart';
-import 'package:petit_filet/features/admin/presentation/club_settings_page.dart';
+import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
+    deferred as club_kits;
+import 'package:petit_filet/features/admin/presentation/club_settings_page.dart'
+    deferred as club_settings;
 import 'package:petit_filet/features/admin/presentation/club_subscription_page.dart';
 import 'package:petit_filet/features/players/presentation/club_roster_page.dart';
-import 'package:petit_filet/features/matches/presentation/history_entry_page.dart';
+import 'package:petit_filet/features/matches/presentation/history_entry_page.dart'
+    deferred as history_entry;
 import 'package:petit_filet/features/admin/presentation/admin_menu_page.dart'
     deferred as admin_menu;
 import 'package:petit_filet/features/admin/presentation/admin_notification_page.dart'
@@ -29,7 +32,8 @@ import 'package:petit_filet/features/auth/presentation/auth_sign_in_page.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/forced_password_change_page.dart';
 import 'package:petit_filet/features/auth/presentation/accept_updated_terms_page.dart';
-import 'package:petit_filet/features/badges/presentation/armoire_page.dart';
+import 'package:petit_filet/features/badges/presentation/armoire_page.dart'
+    deferred as armoire;
 import 'package:petit_filet/features/badges/presentation/badge_admin_page.dart'
     deferred as badge_admin;
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -44,7 +48,8 @@ import 'package:petit_filet/features/players/presentation/player_card_link.dart'
 import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_page.dart';
 import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
-import 'package:petit_filet/features/players/presentation/players_registry_page.dart';
+import 'package:petit_filet/features/players/presentation/players_registry_page.dart'
+    deferred as players_registry;
 import 'package:petit_filet/features/predictions/presentation/pronos_hub_page.dart';
 import 'package:petit_filet/features/profile/presentation/profile_page.dart';
 import 'package:petit_filet/features/platform/presentation/platform_control_page.dart'
@@ -55,11 +60,14 @@ import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_
     deferred as season_wrapped;
 import 'package:petit_filet/features/sports_management/presentation/admin_guests_page.dart'
     deferred as admin_guests;
-import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
+import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart'
+    deferred as squad_plan;
 import 'package:petit_filet/features/sports_management/presentation/admin_waitlist_page.dart'
     deferred as admin_waitlist;
-import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
-import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart'
+    deferred as match_lineup;
+import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart'
+    deferred as match_report;
 import 'package:petit_filet/features/sports_management/presentation/sport_motm_vote_page.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:petit_filet/features/unavailability/presentation/unavailability_page.dart';
@@ -184,8 +192,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId/lineup',
-                builder: (context, state) => MatchLineupPage(
-                  matchId: state.pathParameters['matchId'] ?? '',
+                builder: (context, state) => DeferredRoutePage(
+                  load: match_lineup.loadLibrary,
+                  builder: (_) => match_lineup.MatchLineupPage(
+                    matchId: state.pathParameters['matchId'] ?? '',
+                  ),
                 ),
               ),
               GoRoute(
@@ -196,8 +207,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId/finalize',
-                builder: (context, state) => MatchReportPage(
-                  matchId: state.pathParameters['matchId'] ?? '',
+                builder: (context, state) => DeferredRoutePage(
+                  load: match_report.loadLibrary,
+                  builder: (_) => match_report.MatchReportPage(
+                    matchId: state.pathParameters['matchId'] ?? '',
+                  ),
                 ),
               ),
               GoRoute(
@@ -208,9 +222,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId/composition',
-                builder: (context, state) => AdminSquadPlanPage(
-                  initialMatchId: state.pathParameters['matchId'],
-                  initialStep: state.uri.queryParameters['step'],
+                builder: (context, state) => DeferredRoutePage(
+                  load: squad_plan.loadLibrary,
+                  builder: (_) => squad_plan.AdminSquadPlanPage(
+                    initialMatchId: state.pathParameters['matchId'],
+                    initialStep: state.uri.queryParameters['step'],
+                  ),
                 ),
               ),
               GoRoute(
@@ -265,7 +282,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/composition',
-                builder: (_, __) => const AdminSquadPlanPage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: squad_plan.loadLibrary,
+                  builder: (_) => squad_plan.AdminSquadPlanPage(),
+                ),
               ),
               GoRoute(
                 path: '/admin/guests',
@@ -305,7 +325,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/club',
-                builder: (_, __) => const ClubSettingsPage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: club_settings.loadLibrary,
+                  builder: (_) => club_settings.ClubSettingsPage(),
+                ),
               ),
               GoRoute(
                 path: '/admin/licence',
@@ -316,7 +339,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/club/maillots',
-                builder: (_, __) => const ClubKitsPage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: club_kits.loadLibrary,
+                  builder: (_) => club_kits.ClubKitsPage(),
+                ),
               ),
               GoRoute(
                 path: '/admin/abonnement',
@@ -328,7 +354,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/history',
-                builder: (_, __) => const HistoryEntryPage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: history_entry.loadLibrary,
+                  builder: (_) => history_entry.HistoryEntryPage(),
+                ),
               ),
               GoRoute(path: '/more', builder: (_, __) => const MorePage()),
               GoRoute(
@@ -337,7 +366,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/players',
-                builder: (_, __) => const PlayersRegistryPage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: players_registry.loadLibrary,
+                  builder: (_) => players_registry.PlayersRegistryPage(),
+                ),
               ),
               GoRoute(
                 path: '/profile',
@@ -345,7 +377,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/armoire',
-                builder: (_, __) => const ArmoirePage(),
+                builder: (_, __) => DeferredRoutePage(
+                  load: armoire.loadLibrary,
+                  builder: (_) => armoire.ArmoirePage(),
+                ),
               ),
               GoRoute(
                 path: '/notifications',

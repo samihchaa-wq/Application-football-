@@ -3,7 +3,7 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
--- Comptes inactifs : avertissement un mois avant les 3 ans sans utilisation,
+-- Comptes inactifs : avertissement un mois avant les 2 ans sans utilisation,
 -- suppression seulement un mois après un avertissement noté, et retour à zéro
 -- dès que la personne revient.
 
@@ -24,8 +24,8 @@ select v.id::uuid, v.id || '@example.invalid',
 from (values
   -- Utilisé récemment.
   ('1a000000-0000-0000-0000-000000000001', 'Recent', '4 years', '2 months'),
-  -- Dernière connexion il y a 3 ans moins 10 jours : à prévenir.
-  ('1a000000-0000-0000-0000-000000000002', 'Bientot', '5 years', '3 years -10 days'),
+  -- Dernière connexion il y a 2 ans moins 10 jours : à prévenir.
+  ('1a000000-0000-0000-0000-000000000002', 'Bientot', '5 years', '2 years -10 days'),
   -- Connexion ancienne, mais session renouvelée automatiquement la semaine
   -- dernière : jamais considéré inactif.
   ('1a000000-0000-0000-0000-000000000003', 'Connecte', '5 years', '4 years'),
@@ -52,7 +52,7 @@ language sql as $function$
     'rien')
 $function$;
 
-select is(private.inactive_account_delay(), interval '3 years', 'délai d''inactivité : 3 ans');
+select is(private.inactive_account_delay(), interval '2 years', 'délai d''inactivité : 2 ans');
 select is(private.inactive_account_notice(), interval '30 days', 'avertissement : un mois avant');
 select is(
   (select count(*)::int from cron.job where jobname = 'inactive-accounts-cleanup' and active),
@@ -63,7 +63,7 @@ select is(
 select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000001'), 'rien',
   'un compte utilisé il y a deux mois n''est pas concerné');
 select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000002'), 'notify',
-  'à 10 jours des 3 ans, le compte est à prévenir');
+  'à 10 jours des 2 ans, le compte est à prévenir');
 select is(
   (select account.email from public.internal_inactive_accounts(now()) account
    where account.profile_id = '1a000000-0000-0000-0000-000000000002'),
@@ -97,7 +97,7 @@ select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000005'), 'rien',
 update private.inactive_account_notices set notified_at = now() - interval '31 days'
 where profile_id = '1a000000-0000-0000-0000-000000000005';
 select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000005'), 'delete',
-  'prévenu depuis plus d''un mois et inactif depuis 3 ans : à supprimer');
+  'prévenu depuis plus d''un mois et inactif depuis 2 ans : à supprimer');
 
 -- La personne revient : l'avertissement est effacé.
 update auth.users set last_sign_in_at = now()
@@ -108,7 +108,7 @@ select is(
   (select count(*)::int from private.inactive_account_notices
    where profile_id = '1a000000-0000-0000-0000-000000000005'),
   0,
-  'et efface l''avertissement : une nouvelle période de 3 ans commence'
+  'et efface l''avertissement : une nouvelle période de 2 ans commence'
 );
 
 -- La tâche de nuit appelle la fonction d'e-mails avec le jeton interne.
