@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-12-01';
+const String legalVersion = '2026-12-06';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -59,7 +59,7 @@ const String _editorSiret =
     'le 18/11/2026)';
 const String _vatMention = 'TVA non applicable, article 293 B du CGI';
 const String _dataRetentionAfterEnd = '3 ans';
-const String _inactiveAccountDelay = '3 ans';
+const String _inactiveAccountDelay = '2 ans';
 
 const LegalDocument legalNotice = LegalDocument(
   slug: 'mentions',

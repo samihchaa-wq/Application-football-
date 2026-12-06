@@ -38,6 +38,10 @@ Un club suspendu pour impayé depuis 3 ans est effacé automatiquement
 (`private.purge_expired_clubs`), testé dans
 `supabase/tests/database/audit_l10_effacement_club.test.sql`.
 
+Avertissement : les administrateurs reçoivent un e-mail 30 jours avant
+(`private.send_club_purge_warnings`, tâche quotidienne, action `club-purge-warning`
+de `account-email`). Sans adresse d'administrateur, une alerte « À faire » prévient l'éditeur.
+
 | Donnée | Sort |
 |---|---|
 | Club, effectif, matchs, pronostics, notifications, réglages | supprimés |
