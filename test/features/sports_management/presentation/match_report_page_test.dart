@@ -146,7 +146,7 @@ void main() {
   testWidgets('la validation envoie effectif et faits du match ensemble', (
     tester,
   ) async {
-    final repository = _repository(_report(scoreOwn: 1));
+    final repository = _repository(_report(scoreOwn: 1, starters: 1));
     await _pump(tester, repository);
 
     await tester.tap(find.text('Valider le compte rendu'));
@@ -160,7 +160,7 @@ void main() {
     expect(repository.submitted!.lineup.entries.length, 3);
   });
 
-  testWidgets('sans titulaire, la validation avertit comme le Live', (
+  testWidgets('sans titulaire, la validation est refusée avec un message', (
     tester,
   ) async {
     final repository = _repository(_report(scoreOwn: 1));
@@ -170,13 +170,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const ValueKey('report-no-starter-warning')),
+      find.text('Place au moins un titulaire sur le terrain avant de valider.'),
       findsOneWidget,
     );
-    expect(find.text('Valider quand même'), findsOneWidget);
-    // « Corriger » revient au formulaire sans rien envoyer.
-    await tester.tap(find.widgetWithText(TextButton, 'Corriger'));
-    await tester.pumpAndSettle();
+    expect(find.text('Valider quand même'), findsNothing);
     expect(repository.submitted, isNull);
   });
 
@@ -185,7 +182,7 @@ void main() {
   ) async {
     // Sans cette version, une relecture apres coupure reseau ne pourrait pas
     // distinguer notre ecriture d'un etat anterieur portant le meme score.
-    final repository = _repository(_report(isCorrection: true));
+    final repository = _repository(_report(isCorrection: true, starters: 1));
     await _pump(tester, repository);
 
     // Un match déjà validé se corrige : le bouton le dit.
@@ -271,6 +268,7 @@ MatchSportReport _report({
   bool isCorrection = false,
   bool isEditable = true,
   List<MatchGoalAction> goalActions = const [],
+  int starters = 0,
 }) {
   return MatchSportReport.fromRpc({
     'match_id': 'match-1',
@@ -308,6 +306,8 @@ MatchSportReport _report({
         for (final id in ['p1', 'p2', 'p3'])
           {
             'participant_id': id,
+            'x': id == 'p1' && starters > 0 ? 0.5 : null,
+            'y': id == 'p1' && starters > 0 ? 0.5 : null,
             'season_player_id': 'season-$id',
             'display_name': id == 'p1'
                 ? 'Samih'
@@ -315,7 +315,7 @@ MatchSportReport _report({
                     ? 'Nabil'
                     : 'Karim',
             'is_goalkeeper': id == 'p1',
-            'zone': 'bench',
+            'zone': id == 'p1' && starters > 0 ? 'field' : 'bench',
             'sort_order': 0,
             'availability_status': 'available',
             'convocation_status': 'convoked',

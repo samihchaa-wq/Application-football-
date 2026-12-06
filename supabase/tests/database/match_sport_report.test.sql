@@ -426,6 +426,17 @@ select throws_ok(
   'un douzième titulaire est refusé'
 );
 
+select throws_ok(
+  format(
+    $$select public.admin_submit_match_sport_report(%L::uuid,0,0,%s::jsonb,'[]'::jsonb,null)$$,
+    current_setting('test.report_match'),
+    quote_literal(pg_temp.report_lineup(0,14)::text)
+  ),
+  '22023',
+  'Place au moins un titulaire sur le terrain avant de valider le compte rendu.',
+  'LG11 : un compte rendu sans aucun titulaire est refusé'
+);
+
 reset role;
 
 -- ---------------------------------------------------------------------------
