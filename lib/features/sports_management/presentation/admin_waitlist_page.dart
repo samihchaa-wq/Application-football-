@@ -217,6 +217,18 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
                 ],
               ),
             ),
+          if (waitlist.coaches.isNotEmpty)
+            Padding(
+              key: const ValueKey('waitlist-coach-line'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Coach : ${waitlist.coaches.map((c) => c.name).join(', ')}',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ),
           Padding(
             key: const ValueKey('waitlist-mode-notice'),
             padding: const EdgeInsets.only(bottom: 12),
