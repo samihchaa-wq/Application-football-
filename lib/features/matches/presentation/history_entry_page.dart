@@ -98,7 +98,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Changer de dispositif ?'),
+          title: const Text('Changer de dispositif\u00A0?'),
           content: const Text(
             'Les titulaires déjà placés seront retirés de la composition.',
           ),

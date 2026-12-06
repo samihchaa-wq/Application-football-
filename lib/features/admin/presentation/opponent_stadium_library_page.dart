@@ -1,5 +1,5 @@
 import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
-import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -22,7 +22,7 @@ class _OpponentStadiumLibraryPageState
   var _loading = true;
   var _saving = false;
   String? _error;
-  List<_OpponentStadium> _items = const [];
+  List<OpponentStadium> _items = const [];
 
   @override
   void initState() {
@@ -47,25 +47,10 @@ class _OpponentStadiumLibraryPageState
       _error = null;
     });
     try {
-      final rows = await ref
-          .read(supabaseClientProvider)
-          .from('opponents')
-          .select('id, name, stadium_name, address')
-          .order('name');
+      final items =
+          await ref.read(opponentStadiumRepositoryProvider).fetchAll();
       if (!mounted) return;
-      setState(() {
-        final items = (rows as List)
-            .map(
-              (row) => _OpponentStadium.fromJson(
-                Map<String, dynamic>.from(row as Map),
-              ),
-            )
-            .toList(growable: false);
-        items.sort(
-          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-        );
-        _items = items;
-      });
+      setState(() => _items = items);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = humanizeError(error));
@@ -74,7 +59,7 @@ class _OpponentStadiumLibraryPageState
     }
   }
 
-  List<_OpponentStadium> get _filteredItems {
+  List<OpponentStadium> get _filteredItems {
     final query = _searchController.text.trim().toLowerCase();
     if (query.isEmpty) return _items;
     return _items.where((item) {
@@ -84,7 +69,7 @@ class _OpponentStadiumLibraryPageState
     }).toList(growable: false);
   }
 
-  Future<void> _openEditor([_OpponentStadium? item]) async {
+  Future<void> _openEditor([OpponentStadium? item]) async {
     final result = await showModalBottomSheet<_OpponentStadiumDraft>(
       context: context,
       isScrollControlled: true,
@@ -95,15 +80,12 @@ class _OpponentStadiumLibraryPageState
 
     setState(() => _saving = true);
     try {
-      await ref.read(supabaseClientProvider).rpc(
-        'admin_save_opponent_stadium',
-        params: {
-          'p_opponent_id': item?.id,
-          'p_name': result.name,
-          'p_stadium_name': result.stadiumName,
-          'p_address': result.address,
-        },
-      );
+      await ref.read(opponentStadiumRepositoryProvider).save(
+            id: item?.id,
+            name: result.name,
+            stadiumName: result.stadiumName,
+            address: result.address,
+          );
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -124,7 +106,7 @@ class _OpponentStadiumLibraryPageState
     }
   }
 
-  Future<void> _delete(_OpponentStadium item) async {
+  Future<void> _delete(OpponentStadium item) async {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -151,10 +133,7 @@ class _OpponentStadiumLibraryPageState
 
     setState(() => _saving = true);
     try {
-      await ref.read(supabaseClientProvider).rpc(
-        'admin_delete_unused_opponent',
-        params: {'p_opponent_id': item.id},
-      );
+      await ref.read(opponentStadiumRepositoryProvider).deleteUnused(item.id);
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -319,7 +298,7 @@ class _OpponentStadiumLibraryPageState
 class _OpponentStadiumEditor extends StatefulWidget {
   const _OpponentStadiumEditor({this.item});
 
-  final _OpponentStadium? item;
+  final OpponentStadium? item;
 
   @override
   State<_OpponentStadiumEditor> createState() => _OpponentStadiumEditorState();
@@ -418,8 +397,8 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
                     context,
                     _OpponentStadiumDraft(
                       name: _nameController.text.trim(),
-                      stadiumName: _nullableTrim(_stadiumController.text),
-                      address: _nullableTrim(_addressController.text),
+                      stadiumName: nullableTrim(_stadiumController.text),
+                      address: nullableTrim(_addressController.text),
                     ),
                   );
                 },
@@ -431,34 +410,6 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
       ),
     );
   }
-}
-
-String? _nullableTrim(String value) {
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}
-
-class _OpponentStadium {
-  const _OpponentStadium({
-    required this.id,
-    required this.name,
-    this.stadiumName,
-    this.address,
-  });
-
-  factory _OpponentStadium.fromJson(Map<String, dynamic> json) {
-    return _OpponentStadium(
-      id: json['id'].toString(),
-      name: json['name']?.toString() ?? '',
-      stadiumName: _nullableTrim(json['stadium_name']?.toString() ?? ''),
-      address: _nullableTrim(json['address']?.toString() ?? ''),
-    );
-  }
-
-  final String id;
-  final String name;
-  final String? stadiumName;
-  final String? address;
 }
 
 class _OpponentStadiumDraft {

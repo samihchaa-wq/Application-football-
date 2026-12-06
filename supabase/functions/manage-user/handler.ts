@@ -112,7 +112,7 @@ export function adminPasswordResetAlertMail(
       "",
       "Un autre administrateur de ton club vient de créer un lien pour changer le mot de passe de ton compte.",
       "",
-      "Si c'est à ta demande, tu n'as rien à faire.",
+      "Si c’est à ta demande, tu n’as rien à faire.",
       `Sinon, change ton mot de passe dès que possible depuis ton profil, et préviens-nous : ${contact}`,
     ].join("\n"),
   };
@@ -155,7 +155,7 @@ export function adminMfaRefusal(input: {
   if (input.hasVerifiedFactor) {
     return {
       error:
-        "Saisis le code de ton application d'authentification pour continuer.",
+        "Saisis le code de ton application d’authentification pour continuer.",
       code: "mfa_required",
     };
   }

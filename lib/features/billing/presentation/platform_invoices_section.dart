@@ -223,7 +223,7 @@ class _InvoiceList extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Émettre les factures prêtes ?'),
+            title: const Text('Émettre les factures prêtes\u00A0?'),
             content: const Text(
               'Chaque facture reçoit un numéro définitif. Cette action ne '
               'peut pas être annulée.',

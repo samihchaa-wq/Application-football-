@@ -217,7 +217,7 @@ const LegalDocument privacyPolicy = LegalDocument(
   slug: 'confidentialite',
   title: 'Politique de confidentialité',
   sections: [
-    LegalSection('Qui est responsable de tes données ?', [
+    LegalSection('Qui est responsable de tes données\u00A0?', [
       'Ton club est responsable des données sur la vie du club (effectif, '
           'matchs, disponibilités, statistiques…) : c’est lui qui décide de '
           'les enregistrer. L’éditeur de l’application ($_editorShortName, '
@@ -228,7 +228,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'service, aux journaux techniques et à la gestion des abonnements '
           'des clubs.',
     ]),
-    LegalSection('Quelles données ?', [
+    LegalSection('Quelles données\u00A0?', [
       '• Compte : prénom, nom, identifiant de connexion, adresse e-mail '
           '(demandée à l’inscription ; un compte créé par un administrateur '
           'peut ne pas en avoir), photo si tu en ajoutes une, ta déclaration '
@@ -268,7 +268,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'corriger ou supprimer ces informations. Elles sont supprimées avec '
           'les autres données du club si celui-ci arrête l’application.',
     ]),
-    LegalSection('Pourquoi, et sur quelle base légale ?', [
+    LegalSection('Pourquoi, et sur quelle base légale\u00A0?', [
       '• Faire fonctionner ton compte et le service : exécution des '
           'conditions d’utilisation que tu as acceptées.',
       '• Organiser la vie sportive du club : intérêt légitime du club à '
@@ -280,7 +280,7 @@ const LegalDocument privacyPolicy = LegalDocument(
       '• Garder la preuve de ton acceptation des conditions : obligation de '
           'preuve de l’éditeur.',
     ]),
-    LegalSection('Qui les voit ?', [
+    LegalSection('Qui les voit\u00A0?', [
       'Les membres actifs de ton club voient ton nom, ta photo et ta vie '
           'sportive. Ton téléphone, si tu l’as renseigné (effaçable à tout '
           'moment depuis ton profil), n’est visible que de toi et des '
@@ -316,7 +316,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'sociétés qui y adhèrent, par le cadre de protection des données '
           'UE–États-Unis.',
     ]),
-    LegalSection('Combien de temps ?', [
+    LegalSection('Combien de temps\u00A0?', [
       'Tant que ton compte existe et que tu l’utilises : un compte sans '
           'aucune connexion pendant $_inactiveAccountDelay est supprimé. Si tu '
           'as renseigné une adresse e-mail, tu es prévenu au moins un mois '

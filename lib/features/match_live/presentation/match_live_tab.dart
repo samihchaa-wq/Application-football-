@@ -81,7 +81,7 @@ class MatchLiveTab extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Ce match a commencé sans direct : les pronostics sont clos. '
+                  'Ce match a commencé sans Live : les pronostics sont clos. '
                   'Le compte rendu apparaîtra ici une fois validé.',
                   textAlign: TextAlign.center,
                 ),
@@ -103,7 +103,7 @@ class MatchLiveTab extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: PfStatusBanner(
-                      title: 'Seul le coach de la saison lance le direct',
+                      title: 'Seul le coach de la saison lance le Live',
                       message: 'Désigne-le dans Effectif (fiche du membre, '
                           'bouton Coach), ou autorise les administrateurs '
                           'dans Réglages du club, rubrique Mode live : '
@@ -430,6 +430,7 @@ class _SomeoneElsePilots extends ConsumerWidget {
           if (ClubRules.enabled(ClubFeature.liveTakeover))
             OutlinedButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
@@ -447,12 +448,20 @@ class _SomeoneElsePilots extends ConsumerWidget {
                   ),
                 );
                 if (confirmed != true) return;
-                onTookOver();
                 try {
                   await ref
                       .read(matchLiveStateProvider(matchId).notifier)
                       .takeOverPilot();
-                } catch (_) {}
+                  onTookOver();
+                } catch (_) {
+                  messenger?.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Impossible de prendre la main. Réessaie dans un instant.',
+                      ),
+                    ),
+                  );
+                }
               },
               child: const Text('Prendre la main'),
             ),
