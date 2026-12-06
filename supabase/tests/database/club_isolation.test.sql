@@ -501,7 +501,12 @@ select is(
         'consume_email_quota(integer)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
-        'private.report_scheduled_task_failure(text,uuid,text,text)'
+        'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Effacement de clubs (RG5/RG10) : sans droit pour un compte connecté ;
+        -- le club est passé en argument (service_role ou éditeur seulement).
+        'private.erase_clubs(uuid[])',
+        'erase_empty_club(uuid)',
+        'private.erase_club_on_request(uuid)'
       )
   ),
   '',
