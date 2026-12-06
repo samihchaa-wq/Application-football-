@@ -116,8 +116,8 @@ select is(private.send_subscription_due_reminders(now()), 3,
 select is(jsonb_array_length(pg_temp.reminders_for('soon')), 1,
   'un seul e-mail pour le club dont l''essai finit dans 8 jours');
 select is(pg_temp.reminders_for('soon') -> 0 -> 'recipients',
-  '["admin1@club.test", "admin2@club.test"]'::jsonb,
-  'destinataires : les admins actifs, adresse confirmée ou saisie à la création ; ni membre ni admin archivé');
+  '["admin1@club.test"]'::jsonb,
+  'destinataires : les admins actifs à adresse CONFIRMÉE (pas l''adresse en attente) ; ni membre ni admin archivé');
 select is(pg_temp.reminders_for('soon') -> 0 ->> 'action', 'subscription-reminder',
   'l''e-mail est demandé à la fonction d''e-mails de compte');
 select is((pg_temp.reminders_for('soon') -> 0 ->> 'trial')::boolean, true,

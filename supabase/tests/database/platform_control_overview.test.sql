@@ -194,6 +194,12 @@ select is(
   'un club actif n''a pas de date d''effacement'
 );
 
+-- Le club échu a été prévenu il y a plus de 7 jours.
+insert into private.club_purge_warnings (club_id, purge_at, recipients, sent_at, delivered_at)
+select club.id, now(), 1, now() - interval '8 days', now() - interval '8 days'
+from public.clubs club join public.club_subscriptions sub on sub.club_id = club.id
+where club.status = 'suspended'
+  and sub.auto_suspended_at + private.unpaid_data_retention() <= now();
 select is(private.purge_expired_clubs(), 1, 'un seul club a dépassé les 3 ans');
 select ok(not exists (select 1 from public.clubs where id = (select id from test_clubs where label = 'vieux')),
   'le club impayé depuis plus de 3 ans est effacé');

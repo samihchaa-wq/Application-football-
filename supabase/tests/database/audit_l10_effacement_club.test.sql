@@ -55,7 +55,13 @@ update public.clubs set status = 'suspended' where id = (select id from test_clu
 select is(private.purge_expired_clubs(now() - interval '10 days'), 0,
   'avant 3 ans, rien n''est effacé');
 
-select is(private.purge_expired_clubs(), 1, 'le club impayé depuis 3 ans est effacé');
+-- Un club impayé depuis 3 ans mais jamais prévenu n'est pas effacé.
+select is(private.purge_expired_clubs(), 0, 'sans avertissement livré, rien n''est effacé');
+insert into private.club_purge_warnings (club_id, purge_at, recipients, sent_at, delivered_at)
+select id, now(), 1, now() - interval '8 days', now() - interval '8 days'
+from test_clubs where label = 'a';
+
+select is(private.purge_expired_clubs(), 1, 'le club impayé depuis 3 ans et prévenu est effacé');
 select is((select count(*)::int from public.clubs where name = 'Club Effacement Alpha'), 0, 'le club a disparu');
 select is((select count(*)::int from public.profiles
   where id in ('8d000000-0000-0000-0000-00000000000a', '8d000000-0000-0000-0000-00000000000b')), 0,
