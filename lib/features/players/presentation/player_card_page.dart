@@ -23,6 +23,7 @@ import 'package:petit_filet/features/statistics/data/statistics_repository.dart'
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -493,48 +494,44 @@ class _BadgeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final def = badge.def;
-    return Semantics(
-      button: true,
-      label: def.name,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => showBadgeDetailSheet(
-          context,
-          def,
-          showLadder: false,
-          showHolders: true,
-        ),
-        child: Column(
-          children: [
-            BadgeEmblem(
-              emoji: def.emoji,
-              imageUrl: def.imageUrl,
-              color: def.color,
-              baremeLabel: baremeLabelFor(def.metric, badge.displayValue),
-              descriptor: badgeDescriptorFor(
-                code: def.code,
-                metric: def.metric,
-                category: def.category,
-                name: def.name,
-              ),
-              showStar: def.hasStar,
-              starCount: badge.stars,
-              size: size,
+    return PfTapTarget(
+      semanticLabel: def.name,
+      onTap: () => showBadgeDetailSheet(
+        context,
+        def,
+        showLadder: false,
+        showHolders: true,
+      ),
+      child: Column(
+        children: [
+          BadgeEmblem(
+            emoji: def.emoji,
+            imageUrl: def.imageUrl,
+            color: def.color,
+            baremeLabel: baremeLabelFor(def.metric, badge.displayValue),
+            descriptor: badgeDescriptorFor(
+              code: def.code,
+              metric: def.metric,
+              category: def.category,
+              name: def.name,
             ),
-            const SizedBox(height: 6),
-            Text(
-              def.name,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.15,
-                color: AppTheme.textSecondary,
-              ),
+            showStar: def.hasStar,
+            starCount: badge.stars,
+            size: size,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            def.name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12,
+              height: 1.15,
+              color: AppTheme.textSecondary,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
