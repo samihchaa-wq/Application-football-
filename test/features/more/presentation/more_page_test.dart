@@ -318,7 +318,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Annuler ne change rien.
-      expect(find.text('Changer le lien du calendrier ?'), findsOneWidget);
+      expect(find.text('Changer le lien du calendrier\u00A0?'), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
       expect(regenerations, isEmpty);

@@ -114,7 +114,7 @@ class _NotificationHistoryViewState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Effacer toutes les notifications ?'),
+        title: const Text('Effacer toutes les notifications\u00A0?'),
         content: const Text(
           'Elles seront supprimées définitivement, sur tous tes appareils.',
         ),

@@ -133,16 +133,16 @@ export function inactiveAccountWarningMail(
 ): { subject: string; text: string } {
   const hello = account.firstName ? `Bonjour ${account.firstName},` : "Bonjour,";
   return {
-    subject: "Ton compte va être supprimé faute d'utilisation",
+    subject: "Ton compte va être supprimé faute d’utilisation",
     text: [
       hello,
       "",
-      "Ton compte Petit Filet n'a pas été utilisé depuis près de 3 ans.",
+      "Ton compte Petit Filet n’a pas été utilisé depuis près de 2 ans.",
       `Comme prévu par notre politique de confidentialité, il sera supprimé le ${frenchDate(account.deletionOn)}, avec tes données personnelles.`,
       "",
       `Pour le garder, il suffit de te connecter avant cette date : ${appUrl}`,
       "",
-      "Si tu ne fais rien, ton compte sera supprimé. Dans l'historique des matchs déjà joués du club, ton nom sera remplacé par « Ancien joueur ».",
+      "Si tu ne fais rien, ton compte sera supprimé. Dans l’historique des matchs déjà joués du club, ton nom sera remplacé par « Ancien joueur ».",
       "",
       `Une question ? Écris-nous à ${contactEmail}.`,
     ].join("\n"),

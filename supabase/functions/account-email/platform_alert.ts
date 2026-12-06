@@ -33,8 +33,8 @@ export function platformAlertMail(
       alert.text,
       "",
       base
-        ? `À traiter dans l'écran « À faire » du gestionnaire : ${base}/#/control`
-        : "À traiter dans l'écran « À faire » du gestionnaire.",
+        ? `À traiter dans l’écran « À faire » du gestionnaire : ${base}/#/control`
+        : "À traiter dans l’écran « À faire » du gestionnaire.",
     ].join("\n"),
   };
 }

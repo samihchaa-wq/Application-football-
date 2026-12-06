@@ -19,6 +19,11 @@ export const MAX_PUSH_DELIVERY_ATTEMPTS = 2;
 /// qu'utile.
 export const PUSH_DELIVERY_TTL_SECONDS = 86_400;
 
+/// Durée de garde des alertes de match en direct (« BUT ! », mi-temps…).
+/// Un téléphone éteint pendant le match ne doit pas recevoir le but plusieurs
+/// heures après le coup de sifflet final, comme si c'était en cours.
+export const LIVE_PUSH_DELIVERY_TTL_SECONDS = 180;
+
 export type PushFailureClass = "expired" | "retryable" | "permanent";
 
 export type PushDeliveryOutcome<T> =
