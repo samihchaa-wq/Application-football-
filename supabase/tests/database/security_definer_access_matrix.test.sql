@@ -131,8 +131,6 @@ insert into reviewed_open_definers (fonction, motif) values
    'ne renvoie que le chiffre des badges arborés, déjà affiché à tout le club ; utilisée par public.featured_badges()'),
   ('get_my_club_access()',
    'ne renvoie que le statut du club du demandeur (actif ou suspendu), pour lui expliquer une suspension'),
-  ('private.is_platform_operator()',
-   'garde elle-meme : vérifie que le demandeur est l’éditeur et ne renvoie qu’un booléen'),
   ('accept_terms(text,text)',
    'n’écrit que la ligne du demandeur : version des conditions acceptée et déclaration d’âge'),
   ('export_my_data()',
