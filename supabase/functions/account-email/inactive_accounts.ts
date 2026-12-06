@@ -137,7 +137,7 @@ export function inactiveAccountWarningMail(
     text: [
       hello,
       "",
-      "Ton compte Petit Filet n'a pas été utilisé depuis près de 3 ans.",
+      "Ton compte Petit Filet n'a pas été utilisé depuis près de 2 ans.",
       `Comme prévu par notre politique de confidentialité, il sera supprimé le ${frenchDate(account.deletionOn)}, avec tes données personnelles.`,
       "",
       `Pour le garder, il suffit de te connecter avant cette date : ${appUrl}`,
