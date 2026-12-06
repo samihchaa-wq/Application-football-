@@ -249,7 +249,18 @@ jobs:
           PY
           )
           test -n "$csp"
-          printf '/*\n  Content-Security-Policy: %s\n' "$csp" >> build/web/_headers
+          # Dans le bloc « /* » existant : un second bloc « /* » faisait
+          # perdre à Cloudflare Strict-Transport-Security, X-Frame-Options et
+          # Permissions-Policy (constaté en ligne le 06/12/2026).
+          CSP="$csp" python3 - <<'PY'
+          import os
+          path = 'build/web/_headers'
+          lines = open(path, encoding='utf-8').read().split('\n')
+          i = next(n for n, l in enumerate(lines) if l.startswith('  Permissions-Policy:'))
+          lines.insert(i + 1, '  Content-Security-Policy: ' + os.environ['CSP'])
+          open(path, 'w', encoding='utf-8').write('\n'.join(lines))
+          PY
+          test "$(grep -c '^/\*$' build/web/_headers)" = 1
 
       - name: Contrôler le contenu construit
         shell: bash
