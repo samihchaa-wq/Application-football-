@@ -204,6 +204,29 @@ void main() {
     });
 
     testWidgets(
+        'prise de main ratée : la main reste à l’autre, aucune erreur non gérée',
+        (tester) async {
+      final container = await _pump(
+        tester,
+        state: 'running',
+        otherPilot: true,
+        failTakeOver: true,
+      );
+      await tester.tap(find.text('Prendre la main'));
+      await _settle(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Prendre la main'),
+        ),
+      );
+      await _settle(tester);
+
+      expect(container.read(livePilotProvider('match-1')), LivePilot.other);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
       'avant le coup d’envoi : spectateur voit la composition, coach prépare',
       (tester) async {
         await _pump(tester, state: 'not_started', coach: false);
@@ -258,6 +281,7 @@ Future<ProviderContainer> _pump(
   bool admin = false,
   bool otherPilot = false,
   bool tapPilot = true,
+  bool failTakeOver = false,
 }) async {
   tester.view
     ..physicalSize = const Size(1170, 2532)
@@ -267,7 +291,7 @@ Future<ProviderContainer> _pump(
   final repository = _StubRepository(
     state: state,
     otherPilot: otherPilot,
-  );
+  )..failTakeOver = failTakeOver;
   _lastRepository = repository;
   await tester.pumpWidget(
     ProviderScope(
@@ -372,6 +396,7 @@ class _StubRepository implements MatchLiveRepository {
   bool _pilotActive;
   bool _pilotIsMe;
   int claimCount = 0;
+  bool failTakeOver = false;
 
   MatchLiveStateBundle get _current => _bundle(
         state,
@@ -397,6 +422,7 @@ class _StubRepository implements MatchLiveRepository {
 
   @override
   Future<MatchLiveStateBundle> takeOverPilot({required String matchId}) async {
+    if (failTakeOver) throw Exception('réseau coupé');
     _pilotActive = true;
     _pilotIsMe = true;
     return _current;
