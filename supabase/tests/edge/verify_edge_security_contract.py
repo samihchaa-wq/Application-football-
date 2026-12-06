@@ -317,7 +317,13 @@ def main() -> int:
         "la clé du service d'e-mail doit venir de l'environnement",
     )
 
-    claim_club = source("claim-club")
+    claim_entry = source("claim-club")
+    require(
+        "Deno.serve(withCors(createClaimClubHandler({" in claim_entry
+        and "getEnv: (name) => Deno.env.get(name)" in claim_entry,
+        "claim-club doit exposer le handler testé avec les dépendances réelles",
+    )
+    claim_club = function_file("claim-club", "handler.ts")
     for marker in (
         'req.method !== "POST"',
         "MAX_BODY_BYTES = 4_096",
