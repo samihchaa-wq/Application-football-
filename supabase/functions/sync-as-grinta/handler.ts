@@ -26,9 +26,12 @@ import {
   failureMessage,
   photoFolder,
   PROFILE_PHOTO_BUCKET,
+  ID_COLLISION_TABLES,
+  remapCollidingIds,
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
+  shrinksTooMuch,
   type Row,
   TABLES,
   TARGET_CLUB_ID,
@@ -142,6 +145,110 @@ async function mirrorBadgeImages(tx: Tx, rows: Row[], notes: string[]): Promise<
   return copied;
 }
 
+// Recopie dans profile-photos de Petit Filet les fichiers de l'ancien projet
+// qui y manquent (photos de profil, fiches de saison, maillots), au même
+// chemin : les lignes copiées pointent alors vers un fichier qui existe.
+// Deux passes : copie, puis contrôle (présence + taille) avec une reprise des
+// fichiers manquants ou de taille différente. Jamais d'écrasement d'un fichier
+// déjà présent. Un échec n'arrête pas la copie : il est signalé dans les notes.
+type SourceFile = { path: string; size: number };
+
+async function listSourceFiles(prefix = ""): Promise<SourceFile[]> {
+  const key = deps.env("AS_GRINTA_SERVICE_KEY")!;
+  const files: SourceFile[] = [];
+  for (let offset = 0;; offset += 100) {
+    const response = await deps.fetch(
+      `${AS_GRINTA_URL}/storage/v1/object/list/${PROFILE_PHOTO_BUCKET}`,
+      {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ prefix, limit: 100, offset, sortBy: { column: "name", order: "asc" } }),
+      },
+    );
+    if (!response.ok) throw new Error(`liste ${response.status}`);
+    const entries = (await response.json()) as Row[];
+    for (const entry of entries) {
+      const path = prefix ? `${prefix}/${entry.name}` : String(entry.name);
+      const metadata = entry.metadata as Row | null;
+      if (entry.id === null || metadata == null) files.push(...await listSourceFiles(path));
+      else files.push({ path, size: Number(metadata.size ?? -1) });
+    }
+    if (entries.length < 100) break;
+  }
+  return files;
+}
+
+async function mirrorProfilePhotoFiles(sql: Sql, notes: string[]) {
+  const key = deps.env("AS_GRINTA_SERVICE_KEY")!;
+  const projectUrl = deps.env("SUPABASE_URL")!.replace(/\/$/, "");
+  const serviceKey = deps.env("SUPABASE_SERVICE_ROLE_KEY")!;
+  const encode = (path: string) => path.split("/").map(encodeURIComponent).join("/");
+  const source = (await listSourceFiles()).filter((f) =>
+    f.path.split("/").every((part) => part !== "" && part !== "." && part !== "..")
+  );
+  let copied = 0;
+  for (let pass = 1; pass <= 2; pass++) {
+    const present = new Set(
+      (await sql`select name from storage.objects where bucket_id = ${PROFILE_PHOTO_BUCKET}`)
+        .map((r) => r.name as string),
+    );
+    // Un fichier déjà présent n'est jamais touché, même de taille différente.
+    const missing = source.filter((f) => !present.has(f.path));
+    if (missing.length === 0) break;
+    for (const file of missing) {
+      try {
+        const download = await deps.fetch(
+          `${AS_GRINTA_URL}/storage/v1/object/${PROFILE_PHOTO_BUCKET}/${encode(file.path)}`,
+          { headers: { apikey: key, Authorization: `Bearer ${key}` } },
+        );
+        if (!download.ok) throw new Error(`téléchargement ${download.status}`);
+        const upload = await deps.fetch(
+          `${projectUrl}/storage/v1/object/${PROFILE_PHOTO_BUCKET}/${encode(file.path)}`,
+          {
+            method: "POST",
+            headers: {
+              apikey: serviceKey,
+              Authorization: `Bearer ${serviceKey}`,
+              "Content-Type": download.headers.get("content-type") ?? "image/jpeg",
+              "Cache-Control": "max-age=31536000",
+              "x-upsert": "false",
+            },
+            body: await download.arrayBuffer(),
+          },
+        );
+        if (!upload.ok && upload.status !== 409) throw new Error(`envoi ${upload.status}`);
+        await upload.body?.cancel();
+        copied++;
+      } catch (error) {
+        notes.push(`fichier ${file.path} non recopié (${error instanceof Error ? error.message : error})`);
+      }
+    }
+  }
+  const after = new Set(
+    (await sql`select name from storage.objects where bucket_id = ${PROFILE_PHOTO_BUCKET}`).map((r) => r.name as string),
+  );
+  const stillMissing = source.filter((f) => !after.has(f.path));
+  if (copied) notes.push(`${copied} fichier(s) de profile-photos recopié(s)`);
+  if (stillMissing.length) notes.push(`${stillMissing.length} fichier(s) de profile-photos encore absent(s)`);
+}
+
+// Les fichiers envoyés avec la clé serveur n'ont pas de propriétaire. La règle
+// d'isolation par club (club_files_isolation) exige un propriétaire membre du
+// club courant : sans lui, aucun compte connecté ne peut lire la photo.
+// On rattache donc tout fichier sans propriétaire à un profil du club copié
+// (de préférence un administrateur). Ne touche jamais un fichier qui en a un.
+async function claimMirroredFiles(sql: Sql, clubId: string, notes: string[]) {
+  const claimed = await sql`
+    update storage.objects
+       set owner_id = (select id::text from public.profiles
+                        where club_id = ${clubId}::uuid
+                        order by (role::text = 'admin') desc, id limit 1)
+     where bucket_id in (${PROFILE_PHOTO_BUCKET}, ${BADGE_BUCKET}) and owner_id is null
+       and exists (select 1 from public.profiles where club_id = ${clubId}::uuid)
+    returning name`;
+  if (claimed.length) notes.push(`${claimed.length} fichier(s) rattaché(s) au club`);
+}
+
 // Remplace les chemins photo introuvables dans Petit Filet (voir
 // resolveProfilePhoto).
 async function fixProfilePhotos(tx: Tx, rows: Row[]) {
@@ -222,6 +329,17 @@ async function recordFailure(sql: Sql, error: unknown) {
   }
 }
 
+// Copie réussie : referme l'alerte « copie en échec » restée ouverte.
+async function resolveFailure(sql: Sql) {
+  try {
+    await sql`update private.payment_alerts
+                 set resolved_at = now(), updated_at = now()
+               where stripe_object_id = ${ALERT_KEY} and resolved_at is null`;
+  } catch (error) {
+    console.error("sync-as-grinta: alerte non refermée", error);
+  }
+}
+
 export async function handleSync(req: Request, override?: Partial<SyncDeps>): Promise<Response> {
   deps = { ...defaultDeps, ...override };
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -241,6 +359,11 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
   const notes: string[] = [];
   let changes = 0;
   try {
+    try {
+      await mirrorProfilePhotoFiles(sql, notes);
+    } catch (error) {
+      notes.push(`fichiers profile-photos non recopiés (${error instanceof Error ? error.message : error})`);
+    }
     const result = await sql.begin(async (tx) => {
       const [{ locked }] = await tx`select pg_try_advisory_xact_lock(724561001) as locked`;
       if (!locked) return "déjà en cours";
@@ -279,6 +402,46 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
           const copied = await mirrorBadgeImages(tx, rows, notes);
           const projectUrl = deps.env("SUPABASE_URL")!;
           rows = rows.map((row) => rewriteBadgeRow(row, projectUrl, copied));
+        }
+
+        // Garde-fou : une source vide ou tronquée ne doit pas vider le club.
+        const [{ existing }] = await tx.unsafe(
+          `select count(*)::int as existing from public.${q(table)} where club_id = $1`,
+          [clubId],
+        ) as unknown as Row[];
+        if (shrinksTooMuch(Number(existing), rows.length)) {
+          throw new Error(
+            `${table} : la source n'a que ${rows.length} ligne(s) pour ${existing} dans le club ; copie refusée.`,
+          );
+        }
+        // Journaux à compteur partagé : un identifiant source déjà pris par un
+        // autre club passe en négatif au lieu de bloquer toute la copie.
+        if (ID_COLLISION_TABLES.has(table) && pk.length === 1 && pk[0] === "id" && rows.length) {
+          const taken = await tx.unsafe(
+            `select t.id::text as id
+               from public.${q(table)} t
+               join jsonb_populate_recordset(null::public.${q(table)}, $1::text::jsonb) r on t.id = r.id
+              where t.club_id <> $2`,
+            [JSON.stringify(rows), clubId],
+          ) as unknown as Row[];
+          const moved = remapCollidingIds(rows, new Set(taken.map((r) => r.id as string)));
+          if (moved > 0) notes.push(`${table} : ${moved} identifiant(s) déjà pris par un autre club, copiés en négatif`);
+        }
+        // Garde-fou : un identifiant déjà pris par un autre club ne doit
+        // jamais être écrasé. Inutile quand la clé contient club_id : elle est
+        // alors propre à chaque club et deux clubs peuvent partager le reste.
+        if (pk.length && rows.length && !pk.includes("club_id")) {
+          const [{ foreign }] = await tx.unsafe(
+            `select count(*)::int as foreign
+               from public.${q(table)} t
+               join jsonb_populate_recordset(null::public.${q(table)}, $1::text::jsonb) r
+                 on ${pk.filter((c) => c !== "club_id").map((c) => `t.${q(c)} = r.${q(c)}`).join(" and ") || "false"}
+              where t.club_id <> $2`,
+            [JSON.stringify(rows), clubId],
+          ) as unknown as Row[];
+          if (Number(foreign) > 0) {
+            throw new Error(`${table} : ${foreign} identifiant(s) appartiennent à un autre club ; copie refusée.`);
+          }
         }
 
         const cols = rows.length
@@ -357,6 +520,12 @@ export async function handleSync(req: Request, override?: Partial<SyncDeps>): Pr
       }
       return "ok";
     });
+    try {
+      await claimMirroredFiles(sql, clubId, notes);
+    } catch (error) {
+      notes.push(`propriétaire des fichiers non posé (${error instanceof Error ? error.message : error})`);
+    }
+    if (result === "ok") await resolveFailure(sql);
     return json({ result, changes, seconds: (Date.now() - started) / 1000, tables: report, notes });
   } catch (error) {
     await recordFailure(sql, error);

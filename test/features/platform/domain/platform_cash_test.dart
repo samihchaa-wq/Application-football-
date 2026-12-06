@@ -136,23 +136,6 @@ void main() {
     expect(centsToInput(7505), '75,05');
   });
 
-  test('l’offre signale un écart avec les conditions publiées', () {
-    const published = PlatformBillingSettings(
-      basePriceCents: 7900,
-      referralRatePercent: 5,
-      referralCapPercent: 100,
-      trialDays: 30,
-    );
-    const changed = PlatformBillingSettings(
-      basePriceCents: 7900,
-      referralRatePercent: 5,
-      referralCapPercent: 100,
-      trialDays: 90,
-    );
-    expect(published.matchesPublishedTerms, isTrue);
-    expect(changed.matchesPublishedTerms, isFalse);
-  });
-
   test('une copie AS Grinta en échec a son propre titre dans « À faire »', () {
     final alert = PlatformAlert.fromJson(const {
       'id': 'a1',

@@ -344,7 +344,15 @@ select is(
         'private.billing_settings',
         'private.credit_note_counters',
         'private.stripe_events',
-        'private.payment_alerts'
+        'private.payment_alerts',
+        -- File d'attente des recalculs de badges : aucun droit pour un compte connecté.
+        'private.badge_recalc_pending',
+        -- Journal des actions de la console éditeur : global, sans droit pour un compte.
+        'private.platform_audit_log',
+        -- Copie publique de l'offre commerciale (audit L08) : lecture seule, sans club.
+        'public.public_offer_terms',
+        -- Compteur d'e-mails du jour : global, sans droit pour un compte.
+        'private.email_daily_usage'
       )
       and not exists (
         select 1 from pg_policy p
@@ -378,6 +386,11 @@ select is(
         'private.vault_secrets()',
         'private.provision_club(uuid)',
         'private.run_for_each_club(text)',
+        -- Alertes e-mail à l'éditeur (PAY-06) : texte fixe, aucun accès aux données d'un club.
+        'private.notify_publisher(text,text)',
+        'private.email_payment_alert()',
+        'private.email_failed_stripe_event()',
+        'private.run_for_each_club_with_due_live_events(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',
         -- Parrainage : réservées à la fonction serveur d'inscription
@@ -429,6 +442,12 @@ select is(
         'stripe_record_dispute(text,text,integer,text,text)',
         'platform_club_billing(uuid)',
         'platform_control_overview()',
+        -- Contrat du club et export de ses données (audit L06/L09) : administrateur
+        -- seulement, tout est filtré par le club courant ; l'export lit des tables
+        -- fermées au rôle de cloisonnement.
+        'admin_get_club_contract()',
+        'admin_accept_club_contract(text)',
+        'admin_export_club_data()',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).
         'private.purge_expired_clubs(timestamp with time zone)',
         -- Comptes inactifs depuis 3 ans (tâche de nuit) : réservées à la
@@ -443,6 +462,8 @@ select is(
         'platform_discard_pending_invoice(uuid)',
         -- Triggers internes des factures : créent ou écartent la facture du
         -- paiement qui vient d'être noté ou supprimé par l'éditeur.
+        -- Garde du dernier administrateur : trigger interne, ne lit que le club de la ligne modifiée.
+        'private.guard_last_club_admin()',
         'private.create_invoice_for_payment()',
         'private.discard_pending_invoice_of_payment()',
         'private.is_platform_operator()',
@@ -456,7 +477,19 @@ select is(
         -- the snapshot table has restrictive tenant RLS and read-only grants.
         'private.capture_match_kit_snapshot(uuid)',
         'private.trigger_match_kit_snapshot()',
-        'private.ci_direct_player_identity_default()'
+        'private.ci_direct_player_identity_default()',
+        -- Recalcul des badges (D10) : appelé par le trigger et la tâche planifiée,
+        -- sans droit pour un compte connecté ; le club est passé en argument.
+        'private.recalculate_club_badges(uuid)',
+        'private.process_badge_recalc()',
+        -- Garde de suppression d'un joueur (D06) : trigger interne.
+        'private.guard_season_player_delete()',
+        -- Un seul match par jour dans l'historique (D5) : trigger interne qui
+        -- ne compare que les lignes du club de la ligne insérée.
+        'private.refuse_second_historical_match_same_day()',
+        'private.sync_public_offer_terms()',
+        -- Quota d'e-mails (X05) : réservé au serveur (service_role), global.
+        'consume_email_quota(integer)'
       )
   ),
   '',

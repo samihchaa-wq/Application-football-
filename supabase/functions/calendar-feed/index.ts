@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js@2.95.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
+import { foldLine } from "./fold.ts";
 import { callerAddress, MissThrottle } from "../_shared/miss_throttle.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -12,16 +13,6 @@ function escapeIcs(value: unknown): string {
     .replaceAll("\r\n", "\\n")
     .replaceAll("\n", "\\n")
     .replaceAll("\r", "\\n");
-}
-
-function foldLine(value: string): string {
-  const maxChars = 72;
-  if (value.length <= maxChars) return `${value}\r\n`;
-  let result = "";
-  for (let offset = 0; offset < value.length; offset += maxChars) {
-    result += `${offset === 0 ? "" : " "}${value.slice(offset, offset + maxChars)}\r\n`;
-  }
-  return result;
 }
 
 function formatUtc(value: string | Date): string {

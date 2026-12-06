@@ -89,8 +89,17 @@ String humanizeError(Object? error) {
   if (error is PostgrestException) {
     switch (error.code) {
       case '23505':
+        // Un seul match par jour et par club : le dire, au lieu d'un
+        // « Cet élément existe déjà. » sans explication.
+        if (error.message.contains('matches_match_date_uidx')) {
+          return 'Un match est déjà prévu ce jour-là pour ton club. '
+              'Un seul match par jour est possible pour le moment.';
+        }
         return 'Cet élément existe déjà.';
       case '23503':
+        // Suppression d'un joueur qui a de l'historique : la base explique
+        // quoi faire à la place (« Archiver »).
+        if (error.message.contains('Archiver')) return error.message;
         return 'Action impossible : cet élément est encore utilisé ailleurs.';
       case 'PGRST116':
         return 'Ce contenu est introuvable ou a été supprimé.';
@@ -163,6 +172,8 @@ String _fromMessage(String raw) {
     'matchs non terminés ne peut pas être archivée':
         'Il reste des matchs à jouer ou à valider dans cette saison. '
             'Valide-les ou annule-les avant de finir la saison.',
+    'season not found': 'Aucune saison n’est ouverte pour le moment. '
+        'Crée une saison dans Réglages du club › Saison pour utiliser cet écran.',
     'admin role required': 'Action réservée à l’administrateur.',
     'staff role required': 'Action réservée au staff.',
     'admin or moderator role required': 'Action réservée au staff.',

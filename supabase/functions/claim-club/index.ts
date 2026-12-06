@@ -7,7 +7,7 @@ import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
 import { withCors } from "../_shared/cors.ts";
 
-const INVITE_CODE_PATTERN = /^[A-Z2-9]{8}$/;
+const INVITE_CODE_PATTERN = /^[A-Z2-9]{8,12}$/;
 const MAX_BODY_BYTES = 4_096;
 
 const corsHeaders = {

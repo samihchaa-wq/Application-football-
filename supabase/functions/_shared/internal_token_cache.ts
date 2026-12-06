@@ -22,9 +22,10 @@ export async function verifyInternalCallCached(
   functionName: string,
   fetchToken: () => Promise<string | null>,
   now: () => number = Date.now,
+  rawBody?: string,
 ): Promise<boolean> {
-  // Pas de signature : refus immédiat, sans base.
-  const signature = req.headers.get("x-push-signature")?.trim() ?? "";
+  // Pas de signature horodatée : refus immédiat, sans base.
+  const signature = req.headers.get("x-push-signature-v2")?.trim() ?? "";
   if (!/^[0-9a-fA-F]{64}$/.test(signature)) return false;
 
   if (!cached || now() - cached.at > FRESH_MS) {
@@ -32,7 +33,7 @@ export async function verifyInternalCallCached(
     if (!token) return false;
     cached = { token, at: now() };
   }
-  if (await verifyInternalCall(req, cached.token, functionName)) return true;
+  if (await verifyInternalCall(req, cached.token, functionName, undefined, rawBody)) return true;
 
   // Échec : le mot de passe a peut-être été changé. Une seule relecture par
   // fenêtre de 15 s, quel que soit le nombre de requêtes reçues.
@@ -40,5 +41,5 @@ export async function verifyInternalCallCached(
   const fresh = await fetchToken();
   if (!fresh) return false;
   cached = { token: fresh, at: now() };
-  return verifyInternalCall(req, fresh, functionName);
+  return verifyInternalCall(req, fresh, functionName, undefined, rawBody);
 }

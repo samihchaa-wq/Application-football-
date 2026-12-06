@@ -16,6 +16,8 @@ import 'package:petit_filet/features/admin/presentation/admin_notification_page.
     deferred as admin_notification;
 import 'package:petit_filet/features/admin/presentation/admin_page.dart'
     deferred as admin_administration;
+import 'package:petit_filet/features/admin/presentation/club_venues_page.dart'
+    deferred as admin_venues;
 import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart'
     deferred as admin_stadiums;
 import 'package:petit_filet/features/auth/presentation/auth_loading_page.dart';
@@ -116,8 +118,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     overridePlatformDefaultLocation: kIsWeb,
     refreshListenable: refreshNotifier,
     // Adresse inconnue : vraie page « Page introuvable », en français.
-    errorBuilder: (context, state) =>
-        NotFoundPage(location: state.uri.toString()),
+    errorBuilder: (context, state) => NotFoundPage(
+      location: state.uri.toString(),
+      signedIn: ref.read(authControllerProvider).isAuthenticated,
+    ),
     redirect: (context, state) => resolveAuthRedirect(
       authState: ref.read(authControllerProvider),
       uri: state.uri,
@@ -232,6 +236,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (_, __) => DeferredRoutePage(
                   load: admin_stadiums.loadLibrary,
                   builder: (_) => admin_stadiums.OpponentStadiumLibraryPage(),
+                ),
+              ),
+              GoRoute(
+                path: '/admin/venues',
+                builder: (_, __) => DeferredRoutePage(
+                  load: admin_venues.loadLibrary,
+                  builder: (_) => admin_venues.ClubVenuesPage(),
                 ),
               ),
               GoRoute(

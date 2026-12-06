@@ -323,7 +323,6 @@ void main() {
     await open(tester, width: 1280, fake: billing);
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('platform-offer-terms-warning')), findsNothing);
     expect(find.text('Supervision technique'.toUpperCase()), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('platform-offer-edit')));

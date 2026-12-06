@@ -9,4 +9,4 @@ Deno.serve(withCors(createStripeRefundHandler({
   createClient,
   getEnv: (name) => Deno.env.get(name),
   fetch,
-}})));
+})));

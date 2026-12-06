@@ -1,16 +1,21 @@
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
+import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 import 'package:go_router/go_router.dart';
 
 /// Mentions légales, CGU ou politique de confidentialité. Accessible sans
 /// être connecté : on doit pouvoir les lire avant de créer un compte.
-class LegalDocumentPage extends StatelessWidget {
+class LegalDocumentPage extends ConsumerWidget {
   const LegalDocumentPage({required this.slug, super.key});
 
   final String slug;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final terms =
+        ref.watch(offerTermsProvider).valueOrNull ?? const OfferTerms();
     final document = legalDocumentBySlug(slug);
     final theme = Theme.of(context);
     return Scaffold(
@@ -35,7 +40,7 @@ class LegalDocumentPage extends StatelessWidget {
                   Text(section.title, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 8),
                   for (final paragraph in section.paragraphs) ...[
-                    SelectableText(paragraph),
+                    SelectableText(terms.apply(paragraph)),
                     const SizedBox(height: 8),
                   ],
                   const SizedBox(height: 12),

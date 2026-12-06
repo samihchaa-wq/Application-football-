@@ -105,22 +105,20 @@ class _EffectifAvatarColumn extends StatelessWidget {
             );
 
             if (!canTapTarget) return section;
-            return MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () {
-                  if (owner == null) return;
-                  final selected = _EffectifTapSelection.selectedFor(
-                    owner: owner,
-                    matchId: matchId,
-                  );
-                  if (selected == null || !_canAccept(selected)) return;
-                  onAccept?.call(selected);
-                  _EffectifTapSelection.clear();
-                },
-                child: section,
-              ),
+            return PfTapTarget(
+              isZone: true,
+              semanticLabel: 'Placer le joueur sélectionné : $title',
+              onTap: () {
+                if (owner == null) return;
+                final selected = _EffectifTapSelection.selectedFor(
+                  owner: owner,
+                  matchId: matchId,
+                );
+                if (selected == null || !_canAccept(selected)) return;
+                onAccept?.call(selected);
+                _EffectifTapSelection.clear();
+              },
+              child: section,
             );
           },
         );

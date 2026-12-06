@@ -19,11 +19,9 @@ class _GeneralRankingsSection extends ConsumerWidget {
     }
 
     return leaderboard.when(
-      loading: () => const Center(
-        child: PfLoader.page(
-          message: 'Le classement se met en place…',
-          semanticLabel: 'Chargement du classement des matchs',
-        ),
+      loading: () => const Padding(
+        padding: EdgeInsets.all(16),
+        child: PfSkeleton.rows(itemCount: 8),
       ),
       error: (_, __) => const _MessageCard(
         title: 'Classement indisponible',

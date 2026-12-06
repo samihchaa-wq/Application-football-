@@ -174,11 +174,18 @@ def main() -> int:
         "createClient(supabaseUrl, serviceRoleKey",
         "manage-user doit valider le JWT avant de créer le client privilégié",
     )
+    # Choix ED-E2 : un seul corps borné lu au début (16 Kio, déjà limité par
+    # content-length). Les actions d’administration ne sont traitées qu’après
+    # la vérification de l’admin actif.
+    require(
+        manage.count("readBoundedJson<Record<string, unknown>>(req, 16_384)") == 1,
+        "manage-user doit lire le corps borné une seule fois",
+    )
     require_in_order(
         manage,
         'callerProfile?.status !== "active"',
-        "body = await readBoundedJson<Record<string, unknown>>(req, 16_384)",
-        "manage-user doit vérifier l’admin actif avant de traiter le corps",
+        'if (action === "reset-password")',
+        "manage-user doit vérifier l’admin actif avant d’exécuter une action admin",
     )
     require_in_order(
         manage,
@@ -199,7 +206,7 @@ def main() -> int:
     )
     require_in_order(
         manage,
-        'if (String(peekedBody?.action ?? "") === "delete-self")',
+        'if (String(body.action ?? "") === "delete-self")',
         'await callerClient.rpc("is_admin")',
         "la suspension ne doit pas bloquer la demande d'effacement personnel",
     )
@@ -273,8 +280,8 @@ def main() -> int:
     require(
         account_email.count(
             'verifyInternalCallCached(req, "account-email"'
-        ) == 2,
-        "account-email: les deux actions internes doivent exiger la signature propre à account-email",
+        ) == 3,
+        "account-email: les trois actions internes doivent exiger la signature propre à account-email",
     )
     for name, text in (("account-email", account_email), ("send-push", source("send-push"))):
         require(
@@ -344,7 +351,7 @@ def main() -> int:
     push = source("send-push")
     for marker in (
         'req.method !== "POST"',
-        'req.headers.get("x-push-signature")',
+        'req.headers.get("x-push-signature-v2")',
         '"internal_push_config"',
         "verifyInternalCallCached(",
         "readBoundedJson<PushRequestBody>(req)",

@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Garantit un ordre de focus prévisible et un défilement utilisable au clavier,
 /// à la souris et au tactile sur toutes les plateformes.
@@ -60,32 +61,50 @@ class _PfAccessibilityScopeState extends State<PfAccessibilityScope> {
 
   @override
   Widget build(BuildContext context) {
-    return FocusTraversalGroup(
-      policy: ReadingOrderTraversalPolicy(),
-      child: ScrollConfiguration(
-        behavior: const _PfScrollBehavior(),
-        child: Semantics(
-          container: true,
-          explicitChildNodes: false,
-          child: PfFocusRing(child: widget.child),
+    // Flèches : sur le web, Flutter ne les relie qu'au défilement. On les
+    // relie au déplacement du focus (comme Tab, mais dans la direction de la
+    // flèche). Un champ de saisie, un curseur ou la visionneuse du bilan
+    // gardent leurs propres flèches : leurs raccourcis sont plus bas dans
+    // l'arbre et passent en premier.
+    return Shortcuts(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.arrowUp):
+            DirectionalFocusIntent(TraversalDirection.up),
+        SingleActivator(LogicalKeyboardKey.arrowDown):
+            DirectionalFocusIntent(TraversalDirection.down),
+        SingleActivator(LogicalKeyboardKey.arrowLeft):
+            DirectionalFocusIntent(TraversalDirection.left),
+        SingleActivator(LogicalKeyboardKey.arrowRight):
+            DirectionalFocusIntent(TraversalDirection.right),
+      },
+      child: FocusTraversalGroup(
+        policy: ReadingOrderTraversalPolicy(),
+        child: ScrollConfiguration(
+          behavior: const _PfScrollBehavior(),
+          child: Semantics(
+            container: true,
+            explicitChildNodes: false,
+            child: PfFocusRing(child: widget.child),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Contour bien visible autour de l'élément qui a le focus clavier.
+/// Contour discret autour de l'élément qui a le focus clavier.
 ///
 /// Le reflet de focus de Material (un voile à 12 %) était presque invisible
-/// sur le thème sombre. Le contour n'apparaît qu'au clavier (Tab), jamais
-/// au toucher ni à la souris.
+/// sur le thème sombre. Le contour n'apparaît qu'au clavier (Tab, flèches),
+/// jamais au toucher ni à la souris. Les champs de saisie n'en ont pas : leur
+/// propre bordure change déjà de couleur.
 class PfFocusRing extends StatefulWidget {
   const PfFocusRing({required this.child, super.key});
 
   final Widget child;
 
-  /// Couleur du contour : jaune clair, contraste élevé sur le fond sombre.
-  static const Color color = Color(0xFFFFD54F);
+  /// Couleur du contour : blanc cassé fin, contraste élevé sans jaune criard.
+  static const Color color = Color(0xFFE6EBF1);
 
   @override
   State<PfFocusRing> createState() => _PfFocusRingState();
@@ -124,6 +143,7 @@ class _PfFocusRingState extends State<PfFocusRing> {
     // Les nœuds qui ne servent qu'à regrouper (route, page) n'ont pas de
     // contour : seul un élément qu'on peut actionner en reçoit un.
     if (!node.canRequestFocus || node.skipTraversal) return null;
+    if (_isTextInput(focusContext)) return null;
     final box = focusContext.findRenderObject();
     final stack = _stackKey.currentContext?.findRenderObject();
     if (box is! RenderBox ||
@@ -141,6 +161,27 @@ class _PfFocusRingState extends State<PfFocusRing> {
       return null;
     }
     return rect;
+  }
+
+  /// Vrai si le focus est celui d'un champ de saisie (le nœud est posé sur un
+  /// widget autour ou au-dessus du vrai champ selon les cas).
+  bool _isTextInput(BuildContext focusContext) {
+    if (focusContext.widget is EditableText ||
+        focusContext.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return true;
+    }
+    var found = false;
+    void visit(Element element) {
+      if (found) return;
+      if (element.widget is EditableText) {
+        found = true;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    (focusContext as Element).visitChildren(visit);
+    return found;
   }
 
   void _update() {
@@ -167,13 +208,13 @@ class _PfFocusRingState extends State<PfFocusRing> {
         widget.child,
         if (rect != null)
           Positioned.fromRect(
-            rect: rect.inflate(3),
+            rect: rect.inflate(2),
             child: IgnorePointer(
               child: ExcludeSemantics(
                 child: DecoratedBox(
                   key: const ValueKey('pf-focus-ring'),
                   decoration: BoxDecoration(
-                    border: Border.all(color: PfFocusRing.color, width: 3),
+                    border: Border.all(color: PfFocusRing.color, width: 1.5),
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),

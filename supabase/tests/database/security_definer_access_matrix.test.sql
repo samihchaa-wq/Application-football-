@@ -142,7 +142,7 @@ insert into reviewed_open_definers (fonction, motif) values
   ('admin_claim_free_year()',
    'garde : private.billing_admin_club_id() ; refuse s’il reste un montant à payer ou si l’année est déjà payée'),
   ('get_my_private_details()',
-   'ne lit que le téléphone et la date de naissance du demandeur, dans son club');
+   'ne lit que le téléphone du demandeur, dans son club');
 
 create temporary view open_definers as
   select p.oid::regprocedure::text as fonction

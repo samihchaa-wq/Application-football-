@@ -11,6 +11,12 @@ dans un seul sens : l'ancienne application n'est jamais modifiée.
 - Tâche planifiée : `sync-as-grinta-miroir`, toutes les 5 heures (`0 */5 * * *`, heure UTC).
 - Fonction serveur : `sync-as-grinta` (code dans `supabase/functions/sync-as-grinta/`).
 - Secret : `AS_GRINTA_SERVICE_KEY` (clé de lecture de l'ancien projet).
+- Jeton de la tâche planifiée : aléatoire, rangé dans le coffre de la base
+  (vault, nom `sync_as_grinta_token`) et lu à chaque appel par la tâche. Il
+  n'est plus écrit dans la tâche, ni dans une table, ni dans le code : la
+  fonction ne garde que son empreinte (`index.ts`). Renouvelé le 01/12/2026
+  (audit S01). Pour le renouveler : créer un nouveau secret de coffre, mettre
+  à jour l'empreinte dans `index.ts` et redéployer.
 - Club visé : AS Grinta (`d309a2dd-5060-42e1-9d07-a2153a5f2519`) ; aucun autre club n'est touché.
 
 Elle recopie 48 tables « sport » (joueurs, saisons, matchs, compositions,
@@ -32,7 +38,8 @@ Grinta de Petit Filet est écrasé à la copie suivante.
   `20261210050000` les recale une première fois.
 - Échec visible : un échec crée (ou rouvre) une alerte « Copie AS Grinta en
   échec » dans l'onglet « À faire » du Poste de contrôle. La tâche planifiée,
-  elle, affiche toujours « succeeded ».
+  elle, affiche toujours « succeeded ». Dès qu'une copie réussit, l'alerte
+  ouverte est refermée toute seule.
 - Badges : les images restaient chez l'ancien projet, bloquées par la
   sécurité du navigateur. Elles sont recopiées une fois dans le stockage de
   Petit Filet (dossier `as-grinta/` du seau `badge-images`), puis seulement
@@ -41,6 +48,12 @@ Grinta de Petit Filet est écrasé à la copie suivante.
   n'existe pas dans Petit Filet. La copie garde la photo présente dans le
   dossier du joueur, ou aucune photo (initiales). L'appli ne redemande plus
   une photo introuvable pendant 30 minutes.
+
+- Fichiers `profile-photos` (photos de profil, fiches de saison, maillots) :
+  avant chaque copie, les fichiers de l'ancien stockage absents de Petit Filet
+  sont recopiés au même chemin, en deux passes (copie puis reprise de ce qui
+  manque). Un fichier déjà présent n'est jamais écrasé. Les manques restants
+  sont écrits dans les notes de la réponse.
 
 ## Limites connues
 
@@ -74,8 +87,10 @@ leurs saisies seront écrasées.
 2. Supprimer la fonction : tableau de bord Supabase, Edge Functions,
    `sync-as-grinta`, Delete (ou `supabase functions delete sync-as-grinta`).
 3. Supprimer le secret `AS_GRINTA_SERVICE_KEY` : Edge Functions, Secrets (ou
-   `supabase secrets unset AS_GRINTA_SERVICE_KEY`). Puis, côté ancien projet,
-   régénérer sa clé de service : celle-ci a été copiée.
+   `supabase secrets unset AS_GRINTA_SERVICE_KEY`). Supprimer le jeton du
+   coffre : `delete from vault.secrets where name = 'sync_as_grinta_token';`.
+   Puis, côté ancien projet, régénérer sa clé de service : celle-ci a été
+   copiée.
 4. Dans le dépôt : supprimer `supabase/functions/sync-as-grinta/`, son bloc
    dans `supabase/config.toml`, sa ligne dans
    `supabase/tests/edge/verify_edge_security_contract.py`, son test dans

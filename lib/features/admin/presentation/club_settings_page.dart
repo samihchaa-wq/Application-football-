@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -54,6 +55,32 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   final Set<ClubModule> _pendingModules = {};
 
+  /// Dernière valeur enregistrée de chaque champ : sert à prévenir la
+  /// personne avant de quitter avec une saisie non enregistrée.
+  final Map<TextEditingController, String> _saved = {};
+
+  void _setSaved(TextEditingController controller, String text) {
+    controller.text = text;
+    _saved[controller] = text.trim();
+  }
+
+  bool _hasUnsavedChanges() {
+    for (final controller in [
+      _nameController,
+      _shortNameController,
+      _homeAddressController,
+      _contactNameController,
+      _contactEmailController,
+      _contactPhoneController,
+      _postalAddressController,
+      _websiteController,
+      _registrationNumberController,
+    ]) {
+      if (controller.text.trim() != (_saved[controller] ?? '')) return true;
+    }
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -94,9 +121,9 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         _club = club;
         _modules = modules;
         _rules = rules;
-        _nameController.text = club.name;
-        _shortNameController.text = club.shortName;
-        _homeAddressController.text = homeAddress ?? '';
+        _setSaved(_nameController, club.name);
+        _setSaved(_shortNameController, club.shortName);
+        _setSaved(_homeAddressController, homeAddress ?? '');
         _usualSquadSize = usualSquadSize;
         _loading = false;
       });
@@ -134,6 +161,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           .updateIdentity(name: name, shortName: shortName);
       if (!mounted) return;
       final previous = _club;
+      _saved[_nameController] = name;
+      _saved[_shortNameController] = shortName;
       setState(() {
         _club = Club(
           id: club.id,
@@ -169,7 +198,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           .read(clubRepositoryProvider)
           .updateHomeAddress(address.isEmpty ? null : address);
       if (!mounted) return;
-      _homeAddressController.text = saved ?? '';
+      _setSaved(_homeAddressController, saved ?? '');
       _showMessage(
         saved == null
             ? 'Adresse du terrain effacée.'
@@ -185,12 +214,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   }
 
   void _fillContact(ClubContact contact) {
-    _contactNameController.text = contact.contactName ?? '';
-    _contactEmailController.text = contact.email ?? '';
-    _contactPhoneController.text = contact.phone ?? '';
-    _postalAddressController.text = contact.postalAddress ?? '';
-    _websiteController.text = contact.website ?? '';
-    _registrationNumberController.text = contact.registrationNumber ?? '';
+    _setSaved(_contactNameController, contact.contactName ?? '');
+    _setSaved(_contactEmailController, contact.email ?? '');
+    _setSaved(_contactPhoneController, contact.phone ?? '');
+    _setSaved(_postalAddressController, contact.postalAddress ?? '');
+    _setSaved(_websiteController, contact.website ?? '');
+    _setSaved(_registrationNumberController, contact.registrationNumber ?? '');
   }
 
   static String? _clean(TextEditingController controller) {
@@ -1015,9 +1044,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Réglages du club')),
-      body: _buildBody(context),
+    return UnsavedChangesGuard(
+      hasChanges: _hasUnsavedChanges,
+      child: Scaffold(
+        appBar: PfAppBar(title: const Text('Réglages du club')),
+        body: _buildBody(context),
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
@@ -494,9 +495,9 @@ class CompositionPlayerTile extends StatelessWidget {
   Widget build(BuildContext context) {
     if (entry.isVacant) return const VacantSlotMarker();
     final label = entry.displayName.trim();
-    return GestureDetector(
+    return PfTapTarget(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      semanticLabel: label.isEmpty ? 'Joueur' : label,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

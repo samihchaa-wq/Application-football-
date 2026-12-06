@@ -120,8 +120,10 @@ select is(
    where queue.id > current_setting('test.marker')::bigint
      and queue.url like '%/functions/v1/account-email'
      and convert_from(queue.body, 'UTF8')::jsonb ->> 'action' = 'inactive-accounts'
-     and queue.headers ->> 'x-push-signature' = private.internal_call_signature(
-       'test-token', 'account-email', queue.headers ->> 'x-club-id')
+     and queue.headers ->> 'x-push-signature-v2' = private.internal_call_signature_v2(
+       'test-token', 'account-email', queue.headers ->> 'x-club-id',
+       (queue.headers ->> 'x-push-timestamp')::bigint,
+       encode(sha256(queue.body), 'hex'))
      and not (queue.headers ? 'x-push-token')),
   1,
   'la tâche de nuit demande le traitement avec la signature interne, sans le mot de passe brut'

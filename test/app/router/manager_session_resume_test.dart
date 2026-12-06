@@ -81,6 +81,9 @@ class _Repo implements AuthRepository {
   @override
   Future<void> signOut() async {}
   @override
+  Future<void> verifyCurrentPassword(String password) async {}
+
+  @override
   Future<void> updatePassword(String password) async {}
   @override
   Future<AuthProfile> updateProfile(
