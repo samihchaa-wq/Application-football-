@@ -4,6 +4,15 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 ## Non publié
 
+### Formulaires, calendrier et clavier
+
+- « Ajouter » ou « Enregistrer » ramène à l'écran le champ en erreur, et les
+  messages disparaissent dès que le champ est corrigé ;
+- le calendrier n'affiche plus « À venir » deux fois quand un compte rendu en
+  attente est plus ancien qu'un match terminé ;
+- au clavier, les flèches gauche et droite atteignent le menu latéral sans faire
+  sauter la liste, et le grand cadre autour de la page disparaît.
+
 ### Performance
 
 - le moteur graphique (2 Mo) prend une adresse propre à son contenu et, avec le

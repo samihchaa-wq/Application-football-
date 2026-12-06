@@ -75,7 +75,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.staff_update_badge_text('badge_inconnu_test', 'Nom', '')$$,
-  'P0002',
+  'PT404',
   'un badge inconnu est signalé'
 );
 

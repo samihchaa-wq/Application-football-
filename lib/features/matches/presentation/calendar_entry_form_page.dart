@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_form_validation.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -117,6 +118,9 @@ class CalendarEntryFormPage extends ConsumerStatefulWidget {
 
 class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   final _formKey = GlobalKey<FormState>();
+
+  /// Après un premier envoi refusé, les erreurs disparaissent dès la saisie.
+  AutovalidateMode _autovalidate = AutovalidateMode.disabled;
   final _eventTitleController = TextEditingController();
   final _addressController = TextEditingController();
   final _squadSizeController = TextEditingController(text: '14');
@@ -292,6 +296,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         ),
         body: Form(
           key: _formKey,
+          autovalidateMode: _autovalidate,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
@@ -944,7 +949,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       );
       return;
     }
-    if (!_formKey.currentState!.validate()) return;
+    if (!validateAndRevealFirstError(_formKey.currentState!)) {
+      setState(() => _autovalidate = AutovalidateMode.always);
+      return;
+    }
 
     if (widget.event == null) {
       final pastError = _isEvent

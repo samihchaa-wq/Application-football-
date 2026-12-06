@@ -230,4 +230,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pf-focus-ring')), findsNothing);
   });
+
+  testWidgets('flèches gauche et droite : atteignent le menu, sans saut',
+      (tester) async {
+    Widget button(String label) =>
+        TextButton(onPressed: () {}, child: Text(label));
+    await tester.pumpWidget(MaterialApp(
+      home: PfAccessibilityScope(
+        child: Scaffold(
+          body: Row(
+            children: [
+              SizedBox(
+                width: 120,
+                child: Column(children: [button('Menu')]),
+              ),
+              Expanded(
+                child: FocusScope(
+                  child: Column(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: button('Haut'),
+                      ),
+                      const SizedBox(height: 200),
+                      button('Fiche'),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+    bool focused(String label) => Focus.of(
+          tester.element(find.text(label)),
+        ).hasPrimaryFocus;
+
+    Focus.of(tester.element(find.text('Fiche'))).requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(focused('Haut'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(focused('Haut'), isTrue, reason: 'rien à droite : on reste');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(focused('Menu'), isTrue);
+  });
 }

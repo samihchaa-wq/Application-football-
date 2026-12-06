@@ -7,7 +7,9 @@
 //     l'abonnement, puis frais Stripe et reçu (au mieux) ;
 //   * refund.created / refund.updated : remboursement (même fait depuis le
 //     tableau de bord Stripe) ;
-//   * charge.dispute.* : contestation de carte, alerte pour l'éditeur.
+//   * checkout.session.async_payment_failed : paiement différé refusé, alerte ;
+//   * charge.dispute.* : contestation de carte, alerte pour l'éditeur et
+//     suspension du club.
 // Chaque événement est tracé (stripe_log_event), réussi ou non.
 import type {
   createClient,
@@ -65,6 +67,7 @@ const CHECKOUT = new Set([
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
 ]);
+const CHECKOUT_FAILED = new Set(["checkout.session.async_payment_failed"]);
 const REFUND = new Set(["refund.created", "refund.updated"]);
 const DISPUTE = new Set([
   "charge.dispute.created",
@@ -112,7 +115,10 @@ export function createStripeWebhookHandler({
       return jsonResponse({ error: "Invalid payload" }, 400);
     }
     const type = event.type ?? "";
-    if (!CHECKOUT.has(type) && !REFUND.has(type) && !DISPUTE.has(type)) {
+    if (
+      !CHECKOUT.has(type) && !CHECKOUT_FAILED.has(type) &&
+      !REFUND.has(type) && !DISPUTE.has(type)
+    ) {
       return jsonResponse({ received: true, ignored: true });
     }
 
@@ -125,6 +131,8 @@ export function createStripeWebhookHandler({
         fetch,
         stripeKey: getEnv("STRIPE_SECRET_KEY")?.trim(),
       })
+      : CHECKOUT_FAILED.has(type)
+      ? await handleCheckoutFailed(admin, object as CheckoutSession)
       : REFUND.has(type)
       ? await handleRefund(admin, object as StripeRefund)
       : await handleDispute(admin, object as StripeDispute);
@@ -214,6 +222,21 @@ async function handleCheckout(
     p_currency: session.currency,
   });
   if (error) {
+    // Montant ou devise différents (22023) : une relance n'y changera rien.
+    // Alerte pour l'éditeur, pas de nouvelle tentative.
+    if ((error as { code?: string }).code === "22023") {
+      await admin.rpc("stripe_record_payment_problem", {
+        p_object_id: session.id,
+        p_checkout_id: session.client_reference_id,
+        p_message: `Paiement reçu (${session.amount_total} centimes) mais ` +
+          "différent du montant demandé : non enregistré, à vérifier dans Stripe.",
+      });
+      return {
+        status: 200,
+        body: { received: true, mismatch: true },
+        error: `Paiement non enregistré : ${error.message ?? "montant différent"}`,
+      };
+    }
     // Stripe relance pendant plusieurs jours et prévient l'éditeur.
     return {
       status: 500,
@@ -235,6 +258,31 @@ async function handleCheckout(
     });
   }
   return { status: 200, body: { received: true, result: data } };
+}
+
+// Paiement différé (virement SEPA…) refusé après coup : l'abonnement n'est
+// pas prolongé, l'éditeur est prévenu.
+async function handleCheckoutFailed(
+  admin: SupabaseClient,
+  session: CheckoutSession | undefined,
+): Promise<{ status: number; body: unknown; error?: string }> {
+  if (!session?.id) {
+    return { status: 200, body: { received: true, ignored: true } };
+  }
+  const { error } = await admin.rpc("stripe_record_payment_problem", {
+    p_object_id: session.id,
+    p_checkout_id: session.client_reference_id ?? null,
+    p_message: "Paiement différé refusé par la banque : abonnement non " +
+      "prolongé. Contacter le club.",
+  });
+  if (error) {
+    return {
+      status: 500,
+      body: { error: "Alert not recorded" },
+      error: `Alerte non enregistrée : ${error.message ?? "erreur"}`,
+    };
+  }
+  return { status: 200, body: { received: true } };
 }
 
 async function handleRefund(
