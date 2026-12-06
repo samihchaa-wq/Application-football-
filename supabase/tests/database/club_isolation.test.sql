@@ -332,7 +332,6 @@ select is(
         -- Singleton global non lie a un club : identique a l activation moteur.
         'private.waitlist_auto_activation',
         'private.platform_operators',
-        'private.client_incident_log_unassigned',
         'private.email_confirmations',
         'private.email_attempts',
         -- Coordonnées de l'éditeur et compteur de numéros de facture :
@@ -440,6 +439,7 @@ select is(
         'stripe_attach_card_details(text,text,integer,text)',
         'stripe_record_refund(text,text,integer,text)',
         'stripe_record_dispute(text,text,integer,text,text)',
+        'stripe_record_payment_problem(text,uuid,text)',
         'platform_club_billing(uuid)',
         'platform_control_overview()',
         -- Contrat du club et export de ses données (audit L06/L09) : administrateur
