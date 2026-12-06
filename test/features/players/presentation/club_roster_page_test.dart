@@ -24,10 +24,9 @@ RosterPlayer _player(
       linkedProfileUsername: null,
     );
 
-/// Effectif en lecture seule : tous les membres voient téléphones et dates
-/// de naissance.
+/// Effectif en lecture seule : tous les membres voient les téléphones.
 void main() {
-  testWidgets('affiche le téléphone et la date de naissance des joueurs', (
+  testWidgets('affiche le téléphone des joueurs', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -43,10 +42,7 @@ void main() {
           ),
           clubMemberContactsProvider.overrideWith(
             (ref) async => {
-              'p-yanis': PrivateDetails(
-                phone: '06 12 34 56 78',
-                birthDate: DateTime(1995, 1, 2),
-              ),
+              'p-yanis': PrivateDetails(phone: '06 12 34 56 78'),
             },
           ),
         ],
@@ -57,7 +53,7 @@ void main() {
 
     expect(find.text('Yanis'), findsOneWidget);
     expect(find.text('06 12 34 56 78'), findsOneWidget);
-    expect(find.textContaining('Né(e) le 02/01/1995'), findsOneWidget);
+    expect(find.textContaining('Né(e)'), findsNothing);
     expect(find.byTooltip('Appeler Yanis'), findsOneWidget);
     // Joueur sans compte : pas de coordonnées.
     expect(find.text('Adam'), findsOneWidget);

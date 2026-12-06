@@ -241,6 +241,16 @@ class FeatureFlagsController extends AsyncNotifier<FeatureFlagsSnapshot> {
       return await ref.read(featureFlagsRepositoryProvider).fetchFeatureFlags();
     } catch (error, stackTrace) {
       AppLogger.error('feature_flags.fetch', error, stackTrace);
+      // Une relecture qui échoue garde la dernière valeur réellement lue : un
+      // réseau capricieux ne coupe plus la gestion sportive en cours de route.
+      // Sans valeur déjà lue, on repart de « coupé ».
+      FeatureFlagsSnapshot? previous;
+      try {
+        previous = state.valueOrNull;
+      } catch (_) {
+        previous = null;
+      }
+      if (previous != null && previous.sourceAvailable) return previous;
       return const FeatureFlagsSnapshot.unavailable();
     }
   }

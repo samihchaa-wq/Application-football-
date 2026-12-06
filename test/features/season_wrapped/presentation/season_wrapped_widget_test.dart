@@ -267,6 +267,30 @@ void main() {
     expect(find.text('2026\n2027'), findsOneWidget);
   });
 
+  testWidgets('précédent, suivant et pause sont des boutons nommés',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(const SeasonWrappedPage(), _storyOverrides(), reducedMotion: true),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.bySemanticsLabel('Page précédente'), findsOneWidget);
+    expect(find.bySemanticsLabel('Page suivante'), findsOneWidget);
+    expect(find.bySemanticsLabel('Mettre en pause'), findsOneWidget);
+
+    tester.semantics.tap(find.semantics.byLabel('Page suivante'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('MATCHS JOUÉS'), findsOneWidget);
+
+    tester.semantics.tap(find.semantics.byLabel('Mettre en pause'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Reprendre le défilement'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('le poste et la polyvalence tiennent en un écran',
       (tester) async {
     tester.view.physicalSize = const Size(1200, 3000);

@@ -169,9 +169,11 @@ String? resolveAuthRedirect({
     return '/matches';
   }
 
-  // L'aperçu Wrapped n'est qu'un outil temporaire de conception. Même un
-  // administrateur ne peut plus l'ouvrir avant la vraie fin de saison.
-  if (location == '/wrapped' && uri.queryParameters['apercu'] == '1') {
+  // L'aperçu « Ma saison » (chiffres d'exemple) est réservé aux
+  // administrateurs : c'est eux que le bouton d'aperçu y envoie.
+  if (location == '/wrapped' &&
+      uri.queryParameters['apercu'] == '1' &&
+      authState.profile?.role.isAdmin != true) {
     return '/matches';
   }
 

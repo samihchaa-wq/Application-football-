@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
@@ -85,7 +86,7 @@ class _InlineMatchPredictionCardState
 
         final own = _scoreOwn ?? item.scoreOwn;
         final opponent = _scoreOpponent ?? item.scoreOpponent;
-        final now = DateTime.now();
+        final now = ServerClock.now();
         final notOpenYet = now.isBefore(item.opensAt);
         final closed = !notOpenYet && !item.canEditAt(now);
         final canEdit = !notOpenYet && !closed && !_saving;

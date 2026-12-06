@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
 
@@ -101,8 +102,8 @@ class MatchPredictionItem {
       (predictionsClosedAt != null && !now.isBefore(predictionsClosedAt!));
 
   bool canEditAt(DateTime now) => !isClosedAt(now);
-  bool get isClosed => isClosedAt(DateTime.now());
-  bool get canEdit => canEditAt(DateTime.now());
+  bool get isClosed => isClosedAt(ServerClock.now());
+  bool get canEdit => canEditAt(ServerClock.now());
   bool get hasResult => actualScoreOwn != null && actualScoreOpponent != null;
 
   double? get earnedPoints {

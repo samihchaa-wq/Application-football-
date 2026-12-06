@@ -6,9 +6,12 @@ import {
   failureMessage,
   photoFolder,
   publicBadgeUrl,
+  ID_COLLISION_TABLES,
+  remapCollidingIds,
   REPLACE_TABLES,
   resolveProfilePhoto,
   rewriteBadgeRow,
+  shrinksTooMuch,
   TABLES,
 } from "./logic.ts";
 
@@ -18,6 +21,8 @@ const NEW_PROJECT = "https://jvxkhgdopslctpcjrhzw.supabase.co";
 Deno.test("la liste d'attente est recopiée en remplacement complet", () => {
   // Échanger deux rangs heurtait la contrainte unique (saison, position).
   assertEquals(REPLACE_TABLES.has("sport_waitlist_entries"), true);
+  assertEquals(REPLACE_TABLES.has("match_player_stats"), true);
+  assertEquals(REPLACE_TABLES.has("match_sport_goal_actions"), true);
   for (const table of REPLACE_TABLES) assertEquals(TABLES.includes(table), true);
 });
 
@@ -91,4 +96,21 @@ Deno.test("message d'alerte borné à 500 caractères", () => {
   const message = failureMessage(new Error("duplicate key value violates unique constraint"));
   assertEquals(message.startsWith("La copie automatique AS Grinta a échoué : duplicate key"), true);
   assertEquals(failureMessage("x".repeat(2000)).length, 500);
+});
+
+Deno.test("garde-fou : une copie qui vide ou tronque le club est refusée", () => {
+  assertEquals(shrinksTooMuch(100, 0), true);
+  assertEquals(shrinksTooMuch(100, 79), true);
+  assertEquals(shrinksTooMuch(100, 80), false);
+  assertEquals(shrinksTooMuch(100, 120), false);
+  // Petite table : variation libre.
+  assertEquals(shrinksTooMuch(9, 0), false);
+});
+
+Deno.test("identifiant pris par un autre club : la ligne copiée passe en négatif", () => {
+  const rows = [{ id: 1781 }, { id: 1794 }];
+  assertEquals(remapCollidingIds(rows, new Set(["1781"])), 1);
+  assertEquals(rows, [{ id: -1781 }, { id: 1794 }]);
+  assertEquals(ID_COLLISION_TABLES.has("match_sport_participant_events"), true);
+  for (const table of ID_COLLISION_TABLES) assertEquals(TABLES.includes(table), true);
 });

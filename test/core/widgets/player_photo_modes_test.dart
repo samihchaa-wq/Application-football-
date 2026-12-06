@@ -52,7 +52,18 @@ void main() {
       {required bool transparent}) async {
     final source = img.Image(width: 40, height: 40, numChannels: 4);
     img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
-    if (transparent) source.setPixelRgba(0, 0, 0, 0, 0, 0);
+    if (transparent) {
+      // Joueur détouré : un disque opaque, le reste transparent.
+      for (var y = 0; y < 40; y++) {
+        for (var x = 0; x < 40; x++) {
+          final dx = x - 20;
+          final dy = y - 20;
+          if (dx * dx + dy * dy >= 13 * 13) {
+            source.setPixelRgba(x, y, 0, 0, 0, 0);
+          }
+        }
+      }
+    }
     final bytes = Uint8List.fromList(img.encodePng(source));
     await tester.pumpWidget(MaterialApp(
         home: Builder(
@@ -83,6 +94,26 @@ void main() {
     await openCrop(tester, PlayerPhotoMode.player, transparent: true);
     expect(find.byType(KitPortrait), findsOneWidget);
     expect(find.byType(PhotoCrown), findsOneWidget);
+  });
+  testWidgets('un seul pixel transparent ne suffit plus pour Type joueur',
+      (tester) async {
+    final source = img.Image(width: 40, height: 40, numChannels: 4);
+    img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
+    source.setPixelRgba(0, 0, 0, 0, 0, 0);
+    final bytes = Uint8List.fromList(img.encodePng(source));
+    await tester.pumpWidget(MaterialApp(
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () => cropProfilePhoto(context, bytes,
+                    mode: PlayerPhotoMode.player, requireTransparent: true),
+                child: const Text('Photo')))));
+    await tester.tap(find.text('Photo'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('nécessite une photo à fond transparent'),
+        findsOneWidget);
   });
   testWidgets('Autre ne montre que la couronne pendant le cadrage',
       (tester) async {

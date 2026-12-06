@@ -34,7 +34,7 @@ class _FakeRepository implements PlayerUnavailabilityRepository {
     String? id,
     required DateTime startsOn,
     required DateTime endsOn,
-    required String reason,
+    String? reason,
   }) async {}
 }
 

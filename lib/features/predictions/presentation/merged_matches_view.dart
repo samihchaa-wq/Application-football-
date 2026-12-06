@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'dart:async';
@@ -9,7 +10,7 @@ import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/home/presentation/home_next_match_card.dart';
@@ -417,8 +418,12 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   padding: EdgeInsets.symmetric(
                                     horizontal: AppSpacing.screenGutter,
                                   ),
-                                  sliver:
-                                      SliverToBoxAdapter(child: _LoadingCard()),
+                                  sliver: SliverToBoxAdapter(
+                                    child: PfSkeleton.list(
+                                      itemCount: 4,
+                                      itemHeight: 108,
+                                    ),
+                                  ),
                                 )
                               else if (state.error != null)
                                 SliverPadding(
@@ -474,10 +479,9 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
             ),
           ),
         ),
+        // Positionnement très bref : rien à afficher par-dessus.
         if (hideUntilPositioned)
-          const Positioned.fill(
-            child: IgnorePointer(child: _LoadingCard()),
-          ),
+          const Positioned.fill(child: IgnorePointer(child: SizedBox.expand())),
       ],
     );
   }
@@ -578,7 +582,9 @@ List<Widget> _buildFeedSectionSlivers({
   required bool isAdmin,
   required DateTime now,
 }) {
-  final title = section.showPhaseTitle ? section.title : null;
+  final title = section.showPhaseTitle && section.titleVisible
+      ? section.titleFor(isAdmin: isAdmin)
+      : null;
 
   return [
     // L'espace qui sépare deux phases appartient à la phase suivante. Laissé
@@ -770,7 +776,7 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final opponent = match.opponentName ?? 'Adversaire';
     final homeName = match.isHome ? ClubIdentity.name : opponent;
     final awayName = match.isHome ? opponent : ClubIdentity.name;
-    final now = DateTime.now();
+    final now = ServerClock.now();
     final availability = ref.watch(myMatchAvailabilityProvider(match.id));
     final serverAvailability = availability.valueOrNull;
     final fallbackOpensAt = matchFeaturesOpenAt(match.kickoffAt);
@@ -932,7 +938,7 @@ class _FeedEntry {
       );
 }
 
-enum _FeedSectionKind { finished, upcoming }
+enum _FeedSectionKind { finished, toComplete, upcoming }
 
 class _FeedSection {
   _FeedSection({
@@ -941,6 +947,7 @@ class _FeedSection {
     required this.showPhaseTitle,
     required this.showSeasonTitle,
     required this.entries,
+    this.titleVisible = true,
   });
 
   final _FeedSectionKind kind;
@@ -949,10 +956,16 @@ class _FeedSection {
   final bool showSeasonTitle;
   final List<_FeedEntry> entries;
 
-  String get title {
+  /// Faux quand une section du même type a déjà son titre plus haut : le
+  /// calendrier ne répète jamais « Terminés » ou « À venir ».
+  final bool titleVisible;
+
+  String titleFor({required bool isAdmin}) {
     switch (kind) {
       case _FeedSectionKind.finished:
         return 'Terminés';
+      case _FeedSectionKind.toComplete:
+        return isAdmin ? 'Résultat à saisir' : 'Résultat en attente';
       case _FeedSectionKind.upcoming:
         return 'À venir';
     }
@@ -961,6 +974,7 @@ class _FeedSection {
 
 List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
   final sections = <_FeedSection>[];
+  final titled = <_FeedSectionKind>{};
 
   for (final entry in entries) {
     final kind = _feedSectionKind(entry.kind);
@@ -969,11 +983,13 @@ List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
     if (previous == null ||
         previous.kind != kind ||
         previous.seasonName != seasonName) {
+      final showPhaseTitle = previous == null || previous.kind != kind;
       sections.add(
         _FeedSection(
           kind: kind,
           seasonName: seasonName,
-          showPhaseTitle: previous == null || previous.kind != kind,
+          showPhaseTitle: showPhaseTitle,
+          titleVisible: !showPhaseTitle || titled.add(kind),
           showSeasonTitle:
               previous == null || previous.seasonName != seasonName,
           entries: [entry],
@@ -998,24 +1014,13 @@ _FeedSectionKind _feedSectionKind(_FeedKind kind) {
     case _FeedKind.historicalMatch:
     case _FeedKind.pastEvent:
       return _FeedSectionKind.finished;
+    case _FeedKind.awaitingValidationMatch:
+      return _FeedSectionKind.toComplete;
     case _FeedKind.upcomingMatch:
     case _FeedKind.nextMatch:
     case _FeedKind.liveMatch:
-    case _FeedKind.awaitingValidationMatch:
     case _FeedKind.event:
       return _FeedSectionKind.upcoming;
-  }
-}
-
-class _LoadingCard extends StatelessWidget {
-  const _LoadingCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(top: AppSpacing.contentGap),
-      child: Center(child: PfProgressIndicator()),
-    );
   }
 }
 

@@ -39,6 +39,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Test commercial publication guard
         run: python3 -m unittest discover -s tool/tests -p 'test_commercial_*.py' -v
@@ -75,5 +77,18 @@ jobs:
           grep -Fq 'href="/main.dart.js?v=contract-0.1.0%2B2-0123456789ab"' /tmp/as-grinta-index-abs.html
           grep -Fq 'href="/flutter_bootstrap.js?v=contract-0.1.0%2B2-0123456789ab"' /tmp/as-grinta-index-abs.html
           grep -Fq 'src="/app_shell.js?v=contract-0.1.0+2-0123456789ab"' /tmp/as-grinta-index-abs.html
+          # Moteur graphique : dossier renommé d'après son contenu, chargeur
+          # pointé dessus (cache « pour toujours » possible).
+          mkdir -p /tmp/ck/canvaskit/chromium
+          echo wasm > /tmp/ck/canvaskit/chromium/canvaskit.wasm
+          printf '%s\n' '_flutter.buildConfig = {"builds":[{"mainJsPath":"main.dart.js"}]};' '_flutter.loader.load();' > /tmp/ck/bootstrap.js
+          sed 's#\$FLUTTER_BASE_HREF#/#' web/index.html > /tmp/ck/index.html
+          WEB_INDEX_PATH=/tmp/ck/index.html \
+          WEB_BOOTSTRAP_PATH=/tmp/ck/bootstrap.js \
+          WEB_CANVASKIT_DIR=/tmp/ck/canvaskit \
+          WEB_VERSION='contract-0.1.0+2-0123456789ab' \
+            python3 tool/stamp_web_release.py
+          grep -Eq 'canvasKitBaseUrl: "/canvaskit-[0-9a-f]{12}/"' /tmp/ck/bootstrap.js
+          test ! -e /tmp/ck/canvaskit
           grep -Fq 'version-check' web/app_shell.js
           grep -Fq "window.location.replace" web/app_shell.js

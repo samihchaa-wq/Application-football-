@@ -1,6 +1,8 @@
+import 'dart:async';
+
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -10,22 +12,22 @@ import 'package:petit_filet/features/feature_flags/presentation/feature_flags_co
 import 'package:petit_filet/features/matches/data/match_edit_schedule_repository.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/data/scheduled_match_creation_repository.dart';
-import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/domain/match_meeting.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/championship_round_tile.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
 class MatchFormPage extends ConsumerStatefulWidget {
   const MatchFormPage({super.key, this.match});
@@ -38,6 +40,7 @@ class MatchFormPage extends ConsumerStatefulWidget {
 
 class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   final _formKey = GlobalKey<FormState>();
+  final _roundController = TextEditingController();
   final _squadSizeController = TextEditingController(text: '14');
   final _addressController = TextEditingController();
   JerseyOption? _selectedJersey;
@@ -53,7 +56,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   late String _matchType;
   late bool _isInternal;
 
-  bool _suggestingOdds = false;
   bool _squadDefaultApplied = false;
   bool _squadLimitLoading = false;
   bool _squadLimitLoaded = false;
@@ -68,6 +70,38 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   int _oddsRequestToken = 0;
   String? _clubHomeAddress;
 
+  /// Photo des champs au moment où le formulaire est prêt : sert à savoir si
+  /// la personne a changé quelque chose avant de quitter.
+  String? _baseline;
+
+  String _signature() => [
+        _seasonId,
+        _opponentId,
+        _kickoffAt.toIso8601String(),
+        _isHome,
+        _matchType,
+        _isInternal,
+        _roundController.text.trim(),
+        _squadSizeController.text.trim(),
+        _addressController.text.trim(),
+        _selectedJersey?.id,
+        _meetingAt?.toIso8601String(),
+        _launchMode,
+        _customLaunchAt?.toIso8601String(),
+        _rememberAddressAsDefault,
+      ].join('|');
+
+  /// Remet la photo de départ à jour quand une donnée chargée en retard
+  /// (adresse du club, effectif) change les champs sans action de la personne.
+  void _refreshBaselineIfUntouched(String before) {
+    if (_baseline == before) _baseline = _signature();
+  }
+
+  bool get _hasUnsavedChanges {
+    final baseline = _baseline;
+    return baseline != null && baseline != _signature();
+  }
+
   Future<void> _suggestOdds() async {
     final token = ++_oddsRequestToken;
     if (_opponentId.isEmpty) {
@@ -80,7 +114,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     }
 
     setState(() {
-      _suggestingOdds = true;
       _oddsWin = null;
       _oddsDraw = null;
       _oddsLoss = null;
@@ -92,7 +125,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         );
     if (!mounted || token != _oddsRequestToken) return;
     setState(() {
-      _suggestingOdds = false;
       if (odds != null) {
         _oddsWin = odds.win;
         _oddsDraw = odds.draw;
@@ -120,22 +152,46 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _addressController.text = match?.address ?? '';
     _meetingAt = match?.meetingAt;
     _championshipRound = match?.championshipRound;
+    _roundController.text = _championshipRound?.toString() ?? '';
     _selectedJersey = JerseyOption.fromId(match?.jerseyNote);
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _baseline ??= _signature();
+    });
     Future.microtask(() async {
       final home =
           await ref.read(matchesRepositoryProvider).fetchClubHomeAddress();
       if (!mounted) return;
+      final before = _signature();
       setState(() => _clubHomeAddress = home);
       _prefillAddress();
+      _refreshBaselineIfUntouched(before);
     });
   }
 
   @override
   void dispose() {
+    _roundController.dispose();
     _squadSizeController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  /// Ouvre la liste des stades connus ; le stade choisi remplit l'adresse.
+  /// On décoche « Garder cette adresse » : un stade ponctuel ne doit pas
+  /// remplacer le terrain par défaut.
+  Future<void> _pickVenue(bool canAdd) async {
+    final venue = await pickClubVenue(
+      context: context,
+      ref: ref,
+      canAdd: canAdd,
+    );
+    if (venue == null || !mounted) return;
+    setState(() {
+      _addressController.text = venue.address;
+      _addressEditedByUser = true;
+      _rememberAddressAsDefault = false;
+    });
   }
 
   void _prefillAddress() {
@@ -170,6 +226,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final match = widget.match;
     if (match == null || _squadLimitLoading || _squadLimitLoaded) return;
     setState(() => _squadLimitLoading = true);
+    final before = _signature();
     try {
       final schedule = await ref
           .read(matchEditScheduleRepositoryProvider)
@@ -187,6 +244,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         _launchScheduleChanged = false;
         _squadLimitLoaded = true;
       });
+      _refreshBaselineIfUntouched(before);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -233,6 +291,15 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.match == null) return const CalendarEntryFormPage();
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedChanges,
+      saving: _saving,
+      child: _buildForm(context),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
     // All creation entry points now share the richer four-choice form so
     // Championnat / Amical / Match entre nous / Événement stay consistent.
     if (widget.match == null) return const CalendarEntryFormPage();
@@ -246,8 +313,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final openSeasons = state.seasons
         .where((season) => season['status']?.toString() == 'open')
         .toList(growable: false);
-    final opponents = [...state.opponents]
-      ..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    final opponents = [
+      ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
+    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
 
     if (_seasonId.isEmpty && openSeasons.isNotEmpty) {
       _seasonId = openSeasons.first['id'].toString();
@@ -262,10 +330,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     }
 
     final seasonRounds = state.matches
-        .where((match) =>
-            match.seasonId == _seasonId &&
-            match.matchType == 'championnat' &&
-            match.id != widget.match!.id)
+        .where(
+          (match) =>
+              match.seasonId == _seasonId &&
+              match.matchType == 'championnat' &&
+              match.id != widget.match!.id,
+        )
         .map((match) => match.championshipRound)
         .toList(growable: false);
 
@@ -279,9 +349,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
             MatchFormSection(
-              title: 'Match',
-              subtitle: 'Type, adversaire, terrain et maillot',
-              icon: Icons.sports_soccer_outlined,
               children: [
                 if (_isInternal)
                   const ListTile(
@@ -291,18 +358,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                     subtitle: Text('Le type ne peut pas être changé.'),
                   )
                 else ...[
-                  Text(
-                    'Type',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Type'),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Championnat',
                           selected: _matchType == 'championnat',
                           enabled: !busy,
@@ -311,7 +372,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Amical',
                           selected: _matchType == 'amical',
                           enabled: !busy,
@@ -325,7 +386,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
+                        flex: 4,
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue:
                               _opponentId.isEmpty ? null : _opponentId,
                           decoration: const InputDecoration(
@@ -355,34 +418,19 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(56),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
+                        child: MatchAddOpponentButton(
                           onPressed: busy ? null : _createOpponent,
-                          icon: const Icon(Icons.add_outlined),
-                          label: const Text(
-                            'Ajouter un adversaire',
-                            textAlign: TextAlign.center,
-                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    'Lieu',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Lieu'),
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Domicile',
                           selected: _isHome,
                           enabled: !busy,
@@ -391,7 +439,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _CompactChoiceButton(
+                        child: MatchChoiceButton(
                           label: 'Extérieur',
                           selected: !_isHome,
                           enabled: !busy,
@@ -401,13 +449,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'Maillot',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
+                  const MatchFormLabel('Maillot'),
                   const SizedBox(height: 8),
                   JerseyOptionPicker(
                     selected: _selectedJersey,
@@ -420,9 +462,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             ),
             const SizedBox(height: 14),
             MatchFormSection(
-              title: 'Organisation',
-              subtitle: 'Date, heure, rendez-vous et convocations',
-              icon: Icons.schedule_outlined,
               children: [
                 Row(
                   children: [
@@ -448,11 +487,18 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   ],
                 ),
                 if (_matchType == 'championnat' && !_isInternal)
-                  ChampionshipRoundTile(
-                    round: _championshipRound,
-                    roundsOfSeason: seasonRounds,
-                    enabled: !busy,
-                    onTap: () => _pickChampionshipRound(seasonRounds),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: MatchChampionshipRoundField(
+                      controller: _roundController,
+                      enabled: !busy,
+                      round: _championshipRound,
+                      roundsOfSeason: seasonRounds,
+                      emptyHelper:
+                          'Vide : la journée enregistrée reste inchangée',
+                      onChanged: (value) =>
+                          setState(() => _championshipRound = value),
+                    ),
                   ),
                 const SizedBox(height: 12),
                 MatchMeetingTimePicker(
@@ -480,112 +526,31 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             ),
             const SizedBox(height: 14),
             MatchFormSection(
-              title: 'Logistique',
-              subtitle: 'Adresse et effectif convoqué',
-              icon: Icons.location_on_outlined,
               children: [
-                TextFormField(
+                MatchAddressFields(
                   controller: _addressController,
                   enabled: !busy,
-                  onChanged: (_) => _addressEditedByUser = true,
-                  textCapitalization: TextCapitalization.words,
-                  keyboardType: TextInputType.multiline,
-                  minLines: 2,
-                  maxLines: null,
-                  maxLength: 300,
-                  decoration: const InputDecoration(
-                    labelText: 'Adresse (facultatif)',
-                    prefixIcon: Icon(Icons.place_outlined),
-                    alignLabelWithHint: true,
-                  ),
+                  onEdited: () => _addressEditedByUser = true,
+                  onPickVenue: () => _pickVenue(canManage),
+                  showRemember: !_isInternal,
+                  remember: _rememberAddressAsDefault,
+                  onRememberChanged: (value) =>
+                      setState(() => _rememberAddressAsDefault = value),
                 ),
-                if (!_isInternal) ...[
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _rememberAddressAsDefault,
-                    onChanged: busy
-                        ? null
-                        : (value) => setState(
-                              () => _rememberAddressAsDefault = value ?? false,
-                            ),
-                    title: const Text('Garder cette adresse pour cette équipe'),
-                    subtitle: Text(
-                      _isHome
-                          ? 'Met à jour le terrain par défaut du club.'
-                          : 'Met à jour le terrain par défaut de l’adversaire.',
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
+                if (!_isInternal && sportsEnabled) ...[
+                  const SizedBox(height: 4),
+                  MatchSquadSizeField(
+                    controller: _squadSizeController,
+                    enabled: !busy,
                   ),
-                  if (sportsEnabled) ...[
-                    const SizedBox(height: 4),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.groups_2_outlined),
-                      title: const Text('Nombre de joueurs convoqués'),
-                      subtitle: Text(
-                        '${_squadSizeController.text} joueur${_squadSizeController.text == '1' ? '' : 's'}',
-                      ),
-                      trailing: _squadLimitLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: PfProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.unfold_more_outlined),
-                      onTap: busy ? null : _pickSquadSize,
-                    ),
-                  ],
                 ],
               ],
             ),
-            if (!_isInternal) ...[
-              const SizedBox(height: 18),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.analytics_outlined,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Cotes calculées',
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w400),
-                    ),
-                    if (_suggestingOdds) ...[
-                      const Spacer(),
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: PfProgressIndicator(strokeWidth: 2),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _OddsDisplay(label: 'Victoire', value: _oddsWin),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _OddsDisplay(label: 'Nul', value: _oddsDraw),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _OddsDisplay(label: 'Défaite', value: _oddsLoss),
-                  ),
-                ],
-              ),
-            ],
             const SizedBox(height: 24),
+            if (_saving) ...[
+              const PfLinearProgressIndicator(),
+              const SizedBox(height: 12),
+            ],
             FilledButton.icon(
               onPressed: canManage && !busy ? _submit : null,
               icon: busy
@@ -595,7 +560,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       child: PfProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_outlined),
-              label: const Text('Enregistrer'),
+              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
             ),
             if (canManage) ...[
               const SizedBox(height: 12),
@@ -695,20 +660,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     await _suggestOdds();
   }
 
-  Future<void> _pickChampionshipRound(List<int?> roundsOfSeason) async {
-    final value = await MatchWheelPicker.pickInt(
-      context: context,
-      initialValue:
-          _championshipRound ?? suggestedChampionshipRound(roundsOfSeason),
-      minValue: 1,
-      maxValue: maxChampionshipRound,
-      title: 'Journée de championnat',
-      labelBuilder: (number) => 'J$number',
-    );
-    if (value == null || !mounted) return;
-    setState(() => _championshipRound = value);
-  }
-
   Future<void> _confirmDelete() async {
     final match = widget.match;
     if (match == null) return;
@@ -795,20 +746,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     });
   }
 
-  Future<void> _pickSquadSize() async {
-    final current = int.tryParse(_squadSizeController.text.trim()) ?? 14;
-    final value = await MatchWheelPicker.pickInt(
-      context: context,
-      initialValue: current,
-      minValue: 1,
-      maxValue: 30,
-      title: 'Nombre de joueurs convoqués',
-      labelBuilder: (number) => '$number joueur${number == 1 ? '' : 's'}',
-    );
-    if (value == null || !mounted) return;
-    setState(() => _squadSizeController.text = value.toString());
-  }
-
   void _repairMeetingAt({required DateTime previousKickoffAt}) {
     _meetingAt = preserveCustomMeetingTime(
       previousKickoffAt: previousKickoffAt,
@@ -831,9 +768,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     if (_seasonId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Crée d’abord la saison : Réglages du club › Saison.',
-          ),
+          content: Text('Crée d’abord la saison : Réglages du club › Saison.'),
         ),
       );
       return;
@@ -894,9 +829,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           customLaunchAt: _launchScheduleChanged ? _customLaunchAt : null,
         );
       } else {
-        final oddsWin = _oddsWin;
-        final oddsDraw = _oddsDraw;
-        final oddsLoss = _oddsLoss;
+        final oddsWin = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsDraw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsLoss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (oddsWin == null || oddsDraw == null || oddsLoss == null) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -909,6 +844,20 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         }
 
         final sportsEnabled = ref.read(sportsManagementEnabledProvider);
+        // Limite d'effectif jamais relue : le champ affiche encore 14 par
+        // défaut. L'envoyer écraserait la vraie limite du match.
+        if (sportsEnabled && !_squadLimitLoaded) {
+          unawaited(_loadSquadLimit());
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'La limite d\u2019effectif n\u2019a pas pu être lue. '
+                'Réessaie dans un instant : rien n\u2019a été modifié.',
+              ),
+            ),
+          );
+          return;
+        }
         final squadSizeLimit =
             sportsEnabled ? int.parse(_squadSizeController.text.trim()) : null;
         await repository.updateMatch(
@@ -952,7 +901,11 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         forceRefresh: true,
       );
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Match enregistré.')),
+      );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -976,9 +929,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           address: address.isEmpty ? null : address,
         );
       } else {
-        final oddsWin = _oddsWin;
-        final oddsDraw = _oddsDraw;
-        final oddsLoss = _oddsLoss;
+        final oddsWin = _oddsWin ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsDraw = _oddsDraw ?? (ClubRules.oddsDisabled ? 1.0 : null);
+        final oddsLoss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (oddsWin == null || oddsDraw == null || oddsLoss == null) {
           throw StateError(
             'Sélectionne un adversaire pour calculer les cotes.',
@@ -1026,77 +979,4 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
   String _formatTime(DateTime value) =>
       '${value.hour.toString().padLeft(2, '0')}:'
       '${value.minute.toString().padLeft(2, '0')}';
-}
-
-class _CompactChoiceButton extends StatelessWidget {
-  const _CompactChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = ButtonStyle(
-      minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
-      padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      ),
-      textStyle: WidgetStateProperty.all(
-        const TextStyle(fontWeight: FontWeight.w400),
-      ),
-    );
-    final child = Text(label, textAlign: TextAlign.center, maxLines: 2);
-    if (selected) {
-      return FilledButton(
-        style: style,
-        onPressed: enabled ? onPressed : null,
-        child: child,
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: enabled ? onPressed : null,
-      child: child,
-    );
-  }
-}
-
-class _OddsDisplay extends StatelessWidget {
-  const _OddsDisplay({required this.label, required this.value});
-
-  final String label;
-  final double? value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value == null ? '—' : AppFormats.odds(value!),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ],
-      ),
-    );
-  }
 }

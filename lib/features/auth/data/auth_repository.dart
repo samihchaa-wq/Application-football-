@@ -212,6 +212,16 @@ class AuthRepository {
     return username;
   }
 
+  /// Vérifie le mot de passe actuel avant d'en accepter un nouveau : une
+  /// session laissée ouverte ne suffit pas à prendre le compte.
+  Future<void> verifyCurrentPassword(String password) async {
+    final email = _client.auth.currentUser?.email;
+    if (email == null || email.isEmpty) {
+      throw const AuthException('Session introuvable.');
+    }
+    await _client.auth.signInWithPassword(email: email, password: password);
+  }
+
   Future<void> updatePassword(String password) async {
     final passwordError = PasswordPolicy.validate(password);
     if (passwordError != null) throw ArgumentError(passwordError);

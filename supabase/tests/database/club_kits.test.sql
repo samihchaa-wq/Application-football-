@@ -3,6 +3,9 @@ begin;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
+-- Fixture : des administrateurs sont archivés sans autre administrateur (SQL-04).
+set local pf.skip_last_admin_guard = 'on';
+
 -- Maillots propres à chaque club : deux clubs, pour vérifier que les maillots
 -- de l'un ne touchent pas l'autre.
 create temporary table test_clubs (label text primary key, id uuid not null) on commit drop;

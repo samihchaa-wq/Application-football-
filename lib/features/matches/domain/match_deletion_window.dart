@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 
 const matchDeletionWindow = Duration(hours: 24);
@@ -8,5 +9,5 @@ DateTime matchDeletionDeadline(MatchModel match) {
 
 bool canDeleteMatch(MatchModel match, {DateTime? now}) {
   final deadline = matchDeletionDeadline(match);
-  return (now ?? DateTime.now()).toUtc().isBefore(deadline.toUtc());
+  return (now ?? ServerClock.now()).toUtc().isBefore(deadline.toUtc());
 }

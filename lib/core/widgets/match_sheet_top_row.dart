@@ -117,13 +117,12 @@ class MatchSheetBackButton extends StatelessWidget {
         // Sinon Flutter élargit le bouton à 48 et recentre la flèche.
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      onPressed: () {
+      onPressed: () async {
         final navigator = Navigator.of(context);
-        if (navigator.canPop()) {
-          navigator.pop();
-        } else {
-          context.go('/matches');
-        }
+        // maybePop respecte les garde-fous « quitter sans valider ? » ;
+        // sans écran précédent il rend false et on retombe sur le calendrier.
+        final handled = await navigator.maybePop();
+        if (!handled && context.mounted) context.go('/matches');
       },
     );
   }

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -5,6 +6,30 @@ import 'package:petit_filet/features/matches/data/calendar_matches_local_cache.d
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Retire les doublons d'adversaires (même nom à la casse, aux espaces et aux
+/// accents près) pour les listes de choix. L'adversaire [keepId] reste
+/// toujours, afin qu'un match existant garde son choix affiché.
+List<Map<String, dynamic>> dedupeOpponentsByName(
+  List<Map<String, dynamic>> opponents, {
+  String keepId = '',
+}) {
+  String key(Map<String, dynamic> o) =>
+      o['name'].toString().toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+  final keptByName = <String, Map<String, dynamic>>{};
+  for (final o in opponents) {
+    final k = key(o);
+    final current = keptByName[k];
+    if (current == null ||
+        (o['id'].toString() == keepId && current['id'].toString() != keepId)) {
+      keptByName[k] = o;
+    }
+  }
+  return [
+    for (final o in opponents)
+      if (identical(keptByName[key(o)], o)) o,
+  ];
+}
 
 class MatchesState {
   const MatchesState({
@@ -232,7 +257,8 @@ class MatchesController extends StateNotifier<MatchesState> {
       );
       return;
     }
-    if (!_validOdds(oddsWin, oddsDraw, oddsLoss)) {
+    // Club « sans cotes » : le barème seul fait les points, rien à valider.
+    if (!ClubRules.oddsDisabled && !_validOdds(oddsWin, oddsDraw, oddsLoss)) {
       state = state.copyWith(
         isLoading: false,
         error: 'Chaque cote doit être comprise entre 1,01 et 100.',

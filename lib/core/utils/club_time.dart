@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -63,7 +64,7 @@ class ClubTime {
   }
 
   /// Maintenant, à l'heure du club.
-  static tz.TZDateTime now() => tz.TZDateTime.now(location);
+  static tz.TZDateTime now() => tz.TZDateTime.from(ServerClock.now(), location);
 
   /// Une heure saisie « au mur » du club (jour, heure, minute) devient un
   /// instant. Les champs de [wall] sont lus tels quels, sans tenir compte du

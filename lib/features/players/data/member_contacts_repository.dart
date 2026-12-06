@@ -3,9 +3,10 @@ import 'package:petit_filet/features/profile/data/personal_data_repository.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Téléphone et date de naissance des membres du club, affichés dans
-/// l'Effectif. Tous les membres actifs les voient ; le membre modifie les
-/// siens depuis son Profil, un administrateur ceux de n'importe quel membre.
+/// Téléphone des membres du club, affiché dans l'Effectif. Les
+/// administrateurs voient celui de tous les membres, un membre ne voit que
+/// le sien. Le membre modifie le sien depuis son Profil, un administrateur
+/// celui de n'importe quel membre.
 class MemberContactsRepository {
   MemberContactsRepository(this._client);
 
@@ -34,8 +35,6 @@ class MemberContactsRepository {
       params: {
         'p_profile_id': profileId,
         'p_phone': details.phone,
-        'p_birth_date':
-            details.birthDate == null ? null : isoDay(details.birthDate!),
       },
     );
     if (result is! Map) {

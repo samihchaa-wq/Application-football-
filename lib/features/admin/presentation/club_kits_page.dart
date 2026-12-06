@@ -5,6 +5,7 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Maillots du club, réservés aux administrateurs : ajout libre de maillots,
@@ -140,34 +141,25 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Maillots du club')),
+      appBar: PfAppBar(
+        title: const Text('Maillots du club'),
+        actions: [
+          PfInfoButton(
+            key: const ValueKey('kits-info'),
+            title: 'Maillots du club',
+            message: 'Les maillots que tu proposes pour chaque match. Les '
+                'joueurs voient celui retenu sur la fiche du match, les '
+                'compositions et la vidéo.\n\n'
+                'Le maillot du club s’ajoute automatiquement aux photos des '
+                'joueurs. Les photos originales restent intactes.'
+                '${ClubKits.usesDefaults ? '\n\nProposition tirée des couleurs du club : modifie-la puis enregistre.' : ''}',
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          const Text(
-            'Les maillots que tu proposes pour chaque match. Les joueurs '
-            'voient celui retenu sur la fiche du match, les compositions et '
-            'la vidéo.',
-          ),
-          const SizedBox(height: 8),
-          // Ce n'est pas un réglage : l'ancienne ligne à coche ressemblait à une
-          // case à cocher qu'on pouvait décocher.
-          Text(
-            'Le maillot du club s’ajoute automatiquement aux photos des '
-            'joueurs. Les photos originales restent intactes.',
-            key: const ValueKey('kits-photos-automatic'),
-            style: theme.textTheme.bodySmall,
-          ),
-          if (ClubKits.usesDefaults) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Proposition tirée des couleurs du club : modifie-la puis '
-              'enregistre.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
           const SizedBox(height: 16),
           for (var i = 0; i < _kits.length; i++)
             if (!_kits[i].archived) ...[

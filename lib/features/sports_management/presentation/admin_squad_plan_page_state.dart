@@ -124,6 +124,21 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
 
   bool get _compositionLocked => _busy || (!_postMatch && _locked);
 
+  /// Tirer pour rafraîchir ne doit jamais écraser une saisie en cours : la
+  /// composition modifiée mais pas enregistrée, ou une écriture qui tourne.
+  Future<void> _refreshMatches() async {
+    if (_busy || _compositionDirty) {
+      _showMessage(
+        _busy
+            ? 'Une opération est en cours : réessaie dans un instant.'
+            : 'Enregistre ta composition avant d\u2019actualiser : '
+                'elle serait perdue.',
+      );
+      return;
+    }
+    await _loadMatches();
+  }
+
   Future<void> _loadMatches() async {
     setState(() {
       _loading = true;
@@ -134,10 +149,17 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           .read(sportWaitlistRepositoryProvider)
           .fetchUpcomingMatches();
       if (!mounted) return;
-      final selected = _selectedMatchId != null &&
-              matches.any((match) => match.id == _selectedMatchId)
-          ? _selectedMatchId
-          : defaultAdminMatchId(matches);
+      final requestedMissing = _selectedMatchId != null &&
+          _selectedMatchId == widget.initialMatchId &&
+          !matches.any((match) => match.id == _selectedMatchId);
+      // Match demandé absent de la liste : on le dit, on n'en ouvre pas un
+      // autre en silence.
+      final selected = requestedMissing
+          ? null
+          : _selectedMatchId != null &&
+                  matches.any((match) => match.id == _selectedMatchId)
+              ? _selectedMatchId
+              : defaultAdminMatchId(matches);
       if (selected != _selectedMatchId) {
         _clearEffectifTapSelection();
       }
@@ -145,6 +167,10 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         _matches = matches;
         _selectedMatchId = selected;
         _loading = false;
+        if (requestedMissing) {
+          _error = 'Match introuvable : il n’est plus dans la liste '
+              '(terminé, annulé ou supprimé).';
+        }
       });
       if (selected != null) {
         ref
@@ -453,35 +479,10 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
                     : _AdminStep.effectif)
                 : _step;
 
-    // À partir de T-15, le Live occupe toute la page, comme sur la fiche du
-    // match des coachs : ni encadré du match ni onglets. Pas avant que
-    // l'heure du match soit connue (chargement en cours).
-    final liveTakesOver = _selectedMatchId != null &&
-        kickoffAt != null &&
-        !isInternal &&
-        !tooFarAway &&
-        !liveTooEarly;
-    if (liveTakesOver) {
-      return RefreshIndicator(
-        onRefresh: _loadMatches,
-        child: MatchSheetListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.sectionGap,
-            AppSpacing.screenGutter,
-            40,
-          ),
-          children: [
-            const MatchSheetTopRow(bottomSpacing: 0),
-            MatchLiveTab(matchId: _selectedMatchId!),
-          ],
-        ),
-      );
-    }
-
+    // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
+    // Effectif / Compo restent accessibles.
     return RefreshIndicator(
-      onRefresh: _loadMatches,
+      onRefresh: _refreshMatches,
       child: MatchSheetListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
@@ -559,6 +560,13 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
               child: step == _AdminStep.effectif
                   ? _buildEffectif()
                   : _buildComposition(),
+            )
+          else if (_error == null && _selectedMatchId != null)
+            // Effectif et composition se chargent encore : sans ceci, la page
+            // restait vide, sans aucun signe de chargement.
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
+              child: Center(child: PfProgressIndicator()),
             ),
         ],
       ),

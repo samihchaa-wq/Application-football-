@@ -408,16 +408,6 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              android
-                  ? 'Une icône sur ton téléphone, comme une vraie appli. '
-                      'Trente secondes, une seule fois.'
-                  : 'Indispensable sur iPhone pour recevoir les notifications. '
-                      'Trente secondes, une seule fois.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
             const SizedBox(height: 8),
             ...steps,
             const SizedBox(height: 12),

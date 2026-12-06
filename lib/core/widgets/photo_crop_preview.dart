@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/transparent_background_check.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -121,15 +122,15 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     final image = frame.image;
     if (widget.requireTransparent) {
       final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      var transparent = false;
-      if (pixels != null) {
-        for (var i = 3; i < pixels.lengthInBytes; i += 4) {
-          if (pixels.getUint8(i) == 0) {
-            transparent = true;
-            break;
-          }
-        }
-      }
+      final transparent = pixels != null &&
+          hasTransparentBackground(
+            pixels.buffer.asUint8List(
+              pixels.offsetInBytes,
+              pixels.lengthInBytes,
+            ),
+            image.width,
+            image.height,
+          );
       if (!transparent) {
         image.dispose();
         codec.dispose();

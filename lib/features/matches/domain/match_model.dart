@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/features/matches/domain/match_meeting.dart';
@@ -92,7 +93,7 @@ class MatchModel {
     if (status == 'termine' || status == 'archive') return true;
     if (!isInternal || status != 'a_venir') return false;
 
-    final reference = (now ?? DateTime.now()).toUtc();
+    final reference = (now ?? ServerClock.now()).toUtc();
     return !reference.isBefore(kickoffAt.toUtc());
   }
 

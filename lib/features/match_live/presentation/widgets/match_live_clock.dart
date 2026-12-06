@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'dart:async';
 
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
@@ -59,7 +60,7 @@ class _MatchLiveClockState extends State<MatchLiveClock> {
 
   @override
   Widget build(BuildContext context) {
-    final elapsed = widget.session.elapsedAt(DateTime.now());
+    final elapsed = widget.session.elapsedAt(ServerClock.now());
     final label = switch (widget.session.state) {
       MatchLiveState.notStarted => 'Pas commencé',
       MatchLiveState.running =>

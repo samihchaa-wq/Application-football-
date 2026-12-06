@@ -459,6 +459,14 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         return;
       }
     }
+    // Limite illisible : ne jamais retomber sur 14, ce qui autoriserait ou
+    // refuserait à tort une exception d'effectif.
+    final squadLimit =
+        int.tryParse(_limitController.text) ?? _convocations?.squadSizeLimit;
+    if (squadLimit == null) {
+      _showMessage('Limite d\u2019effectif illisible : recharge l\u2019écran.');
+      return;
+    }
     final ready = _compositionReadyToSave();
     // La première mise en ligne prévient les convoqués, et le message ne se
     // rattrape pas : on le dit avant, une seule fois, celle qui compte.
@@ -481,9 +489,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
     _updateState(() => _busy = true);
     try {
       final repository = ref.read(matchCompositionRepositoryProvider);
-      final limit = int.tryParse(_limitController.text) ??
-          _convocations?.squadSizeLimit ??
-          14;
+      final limit = squadLimit;
       final selectedCount =
           ready.entriesFor(MatchCompositionZone.field).length +
               ready.entriesFor(MatchCompositionZone.bench).length;
@@ -945,6 +951,15 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             ),
           ],
         ),
+        if (!_postMatch && !_compositionLocked)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Enregistrer publie la composition : les joueurs convoqués '
+              'peuvent la voir.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         if (_locked && !_postMatch)
           const Padding(
             padding: EdgeInsets.only(top: 10),

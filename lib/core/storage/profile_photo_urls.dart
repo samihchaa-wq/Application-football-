@@ -25,8 +25,24 @@ const Duration _renewMargin = Duration(minutes: 10);
 /// On l'oublie pendant ce délai : les initiales restent affichées.
 const Duration profilePhotoMissingRetry = Duration(minutes: 30);
 
+/// Taille demandée au serveur pour les photos affichées (pixels de large).
+///
+/// Les photos d'origine pèsent environ 135 Ko ; l'affichage le plus grand
+/// reste sous 160 px, donc 320 px couvre les écrans à double densité. La
+/// hauteur suit le ratio d'origine.
+const int profilePhotoDisplayWidth = 320;
+
+/// Qualité de compression des photos redimensionnées.
+const int profilePhotoDisplayQuality = 75;
+
+const TransformOptions _displayTransform = TransformOptions(
+  width: profilePhotoDisplayWidth,
+  quality: profilePhotoDisplayQuality,
+  resize: ResizeMode.contain,
+);
+
 /// Clé du cache disque des URLs signées.
-const String profilePhotoSignedUrlsPrefsKey = 'profile_photo_signed_urls_v1';
+const String profilePhotoSignedUrlsPrefsKey = 'profile_photo_signed_urls_v2';
 
 /// Cache partagé des URLs signées des photos de profil.
 ///
@@ -174,30 +190,20 @@ class ProfilePhotoUrlCache {
     final ttl = profilePhotoSignedUrlTtl.inSeconds;
     var resolved = <String, String>{};
     try {
-      if (paths.length == 1) {
+      // Chaque URL est signée avec sa version redimensionnée : l'API groupée
+      // ne sait pas transformer, donc une demande par photo, en parallèle.
+      await Future.wait(paths.map((path) async {
         try {
-          resolved[paths.first] =
-              await storage.createSignedUrl(paths.first, ttl);
+          resolved[path] = await storage.createSignedUrl(
+            path,
+            ttl,
+            transform: _displayTransform,
+          );
         } catch (error) {
           if (!isMissingObjectError(error)) rethrow;
-          markMissing(paths.first);
+          markMissing(path);
         }
-      } else {
-        final results = await storage.createSignedUrlsResult(paths, ttl);
-        for (var index = 0; index < results.length; index++) {
-          final result = results[index];
-          if (result is! SignedUrlSuccess) {
-            // Réponse groupée : une ligne en échec veut dire que ce fichier
-            // précis est introuvable (les coupures réseau lèvent une erreur).
-            final path = _normalize(result.path);
-            markMissing(paths.contains(path) ? path : paths[index]);
-            continue;
-          }
-          final path = _normalize(result.path);
-          resolved[paths.contains(path) ? path : paths[index]] =
-              result.signedUrl;
-        }
-      }
+      }));
     } catch (error, stack) {
       // Une signature groupée qui échoue ne doit pas laisser les avatars en
       // attente : on relâche les demandes, les initiales restent affichées.
@@ -216,12 +222,6 @@ class ProfilePhotoUrlCache {
       _pending.remove(path)?.complete(url);
     }
     await _persist();
-  }
-
-  static String _normalize(String path) {
-    const prefix = '$bucket/';
-    final value = path.replaceFirst(RegExp(r'^/+'), '');
-    return value.startsWith(prefix) ? value.substring(prefix.length) : value;
   }
 
   Future<void> _restore() {
