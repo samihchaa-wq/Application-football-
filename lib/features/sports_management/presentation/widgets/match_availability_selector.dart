@@ -53,7 +53,7 @@ class _MatchAvailabilitySelectorState
 
     final availability = ref.watch(myMatchAvailabilityProvider(widget.matchId));
     return availability.when(
-      loading: () => const SizedBox.shrink(),
+      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
       error: (_, __) => Padding(
         padding: EdgeInsets.only(
           top: widget.topSpacing,

@@ -23,6 +23,7 @@ import 'package:petit_filet/features/statistics/data/statistics_repository.dart'
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
