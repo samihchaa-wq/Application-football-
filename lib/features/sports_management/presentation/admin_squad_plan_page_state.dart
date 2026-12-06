@@ -479,33 +479,8 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
                     : _AdminStep.effectif)
                 : _step;
 
-    // À partir de T-15, le Live occupe toute la page, comme sur la fiche du
-    // match des coachs : ni encadré du match ni onglets. Pas avant que
-    // l'heure du match soit connue (chargement en cours).
-    final liveTakesOver = _selectedMatchId != null &&
-        kickoffAt != null &&
-        !isInternal &&
-        !tooFarAway &&
-        !liveTooEarly;
-    if (liveTakesOver) {
-      return RefreshIndicator(
-        onRefresh: _refreshMatches,
-        child: MatchSheetListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.sectionGap,
-            AppSpacing.screenGutter,
-            40,
-          ),
-          children: [
-            const MatchSheetTopRow(bottomSpacing: 0),
-            MatchLiveTab(matchId: _selectedMatchId!),
-          ],
-        ),
-      );
-    }
-
+    // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
+    // Effectif / Compo restent accessibles.
     return RefreshIndicator(
       onRefresh: _refreshMatches,
       child: MatchSheetListView(
@@ -585,6 +560,13 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
               child: step == _AdminStep.effectif
                   ? _buildEffectif()
                   : _buildComposition(),
+            )
+          else if (_error == null && _selectedMatchId != null)
+            // Effectif et composition se chargent encore : sans ceci, la page
+            // restait vide, sans aucun signe de chargement.
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
+              child: Center(child: PfProgressIndicator()),
             ),
         ],
       ),

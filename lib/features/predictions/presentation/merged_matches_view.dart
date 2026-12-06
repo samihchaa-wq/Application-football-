@@ -582,7 +582,9 @@ List<Widget> _buildFeedSectionSlivers({
   required bool isAdmin,
   required DateTime now,
 }) {
-  final title = section.showPhaseTitle ? section.title : null;
+  final title = section.showPhaseTitle && section.titleVisible
+      ? section.titleFor(isAdmin: isAdmin)
+      : null;
 
   return [
     // L'espace qui sépare deux phases appartient à la phase suivante. Laissé
@@ -936,7 +938,7 @@ class _FeedEntry {
       );
 }
 
-enum _FeedSectionKind { finished, upcoming }
+enum _FeedSectionKind { finished, toComplete, upcoming }
 
 class _FeedSection {
   _FeedSection({
@@ -945,6 +947,7 @@ class _FeedSection {
     required this.showPhaseTitle,
     required this.showSeasonTitle,
     required this.entries,
+    this.titleVisible = true,
   });
 
   final _FeedSectionKind kind;
@@ -953,10 +956,16 @@ class _FeedSection {
   final bool showSeasonTitle;
   final List<_FeedEntry> entries;
 
-  String get title {
+  /// Faux quand une section du même type a déjà son titre plus haut : le
+  /// calendrier ne répète jamais « Terminés » ou « À venir ».
+  final bool titleVisible;
+
+  String titleFor({required bool isAdmin}) {
     switch (kind) {
       case _FeedSectionKind.finished:
         return 'Terminés';
+      case _FeedSectionKind.toComplete:
+        return isAdmin ? 'Résultat à saisir' : 'Résultat en attente';
       case _FeedSectionKind.upcoming:
         return 'À venir';
     }
@@ -965,6 +974,7 @@ class _FeedSection {
 
 List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
   final sections = <_FeedSection>[];
+  final titled = <_FeedSectionKind>{};
 
   for (final entry in entries) {
     final kind = _feedSectionKind(entry.kind);
@@ -973,11 +983,13 @@ List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
     if (previous == null ||
         previous.kind != kind ||
         previous.seasonName != seasonName) {
+      final showPhaseTitle = previous == null || previous.kind != kind;
       sections.add(
         _FeedSection(
           kind: kind,
           seasonName: seasonName,
-          showPhaseTitle: previous == null || previous.kind != kind,
+          showPhaseTitle: showPhaseTitle,
+          titleVisible: !showPhaseTitle || titled.add(kind),
           showSeasonTitle:
               previous == null || previous.seasonName != seasonName,
           entries: [entry],
@@ -1011,10 +1023,11 @@ _FeedSectionKind _feedSectionKind(_FeedKind kind) {
     case _FeedKind.historicalMatch:
     case _FeedKind.pastEvent:
       return _FeedSectionKind.finished;
+    case _FeedKind.awaitingValidationMatch:
+      return _FeedSectionKind.toComplete;
     case _FeedKind.upcomingMatch:
     case _FeedKind.nextMatch:
     case _FeedKind.liveMatch:
-    case _FeedKind.awaitingValidationMatch:
     case _FeedKind.event:
       return _FeedSectionKind.upcoming;
   }

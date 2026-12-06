@@ -12,13 +12,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-/// À partir de T-15, le Live occupe toute la fiche du match : ni encadré du
-/// match ni onglets, pour les joueurs comme pour les coachs.
+/// À partir de T-15, le Live s'ouvre en premier mais les onglets restent
+/// accessibles, pour les joueurs comme pour les coachs.
 void main() {
   for (final coach in [false, true]) {
     final who = coach ? 'coach' : 'joueur';
 
-    testWidgets('$who, T-15 : seulement le Live', (tester) async {
+    testWidgets('$who, T-15 : le Live s\'ouvre, les onglets restent',
+        (tester) async {
       await _pump(
         tester,
         kickoffAt: DateTime.now().add(const Duration(minutes: 10)),
@@ -26,10 +27,10 @@ void main() {
       );
 
       expect(find.byType(MatchLiveTab), findsOneWidget);
-      expect(find.byType(UpcomingMatchFixtureHeader), findsNothing);
-      expect(find.text('Info'), findsNothing);
-      expect(find.text('Effectif'), findsNothing);
-      expect(find.text('Compo'), findsNothing);
+      expect(find.byType(UpcomingMatchFixtureHeader), findsOneWidget);
+      expect(find.text('Info'), findsOneWidget);
+      expect(find.text('Effectif'), findsOneWidget);
+      expect(find.text('Compo'), findsOneWidget);
       // Le coach arrive directement sur le pilotage (ici, le faux serveur ne
       // lui accorde pas la place : il voit le bouton pour la reprendre).
       expect(
