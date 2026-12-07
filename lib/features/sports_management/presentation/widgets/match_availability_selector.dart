@@ -141,7 +141,7 @@ class _MatchAvailabilitySelectorState
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppTheme.textPrimary,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w400,
               ),
         ),
       ],
