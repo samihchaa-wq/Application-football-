@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -73,9 +74,7 @@ web.HTMLVideoElement? _primed;
 void primeStadiumVideo() {
   if (_primed != null) return;
   final video = _newVideoElement();
-  unawaited(
-    video.play().toDart.then<void>((_) {}, onError: (Object _) {}),
-  );
+  unawaited(video.play().toDart.then<void>((_) {}, onError: (Object _) {}));
   video.pause();
   _primed = video;
 }
@@ -160,28 +159,34 @@ class _StadiumVideoState extends State<StadiumVideo> {
       _log('repeinte impossible, vidéo atténuée');
     }
     _subscriptions
-      ..add(_video.onCanPlay.listen((_) {
-        // Arrivée en retard : elle se recale sur la présentation.
-        if (widget.playing && !_played) _tryPlay();
-        _report();
-      }))
-      ..add(_video.onPlaying.listen((_) {
-        if (!widget.playing) {
-          // Lecture d'essai avant le départ : retour au début.
-          _video.pause();
-          _video.currentTime = 0;
-        } else {
-          _played = true;
+      ..add(
+        _video.onCanPlay.listen((_) {
+          // Arrivée en retard : elle se recale sur la présentation.
+          if (widget.playing && !_played) _tryPlay();
+          _report();
+        }),
+      )
+      ..add(
+        _video.onPlaying.listen((_) {
+          if (!widget.playing) {
+            // Lecture d'essai avant le départ : retour au début.
+            _video.pause();
+            _video.currentTime = 0;
+          } else {
+            _played = true;
+            _status();
+          }
+          _report();
+        }),
+      )
+      ..add(
+        _video.onError.listen((_) {
+          final code = _video.error?.code;
+          _problem = 'vidéo illisible sur ce téléphone (erreur $code)';
           _status();
-        }
-        _report();
-      }))
-      ..add(_video.onError.listen((_) {
-        final code = _video.error?.code;
-        _problem = 'vidéo illisible sur ce téléphone (erreur $code)';
-        _status();
-        _report();
-      }));
+          _report();
+        }),
+      );
     ui_web.platformViewRegistry.registerViewFactory(
       _viewType,
       (int _) => _frame,
@@ -229,12 +234,18 @@ class _StadiumVideoState extends State<StadiumVideo> {
   }
 
   void _log(String event) {
-    _events.add('${(_clock.elapsedMilliseconds / 1000).toStringAsFixed(1)} s '
-        '$event');
+    _events.add(
+      '${(_clock.elapsedMilliseconds / 1000).toStringAsFixed(1)} s '
+      '$event',
+    );
   }
 
   /// La grande version si le téléphone la lit sans à-coups, la légère sinon.
   Future<String> _pickVersion() async {
+    if (_isSlowConnection()) {
+      _version = '720 px (réseau lent)';
+      return widget.lightVideo;
+    }
     try {
       final capabilities = web.window.navigator.mediaCapabilities;
       final info = await capabilities
@@ -263,15 +274,42 @@ class _StadiumVideoState extends State<StadiumVideo> {
     return widget.lightVideo;
   }
 
+  /// Économiseur de données ou réseau 3G et moins : la version légère d'office.
+  bool _isSlowConnection() {
+    try {
+      final connection = (web.window.navigator as JSObject).getProperty<JSAny?>(
+        'connection'.toJS,
+      );
+      if (connection == null || connection.isUndefinedOrNull) return false;
+      final conn = connection as JSObject;
+      final saveData = conn.getProperty<JSAny?>('saveData'.toJS);
+      if (saveData != null &&
+          saveData.isA<JSBoolean>() &&
+          (saveData as JSBoolean).toDart) {
+        return true;
+      }
+      final type = conn.getProperty<JSAny?>('effectiveType'.toJS);
+      if (type != null && type.isA<JSString>()) {
+        return const {
+          'slow-2g',
+          '2g',
+          '3g',
+        }.contains((type as JSString).toDart);
+      }
+    } catch (_) {}
+    return false;
+  }
+
   Future<void> _loadSource() async {
     final asset = await _pickVersion();
     final url = ui_web.assetManager.getAssetUrl(asset);
     _log('version $_version');
     String source = url;
     try {
-      final response = await web.window.fetch(url.toJS).toDart.timeout(
-            const Duration(seconds: 20),
-          );
+      final response = await web.window
+          .fetch(url.toJS)
+          .toDart
+          .timeout(const Duration(seconds: 20));
       if (!response.ok) throw StateError('HTTP ${response.status}');
       final blob = await response.blob().toDart;
       _objectUrl = web.URL.createObjectURL(blob);
@@ -304,22 +342,25 @@ class _StadiumVideoState extends State<StadiumVideo> {
       }
     }
     unawaited(
-      _video.play().toDart.then<void>((_) {}, onError: (Object error) {
-        String name;
-        try {
-          name = (error as web.DOMException).name;
-        } catch (_) {
-          name = '$error';
-        }
-        if (name == 'AbortError') return;
-        final problem = 'lecture refusée par le téléphone ($name)';
-        if (_problem != problem) {
-          _problem = problem;
-          _log(problem);
-          _status();
-        }
-        _report();
-      }),
+      _video.play().toDart.then<void>(
+        (_) {},
+        onError: (Object error) {
+          String name;
+          try {
+            name = (error as web.DOMException).name;
+          } catch (_) {
+            name = '$error';
+          }
+          if (name == 'AbortError') return;
+          final problem = 'lecture refusée par le téléphone ($name)';
+          if (_problem != problem) {
+            _problem = problem;
+            _log(problem);
+            _status();
+          }
+          _report();
+        },
+      ),
     );
   }
 
