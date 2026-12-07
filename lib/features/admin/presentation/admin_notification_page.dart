@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
@@ -139,9 +140,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
             for (final profile in data.profiles)
               if (profile.status == 'active') profile,
           ]..sort(
-              (a, b) => a.displayName.toLowerCase().compareTo(
-                    b.displayName.toLowerCase(),
-                  ),
+              (a, b) => compareNames(a.displayName, b.displayName),
             );
           final allSelected = profiles.isNotEmpty &&
               profiles.every((profile) => _recipients.contains(profile.id));

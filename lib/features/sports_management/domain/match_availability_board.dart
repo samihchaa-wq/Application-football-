@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
 enum MatchAvailabilityBoardStatus {
@@ -205,7 +206,7 @@ class MatchAvailabilityBoard {
     MatchAvailabilityBoardPlayer a,
     MatchAvailabilityBoardPlayer b,
   ) =>
-      a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      compareNames(a.displayName, b.displayName);
 
   static int _byWaitlistThenName(
     MatchAvailabilityBoardPlayer a,
@@ -216,7 +217,7 @@ class MatchAvailabilityBoard {
     final byPosition = aPosition.compareTo(bPosition);
     return byPosition != 0
         ? byPosition
-        : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+        : compareNames(a.displayName, b.displayName);
   }
 }
 

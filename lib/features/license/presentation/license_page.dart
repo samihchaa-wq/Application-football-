@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -153,7 +154,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
 
     final players = roster.where((p) => p.isActive).toList()
       ..sort((a, b) =>
-          a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+          compareNames(a.fullName, b.fullName));
     bool upToDate(RosterPlayer p) =>
         paid.hasPaidLicense(p.id) &&
         expenses.every((e) => paid.hasPaidExpense(e.id, p.id));
