@@ -336,6 +336,7 @@ select is(
         'private.badge_templates',
         'private.local_default_club',
         'private.registration_attempts',
+        'private.calendar_feed_misses',
         'private.prediction_reminder_cron_config',
         'private.sport_waitlist_engine_activation',
         -- Singleton global non lie a un club : identique a l activation moteur.
