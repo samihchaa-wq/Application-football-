@@ -40,13 +40,26 @@ function harness() {
     subscriptionError: null, matchError: null,
   };
   const reads = [];
+  const rpcCalls = [];
+  const misses = new Map();
   const errors = [];
   let clientCount = 0;
   let handler;
   const readPath = (row, path) => path.split('.').reduce((v, p) => v?.[p], row);
   const createClient = () => {
     clientCount++;
-    return { from(table) {
+    return {
+      // Même règle que public.consume_calendar_miss_limit : 30 essais ratés
+      // par adresse hachée, le 31e est refusé.
+      async rpc(name, args) {
+        rpcCalls.push(name);
+        if (name !== 'consume_calendar_miss_limit') return { data: null, error: { message: 'unknown rpc' } };
+        const count = misses.get(args.p_origin_hash) ?? 0;
+        if (count >= 30) return { data: false, error: null };
+        misses.set(args.p_origin_hash, count + 1);
+        return { data: true, error: null };
+      },
+      from(table) {
       reads.push(table);
       const filters = [];
       let innerRelations = [];
@@ -79,7 +92,7 @@ function harness() {
   );
   assert.equal(typeof handler, 'function');
   return {
-    state, reads, errors, clientCount: () => clientCount,
+    state, reads, rpcCalls, errors, clientCount: () => clientCount,
     request: (init = {}, token = TOKEN) => handler(new Request(
       `https://supabase.invalid/functions/v1/calendar-feed?token=${token}`, init,
     )),
@@ -172,6 +185,7 @@ test('malformed token and disallowed method never create a privileged client', a
   assert.equal((await h.request({ method: 'POST' })).status, 405);
   assert.equal(h.clientCount(), 0);
   assert.deepEqual(h.reads, []);
+  assert.deepEqual(h.rpcCalls, []);
 });
 
 test('unknown links are throttled after 30 misses per address, valid links are not counted', async () => {
@@ -183,10 +197,12 @@ test('unknown links are throttled after 30 misses per address, valid links are n
   const blocked = await h.request({}, stranger);
   assert.equal(blocked.status, 429);
   assert.equal(blocked.headers.get('retry-after'), '60');
-  assert.equal((await h.request({}, 'pas-un-uuid')).status, 429);
-  const readsBefore = h.reads.length;
-  await h.request({}, stranger);
-  assert.equal(h.reads.length, readsBefore, 'no database read once throttled');
+  // Un jeton mal formé reste refusé sans base et hors compteur.
+  assert.equal((await h.request({}, 'pas-un-uuid')).status, 404);
+  // Le compteur est en base : un lien inconnu reste refusé (429) tant que
+  // l'adresse dépasse le plafond, mais un lien valide du même appelant passe.
+  assert.equal((await h.request({}, stranger)).status, 429);
+  assert.equal((await h.request()).status, 200);
 
   const fresh = harness();
   for (let i = 0; i < 40; i++) assert.equal((await fresh.request()).status, 200);

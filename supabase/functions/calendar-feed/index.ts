@@ -152,6 +152,9 @@ Deno.serve(async (req: Request) => {
 
   const caller = callerAddress(req);
   const token = new URL(req.url).searchParams.get("token")?.trim() ?? "";
+  // Un jeton mal formé ne peut correspondre à aucun lien : refus sans toucher
+  // la base (donc sans coût, et sans entrer dans le compteur).
+  if (!UUID_RE.test(token)) return new Response("Not found", { status: 404 });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -160,8 +163,6 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-
-  if (!UUID_RE.test(token)) return await missResponse(admin, caller);
 
   const { data: subscription, error: subscriptionError } = await admin
     .from("calendar_subscriptions")
