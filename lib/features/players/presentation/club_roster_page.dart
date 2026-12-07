@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
@@ -67,9 +68,7 @@ class _RosterList extends ConsumerWidget {
           for (final player in all)
             if (player.isActive) player,
         ]..sort(
-            (a, b) => a.displayName
-                .toLowerCase()
-                .compareTo(b.displayName.toLowerCase()),
+            (a, b) => compareNames(a.displayName, b.displayName),
           );
         if (players.isEmpty) {
           return const Center(
