@@ -24,6 +24,7 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
     this.topSpacing = 0,
     this.bottomSpacing = 0,
     this.showManageShortcut = false,
+    this.showPlayerCount = false,
   });
 
   final String matchId;
@@ -35,6 +36,9 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   /// composition » vers la gestion du match. Réservé à l'admin : c'est
   /// l'appelant (qui connaît le rôle) qui l'active.
   final bool showManageShortcut;
+
+  /// Affiche « Joueurs : X/N » sous les boutons (X présents, N convocables).
+  final bool showPlayerCount;
 
   @override
   ConsumerState<MatchAvailabilitySelector> createState() =>
@@ -93,29 +97,54 @@ class _MatchAvailabilitySelectorState
             top: widget.topSpacing,
             bottom: widget.bottomSpacing,
           ),
-          child: _AvailabilityPanel(
-            availability: value,
-            saving: _saving,
-            embeddedOnDark: widget.embeddedOnDark,
-            onAvailable: () =>
-                _selectStatus(value, MatchAvailabilityStatus.available),
-            onAbsent: () =>
-                _selectStatus(value, MatchAvailabilityStatus.absent),
-            showManageShortcut: widget.showManageShortcut,
-            onOpenEffectif: () => context.push(
-              '/matches/${widget.matchId}/lineup?section=effectif',
+          child: _withPlayerCount(
+            _AvailabilityPanel(
+              availability: value,
+              saving: _saving,
+              embeddedOnDark: widget.embeddedOnDark,
+              onAvailable: () =>
+                  _selectStatus(value, MatchAvailabilityStatus.available),
+              onAbsent: () =>
+                  _selectStatus(value, MatchAvailabilityStatus.absent),
+              showManageShortcut: widget.showManageShortcut,
+              onOpenEffectif: () => context.push(
+                '/matches/${widget.matchId}/lineup?section=effectif',
+              ),
+              onOpenComposition: () {
+                // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
+                // débloque sur iPhone.
+                primeStadiumVideo();
+                context.push(
+                  '/matches/${widget.matchId}/lineup?section=composition',
+                );
+              },
             ),
-            onOpenComposition: () {
-              // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
-              // débloque sur iPhone.
-              primeStadiumVideo();
-              context.push(
-                '/matches/${widget.matchId}/lineup?section=composition',
-              );
-            },
           ),
         );
       },
+    );
+  }
+
+  Widget _withPlayerCount(Widget panel) {
+    if (!widget.showPlayerCount) return panel;
+    final board =
+        ref.watch(matchAvailabilityBoardProvider(widget.matchId)).valueOrNull;
+    if (board == null) return panel;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        panel,
+        const SizedBox(height: 8),
+        Text(
+          'Joueurs : ${board.presentCount}/${board.convocableCount}',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: AppTheme.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ],
     );
   }
 
