@@ -98,7 +98,6 @@ set role = case
       else 'pronostiqueur'
     end,
     status = 'active',
-    notify_match_reminders = true,
     updated_at = now()
 where id between
   '81000000-0000-0000-0000-000000000001'

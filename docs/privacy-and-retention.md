@@ -98,3 +98,22 @@ La table des bulletins n’est directement lisible ni par `anon` ni par les clie
 - contrôler les fichiers photo orphelins ;
 - revoir les durées de conservation avec le responsable du club ;
 - consigner les demandes de consultation, correction, suppression ou anonymisation selon le processus du club.
+
+## Sauvegardes et sous-traitants (audit RGPD RG3, RG4)
+
+- Rétention réelle (`tool/qa/backup_retention.py`) : les 7 plus récentes, 4 par
+  semaine, 3 par mois. Une donnée effacée peut rester dans une sauvegarde environ
+  4 mois au plus ; la politique le dit ainsi.
+- Restauration : elle ramène les comptes supprimés depuis. Procédure de
+  ré-effacement : `docs/RGPD_RESTAURATION_REEFFACEMENT.md`.
+- GitHub ne garde pas l'archive : il exécute la sauvegarde (le fichier chiffré
+  part dans le coffre Supabase et dans la copie externe).
+- Copie externe : secrets `OFFSITE_S3_*` (compatible S3, `AWS_DEFAULT_REGION=auto`
+  évoque Cloudflare R2). **Le fournisseur réel n'est écrit nulle part dans le
+  dépôt.** Le texte public dit « un hébergeur de stockage externe » : à remplacer
+  par son nom dès qu'il est confirmé (politique et accord club, avec préavis de
+  30 jours aux clubs pour l'accord).
+- Factures et avoirs : 10 ans (obligation comptable), indiqué dans la politique.
+- Pixel d'ouverture e-mail : l'envoi demande `contactPixelTrackingConsent: false`
+  à Brevo ; le texte dit donc « aucune ouverture rattachée à toi, comptage global
+  seulement ».

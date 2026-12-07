@@ -21,14 +21,13 @@ void main() {
       'trial_ends_at': '2026-12-11T10:00:00Z',
       'trial_days_left': 0,
       'billable_players': 18,
-      'price_per_player_cents': 1000,
       'base_price_cents': 5000,
-      'yearly_amount_cents': 23000,
+      'yearly_amount_cents': 5000,
     });
     expect(subscription.state, ClubSubscriptionState.toPay);
     expect(subscription.state.needsAttention, isTrue);
     expect(subscription.billablePlayers, 18);
-    expect(subscription.yearlyAmountCents, 23000);
+    expect(subscription.yearlyAmountCents, 5000);
     expect(subscription.trialEndsAt, isNotNull);
   });
 

@@ -33,14 +33,14 @@ select set_config('request.jwt.claims',
 set local role authenticated;
 
 select lives_ok(
-  $$select public.accept_terms('2026-11-12', 'parental_consent')$$,
+  $$select public.accept_terms('2026-12-06', 'parental_consent')$$,
   'un membre accepte les conditions avec l''accord d''un parent'
 );
 reset role;
 select is(
   (select terms_version || '/' || age_confirmation from public.profiles
    where id = '5c000000-0000-0000-0000-00000000000a'),
-  '2026-11-12/parental_consent',
+  '2026-12-06/parental_consent',
   'la version acceptée et la déclaration d''âge sont enregistrées'
 );
 set local role authenticated;
@@ -51,10 +51,28 @@ select throws_ok(
   'un membre ne modifie pas sa déclaration d''âge sans passer par l''acceptation'
 );
 select throws_ok(
-  $$select public.accept_terms('2026-11-12', 'moins_de_15')$$,
+  $$select public.accept_terms('2026-12-06', 'moins_de_15')$$,
   '22023', null,
   'une déclaration d''âge inconnue est refusée'
 );
+select throws_ok(
+  $$select public.accept_terms('2026-12-06', null)$$,
+  '22023', null,
+  'une déclaration d''âge vide est refusée (NV-02)'
+);
+select throws_ok(
+  $$select public.accept_terms('2099-01-01', '15_or_more')$$,
+  '22023', null,
+  'seule la version des conditions publiée est acceptée (NV-01)'
+);
+reset role;
+select is(
+  (select age_confirmation from public.profiles
+   where id = '5c000000-0000-0000-0000-00000000000a'),
+  'parental_consent',
+  'les refus ne touchent pas la déclaration d''âge enregistrée'
+);
+set local role authenticated;
 
 select is(
   (public.export_my_data() -> 'profile' ->> 'id'),

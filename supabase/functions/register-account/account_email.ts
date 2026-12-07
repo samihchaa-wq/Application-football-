@@ -89,8 +89,11 @@ export async function sendMail(
   to: string,
   subject: string,
   text: string,
+  options: { skipQuota?: boolean } = {},
 ): Promise<void> {
-  if (!(await consumeEmailQuota())) {
+  // Les alertes pour l'éditeur passent hors plafond : sinon l'alerte
+  // « plafond atteint » serait elle-même refusée par ce plafond.
+  if (!options.skipQuota && !(await consumeEmailQuota())) {
     throw new Error("Daily mail quota reached");
   }
   const response = await fetch(config.apiUrl, {
@@ -151,4 +154,34 @@ export function recoveryMail(link: string): { subject: string; text: string } {
       "Il ne sert qu’une fois. Si tu n’es pas à l’origine de cette demande, ignore ce message : ton mot de passe actuel reste valable.",
     ].join("\n"),
   };
+}
+
+/**
+ * Envoie le même message à plusieurs adresses. Renvoie le nombre d'envois
+ * réussis ; un échec sur une adresse n'empêche pas les autres.
+ */
+export async function sendToAll(
+  recipients: string[],
+  send: (recipient: string) => Promise<void>,
+  onError: (error: unknown) => void = () => {},
+): Promise<number> {
+  let sent = 0;
+  for (const recipient of recipients) {
+    try {
+      await send(recipient);
+      sent += 1;
+    } catch (error) {
+      onError(error);
+    }
+  }
+  return sent;
+}
+
+/**
+ * Code de réponse d'un envoi groupé. Un envoi dont personne n'a été joint
+ * répond 502 : la base (qui note « livré » seulement sur un succès) le
+ * réessaie au passage suivant au lieu de croire le club prévenu.
+ */
+export function deliveryStatus(sent: number, total: number): number {
+  return total > 0 && sent === 0 ? 502 : 200;
 }

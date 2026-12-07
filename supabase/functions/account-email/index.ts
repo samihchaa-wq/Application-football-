@@ -27,7 +27,9 @@ import {
   readMailConfig,
   recoveryMail,
   sendMail,
+  sendToAll,
   sha256Hex,
+  deliveryStatus,
 } from "./account_email.ts";
 import {
   type DeleteOutcome,
@@ -322,16 +324,15 @@ Deno.serve(withCors(async (req: Request) => {
       }
       const contact = Deno.env.get("SUPPORT_EMAIL")?.trim() || mail.fromEmail;
       const message = subscriptionReminderMail(reminder, contact, publicAppUrl);
-      let sent = 0;
-      for (const recipient of reminder.recipients) {
-        try {
-          await sendMail(mail, recipient, message.subject, message.text);
-          sent += 1;
-        } catch (error) {
-          console.error("account-email reminder delivery failure", error);
-        }
-      }
-      return jsonResponse({ sent });
+      const sent = await sendToAll(
+        reminder.recipients,
+        (recipient) => sendMail(mail, recipient, message.subject, message.text),
+        (error) => console.error("account-email reminder delivery failure", error),
+      );
+      return jsonResponse(
+        { sent },
+        deliveryStatus(sent, reminder.recipients.length),
+      );
     }
 
     if (action === "club-purge-warning") {
@@ -345,16 +346,15 @@ Deno.serve(withCors(async (req: Request) => {
       }
       const contact = Deno.env.get("SUPPORT_EMAIL")?.trim() || mail.fromEmail;
       const message = clubPurgeWarningMail(warning, contact, publicAppUrl);
-      let sent = 0;
-      for (const recipient of warning.recipients) {
-        try {
-          await sendMail(mail, recipient, message.subject, message.text);
-          sent += 1;
-        } catch (error) {
-          console.error("account-email purge warning delivery failure", error);
-        }
-      }
-      return jsonResponse({ sent });
+      const sent = await sendToAll(
+        warning.recipients,
+        (recipient) => sendMail(mail, recipient, message.subject, message.text),
+        (error) => console.error("account-email purge warning delivery failure", error),
+      );
+      return jsonResponse(
+        { sent },
+        deliveryStatus(sent, warning.recipients.length),
+      );
     }
 
     if (action === "platform-alert") {
@@ -368,7 +368,9 @@ Deno.serve(withCors(async (req: Request) => {
         return jsonResponse({ error: "Requête invalide." }, 400);
       }
       const message = platformAlertMail(alert, publicAppUrl);
-      await sendMail(mail, alert.recipient, message.subject, message.text);
+      await sendMail(mail, alert.recipient, message.subject, message.text, {
+        skipQuota: true,
+      });
       return jsonResponse({ sent: 1 });
     }
 
