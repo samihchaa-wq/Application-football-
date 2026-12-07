@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-12-06';
+const String legalVersion = '2026-12-07';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -247,9 +247,9 @@ const LegalDocument privacyPolicy = LegalDocument(
       '• Journaux techniques : erreurs de l’application, adresse IP et dates '
           'de connexion, pour la sécurité et le dépannage.',
       '• E-mails : ceux que l’application t’envoie contiennent une image '
-          'invisible qui compte les ouvertures de façon anonyme, en chiffre '
-          'global, pour vérifier qu’ils arrivent bien. Aucune ouverture '
-          'n’est rattachée à toi.',
+          'invisible. Nous demandons à notre service d’envoi de ne rattacher '
+          'aucune ouverture à toi ; il peut seulement les compter en chiffre '
+          'global, pour vérifier que les e-mails arrivent.',
       'Aucune donnée n’est vendue, ni utilisée pour de la publicité ou du '
           'profilage.',
     ]),
@@ -291,8 +291,10 @@ const LegalDocument privacyPolicy = LegalDocument(
           'assistance demandée, sécurité, obligation légale.',
       'Prestataires techniques de l’éditeur : Supabase (hébergement des '
           'données, à Paris), Cloudflare (mise en ligne du site : voit ton '
-          'adresse IP quand tu ouvres l’application), GitHub (sauvegardes '
-          'chiffrées), Brevo (envoi des e-mails, France), Stripe (paiement '
+          'adresse IP quand tu ouvres l’application), GitHub (exécution de la '
+          'sauvegarde automatique ; l’archive n’y est pas conservée), un '
+          'hébergeur de stockage externe (copie de secours des sauvegardes, '
+          'chiffrée : il ne peut pas la lire), Brevo (envoi des e-mails, France), Stripe (paiement '
           'par carte de l’abonnement d’un club : seulement pour la personne '
           'qui paie), Google (polices de '
           'caractères de secours) et le service de notifications de ton '
@@ -310,8 +312,8 @@ const LegalDocument privacyPolicy = LegalDocument(
     LegalSection('Transferts hors de l’Union européenne', [
       'Tes données sont stockées à Paris. Certains prestataires y ont accès '
           'depuis l’étranger : Supabase depuis Singapour et les États-Unis '
-          '(assistance technique), Cloudflare, GitHub et Google depuis les '
-          'États-Unis. Ces transferts sont encadrés par les clauses '
+          '(assistance technique), Cloudflare, GitHub, l’hébergeur du stockage '
+          'externe des sauvegardes et Google depuis les États-Unis. Ces transferts sont encadrés par les clauses '
           'contractuelles types de la Commission européenne ou, pour les '
           'sociétés qui y adhèrent, par le cadre de protection des données '
           'UE–États-Unis.',
@@ -324,7 +326,12 @@ const LegalDocument privacyPolicy = LegalDocument(
           'sur ton appareil compte aussi comme une utilisation. '
           'Historique des notifications : 90 jours. '
           'Journaux techniques : 7 à 90 jours selon leur type. Sauvegardes '
-          'chiffrées : effacées au bout de 90 jours.',
+          'chiffrées : une série tournante (les 7 plus récentes, puis une par '
+          'mois sur 3 mois) ; une donnée effacée disparaît donc des '
+          'sauvegardes au plus tard 4 mois plus tard. Si une sauvegarde doit '
+          'être restaurée, les comptes supprimés depuis sont effacés de '
+          'nouveau tout de suite. Factures et avoirs d’un abonnement : 10 '
+          'ans, comme l’impose la loi comptable.',
       'Les noms des joueurs restent dans l’historique du club (matchs, '
           'statistiques), y compris après leur départ. Si un joueur supprime '
           'son compte, son nom est remplacé par « Ancien joueur ». Pour toute '
