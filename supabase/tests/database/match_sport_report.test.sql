@@ -335,14 +335,14 @@ select throws_ok(
     quote_literal(pg_temp.report_lineup(11,3)::text),
     quote_literal(jsonb_build_array(
       jsonb_build_object(
-        'minute',91,'team_side','as_grinta',
+        'minute',131,'team_side','as_grinta',
         'scorer_participant_id',pg_temp.participant_of(2),'assist_kind','unknown'
       )
     )::text)
   ),
   '22023',
-  'La minute d’un but doit être comprise entre 0 et 90.',
-  'une minute au-delà de la 90ᵉ est refusée'
+  'La minute d’un but doit être comprise entre 0 et 130.',
+  'une minute au-delà de la 130ᵉ est refusée'
 );
 
 select throws_ok(
@@ -424,6 +424,17 @@ select throws_ok(
   '22023',
   'Un match ne peut pas avoir plus de 11 titulaires.',
   'un douzième titulaire est refusé'
+);
+
+select throws_ok(
+  format(
+    $$select public.admin_submit_match_sport_report(%L::uuid,0,0,%s::jsonb,'[]'::jsonb,null)$$,
+    current_setting('test.report_match'),
+    quote_literal(pg_temp.report_lineup(0,14)::text)
+  ),
+  '22023',
+  'Place au moins un titulaire sur le terrain avant de valider le compte rendu.',
+  'LG11 : un compte rendu sans aucun titulaire est refusé'
 );
 
 reset role;

@@ -116,8 +116,8 @@ void main() {
       expect(issue, isNull);
     });
 
-    test('une minute hors de 0–90 est rejetée', () {
-      for (final minute in [-1, 91, 120]) {
+    test('une minute hors de 0–130 est rejetée', () {
+      for (final minute in [-1, 131, 200]) {
         final issue = validateGoalActions(
           goalActions: [ours('g1').withMinute(minute)],
           scoreOwn: 1,
@@ -126,6 +126,16 @@ void main() {
         );
         expect(issue, isNotNull, reason: 'minute $minute doit être refusée');
       }
+    });
+
+    test('une minute en prolongation (jusqu’à 130) est acceptée', () {
+      final issue = validateGoalActions(
+        goalActions: [ours('g1').withMinute(105)],
+        scoreOwn: 1,
+        scoreAdverse: 0,
+        squadParticipantIds: const {},
+      );
+      expect(issue, isNull);
     });
   });
 

@@ -284,6 +284,46 @@ export function createManageUserHandler({
           }
         }
 
+        // Seul membre du club (un admin seul) : le club ne doit pas rester
+        // orphelin. Un abonnement payé en cours bloque la suppression : il faut
+        // d'abord le clôturer avec l'éditeur. Sinon le club est effacé avec
+        // le compte (les factures restent, sans lien vers le club).
+        let soleMemberClub = false;
+        if (
+          callerProfile.role === "admin" && callerProfile.status === "active"
+        ) {
+          const { count: otherMembers, error: othersError } = await scoped
+            .from("profiles")
+            .select("id", { count: "exact", head: true })
+            .eq("club_id", selfClubId)
+            .neq("id", selfId);
+          if (othersError) throw othersError;
+          soleMemberClub = (otherMembers ?? 0) === 0;
+        }
+        if (soleMemberClub) {
+          const { data: subscription, error: subscriptionError } = await scoped
+            .from("club_subscriptions")
+            .select("status, current_period_end")
+            .eq("club_id", selfClubId)
+            .maybeSingle();
+          if (subscriptionError) throw subscriptionError;
+          const paidUntil = Date.parse(
+            String(subscription?.current_period_end ?? ""),
+          );
+          if (
+            ["active", "past_due"].includes(String(subscription?.status)) &&
+            Number.isFinite(paidUntil) && paidUntil > Date.now()
+          ) {
+            return jsonResponse(
+              {
+                error:
+                  "Ton club a un abonnement payé en cours : contacte l'éditeur pour le clôturer avant de supprimer ton compte.",
+              },
+              409,
+            );
+          }
+        }
+
         const { error: prepareError } = await scoped.rpc(
           "prepare_profile_for_hard_deletion",
           { p_profile_id: selfId },
@@ -297,6 +337,18 @@ export function createManageUserHandler({
           throw authDeleteError;
         }
         await deleteProfileWithRetry(scoped, selfId);
+        if (soleMemberClub) {
+          const { error: eraseError } = await scoped.rpc("erase_empty_club", {
+            p_club_id: selfClubId,
+          });
+          if (eraseError) {
+            // Le compte est déjà effacé : le club sans membre sera effacé à la
+            // main (docs/RGPD_EFFACEMENT_CLUB.md).
+            console.error("delete-self: club non effacé", eraseError.message);
+            return jsonResponse({ deleted: true, club_erased: false });
+          }
+          return jsonResponse({ deleted: true, club_erased: true });
+        }
         return jsonResponse({ deleted: true });
       }
 

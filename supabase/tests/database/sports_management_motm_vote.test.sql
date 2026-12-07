@@ -232,14 +232,14 @@ select is(
 select is(
   (
     select extract(epoch from (
-      election.closes_at - (match.kickoff_at + interval '24 hours')
+      election.closes_at - (election.opens_at + interval '24 hours')
     ))::integer
     from public.match_sport_motm_elections election
     join public.matches match on match.id = election.match_id
     where election.match_id = current_setting('test.motm_match')::uuid
   ),
   0,
-  'la fermeture automatique est exactement vingt-quatre heures après le coup d’envoi prévu'
+  'la fermeture automatique est exactement vingt-quatre heures après la validation du résultat (LG3)'
 );
 
 select set_config(
@@ -494,14 +494,14 @@ select is(
 select is(
   (
     select extract(epoch from (
-      election.closes_at - (match.kickoff_at + interval '24 hours')
+      election.closes_at - (election.opens_at + interval '24 hours')
     ))::integer
     from public.match_sport_motm_elections election
     join public.matches match on match.id = election.match_id
     where election.match_id = current_setting('test.motm_match')::uuid
   ),
   0,
-  'la relance administrateur conserve l’échéance fixe à coup d’envoi plus vingt-quatre heures'
+  'la relance administrateur conserve l’échéance fixe à validation plus vingt-quatre heures (LG3)'
 );
 select is(
   (

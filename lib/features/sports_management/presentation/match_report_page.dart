@@ -413,6 +413,11 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     if (_squad.isEmpty) {
       return 'Place au moins un joueur sur le terrain ou le banc.';
     }
+    // Un compte rendu sans titulaire fausse les statistiques (refusé aussi
+    // par le serveur).
+    if (field == 0) {
+      return 'Place au moins un titulaire sur le terrain avant de valider.';
+    }
     return null;
   }
 
@@ -434,10 +439,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     }
 
     final unattributed = _goals.where((goal) => goal.hasUnknownScorer).length;
-    // Même garde-fou que le Live : un compte rendu sans titulaire fausse les
-    // statistiques de l'équipe et des joueurs.
-    final noStarter = lineup.entriesFor(MatchCompositionZone.field).isEmpty;
-    final hasWarning = noStarter || unattributed > 0;
+    final hasWarning = unattributed > 0;
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -458,19 +460,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                     '${lineup.entriesFor(MatchCompositionZone.bench).length} '
                     'remplaçants.',
                   ),
-                  if (noStarter) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Aucun titulaire sur le terrain : le compte rendu '
-                      'comptera 0 titulaire et les statistiques seront '
-                      'faussées. Place tes joueurs avant de valider, ou '
-                      'valide quand même.',
-                      key: const ValueKey('report-no-starter-warning'),
-                      style: TextStyle(
-                        color: Theme.of(dialogContext).colorScheme.error,
-                      ),
-                    ),
-                  ],
                   if (unattributed > 0) ...[
                     const SizedBox(height: 10),
                     Text(

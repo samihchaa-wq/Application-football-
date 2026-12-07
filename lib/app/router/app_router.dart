@@ -5,6 +5,7 @@ import 'package:petit_filet/app/router/deferred_route_page.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
     deferred as club_kits;
 import 'package:petit_filet/features/admin/presentation/club_settings_page.dart'
@@ -109,6 +110,16 @@ Page<void> _browserSafeMatchPage({
   return MaterialPage<void>(key: state.pageKey, child: child);
 }
 
+/// `null` tant que les modules du club chargent ; sinon le module « Badges »
+/// est-il actif ?
+bool? _badgesRoutingState(AsyncValue<ClubModules> modules) {
+  if (modules.isLoading && !modules.isRefreshing && !modules.hasValue) {
+    return null;
+  }
+  if (modules.hasError && !modules.hasValue) return false;
+  return modules.valueOrNull?.isEnabled(ClubModule.badges) ?? false;
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier();
   ref.listen<AuthState>(
@@ -119,6 +130,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     featureFlagsControllerProvider,
     (_, __) => refreshNotifier.refresh(),
   );
+  ref.listen(clubModulesProvider, (_, __) => refreshNotifier.refresh());
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -135,6 +147,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       uri: state.uri,
       matchedLocation: state.matchedLocation,
       sportsManagementEnabled: ref.read(sportsManagementRoutingStateProvider),
+      badgesEnabled: _badgesRoutingState(ref.read(clubModulesProvider)),
     ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/matches'),

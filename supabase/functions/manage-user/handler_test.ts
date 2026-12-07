@@ -35,6 +35,8 @@ function fixture() {
     targetStatus: "active",
     adminCount: 2,
     memberCount: 1,
+    subscription: null as null | { status: string; current_period_end: string },
+    erased: false,
     profileDeleted: false,
     targetContactEmail: null as string | null,
     token: "verified-token",
@@ -146,10 +148,25 @@ function fixture() {
     }
     return {
       from: (table: string) => {
+        if (table === "club_subscriptions") {
+          const sub: Record<string, unknown> = {
+            select: () => sub,
+            eq: () => sub,
+            maybeSingle: () =>
+              Promise.resolve({ data: state.subscription, error: null }),
+          };
+          return sub;
+        }
         assertEquals(table, "profiles");
         return query();
       },
       rpc: (name: string, args: unknown) => {
+        if (name === "erase_empty_club") {
+          events.push("db.eraseClub");
+          assertEquals(args, { p_club_id: CLUB_A });
+          state.erased = true;
+          return Promise.resolve({ error: null });
+        }
         events.push("db.prepareDeletion");
         assertEquals(name, "prepare_profile_for_hard_deletion");
         assertEquals(args, { p_profile_id: ADMIN });
@@ -379,6 +396,29 @@ Deno.test("manage-user : dernier admin protégé aussi dans un club suspendu", a
   f.state.permissionData = false;
   f.state.adminCount = 1;
   assertEquals((await f.request({ action: "delete-self" })).status, 409);
+  assertNoPrivilegedAction(f.events);
+});
+
+Deno.test("manage-user : admin seul sans abonnement payé : le club est effacé avec lui", async () => {
+  const f = fixture();
+  f.state.adminCount = 1;
+  f.state.memberCount = 0;
+  const response = await f.request({ action: "delete-self" });
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { deleted: true, club_erased: true });
+  assertEquals(f.state.erased, true);
+});
+
+Deno.test("manage-user : admin seul avec abonnement payé en cours : refusé, rien n'est supprimé", async () => {
+  const f = fixture();
+  f.state.adminCount = 1;
+  f.state.memberCount = 0;
+  f.state.subscription = {
+    status: "active",
+    current_period_end: new Date(Date.now() + 86_400_000).toISOString(),
+  };
+  assertEquals((await f.request({ action: "delete-self" })).status, 409);
+  assertEquals(f.state.erased, false);
   assertNoPrivilegedAction(f.events);
 });
 

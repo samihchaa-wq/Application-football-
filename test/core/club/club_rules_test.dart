@@ -34,18 +34,18 @@ void main() {
 
   test('les nouveaux réglages valent le comportement d’origine par défaut', () {
     expect(ClubRules.oddsDisabled, isFalse);
-    expect(ClubRules.adminsCanPilotLive, isFalse);
+    expect(ClubRules.adminsCanPilotLive, isTrue);
     expect(ClubRules.motmSelfVoteAllowed, isFalse);
     expect(ClubRules.wrappedMusicEnabled, isTrue);
 
     ClubRules.set({
       ClubRules.oddsModeKey: 1,
-      ClubRules.livePilotModeKey: 1,
+      ClubRules.livePilotModeKey: 0,
       ClubRules.motmSelfVoteKey: 1,
       ClubRules.wrappedMusicKey: 0,
     });
     expect(ClubRules.oddsDisabled, isTrue);
-    expect(ClubRules.adminsCanPilotLive, isTrue);
+    expect(ClubRules.adminsCanPilotLive, isFalse);
     expect(ClubRules.motmSelfVoteAllowed, isTrue);
     expect(ClubRules.wrappedMusicEnabled, isFalse);
   });

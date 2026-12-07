@@ -39,9 +39,10 @@ enum MatchGoalAssistKind {
       };
 }
 
-/// Minute la plus tardive acceptée. Les arrêts de jeu ne sont pas modélisés :
-/// un but à la 90+4 se saisit à la 90ᵉ, ou sans minute.
-const int kMatchGoalMaxMinute = 90;
+/// Minute la plus tardive acceptée : durée maximale d'un match (120 min) plus
+/// 10 min d'arrêts de jeu. Les arrêts ne sont pas modélisés à part : un but à
+/// la 90+4 se saisit à la 94ᵉ.
+const int kMatchGoalMaxMinute = 130;
 
 /// Un but du compte rendu, des deux camps.
 ///

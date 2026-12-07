@@ -35,7 +35,6 @@ set role = case
       else 'pronostiqueur'
     end,
     status = 'active',
-    notify_match_reminders = true,
     notify_motm_vote = true,
     updated_at = now()
 where id between

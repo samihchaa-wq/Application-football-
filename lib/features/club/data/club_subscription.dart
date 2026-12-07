@@ -42,7 +42,6 @@ class ClubSubscription {
     required this.trialDaysLeft,
     required this.currentPeriodEnd,
     required this.billablePlayers,
-    required this.pricePerPlayerCents,
     required this.basePriceCents,
     required this.yearlyAmountCents,
     this.suspensionOn,
@@ -60,7 +59,6 @@ class ClubSubscription {
       trialDaysLeft: number(json['trial_days_left']),
       currentPeriodEnd: date(json['current_period_end']),
       billablePlayers: number(json['billable_players']),
-      pricePerPlayerCents: number(json['price_per_player_cents']),
       basePriceCents: number(json['base_price_cents']),
       yearlyAmountCents: number(json['yearly_amount_cents']),
       suspensionOn: date(json['suspension_on']),
@@ -76,7 +74,6 @@ class ClubSubscription {
   final int trialDaysLeft;
   final DateTime? currentPeriodEnd;
   final int billablePlayers;
-  final int pricePerPlayerCents;
   final int basePriceCents;
   final int yearlyAmountCents;
 

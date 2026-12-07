@@ -40,7 +40,7 @@ select ok(
 select ok(
   to_regprocedure('private.match_motm_closes_at(uuid)') is not null
   and position(
-    'kickoff_at' in
+    'match_motm_opens_at' in
     pg_get_functiondef('private.match_motm_closes_at(uuid)'::regprocedure)
   ) > 0
   and position(
@@ -55,7 +55,7 @@ select ok(
     'v_opens_at + interval ''24 hours''' in
     pg_get_functiondef('private.ensure_match_motm_election(uuid)'::regprocedure)
   ) = 0,
-  'la fermeture HDM suit la durée réglée par le club (24 h par défaut) après le coup d’envoi prévu'
+  'la fermeture HDM suit la durée réglée par le club (24 h par défaut) après la validation du résultat'
 );
 
 select ok(
