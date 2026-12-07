@@ -135,30 +135,12 @@ class _SeasonCard extends ConsumerWidget {
   }
 
   Future<void> _createSeason(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController(
-      text: suggestedNewSeasonName(dashboard.seasons, DateTime.now()),
-    );
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nouvelle saison'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Nom de la saison'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Créer'),
-          ),
-        ],
+      builder: (_) => _NewSeasonDialog(
+        initialName: suggestedNewSeasonName(dashboard.seasons, DateTime.now()),
       ),
     );
-    controller.dispose();
     if (name == null || name.trim().isEmpty) return;
     try {
       await ref.read(adminRepositoryProvider).createSeason(name);
@@ -181,5 +163,49 @@ class _SeasonCard extends ConsumerWidget {
         ).showSnackBar(SnackBar(content: Text(humanizeError(error))));
       }
     }
+  }
+}
+
+/// Fenêtre « Nouvelle saison ». Elle possède son champ de saisie : le libérer
+/// depuis l'écran appelant, dès la fermeture, le détruisait pendant que la
+/// fenêtre finissait de s'effacer.
+class _NewSeasonDialog extends StatefulWidget {
+  const _NewSeasonDialog({required this.initialName});
+
+  final String initialName;
+
+  @override
+  State<_NewSeasonDialog> createState() => _NewSeasonDialogState();
+}
+
+class _NewSeasonDialogState extends State<_NewSeasonDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nouvelle saison'),
+      content: TextField(
+        controller: _controller,
+        decoration: const InputDecoration(labelText: 'Nom de la saison'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: const Text('Créer'),
+        ),
+      ],
+    );
   }
 }
