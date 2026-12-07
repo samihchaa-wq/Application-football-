@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,11 +190,10 @@ class StatisticsRepository {
         final ga = (a['goals'] as num?)?.toInt() ?? 0;
         final gb = (b['goals'] as num?)?.toInt() ?? 0;
         if (gb != ga) return gb.compareTo(ga);
-        return firstNameOf((a['player_name'] ?? '').toString())
-            .toLowerCase()
-            .compareTo(
-              firstNameOf((b['player_name'] ?? '').toString()).toLowerCase(),
-            );
+        return compareNames(
+          firstNameOf((a['player_name'] ?? '').toString()),
+          firstNameOf((b['player_name'] ?? '').toString()),
+        );
       });
 
     final firstNames = [
