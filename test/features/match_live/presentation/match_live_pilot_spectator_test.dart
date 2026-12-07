@@ -94,7 +94,7 @@ void main() {
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
       expect(find.text('Faits de match'), findsOneWidget);
-      expect(find.text('Reset'), findsNothing);
+      expect(find.text('Remise à 0'), findsNothing);
     });
 
     testWidgets('un administrateur qui n’est pas coach reste spectateur', (
@@ -110,7 +110,7 @@ void main() {
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
       expect(find.text('Faits de match'), findsOneWidget);
-      expect(find.text('Reset'), findsNothing);
+      expect(find.text('Remise à 0'), findsNothing);
       expect(container.read(livePilotProvider('match-1')), LivePilot.nobody);
       expect(_lastRepository.claimCount, 0);
     });
@@ -147,7 +147,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Remise à 0'), findsOneWidget);
       expect(pilot(), LivePilot.me);
     });
 
@@ -169,7 +169,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _settle(tester);
       expect(pilot(), LivePilot.me);
-      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Remise à 0'), findsOneWidget);
     });
 
     testWidgets('un autre téléphone bloque le pilotage puis peut céder la main',
@@ -187,7 +187,7 @@ void main() {
         findsOneWidget,
       );
       expect(container.read(livePilotProvider('match-1')), LivePilot.other);
-      expect(find.text('Reset'), findsNothing);
+      expect(find.text('Remise à 0'), findsNothing);
 
       await tester.tap(find.text('Prendre la main'));
       await _settle(tester);
@@ -200,7 +200,7 @@ void main() {
       await _settle(tester);
 
       expect(container.read(livePilotProvider('match-1')), LivePilot.me);
-      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Remise à 0'), findsOneWidget);
     });
 
     testWidgets(
