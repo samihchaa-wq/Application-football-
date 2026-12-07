@@ -15,6 +15,7 @@ import 'package:petit_filet/features/match_live/presentation/match_live_pilot.da
 import 'package:petit_filet/features/match_live/presentation/match_live_pre_kickoff_page.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_running_page.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_notice_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,7 +40,7 @@ class MatchLiveTab extends ConsumerWidget {
       final messenger = ScaffoldMessenger.maybeOf(context);
       messenger
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(next)));
+        ..showSnackBar(liveNoticeSnackBar(next));
       ref.read(matchLiveActionMessageProvider(matchId).notifier).state = null;
     });
 
