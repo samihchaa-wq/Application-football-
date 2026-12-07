@@ -1,4 +1,5 @@
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 
 /// Valeur renvoyée quand le choix supplémentaire est retenu (« CSC adverse »).
@@ -29,9 +30,7 @@ Future<String?> pickMatchLiveScorer(
   IconData clearChoiceIcon = Icons.undo_outlined,
 }) {
   final sorted = [...candidates]
-    ..sort((a, b) => a.displayName.toLowerCase().compareTo(
-          b.displayName.toLowerCase(),
-        ));
+    ..sort((a, b) => compareNames(a.displayName, b.displayName));
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,

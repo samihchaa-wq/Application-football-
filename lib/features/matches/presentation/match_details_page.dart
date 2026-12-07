@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -45,9 +46,7 @@ int compareMatchPredictionResultsForDisplay(
       currentProfileId != null && b.profileId == currentProfileId;
   if (aIsCurrent != bIsCurrent) return aIsCurrent ? -1 : 1;
 
-  final nameComparison = a.name.trim().toLowerCase().compareTo(
-        b.name.trim().toLowerCase(),
-      );
+  final nameComparison = compareNames(a.name, b.name);
   if (nameComparison != 0) return nameComparison;
 
   // Deterministic fallback for duplicate display names.
@@ -717,7 +716,7 @@ class _CompletedCompositionCard extends ConsumerWidget {
     }
 
     return playersByName.values.toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      ..sort((a, b) => compareNames(a.name, b.name));
   }
 
   @override
@@ -770,9 +769,7 @@ class _MotmVotesCard extends ConsumerWidget {
           a.votesCount ?? 0,
         );
         if (votesComparison != 0) return votesComparison;
-        return a.displayName.trim().toLowerCase().compareTo(
-              b.displayName.trim().toLowerCase(),
-            );
+        return compareNames(a.displayName, b.displayName);
       });
     if (ranked.isEmpty) return const SizedBox.shrink();
 

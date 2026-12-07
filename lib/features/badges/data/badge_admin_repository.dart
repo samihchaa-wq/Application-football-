@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/storage/image_mime.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +44,7 @@ class BadgeAdminRepository {
         ),
       );
     }
-    people.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    people.sort((a, b) => compareNames(a.name, b.name));
     return people;
   }
 

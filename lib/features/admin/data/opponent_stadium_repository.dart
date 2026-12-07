@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 
 /// Une équipe adverse de la bibliothèque du club, avec son stade et son
@@ -68,7 +69,7 @@ class SupabaseOpponentStadiumRepository implements OpponentStadiumRepository {
           ),
         )
         .toList(growable: false);
-    items.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    items.sort((a, b) => compareNames(a.name, b.name));
     return items;
   }
 

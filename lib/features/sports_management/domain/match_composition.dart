@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_match_finalization.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
@@ -316,7 +317,7 @@ class MatchComposition {
     result.sort((a, b) {
       final byOrder = a.sortOrder.compareTo(b.sortOrder);
       if (byOrder != 0) return byOrder;
-      return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      return compareNames(a.displayName, b.displayName);
     });
     return result;
   }

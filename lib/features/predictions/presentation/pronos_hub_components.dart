@@ -69,7 +69,7 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
         int cmp;
         switch (_sort) {
           case _LbCol.name:
-            cmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            cmp = compareNames(a.name, b.name);
           case _LbCol.pronos:
             cmp = _pronos(a).compareTo(_pronos(b));
           case _LbCol.first:
@@ -82,7 +82,7 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
         // Départage : plus de points d'abord, puis nom.
         if (cmp == 0) cmp = widget.points(a).compareTo(widget.points(b));
         if (cmp == 0) {
-          cmp = b.name.toLowerCase().compareTo(a.name.toLowerCase());
+          cmp = compareNames(b.name, a.name);
         }
         return _desc ? -cmp : cmp;
       });
