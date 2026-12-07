@@ -9,6 +9,7 @@ import 'package:petit_filet/features/sports_management/domain/guest_player_model
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -367,14 +368,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
   Widget _buildBody() {
     if (_loading) return const Center(child: PfProgressIndicator());
     if (_error != null && _matches.isEmpty) {
-      return ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(_error!),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: _loadMatches, child: const Text('Réessayer')),
-        ],
-      );
+      return PfErrorRetry(message: _error!, onRetry: _loadMatches);
     }
     if (_matches.isEmpty) {
       return const Center(child: Text('Aucun match à venir.'));

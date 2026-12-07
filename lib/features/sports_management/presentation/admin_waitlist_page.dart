@@ -7,6 +7,7 @@ import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -178,14 +179,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
       return const Center(child: PfProgressIndicator());
     }
     if (_error != null) {
-      return ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(_error!),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: _load, child: const Text('Réessayer')),
-        ],
-      );
+      return PfErrorRetry(message: _error!, onRetry: _load);
     }
 
     final waitlist = _waitlist;
