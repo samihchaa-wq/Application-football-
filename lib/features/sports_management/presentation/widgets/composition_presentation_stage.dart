@@ -399,7 +399,7 @@ class _StageLayer extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Oswald',
                 fontWeight: FontWeight.w400,
-                fontSize: 10,
+                fontSize: 12,
                 height: 1,
                 letterSpacing: 2.4,
                 color: AppTheme.accent,
@@ -572,7 +572,7 @@ class _StageLayer extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'Oswald',
                 fontWeight: FontWeight.w400,
-                fontSize: 11,
+                fontSize: 12,
                 height: 1,
                 letterSpacing: 3.3,
                 color: AppTheme.accent,

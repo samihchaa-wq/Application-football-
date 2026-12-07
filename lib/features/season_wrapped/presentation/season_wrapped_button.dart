@@ -63,7 +63,7 @@ class SeasonWrappedButton extends ConsumerWidget {
                   child: const Text(
                     'A',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       height: 1.3,
                       fontWeight: FontWeight.w400,
                       color: AppTheme.textPrimary,

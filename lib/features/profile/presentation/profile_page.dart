@@ -534,6 +534,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       TextField(
                         controller: currentController,
                         obscureText: true,
+                        textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.password],
                         decoration: const InputDecoration(
                           labelText: 'Mot de passe actuel',
@@ -543,6 +544,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       TextField(
                         controller: passwordController,
                         obscureText: true,
+                        textInputAction: TextInputAction.next,
                         autofillHints: const [AutofillHints.newPassword],
                         decoration: const InputDecoration(
                           labelText: 'Nouveau mot de passe',
@@ -554,6 +556,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       TextField(
                         controller: confirmationController,
                         obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.newPassword],
                         decoration: const InputDecoration(
                           labelText: 'Confirmation',
                         ),

@@ -726,7 +726,7 @@ class _CompositionPresentationPageState
                                 maxLines: 2,
                                 style: const TextStyle(
                                   color: AppTheme.textFaint,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                 ),
                               ),
                           ],
