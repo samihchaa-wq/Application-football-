@@ -37,7 +37,7 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   /// l'appelant (qui connaît le rôle) qui l'active.
   final bool showManageShortcut;
 
-  /// Affiche « Joueurs : X/N » sous les boutons (X présents, N convocables).
+  /// Affiche « Joueurs : X/N » sous les boutons (X présents, N places de convoqués).
   final bool showPlayerCount;
 
   @override
@@ -137,7 +137,7 @@ class _MatchAvailabilitySelectorState
         panel,
         const SizedBox(height: 8),
         Text(
-          'Joueurs : ${board.presentCount}/${board.convocableCount}',
+          'Joueurs : ${board.presentCount}/${board.squadSizeLimit}',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppTheme.textPrimary,
