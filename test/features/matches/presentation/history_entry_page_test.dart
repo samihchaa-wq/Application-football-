@@ -54,6 +54,48 @@ void main() {
     expect(find.text('Indique le nom de l’adversaire.'), findsOneWidget);
   });
 
+  testWidgets('quitter avec une saisie demande confirmation', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          historyEntryRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const HistoryEntryPage()),
+              ),
+              child: const Text('Ouvrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+
+    // Rien saisi : le retour sort sans question.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ouvrir'), findsOneWidget);
+
+    // Une saisie : le retour demande confirmation, « Continuer » reste.
+    await tester.tap(find.text('Ouvrir'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('history-opponent')), 'FC Un');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('history-opponent')), findsOneWidget);
+  });
+
   testWidgets('saisie rapide : deux matchs à la suite, même effectif',
       (tester) async {
     await pumpPage(tester);

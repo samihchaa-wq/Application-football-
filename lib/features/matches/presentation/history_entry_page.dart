@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -227,7 +228,9 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         }
       } else {
         _showMessage('Match contre $opponent ajouté à l’historique.');
-        Navigator.of(this.context).maybePop();
+        // pop et non maybePop : l'enregistrement est encore en cours ici, et
+        // la garde ne laisse pas sortir pendant qu'on enregistre.
+        Navigator.of(this.context).pop();
       }
     } catch (error) {
       if (mounted) _showMessage(humanizeError(error));
@@ -242,11 +245,25 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  /// Vrai si quelque chose a été saisi et pas encore enregistré. Les joueurs
+  /// présents reportés d'un match au suivant ne comptent pas.
+  bool _hasUnsavedInput() =>
+      _opponentController.text.trim().isNotEmpty ||
+      _addressController.text.trim().isNotEmpty ||
+      _draft.scoreFor != 0 ||
+      _draft.scoreAgainst != 0 ||
+      _draft.goals.isNotEmpty ||
+      _draft.manOfTheMatch != null;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Ajouter un match passé')),
-      body: _body(context),
+    return UnsavedChangesGuard(
+      hasChanges: _hasUnsavedInput,
+      saving: _saving,
+      child: Scaffold(
+        appBar: PfAppBar(title: const Text('Ajouter un match passé')),
+        body: _body(context),
+      ),
     );
   }
 
