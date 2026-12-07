@@ -241,6 +241,7 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
         matches: modernMatches,
         events: seasonEvents,
         onRefresh: _refreshModernMatches,
+        onJumpToMonth: (month) => setState(() => _monthCursor = month),
       );
     }
 
