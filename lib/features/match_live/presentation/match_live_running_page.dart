@@ -17,6 +17,7 @@ import 'package:petit_filet/features/match_live/domain/substitution_salvos.dart'
 import 'package:petit_filet/features/match_live/domain/time_on_field.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_event_summary.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_substitution_line.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_add_player_sheet.dart';
@@ -468,7 +469,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                   ),
                   _MatchModeAction(
                     icon: Icons.restart_alt_outlined,
-                    label: 'Reset',
+                    label: 'Remise à 0',
                     tooltip: 'Recommencer le match',
                     onPressed: ClubRules.enabled(ClubFeature.liveRestart)
                         ? () => _confirmRestart(context, controller)
@@ -1022,6 +1023,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
+        content: Text(liveEventSummary(event)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

@@ -547,10 +547,14 @@ class _BenchColumn extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (bench.isEmpty)
-                Text(
-                  'Personne',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Personne',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.bodySmall,
+                  ),
                 )
               else
                 for (final entry in bench)
