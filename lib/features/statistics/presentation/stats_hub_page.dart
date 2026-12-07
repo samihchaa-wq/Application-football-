@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -315,14 +316,10 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         if (sort != null) {
           players.sort((a, b) {
             final comparison = sort == _PlayerStatCol.name
-                ? a.playerName.toLowerCase().compareTo(
-                      b.playerName.toLowerCase(),
-                    )
+                ? compareNames(a.playerName, b.playerName)
                 : _value(sort, a).compareTo(_value(sort, b));
             if (comparison == 0) {
-              return a.playerName.toLowerCase().compareTo(
-                    b.playerName.toLowerCase(),
-                  );
+              return compareNames(a.playerName, b.playerName);
             }
             return _descending ? -comparison : comparison;
           });

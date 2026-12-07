@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
@@ -317,7 +318,7 @@ List<CompletedPlayerSummary> historicalFallbackPlayers(
   }
 
   return playersByName.values.toList()
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ..sort((a, b) => compareNames(a.name, b.name));
 }
 
 /// Retire de l'historique un match saisi par erreur (administrateur).

@@ -1,4 +1,5 @@
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -14,8 +15,7 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
 }) async {
   // Par ordre alphabétique : on retrouve un prénom sans chercher.
   final sorted = [...candidates]..sort(
-      (a, b) =>
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+      (a, b) => compareNames(a.displayName, b.displayName),
     );
   final chosen = await showModalBottomSheet<MatchCompositionEntry>(
     context: context,

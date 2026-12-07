@@ -68,7 +68,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     );
     return byPosition != 0
         ? byPosition
-        : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+        : compareNames(a.displayName, b.displayName);
   }
 
   int _convokedOrder(ConvocationPlayer a, ConvocationPlayer b) {
@@ -79,14 +79,14 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     final ap = a.waitlistPosition;
     final bp = b.waitlistPosition;
     if (ap == null && bp == null) {
-      return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+      return compareNames(a.displayName, b.displayName);
     }
     if (ap == null) return 1;
     if (bp == null) return -1;
     final byPosition = bp.compareTo(ap);
     return byPosition != 0
         ? byPosition
-        : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+        : compareNames(a.displayName, b.displayName);
   }
 
   Future<void> _setEffectifStatus(

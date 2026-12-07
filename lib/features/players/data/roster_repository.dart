@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -149,8 +150,7 @@ class RosterRepository {
       );
     }).toList();
     players.sort(
-      (a, b) =>
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()),
+      (a, b) => compareNames(a.displayName, b.displayName),
     );
     return players;
   }

@@ -1,4 +1,5 @@
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 
@@ -179,7 +180,7 @@ List<PlayerStatRankingEntry> rankPlayersOnStat(
   int compare(PlayerStatistics a, PlayerStatistics b) {
     final byValue = stat.rankingValueOf(b).compareTo(stat.rankingValueOf(a));
     if (byValue != 0) return byValue;
-    return a.playerName.toLowerCase().compareTo(b.playerName.toLowerCase());
+    return compareNames(a.playerName, b.playerName);
   }
 
   final ranked = players.where(eligible).toList()..sort(compare);

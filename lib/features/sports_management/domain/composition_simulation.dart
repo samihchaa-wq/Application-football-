@@ -1,4 +1,5 @@
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/sports_management/domain/player_position_affinity.dart';
 import 'package:petit_filet/features/sports_management/domain/player_position_profiles.dart';
 
@@ -292,9 +293,7 @@ SimulatedPlacementReason _reasonFor(
 }
 
 int _byName(SimulationCandidate a, SimulationCandidate b) {
-  final byName = a.displayName.toLowerCase().compareTo(
-        b.displayName.toLowerCase(),
-      );
+  final byName = compareNames(a.displayName, b.displayName);
   return byName != 0 ? byName : a.participantId.compareTo(b.participantId);
 }
 

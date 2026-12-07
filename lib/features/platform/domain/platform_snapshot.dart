@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
+
 /// Models for the operator console. Missing measurements remain null.
 /// The historical server identifier `club` represents one team.
 class PlatformTeam {
@@ -295,7 +297,7 @@ List<PlatformTeam> filterPlatformTeams(
                 team.name.toLowerCase().contains(normalized)),
       )
       .toList()
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ..sort((a, b) => compareNames(a.name, b.name));
 }
 
 enum PlatformClubFilter { all, trial, paying, dueSoon, suspended }
@@ -355,8 +357,7 @@ List<PlatformTeam> selectPlatformClubs(
     return descending ? b.compareTo(a) : a.compareTo(b);
   }
 
-  int byName(PlatformTeam a, PlatformTeam b) =>
-      a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  int byName(PlatformTeam a, PlatformTeam b) => compareNames(a.name, b.name);
 
   final selected = teams
       .where(
