@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -151,7 +152,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
                   ),
                   const SizedBox(height: 14),
                   if (_error != null)
-                    Text(_error!)
+                    PfInlineErrorRetry(message: _error!, onRetry: _load)
                   else if (shown.isEmpty)
                     const Text('Aucun stade enregistré.')
                   else
