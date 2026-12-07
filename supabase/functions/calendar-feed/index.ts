@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js@2.95.0/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import { foldLine } from "./fold.ts";
-import { callerAddress, MissThrottle } from "../_shared/miss_throttle.ts";
+import { callerAddress } from "../_shared/miss_throttle.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -116,10 +116,34 @@ function subscribePageUrl(supabaseUrl: string, token: string): string {
 }
 
 // Un lien d'agenda inconnu qui revient en boucle = balayage automatique :
-// au-delà de 30 essais ratés par minute pour une même adresse, on répond 429
-// sans interroger la base. Les liens valides ne comptent pas (les serveurs
-// de Google/Apple partagent leurs adresses entre de nombreux abonnés).
-const unknownLinks = new MissThrottle(30, 60_000);
+// au-delà de 30 essais ratés par minute pour une même adresse, on répond 429.
+// Le compteur est tenu en base (consume_calendar_miss_limit) : un compteur en
+// mémoire se perd d'une instance à l'autre et n'atteignait jamais son plafond.
+// Les liens valides ne comptent pas (les serveurs de Google/Apple partagent
+// leurs adresses entre de nombreux abonnés).
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Compte un lien inconnu. Renvoie la réponse à donner : 429 si le plafond est
+// dépassé, sinon 404. Si la base ne répond pas, on reste sur 404.
+async function missResponse(
+  admin: ReturnType<typeof createClient>,
+  caller: string,
+): Promise<Response> {
+  try {
+    const { data, error } = await admin.rpc("consume_calendar_miss_limit", {
+      p_origin_hash: await sha256Hex(caller),
+    });
+    if (!error && data === false) {
+      return new Response("Too many requests", { status: 429, headers: { "Retry-After": "60" } });
+    }
+  } catch (_) {
+    // Frein indisponible : jamais bloquant pour le flux.
+  }
+  return new Response("Not found", { status: 404 });
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -127,18 +151,10 @@ Deno.serve(async (req: Request) => {
   }
 
   const caller = callerAddress(req);
-  if (unknownLinks.blocked(caller)) {
-    return new Response("Too many requests", {
-      status: 429,
-      headers: { "Retry-After": "60" },
-    });
-  }
-
   const token = new URL(req.url).searchParams.get("token")?.trim() ?? "";
-  if (!UUID_RE.test(token)) {
-    unknownLinks.record(caller);
-    return new Response("Not found", { status: 404 });
-  }
+  // Un jeton mal formé ne peut correspondre à aucun lien : refus sans toucher
+  // la base (donc sans coût, et sans entrer dans le compteur).
+  if (!UUID_RE.test(token)) return new Response("Not found", { status: 404 });
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -162,10 +178,7 @@ Deno.serve(async (req: Request) => {
     console.error("calendar-feed subscription lookup failed", subscriptionError);
     return new Response("Calendar unavailable", { status: 500 });
   }
-  if (!subscription) {
-    unknownLinks.record(caller);
-    return new Response("Not found", { status: 404 });
-  }
+  if (!subscription) return await missResponse(admin, caller);
 
   if (isBrowserNavigation(req)) {
     return new Response(null, {
