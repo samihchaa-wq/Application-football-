@@ -205,8 +205,7 @@ class _StadiumVideoState extends State<StadiumVideo> {
   void _paint(double _) {
     final recolor = _recolor;
     if (!mounted || recolor == null) return;
-    final videoShown =
-        _video.readyState >= 2 &&
+    final videoShown = _video.readyState >= 2 &&
         _video.videoWidth > 0 &&
         (_played || _video.currentTime > 0);
     var ok = true;
