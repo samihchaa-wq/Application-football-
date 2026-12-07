@@ -237,7 +237,8 @@ void main() {
     expect(clubs.claimed, isNull);
   });
 
-  testWidgets('la touche « Suivant » enchaîne les champs, « OK » valide le dernier', (
+  testWidgets(
+      'la touche « Suivant » enchaîne les champs, « OK » valide le dernier', (
     tester,
   ) async {
     await pumpPage(tester);
