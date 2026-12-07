@@ -153,8 +153,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     }
 
     final players = roster.where((p) => p.isActive).toList()
-      ..sort((a, b) =>
-          compareNames(a.fullName, b.fullName));
+      ..sort((a, b) => compareNames(a.fullName, b.fullName));
     bool upToDate(RosterPlayer p) =>
         paid.hasPaidLicense(p.id) &&
         expenses.every((e) => paid.hasPaidExpense(e.id, p.id));

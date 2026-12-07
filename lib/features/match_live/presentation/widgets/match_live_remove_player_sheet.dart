@@ -15,8 +15,7 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
 }) async {
   // Par ordre alphabétique : on retrouve un prénom sans chercher.
   final sorted = [...candidates]..sort(
-      (a, b) =>
-          compareNames(a.displayName, b.displayName),
+      (a, b) => compareNames(a.displayName, b.displayName),
     );
   final chosen = await showModalBottomSheet<MatchCompositionEntry>(
     context: context,

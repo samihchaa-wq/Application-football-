@@ -150,8 +150,7 @@ class RosterRepository {
       );
     }).toList();
     players.sort(
-      (a, b) =>
-          compareNames(a.displayName, b.displayName),
+      (a, b) => compareNames(a.displayName, b.displayName),
     );
     return players;
   }
