@@ -14,6 +14,12 @@ create table if not exists private.calendar_feed_misses (
 );
 alter table private.calendar_feed_misses enable row level security;
 revoke all on private.calendar_feed_misses from public, anon, authenticated;
+-- La fonction ci-dessous tourne avec le rôle club_scope (sans contournement
+-- des règles d'accès) : elle seule reçoit un droit et une règle sur la table.
+grant select, insert, delete on private.calendar_feed_misses to club_scope;
+drop policy if exists calendar_feed_misses_club_scope on private.calendar_feed_misses;
+create policy calendar_feed_misses_club_scope on private.calendar_feed_misses
+  for all to club_scope using (true) with check (true);
 
 create index if not exists calendar_feed_misses_origin_idx
   on private.calendar_feed_misses (origin_hash, attempted_at);
