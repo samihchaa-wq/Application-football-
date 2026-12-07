@@ -30,7 +30,7 @@ select set_config('app.club_id', '', true);
 select set_config('request.jwt.claims',
   '{"sub":"9a000000-0000-0000-0000-00000000000a","role":"authenticated","aud":"authenticated"}', true);
 set local role authenticated;
-select lives_ok($$select public.accept_terms('2026-12-06', '15_or_more')$$, 'acceptation enregistrée');
+select lives_ok($$select public.accept_terms('2026-12-07', '15_or_more')$$, 'acceptation enregistrée');
 select ok(
   (public.export_my_data() -> 'season_player_kit_photos') is not null,
   'l''export contient les photos de maillot (fiche d''effectif)');
@@ -42,7 +42,7 @@ reset role;
 select is(
   (select count(*)::int from private.terms_acceptance_proof
    where user_hash = private.terms_proof_hash('9a000000-0000-0000-0000-00000000000a')
-     and terms_version = '2026-12-06' and age_confirmation = '15_or_more'),
+     and terms_version = '2026-12-07' and age_confirmation = '15_or_more'),
   1, 'une preuve est écrite à l''acceptation');
 
 delete from auth.users where id = '9a000000-0000-0000-0000-00000000000a';
