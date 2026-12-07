@@ -1110,6 +1110,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               TextField(
                 key: const Key('club-settings-name'),
                 controller: _nameController,
+                textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Nom du club',
@@ -1120,6 +1121,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               TextField(
                 key: const Key('club-settings-short-name'),
                 controller: _shortNameController,
+                textInputAction: TextInputAction.done,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   labelText: 'Nom court',
@@ -1202,6 +1204,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-name'),
               controller: _contactNameController,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Personne à contacter (président, secrétaire…)',
@@ -1212,6 +1215,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-email'),
               controller: _contactEmailController,
+              textInputAction: TextInputAction.next,
               keyboardType: TextInputType.emailAddress,
               autocorrect: false,
               decoration: const InputDecoration(
@@ -1223,6 +1227,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-phone'),
               controller: _contactPhoneController,
+              textInputAction: TextInputAction.next,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
                 labelText: 'Téléphone',
@@ -1233,6 +1238,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-address'),
               controller: _postalAddressController,
+              textInputAction: TextInputAction.next,
               keyboardType: TextInputType.streetAddress,
               textCapitalization: TextCapitalization.sentences,
               maxLength: 300,
@@ -1245,6 +1251,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-website'),
               controller: _websiteController,
+              textInputAction: TextInputAction.next,
               keyboardType: TextInputType.url,
               autocorrect: false,
               decoration: const InputDecoration(
@@ -1256,6 +1263,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             TextField(
               key: const Key('club-contact-registration'),
               controller: _registrationNumberController,
+              textInputAction: TextInputAction.done,
               textCapitalization: TextCapitalization.characters,
               autocorrect: false,
               decoration: InputDecoration(
