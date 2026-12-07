@@ -179,6 +179,17 @@ class MatchAvailabilityBoard {
     return result;
   }
 
+  /// Joueurs qui ont répondu présent : convoqués + liste d'attente, sans le
+  /// coach.
+  int get presentCount => players
+      .where((p) => !p.isCoach && (p.isConvoked || p.isWaitlisted))
+      .length;
+
+  /// Joueurs convocables sur ce match : l'effectif éligible, sans le coach ni
+  /// les invités.
+  int get convocableCount =>
+      players.where((p) => !p.isCoach && !p.isGuest).length;
+
   List<MatchAvailabilityBoardPlayer> playersWith(
     MatchAvailabilityBoardStatus status,
   ) {

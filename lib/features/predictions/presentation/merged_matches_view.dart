@@ -857,6 +857,7 @@ class _UpcomingMatchCard extends ConsumerWidget {
             MatchAvailabilitySelector(
               matchId: match.id,
               embeddedOnDark: true,
+              showPlayerCount: true,
               topSpacing: CalendarCardSpacing.line,
             ),
         ],
