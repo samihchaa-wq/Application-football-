@@ -173,6 +173,7 @@ class _ForcedPasswordChangePageState
                           children: [
                             TextField(
                               controller: _passwordController,
+                              textInputAction: TextInputAction.next,
                               obscureText: _obscure,
                               autofocus: true,
                               autofillHints: const [AutofillHints.newPassword],
@@ -198,6 +199,7 @@ class _ForcedPasswordChangePageState
                             const SizedBox(height: 16),
                             TextField(
                               controller: _confirmController,
+                              textInputAction: TextInputAction.done,
                               obscureText: _obscure,
                               decoration: const InputDecoration(
                                 labelText: 'Confirmer le mot de passe',

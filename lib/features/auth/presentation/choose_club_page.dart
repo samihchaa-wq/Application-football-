@@ -167,6 +167,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             TextField(
               key: const Key('choose-club-name'),
               controller: _clubNameController,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Nom du club',
@@ -176,6 +177,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             const SizedBox(height: 16),
             TextField(
               controller: _clubShortNameController,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'Nom court (facultatif)',
@@ -186,6 +188,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             TextField(
               key: const Key('choose-club-code'),
               controller: _inviteCodeController,
+              textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.characters,
               autocorrect: false,
               decoration: const InputDecoration(
@@ -196,6 +199,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _firstNameController,
+            textInputAction: TextInputAction.next,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Prénom',
@@ -205,6 +209,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
           const SizedBox(height: 16),
           TextField(
             controller: _lastNameController,
+            textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Nom',

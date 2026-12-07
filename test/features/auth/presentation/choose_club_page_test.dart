@@ -236,4 +236,23 @@ void main() {
     expect(find.text('Indique si tu as 15 ans ou plus.'), findsOneWidget);
     expect(clubs.claimed, isNull);
   });
+
+  testWidgets(
+      'la touche « Suivant » enchaîne les champs, « OK » valide le dernier', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    final actions = tester
+        .widgetList<TextField>(find.byType(TextField))
+        .map((field) => field.textInputAction)
+        .toList();
+
+    expect(actions.length, greaterThan(1));
+    expect(
+      actions.sublist(0, actions.length - 1),
+      everyElement(TextInputAction.next),
+    );
+    expect(actions.last, TextInputAction.done);
+  });
 }
