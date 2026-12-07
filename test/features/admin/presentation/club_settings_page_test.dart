@@ -142,6 +142,20 @@ void main() {
     expect(find.text('Coordonnées du club enregistrées.'), findsOneWidget);
   });
 
+  testWidgets('la touche « Suivant » enchaîne les champs de contact', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await openSection(tester, 'contact');
+
+    TextInputAction? actionOf(String key) =>
+        tester.widget<TextField>(find.byKey(Key(key))).textInputAction;
+
+    expect(actionOf('club-contact-email'), TextInputAction.next);
+    expect(actionOf('club-contact-phone'), TextInputAction.next);
+    expect(actionOf('club-contact-address'), TextInputAction.next);
+  });
+
   testWidgets('un e-mail de club invalide est refusé sans envoi', (
     tester,
   ) async {

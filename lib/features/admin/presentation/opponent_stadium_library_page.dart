@@ -351,6 +351,7 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _nameController,
+                textInputAction: TextInputAction.next,
                 autofocus: widget.item == null,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 120,
@@ -368,6 +369,7 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
               const SizedBox(height: 8),
               TextFormField(
                 controller: _stadiumController,
+                textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 maxLength: 120,
                 decoration: const InputDecoration(
