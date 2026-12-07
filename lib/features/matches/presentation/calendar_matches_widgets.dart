@@ -182,6 +182,7 @@ class _ModernMonthView extends ConsumerWidget {
     required this.matches,
     required this.events,
     required this.onRefresh,
+    this.onJumpToMonth,
   });
 
   final DateTime month;
@@ -189,6 +190,9 @@ class _ModernMonthView extends ConsumerWidget {
   final List<MatchModel> matches;
   final List<ClubEvent> events;
   final Future<void> Function() onRefresh;
+
+  /// Saute à un autre mois : proposé quand le mois affiché est vide.
+  final ValueChanged<DateTime>? onJumpToMonth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -207,6 +211,9 @@ class _ModernMonthView extends ConsumerWidget {
     ]..sort((a, b) => a.date.compareTo(b.date));
 
     if (entries.isEmpty) {
+      // Un mois vide ne doit pas être une impasse : on propose le rendez-vous
+      // le plus proche de la saison (le prochain d'abord, sinon le dernier).
+      final target = _nearestMonthWithEntries(historical);
       return RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
@@ -216,6 +223,21 @@ class _ModernMonthView extends ConsumerWidget {
               height: 360,
               child: _MonthEmptyState(
                 title: 'Aucun rendez-vous en ${_monthLabel(month)}',
+                action: target == null || onJumpToMonth == null
+                    ? null
+                    : OutlinedButton.icon(
+                        onPressed: () => onJumpToMonth!(target.$1),
+                        icon: Icon(
+                          target.$2
+                              ? Icons.arrow_forward_outlined
+                              : Icons.arrow_back_outlined,
+                        ),
+                        label: Text(
+                          target.$2
+                              ? 'Prochain rendez-vous : ${_monthLabel(target.$1)}'
+                              : 'Dernier rendez-vous : ${_monthLabel(target.$1)}',
+                        ),
+                      ),
               ),
             ),
           ],
@@ -263,6 +285,34 @@ class _ModernMonthView extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  /// (mois, estDansLeFutur) du rendez-vous de la saison le plus proche du mois
+  /// affiché : le premier après lui, sinon le dernier avant lui.
+  (DateTime, bool)? _nearestMonthWithEntries(
+    List<HistoricalMatchResult> historical,
+  ) {
+    final dates = <DateTime>[
+      for (final match in matches) match.kickoffAt,
+      for (final archived in historical)
+        if (archived.seasonName == seasonName) archived.date,
+      for (final event in events) event.startsAt,
+    ];
+    DateTime? next;
+    DateTime? previous;
+    for (final date in dates) {
+      final monthStart = DateTime(date.year, date.month);
+      if (monthStart.isAfter(month)) {
+        if (next == null || monthStart.isBefore(next)) next = monthStart;
+      } else if (monthStart.isBefore(month)) {
+        if (previous == null || monthStart.isAfter(previous)) {
+          previous = monthStart;
+        }
+      }
+    }
+    if (next != null) return (next, true);
+    if (previous != null) return (previous, false);
+    return null;
   }
 }
 
@@ -602,9 +652,10 @@ class MonthlyMatchCard extends ConsumerWidget {
 }
 
 class _MonthEmptyState extends StatelessWidget {
-  const _MonthEmptyState({required this.title});
+  const _MonthEmptyState({required this.title, this.action});
 
   final String title;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -614,6 +665,7 @@ class _MonthEmptyState extends StatelessWidget {
         child: PfEmptyState(
           icon: Icons.event_busy_outlined,
           title: title,
+          action: action,
           compact: true,
         ),
       ),

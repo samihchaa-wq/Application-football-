@@ -128,7 +128,7 @@ class _UnreadPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const ValueKey('notification-unread-pill'),
-      constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -143,7 +143,7 @@ class _UnreadPill extends StatelessWidget {
         textScaler: TextScaler.noScaling,
         style: const TextStyle(
           color: AppTheme.background,
-          fontSize: 11,
+          fontSize: 12,
           height: 1.1,
           fontWeight: FontWeight.w400,
         ),
