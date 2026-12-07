@@ -11,7 +11,7 @@
 // Ce fichier est recopié à l'identique dans supabase/functions/claim-club/.
 
 /** Version publiée des CGU et de la politique de confidentialité. */
-export const CURRENT_TERMS_VERSION = "2026-12-06";
+export const CURRENT_TERMS_VERSION = "2026-12-07";
 
 /** Version publiée des conditions d'abonnement et de l'accord sur les données. */
 export const CURRENT_CLUB_CONTRACT_VERSION = "2026-11-20";

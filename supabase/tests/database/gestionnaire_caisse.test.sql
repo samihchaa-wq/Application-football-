@@ -270,6 +270,8 @@ select set_config('request.jwt.claims', '', true);
 update public.club_subscriptions set auto_suspended_at = now() - interval '3 years 1 day'
 where club_id = pg_temp.club('a');
 update public.clubs set status = 'suspended' where id = pg_temp.club('a');
+insert into private.club_purge_warnings (club_id, purge_at, recipients, sent_at, delivered_at)
+values (pg_temp.club('a'), now(), 1, now() - interval '8 days', now() - interval '8 days');
 select is(private.purge_expired_clubs(), 1, 'le club impayé depuis 3 ans est effacé');
 select is(
   (select count(*)::int from public.club_invoices

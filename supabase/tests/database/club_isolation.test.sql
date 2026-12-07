@@ -360,7 +360,9 @@ select is(
         -- Copie publique de l'offre commerciale (audit L08) : lecture seule, sans club.
         'public.public_offer_terms',
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
-        'private.email_daily_usage'
+        'private.email_daily_usage',
+        -- Preuve d'acceptation des CGU (RG1) : empreinte sans club, globale, sans droit pour un compte.
+        'private.terms_acceptance_proof'
       )
       and not exists (
         select 1 from pg_policy p
@@ -501,7 +503,20 @@ select is(
         'consume_email_quota(integer)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
-        'private.report_scheduled_task_failure(text,uuid,text,text)'
+        'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Effacement de clubs (RG5/RG10) : sans droit pour un compte connecté ;
+        -- le club est passé en argument (service_role ou éditeur seulement).
+        'private.erase_clubs(uuid[])',
+        'erase_empty_club(uuid)',
+        'private.erase_club_on_request(uuid)',
+        -- Preuve d'acceptation des CGU (RG1) : table sans club, déclencheurs et purge internes.
+        'private.record_terms_proof()',
+        'private.mark_terms_proof_account_deleted()',
+        'private.purge_terms_proofs(timestamp with time zone)',
+        -- Annulation d'un match (LG1) : lit seulement si le Live d'UN match a
+        -- démarré ; appelé par cancel_match et le garde du match (déjà
+        -- cloisonnés), sans droit pour un compte connecté.
+        'private.match_live_started(uuid)'
       )
   ),
   '',
