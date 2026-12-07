@@ -33,6 +33,6 @@ void main() {
       ],
     });
     expect(board.presentCount, 2);
-    expect(board.convocableCount, 4);
+    expect(board.squadSizeLimit, 14);
   });
 }
