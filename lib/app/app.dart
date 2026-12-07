@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/app/router/app_router.dart';
+import 'package:petit_filet/app/router/page_title.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/l10n/french_localizations.dart';
@@ -217,6 +218,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                         ),
                       ),
                     ),
+                  PageTitleSync(router: router),
                   if (isAuthenticated) const ClubConfigurationStatusBanner(),
                   if (isAuthenticated)
                     ListenableBuilder(
