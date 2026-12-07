@@ -3,6 +3,7 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_notice_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,7 +71,7 @@ class _MatchLiveNotificationBellState
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(humanizeError(error))),
+        liveNoticeSnackBar(humanizeError(error)),
       );
     } finally {
       if (mounted) setState(() => _busy = false);

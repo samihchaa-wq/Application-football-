@@ -13,6 +13,7 @@ import 'package:petit_filet/features/sports_management/domain/match_squad_editin
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_notice_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
@@ -288,11 +289,9 @@ class _MatchLivePreKickoffPageState
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Impossible de retirer ce joueur. L’état Live a été '
-            'resynchronisé.',
-          ),
+        liveNoticeSnackBar(
+          'Impossible de retirer ce joueur. L’état Live a été '
+          'resynchronisé.',
         ),
       );
     } finally {
@@ -323,11 +322,9 @@ class _MatchLivePreKickoffPageState
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Impossible de changer le dispositif. L’état Live a été '
-            'resynchronisé.',
-          ),
+        liveNoticeSnackBar(
+          'Impossible de changer le dispositif. L’état Live a été '
+          'resynchronisé.',
         ),
       );
     } finally {
