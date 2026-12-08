@@ -401,12 +401,17 @@ class _PodiumCard extends StatelessWidget {
                       glow: big,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: _display(big ? 18 : 15),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: NameWithBadges(
+                            profileId: player.profileId,
+                            name: player.playerName,
+                            style: _display(big ? 18 : 15),
+                          ),
+                        ),
+                      ],
                     ),
                     FittedBox(
                       fit: BoxFit.scaleDown,

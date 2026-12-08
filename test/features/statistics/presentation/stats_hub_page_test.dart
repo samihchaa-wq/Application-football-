@@ -4,6 +4,7 @@ import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
@@ -149,6 +150,14 @@ void main() {
         tester.getCenter(find.byKey(ValueKey('podium-$key'))).dx,
     ];
     expect(names[0] < names[1] && names[1] < names[2], isTrue);
+    // Les badges suivent le nom sur le podium comme dans la liste.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('podium-Maxime')),
+        matching: find.byType(NameWithBadges),
+      ),
+      findsOneWidget,
+    );
     // Le quatrième est en liste, hors podium.
     expect(find.byKey(const ValueKey('podium-Karim')), findsNothing);
     expect(find.byKey(const ValueKey('row-Karim')), findsOneWidget);
@@ -184,6 +193,20 @@ void main() {
 
     expect(find.text('7 buts'), findsOneWidget);
     expect(find.text('1 but'), findsOneWidget);
+  });
+
+  testWidgets('petit écran : le podium accepte un long prénom sans déborder',
+      (tester) async {
+    repository.players[StatisticsPeriod.current] = [
+      _player('Jean-Baptiste', played: 12, goals: 9),
+      _player('Maxime', played: 10, goals: 8),
+      _player('Alexandrine', played: 8, goals: 7),
+    ];
+
+    await pumpStats(tester, size: const Size(320, 700));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('podium-Jean-Baptiste')), findsOneWidget);
   });
 
   testWidgets('changer de critère reclasse les joueurs', (tester) async {
