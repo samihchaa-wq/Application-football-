@@ -864,9 +864,16 @@ class _UpcomingMatchCard extends ConsumerWidget {
         color: AppTheme.textSecondary,
       ),
       strikeTitle: match.isCancelled,
-      note: match.isCancelled ? 'Match annulé' : note,
-      noteColor:
-          match.isCancelled ? CalendarCardPalette.cancelledBorder : noteColor,
+      // Le type du match (Amical, Championnat · J7, Match entre nous) s'affiche
+      // à la place de la mention « Match annulé », suivi du statut s'il y en a.
+      note: _typeNote(
+        // Un match entre nous le dit déjà dans son titre.
+        match.isInternal ? null : match.calendarTypeLabel,
+        match.isCancelled ? 'Match annulé' : note,
+      ),
+      noteColor: match.isCancelled
+          ? CalendarCardPalette.cancelledBorder
+          : (note == null ? cardBorder : noteColor),
       address: match.address,
       onAddressTap: match.address?.trim().isNotEmpty == true
           ? () => showMatchAddressSheet(context, match.address!.trim())
@@ -1047,4 +1054,10 @@ class _MessageCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// « Amical », ou « Amical · En direct » quand le match a aussi un statut.
+String? _typeNote(String? type, String? status) {
+  if (type == null) return status;
+  return status == null ? type : '$type · $status';
 }

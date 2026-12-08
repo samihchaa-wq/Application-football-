@@ -506,7 +506,7 @@ void main() {
       ],
     );
 
-    final labels = find.text('Match annulé', skipOffstage: false);
+    final labels = find.textContaining('Match annulé', skipOffstage: false);
     expect(labels, findsNWidgets(2));
     expect(
       find.ancestor(of: labels, matching: find.byType(InkWell)),
@@ -538,7 +538,7 @@ void main() {
     final card = tester.getRect(find.text('Clubcancelled'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
     expect(card.top - header.bottom, lessThan(120));
-    expect(find.text('Match annulé'), findsOneWidget);
+    expect(find.textContaining('Match annulé'), findsOneWidget);
     // Les autres matchs restent affichés autour de lui.
     expect(find.text('Clubnext7'), findsOneWidget);
 
