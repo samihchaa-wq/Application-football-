@@ -171,6 +171,21 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('les buts restent visibles quand un autre critère classe',
+      (tester) async {
+    repository.players[StatisticsPeriod.current] = [
+      _player('Karim', played: 12, goals: 7),
+      _player('Maxime', played: 10, goals: 1),
+    ];
+
+    await pumpStats(tester);
+    await tester.tap(find.byKey(const ValueKey('stats-metric-played')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7 buts'), findsOneWidget);
+    expect(find.text('1 but'), findsOneWidget);
+  });
+
   testWidgets('changer de critère reclasse les joueurs', (tester) async {
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 1),

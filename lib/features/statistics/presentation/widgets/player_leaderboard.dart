@@ -480,6 +480,9 @@ class _PlayerRow extends StatelessWidget {
       if (metric != PlayerMetric.played)
         fact('$played ${played > 1 ? 'matchs' : 'match'}', 'Matchs joués',
             played),
+      if (metric != PlayerMetric.goals)
+        fact('${player.goals} ${player.goals > 1 ? 'buts' : 'but'}', 'Buts',
+            player.goals),
       if (showsAssists && metric != PlayerMetric.assists)
         fact('${player.assists} ${player.assists > 1 ? 'passes' : 'passe'}',
             'Passes décisives', player.assists),
