@@ -87,18 +87,15 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
                   segments: [
                     const ButtonSegment(
                       value: _StatsSection.players,
-                      icon: Icon(Icons.person_rounded),
                       label: Text('Joueurs'),
                     ),
                     const ButtonSegment(
                       value: _StatsSection.team,
-                      icon: Icon(Icons.groups_rounded),
                       label: Text('Équipe'),
                     ),
                     if (predictionsEnabled)
                       const ButtonSegment(
                         value: _StatsSection.rankings,
-                        icon: Icon(Icons.online_prediction_rounded),
                         label: Text('Prono'),
                       ),
                   ],
@@ -148,17 +145,14 @@ class _PeriodTabs extends StatelessWidget {
       segments: const [
         ButtonSegment(
           value: StatisticsPeriod.current,
-          icon: Icon(Icons.today_rounded),
           label: Text('Actuelle'),
         ),
         ButtonSegment(
           value: StatisticsPeriod.previous,
-          icon: Icon(Icons.history_rounded),
           label: Text('Précédente'),
         ),
         ButtonSegment(
           value: StatisticsPeriod.allTime,
-          icon: Icon(Icons.all_inclusive_rounded),
           label: Text('Toutes'),
         ),
       ],
