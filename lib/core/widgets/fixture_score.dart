@@ -10,14 +10,16 @@ class FixtureScore extends StatelessWidget {
     required this.text,
     required this.color,
     this.fontSize = 17,
-    this.fontWeight = FontWeight.w400,
+    this.fontWeight,
   });
 
   /// « 2 – 0 » (déjà dans l'ordre du match) ou « — » quand il n'y a pas de score.
   final String text;
   final Color color;
   final double fontSize;
-  final FontWeight fontWeight;
+
+  /// Sans valeur : la graisse du thème, comme les noms des équipes.
+  final FontWeight? fontWeight;
 
   static final _dash = RegExp(r'\s*[–—-]\s*');
 

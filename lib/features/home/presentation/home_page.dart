@@ -195,7 +195,6 @@ class _LastMatchBubble extends ConsumerWidget {
                 text: scoreText,
                 color: scoreColor,
                 fontSize: 17,
-                fontWeight: FontWeight.w500,
               ),
             ),
           if (canVote) ...[
@@ -302,7 +301,6 @@ class _NextMatchBubble extends ConsumerWidget {
                 text: '—',
                 color: AppTheme.textSecondary,
                 fontSize: 17,
-                fontWeight: FontWeight.w500,
               ),
             ),
           const SizedBox(height: 6),

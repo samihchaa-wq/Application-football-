@@ -84,7 +84,12 @@ class CalendarCompactRow extends StatelessWidget {
 
   /// Score (déjà dans l'ordre du match) ou tiret, au milieu de la rencontre.
   static Widget fixtureCenter(String text, {required Color color}) =>
-      FixtureScore(text: text, color: color, fontSize: 14);
+      FixtureScore(
+        text: text,
+        color: color,
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+      );
 
   @override
   Widget build(BuildContext context) {
