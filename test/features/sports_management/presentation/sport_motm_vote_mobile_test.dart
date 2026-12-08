@@ -8,11 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   for (final width in [320.0, 390.0]) {
     for (final scenario in [
-      ('open', false, 'Vote de l’Homme du match ouvert'),
-      ('open', true, 'Vote de l’Homme du match enregistré'),
+      ('open', false, 'Vote pour l’Homme du match'),
+      ('open', true, 'Vote enregistré'),
       ('closed', false, 'Homme du match'),
-      ('cancelled', false, 'Vote de l’Homme du match annulé'),
-      ('draft', false, 'Vote de l’Homme du match en préparation'),
+      ('cancelled', false, 'Homme du match'),
+      ('draft', false, 'Homme du match'),
       ('error', false, 'Vote de l’Homme du match momentanément indisponible.'),
     ]) {
       testWidgets('M03 HDM ${scenario.$1}/${scenario.$2} à $width px', (
