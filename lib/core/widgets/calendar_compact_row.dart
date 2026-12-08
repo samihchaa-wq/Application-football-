@@ -179,7 +179,7 @@ class CalendarCompactRow extends StatelessWidget {
     );
 
     final matchBody = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -271,13 +271,13 @@ class CalendarCompactRow extends StatelessWidget {
     );
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 64),
+      constraints: const BoxConstraints(minHeight: 72),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             dayBubble,
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(child: matchBubble),
           ],
         ),

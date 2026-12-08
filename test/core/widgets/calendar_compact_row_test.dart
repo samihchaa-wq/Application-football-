@@ -49,7 +49,7 @@ void main() {
         findsOneWidget);
     expect(find.text('3 – 1'), findsOneWidget);
     // Beaucoup plus bas qu'une ancienne carte (environ 170 px).
-    expect(tester.getSize(find.byType(Card)).height, lessThan(110));
+    expect(tester.getSize(find.byType(Card)).height, lessThan(125));
   });
 
   testWidgets('sans adresse, la ligne ne réserve pas de place pour elle', (
