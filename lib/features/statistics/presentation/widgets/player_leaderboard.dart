@@ -205,6 +205,7 @@ class _MetricChips extends StatelessWidget {
       button: true,
       selected: on,
       label: 'Classer par ${m.label.toLowerCase()}',
+      onTap: () => onMetric(m),
       excludeSemantics: true,
       child: PfPressable(
         child: Material(

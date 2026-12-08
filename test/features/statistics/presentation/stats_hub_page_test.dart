@@ -154,6 +154,23 @@ void main() {
     expect(find.byKey(const ValueKey('row-Karim')), findsOneWidget);
   });
 
+  testWidgets('lecteur d’écran : une pastille de critère s’active',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    repository.players[StatisticsPeriod.current] = [
+      _player('Karim', played: 12, goals: 1),
+      _player('Maxime', played: 10, goals: 9),
+    ];
+
+    await pumpStats(tester);
+    expect(playerOrder(tester), ['Maxime', 'Karim']);
+
+    tester.semantics.tap(find.semantics.byLabel('Classer par matchs'));
+    await tester.pumpAndSettle();
+    expect(playerOrder(tester), ['Karim', 'Maxime']);
+    semantics.dispose();
+  });
+
   testWidgets('changer de critère reclasse les joueurs', (tester) async {
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 1),
