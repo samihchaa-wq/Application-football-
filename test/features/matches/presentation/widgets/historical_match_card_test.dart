@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/historical_match_card.dart';
 import 'package:flutter/material.dart';
@@ -36,7 +37,9 @@ void main() {
     // à la couleur et au lecteur d'écran.
     expect(find.text('Ancien\nadversaire'), findsOneWidget);
     // Match à l'extérieur : le score suit l'ordre du match (eux d'abord).
-    expect(find.text('1 – 3'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == '1 – 3'),
+        findsOneWidget);
     expect(find.text(address), findsOneWidget);
     // L'adresse s'affiche sans icône devant.
     expect(find.byIcon(Icons.place_outlined), findsNothing);

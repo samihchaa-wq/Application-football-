@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
 /// Ligne du Défilé : deux bulles côte à côte, pour tous les rendez-vous.
@@ -82,18 +83,8 @@ class CalendarCompactRow extends StatelessWidget {
   final String? semanticLabel;
 
   /// Score (déjà dans l'ordre du match) ou tiret, au milieu de la rencontre.
-  static Widget fixtureCenter(String text, {required Color color}) => Text(
-        text,
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(
-          fontFamily: AppTheme.displayFont,
-          fontSize: 22,
-          fontWeight: FontWeight.w400,
-          height: 1.1,
-          color: color,
-        ),
-      );
+  static Widget fixtureCenter(String text, {required Color color}) =>
+      FixtureScore(text: text, color: color, fontSize: 14);
 
   @override
   Widget build(BuildContext context) {
@@ -265,13 +256,17 @@ class CalendarCompactRow extends StatelessWidget {
             ],
           ),
           if (note != null)
-            Text(
-              note!,
-              style: text.labelMedium?.copyWith(
-                color: noteColor ?? AppTheme.textSecondary,
-                fontSize: 12.5,
-                height: 1.25,
-                fontWeight: FontWeight.w400,
+            SizedBox(
+              width: double.infinity,
+              child: Text(
+                note!,
+                textAlign: TextAlign.center,
+                style: text.labelMedium?.copyWith(
+                  color: noteColor ?? AppTheme.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
             ),
           if (isFixture && trailing != null)

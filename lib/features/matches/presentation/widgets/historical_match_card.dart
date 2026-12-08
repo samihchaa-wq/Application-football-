@@ -44,6 +44,11 @@ class HistoricalMatchCard extends StatelessWidget {
             : '${match.opponentScore} – ${match.ownScore}',
         color: MatchFixture.resultColor(match.ownScore, match.opponentScore),
       ),
+      note: match.calendarTypeLabel,
+      noteColor: CalendarCardPalette.matchBorder(
+        match.matchType,
+        unknownAsFinished: true,
+      ),
       semanticLabel: match.calendarTypeLabel,
       onTap: () => context.push('/matches/history/${match.id}', extra: match),
     );

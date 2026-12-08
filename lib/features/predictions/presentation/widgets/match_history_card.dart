@@ -64,8 +64,13 @@ class MatchHistoryCard extends ConsumerWidget {
           : (match.isHome ? opponentName : ClubIdentity.name),
       center: CalendarCompactRow.fixtureCenter(scoreText, color: scoreColor),
       strikeTitle: match.isCancelled,
-      note: match.isCancelled ? 'Match annulé' : null,
-      noteColor: CalendarCardPalette.cancelledBorder,
+      note: match.isInternal
+          ? (match.isCancelled ? 'Match annulé' : null)
+          : (match.isCancelled
+              ? '${match.calendarTypeLabel} · Match annulé'
+              : match.calendarTypeLabel),
+      noteColor:
+          match.isCancelled ? CalendarCardPalette.cancelledBorder : border,
       address: match.address,
       score: internalScore,
       scoreColor: AppTheme.textPrimary,

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/match_history_card.dart';
 import 'package:flutter/material.dart';
@@ -71,7 +72,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Match annulé'), findsOneWidget);
+      expect(find.textContaining('Match annulé'), findsOneWidget);
       expect(find.byType(InkWell), findsNothing);
     },
   );
@@ -116,7 +117,9 @@ void main() {
       final right = tester.getCenter(find.text('AS Grinta')).dx;
       expect(left, lessThan(right));
       // Nous perdons 0-2 chez eux : eux (2) d'abord.
-      expect(find.text('2 – 0'), findsOneWidget);
+      expect(
+          find.byWidgetPredicate((w) => w is FixtureScore && w.text == '2 – 0'),
+          findsOneWidget);
     },
   );
 
@@ -128,7 +131,10 @@ void main() {
       final left = tester.getCenter(find.text('AS Grinta')).dx;
       final right = tester.getCenter(find.text('FC Booster')).dx;
       expect(left, lessThan(right));
-      final score = tester.getCenter(find.text('0 – 2')).dx;
+      final score = tester
+          .getCenter(find
+              .byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'))
+          .dx;
       expect(score, greaterThan(left));
       expect(score, lessThan(right));
     },

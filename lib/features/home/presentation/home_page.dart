@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -190,17 +191,11 @@ class _LastMatchBubble extends ConsumerWidget {
             _TeamsLine(
               left: left,
               right: right,
-              center: Text(
-                scoreText,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontFamily: AppTheme.displayFont,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w400,
-                  height: 1.1,
-                  color: scoreColor,
-                ),
+              center: FixtureScore(
+                text: scoreText,
+                color: scoreColor,
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
               ),
             ),
           if (canVote) ...[
@@ -303,15 +298,11 @@ class _NextMatchBubble extends ConsumerWidget {
               right: match.isHome
                   ? (match.opponentName ?? 'Adversaire')
                   : ClubIdentity.name,
-              center: Text(
-                '—',
-                style: TextStyle(
-                  fontFamily: AppTheme.displayFont,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w400,
-                  height: 1.1,
-                  color: AppTheme.textSecondary,
-                ),
+              center: const FixtureScore(
+                text: '—',
+                color: AppTheme.textSecondary,
+                fontSize: 17,
+                fontWeight: FontWeight.w500,
               ),
             ),
           const SizedBox(height: 6),
