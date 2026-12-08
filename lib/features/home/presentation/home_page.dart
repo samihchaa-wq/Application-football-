@@ -9,6 +9,7 @@ import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
@@ -146,41 +147,21 @@ class _LastMatchBubble extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  left,
-                  textAlign: TextAlign.end,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium,
-                ),
+          _TeamsLine(
+            left: left,
+            right: right,
+            center: Text(
+              scoreText,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontFamily: AppTheme.displayFont,
+                fontSize: 26,
+                fontWeight: FontWeight.w400,
+                height: 1.1,
+                color: scoreColor,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  scoreText,
-                  style: TextStyle(
-                    fontFamily: AppTheme.displayFont,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w400,
-                    height: 1.1,
-                    color: scoreColor,
-                  ),
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  right,
-                  textAlign: TextAlign.start,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium,
-                ),
-              ),
-            ],
+            ),
           ),
           if (canVote) ...[
             const SizedBox(height: 8),
@@ -277,14 +258,23 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            textAlign: TextAlign.center,
-            match.isHome
-                ? '${ClubIdentity.name} — ${match.opponentName ?? 'Adversaire'}'
-                : '${match.opponentName ?? 'Adversaire'} — ${ClubIdentity.name}',
-            style: text.titleMedium,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          _TeamsLine(
+            left: match.isHome
+                ? ClubIdentity.name
+                : (match.opponentName ?? 'Adversaire'),
+            right: match.isHome
+                ? (match.opponentName ?? 'Adversaire')
+                : ClubIdentity.name,
+            center: Text(
+              '—',
+              style: TextStyle(
+                fontFamily: AppTheme.displayFont,
+                fontSize: 22,
+                fontWeight: FontWeight.w400,
+                height: 1.1,
+                color: AppTheme.textSecondary,
+              ),
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -357,6 +347,42 @@ class _BadgesBubble extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// « Équipe — score — équipe » : les deux équipes occupent chacune la moitié de
+/// la largeur, donc le score (ou le tiret) tombe pile au centre de la bulle,
+/// quelle que soit la longueur des noms. Même principe que le calendrier.
+class _TeamsLine extends StatelessWidget {
+  const _TeamsLine({
+    required this.left,
+    required this.right,
+    required this.center,
+  });
+
+  final String left;
+  final String right;
+  final Widget center;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget team(String name) => CalendarTeamName(
+          name: name,
+          color: AppTheme.textPrimary,
+          fontSize: 17,
+          limitLines: false,
+        );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(child: Center(child: team(left))),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: center,
+        ),
+        Expanded(child: Center(child: team(right))),
+      ],
     );
   }
 }
