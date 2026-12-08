@@ -26,8 +26,7 @@ class MatchHistoryCard extends ConsumerWidget {
         : CalendarCardPalette.matchBorder(match.matchType);
     final own = match.ownScore;
     final opponent = match.opponentScore;
-    final hasScore =
-        !match.isInternal &&
+    final hasScore = !match.isInternal &&
         !match.isCancelled &&
         match.isFinished &&
         own != null &&
@@ -44,8 +43,7 @@ class MatchHistoryCard extends ConsumerWidget {
     final scoreColor = hasScore
         ? MatchFixture.resultColor(own, opponent)
         : AppTheme.textSecondary;
-    final internalScore =
-        match.isInternal &&
+    final internalScore = match.isInternal &&
             !match.isCancelled &&
             match.isFinished &&
             own != null &&
