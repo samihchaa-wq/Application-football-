@@ -59,7 +59,7 @@ void main() {
   }
 
   List<String> playerOrder(WidgetTester tester) {
-    final names = {'Karim', 'Maxime', 'Julien'};
+    final names = {'Karim', 'Maxime', 'Julien', 'Yanis'};
     final found = tester
         .widgetList<Text>(find.byType(Text))
         .map((text) => text.data)
@@ -106,73 +106,81 @@ void main() {
     expect(repository.requestedPlayers, [StatisticsPeriod.current]);
     expect(find.text('Karim'), findsOneWidget);
     expect(find.text('Maxime'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
+    // Chiffre clé : les buts. Le reste figure en détail sous le nom.
     expect(find.text('7'), findsOneWidget);
-    expect(find.text('HDM'), findsOneWidget);
-    // La saison en cours montre toujours la colonne des passes décisives.
-    expect(find.text('PD'), findsOneWidget);
+    expect(find.text('12 matchs'), findsOneWidget);
+    expect(find.text('3 passes'), findsOneWidget);
+    expect(find.text('0 HDM'), findsWidgets);
   });
 
-  testWidgets('chaque colonne abrégée donne son nom complet', (tester) async {
+  testWidgets('chaque critère de classement a sa pastille', (tester) async {
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 7, assists: 3),
     ];
 
     await pumpStats(tester);
 
-    for (final fullName in [
-      'Matchs joués',
+    for (final label in [
       'Buts',
       'Passes décisives',
-      'Clean sheets : matchs sans but encaissé',
       'Homme du match',
-      'Matchs gagnés',
-      'Matchs nuls',
-      'Matchs perdus',
+      'Matchs',
+      'Victoires',
+      'Sans but encaissé',
     ]) {
-      expect(
-        find.byWidgetPredicate((w) => w is Tooltip && w.message == fullName),
-        findsOneWidget,
-        reason: fullName,
-      );
+      expect(find.text(label), findsOneWidget, reason: label);
     }
   });
 
-  testWidgets('trier par buts range les joueurs du meilleur au moins bon',
+  testWidgets('trois joueurs ou plus : un podium, le meilleur au centre',
       (tester) async {
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 1),
       _player('Maxime', played: 10, goals: 9),
       _player('Julien', played: 8, goals: 4),
+      _player('Yanis', played: 8, goals: 2),
     ];
 
     await pumpStats(tester);
-    expect(playerOrder(tester), ['Karim', 'Maxime', 'Julien']);
 
-    await tester.tap(find.text('B'));
-    await tester.pumpAndSettle();
-    expect(playerOrder(tester), ['Maxime', 'Julien', 'Karim']);
+    // Deuxième, premier, troisième : le premier est au milieu.
+    final names = [
+      for (final key in ['Julien', 'Maxime', 'Yanis'])
+        tester.getCenter(find.byKey(ValueKey('podium-$key'))).dx,
+    ];
+    expect(names[0] < names[1] && names[1] < names[2], isTrue);
+    // Le quatrième est en liste, hors podium.
+    expect(find.byKey(const ValueKey('podium-Karim')), findsNothing);
+    expect(find.byKey(const ValueKey('row-Karim')), findsOneWidget);
+  });
 
-    // Un second appui inverse l'ordre.
-    await tester.tap(find.text('B'));
+  testWidgets('changer de critère reclasse les joueurs', (tester) async {
+    repository.players[StatisticsPeriod.current] = [
+      _player('Karim', played: 12, goals: 1),
+      _player('Maxime', played: 10, goals: 9),
+    ];
+
+    await pumpStats(tester);
+    expect(playerOrder(tester), ['Maxime', 'Karim']);
+
+    await tester.tap(find.byKey(const ValueKey('stats-metric-played')));
     await tester.pumpAndSettle();
-    expect(playerOrder(tester), ['Karim', 'Julien', 'Maxime']);
+    expect(playerOrder(tester), ['Karim', 'Maxime']);
   });
 
   testWidgets(
       'toucher l’onglet Statistiques ramène à Joueurs, saison actuelle, '
-      'sans tri', (tester) async {
+      'critère Buts', (tester) async {
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 1),
       _player('Maxime', played: 10, goals: 9),
-      _player('Julien', played: 8, goals: 4),
     ];
     repository.players[StatisticsPeriod.previous] = [
-      _player('Maxime', played: 20, goals: 11),
+      _player('Julien', played: 20, goals: 11),
     ];
 
     await pumpStats(tester);
-    await tester.tap(find.text('B'));
+    await tester.tap(find.byKey(const ValueKey('stats-metric-played')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('stats-period-cycle')));
     await tester.pumpAndSettle();
@@ -184,8 +192,8 @@ void main() {
     container.read(statsResetRequestProvider.notifier).state++;
     await tester.pumpAndSettle();
 
-    // Saison actuelle, ordre d'origine : le tri par buts a été oublié.
-    expect(playerOrder(tester), ['Karim', 'Maxime', 'Julien']);
+    // Saison actuelle, classée par buts : le critère a été oublié.
+    expect(playerOrder(tester), ['Maxime', 'Karim']);
   });
 
   testWidgets('une saison sans match validé l’annonce clairement',
@@ -229,8 +237,8 @@ void main() {
     );
     expect(find.text('Maxime'), findsOneWidget);
     expect(find.text('Karim'), findsNothing);
-    // Les colonnes ne changent pas d'une période à l'autre, même sans passe.
-    expect(find.text('PD'), findsOneWidget);
+    // Aucune passe sur cette période : le critère « Passes » disparaît.
+    expect(find.text('Passes décisives'), findsNothing);
   });
 
   testWidgets('l’onglet Équipe affiche le bilan de l’équipe', (tester) async {

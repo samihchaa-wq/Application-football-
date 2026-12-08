@@ -1,20 +1,16 @@
 import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/utils/name_validation.dart';
-import 'package:petit_filet/core/utils/ranking.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_secondary_tabs.dart';
-import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/presentation/badge_display_scope.dart';
-import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
-import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
+import 'package:petit_filet/features/players/data/roster_repository.dart';
+import 'package:petit_filet/features/statistics/presentation/widgets/player_leaderboard.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:petit_filet/features/predictions/presentation/pronos_hub_page.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
@@ -56,8 +52,9 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
       });
     });
     // Pronostics coupés par le club : l'onglet de leur classement disparaît.
-    final predictionsEnabled =
-        ref.watch(clubModuleEnabledProvider(ClubModule.predictions));
+    final predictionsEnabled = ref.watch(
+      clubModuleEnabledProvider(ClubModule.predictions),
+    );
     final section = !predictionsEnabled && _section == _StatsSection.rankings
         ? _StatsSection.players
         : _section;
@@ -168,29 +165,6 @@ class _PeriodTabs extends StatelessWidget {
   }
 }
 
-enum _PlayerStatCol {
-  name,
-  played,
-  goals,
-  assists,
-  cleanSheets,
-  hdm,
-  wins,
-  draws,
-  losses,
-}
-
-const _playerValueFlex = 1;
-const _playerBadgeSize = statisticsBadgeSize;
-
-/// Les colonnes de statistiques (J, B, [PD], CS, HDM, G, N, P) se partagent la
-/// zone défilante. On réserve à chacune la même largeur qu'avant l'arrivée des
-/// passes décisives, sinon « HDM » et sa flèche de tri ne tiennent plus.
-const _playerColumnWidth = 64.0;
-// La colonne PD est affichée sur toutes les périodes : le tableau garde les
-// mêmes colonnes quand on change de période.
-const _playerColumnCountWithoutAssists = 7;
-
 /// Les passes décisives ne sont suivies que depuis leur mise en service : une
 /// période antérieure n'en contient aucune, et afficher une colonne vide y
 /// ferait croire à un manque de saisie plutôt qu'à une donnée qui n'existait
@@ -217,33 +191,7 @@ class _PlayersPanel extends ConsumerStatefulWidget {
 }
 
 class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
-  _PlayerStatCol? _sort;
-  bool _descending = true;
-
-  void _onSort(_PlayerStatCol column) {
-    setState(() {
-      if (_sort == column) {
-        _descending = !_descending;
-      } else {
-        _sort = column;
-        _descending = column != _PlayerStatCol.name;
-      }
-    });
-  }
-
-  num _value(_PlayerStatCol column, PlayerStatistics player) {
-    return switch (column) {
-      _PlayerStatCol.played => player.matchesPlayed ?? 0,
-      _PlayerStatCol.goals => player.goals,
-      _PlayerStatCol.assists => player.assists,
-      _PlayerStatCol.cleanSheets => player.teamCleanSheets,
-      _PlayerStatCol.wins => player.wins ?? 0,
-      _PlayerStatCol.draws => player.draws ?? 0,
-      _PlayerStatCol.losses => player.losses ?? 0,
-      _PlayerStatCol.hdm => player.hdm ?? 0,
-      _PlayerStatCol.name => 0,
-    };
-  }
+  PlayerMetric _metric = PlayerMetric.goals;
 
   Future<void> _refresh() async {
     ref.invalidate(statisticsPeriodProvider(widget.period));
@@ -256,15 +204,25 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
     final currentProfileId = ref.watch(
       authControllerProvider.select((state) => state.profile?.id),
     );
+    // Photos des joueurs liés à un compte : facultatif, sans elles les
+    // initiales s'affichent.
+    final seasonId = ref.watch(openSeasonIdProvider).valueOrNull;
+    final roster = seasonId == null
+        ? null
+        : ref.watch(rosterProvider(seasonId)).valueOrNull;
+    final photos = <String, String>{
+      for (final player in roster ?? const <RosterPlayer>[])
+        if (player.linkedProfileId != null &&
+            (player.photoUrl?.trim().isNotEmpty ?? false))
+          player.linkedProfileId!: player.photoUrl!,
+    };
 
     // Sans tableau, le coin du tableau n'existe pas : la barre des périodes
     // reste disponible au-dessus du message.
     Widget withPeriodTabs(Widget child) => Column(
           children: [
             _PeriodTabs(
-              period: widget.period,
-              onChanged: widget.onPeriodChanged,
-            ),
+                period: widget.period, onChanged: widget.onPeriodChanged),
             Expanded(child: child),
           ],
         );
@@ -284,8 +242,10 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           ? offlineMessage()
           : withPeriodTabs(
               Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
                 child: PfSkeleton.rows(itemCount: 7),
               ),
             ),
@@ -311,85 +271,22 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           );
         }
 
-        final players = [...data.players];
-        final sort = _sort;
-        if (sort != null) {
-          players.sort((a, b) {
-            final comparison = sort == _PlayerStatCol.name
-                ? compareNames(a.playerName, b.playerName)
-                : _value(sort, a).compareTo(_value(sort, b));
-            if (comparison == 0) {
-              return compareNames(a.playerName, b.playerName);
-            }
-            return _descending ? -comparison : comparison;
-          });
-        }
-
-        // Rang sportif sur la colonne triee. Trie par nom, ou sans tri, la
-        // colonne redevient une simple position dans la liste.
-        final ranks = sort == null || sort == _PlayerStatCol.name
-            ? [for (var index = 0; index < players.length; index++) index + 1]
-            : competitionRanks(players, (player) => _value(sort, player));
-
-        final pinnedWidth = pfTablePinnedWidthForNames(
-          context,
-          players.map(
-            (player) => capitalizePersonName(player.playerName),
-          ),
-          trailingWidth: _playerBadgeSize,
-          trailingGap: nameWithBadgesGap,
-        );
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.contentGap,
-            AppSpacing.screenGutter,
-            32,
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: StickyHeaderTableCard(
-                  onRefresh: _refresh,
-                  pinnedWidth: pinnedWidth,
-                  minWidth: pinnedWidth +
-                      (_playerColumnCountWithoutAssists + 1) *
-                          _playerColumnWidth,
-                  pinnedHeader: _PlayersPinnedHeader(
-                    period: widget.period,
-                    onPeriodChanged: widget.onPeriodChanged,
-                  ),
-                  scrollableHeader: _PlayersScrollableHeader(
-                    sort: sort,
-                    descending: _descending,
-                    onSort: _onSort,
-                    showsAssists: true,
-                  ),
-                  rows: [
-                    for (var index = 0; index < players.length; index++)
-                      _playersRow(
-                        context,
-                        rank: ranks[index],
-                        player: players[index],
-                        isCurrentUser: currentProfileId != null &&
-                            players[index].profileId == currentProfileId,
-                        showsAssists: true,
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                key: const ValueKey('stats-columns-legend'),
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                child: Text(
-                  _playerColumnsLegend(showsAssists: true),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
-                ),
-              ),
-            ],
+        final showsAssists = statisticsShowsAssistsColumn(data);
+        // Le critère « passes » disparaît quand la période n'en a aucune.
+        final metric = !showsAssists && _metric == PlayerMetric.assists
+            ? PlayerMetric.goals
+            : _metric;
+        return PlayerLeaderboard(
+          players: data.players,
+          currentProfileId: currentProfileId,
+          metric: metric,
+          onMetric: (value) => setState(() => _metric = value),
+          showsAssists: showsAssists,
+          photos: photos,
+          onRefresh: _refresh,
+          header: _PlayersPinnedHeader(
+            period: widget.period,
+            onPeriodChanged: widget.onPeriodChanged,
           ),
         );
       },
@@ -512,168 +409,6 @@ class _PeriodArrow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Nom complet de chaque colonne abrégée du tableau des joueurs.
-const _playerColumnNames = <String, String>{
-  'J': 'Matchs joués',
-  'B': 'Buts',
-  'PD': 'Passes décisives',
-  'CS': 'Matchs sans but encaissé',
-  'HDM': 'Homme du match',
-  'G': 'Gagnés',
-  'N': 'Nuls',
-  'P': 'Perdus',
-};
-
-/// Légende sous le tableau : sans elle, les abréviations restaient à deviner.
-String _playerColumnsLegend({required bool showsAssists}) => [
-      for (final entry in _playerColumnNames.entries)
-        if (showsAssists || entry.key != 'PD') '${entry.key} ${entry.value}',
-    ].join(' · ');
-
-class _PlayersScrollableHeader extends StatelessWidget {
-  const _PlayersScrollableHeader({
-    required this.sort,
-    required this.descending,
-    required this.onSort,
-    required this.showsAssists,
-  });
-
-  final _PlayerStatCol? sort;
-  final bool descending;
-  final ValueChanged<_PlayerStatCol> onSort;
-  final bool showsAssists;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = pfTableHeaderTextStyle(context);
-
-    Widget valueCell(String label, _PlayerStatCol column, String fullName) {
-      return SortableHeaderCell(
-        label: label,
-        tooltip: fullName,
-        flex: _playerValueFlex,
-        active: sort == column,
-        descending: descending,
-        onTap: () => onSort(column),
-        style: style,
-      );
-    }
-
-    return Padding(
-      padding: pfTableScrollableHeaderPadding,
-      child: Row(
-        children: [
-          valueCell('J', _PlayerStatCol.played, 'Matchs joués'),
-          valueCell('B', _PlayerStatCol.goals, 'Buts'),
-          if (showsAssists)
-            valueCell('PD', _PlayerStatCol.assists, 'Passes décisives'),
-          valueCell(
-            'CS',
-            _PlayerStatCol.cleanSheets,
-            'Clean sheets : matchs sans but encaissé',
-          ),
-          valueCell(
-            PlayerStat.manOfTheMatch.columnLabel,
-            _PlayerStatCol.hdm,
-            'Homme du match',
-          ),
-          valueCell('G', _PlayerStatCol.wins, 'Matchs gagnés'),
-          valueCell('N', _PlayerStatCol.draws, 'Matchs nuls'),
-          valueCell('P', _PlayerStatCol.losses, 'Matchs perdus'),
-        ],
-      ),
-    );
-  }
-}
-
-StickyTableRow _playersRow(
-  BuildContext context, {
-  required int rank,
-  required PlayerStatistics player,
-  required bool isCurrentUser,
-  required bool showsAssists,
-}) {
-  final valueStyle = pfTableCellTextStyle(context);
-
-  // Chaque chiffre est annoncé avec le nom de sa colonne et du joueur :
-  // un lecteur d'écran lisait « 8, 12, 6, 3… » sans dire de quoi ni de qui.
-  Widget value(int number, String column) {
-    return Expanded(
-      flex: _playerValueFlex,
-      child: Semantics(
-        container: true,
-        label: '${capitalizePersonName(player.playerName)}, $column : $number',
-        excludeSemantics: true,
-        child: Text('$number', textAlign: TextAlign.center, style: valueStyle),
-      ),
-    );
-  }
-
-  Widget pinned = PlayerCardLink(
-    playerKey: (
-      profileId: player.profileId,
-      fullName: player.fullName,
-      isGoalkeeper: player.isGoalkeeper,
-    ),
-    child: Padding(
-      padding: pfTablePinnedRowPadding,
-      child: Row(
-        children: [
-          PfTableRankCell(rank: rank),
-          Expanded(
-            child: NameWithBadges(
-              profileId: player.profileId,
-              name: player.playerName,
-              badgeSize: _playerBadgeSize,
-              alignBadgesEnd: true,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget scrollable = Padding(
-    padding: pfTableScrollableRowPadding,
-    child: Row(
-      children: [
-        value(player.matchesPlayed ?? 0, _playerColumnNames['J']!),
-        value(player.goals, _playerColumnNames['B']!),
-        if (showsAssists) value(player.assists, _playerColumnNames['PD']!),
-        value(player.teamCleanSheets, _playerColumnNames['CS']!),
-        value(player.hdm ?? 0, _playerColumnNames['HDM']!),
-        value(player.wins ?? 0, _playerColumnNames['G']!),
-        value(player.draws ?? 0, _playerColumnNames['N']!),
-        value(player.losses ?? 0, _playerColumnNames['P']!),
-      ],
-    ),
-  );
-
-  if (isCurrentUser) {
-    final accent = Theme.of(context).colorScheme.secondary;
-    pinned = DecoratedBox(
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: .14),
-        border: Border(left: BorderSide(color: accent, width: 4)),
-      ),
-      child: pinned,
-    );
-    scrollable = DecoratedBox(
-      decoration: BoxDecoration(color: accent.withValues(alpha: .14)),
-      child: scrollable,
-    );
-  }
-
-  // Nœud d'accessibilité à part pour la cellule du nom : sans lui, le nom
-  // était posé sur le nœud de toute la ligne (qui contient aussi les
-  // chiffres) et le lecteur d'écran du web ne le lisait pas.
-  pinned = Semantics(
-    container: true,
-    child: MergeSemantics(child: pinned),
-  );
-  return StickyTableRow(pinned: pinned, scrollable: scrollable);
 }
 
 class _Message extends StatelessWidget {
