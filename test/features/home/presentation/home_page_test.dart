@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/home/presentation/home_page.dart';
+import 'package:petit_filet/features/matches/data/club_events_repository.dart';
+import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
+import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+
+class Fake extends StateNotifier<MatchesState> implements MatchesController {
+  Fake(List<MatchModel> m) : super(MatchesState(matches: m));
+  @override
+  Future<void> load(
+      {String? seasonId,
+      bool allSeasons = false,
+      bool forceRefresh = false}) async {}
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+final now = DateTime.now();
+MatchModel m(String id, DateTime t, bool home, int? a, int? b, String opp,
+        String status,
+        {String type = 'championnat', String? address, String? live}) =>
+    MatchModel(
+        id: id,
+        seasonId: 's',
+        opponentId: 'o',
+        kickoffAt: t,
+        isHome: home,
+        plannedDurationMinutes: 90,
+        status: status,
+        ownScore: a,
+        opponentScore: b,
+        opponentName: opp,
+        matchType: type,
+        address: address,
+        liveState: live);
+
+Map<String, dynamic> cand(String n, {bool win = false}) => {
+      'participant_id': n,
+      'display_name': n,
+      'is_winner': win,
+      'goals': 0,
+      'assists': 0,
+    };
+SportMotmVote vote(String state, {bool voted = false}) =>
+    SportMotmVote.fromJson({
+      'match_id': '1',
+      'opponent_name': 'x',
+      'state': state,
+      'can_vote': state == 'open',
+      'has_voted': voted,
+      'is_eligible_voter': true,
+      'candidates': [cand('Pipo', win: true), cand('Karim')],
+    });
+
+ArmoireBadge badge(String name, String emoji, String color, int i) =>
+    ArmoireBadge(
+        def: BadgeDef(
+            code: 'c$i',
+            name: name,
+            description: '',
+            emoji: emoji,
+            imageUrl: null,
+            color: color,
+            family: 'f',
+            kind: 'tier',
+            category: 'saison',
+            metric: null,
+            threshold: null,
+            sortOrder: i),
+        state: BadgeState.validated,
+        awardedAt: DateTime.now().subtract(Duration(days: i)));
+
+Future<void> pumpHome(
+  WidgetTester tester,
+  List<MatchModel> matches, {
+  SportMotmVote? vote,
+  Size size = const Size(390, 844),
+  double scale = 1,
+}) async {
+  tester.view
+    ..physicalSize = Size(size.width * 2, size.height * 2)
+    ..devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final players = [
+    for (var i = 0; i < 10; i++)
+      {
+        'participant_id': 'p$i',
+        'first_name': 'J$i',
+        'last_name': 'X',
+        'status': 'available',
+        'convocation_status': 'convoked',
+      },
+  ];
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        matchesControllerProvider.overrideWith((ref) => Fake(matches)),
+        sportsManagementEnabledProvider.overrideWithValue(true),
+        onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
+        clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
+        clubModuleEnabledProvider.overrideWith((ref, mod) => true),
+        myMatchAvailabilityProvider.overrideWith(
+          (ref, id) async => MatchAvailability(
+            matchId: id,
+            participantId: 'me',
+            seasonPlayerId: 'sp',
+            isEligible: true,
+            status: MatchAvailabilityStatus.noResponse,
+            privateComment: null,
+            updatedAt: null,
+            availabilityState: 'open',
+            opensAt: now.subtract(const Duration(days: 1)),
+            kickoffAt: now.add(const Duration(hours: 3)),
+            canRespond: true,
+            compositionState: 'draft',
+          ),
+        ),
+        matchAvailabilityBoardProvider.overrideWith(
+          (ref, id) async => MatchAvailabilityBoard.fromRpc({
+            'match_id': id,
+            'kickoff_at': now.add(const Duration(hours: 3)).toIso8601String(),
+            'availability_opens_at':
+                now.subtract(const Duration(days: 1)).toIso8601String(),
+            'squad_size_limit': 14,
+            'players': players,
+          }),
+        ),
+        sportMotmVoteProvider.overrideWith((ref, id) async => vote),
+        myArmoireProvider.overrideWith(
+          (ref) async => Armoire(
+            validated: [badge('Double HDM', '🏆', '#F97316', 1)],
+            inProgress: const [],
+            locked: const [],
+          ),
+        ),
+      ],
+      child: MediaQuery(
+        data: MediaQueryData(
+          size: size,
+          devicePixelRatio: 2,
+          textScaler: TextScaler.linear(scale),
+        ),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const HomePage(),
+        ),
+      ),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
+void main() {
+  const addr = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200';
+  final past = now.subtract(const Duration(days: 8));
+
+  testWidgets(
+      'dernier match : score au milieu, adversaire en premier à '
+      'l’extérieur, Homme du match', (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', past, false, 2, 0, 'FC Booster', 'termine'),
+        m('2', now.add(const Duration(days: 4)), false, null, null, 'TOAC Foot',
+            'a_venir',
+            address: addr),
+      ],
+      vote: vote('closed'),
+    );
+    expect(find.text('DERNIER MATCH'), findsOneWidget);
+    // À l'extérieur, le score suit l'ordre des noms : eux d'abord.
+    expect(find.text('0 – 2'), findsOneWidget);
+    expect(find.textContaining('Homme du match : Pipo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'prochain match : heure et adresse visibles, plus de compte à '
+      'rebours', (tester) async {
+    await pumpHome(tester, [
+      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+      m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+          'a_venir',
+          address: addr),
+    ]);
+    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(find.text(addr), findsOneWidget);
+    expect(find.textContaining(RegExp(r'\d{2}:\d{2}')), findsWidgets);
+    expect(find.textContaining('Dans '), findsNothing);
+    expect(find.text('Pronostiquer'), findsOneWidget);
+    expect(find.text('Joueurs 10/14'), findsOneWidget);
+  });
+
+  testWidgets('vote ouvert : un petit bouton Voter', (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 1, 1, 'FC Booster', 'termine')],
+      vote: vote('open'),
+    );
+    expect(find.text('Voter'), findsOneWidget);
+    expect(find.text('Pas de match programmé'), findsOneWidget);
+  });
+
+  testWidgets('aucun match : message simple', (tester) async {
+    await pumpHome(tester, []);
+    expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+  });
+
+  testWidgets('match en cours : EN DIRECT, sans compte des joueurs',
+      (tester) async {
+    await pumpHome(tester, [
+      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+      m('2', now.subtract(const Duration(minutes: 30)), true, null, null,
+          'FC Rouffiac', 'a_venir',
+          live: 'running'),
+    ]);
+    expect(find.text('EN DIRECT'), findsOneWidget);
+    expect(find.text('Joueurs 10/14'), findsNothing);
+  });
+
+  testWidgets('petit écran et texte agrandi : rien ne déborde', (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', past, false, 0, 3, 'Association Sportive Toulouse Métropole',
+            'termine'),
+        m('2', now.add(const Duration(days: 1)), false, null, null,
+            'Racing Club Saint-Jean Blagnac Football Loisir', 'a_venir',
+            address: addr),
+      ],
+      vote: vote('open'),
+      size: const Size(360, 640),
+      scale: 1.3,
+    );
+    expect(tester.takeException(), isNull);
+  });
+}
