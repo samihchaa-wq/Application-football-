@@ -72,13 +72,10 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
       backgroundColor: Colors.transparent,
       appBar: PfAppBar(
         title: switch (_category) {
-          _PronosCategory.matches => const SizedBox.shrink(),
+          _PronosCategory.matches => const Text('Calendrier'),
           _PronosCategory.general => const Text('Classements'),
         },
-        actions: pfHomeActions(
-          context,
-          labeled: _category == _PronosCategory.matches,
-        ),
+        actions: pfHomeActions(context),
       ),
       body: Material(
         type: MaterialType.transparency,
