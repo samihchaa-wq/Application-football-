@@ -542,8 +542,9 @@ abstract final class CalendarCardSpacing {
   /// Espace entre deux cartes.
   static const double betweenCards = 28;
 
-  /// Espace entre deux lignes serrées du Défilé.
-  static const double betweenRows = 6;
+  /// Espace entre deux lignes serrées du Défilé : assez pour que la liste
+  /// respire (à 6 px, les lignes se touchaient presque).
+  static const double betweenRows = 20;
 
   /// Marge haute et basse des bandeaux foncés (date, adresse).
   static const double band = 12;

@@ -34,7 +34,7 @@ void main() {
 
     // La ligne serrée donne la date, l'adversaire et le score ; le type se lit
     // à la couleur et au lecteur d'écran.
-    expect(find.text('Ancien adversaire'), findsOneWidget);
+    expect(find.text('Ancien\nadversaire'), findsOneWidget);
     // Match à l'extérieur : le score suit l'ordre du match (eux d'abord).
     expect(find.text('1 – 3'), findsOneWidget);
     expect(find.text(address), findsOneWidget);
@@ -52,7 +52,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(app(historical()));
 
-    expect(find.text('Ancien adversaire'), findsOneWidget);
+    expect(find.text('Ancien\nadversaire'), findsOneWidget);
     expect(find.textContaining('Rue'), findsNothing);
   });
 }

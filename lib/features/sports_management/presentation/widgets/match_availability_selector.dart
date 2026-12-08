@@ -41,8 +41,8 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   /// Affiche « Joueurs : X/N » sous les boutons (X présents, N places de convoqués).
   final bool showPlayerCount;
 
-  /// Version serrée pour une ligne du calendrier : deux boutons carrés (✓ et ✗)
-  /// côte à côte, sans libellé, avec la même logique de réponse.
+  /// Version serrée pour une ligne du calendrier : deux boutons « Présent » et
+  /// « Absent » qui se partagent la largeur, avec la même logique de réponse.
   final bool compact;
 
   @override
@@ -333,26 +333,29 @@ class _AvailabilityPanel extends StatelessWidget {
     const secondary = AppTheme.textSecondary;
 
     if (compact) {
+      // Deux vrais boutons « Présent » / « Absent » qui se partagent toute la
+      // largeur donnée par la ligne (comme sur l'Accueil).
       return Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          _CompactAvailabilityChoice(
+          Expanded(
+              child: _CompactAvailabilityChoice(
             label: 'Présent',
             icon: Icons.check_rounded,
             color: AppTheme.success,
             solid: AppTheme.availabilityInSolid,
             selected: selectedAvailable,
             onPressed: saving ? null : onAvailable,
-          ),
-          const SizedBox(width: 6),
-          _CompactAvailabilityChoice(
+          )),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _CompactAvailabilityChoice(
             label: 'Absent',
             icon: Icons.close_rounded,
             color: AppTheme.error,
             solid: AppTheme.availabilityOutSolid,
             selected: selectedAbsent,
             onPressed: saving ? null : onAbsent,
-          ),
+          )),
         ],
       );
     }
@@ -505,7 +508,7 @@ class _AvailabilityChoice extends StatelessWidget {
   }
 }
 
-/// Bouton carré ✓ ou ✗ de la ligne serrée du calendrier. Même logique que
+/// Bouton « Présent » ou « Absent » de la ligne serrée du calendrier. Même logique que
 /// [_AvailabilityChoice] : translucide quand il n'est pas choisi, aplat vert
 /// ou rouge profond quand il l'est.
 class _CompactAvailabilityChoice extends StatelessWidget {
@@ -534,8 +537,8 @@ class _CompactAvailabilityChoice extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       onTap: onPressed,
-      child: SizedBox.square(
-        dimension: 40,
+      child: SizedBox(
+        height: 40,
         child: Material(
           color: selected ? solid : Colors.white.withValues(alpha: .08),
           shape: RoundedRectangleBorder(
@@ -547,10 +550,32 @@ class _CompactAvailabilityChoice extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
-            child: Icon(
-              icon,
-              size: 22,
-              color: selected ? Colors.white : color,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 20,
+                        color: selected ? Colors.white : color,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w400,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),

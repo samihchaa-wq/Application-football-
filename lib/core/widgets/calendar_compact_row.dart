@@ -33,6 +33,7 @@ class CalendarCompactRow extends StatelessWidget {
     this.strikeTitle = false,
     this.trailing,
     this.actions,
+    this.dayActions,
     this.semanticLabel,
   });
 
@@ -72,6 +73,11 @@ class CalendarCompactRow extends StatelessWidget {
   /// droite). Absente : la bulle ne réserve aucune place pour elle.
   final Widget? actions;
 
+  /// Petits boutons (cloche, crayon admin) rangés en bas de la bulle de la
+  /// date, pour laisser toute la largeur de l'autre bulle aux équipes et à
+  /// Présent / Absent.
+  final List<Widget>? dayActions;
+
   /// Phrase lue par un lecteur d'écran : type, date, adversaire, lieu.
   final String? semanticLabel;
 
@@ -108,19 +114,34 @@ class CalendarCompactRow extends StatelessWidget {
 
     // Pas de CalendarTeamName ici : il mesure sa largeur dans un
     // LayoutBuilder, que l'IntrinsicHeight de la ligne ne sait pas calculer.
-    Widget team(String name) => Text(
-          name,
-          textAlign: TextAlign.center,
-          style: text.bodyLarge?.copyWith(
-            color: strikeTitle ? AppTheme.textSecondary : AppTheme.textPrimary,
-            fontSize: 15,
-            height: 1.15,
-            fontWeight: FontWeight.w400,
+    // Chaque nom est coupé en 2 lignes équilibrées au plus, puis rétréci si
+    // besoin pour tenir sans « … ». La place de 2 lignes est toujours
+    // réservée : toutes les cartes ont la même hauteur, quel que soit le nom.
+    final teamLineHeight = MediaQuery.textScalerOf(context).scale(14 * 1.15);
+    Widget team(String name) => SizedBox(
+          height: teamLineHeight * 2,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _balancedLines(name),
+                textAlign: TextAlign.center,
+                style: text.bodyLarge?.copyWith(
+                  color: strikeTitle
+                      ? AppTheme.textSecondary
+                      : AppTheme.textPrimary,
+                  fontSize: 14,
+                  height: 1.15,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
           ),
         );
+    final isFixture = homeName != null && awayName != null;
 
     final dayBubble = Container(
-      width: 84,
+      width: 78,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: ShapeDecoration(
         color: Color.alphaBlend(Colors.black.withValues(alpha: .28), surface),
@@ -174,12 +195,19 @@ class CalendarCompactRow extends StatelessWidget {
               ),
             ),
           ],
+          if (dayActions != null && dayActions!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: dayActions!),
+            ),
+          ],
         ],
       ),
     );
 
     final matchBody = Padding(
-      padding: const EdgeInsets.fromLTRB(12, 9, 8, 9),
+      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +258,10 @@ class CalendarCompactRow extends StatelessWidget {
                   ),
                 ),
               ],
-              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+              if (trailing != null && !isFixture) ...[
+                const SizedBox(width: 6),
+                trailing!,
+              ],
             ],
           ),
           if (note != null)
@@ -243,17 +274,36 @@ class CalendarCompactRow extends StatelessWidget {
                 fontWeight: FontWeight.w400,
               ),
             ),
-          if (addressText != null) ...[
-            const SizedBox(height: 3),
-            if (onAddressTap == null)
-              addressText
-            else
-              InkWell(onTap: onAddressTap, child: addressText),
-          ],
+          if (isFixture && trailing != null)
+            Align(alignment: Alignment.centerRight, child: trailing!),
           if (actions != null) ...[const SizedBox(height: 8), actions!],
         ],
       ),
     );
+
+    final body =
+        onTap == null ? matchBody : InkWell(onTap: onTap, child: matchBody);
+    // L'adresse a sa propre bande, plus sombre, collée sous la bulle du
+    // match : toujours en dessous, même avec Présent / Absent.
+    final addressBand = addressText == null
+        ? null
+        : Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                Colors.black.withValues(alpha: .34),
+                surface,
+              ),
+              border: Border(top: BorderSide(color: border, width: 1.2)),
+            ),
+            child: InkWell(
+              onTap: onAddressTap ?? onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: addressText,
+              ),
+            ),
+          );
 
     final matchBubble = Card(
       margin: EdgeInsets.zero,
@@ -266,18 +316,20 @@ class CalendarCompactRow extends StatelessWidget {
         flat: true,
       ),
       clipBehavior: Clip.antiAlias,
-      child:
-          onTap == null ? matchBody : InkWell(onTap: onTap, child: matchBody),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: body), if (addressBand != null) addressBand],
+      ),
     );
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 64),
+      constraints: const BoxConstraints(minHeight: 72),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             dayBubble,
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(child: matchBubble),
           ],
         ),
@@ -287,4 +339,23 @@ class CalendarCompactRow extends StatelessWidget {
     if (label == null) return row;
     return Semantics(label: label, child: row);
   }
+}
+
+/// Coupe un nom long en 2 lignes de longueurs voisines (aux espaces).
+String _balancedLines(String name) {
+  final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final words = clean.split(' ');
+  if (clean.length <= 12 || words.length < 2) return clean;
+  var best = clean;
+  var bestMax = clean.length;
+  for (var k = 1; k < words.length; k++) {
+    final a = words.sublist(0, k).join(' ');
+    final b = words.sublist(k).join(' ');
+    final longest = a.length > b.length ? a.length : b.length;
+    if (longest < bestMax) {
+      bestMax = longest;
+      best = '$a\n$b';
+    }
+  }
+  return best;
 }

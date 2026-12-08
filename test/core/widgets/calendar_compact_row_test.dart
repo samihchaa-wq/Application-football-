@@ -49,7 +49,7 @@ void main() {
         findsOneWidget);
     expect(find.text('3 – 1'), findsOneWidget);
     // Beaucoup plus bas qu'une ancienne carte (environ 170 px).
-    expect(tester.getSize(find.byType(Card)).height, lessThan(110));
+    expect(tester.getSize(find.byType(Card)).height, lessThan(140));
   });
 
   testWidgets('sans adresse, la ligne ne réserve pas de place pour elle', (
@@ -61,18 +61,18 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('la ligne d’actions apparaît sous l’adresse, sans être rognée', (
+  testWidgets('l’adresse est dans sa bande, toujours sous les actions', (
     tester,
   ) async {
     await tester.pumpWidget(
       app(actions: const SizedBox(key: Key('actions'), height: 38)),
     );
 
-    final actions = tester.getTopLeft(find.byKey(const Key('actions'))).dy;
+    final actions = tester.getBottomLeft(find.byKey(const Key('actions'))).dy;
     final address = tester
-        .getBottomLeft(find.text('Complexe sportif, 14 rue du Stade, Fronton'))
+        .getTopLeft(find.text('Complexe sportif, 14 rue du Stade, Fronton'))
         .dy;
-    expect(actions, greaterThan(address));
+    expect(address, greaterThan(actions));
     expect(tester.takeException(), isNull);
   });
 
