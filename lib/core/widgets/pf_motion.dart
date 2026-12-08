@@ -31,7 +31,7 @@ class _PfRevealState extends State<PfReveal>
   late final Animation<double> _curve;
   bool _started = false;
 
-  int get _delay => widget.index.clamp(0, 8) * 40;
+  int get _delay => widget.index.clamp(0, 8).toInt() * 40;
 
   @override
   void initState() {
@@ -49,13 +49,16 @@ class _PfRevealState extends State<PfReveal>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // « Réduire les animations » peut être activé pendant l'entrée : on
+    // affiche alors le contenu tout de suite.
+    if (pfReduceMotion(context)) {
+      _started = true;
+      _controller.value = 1;
+      return;
+    }
     if (_started) return;
     _started = true;
-    if (pfReduceMotion(context)) {
-      _controller.value = 1;
-    } else {
-      _controller.forward();
-    }
+    _controller.forward();
   }
 
   @override
@@ -149,10 +152,9 @@ class PfFillBar extends StatelessWidget {
 
 /// S'enfonce légèrement (0,97) pendant l'appui.
 class PfPressable extends StatefulWidget {
-  const PfPressable({super.key, required this.child, this.onTap});
+  const PfPressable({super.key, required this.child});
 
   final Widget child;
-  final VoidCallback? onTap;
 
   @override
   State<PfPressable> createState() => _PfPressableState();
