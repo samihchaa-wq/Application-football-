@@ -838,24 +838,13 @@ class _UpcomingMatchCard extends ConsumerWidget {
             dimension: CalendarCardActionsOverlay.actionExtent,
             child: adminActions,
           );
-    // Présence ouverte : la cloche et Présent / Absent ont leur propre ligne
-    // sous l'adresse. Sinon la cloche rejoint le crayon en haut à droite.
-    final topRight = [
-      if (!availabilityIsOpen && bell != null) bell,
-      if (adminButton != null) adminButton,
-    ];
+    // La cloche et le crayon vivent dans la bulle de la date ; Présent /
+    // Absent prennent toute la largeur de la bulle du match.
     final actionsLine = availabilityIsOpen
-        ? Row(
-            children: [
-              if (bell != null) ...[bell, const SizedBox(width: 8)],
-              Expanded(
-                child: MatchAvailabilitySelector(
-                  matchId: match.id,
-                  embeddedOnDark: true,
-                  compact: true,
-                ),
-              ),
-            ],
+        ? MatchAvailabilitySelector(
+            matchId: match.id,
+            embeddedOnDark: true,
+            compact: true,
           )
         : null;
 
@@ -883,9 +872,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
           ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
       semanticLabel: '${match.calendarTypeLabel}.',
-      trailing: topRight.isEmpty
-          ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: topRight),
+      dayActions: [
+        if (bell != null) bell,
+        if (adminButton != null) adminButton
+      ],
       actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );

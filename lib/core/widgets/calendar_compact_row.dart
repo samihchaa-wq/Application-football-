@@ -33,6 +33,7 @@ class CalendarCompactRow extends StatelessWidget {
     this.strikeTitle = false,
     this.trailing,
     this.actions,
+    this.dayActions,
     this.semanticLabel,
   });
 
@@ -71,6 +72,11 @@ class CalendarCompactRow extends StatelessWidget {
   /// Ligne d'actions sous l'adresse (cloche à gauche, Présent / Absent à
   /// droite). Absente : la bulle ne réserve aucune place pour elle.
   final Widget? actions;
+
+  /// Petits boutons (cloche, crayon admin) rangés en bas de la bulle de la
+  /// date, pour laisser toute la largeur de l'autre bulle aux équipes et à
+  /// Présent / Absent.
+  final List<Widget>? dayActions;
 
   /// Phrase lue par un lecteur d'écran : type, date, adversaire, lieu.
   final String? semanticLabel;
@@ -187,6 +193,13 @@ class CalendarCompactRow extends StatelessWidget {
                 height: 1.1,
                 fontWeight: FontWeight.w400,
               ),
+            ),
+          ],
+          if (dayActions != null && dayActions!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: dayActions!),
             ),
           ],
         ],
