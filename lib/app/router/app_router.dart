@@ -73,6 +73,7 @@ import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart
 import 'package:petit_filet/features/unavailability/presentation/unavailability_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -151,13 +152,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/matches'),
       GoRoute(path: '/home', redirect: (_, __) => '/matches'),
-      GoRoute(path: '/accueil', redirect: (_, __) => '/matches'),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(
           location: state.uri.toString(),
           navigationShell: navigationShell,
         ),
         branches: [
+          StatefulShellBranch(
+            initialLocation: '/accueil',
+            routes: [
+              GoRoute(
+                path: '/accueil',
+                pageBuilder: (_, __) => const NoTransitionPage(
+                  key: ValueKey<String>('home-root'),
+                  child: HomePage(),
+                ),
+              ),
+            ],
+          ),
           StatefulShellBranch(
             initialLocation: '/matches',
             routes: [
