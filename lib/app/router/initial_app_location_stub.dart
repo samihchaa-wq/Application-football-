@@ -1,3 +1,3 @@
 void captureInitialAppLocation() {}
 
-String initialAppLocation() => '/matches';
+String initialAppLocation() => '/accueil';
