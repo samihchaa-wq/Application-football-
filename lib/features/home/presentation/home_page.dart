@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -15,6 +17,7 @@ import 'package:petit_filet/features/home/presentation/home_week_strip.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
@@ -213,6 +216,17 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
         ref.watch(matchAvailabilityBoardProvider(match.id)).valueOrNull;
     final predictionsOn =
         ref.watch(clubModuleEnabledProvider(ClubModule.predictions));
+    // Même fiche que dans le Calendrier : infos, présence et composition.
+    final serverNow = ServerClock.now();
+    final serverAvailability =
+        ref.watch(myMatchAvailabilityProvider(match.id)).valueOrNull;
+    final availabilityIsOpen = serverNow.isBefore(match.kickoffAt) &&
+        (serverAvailability?.canRespond == true ||
+            (serverAvailability == null &&
+                !serverNow.isBefore(matchFeaturesOpenAt(match.kickoffAt))));
+    final detailsRoute = availabilityIsOpen
+        ? '/matches/${match.id}/lineup?section=info'
+        : '/matches/${match.id}/lineup?section=info&infoOnly=true';
     final closed = match.predictionsClosedAt;
     final predictionOpen = predictionsOn &&
         match.kickoffAt.isAfter(_now) &&
@@ -223,7 +237,7 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
       border: _border(match),
       title: 'PROCHAIN MATCH',
       trailing: match.calendarTypeLabel,
-      onTap: () => context.push('/matches/${match.id}'),
+      onTap: () => context.push(detailsRoute),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
