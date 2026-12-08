@@ -280,14 +280,14 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         );
 
     return async.when(
+      // Pas de barre des périodes pendant le chargement : le tableau affiché
+      // ensuite n'en a pas (la période se change depuis son coin), la barre
+      // clignotait donc un instant avant de disparaître.
       loading: () => offline
           ? offlineMessage()
-          : withPeriodTabs(
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-                child: PfSkeleton.rows(itemCount: 7),
-              ),
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: PfSkeleton.rows(itemCount: 7),
             ),
       error: (error, _) => offline
           ? offlineMessage()
