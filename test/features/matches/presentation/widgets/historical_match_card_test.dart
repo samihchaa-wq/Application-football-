@@ -35,7 +35,8 @@ void main() {
     // La ligne serrée donne la date, l'adversaire et le score ; le type se lit
     // à la couleur et au lecteur d'écran.
     expect(find.text('Ancien adversaire'), findsOneWidget);
-    expect(find.text('3 – 1'), findsOneWidget);
+    // Match à l'extérieur : le score suit l'ordre du match (eux d'abord).
+    expect(find.text('1 – 3'), findsOneWidget);
     expect(find.text(address), findsOneWidget);
     // L'adresse s'affiche sans icône devant.
     expect(find.byIcon(Icons.place_outlined), findsNothing);

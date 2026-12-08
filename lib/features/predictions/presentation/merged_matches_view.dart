@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 
 import 'dart:async';
@@ -846,6 +847,16 @@ class _UpcomingMatchCard extends ConsumerWidget {
       border: cardBorder,
       when: match.kickoffAt,
       title: match.isInternal ? 'Match entre nous' : opponent,
+      homeName: match.isInternal
+          ? null
+          : (match.isHome ? ClubIdentity.name : opponent),
+      awayName: match.isInternal
+          ? null
+          : (match.isHome ? opponent : ClubIdentity.name),
+      center: CalendarCompactRow.fixtureCenter(
+        '—',
+        color: AppTheme.textSecondary,
+      ),
       strikeTitle: match.isCancelled,
       note: match.isCancelled ? 'Match annulé' : null,
       noteColor: CalendarCardPalette.cancelledBorder,

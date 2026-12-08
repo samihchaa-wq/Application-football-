@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
@@ -31,12 +32,18 @@ class HistoricalMatchCard extends StatelessWidget {
       when: match.date,
       showTime: match.hasTime,
       title: match.opponentName,
+      homeName: match.isHome ? ClubIdentity.name : match.opponentName,
+      awayName: match.isHome ? match.opponentName : ClubIdentity.name,
       address: hasAddress ? cleanAddress : null,
       onAddressTap: hasAddress
           ? () => showMatchAddressSheet(context, cleanAddress)
           : null,
-      score: '${match.ownScore} – ${match.opponentScore}',
-      scoreColor: MatchFixture.resultColor(match.ownScore, match.opponentScore),
+      center: CalendarCompactRow.fixtureCenter(
+        match.isHome
+            ? '${match.ownScore} – ${match.opponentScore}'
+            : '${match.opponentScore} – ${match.ownScore}',
+        color: MatchFixture.resultColor(match.ownScore, match.opponentScore),
+      ),
       semanticLabel: match.calendarTypeLabel,
       onTap: () => context.push('/matches/history/${match.id}', extra: match),
     );

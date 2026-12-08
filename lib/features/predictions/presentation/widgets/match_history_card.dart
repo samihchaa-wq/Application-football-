@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
@@ -32,20 +34,41 @@ class MatchHistoryCard extends ConsumerWidget {
     final title = match.isInternal
         ? 'Match entre nous'
         : (match.opponentName ?? 'Adversaire');
+    final opponentName = match.opponentName ?? 'Adversaire';
+    // Dans l'ordre du match : le domicile à gauche. Le score suit les noms ;
+    // sa couleur dit le résultat de notre club.
+    final leftScore = match.isHome ? own : opponent;
+    final rightScore = match.isHome ? opponent : own;
+    final scoreText = hasScore ? '$leftScore – $rightScore' : '—';
+    final scoreColor = hasScore
+        ? MatchFixture.resultColor(own, opponent)
+        : AppTheme.textSecondary;
+    final internalScore = match.isInternal &&
+            !match.isCancelled &&
+            match.isFinished &&
+            own != null &&
+            opponent != null
+        ? '$own – $opponent'
+        : null;
 
     return CalendarCompactRow(
       surface: surface,
       border: border,
       when: match.kickoffAt,
       title: title,
+      homeName: match.isInternal
+          ? null
+          : (match.isHome ? ClubIdentity.name : opponentName),
+      awayName: match.isInternal
+          ? null
+          : (match.isHome ? opponentName : ClubIdentity.name),
+      center: CalendarCompactRow.fixtureCenter(scoreText, color: scoreColor),
       strikeTitle: match.isCancelled,
       note: match.isCancelled ? 'Match annulé' : null,
       noteColor: CalendarCardPalette.cancelledBorder,
       address: match.address,
-      // Toujours « nous – eux » : la ligne ne montre que l'adversaire, la
-      // couleur confirme le résultat.
-      score: hasScore ? '$own – $opponent' : null,
-      scoreColor: hasScore ? MatchFixture.resultColor(own, opponent) : null,
+      score: internalScore,
+      scoreColor: AppTheme.textPrimary,
       trailing: adminActions == null
           ? null
           : IconTheme(
