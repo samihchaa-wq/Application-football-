@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -111,14 +113,18 @@ class _LastMatchBubble extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final own = match.ownScore;
     final opp = match.opponentScore;
-    final word = own == null || opp == null
-        ? 'Terminé'
-        : own > opp
-            ? 'Victoire'
-            : own < opp
-                ? 'Défaite'
-                : 'Nul';
-    final score = own == null || opp == null ? '' : ' $own–$opp';
+    final opponentName = match.opponentName ?? 'Adversaire';
+    final left = match.isHome ? ClubIdentity.name : opponentName;
+    final right = match.isHome ? opponentName : ClubIdentity.name;
+    // Le score suit l'ordre des noms (domicile d'abord) ; sa couleur dit le
+    // résultat de notre club.
+    final leftScore = match.isHome ? own : opp;
+    final rightScore = match.isHome ? opp : own;
+    final scoreText =
+        own == null || opp == null ? '– –' : '$leftScore – $rightScore';
+    final scoreColor = own == null || opp == null
+        ? AppTheme.textSecondary
+        : MatchFixture.resultColor(own, opp);
     final vote = ref.watch(sportMotmVoteProvider(match.id)).valueOrNull;
     final canVote = vote != null &&
         vote.state == SportMotmVoteState.open &&
@@ -138,32 +144,60 @@ class _LastMatchBubble extends ConsumerWidget {
       ),
       onTap: () => context.push('/matches/${match.id}'),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Expanded(
                 child: Text(
-                  '$word$score contre ${match.opponentName ?? 'Adversaire'}',
-                  style: text.titleMedium,
+                  left,
+                  textAlign: TextAlign.end,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium,
                 ),
               ),
-              if (canVote)
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    minimumSize: const Size(0, 36),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  scoreText,
+                  style: TextStyle(
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w400,
+                    height: 1.1,
+                    color: scoreColor,
                   ),
-                  onPressed: () => showMotmVoteSheet(context, match.id),
-                  child: const Text('Voter'),
                 ),
+              ),
+              Expanded(
+                child: Text(
+                  right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium,
+                ),
+              ),
             ],
           ),
+          if (canVote) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 36),
+                ),
+                onPressed: () => showMotmVoteSheet(context, match.id),
+                child: const Text('Voter'),
+              ),
+            ),
+          ],
           if (winners.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
+              textAlign: TextAlign.center,
               'Homme du match : ${winners.map((w) => w.displayName).join(', ')}',
               style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
             ),
@@ -242,8 +276,9 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${match.isHome ? 'Domicile' : 'Extérieur'} · '
-            '${match.opponentName ?? 'Adversaire'}',
+            match.isHome
+                ? '${ClubIdentity.name} — ${match.opponentName ?? 'Adversaire'}'
+                : '${match.opponentName ?? 'Adversaire'} — ${ClubIdentity.name}',
             style: text.titleMedium,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
