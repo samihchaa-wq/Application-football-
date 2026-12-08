@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
-import 'package:petit_filet/features/predictions/presentation/widgets/match_history_card.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,41 @@ void main() {
         matchType: 'championnat',
       );
 
+  /// Carte de match bâtie avec les mêmes briques que « Par mois » :
+  /// bandeau date, affiche, adresse.
+  Widget scorelineCard(MatchModel match, {Widget? adminActions}) {
+    final opponent = match.opponentName ?? 'Adversaire';
+    final homeName = match.isHome ? ClubIdentity.name : opponent;
+    final awayName = match.isHome ? opponent : ClubIdentity.name;
+    final address = match.address?.trim();
+    return Card(
+      color: CalendarCardPalette.matchSurface(match.matchType),
+      clipBehavior: Clip.antiAlias,
+      child: CalendarCardActionsOverlay(
+        actions: adminActions,
+        child: CalendarCardSections(
+          header: CalendarDateLine(
+            kickoffAt: match.kickoffAt,
+            label: match.calendarTypeLabel,
+            endInset:
+                adminActions != null ? CalendarCardActionsOverlay.dateInset : 0,
+          ),
+          body: CalendarScoreline(
+            homeName: homeName,
+            awayName: awayName,
+            ownIsHome: match.isHome,
+            homeScore: match.isHome ? match.ownScore : match.opponentScore,
+            awayScore: match.isHome ? match.opponentScore : match.ownScore,
+            finished: match.isFinished,
+          ),
+          footer: address != null && address.isNotEmpty
+              ? CalendarAddressLine(address)
+              : null,
+        ),
+      ),
+    );
+  }
+
   Future<void> pumpCard(
     WidgetTester tester,
     MatchModel match, {
@@ -32,7 +68,7 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           home: Scaffold(
-            body: MatchHistoryCard(match: match, adminActions: adminActions),
+            body: scorelineCard(match, adminActions: adminActions),
           ),
         ),
       ),
@@ -127,8 +163,8 @@ void main() {
       ProviderScope(
         child: MaterialApp(
           home: Scaffold(
-            body: MatchHistoryCard(
-              match: MatchModel(
+            body: scorelineCard(
+              MatchModel(
                 id: 'match',
                 seasonId: 'season',
                 opponentId: 'opponent',

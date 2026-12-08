@@ -25,6 +25,7 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
     this.bottomSpacing = 0,
     this.showManageShortcut = false,
     this.showPlayerCount = false,
+    this.compact = false,
   });
 
   final String matchId;
@@ -39,6 +40,10 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
 
   /// Affiche « Joueurs : X/N » sous les boutons (X présents, N places de convoqués).
   final bool showPlayerCount;
+
+  /// Version serrée pour une ligne du calendrier : deux boutons carrés (✓ et ✗)
+  /// côte à côte, sans libellé, avec la même logique de réponse.
+  final bool compact;
 
   @override
   ConsumerState<MatchAvailabilitySelector> createState() =>
@@ -60,18 +65,27 @@ class _MatchAvailabilitySelectorState
 
     final availability = ref.watch(myMatchAvailabilityProvider(widget.matchId));
     return availability.when(
-      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
-      error: (_, __) => Padding(
-        padding: EdgeInsets.only(
-          top: widget.topSpacing,
-          bottom: widget.bottomSpacing,
-        ),
-        child: PfInlineErrorRetry(
-          message: 'Ta disponibilité est momentanément indisponible.',
-          onRetry: () =>
-              ref.invalidate(myMatchAvailabilityProvider(widget.matchId)),
-        ),
-      ),
+      loading: () => widget.compact
+          ? const SizedBox(width: 86, height: 40, child: PfLoader.inline())
+          : const SizedBox(height: 96, child: PfLoader.inline()),
+      error: (_, __) => widget.compact
+          ? IconButton(
+              tooltip: 'Ta disponibilité est indisponible. Réessayer',
+              onPressed: () =>
+                  ref.invalidate(myMatchAvailabilityProvider(widget.matchId)),
+              icon: const Icon(Icons.refresh_rounded),
+            )
+          : Padding(
+              padding: EdgeInsets.only(
+                top: widget.topSpacing,
+                bottom: widget.bottomSpacing,
+              ),
+              child: PfInlineErrorRetry(
+                message: 'Ta disponibilité est momentanément indisponible.',
+                onRetry: () =>
+                    ref.invalidate(myMatchAvailabilityProvider(widget.matchId)),
+              ),
+            ),
       data: (value) {
         // Une indisponibilité déclarée ferme la réponse : plutôt que de faire
         // disparaître le bloc sans rien dire, on rappelle au joueur ce qu'il a
@@ -79,6 +93,15 @@ class _MatchAvailabilitySelectorState
         if (value != null &&
             value.isUnavailablePeriod &&
             DateTime.now().isBefore(value.kickoffAt)) {
+          if (widget.compact) {
+            return const Tooltip(
+              message: 'Indisponibilité déclarée',
+              child: SizedBox.square(
+                dimension: 40,
+                child: Icon(Icons.event_busy_outlined),
+              ),
+            );
+          }
           return Padding(
             padding: EdgeInsets.only(
               top: widget.topSpacing,
@@ -101,6 +124,7 @@ class _MatchAvailabilitySelectorState
             _AvailabilityPanel(
               availability: value,
               saving: _saving,
+              compact: widget.compact,
               embeddedOnDark: widget.embeddedOnDark,
               onAvailable: () =>
                   _selectStatus(value, MatchAvailabilityStatus.available),
@@ -281,6 +305,7 @@ class _AvailabilityPanel extends StatelessWidget {
     required this.availability,
     required this.saving,
     required this.embeddedOnDark,
+    this.compact = false,
     required this.onAvailable,
     required this.onAbsent,
     this.showManageShortcut = false,
@@ -291,6 +316,7 @@ class _AvailabilityPanel extends StatelessWidget {
   final MatchAvailability availability;
   final bool saving;
   final bool embeddedOnDark;
+  final bool compact;
   final VoidCallback onAvailable;
   final VoidCallback onAbsent;
   final bool showManageShortcut;
@@ -305,6 +331,31 @@ class _AvailabilityPanel extends StatelessWidget {
     final selectedAbsent =
         availability.status == MatchAvailabilityStatus.absent;
     const secondary = AppTheme.textSecondary;
+
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CompactAvailabilityChoice(
+            label: 'Présent',
+            icon: Icons.check_rounded,
+            color: AppTheme.success,
+            solid: AppTheme.availabilityInSolid,
+            selected: selectedAvailable,
+            onPressed: saving ? null : onAvailable,
+          ),
+          const SizedBox(width: 6),
+          _CompactAvailabilityChoice(
+            label: 'Absent',
+            icon: Icons.close_rounded,
+            color: AppTheme.error,
+            solid: AppTheme.availabilityOutSolid,
+            selected: selectedAbsent,
+            onPressed: saving ? null : onAbsent,
+          ),
+        ],
+      );
+    }
 
     // Plus de cadre ni de fond teinté derrière Présent / Absent : les boutons
     // se posent directement sur la carte.
@@ -443,6 +494,60 @@ class _AvailabilityChoice extends StatelessWidget {
         foregroundColor: AppTheme.textPrimary,
         iconColor: color,
         side: BorderSide(color: Colors.white.withValues(alpha: .22)),
+      ),
+    );
+  }
+}
+
+/// Bouton carré ✓ ou ✗ de la ligne serrée du calendrier. Même logique que
+/// [_AvailabilityChoice] : translucide quand il n'est pas choisi, aplat vert
+/// ou rouge profond quand il l'est.
+class _CompactAvailabilityChoice extends StatelessWidget {
+  const _CompactAvailabilityChoice({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.solid,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color solid;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onPressed != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: SizedBox.square(
+        dimension: 40,
+        child: Material(
+          color: selected ? solid : Colors.white.withValues(alpha: .08),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(
+              color: selected ? solid : Colors.white.withValues(alpha: .22),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Icon(
+              icon,
+              size: 22,
+              color: selected ? Colors.white : color,
+            ),
+          ),
+        ),
       ),
     );
   }

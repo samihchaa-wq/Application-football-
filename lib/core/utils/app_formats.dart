@@ -121,6 +121,19 @@ class AppFormats {
     return '$hour:$minute';
   }
 
+  /// Date courte des lignes serrées du calendrier : « Dim. 30 nov. • 15:00 ».
+  /// L'année est donnée par le séparateur de saison, pas répétée ici ; le
+  /// fuseau n'est pas rappelé (la fiche du match, elle, le précise).
+  static String calendarDateTimeCompact(
+    DateTime dt, {
+    bool includeTime = true,
+  }) {
+    final local = dt.toClub();
+    final day =
+        '${weekdayShort(local)}. ${local.day} ${_monthsAbbreviated[local.month - 1]}';
+    return includeTime ? '$day • ${hourMinute(local)}${ClubTime.suffix}' : day;
+  }
+
   /// Date de calendrier lisible sur une seule ligne :
   /// "Jeudi 21 Mai 2026 • 20:45".
   static String calendarDateTimeLong(

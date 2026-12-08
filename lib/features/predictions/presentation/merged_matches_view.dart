@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/theme/pf_card_border.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
+
 import 'dart:async';
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
@@ -8,6 +7,8 @@ import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
@@ -388,8 +389,9 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                         .clamp(0.0, double.infinity);
                     return CustomScrollView(
                       controller: _scrollController,
-                      scrollCacheExtent:
-                          const ScrollCacheExtent.pixels(cacheExtent),
+                      scrollCacheExtent: const ScrollCacheExtent.pixels(
+                        cacheExtent,
+                      ),
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
                         SliverPadding(
@@ -467,7 +469,8 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   now: now,
                                 ),
                               const SliverToBoxAdapter(
-                                  child: SizedBox(height: 40)),
+                                child: SizedBox(height: 40),
+                              ),
                             ],
                           ),
                         ),
@@ -608,13 +611,9 @@ List<Widget> _buildFeedSectionSlivers({
     if (title != null)
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.microGap)),
     if (section.showSeasonTitle)
-      SliverToBoxAdapter(
-        child: _SeasonDivider(seasonName: section.seasonName),
-      ),
+      SliverToBoxAdapter(child: _SeasonDivider(seasonName: section.seasonName)),
     SliverPadding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenGutter,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
           final entry = section.entries[index];
@@ -624,7 +623,7 @@ List<Widget> _buildFeedSectionSlivers({
           return Padding(
             key: isFocusCard ? focusMatchKey : null,
             padding: EdgeInsets.only(
-              bottom: isLastCard ? 0 : CalendarCardSpacing.betweenCards,
+              bottom: isLastCard ? 0 : CalendarCardSpacing.betweenRows,
             ),
             child: _buildEntryCard(entry, isAdmin, now),
           );
@@ -711,7 +710,9 @@ class _FeedSectionHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: AppTheme.textSecondary, fontWeight: FontWeight.w700),
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
         ),
       ),
@@ -774,8 +775,6 @@ class _UpcomingMatchCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final opponent = match.opponentName ?? 'Adversaire';
-    final homeName = match.isHome ? ClubIdentity.name : opponent;
-    final awayName = match.isHome ? opponent : ClubIdentity.name;
     final now = ServerClock.now();
     final availability = ref.watch(myMatchAvailabilityProvider(match.id));
     final serverAvailability = availability.valueOrNull;
@@ -823,73 +822,33 @@ class _UpcomingMatchCard extends ConsumerWidget {
           child: adminActions,
         ),
     ];
-    final cardActions = actionWidgets.isEmpty
-        ? null
-        : Row(mainAxisSize: MainAxisSize.min, children: actionWidgets);
+    final trailing = [
+      ...actionWidgets,
+      if (availabilityIsOpen)
+        MatchAvailabilitySelector(
+          matchId: match.id,
+          embeddedOnDark: true,
+          compact: true,
+        ),
+    ];
 
-    final fixture = match.isInternal
-        ? const CalendarCenteredTitle('Match entre nous')
-        : CalendarScoreline(
-            homeName: homeName,
-            awayName: awayName,
-            ownIsHome: match.isHome,
-            foreground: AppTheme.textPrimary,
-          );
-
-    final address = match.address?.trim();
-    final content = CalendarCardSections(
-      header: CalendarDateLine(
-        kickoffAt: match.kickoffAt,
-        label: match.isInternal ? null : match.calendarTypeLabel,
-      ),
-      bodyBottomPadding:
-          match.isCancelled ? CalendarCardSpacing.cancelledBodyBottom : null,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          fixture,
-          if (match.isCancelled) ...[
-            const SizedBox(height: CalendarCardSpacing.cancelledLabelGap),
-            const CalendarCancelledLabel(),
-          ],
-          if (availabilityIsOpen)
-            MatchAvailabilitySelector(
-              matchId: match.id,
-              embeddedOnDark: true,
-              showPlayerCount: true,
-              topSpacing: CalendarCardSpacing.line,
-            ),
-        ],
-      ),
-      // Cloche et crayon en bas, avec le lieu : la ligne du haut garde toute
-      // sa largeur pour « date • heure • Championnat · J10 ».
-      footerVerticalPadding:
-          cardActions == null ? null : CalendarCardFooter.actionsBandPadding,
-      footer: cardActions != null || (address != null && address.isNotEmpty)
-          ? CalendarCardFooter(
-              address: address != null && address.isNotEmpty
-                  ? CalendarAddressLine(
-                      address,
-                      onTap: () => showMatchAddressSheet(context, address),
-                    )
-                  : null,
-              actions: cardActions,
-            )
+    return CalendarCompactRow(
+      surface: cardSurface,
+      border: cardBorder,
+      date: AppFormats.calendarDateTimeCompact(match.kickoffAt),
+      title: match.isInternal ? 'Match entre nous' : opponent,
+      strikeTitle: match.isCancelled,
+      note: match.isCancelled ? 'Match annulé' : null,
+      noteColor: CalendarCardPalette.cancelledBorder,
+      address: match.address,
+      onAddressTap: match.address?.trim().isNotEmpty == true
+          ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
-    );
-
-    return Card(
-      color: cardSurface,
-      shape: PfCardBorder(
-          radius: AppTheme.radiusMd,
-          borderColor: cardBorder,
-          borderWidth: 1.2,
-          flat: true),
-      clipBehavior: Clip.antiAlias,
-      child: match.isCancelled
-          ? content
-          : InkWell(onTap: () => context.push(detailsRoute), child: content),
+      semanticLabel: '${match.calendarTypeLabel}.',
+      trailing: trailing.isEmpty
+          ? null
+          : Row(mainAxisSize: MainAxisSize.min, children: trailing),
+      onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
   }
 }
