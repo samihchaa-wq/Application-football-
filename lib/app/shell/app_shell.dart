@@ -254,42 +254,9 @@ class _AppShellState extends ConsumerState<AppShell>
           ),
           bottomNavigationBar: useRail || !statsEnabled
               ? null
-              : Padding(
-                  // Deux gros boutons avec texte, détachés des bords.
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-                  child: SafeArea(
-                    top: false,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: ShellNavButton(
-                            icon: Icons.home_outlined,
-                            label: 'Accueil',
-                            selected: _selectedIndex == 0,
-                            onTap: () => _selectDestination(0),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ShellNavButton(
-                            icon: Icons.calendar_month_outlined,
-                            label: 'Calendrier',
-                            selected: _selectedIndex == 1,
-                            onTap: () => _selectDestination(1),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ShellNavButton(
-                            icon: Icons.bar_chart_outlined,
-                            label: 'Stats',
-                            selected: _selectedIndex == 2,
-                            onTap: () => _selectDestination(2),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              : ShellBottomNav(
+                  selectedIndex: _selectedIndex,
+                  onSelect: _selectDestination,
                 ),
         );
       },
@@ -376,6 +343,67 @@ class _DesktopNavigation extends StatelessWidget {
   }
 }
 
+/// Barre du bas : Accueil, Calendrier, Stats.
+///
+/// Les trois boutons ne se partagent pas la largeur à parts égales : un
+/// « Calendrier » écrit en capitales étroites demande plus de place que
+/// « Stats », et il était coupé en « Calendr… » sur un téléphone de 390 px.
+@visibleForTesting
+class ShellBottomNav extends StatelessWidget {
+  const ShellBottomNav({
+    super.key,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      // Gros boutons avec texte, détachés des bords.
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 10,
+              child: ShellNavButton(
+                icon: Icons.home_outlined,
+                label: 'Accueil',
+                selected: selectedIndex == 0,
+                onTap: () => onSelect(0),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 13,
+              child: ShellNavButton(
+                icon: Icons.calendar_month_outlined,
+                label: 'Calendrier',
+                selected: selectedIndex == 1,
+                onTap: () => onSelect(1),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 8,
+              child: ShellNavButton(
+                icon: Icons.bar_chart_outlined,
+                label: 'Stats',
+                selected: selectedIndex == 2,
+                onTap: () => onSelect(2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Bouton large de la barre du bas : texte seul, plein quand il est actif.
 @visibleForTesting
 class ShellNavButton extends StatelessWidget {
@@ -457,15 +485,20 @@ class ShellNavButton extends StatelessWidget {
                       ],
                       if (!iconOnly)
                         Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontFamily: AppTheme.displayFont,
-                              fontSize: 17,
-                              letterSpacing: .6,
-                              color: selected ? Colors.white : Colors.white70,
+                          // Dernier filet : si la place manque encore (petit
+                          // écran), le libellé rétrécit au lieu d'être coupé.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontFamily: AppTheme.displayFont,
+                                fontSize: 17,
+                                letterSpacing: .6,
+                                color: selected ? Colors.white : Colors.white70,
+                              ),
                             ),
                           ),
                         ),
