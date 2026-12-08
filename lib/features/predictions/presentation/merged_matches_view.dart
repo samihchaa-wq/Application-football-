@@ -7,7 +7,6 @@ import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
@@ -807,35 +806,45 @@ class _UpcomingMatchCard extends ConsumerWidget {
         ? ref.watch(matchLiveNotificationStatusProvider(match.id)).valueOrNull
         : null;
     final showGoalBell = goalAlertStatus?.eligible == true;
-    final actionWidgets = <Widget>[
-      if (showGoalBell)
-        SizedBox.square(
-          dimension: CalendarCardActionsOverlay.actionExtent,
-          child: MatchLiveNotificationBell(
-            matchId: match.id,
-            subscribed: goalAlertStatus!.subscribed,
-          ),
-        ),
-      if (adminActions != null)
-        SizedBox.square(
-          dimension: CalendarCardActionsOverlay.actionExtent,
-          child: adminActions,
-        ),
+    final bell = showGoalBell
+        ? SizedBox.square(
+            dimension: CalendarCardActionsOverlay.actionExtent,
+            child: MatchLiveNotificationBell(
+              matchId: match.id,
+              subscribed: goalAlertStatus!.subscribed,
+            ),
+          )
+        : null;
+    final adminButton = adminActions == null
+        ? null
+        : SizedBox.square(
+            dimension: CalendarCardActionsOverlay.actionExtent,
+            child: adminActions,
+          );
+    // Présence ouverte : la cloche et Présent / Absent ont leur propre ligne
+    // sous l'adresse. Sinon la cloche rejoint le crayon en haut à droite.
+    final topRight = [
+      if (!availabilityIsOpen && bell != null) bell,
+      if (adminButton != null) adminButton,
     ];
-    final trailing = [
-      ...actionWidgets,
-      if (availabilityIsOpen)
-        MatchAvailabilitySelector(
-          matchId: match.id,
-          embeddedOnDark: true,
-          compact: true,
-        ),
-    ];
+    final actionsLine = availabilityIsOpen
+        ? Row(
+            children: [
+              if (bell != null) bell,
+              const Spacer(),
+              MatchAvailabilitySelector(
+                matchId: match.id,
+                embeddedOnDark: true,
+                compact: true,
+              ),
+            ],
+          )
+        : null;
 
     return CalendarCompactRow(
       surface: cardSurface,
       border: cardBorder,
-      date: AppFormats.calendarDateTimeCompact(match.kickoffAt),
+      when: match.kickoffAt,
       title: match.isInternal ? 'Match entre nous' : opponent,
       strikeTitle: match.isCancelled,
       note: match.isCancelled ? 'Match annulé' : null,
@@ -845,9 +854,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
           ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
       semanticLabel: '${match.calendarTypeLabel}.',
-      trailing: trailing.isEmpty
+      trailing: topRight.isEmpty
           ? null
-          : Row(mainAxisSize: MainAxisSize.min, children: trailing),
+          : Row(mainAxisSize: MainAxisSize.min, children: topRight),
+      actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
   }
