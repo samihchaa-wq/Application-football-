@@ -384,7 +384,13 @@ class _AvailabilityPanel extends StatelessWidget {
                 selected: selectedAbsent,
                 onPressed: saving ? null : onAbsent,
               );
-              if (constraints.maxWidth < 260) {
+              // Deux boutons côte à côte demandent environ 250 px au texte
+              // normal, et plus quand le texte est agrandi : au-delà de la
+              // place disponible, on les empile plutôt que de couper
+              // « Présent » en deux.
+              final textScale = MediaQuery.textScalerOf(context).scale(1);
+              final sideBySideWidth = 2 * (58 + 62 * textScale) + 16;
+              if (constraints.maxWidth < sideBySideWidth) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [present, const SizedBox(height: 8), absent],

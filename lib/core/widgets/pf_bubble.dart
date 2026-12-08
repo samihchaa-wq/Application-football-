@@ -32,39 +32,42 @@ class PfBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final titleText = Text(
+      title,
+      style: TextStyle(
+        fontFamily: AppTheme.displayFont,
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 1.4,
+        height: 1.1,
+        color: border,
+      ),
+    );
+    final trailingText = trailing == null
+        ? null
+        : Text(
+            trailing!,
+            textAlign: TextAlign.end,
+            style: text.labelMedium?.copyWith(
+              color: AppTheme.textSecondary,
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+            ),
+          );
+    // Wrap : avec un texte très agrandi, la mention de droite passe sous le
+    // titre au lieu d'être coupée par « … ».
     final band = Container(
       color: Colors.black.withValues(alpha: .24),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: AppTheme.displayFont,
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 1.4,
-              height: 1.1,
-              color: border,
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                trailing!,
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelMedium?.copyWith(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
-          ],
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 2,
+          children: [titleText, if (trailingText != null) trailingText],
+        ),
       ),
     );
     final content = Column(
