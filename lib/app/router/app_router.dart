@@ -69,7 +69,6 @@ import 'package:petit_filet/features/sports_management/presentation/match_lineup
     deferred as match_lineup;
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart'
     deferred as match_report;
-import 'package:petit_filet/features/sports_management/presentation/sport_motm_vote_page.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:petit_filet/features/unavailability/presentation/unavailability_page.dart';
 import 'package:flutter/foundation.dart';
@@ -214,8 +213,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId/vote',
-                builder: (context, state) => SportMotmVotePage(
+                // Le vote est une feuille ouverte par le bas sur la fiche du
+                // match ; cette adresse sert aux liens de notification.
+                builder: (context, state) => MatchDetailsPage(
                   matchId: state.pathParameters['matchId'] ?? '',
+                  openMotmVote: true,
                 ),
               ),
               GoRoute(

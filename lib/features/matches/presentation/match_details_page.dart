@@ -25,6 +25,7 @@ import 'package:petit_filet/features/sports_management/domain/match_availability
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
@@ -54,12 +55,26 @@ int compareMatchPredictionResultsForDisplay(
 }
 
 class MatchDetailsPage extends ConsumerWidget {
-  const MatchDetailsPage({super.key, required this.matchId});
+  const MatchDetailsPage({
+    super.key,
+    required this.matchId,
+    this.openMotmVote = false,
+  });
 
   final String matchId;
 
+  /// Ouvre la feuille de vote Homme du match dès l'affichage (lien d'une
+  /// notification vers `/matches/<id>/vote`).
+  final bool openMotmVote;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => _OpenMotmVoteOnce(
+        matchId: matchId,
+        enabled: openMotmVote,
+        child: _buildPage(context, ref),
+      );
+
+  Widget _buildPage(BuildContext context, WidgetRef ref) {
     final detailsAsync = ref.watch(matchDetailsProvider(matchId));
     final isAdmin = ref.watch(isAdminViewProvider);
     final sportsEnabled = ref.watch(sportsManagementEnabledProvider);
@@ -192,7 +207,7 @@ class MatchDetailsPage extends ConsumerWidget {
               final motmActionLabel =
                   vote != null && vote.isOpen && vote.isEligibleVoter
                       ? (vote.hasVoted
-                          ? 'Vote de l’Homme du match enregistré'
+                          ? 'Vote enregistré'
                           : 'Voter pour l’Homme du match')
                       : null;
               return MatchSheetListView(
@@ -225,7 +240,7 @@ class MatchDetailsPage extends ConsumerWidget {
                       motmActionLabel: motmActionLabel,
                       onMotmTap: motmActionLabel == null
                           ? null
-                          : () => context.push('/matches/$matchId/vote'),
+                          : () => showMotmVoteSheet(context, matchId),
                       compact: true,
                     ),
                   ),
@@ -267,6 +282,36 @@ class MatchDetailsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Ouvre une seule fois la feuille de vote à l'affichage de la fiche.
+class _OpenMotmVoteOnce extends StatefulWidget {
+  const _OpenMotmVoteOnce({
+    required this.matchId,
+    required this.enabled,
+    required this.child,
+  });
+
+  final String matchId;
+  final bool enabled;
+  final Widget child;
+
+  @override
+  State<_OpenMotmVoteOnce> createState() => _OpenMotmVoteOnceState();
+}
+
+class _OpenMotmVoteOnceState extends State<_OpenMotmVoteOnce> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.enabled) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showMotmVoteSheet(context, widget.matchId);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PostgameAdminActions extends ConsumerWidget {
