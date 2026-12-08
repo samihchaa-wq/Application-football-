@@ -87,18 +87,15 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
                   segments: [
                     const ButtonSegment(
                       value: _StatsSection.players,
-                      icon: Icon(Icons.person_rounded),
                       label: Text('Joueurs'),
                     ),
                     const ButtonSegment(
                       value: _StatsSection.team,
-                      icon: Icon(Icons.groups_rounded),
                       label: Text('Équipe'),
                     ),
                     if (predictionsEnabled)
                       const ButtonSegment(
                         value: _StatsSection.rankings,
-                        icon: Icon(Icons.online_prediction_rounded),
                         label: Text('Prono'),
                       ),
                   ],
@@ -108,22 +105,16 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
                   },
                 ),
               ),
-              // Joueurs : la période se change depuis le coin du tableau (ou
-              // depuis cette barre quand il n'y a pas de tableau à afficher).
-              if (section != _StatsSection.players)
-                _PeriodTabs(
-                  period: _period,
-                  onChanged: (value) => setState(() => _period = value),
-                ),
+              // Même rangée Actuelle / Précédente / Toutes pour les trois onglets.
+              _PeriodTabs(
+                period: _period,
+                onChanged: (value) => setState(() => _period = value),
+              ),
               Expanded(
                 key: ValueKey<int>(_resetGeneration),
                 child: switch (section) {
                   _StatsSection.rankings => RankingsPanel(period: _period),
-                  _StatsSection.players => _PlayersPanel(
-                      period: _period,
-                      onPeriodChanged: (value) =>
-                          setState(() => _period = value),
-                    ),
+                  _StatsSection.players => _PlayersPanel(period: _period),
                   _StatsSection.team => TeamStatisticsPanel(period: _period),
                 },
               ),
@@ -148,17 +139,14 @@ class _PeriodTabs extends StatelessWidget {
       segments: const [
         ButtonSegment(
           value: StatisticsPeriod.current,
-          icon: Icon(Icons.today_rounded),
           label: Text('Actuelle'),
         ),
         ButtonSegment(
           value: StatisticsPeriod.previous,
-          icon: Icon(Icons.history_rounded),
           label: Text('Précédente'),
         ),
         ButtonSegment(
           value: StatisticsPeriod.allTime,
-          icon: Icon(Icons.all_inclusive_rounded),
           label: Text('Toutes'),
         ),
       ],
@@ -207,10 +195,9 @@ bool statisticsShowsAssistsColumn(StatisticsPeriodData data) {
 }
 
 class _PlayersPanel extends ConsumerStatefulWidget {
-  const _PlayersPanel({required this.period, required this.onPeriodChanged});
+  const _PlayersPanel({required this.period});
 
   final StatisticsPeriod period;
-  final ValueChanged<StatisticsPeriod> onPeriodChanged;
 
   @override
   ConsumerState<_PlayersPanel> createState() => _PlayersPanelState();
@@ -257,32 +244,17 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
       authControllerProvider.select((state) => state.profile?.id),
     );
 
-    // Sans tableau, le coin du tableau n'existe pas : la barre des périodes
-    // reste disponible au-dessus du message.
-    Widget withPeriodTabs(Widget child) => Column(
-          children: [
-            _PeriodTabs(
-              period: widget.period,
-              onChanged: widget.onPeriodChanged,
-            ),
-            Expanded(child: child),
-          ],
-        );
-
     refreshStatisticsWhenOnline(ref, statisticsPeriodProvider(widget.period));
     final offline = watchStatisticsOffline(ref);
-    Widget offlineMessage() => withPeriodTabs(
-          _Message(
-            title: statisticsOfflineTitle,
-            message: statisticsOfflineMessage,
-            onRefresh: _refresh,
-          ),
+    Widget offlineMessage() => _Message(
+          title: statisticsOfflineTitle,
+          message: statisticsOfflineMessage,
+          onRefresh: _refresh,
         );
 
     return async.when(
-      // Pas de barre des périodes pendant le chargement : le tableau affiché
-      // ensuite n'en a pas (la période se change depuis son coin), la barre
-      // clignotait donc un instant avant de disparaître.
+      // La barre des périodes est au-dessus (dans la page), elle ne bouge pas
+      // pendant le chargement.
       loading: () => offline
           ? offlineMessage()
           : Padding(
@@ -291,23 +263,19 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
             ),
       error: (error, _) => offline
           ? offlineMessage()
-          : withPeriodTabs(
-              _Message(
-                title: 'Statistiques indisponibles',
-                message: humanizeError(error),
-                onRefresh: _refresh,
-              ),
+          : _Message(
+              title: 'Statistiques indisponibles',
+              message: humanizeError(error),
+              onRefresh: _refresh,
             ),
       data: (data) {
         if (data.players.isEmpty) {
-          return withPeriodTabs(
-            _Message(
-              title: 'Pas encore de statistiques',
-              message: widget.period == StatisticsPeriod.previous
-                  ? 'Aucune statistique pour la saison précédente.'
-                  : 'Les stats apparaîtront après le premier match validé.',
-              onRefresh: _refresh,
-            ),
+          return _Message(
+            title: 'Pas encore de statistiques',
+            message: widget.period == StatisticsPeriod.previous
+                ? 'Aucune statistique pour la saison précédente.'
+                : 'Les stats apparaîtront après le premier match validé.',
+            onRefresh: _refresh,
           );
         }
 
@@ -356,10 +324,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                   minWidth: pinnedWidth +
                       (_playerColumnCountWithoutAssists + 1) *
                           _playerColumnWidth,
-                  pinnedHeader: _PlayersPinnedHeader(
-                    period: widget.period,
-                    onPeriodChanged: widget.onPeriodChanged,
-                  ),
+                  pinnedHeader: const _PlayersPinnedHeader(),
                   scrollableHeader: _PlayersScrollableHeader(
                     sort: sort,
                     descending: _descending,
@@ -397,117 +362,23 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
   }
 }
 
+/// Coin du tableau : le titre de la colonne des noms (la période se choisit
+/// dans la rangée au-dessus, plus dans le tableau).
 class _PlayersPinnedHeader extends StatelessWidget {
-  const _PlayersPinnedHeader({
-    required this.period,
-    required this.onPeriodChanged,
-  });
-
-  final StatisticsPeriod period;
-  final ValueChanged<StatisticsPeriod> onPeriodChanged;
-
-  static const _order = [
-    StatisticsPeriod.current,
-    StatisticsPeriod.previous,
-    StatisticsPeriod.allTime,
-  ];
-
-  static String _label(StatisticsPeriod period) => switch (period) {
-        StatisticsPeriod.current => 'Actuelle',
-        StatisticsPeriod.previous => 'Précédente',
-        StatisticsPeriod.allTime => 'Toutes',
-      };
+  const _PlayersPinnedHeader();
 
   @override
   Widget build(BuildContext context) {
-    final index = _order.indexOf(period);
-    final next = _order[(index + 1) % _order.length];
-    final previous = _order[(index - 1 + _order.length) % _order.length];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: Center(
-        child: Material(
-          color: AppTheme.selectedSurface,
-          shape: StadiumBorder(
-            side: BorderSide(color: AppTheme.primary.withValues(alpha: .55)),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            height: 36,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _PeriodArrow(
-                  key: const ValueKey('stats-period-previous'),
-                  icon: Icons.chevron_left_rounded,
-                  semanticLabel: 'Période précédente : ${_label(previous)}',
-                  onTap: () => onPeriodChanged(previous),
-                ),
-                Flexible(
-                  child: Semantics(
-                    button: true,
-                    label: 'Période : ${_label(period)}. '
-                        'Passer à ${_label(next)}',
-                    excludeSemantics: true,
-                    child: InkWell(
-                      key: const ValueKey('stats-period-cycle'),
-                      onTap: () => onPeriodChanged(next),
-                      child: Center(
-                        child: Text(
-                          _label(period),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1,
-                            fontWeight: FontWeight.w400,
-                            color: AppTheme.primaryBright,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                _PeriodArrow(
-                  key: const ValueKey('stats-period-next'),
-                  icon: Icons.chevron_right_rounded,
-                  semanticLabel: 'Période suivante : ${_label(next)}',
-                  onTap: () => onPeriodChanged(next),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Flèche d'un côté du sélecteur de période.
-class _PeriodArrow extends StatelessWidget {
-  const _PeriodArrow({
-    super.key,
-    required this.icon,
-    required this.semanticLabel,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String semanticLabel;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 30,
-          height: 36,
-          child: Icon(icon, size: 22, color: AppTheme.primaryBright),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          'Joueur',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.w400,
+              ),
         ),
       ),
     );

@@ -174,7 +174,7 @@ void main() {
     await pumpStats(tester);
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('stats-period-cycle')));
+    await tester.tap(find.text('Précédente'));
     await tester.pumpAndSettle();
     expect(find.text('Karim'), findsNothing);
 
@@ -219,8 +219,8 @@ void main() {
     ];
 
     await pumpStats(tester);
-    // Un seul bouton : Actuelle → Précédente → Toutes → Actuelle.
-    await tester.tap(find.byKey(const ValueKey('stats-period-cycle')));
+    // La rangée Actuelle / Précédente / Toutes est la même que pour Équipe.
+    await tester.tap(find.text('Précédente'));
     await tester.pumpAndSettle();
 
     expect(
@@ -429,51 +429,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Joueurs : un seul bouton fait tourner les trois périodes',
+  testWidgets(
+      'Joueurs : la rangée des périodes est sous les catégories, sans icône',
       (tester) async {
     for (final period in StatisticsPeriod.values) {
       repository.players[period] = [_player('Karim', played: 12, goals: 7)];
     }
     await pumpStats(tester);
-    final cycle = find.byKey(const ValueKey('stats-period-cycle'));
-    expect(find.descendant(of: cycle, matching: find.text('Actuelle')),
-        findsOneWidget);
-    for (final label in ['Précédente', 'Toutes', 'Actuelle']) {
-      await tester.tap(cycle);
-      await tester.pumpAndSettle();
-      expect(find.descendant(of: cycle, matching: find.text(label)),
-          findsOneWidget);
-    }
-    expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('Joueurs : les flèches changent de période, sans icône',
-      (tester) async {
-    for (final period in StatisticsPeriod.values) {
-      repository.players[period] = [_player('Karim', played: 12, goals: 7)];
+    for (final label in ['Actuelle', 'Précédente', 'Toutes']) {
+      expect(find.text(label), findsOneWidget);
     }
-    await pumpStats(tester);
-    final cycle = find.byKey(const ValueKey('stats-period-cycle'));
-    final next = find.byKey(const ValueKey('stats-period-next'));
-    final previous = find.byKey(const ValueKey('stats-period-previous'));
-
+    // Plus de sélecteur à flèches dans le coin du tableau.
+    expect(find.byKey(const ValueKey('stats-period-cycle')), findsNothing);
     expect(find.byIcon(Icons.today_rounded), findsNothing);
-    await tester.tap(next);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    final categories = tester.getTopLeft(find.text('Joueurs')).dy;
+    expect(tester.getTopLeft(find.text('Toutes')).dy, greaterThan(categories));
+
+    await tester.tap(find.text('Toutes'));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: cycle, matching: find.text('Précédente')),
-        findsOneWidget);
-    await tester.tap(next);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: cycle, matching: find.text('Toutes')),
-        findsOneWidget);
-    await tester.tap(previous);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: cycle, matching: find.text('Précédente')),
-        findsOneWidget);
-    await tester.tap(previous);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: cycle, matching: find.text('Actuelle')),
-        findsOneWidget);
+    expect(repository.requestedPlayers.last, StatisticsPeriod.allTime);
     expect(tester.takeException(), isNull);
   });
 
