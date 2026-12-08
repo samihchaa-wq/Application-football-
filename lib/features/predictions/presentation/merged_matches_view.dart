@@ -14,7 +14,6 @@ import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/home/presentation/home_next_match_card.dart';
 import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -732,23 +731,27 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin, DateTime now) {
       return _UpcomingMatchCard(match: entry.match!, isAdmin: isAdmin);
     case _FeedKind.liveMatch:
       final match = entry.match!;
-      return HomeNextMatchCard(
+      return _UpcomingMatchCard(
         match: match,
         isAdmin: isAdmin,
-        initialSection: match.isInternal ? 'composition' : 'live',
-        showAvailability: now.isBefore(match.kickoffAt),
+        note: 'En direct',
+        noteColor: AppTheme.error,
+        route:
+            '/matches/${match.id}/lineup?section=${match.isInternal ? 'composition' : 'live'}',
       );
     case _FeedKind.awaitingValidationMatch:
       final match = entry.match!;
-      return HomeNextMatchCard(
+      final section = match.liveState == null
+          ? 'info'
+          : match.isInternal
+              ? 'composition'
+              : 'live';
+      return _UpcomingMatchCard(
         match: match,
         isAdmin: isAdmin,
-        initialSection: match.liveState == null
-            ? 'info'
-            : match.isInternal
-                ? 'composition'
-                : 'live',
-        showAvailability: false,
+        note: isAdmin ? 'Résultat à saisir' : 'Résultat en attente',
+        noteColor: AppTheme.reward,
+        route: '/matches/${match.id}/lineup?section=$section',
       );
     case _FeedKind.pastMatch:
       final match = entry.match!;
@@ -767,7 +770,19 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin, DateTime now) {
 }
 
 class _UpcomingMatchCard extends ConsumerWidget {
-  const _UpcomingMatchCard({required this.match, required this.isAdmin});
+  const _UpcomingMatchCard({
+    required this.match,
+    required this.isAdmin,
+    this.note,
+    this.noteColor,
+    this.route,
+  });
+
+  /// Mention sous les équipes pour un match en direct ou en attente de
+  /// résultat, et page à ouvrir au toucher (sinon la fiche d'avant-match).
+  final String? note;
+  final Color? noteColor;
+  final String? route;
 
   final MatchModel match;
   final bool isAdmin;
@@ -783,9 +798,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
         now.isBefore(match.kickoffAt) &&
         (serverAvailability?.canRespond == true ||
             (serverAvailability == null && !now.isBefore(fallbackOpensAt)));
-    final detailsRoute = availabilityIsOpen
-        ? '/matches/${match.id}/lineup?section=info'
-        : '/matches/${match.id}/lineup?section=info&infoOnly=true';
+    final detailsRoute = route ??
+        (availabilityIsOpen
+            ? '/matches/${match.id}/lineup?section=info'
+            : '/matches/${match.id}/lineup?section=info&infoOnly=true');
     final cardSurface = match.isCancelled
         ? CalendarCardPalette.cancelledSurface
         : CalendarCardPalette.matchSurface(match.matchType);
@@ -858,8 +874,9 @@ class _UpcomingMatchCard extends ConsumerWidget {
         color: AppTheme.textSecondary,
       ),
       strikeTitle: match.isCancelled,
-      note: match.isCancelled ? 'Match annulé' : null,
-      noteColor: CalendarCardPalette.cancelledBorder,
+      note: match.isCancelled ? 'Match annulé' : note,
+      noteColor:
+          match.isCancelled ? CalendarCardPalette.cancelledBorder : noteColor,
       address: match.address,
       onAddressTap: match.address?.trim().isNotEmpty == true
           ? () => showMatchAddressSheet(context, match.address!.trim())

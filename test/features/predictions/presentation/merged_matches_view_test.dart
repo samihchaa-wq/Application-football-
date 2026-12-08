@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -540,6 +541,34 @@ void main() {
     expect(find.text('Match annulé'), findsOneWidget);
     // Les autres matchs restent affichés autour de lui.
     expect(find.text('Clubnext7'), findsOneWidget);
+
+    await disposeCalendar(tester);
+  });
+
+  testWidgets(
+      'un match en attente de résultat est une ligne serrée, comme les autres '
+      'matchs', (tester) async {
+    await pumpCalendar(
+      tester,
+      pastMatches: 1,
+      upcomingMatches: 1,
+      extraMatches: [
+        _match(
+          'attente-1',
+          DateTime.now().subtract(const Duration(days: 3)),
+          finished: false,
+        ),
+      ],
+    );
+
+    expect(find.text('Résultat en attente'), findsWidgets);
+    final row = find.ancestor(
+      of: find.text('Clubattente1'),
+      matching: find.byType(CalendarCompactRow),
+    );
+    expect(row, findsOneWidget);
+    // Une ancienne grande carte dépassait 150 px de haut.
+    expect(tester.getSize(row).height, lessThan(110));
 
     await disposeCalendar(tester);
   });
