@@ -274,31 +274,36 @@ class CalendarCompactRow extends StatelessWidget {
                 fontWeight: FontWeight.w400,
               ),
             ),
-          if (addressText != null || (isFixture && trailing != null)) ...[
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: addressText == null
-                      ? const SizedBox.shrink()
-                      : onAddressTap == null
-                          ? addressText
-                          : InkWell(onTap: onAddressTap, child: addressText),
-                ),
-                // Options admin (crayon) : sorties de la ligne des équipes
-                // pour ne pas lui voler de place ni décentrer le tiret.
-                if (isFixture && trailing != null) ...[
-                  const SizedBox(width: 6),
-                  trailing!,
-                ],
-              ],
-            ),
-          ],
+          if (isFixture && trailing != null)
+            Align(alignment: Alignment.centerRight, child: trailing!),
           if (actions != null) ...[const SizedBox(height: 8), actions!],
         ],
       ),
     );
+
+    final body =
+        onTap == null ? matchBody : InkWell(onTap: onTap, child: matchBody);
+    // L'adresse a sa propre bande, plus sombre, collée sous la bulle du
+    // match : toujours en dessous, même avec Présent / Absent.
+    final addressBand = addressText == null
+        ? null
+        : Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                Colors.black.withValues(alpha: .34),
+                surface,
+              ),
+              border: Border(top: BorderSide(color: border, width: 1.2)),
+            ),
+            child: InkWell(
+              onTap: onAddressTap ?? onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                child: addressText,
+              ),
+            ),
+          );
 
     final matchBubble = Card(
       margin: EdgeInsets.zero,
@@ -311,8 +316,10 @@ class CalendarCompactRow extends StatelessWidget {
         flat: true,
       ),
       clipBehavior: Clip.antiAlias,
-      child:
-          onTap == null ? matchBody : InkWell(onTap: onTap, child: matchBody),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [Expanded(child: body), if (addressBand != null) addressBand],
+      ),
     );
 
     final row = ConstrainedBox(
