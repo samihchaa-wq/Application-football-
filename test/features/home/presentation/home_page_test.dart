@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -183,7 +184,9 @@ void main() {
     );
     expect(find.text('DERNIER MATCH'), findsOneWidget);
     // À l'extérieur, le score suit l'ordre des noms : eux d'abord.
-    expect(find.text('0 – 2'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'),
+        findsOneWidget);
     expect(find.textContaining('Homme du match : Pipo'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

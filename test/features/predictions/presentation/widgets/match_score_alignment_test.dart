@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/admin_match_options_button.dart';
@@ -64,8 +65,10 @@ void main() {
 
     // Les deux scores sont alignés sur le bord droit de leur ligne, à la
     // même taille.
-    final seasonScore = tester.getRect(find.text('6 – 0'));
-    final historyScore = tester.getRect(find.text('3 – 4'));
+    final seasonScore = tester.getRect(
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == '6 – 0'));
+    final historyScore = tester.getRect(
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == '3 – 4'));
     expect(seasonScore.right, closeTo(historyScore.right, 0.5));
     expect(seasonScore.height, closeTo(historyScore.height, 0.5));
   });
