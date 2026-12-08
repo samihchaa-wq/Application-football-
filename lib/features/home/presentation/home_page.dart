@@ -147,8 +147,9 @@ class _LastMatchBubble extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
                   left,
                   textAlign: TextAlign.end,
@@ -170,9 +171,10 @@ class _LastMatchBubble extends ConsumerWidget {
                   ),
                 ),
               ),
-              Expanded(
+              Flexible(
                 child: Text(
                   right,
+                  textAlign: TextAlign.start,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleMedium,
@@ -183,7 +185,7 @@ class _LastMatchBubble extends ConsumerWidget {
           if (canVote) ...[
             const SizedBox(height: 8),
             Align(
-              alignment: Alignment.centerRight,
+              alignment: Alignment.center,
               child: FilledButton(
                 style: FilledButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -273,9 +275,10 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
       trailing: match.calendarTypeLabel,
       onTap: () => context.push(detailsRoute),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
+            textAlign: TextAlign.center,
             match.isHome
                 ? '${ClubIdentity.name} — ${match.opponentName ?? 'Adversaire'}'
                 : '${match.opponentName ?? 'Adversaire'} — ${ClubIdentity.name}',
@@ -285,6 +288,7 @@ class _NextMatchBubbleState extends ConsumerState<_NextMatchBubble> {
           ),
           const SizedBox(height: 2),
           Text(
+            textAlign: TextAlign.center,
             '${AppFormats.calendarDateTimeCompact(match.kickoffAt)} · '
             '${_countdown(match.kickoffAt.difference(_now))}',
             style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
