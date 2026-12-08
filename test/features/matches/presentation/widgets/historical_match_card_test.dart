@@ -32,8 +32,10 @@ void main() {
         'Stade Michel Saraiba - 8 bis Rue Claudius Rougenet - 31500 - Toulouse';
     await tester.pumpWidget(app(historical(address: address)));
 
-    // Le type de match suit l'heure, sur la ligne de la date.
-    expect(find.textContaining('• Championnat · J7'), findsOneWidget);
+    // La ligne serrée donne la date, l'adversaire et le score ; le type se lit
+    // à la couleur et au lecteur d'écran.
+    expect(find.text('Ancien adversaire'), findsOneWidget);
+    expect(find.text('3 – 1'), findsOneWidget);
     expect(find.text(address), findsOneWidget);
     // L'adresse s'affiche sans icône devant.
     expect(find.byIcon(Icons.place_outlined), findsNothing);
@@ -49,7 +51,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(app(historical()));
 
-    expect(find.textContaining('• Championnat · J7'), findsOneWidget);
+    expect(find.text('Ancien adversaire'), findsOneWidget);
     expect(find.textContaining('Rue'), findsNothing);
   });
 }

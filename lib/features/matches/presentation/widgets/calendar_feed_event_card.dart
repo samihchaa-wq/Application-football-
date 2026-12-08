@@ -1,6 +1,6 @@
-import 'package:petit_filet/core/theme/pf_card_border.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_event.dart';
@@ -45,34 +45,21 @@ class CalendarFeedEventCard extends ConsumerWidget {
             icon: const Icon(Icons.edit_outlined),
           )
         : null;
+    final location = event.location.trim();
 
-    return Card(
-      color: CalendarCardPalette.eventSurface,
-      shape: PfCardBorder(
-          radius: AppTheme.radiusMd,
-          borderColor: CalendarCardPalette.eventBorder,
-          borderWidth: 1.2,
-          flat: true),
-      clipBehavior: Clip.antiAlias,
-      child: CalendarCardSections(
-        header: CalendarDateLine(
-          kickoffAt: event.startsAt,
-          label: 'Événement',
-        ),
-        body: CalendarCenteredTitle(event.title),
-        // Le crayon est en bas avec le lieu : la ligne du haut garde toute
-        // sa largeur, comme sur les cartes de match.
-        footerVerticalPadding:
-            editButton == null ? null : CalendarCardFooter.actionsBandPadding,
-        footer: editButton == null && event.location.trim().isEmpty
-            ? null
-            : CalendarCardFooter(
-                address: event.location.trim().isEmpty
-                    ? null
-                    : CalendarAddressLine(event.location),
-                actions: editButton,
-              ),
-      ),
+    return CalendarCompactRow(
+      surface: CalendarCardPalette.eventSurface,
+      border: CalendarCardPalette.eventBorder,
+      date: AppFormats.calendarDateTimeCompact(event.startsAt),
+      title: event.title,
+      address: location.isEmpty ? null : location,
+      semanticLabel: 'Événement.',
+      trailing: editButton == null
+          ? null
+          : SizedBox.square(
+              dimension: CalendarCardActionsOverlay.actionExtent,
+              child: editButton,
+            ),
     );
   }
 }

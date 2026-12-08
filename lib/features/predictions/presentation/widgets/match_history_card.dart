@@ -1,14 +1,13 @@
-import 'package:petit_filet/core/theme/pf_card_border.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
+import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Version réutilisable de la carte « Dernier match » pour chaque rencontre
-/// passée de l'historique.
+/// Ligne serrée d'une rencontre passée dans le Défilé du calendrier.
 class MatchHistoryCard extends ConsumerWidget {
   const MatchHistoryCard({required this.match, this.adminActions, super.key});
 
@@ -17,74 +16,50 @@ class MatchHistoryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final actions = adminActions;
     final isFinishedInternal = match.isInternal && match.isFinished;
-    final opponent = match.opponentName ?? 'Adversaire';
-    final homeName = match.isHome ? ClubIdentity.name : opponent;
-    final awayName = match.isHome ? opponent : ClubIdentity.name;
-    final homeScore = match.isHome ? match.ownScore : match.opponentScore;
-    final awayScore = match.isHome ? match.opponentScore : match.ownScore;
-    final address = match.address?.trim();
     final surface = match.isCancelled
         ? CalendarCardPalette.cancelledSurface
         : CalendarCardPalette.matchSurface(match.matchType);
     final border = match.isCancelled
         ? CalendarCardPalette.cancelledBorder
         : CalendarCardPalette.matchBorder(match.matchType);
-    final fixture = match.isInternal
-        ? const CalendarCenteredTitle('Match entre nous')
-        // Scores colorés selon le résultat de l'équipe du club : vert victoire,
-        // orange nul, rouge défaite.
-        : CalendarScoreline(
-            homeName: homeName,
-            awayName: awayName,
-            ownIsHome: match.isHome,
-            homeScore: homeScore,
-            awayScore: awayScore,
-            finished: match.isFinished,
-          );
+    final own = match.ownScore;
+    final opponent = match.opponentScore;
+    final hasScore = !match.isInternal &&
+        !match.isCancelled &&
+        match.isFinished &&
+        own != null &&
+        opponent != null;
+    final title = match.isInternal
+        ? 'Match entre nous'
+        : (match.opponentName ?? 'Adversaire');
 
-    final content = CalendarCardActionsOverlay(
-      actions: actions,
-      child: CalendarCardSections(
-        header: CalendarDateLine(
-          kickoffAt: match.kickoffAt,
-          label: match.isInternal ? null : match.calendarTypeLabel,
-          endInset: actions != null ? CalendarCardActionsOverlay.dateInset : 0,
-        ),
-        bodyBottomPadding:
-            match.isCancelled ? CalendarCardSpacing.cancelledBodyBottom : null,
-        body: match.isCancelled
-            ? Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  fixture,
-                  const SizedBox(height: CalendarCardSpacing.cancelledLabelGap),
-                  const CalendarCancelledLabel(),
-                ],
-              )
-            : fixture,
-        footer: address != null && address.isNotEmpty
-            ? CalendarAddressLine(address)
-            : null,
-      ),
-    );
-
-    return Card(
-      color: surface,
-      shape: PfCardBorder(
-          radius: 20, borderColor: border, borderWidth: 1.3, flat: true),
-      clipBehavior: Clip.antiAlias,
+    return CalendarCompactRow(
+      surface: surface,
+      border: border,
+      date: AppFormats.calendarDateTimeCompact(match.kickoffAt),
+      title: title,
+      strikeTitle: match.isCancelled,
+      note: match.isCancelled ? 'Match annulé' : null,
+      noteColor: CalendarCardPalette.cancelledBorder,
+      address: match.address,
+      // Toujours « nous – eux » : la ligne ne montre que l'adversaire, la
+      // couleur confirme le résultat.
+      score: hasScore ? '$own – $opponent' : null,
+      scoreColor: hasScore ? MatchFixture.resultColor(own, opponent) : null,
+      trailing: adminActions == null
+          ? null
+          : IconTheme(
+              data: IconThemeData(color: border),
+              child: SizedBox.square(dimension: 40, child: adminActions),
+            ),
+      semanticLabel: '${match.calendarTypeLabel}.',
       // Une fois terminé, un « Match entre nous » devient une archive purement
       // informative, et un match annulé n'a plus rien à ouvrir : pas de
       // navigation ni d'indication visuelle cliquable.
-      child: isFinishedInternal || match.isCancelled
-          ? content
-          : InkWell(
-              onTap: () => context.push('/matches/${match.id}'),
-              child: content,
-            ),
+      onTap: isFinishedInternal || match.isCancelled
+          ? null
+          : () => context.push('/matches/${match.id}'),
     );
   }
 }

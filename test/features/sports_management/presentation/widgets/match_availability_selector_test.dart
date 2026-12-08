@@ -84,16 +84,47 @@ void main() {
 
     expect(repository.lastStatus, MatchAvailabilityStatus.absent);
   });
+
+  testWidgets('la version serrée garde les mêmes réponses et la confirmation', (
+    tester,
+  ) async {
+    final repository = _FakeAvailabilityRepository();
+    await tester.pumpWidget(_harness(repository, compact: true));
+    await tester.pumpAndSettle();
+
+    // Deux boutons carrés, sans libellé visible mais nommés pour le lecteur
+    // d'écran.
+    expect(find.text('Présent'), findsNothing);
+    expect(find.bySemanticsLabel('Présent'), findsOneWidget);
+    expect(find.bySemanticsLabel('Absent'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Présent'));
+    await tester.pumpAndSettle();
+    expect(repository.lastStatus, MatchAvailabilityStatus.available);
+
+    // Changer de réponse demande toujours confirmation.
+    await tester.tap(find.bySemanticsLabel('Absent'));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsOneWidget);
+    expect(repository.lastStatus, MatchAvailabilityStatus.available);
+  });
 }
 
-Widget _harness(MatchAvailabilityRepository repository, {bool enabled = true}) {
+Widget _harness(
+  MatchAvailabilityRepository repository, {
+  bool enabled = true,
+  bool compact = false,
+}) {
   return ProviderScope(
     overrides: [
       sportsManagementEnabledProvider.overrideWithValue(enabled),
       matchAvailabilityRepositoryProvider.overrideWithValue(repository),
     ],
-    child: const MaterialApp(
-      home: Scaffold(body: MatchAvailabilitySelector(matchId: 'match-1')),
+    child: MaterialApp(
+      home: Scaffold(
+        body: MatchAvailabilitySelector(matchId: 'match-1', compact: compact),
+      ),
     ),
   );
 }

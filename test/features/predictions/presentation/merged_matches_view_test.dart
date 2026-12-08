@@ -73,6 +73,21 @@ void main() {
     }
   }
 
+  /// Les lignes serrées sont trois fois plus basses que les anciennes cartes :
+  /// davantage tiennent dans la zone préchargée sous l'écran. Ce qui compte,
+  /// c'est que le texte ne soit pas dans la partie visible.
+  void expectNotOnScreen(WidgetTester tester, String text) {
+    final viewport = tester.getRect(find.byType(Scrollable).first);
+    for (final element in find.text(text).evaluate()) {
+      final rect = tester.getRect(find.byWidget(element.widget));
+      expect(
+        rect.bottom <= viewport.top || rect.top >= viewport.bottom,
+        isTrue,
+        reason: '« $text » ne doit pas être visible',
+      );
+    }
+  }
+
   Future<void> disposeCalendar(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -133,7 +148,7 @@ void main() {
     final card = tester.getRect(find.text('Clubnext1'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
     expect(card.top - header.bottom, lessThan(120));
-    expect(find.text('Clubpast1'), findsNothing);
+    expectNotOnScreen(tester, 'Clubpast1');
 
     await disposeCalendar(tester);
   });
@@ -370,14 +385,14 @@ void main() {
   testWidgets(
       'dans les matchs à venir, seul l’en-tête « À venir » reste épinglé',
       (tester) async {
-    await pumpCalendar(tester, pastMatches: 6, upcomingMatches: 12);
+    await pumpCalendar(tester, pastMatches: 6, upcomingMatches: 30);
 
     final scrollable = find.byType(Scrollable).first;
     final position = tester.state<ScrollableState>(scrollable).position;
     position.jumpTo(position.maxScrollExtent);
     await tester.pump();
 
-    expect(find.text('Terminés'), findsNothing);
+    expectNotOnScreen(tester, 'Terminés');
     expect(
       headerRect(tester, 'À venir').top,
       tester.getRect(scrollable).top,
@@ -392,7 +407,7 @@ void main() {
     await pumpCalendar(
       tester,
       pastMatches: 12,
-      upcomingMatches: 12,
+      upcomingMatches: 30,
       focusMatchId: 'next-6',
     );
 
@@ -404,7 +419,7 @@ void main() {
     expect(card.top, greaterThanOrEqualTo(header.bottom));
     expect(card.top - header.bottom, lessThan(120));
     expect(card.bottom, lessThanOrEqualTo(viewport.bottom));
-    expect(find.text('Clubpast1'), findsNothing);
+    expectNotOnScreen(tester, 'Clubpast1');
 
     await disposeCalendar(tester);
   });
@@ -506,7 +521,7 @@ void main() {
     await pumpCalendar(
       tester,
       pastMatches: 12,
-      upcomingMatches: 12,
+      upcomingMatches: 30,
       focusMatchId: 'cancelled',
       extraMatches: [
         _match(
