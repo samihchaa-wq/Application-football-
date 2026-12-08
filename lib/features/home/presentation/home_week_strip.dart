@@ -6,7 +6,8 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/matches/domain/club_event.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 
-/// La semaine en cours : aujourd'hui en rond plein, un jour de match cerclé de
+/// Sept jours glissants : aujourd'hui toujours au milieu, trois jours avant et
+/// trois jours après. Aujourd'hui en rond plein, un jour de match cerclé de
 /// la couleur de son type, un point doré sous un événement.
 class HomeWeekStrip extends StatelessWidget {
   const HomeWeekStrip({
@@ -30,8 +31,9 @@ class HomeWeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = _day(today ?? ClubTime.now());
-    final monday = now.subtract(Duration(days: now.weekday - 1));
-    final days = [for (var i = 0; i < 7; i++) monday.add(Duration(days: i))];
+    final days = [
+      for (var i = -3; i <= 3; i++) DateTime(now.year, now.month, now.day + i),
+    ];
 
     MatchModel? matchOn(DateTime day) {
       for (final match in matches) {
