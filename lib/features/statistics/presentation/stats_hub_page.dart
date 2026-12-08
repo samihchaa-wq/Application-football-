@@ -63,8 +63,8 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
         : _section;
     return Scaffold(
       appBar: PfAppBar(
-        title: const SizedBox.shrink(),
-        actions: pfHomeActions(context, labeled: true),
+        title: const Text('Stats'),
+        actions: pfHomeActions(context),
       ),
       // Seul le module Statistiques arbore les badges à côté des noms : les
       // mêmes panneaux montés ailleurs (Prono, Calendrier) rendent le nom seul.
