@@ -847,12 +847,13 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final actionsLine = availabilityIsOpen
         ? Row(
             children: [
-              if (bell != null) bell,
-              const Spacer(),
-              MatchAvailabilitySelector(
-                matchId: match.id,
-                embeddedOnDark: true,
-                compact: true,
+              if (bell != null) ...[bell, const SizedBox(width: 8)],
+              Expanded(
+                child: MatchAvailabilitySelector(
+                  matchId: match.id,
+                  embeddedOnDark: true,
+                  compact: true,
+                ),
               ),
             ],
           )

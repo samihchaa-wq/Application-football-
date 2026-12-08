@@ -92,9 +92,9 @@ void main() {
     await tester.pumpWidget(_harness(repository, compact: true));
     await tester.pumpAndSettle();
 
-    // Deux boutons carrés, sans libellé visible mais nommés pour le lecteur
-    // d'écran.
-    expect(find.text('Présent'), findsNothing);
+    // Deux vrais boutons libellés, nommés aussi pour le lecteur d'écran.
+    expect(find.text('Présent'), findsOneWidget);
+    expect(find.text('Absent'), findsOneWidget);
     expect(find.bySemanticsLabel('Présent'), findsOneWidget);
     expect(find.bySemanticsLabel('Absent'), findsOneWidget);
 
