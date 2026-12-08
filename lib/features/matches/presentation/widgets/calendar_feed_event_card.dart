@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
@@ -50,7 +49,7 @@ class CalendarFeedEventCard extends ConsumerWidget {
     return CalendarCompactRow(
       surface: CalendarCardPalette.eventSurface,
       border: CalendarCardPalette.eventBorder,
-      date: AppFormats.calendarDateTimeCompact(event.startsAt),
+      when: event.startsAt,
       title: event.title,
       address: location.isEmpty ? null : location,
       semanticLabel: 'Événement.',

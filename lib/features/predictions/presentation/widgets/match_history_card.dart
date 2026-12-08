@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -37,7 +36,7 @@ class MatchHistoryCard extends ConsumerWidget {
     return CalendarCompactRow(
       surface: surface,
       border: border,
-      date: AppFormats.calendarDateTimeCompact(match.kickoffAt),
+      when: match.kickoffAt,
       title: title,
       strikeTitle: match.isCancelled,
       note: match.isCancelled ? 'Match annulé' : null,

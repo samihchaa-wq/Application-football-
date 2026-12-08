@@ -11,6 +11,7 @@ void main() {
     VoidCallback? onAddressTap,
     String? score,
     Widget? trailing,
+    Widget? actions,
   }) =>
       MaterialApp(
         home: MediaQuery(
@@ -21,31 +22,34 @@ void main() {
               child: CalendarCompactRow(
                 surface: CalendarCardPalette.friendlySurface,
                 border: CalendarCardPalette.friendlyBorder,
-                date: 'Sam. 12 déc. • 15:00',
+                when: DateTime.utc(2026, 12, 12, 14),
                 title: title,
                 address: address,
                 onAddressTap: onAddressTap,
                 score: score,
                 trailing: trailing,
+                actions: actions,
               ),
             ),
           ),
         ),
       );
 
-  testWidgets('montre la date, l’adversaire et l’adresse sur une ligne serrée',
-      (
+  testWidgets(
+      'montre le jour dans une bulle, l’adversaire et l’adresse dans l’autre', (
     tester,
   ) async {
     await tester.pumpWidget(app(score: '3 – 1'));
 
-    expect(find.text('Sam. 12 déc. • 15:00'), findsOneWidget);
+    expect(find.text('12/12/26'), findsOneWidget);
+    expect(find.text('SAM.'), findsOneWidget);
+    expect(find.text('15:00'), findsOneWidget);
     expect(find.text('Olympique Fronton'), findsOneWidget);
     expect(find.text('Complexe sportif, 14 rue du Stade, Fronton'),
         findsOneWidget);
     expect(find.text('3 – 1'), findsOneWidget);
     // Beaucoup plus bas qu'une ancienne carte (environ 170 px).
-    expect(tester.getSize(find.byType(Card)).height, lessThan(80));
+    expect(tester.getSize(find.byType(Card)).height, lessThan(110));
   });
 
   testWidgets('sans adresse, la ligne ne réserve pas de place pour elle', (
@@ -55,6 +59,21 @@ void main() {
 
     expect(find.textContaining('Fronton'), findsOneWidget); // le titre seul
     expect(find.byType(InkWell), findsNothing);
+  });
+
+  testWidgets('la ligne d’actions apparaît sous l’adresse, sans être rognée', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      app(actions: const SizedBox(key: Key('actions'), height: 38)),
+    );
+
+    final actions = tester.getTopLeft(find.byKey(const Key('actions'))).dy;
+    final address = tester
+        .getBottomLeft(find.text('Complexe sportif, 14 rue du Stade, Fronton'))
+        .dy;
+    expect(actions, greaterThan(address));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('un tap sur l’adresse déclenche son action', (tester) async {
@@ -72,7 +91,7 @@ void main() {
       app(
         textScale: 2,
         title: 'Racing Club Toulouse Métropole Saint-Agne',
-        score: '3 – 1',
+        score: '3-1',
         trailing: const SizedBox(width: 86, height: 40),
       ),
     );

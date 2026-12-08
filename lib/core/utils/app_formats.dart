@@ -134,6 +134,15 @@ class AppFormats {
     return includeTime ? '$day • ${hourMinute(local)}${ClubTime.suffix}' : day;
   }
 
+  /// Date numérique de la bulle de gauche du calendrier : « 08/12/26 ».
+  static String calendarDayNumeric(DateTime dt) {
+    final local = dt.toClub();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    final year = (local.year % 100).toString().padLeft(2, '0');
+    return '$day/$month/$year';
+  }
+
   /// Date de calendrier lisible sur une seule ligne :
   /// "Jeudi 21 Mai 2026 • 20:45".
   static String calendarDateTimeLong(

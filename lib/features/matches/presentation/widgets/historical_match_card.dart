@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
@@ -29,10 +28,8 @@ class HistoricalMatchCard extends StatelessWidget {
         match.matchType,
         unknownAsFinished: true,
       ),
-      date: AppFormats.calendarDateTimeCompact(
-        match.date,
-        includeTime: match.hasTime,
-      ),
+      when: match.date,
+      showTime: match.hasTime,
       title: match.opponentName,
       address: hasAddress ? cleanAddress : null,
       onAddressTap: hasAddress
