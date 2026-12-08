@@ -79,6 +79,11 @@ class _Day extends StatelessWidget {
   final MatchModel? match;
   final bool hasEvent;
 
+  static double _circleSize(BuildContext context) {
+    final digits = MediaQuery.textScalerOf(context).scale(17) * 1.25;
+    return digits < 34 ? 34 : digits;
+  }
+
   @override
   Widget build(BuildContext context) {
     final matchBorder = match == null
@@ -115,8 +120,9 @@ class _Day extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Container(
-            width: 34,
-            height: 34,
+            // Le rond grandit avec le texte agrandi : le numéro ne déborde pas.
+            width: _circleSize(context),
+            height: _circleSize(context),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
