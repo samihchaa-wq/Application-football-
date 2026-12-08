@@ -108,19 +108,34 @@ class CalendarCompactRow extends StatelessWidget {
 
     // Pas de CalendarTeamName ici : il mesure sa largeur dans un
     // LayoutBuilder, que l'IntrinsicHeight de la ligne ne sait pas calculer.
-    Widget team(String name) => Text(
-          name,
-          textAlign: TextAlign.center,
-          style: text.bodyLarge?.copyWith(
-            color: strikeTitle ? AppTheme.textSecondary : AppTheme.textPrimary,
-            fontSize: 15,
-            height: 1.15,
-            fontWeight: FontWeight.w400,
+    // Chaque nom est coupé en 2 lignes équilibrées au plus, puis rétréci si
+    // besoin pour tenir sans « … ». La place de 2 lignes est toujours
+    // réservée : toutes les cartes ont la même hauteur, quel que soit le nom.
+    final teamLineHeight = MediaQuery.textScalerOf(context).scale(14 * 1.15);
+    Widget team(String name) => SizedBox(
+          height: teamLineHeight * 2,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _balancedLines(name),
+                textAlign: TextAlign.center,
+                style: text.bodyLarge?.copyWith(
+                  color: strikeTitle
+                      ? AppTheme.textSecondary
+                      : AppTheme.textPrimary,
+                  fontSize: 14,
+                  height: 1.15,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+            ),
           ),
         );
+    final isFixture = homeName != null && awayName != null;
 
     final dayBubble = Container(
-      width: 84,
+      width: 78,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
       decoration: ShapeDecoration(
         color: Color.alphaBlend(Colors.black.withValues(alpha: .28), surface),
@@ -230,7 +245,10 @@ class CalendarCompactRow extends StatelessWidget {
                   ),
                 ),
               ],
-              if (trailing != null) ...[const SizedBox(width: 6), trailing!],
+              if (trailing != null && !isFixture) ...[
+                const SizedBox(width: 6),
+                trailing!,
+              ],
             ],
           ),
           if (note != null)
@@ -243,12 +261,26 @@ class CalendarCompactRow extends StatelessWidget {
                 fontWeight: FontWeight.w400,
               ),
             ),
-          if (addressText != null) ...[
-            const SizedBox(height: 3),
-            if (onAddressTap == null)
-              addressText
-            else
-              InkWell(onTap: onAddressTap, child: addressText),
+          if (addressText != null || (isFixture && trailing != null)) ...[
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: addressText == null
+                      ? const SizedBox.shrink()
+                      : onAddressTap == null
+                          ? addressText
+                          : InkWell(onTap: onAddressTap, child: addressText),
+                ),
+                // Options admin (crayon) : sorties de la ligne des équipes
+                // pour ne pas lui voler de place ni décentrer le tiret.
+                if (isFixture && trailing != null) ...[
+                  const SizedBox(width: 6),
+                  trailing!,
+                ],
+              ],
+            ),
           ],
           if (actions != null) ...[const SizedBox(height: 8), actions!],
         ],
@@ -287,4 +319,23 @@ class CalendarCompactRow extends StatelessWidget {
     if (label == null) return row;
     return Semantics(label: label, child: row);
   }
+}
+
+/// Coupe un nom long en 2 lignes de longueurs voisines (aux espaces).
+String _balancedLines(String name) {
+  final clean = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final words = clean.split(' ');
+  if (clean.length <= 12 || words.length < 2) return clean;
+  var best = clean;
+  var bestMax = clean.length;
+  for (var k = 1; k < words.length; k++) {
+    final a = words.sublist(0, k).join(' ');
+    final b = words.sublist(k).join(' ');
+    final longest = a.length > b.length ? a.length : b.length;
+    if (longest < bestMax) {
+      bestMax = longest;
+      best = '$a\n$b';
+    }
+  }
+  return best;
 }
