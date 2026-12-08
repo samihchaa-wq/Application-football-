@@ -99,10 +99,10 @@ class _AppShellState extends ConsumerState<AppShell>
     if (state != AppLifecycleState.resumed || !_wasBackgrounded) return;
     _wasBackgrounded = false;
     _logVisit();
-    if (_selectedIndex != 0 || _uri.path != '/matches') return;
+    if (_selectedIndex != 1 || _uri.path != '/matches') return;
 
     Future<void>.delayed(const Duration(milliseconds: 300), () {
-      if (!mounted || _selectedIndex != 0 || _uri.path != '/matches') return;
+      if (!mounted || _selectedIndex != 1 || _uri.path != '/matches') return;
       _scheduleMatchFocus();
     });
   }
@@ -133,22 +133,30 @@ class _AppShellState extends ConsumerState<AppShell>
     );
   }
 
-  void _openMatches() {
-    if (widget.navigationShell.currentIndex != 0 || _uri.path != '/matches') {
+  void _openHome() {
+    if (widget.navigationShell.currentIndex != 0 || _uri.path != '/accueil') {
       _goBranchWithoutHistory(0);
+    }
+  }
+
+  void _openMatches() {
+    if (widget.navigationShell.currentIndex != 1 || _uri.path != '/matches') {
+      _goBranchWithoutHistory(1);
     }
     _scheduleMatchFocus();
   }
 
   void _openStats() {
-    if (widget.navigationShell.currentIndex != 1 || _uri.path != '/stats') {
-      _goBranchWithoutHistory(1);
+    if (widget.navigationShell.currentIndex != 2 || _uri.path != '/stats') {
+      _goBranchWithoutHistory(2);
     }
     ref.read(statsResetRequestProvider.notifier).state++;
   }
 
   void _selectDestination(int index) {
     if (index == 0) {
+      _openHome();
+    } else if (index == 1) {
       _openMatches();
     } else {
       _openStats();
@@ -169,8 +177,8 @@ class _AppShellState extends ConsumerState<AppShell>
     final currentShellIndex = widget.navigationShell.currentIndex;
     final currentLocationPath = _uri.path;
     final switchedToMatchesBranch = _previousShellIndex != null &&
-        _previousShellIndex != 0 &&
-        currentShellIndex == 0;
+        _previousShellIndex != 1 &&
+        currentShellIndex == 1;
     final returnedToMatchesRoot = shouldRefocusMatchesAfterRouteReturn(
       previousLocationPath: _previousLocationPath,
       currentLocationPath: currentLocationPath,
@@ -255,19 +263,28 @@ class _AppShellState extends ConsumerState<AppShell>
                       children: [
                         Expanded(
                           child: ShellNavButton(
-                            icon: Icons.calendar_month_outlined,
-                            label: 'Calendrier',
+                            icon: Icons.home_outlined,
+                            label: 'Accueil',
                             selected: _selectedIndex == 0,
                             onTap: () => _selectDestination(0),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ShellNavButton(
+                            icon: Icons.calendar_month_outlined,
+                            label: 'Calendrier',
+                            selected: _selectedIndex == 1,
+                            onTap: () => _selectDestination(1),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: ShellNavButton(
                             icon: Icons.bar_chart_outlined,
-                            label: 'Statistiques',
-                            selected: _selectedIndex == 1,
-                            onTap: () => _selectDestination(1),
+                            label: 'Stats',
+                            selected: _selectedIndex == 2,
+                            onTap: () => _selectDestination(2),
                           ),
                         ),
                       ],
@@ -327,8 +344,8 @@ class _DesktopNavigation extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: ShellNavButton(
-              icon: Icons.calendar_month_outlined,
-              label: 'Calendrier',
+              icon: Icons.home_outlined,
+              label: 'Accueil',
               selected: selectedIndex == 0,
               onTap: () => onSelected(0),
             ),
@@ -337,10 +354,20 @@ class _DesktopNavigation extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: ShellNavButton(
-              icon: Icons.bar_chart_outlined,
-              label: 'Statistiques',
+              icon: Icons.calendar_month_outlined,
+              label: 'Calendrier',
               selected: selectedIndex == 1,
               onTap: () => onSelected(1),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: ShellNavButton(
+              icon: Icons.bar_chart_outlined,
+              label: 'Statistiques',
+              selected: selectedIndex == 2,
+              onTap: () => onSelected(2),
             ),
           ),
         ],
