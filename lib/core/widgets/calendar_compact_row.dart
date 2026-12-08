@@ -258,14 +258,17 @@ class CalendarCompactRow extends StatelessWidget {
           if (note != null)
             SizedBox(
               width: double.infinity,
-              child: Text(
-                note!,
-                textAlign: TextAlign.center,
-                style: text.labelMedium?.copyWith(
-                  color: noteColor ?? AppTheme.textSecondary,
-                  fontSize: 12.5,
-                  height: 1.25,
-                  fontWeight: FontWeight.w400,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  note!,
+                  textAlign: TextAlign.center,
+                  style: text.labelMedium?.copyWith(
+                    color: noteColor ?? AppTheme.textSecondary,
+                    fontSize: 12.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ),
