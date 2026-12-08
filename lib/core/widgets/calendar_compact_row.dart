@@ -20,6 +20,9 @@ class CalendarCompactRow extends StatelessWidget {
     required this.when,
     required this.title,
     this.showTime = true,
+    this.homeName,
+    this.awayName,
+    this.center,
     this.address,
     this.onAddressTap,
     this.onTap,
@@ -42,6 +45,13 @@ class CalendarCompactRow extends StatelessWidget {
   /// Faux pour une archive sans heure connue : la bulle n'affiche pas d'heure.
   final bool showTime;
   final String title;
+
+  /// Rencontre « Club — Adversaire » dans l'ordre du match (domicile à
+  /// gauche). Quand les deux noms sont donnés, ils remplacent [title] et
+  /// [score], et [center] (score ou tiret) tombe au milieu de la ligne.
+  final String? homeName;
+  final String? awayName;
+  final Widget? center;
   final String? address;
   final VoidCallback? onAddressTap;
   final VoidCallback? onTap;
@@ -65,6 +75,20 @@ class CalendarCompactRow extends StatelessWidget {
   /// Phrase lue par un lecteur d'écran : type, date, adversaire, lieu.
   final String? semanticLabel;
 
+  /// Score (déjà dans l'ordre du match) ou tiret, au milieu de la rencontre.
+  static Widget fixtureCenter(String text, {required Color color}) => Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontFamily: AppTheme.displayFont,
+          fontSize: 22,
+          fontWeight: FontWeight.w400,
+          height: 1.1,
+          color: color,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -81,6 +105,19 @@ class CalendarCompactRow extends StatelessWidget {
             ),
           )
         : null;
+
+    // Pas de CalendarTeamName ici : il mesure sa largeur dans un
+    // LayoutBuilder, que l'IntrinsicHeight de la ligne ne sait pas calculer.
+    Widget team(String name) => Text(
+          name,
+          textAlign: TextAlign.center,
+          style: text.bodyLarge?.copyWith(
+            color: strikeTitle ? AppTheme.textSecondary : AppTheme.textPrimary,
+            fontSize: 15,
+            height: 1.15,
+            fontWeight: FontWeight.w400,
+          ),
+        );
 
     final dayBubble = Container(
       width: 84,
@@ -150,21 +187,37 @@ class CalendarCompactRow extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodyLarge?.copyWith(
-                    color: AppTheme.textPrimary,
-                    fontSize: 16,
-                    height: 1.2,
-                    fontWeight: FontWeight.w400,
-                    decoration: strikeTitle ? TextDecoration.lineThrough : null,
+              if (homeName != null && awayName != null)
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: Center(child: team(homeName!))),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: center ?? const SizedBox.shrink(),
+                      ),
+                      Expanded(child: Center(child: team(awayName!))),
+                    ],
+                  ),
+                )
+              else
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyLarge?.copyWith(
+                      color: AppTheme.textPrimary,
+                      fontSize: 16,
+                      height: 1.2,
+                      fontWeight: FontWeight.w400,
+                      decoration:
+                          strikeTitle ? TextDecoration.lineThrough : null,
+                    ),
                   ),
                 ),
-              ),
-              if (score != null) ...[
+              if (score != null && homeName == null) ...[
                 const SizedBox(width: 8),
                 Text(
                   score!,
