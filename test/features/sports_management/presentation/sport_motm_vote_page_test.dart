@@ -142,6 +142,23 @@ void main() {
     expect(repo.casts, hasLength(1));
   });
 
+  testWidgets('feuille fermée pendant l’envoi : la page dessous reste',
+      (tester) async {
+    await pumpSheet(tester, _vote());
+    repo.gate = Completer<void>();
+    await tester.tap(find.text('Ami'));
+    await tester.pumpAndSettle();
+    await tester.tap(confirmButton());
+    await tester.pump();
+    // Ferme la feuille (glisser vers le bas / toucher le fond).
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(MotmVoteSheet), findsNothing);
+    repo.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('ouvrir'), findsOneWidget);
+  });
+
   testWidgets('un vote déjà fait : message, plus de liste', (tester) async {
     await pumpSheet(tester, _vote(hasVoted: true));
     expect(find.textContaining('Vote enregistré'), findsOneWidget);

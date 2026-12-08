@@ -67,15 +67,18 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
     );
     if (confirmed != true || !mounted) return;
 
+    // `ref` n'est plus utilisable si la feuille est fermée pendant l'envoi.
+    final container = ProviderScope.containerOf(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final sheetRoute = ModalRoute.of(context);
     setState(() {
       _isSubmitting = true;
       _error = null;
     });
     var recorded = false;
     try {
-      await ref.read(sportMotmVoteRepositoryProvider).castVote(
+      await container.read(sportMotmVoteRepositoryProvider).castVote(
             matchId: widget.matchId,
             candidateParticipantId: candidate.participantId,
           );
@@ -84,8 +87,8 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       // Le vote est définitif : une erreur réseau ne dit pas s'il a été pris
       // en compte. On relit l'état côté serveur avant d'afficher une erreur.
       try {
-        ref.invalidate(sportMotmVoteProvider(widget.matchId));
-        final fresh = await ref.read(
+        container.invalidate(sportMotmVoteProvider(widget.matchId));
+        final fresh = await container.read(
           sportMotmVoteProvider(widget.matchId).future,
         );
         recorded = fresh?.hasVoted ?? false;
@@ -95,12 +98,16 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       if (!recorded && mounted) setState(() => _error = humanizeError(error));
     }
     if (recorded) {
-      ref
+      container
         ..invalidate(sportMotmVoteProvider(widget.matchId))
         // L'ouverture du vote devient lue.
         ..invalidate(unreadNotificationCountProvider);
       messenger.showSnackBar(const SnackBar(content: Text('Vote enregistré.')));
-      if (navigator.mounted) navigator.pop();
+      // Ferme uniquement la feuille, et seulement si elle est encore là :
+      // fermée entre-temps, un pop() fermerait la fiche du match dessous.
+      if (navigator.mounted && sheetRoute != null && sheetRoute.isActive) {
+        navigator.removeRoute(sheetRoute);
+      }
     }
     if (mounted) setState(() => _isSubmitting = false);
   }
