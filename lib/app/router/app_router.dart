@@ -150,8 +150,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       badgesEnabled: _badgesRoutingState(ref.read(clubModulesProvider)),
     ),
     routes: [
-      GoRoute(path: '/', redirect: (_, __) => '/matches'),
-      GoRoute(path: '/home', redirect: (_, __) => '/matches'),
+      GoRoute(path: '/', redirect: (_, __) => '/accueil'),
+      GoRoute(path: '/home', redirect: (_, __) => '/accueil'),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(
           location: state.uri.toString(),
