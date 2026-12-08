@@ -110,8 +110,8 @@ void main() {
     // Chiffre clé : les buts. Le reste figure en détail sous le nom.
     expect(find.text('7'), findsOneWidget);
     expect(find.text('12 matchs'), findsOneWidget);
-    expect(find.text('3 passes'), findsOneWidget);
-    expect(find.text('0 HDM'), findsWidgets);
+    // Une seule ligne de détail visible : matchs et forme.
+    expect(find.text('3 passes'), findsNothing);
   });
 
   testWidgets('chaque critère de classement a sa pastille', (tester) async {
@@ -180,8 +180,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('les buts restent visibles quand un autre critère classe',
+  testWidgets('les buts restent annoncés quand un autre critère classe',
       (tester) async {
+    final semantics = tester.ensureSemantics();
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 7),
       _player('Maxime', played: 10, goals: 1),
@@ -191,8 +192,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('stats-metric-played')));
     await tester.pumpAndSettle();
 
-    expect(find.text('7 buts'), findsOneWidget);
-    expect(find.text('1 but'), findsOneWidget);
+    expect(find.bySemanticsLabel('Karim, Buts : 7'), findsOneWidget);
+    expect(find.bySemanticsLabel('Maxime, Buts : 1'), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('petit écran : le podium accepte un long prénom sans déborder',

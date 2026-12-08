@@ -480,25 +480,21 @@ class _PlayerRow extends StatelessWidget {
           ),
         );
 
+    // D'un coup d'œil : une seule ligne visible (matchs et forme V N D).
+    // Les autres chiffres se lisent en changeant de critère, et restent
+    // annoncés tels quels aux lecteurs d'écran.
+    Widget quiet(String column, int n) => Semantics(
+          container: true,
+          label: '$name, $column : $n',
+          excludeSemantics: true,
+          child: const SizedBox(width: 1, height: 1),
+        );
+
     final played = player.matchesPlayed ?? 0;
     final facts = <Widget>[
       if (metric != PlayerMetric.played)
         fact('$played ${played > 1 ? 'matchs' : 'match'}', 'Matchs joués',
             played),
-      if (metric != PlayerMetric.goals)
-        fact('${player.goals} ${player.goals > 1 ? 'buts' : 'but'}', 'Buts',
-            player.goals),
-      if (showsAssists && metric != PlayerMetric.assists)
-        fact('${player.assists} ${player.assists > 1 ? 'passes' : 'passe'}',
-            'Passes décisives', player.assists),
-      if (metric != PlayerMetric.hdm)
-        fact('${player.hdm ?? 0} HDM', 'Homme du match', player.hdm ?? 0),
-      if (metric != PlayerMetric.cleanSheets)
-        fact(
-          '${player.teamCleanSheets} sans but',
-          'Matchs sans but encaissé',
-          player.teamCleanSheets,
-        ),
       if (metric != PlayerMetric.wins)
         fact(
           '${player.wins ?? 0} V',
@@ -518,6 +514,14 @@ class _PlayerRow extends StatelessWidget {
         player.losses ?? 0,
         color: AppTheme.resultLoss,
       ),
+    ];
+    final spoken = <Widget>[
+      if (metric != PlayerMetric.goals) quiet('Buts', player.goals),
+      if (showsAssists && metric != PlayerMetric.assists)
+        quiet('Passes décisives', player.assists),
+      if (metric != PlayerMetric.hdm) quiet('Homme du match', player.hdm ?? 0),
+      if (metric != PlayerMetric.cleanSheets)
+        quiet('Matchs sans but encaissé', player.teamCleanSheets),
     ];
 
     return Padding(
@@ -588,6 +592,7 @@ class _PlayerRow extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         Wrap(spacing: 10, runSpacing: 2, children: facts),
+                        ...spoken,
                       ],
                     ),
                   ),
