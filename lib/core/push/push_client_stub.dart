@@ -32,3 +32,7 @@ bool pushAppInstalled() => false;
 bool pushCanPromptInstall() => false;
 
 Future<String> pushPromptInstall() async => 'unavailable';
+
+bool appUpdateReady() => false;
+
+Future<String> appUpdateApplyNow() async => 'current';
