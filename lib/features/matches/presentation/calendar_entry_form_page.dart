@@ -327,32 +327,34 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                 const PfLinearProgressIndicator(),
                 const SizedBox(height: 12),
               ],
-              FilledButton.icon(
+              FilledButton(
                 onPressed: isAdmin && !busy ? _submit : null,
-                icon: busy
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: PfProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: Text(
-                  _saving
-                      ? 'Enregistrement…'
-                      : widget.event == null
-                          ? 'Ajouter'
-                          : 'Enregistrer',
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (busy) ...[
+                    const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: PfProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8)
+                  ],
+                  Text(
+                    _saving
+                        ? 'Enregistrement…'
+                        : widget.event == null
+                            ? 'Ajouter'
+                            : 'Enregistrer',
+                  )
+                ]),
               ),
               if (widget.event != null && isAdmin) ...[
                 const SizedBox(height: 12),
-                OutlinedButton.icon(
+                OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                   ),
                   onPressed: busy ? null : _confirmDeleteEvent,
-                  icon: const Icon(Icons.delete_forever_outlined),
-                  label: const Text('Supprimer définitivement l’événement'),
+                  child: const Text('Supprimer définitivement l’événement'),
                 ),
               ],
             ],

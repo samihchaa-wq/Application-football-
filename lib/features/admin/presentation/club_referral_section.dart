@@ -49,7 +49,6 @@ class _ReferralCard extends StatelessWidget {
     final theme = Theme.of(context);
     final rate = referrals.ratePercent;
     final cap = referrals.capPercent;
-    final maxClubs = rate > 0 ? cap ~/ rate : 0;
     return Card(
       key: const Key('club-referral-card'),
       margin: EdgeInsets.zero,
@@ -61,11 +60,8 @@ class _ReferralCard extends StatelessWidget {
             Text('Parrainage', style: theme.textTheme.titleSmall),
             const SizedBox(height: 8),
             Text(
-              'Pour chaque club qui s’inscrit avec ton code et paie, ton club '
-              'gagne −$rate\u00A0% sur son prochain renouvellement, jusqu’à '
-              '−$cap\u00A0%${cap >= 100 ? ' (soit $maxClubs clubs : l’année '
-                  'est offerte)' : ''}. Le club parrainé a lui aussi '
-              '−$rate\u00A0% sur sa première année.',
+              'Chaque club parrainé qui paie te fait gagner −$rate\u00A0% au '
+              'renouvellement, jusqu’à −$cap\u00A0%${cap >= 100 ? ' (année offerte)' : ''}.',
               key: const Key('club-referral-explanation'),
             ),
             const SizedBox(height: 12),
@@ -129,11 +125,6 @@ class _ReferralCard extends StatelessWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  leading: Icon(
-                    referral.state == ClubReferralState.trial
-                        ? Icons.hourglass_empty_outlined
-                        : Icons.check_circle_outlined,
-                  ),
                   title: Text(referral.clubName),
                   subtitle: Text(_stateLabel(referral.state, rate)),
                 ),

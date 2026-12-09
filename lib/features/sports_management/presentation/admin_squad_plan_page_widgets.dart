@@ -40,13 +40,11 @@ class _EffectifTapSelection {
 
 class _PlayerInfoRow extends StatelessWidget {
   const _PlayerInfoRow({
-    required this.icon,
     required this.color,
     required this.title,
     required this.detail,
   });
 
-  final IconData icon;
   final Color color;
   final String title;
   final String detail;
@@ -56,21 +54,14 @@ class _PlayerInfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: color, size: 19),
-        ),
-        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w400)),
+              Text(
+                title,
+                style: TextStyle(fontWeight: FontWeight.w400, color: color),
+              ),
               const SizedBox(height: 2),
               Text(detail, style: Theme.of(context).textTheme.bodySmall),
             ],
