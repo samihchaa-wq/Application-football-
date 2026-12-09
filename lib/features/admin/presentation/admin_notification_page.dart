@@ -1,6 +1,8 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
+import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:flutter/material.dart';
@@ -22,12 +24,15 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
   final Set<String> _recipients = {};
+  final _searchController = TextEditingController();
+  String _search = '';
   bool _sending = false;
 
   @override
   void dispose() {
     _titleController.dispose();
     _bodyController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -142,8 +147,16 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
           ]..sort(
               (a, b) => compareNames(a.displayName, b.displayName),
             );
-          final allSelected = profiles.isNotEmpty &&
-              profiles.every((profile) => _recipients.contains(profile.id));
+          final query = _search.toLowerCase();
+          final shown = query.isEmpty
+              ? profiles
+              : [
+                  for (final profile in profiles)
+                    if ('${profile.fullName} ${profile.displayName}'
+                        .toLowerCase()
+                        .contains(query))
+                      profile,
+                ];
 
           // Un ListView recycle les enfants sortis du viewport : le champ
           // Message multi-ligne perdait son contenu s'il était démonté alors
@@ -154,117 +167,138 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextField(
-                          controller: _titleController,
-                          enabled: !_sending,
-                          maxLength: _titleMaxLength,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            labelText: 'Titre',
-                            border: OutlineInputBorder(),
-                          ),
+                PfBubble(
+                  surface: CalendarCardPalette.matchSurface('championnat'),
+                  border: CalendarCardPalette.matchBorder('championnat'),
+                  title: 'MESSAGE',
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _titleController,
+                        enabled: !_sending,
+                        maxLength: _titleMaxLength,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Titre',
+                          border: OutlineInputBorder(),
                         ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _bodyController,
-                          enabled: !_sending,
-                          maxLength: _bodyMaxLength,
-                          maxLines: 4,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            labelText: 'Message',
-                            border: OutlineInputBorder(),
-                            alignLabelWithHint: true,
-                          ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: _bodyController,
+                        enabled: !_sending,
+                        maxLength: _bodyMaxLength,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Message',
+                          border: OutlineInputBorder(),
+                          alignLabelWithHint: true,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 14),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Destinataires (${_recipients.length})',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w400),
-                              ),
+                PfBubble(
+                  surface: CalendarCardPalette.matchSurface('championnat'),
+                  border: CalendarCardPalette.matchBorder('championnat'),
+                  title: 'DESTINATAIRES (${_recipients.length})',
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton(
+                            key: const Key('notification-select-all'),
+                            onPressed: _sending || profiles.isEmpty
+                                ? null
+                                : () => setState(() {
+                                      _recipients
+                                        ..clear()
+                                        ..addAll(profiles.map((p) => p.id));
+                                    }),
+                            child: const Text('Tout le monde'),
+                          ),
+                          TextButton(
+                            key: const Key('notification-select-admins'),
+                            onPressed: _sending || profiles.isEmpty
+                                ? null
+                                : () => setState(() {
+                                      _recipients
+                                        ..clear()
+                                        ..addAll(
+                                          profiles
+                                              .where((p) => p.role == 'admin')
+                                              .map((p) => p.id),
+                                        );
+                                    }),
+                            child: const Text('Admins'),
+                          ),
+                          TextButton(
+                            key: const Key('notification-select-none'),
+                            onPressed: _sending || _recipients.isEmpty
+                                ? null
+                                : () => setState(_recipients.clear),
+                            child: const Text('Aucun'),
+                          ),
+                        ],
+                      ),
+                      if (profiles.length > 8)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: TextField(
+                            key: const Key('notification-search'),
+                            controller: _searchController,
+                            onChanged: (value) =>
+                                setState(() => _search = value.trim()),
+                            decoration: const InputDecoration(
+                              labelText: 'Rechercher',
+                              isDense: true,
                             ),
-                            TextButton(
-                              onPressed: _sending || profiles.isEmpty
-                                  ? null
-                                  : () => setState(() {
-                                        if (allSelected) {
-                                          _recipients.clear();
-                                        } else {
-                                          _recipients
-                                            ..clear()
-                                            ..addAll(
-                                              profiles.map(
-                                                (profile) => profile.id,
-                                              ),
-                                            );
-                                        }
-                                      }),
-                              child: Text(
-                                allSelected ? 'Aucun' : 'Tout le monde',
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                        if (profiles.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Text('Aucun compte actif.'),
-                          )
-                        else
-                          for (final profile in profiles)
-                            CheckboxListTile(
-                              contentPadding: EdgeInsets.zero,
-                              value: _recipients.contains(profile.id),
-                              onChanged: _sending
-                                  ? null
-                                  : (checked) => setState(() {
-                                        if (checked == true) {
-                                          _recipients.add(profile.id);
-                                        } else {
-                                          _recipients.remove(profile.id);
-                                        }
-                                      }),
-                              title: Text(profile.fullName.isEmpty
-                                  ? profile.displayName
-                                  : profile.fullName),
-                            ),
-                      ],
-                    ),
+                      if (profiles.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Text('Aucun compte actif.'),
+                        )
+                      else
+                        for (final profile in shown)
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: _recipients.contains(profile.id),
+                            onChanged: _sending
+                                ? null
+                                : (checked) => setState(() {
+                                      if (checked == true) {
+                                        _recipients.add(profile.id);
+                                      } else {
+                                        _recipients.remove(profile.id);
+                                      }
+                                    }),
+                            title: Text(profile.fullName.isEmpty
+                                ? profile.displayName
+                                : profile.fullName),
+                          ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                FilledButton.icon(
+                FilledButton(
+                  key: const Key('notification-send'),
                   onPressed: _sending ? null : () => _send(profiles),
-                  icon: _sending
+                  child: _sending
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: PfProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.send_outlined),
-                  label: const Text('Envoyer'),
+                      : const Text('Envoyer'),
                 ),
                 const SizedBox(height: 8),
                 Text(
