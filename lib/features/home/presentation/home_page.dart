@@ -17,6 +17,7 @@ import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_week_strip.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -118,6 +119,10 @@ class _Spaced extends StatelessWidget {
 
 Color _surface(MatchModel m) =>
     CalendarCardPalette.matchSurface(m.matchType, unknownAsFinished: true);
+
+/// Titre des bulles de match : le bleu du liseré, presque blanc, pour rester
+/// lisible sur le fond bleu.
+Color _titleTint(Color border) => Color.lerp(border, Colors.white, .8)!;
 Color _border(MatchModel m) =>
     CalendarCardPalette.matchBorder(m.matchType, unknownAsFinished: true);
 
@@ -158,6 +163,7 @@ class _LastMatchBubble extends ConsumerWidget {
       surface: _surface(match),
       border: _border(match),
       title: 'DERNIER MATCH',
+      titleColor: _titleTint(_border(match)),
       trailing: AppFormats.calendarDateTimeCompact(
         match.kickoffAt,
         includeTime: false,
@@ -280,103 +286,176 @@ class _NextMatchBubble extends ConsumerWidget {
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
+    final border = _border(match);
+    final availabilityState = ref.watch(myMatchAvailabilityProvider(match.id));
+    // Le compartiment « Présent / Absent » n'existe que si le sélecteur a
+    // quelque chose à montrer (sinon on laisserait une bande vide).
+    final showAvailability = ref.watch(sportsManagementEnabledProvider) &&
+        availabilityState.when(
+          loading: () => true,
+          error: (_, __) => true,
+          data: (v) =>
+              v != null &&
+              (v.canRespond ||
+                  (v.isUnavailablePeriod && now.isBefore(v.kickoffAt))),
+        );
+
     return PfBubble(
       surface: _surface(match),
-      border: _border(match),
+      border: border,
       title: isLive ? 'EN DIRECT' : 'PROCHAIN MATCH',
+      titleColor: _titleTint(border),
       trailing: match.calendarTypeLabel,
       onTap: () => context.push(detailsRoute),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (match.isInternal)
-            Text(
-              'Match entre nous',
-              textAlign: TextAlign.center,
-              style: text.titleMedium,
-            )
-          else
-            _TeamsLine(
-              left: match.isHome
-                  ? ClubIdentity.name
-                  : (match.opponentName ?? 'Adversaire'),
-              right: match.isHome
-                  ? (match.opponentName ?? 'Adversaire')
-                  : ClubIdentity.name,
-              center: const FixtureScore(
-                text: '—',
-                color: AppTheme.textSecondary,
-                fontSize: 17,
-              ),
-            ),
-          const SizedBox(height: 6),
-          Text(
-            _when(match.kickoffAt),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: AppTheme.displayFont,
-              fontSize: 19,
-              fontWeight: FontWeight.w400,
-              letterSpacing: .3,
-              height: 1.15,
-              color: _border(match),
+          _Compartment(
+            border: border,
+            first: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (match.isInternal)
+                  Text(
+                    'Match entre nous',
+                    textAlign: TextAlign.center,
+                    style: text.titleMedium,
+                  )
+                else
+                  _TeamsLine(
+                    left: match.isHome
+                        ? ClubIdentity.name
+                        : (match.opponentName ?? 'Adversaire'),
+                    right: match.isHome
+                        ? (match.opponentName ?? 'Adversaire')
+                        : ClubIdentity.name,
+                    center: const FixtureScore(
+                      text: '—',
+                      color: AppTheme.textSecondary,
+                      fontSize: 17,
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  _when(match.kickoffAt),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: .3,
+                    height: 1.15,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+              ],
             ),
           ),
           if (hasAddress)
-            InkWell(
+            _Compartment(
+              border: border,
+              dark: true,
               onTap: () => showMatchAddressSheet(context, address),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  address,
-                  textAlign: TextAlign.center,
-                  style: text.labelMedium?.copyWith(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.place_outlined,
+                    size: 18,
                     color: AppTheme.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.25,
-                    fontWeight: FontWeight.w400,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      address,
+                      style: text.labelMedium?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontSize: 12.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          MatchAvailabilitySelector(
-            matchId: match.id,
-            embeddedOnDark: true,
-            topSpacing: 8,
-          ),
-          if (board != null || predictionOpen) ...[
-            const SizedBox(height: 8),
-            // Wrap : sur un petit écran ou avec un texte agrandi, le bouton
-            // passe sous « Joueurs » au lieu de déborder.
-            Wrap(
-              alignment: board != null
-                  ? WrapAlignment.spaceBetween
-                  : WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runAlignment: WrapAlignment.end,
-              runSpacing: 6,
-              children: [
-                if (board != null)
-                  Text(
-                    'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
-                    style: text.bodyMedium,
-                  ),
-                if (predictionOpen)
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      minimumSize: const Size(0, 36),
-                    ),
-                    onPressed: () =>
-                        context.push('/matches/${match.id}/prediction'),
-                    child: const Text('Pronostiquer'),
-                  ),
-              ],
+          if (showAvailability)
+            _Compartment(
+              border: border,
+              child: MatchAvailabilitySelector(
+                matchId: match.id,
+                embeddedOnDark: true,
+              ),
             ),
-          ],
+          if (board != null || predictionOpen)
+            _Compartment(
+              border: border,
+              dark: true,
+              // Wrap : sur un petit écran ou avec un texte agrandi, le bouton
+              // passe sous « Joueurs » au lieu de déborder.
+              child: Wrap(
+                alignment: board != null
+                    ? WrapAlignment.spaceBetween
+                    : WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                runAlignment: WrapAlignment.end,
+                runSpacing: 6,
+                children: [
+                  if (board != null)
+                    Text(
+                      'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
+                      style: text.bodyMedium,
+                    ),
+                  if (predictionOpen)
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 36),
+                      ),
+                      onPressed: () =>
+                          context.push('/matches/${match.id}/prediction'),
+                      child: const Text('Pronostiquer'),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
+  }
+}
+
+/// Un compartiment de la bulle « Prochain match » : un trait au-dessus et,
+/// pour les infos secondaires, un fond un peu plus sombre.
+class _Compartment extends StatelessWidget {
+  const _Compartment({
+    required this.border,
+    required this.child,
+    this.first = false,
+    this.dark = false,
+    this.onTap,
+  });
+
+  final Color border;
+  final Widget child;
+  final bool first;
+  final bool dark;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final zone = Container(
+      decoration: BoxDecoration(
+        color: dark ? Colors.black.withValues(alpha: .22) : null,
+        border: first
+            ? null
+            : Border(top: BorderSide(color: border.withValues(alpha: .45))),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: child,
+    );
+    return onTap == null ? zone : InkWell(onTap: onTap, child: zone);
   }
 }
 
@@ -389,6 +468,7 @@ class _NoNextMatchBubble extends StatelessWidget {
       surface: CalendarCardPalette.finishedSurface,
       border: CalendarCardPalette.finishedBorder,
       title: 'PROCHAIN MATCH',
+      titleColor: _titleTint(CalendarCardPalette.finishedBorder),
       child: Text(
         'Pas de match programmé',
         textAlign: TextAlign.center,
