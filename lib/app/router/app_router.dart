@@ -20,6 +20,8 @@ import 'package:petit_filet/features/admin/presentation/admin_notification_page.
     deferred as admin_notification;
 import 'package:petit_filet/features/admin/presentation/admin_page.dart'
     deferred as admin_administration;
+import 'package:petit_filet/features/admin/presentation/club_management_page.dart'
+    deferred as club_management;
 import 'package:petit_filet/features/admin/presentation/club_venues_page.dart'
     deferred as admin_venues;
 import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart'
@@ -348,6 +350,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (_, __) => DeferredRoutePage(
                   load: admin_notification.loadLibrary,
                   builder: (_) => admin_notification.AdminNotificationPage(),
+                ),
+              ),
+              GoRoute(
+                path: '/admin/gestion',
+                builder: (_, __) => DeferredRoutePage(
+                  load: club_management.loadLibrary,
+                  builder: (_) => club_management.ClubManagementPage(),
                 ),
               ),
               GoRoute(
