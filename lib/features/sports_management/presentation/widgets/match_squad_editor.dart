@@ -52,9 +52,22 @@ class MatchSquadEditor extends StatelessWidget {
 
   static const double _benchGap = AppSpacing.contentGap;
   static const double _benchMargin = AppSpacing.compactCardPadding;
+  static const double _maxEditorWidth = 700;
 
   @override
   Widget build(BuildContext context) {
+    // Sur ordinateur le terrain ne s'étire plus sur toute la largeur : les
+    // marqueurs plafonnent à 540 px, le terrain et le banc aussi.
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _maxEditorWidth),
+        child: _buildResponsive(context),
+      ),
+    );
+  }
+
+  Widget _buildResponsive(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Banc à gauche, terrain à droite, comme dans le direct : le terrain

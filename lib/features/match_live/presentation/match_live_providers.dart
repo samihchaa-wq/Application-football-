@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -12,6 +13,7 @@ import 'package:petit_filet/features/match_live/domain/match_live_add_player_opt
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pilot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final Random _scoreOperationRandom = Random.secure();
@@ -119,7 +121,36 @@ class _PendingScore {
   final int delta;
   final String operationId;
   final String? scorerParticipantId;
+
+  Map<String, Object?> toJson() => {
+        'team': team,
+        'delta': delta,
+        'operationId': operationId,
+        'scorerParticipantId': scorerParticipantId,
+      };
+
+  static _PendingScore? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final team = raw['team'];
+    final delta = raw['delta'];
+    final operationId = raw['operationId'];
+    if (team is! String || delta is! int || operationId is! String) {
+      return null;
+    }
+    final scorer = raw['scorerParticipantId'];
+    return _PendingScore(
+      team: team,
+      delta: delta,
+      operationId: operationId,
+      scorerParticipantId: scorer is String ? scorer : null,
+    );
+  }
 }
+
+/// Délai entre deux tentatives de reconnexion tant que le réseau est coupé :
+/// la saisie en attente part dans les secondes qui suivent le retour du
+/// réseau, sans attendre le prochain signe de vie (15 s).
+const Duration matchLiveReconnectProbeInterval = Duration(seconds: 3);
 
 final matchLiveActionMessageProvider =
     StateProvider.autoDispose.family<String?, String>((ref, matchId) => null);
@@ -151,6 +182,7 @@ class MatchLiveStateController
     extends AutoDisposeFamilyAsyncNotifier<MatchLiveStateBundle, String> {
   StreamSubscription<void>? _subscription;
   Timer? _fallbackPollTimer;
+  Timer? _reconnectTimer;
   int _stateGeneration = 0;
 
   @override
@@ -179,8 +211,10 @@ class MatchLiveStateController
     ref.onDispose(() {
       _subscription?.cancel();
       _fallbackPollTimer?.cancel();
+      _reconnectTimer?.cancel();
     });
     unawaited(_refresh());
+    unawaited(_restorePendingScores());
     return initial;
   }
 
@@ -296,6 +330,61 @@ class MatchLiveStateController
   void _syncPendingCount() {
     ref.read(matchLivePendingScoreCountProvider(arg).notifier).state =
         _pendingScores.length;
+    unawaited(_persistPendingScores());
+  }
+
+  String get _pendingStorageKey => 'match_live_pending_scores_$arg';
+
+  /// La file d'attente survit à un rechargement de la page : le serveur ignore
+  /// un doublon (même identifiant d'opération), la rejouer est sans risque.
+  Future<void> _persistPendingScores() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (_pendingScores.isEmpty) {
+        await preferences.remove(_pendingStorageKey);
+      } else {
+        await preferences.setString(
+          _pendingStorageKey,
+          jsonEncode([for (final item in _pendingScores) item.toJson()]),
+        );
+      }
+    } catch (_) {
+      // Stockage local indisponible : la file reste en mémoire.
+    }
+  }
+
+  Future<void> _restorePendingScores() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final raw = preferences.getString(_pendingStorageKey);
+      if (raw == null) return;
+      final known = {for (final item in _pendingScores) item.operationId};
+      for (final entry in jsonDecode(raw) as List) {
+        final item = _PendingScore.fromJson(entry);
+        if (item != null && !known.contains(item.operationId)) {
+          _pendingScores.add(item);
+        }
+      }
+      if (_pendingScores.isEmpty) return;
+      ref.read(matchLivePendingScoreCountProvider(arg).notifier).state =
+          _pendingScores.length;
+      ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+          '${_pendingScores.length} saisie(s) gardée(s) sur ce téléphone '
+          'seront envoyées dès que la connexion le permet.';
+      _scheduleReconnectProbe();
+    } catch (_) {
+      // Rien de lisible : on repart sans file d'attente.
+    }
+  }
+
+  /// Tente une reconnexion rapide (signe de vie) tant que le réseau est
+  /// coupé ou qu'une saisie attend d'être envoyée.
+  void _scheduleReconnectProbe() {
+    if (_reconnectTimer?.isActive ?? false) return;
+    _reconnectTimer = Timer(matchLiveReconnectProbeInterval, () {
+      _reconnectTimer = null;
+      unawaited(heartbeatPilot());
+    });
   }
 
   /// Signe de vie du pilote. Si le réseau est coupé, on le signale (la place
@@ -317,6 +406,7 @@ class MatchLiveStateController
         serverAnswered = false;
         final notifier = ref.read(lostProvider.notifier);
         notifier.state ??= DateTime.now();
+        _scheduleReconnectProbe();
         return;
       }
     }
@@ -328,7 +418,11 @@ class MatchLiveStateController
     } else if (generation == _stateGeneration) {
       await _refresh();
     }
-    if (!wasLost) return;
+    if (!wasLost) {
+      // Saisie gardée alors que le réseau n'avait pas été vu comme coupé.
+      if (_pendingScores.isNotEmpty) await _flushPendingScores();
+      return;
+    }
 
     // Réseau revenu : reprendre la place si le serveur l'a libérée et que
     // personne d'autre ne l'a prise.
@@ -481,6 +575,7 @@ class MatchLiveStateController
       ref.read(matchLiveActionMessageProvider(arg).notifier).state =
           'Pas de réseau : ta saisie est gardée et sera envoyée dès que la '
           'connexion revient.';
+      _scheduleReconnectProbe();
     }
 
     if (ref.read(matchLiveConnectionLostSinceProvider(arg)) != null) {

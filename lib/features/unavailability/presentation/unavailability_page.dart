@@ -149,9 +149,7 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
                   icon: Icons.event_available_outlined,
                   title: 'Aucune indisponibilité',
                   message:
-                      'Déclare une période d’absence : tu ne seras pas convoqué '
-                      'et tu ne recevras plus les notifications des matchs '
-                      'concernés.',
+                      'Tu ne seras pas convoqué pendant tes périodes d’absence.',
                 );
               }
               return RefreshIndicator(
@@ -198,10 +196,9 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
             ),
             child: SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
+              child: FilledButton(
                 onPressed: () => _openForm(context, ref),
-                icon: const Icon(Icons.add),
-                label: const Text('Déclarer une indisponibilité'),
+                child: const Text('Déclarer une indisponibilité'),
               ),
             ),
           ),

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -493,7 +494,6 @@ class _UpcomingModules extends ConsumerWidget {
     }
     final live = liveOpen
         ? _MatchModule(
-            icon: Icons.sensors_outlined,
             title: 'Suivre le Live',
             onTap: () => context.push(
               isAdmin
@@ -510,7 +510,6 @@ class _UpcomingModules extends ConsumerWidget {
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 520;
         final effectif = _MatchModule(
-          icon: Icons.groups_2_outlined,
           title: 'Effectif',
           onTap: () => context.push(
             isAdmin
@@ -519,7 +518,6 @@ class _UpcomingModules extends ConsumerWidget {
           ),
         );
         final composition = _MatchModule(
-          icon: Icons.dashboard_customize_outlined,
           title: 'Composition',
           onTap: () {
             // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
@@ -605,8 +603,6 @@ class CancelledMatchBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.block_outlined, color: AppTheme.error),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,12 +644,10 @@ class CancelledMatchBanner extends StatelessWidget {
 
 class _MatchModule extends StatelessWidget {
   const _MatchModule({
-    required this.icon,
     required this.title,
     required this.onTap,
   });
 
-  final IconData icon;
   final String title;
   final VoidCallback onTap;
 
@@ -664,11 +658,9 @@ class _MatchModule extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
           child: Row(
             children: [
-              CircleAvatar(radius: 24, child: Icon(icon)),
-              const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   title,
@@ -942,7 +934,7 @@ class _PredictionsTable extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              prediction.points.round().toString(),
+              AppFormats.points(prediction.points),
               textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w400),
             ),
