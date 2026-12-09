@@ -196,6 +196,7 @@ class _LastMatchBubble extends ConsumerWidget {
               left: left,
               right: right,
               center: FixtureScore(
+                countUp: true,
                 text: scoreText,
                 color: scoreColor,
                 fontSize: 17,

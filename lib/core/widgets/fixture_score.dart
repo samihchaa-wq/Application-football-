@@ -12,12 +12,16 @@ class FixtureScore extends StatelessWidget {
     required this.color,
     this.fontSize = 17,
     this.fontWeight,
+    this.countUp = false,
   });
 
   /// « 2 – 0 » (déjà dans l'ordre du match) ou « — » quand il n'y a pas de score.
   final String text;
   final Color color;
   final double fontSize;
+
+  /// Les chiffres défilent de 0 au score à l'affichage (Accueil).
+  final bool countUp;
 
   /// Sans valeur : la graisse du thème, comme les noms des équipes.
   final FontWeight? fontWeight;
@@ -36,7 +40,9 @@ class FixtureScore extends StatelessWidget {
       height: 1.15,
       color: color,
     );
-    Widget digits(String s) => CountUpText(s, style: digitStyle);
+    Widget digits(String s) => countUp
+        ? CountUpText(s, style: digitStyle)
+        : Text(s, maxLines: 1, softWrap: false, style: digitStyle);
     final bar = Container(
       width: fontSize * (hasScore ? .6 : 1.0),
       height: 2,
