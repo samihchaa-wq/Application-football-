@@ -46,9 +46,11 @@ const _destinations = [
   '/waitlist',
   '/admin/waitlist',
   '/admin',
-  '/admin/gestion',
   '/admin/stadiums',
   '/admin/club',
+  '/admin/club/maillots',
+  '/admin/season',
+  '/admin/licence',
   '/admin/history',
   '/admin/abonnement',
   '/effectif',
@@ -131,7 +133,7 @@ void main() {
     // Grand écran de téléphone : avec les réglages du club, la page dépasse
     // la petite fenêtre de test par défaut.
     tester.view
-      ..physicalSize = const Size(1170, 3300)
+      ..physicalSize = const Size(1170, 4500)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pumpMorePage(tester, profile: _admin, sportsEnabled: true);
@@ -151,7 +153,15 @@ void main() {
       'Synchroniser mon calendrier',
       'Indisponibilité',
       'Liste d’attente',
-      'Gestion du club',
+      'Réglages du club',
+      'Maillots',
+      'Effectif',
+      'Saison',
+      'Ajouter des matchs passés',
+      'Équipes adverses',
+      'Stades du club',
+      'Abonnement',
+      'Licence',
       'Confidentialité',
       'Conditions d’utilisation',
       'Mentions légales',
@@ -191,22 +201,33 @@ void main() {
     );
   });
 
-  testWidgets('an admin opens the club management from Paramètres', (
+  testWidgets('an admin finds the club rows directly in Paramètres', (
     tester,
   ) async {
     tester.view
-      ..physicalSize = const Size(1170, 2532)
+      ..physicalSize = const Size(1170, 4000)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await _pumpMorePage(tester, profile: _admin, sportsEnabled: true);
 
-    // Les anciennes lignes sont rangées dans la page Gestion du club.
-    expect(find.text('Équipes & stades'), findsNothing);
-    expect(find.text('Abonnement'), findsNothing);
-    await tester.ensureVisible(find.text('Gestion du club'));
-    await tester.tap(find.text('Gestion du club'));
-    await tester.pumpAndSettle();
-    expect(find.text('page /admin/gestion'), findsOneWidget);
+    // Plus de page intermédiaire : chaque sujet est une ligne de Paramètres.
+    expect(find.text('Gestion du club'), findsNothing);
+    for (final entry in {
+      'Réglages du club': '/admin/club',
+      'Maillots': '/admin/club/maillots',
+      'Saison': '/admin/season',
+      'Ajouter des matchs passés': '/admin/history',
+      'Abonnement': '/admin/abonnement',
+      'Licence': '/admin/licence',
+    }.entries) {
+      await tester.ensureVisible(find.text(entry.key));
+      await tester.tap(find.text(entry.key));
+      await tester.pumpAndSettle();
+      expect(find.text('page ${entry.value}'), findsOneWidget,
+          reason: entry.key);
+      Navigator.of(tester.element(find.text('page ${entry.value}'))).pop();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a player opens the read-only roster from Paramètres', (
