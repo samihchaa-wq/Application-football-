@@ -27,10 +27,9 @@ class PfErrorRetry extends StatelessWidget {
       message: message,
       compact: compact,
       tone: PfEmptyTone.alert,
-      action: OutlinedButton.icon(
+      action: OutlinedButton(
         onPressed: onRetry,
-        icon: const Icon(Icons.refresh_outlined),
-        label: const Text('Réessayer'),
+        child: const Text('Réessayer'),
       ),
     );
   }
@@ -56,8 +55,6 @@ class PfInlineErrorRetry extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            const Icon(Icons.error_outlined),
-            const SizedBox(width: 10),
             Expanded(child: Text(message)),
             TextButton(onPressed: onRetry, child: const Text('Réessayer')),
           ],
