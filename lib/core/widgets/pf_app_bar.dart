@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/theme/app_spacing.dart';
+import 'package:petit_filet/core/widgets/app_update_button.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_inbox_button.dart';
@@ -230,6 +231,7 @@ List<Widget> _homeActions(BuildContext context, bool labeled) => [
       if (labeled) const NotificationInboxButton(compact: true),
       if (labeled) const _ActionsGap(),
       const SeasonWrappedEntryButton(),
+      AppUpdateButton(showLabel: labeled),
       BadgeTrophyButton(showLabel: labeled),
       if (!labeled) ...[
         const SizedBox(width: 2),

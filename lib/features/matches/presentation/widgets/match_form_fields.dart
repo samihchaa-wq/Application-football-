@@ -125,7 +125,7 @@ class MatchAddOpponentButton extends StatelessWidget {
   }
 }
 
-/// Journée de championnat : simple champ encadré, sans menu ni icône.
+/// Journée de championnat : libellé et petit champ sur la même ligne.
 class MatchChampionshipRoundField extends StatelessWidget {
   const MatchChampionshipRoundField({
     required this.controller,
@@ -151,36 +151,98 @@ class MatchChampionshipRoundField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = round;
-    return TextFormField(
-      controller: controller,
-      enabled: enabled,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      onChanged: (value) => onChanged(int.tryParse(value.trim())),
-      decoration: InputDecoration(
-        labelText: 'Journée de championnat',
-        helperText: current != null &&
-                championshipRoundIsAlreadyUsed(
-                  round: current,
-                  roundsOfSeason: roundsOfSeason,
-                )
-            ? 'Déjà utilisée cette saison'
-            : (current == null ? emptyHelper : null),
-      ),
-      validator: (value) {
-        final text = (value ?? '').trim();
-        if (text.isEmpty) return null;
-        final n = int.tryParse(text);
-        if (n == null || n < 1 || n > maxChampionshipRound) {
-          return 'Entre 1 et $maxChampionshipRound';
-        }
-        return null;
-      },
+    final helper = current != null &&
+            championshipRoundIsAlreadyUsed(
+              round: current,
+              roundsOfSeason: roundsOfSeason,
+            )
+        ? 'Déjà utilisée cette saison'
+        : (current == null ? emptyHelper : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MatchCompactNumberRow(
+          label: 'Journée de championnat',
+          controller: controller,
+          enabled: enabled,
+          onChanged: (value) => onChanged(int.tryParse(value.trim())),
+          validator: (value) {
+            final text = (value ?? '').trim();
+            if (text.isEmpty) return null;
+            final n = int.tryParse(text);
+            if (n == null || n < 1 || n > maxChampionshipRound) {
+              return '1 à $maxChampionshipRound';
+            }
+            return null;
+          },
+        ),
+        if (helper != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(helper, style: Theme.of(context).textTheme.bodySmall),
+          ),
+      ],
     );
   }
 }
 
-/// Nombre de joueurs convoqués : simple champ encadré, sans menu ni icône.
+/// Une ligne « libellé + petit champ encadré » : le champ ne prend que la
+/// place d'un nombre, le pavé numérique seul s'ouvre au toucher.
+class MatchCompactNumberRow extends StatelessWidget {
+  const MatchCompactNumberRow({
+    required this.label,
+    required this.controller,
+    required this.enabled,
+    required this.validator,
+    this.onChanged,
+    super.key,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool enabled;
+  final String? Function(String?) validator;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 76,
+          child: TextFormField(
+            controller: controller,
+            enabled: enabled,
+            textAlign: TextAlign.center,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.done,
+            maxLength: 2,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            onChanged: onChanged,
+            decoration: InputDecoration(
+              counterText: '',
+              isDense: true,
+              errorMaxLines: 3,
+              semanticCounterText: label,
+            ),
+            validator: validator,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Nombre de joueurs convoqués : le libellé, puis un petit champ encadré sur
+/// la même ligne (pavé numérique seul au toucher).
 class MatchSquadSizeField extends StatelessWidget {
   const MatchSquadSizeField({
     required this.controller,
@@ -193,17 +255,13 @@ class MatchSquadSizeField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextFormField(
+    return MatchCompactNumberRow(
+      label: 'Nombre de joueurs convoqués',
       controller: controller,
       enabled: enabled,
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: const InputDecoration(
-        labelText: 'Nombre de joueurs convoqués',
-      ),
       validator: (value) {
         final n = int.tryParse((value ?? '').trim());
-        if (n == null || n < 1 || n > 30) return 'Entre 1 et 30';
+        if (n == null || n < 1 || n > 30) return '1 à 30';
         return null;
       },
     );

@@ -200,6 +200,44 @@
       );
     },
 
+    // Bouton « Mise à jour » de l'appli : vrai si une nouvelle version a été
+    // repérée (page ou service worker) et attend d'être appliquée.
+    isReady: function () {
+      return !!pendingDeploymentVersion ||
+        (!!this._worker && !this._activationRequested);
+    },
+
+    // Appui sur le bouton : applique tout de suite, sans attendre la
+    // prochaine ouverture. Rend 'applying' (la page va se recharger),
+    // 'current' (déjà à jour) ou 'offline' (impossible de vérifier).
+    applyNow: async function () {
+      if (updateNavigationInProgress) return 'applying';
+      if (this._worker && !this._activationRequested) {
+        this.activate();
+        return 'applying';
+      }
+      if (pendingDeploymentVersion) {
+        var version = pendingDeploymentVersion;
+        pendingDeploymentVersion = '';
+        if (navigateToDeploymentVersion(version)) return 'applying';
+      }
+      // Rien de connu : on vérifie maintenant auprès du serveur.
+      try {
+        var url = new URL('build_version.js', document.baseURI);
+        url.searchParams.set('version-check', String(Date.now()));
+        var response = await fetch(url.toString(), { cache: 'no-store' });
+        if (!response.ok) return 'offline';
+        var fresh = extractDeploymentVersion(await response.text());
+        if (fresh && fresh !== asGrintaWebVersion &&
+            navigateToDeploymentVersion(fresh)) {
+          return 'applying';
+        }
+        return 'current';
+      } catch (_) {
+        return 'offline';
+      }
+    },
+
     activateWhenSafe: function () {
       if (!this._worker || this._activationRequested) return;
       if (!flutterFirstFrameSeen || document.visibilityState !== 'visible') {

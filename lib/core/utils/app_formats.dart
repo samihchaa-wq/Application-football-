@@ -180,9 +180,9 @@ class AppFormats {
   /// est une faute.
   static String ordinalFeminine(int value) => value == 1 ? '1ʳᵉ' : '$valueᵉ';
 
-  /// Points de pronostic, tels que le barème les calcule : 8,04 ; 26,24.
-  static String points(double value) =>
-      value.toStringAsFixed(2).replaceAll('.', ',');
+  /// Points de pronostic affichés sur une base 100, comme les cotes :
+  /// 8,04 → 804 ; 26,24 → 2624. La base de données garde la valeur brute.
+  static String points(double value) => (value * 100).round().toString();
 
   /// Cote affichée sur une base 100 : 2,00 → 200 ; 3,80 → 380.
   static String odds(double? value) =>
