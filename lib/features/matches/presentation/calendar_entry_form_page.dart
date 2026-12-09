@@ -302,6 +302,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             children: [
               if (widget.event == null && _isEvent) ...[
                 MatchFormSection(
+                  title: 'Type',
                   children: [
                     _EntryKindPicker(
                       value: _kind,
@@ -360,6 +361,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   }) {
     return [
       MatchFormSection(
+        title: 'Événement',
         children: [
           // Seule la modification d'un événement permet de changer de
           // saison : à l'ajout, la saison ouverte est choisie d'office.
@@ -474,6 +476,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       // Mêmes blocs, dans le même ordre que l'écran « Modifier » :
       // Type / adversaire / lieu / maillot, puis dates, puis adresse.
       MatchFormSection(
+        title: 'Match',
         children: [
           _EntryKindPicker(
             value: _kind,
@@ -544,6 +547,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       ),
       const SizedBox(height: 14),
       MatchFormSection(
+        title: 'Quand',
         children: [
           _dateTimeRow(busy: busy),
           if (_isChampionship)
@@ -580,6 +584,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       ),
       const SizedBox(height: 14),
       MatchFormSection(
+        title: 'Lieu',
         children: [
           MatchAddressFields(
             controller: _addressController,
