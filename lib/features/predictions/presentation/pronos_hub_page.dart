@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/name_compare.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';

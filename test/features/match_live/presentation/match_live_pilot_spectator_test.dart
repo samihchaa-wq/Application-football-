@@ -139,6 +139,25 @@ void main() {
       expect(find.text('Démarrer le match'), findsOneWidget);
     });
 
+    testWidgets('démarrer le match : le coach garde la place de pilote', (
+      tester,
+    ) async {
+      final container = await _pump(tester, state: 'not_started');
+      LivePilot pilot() => container.read(livePilotProvider('match-1'));
+      expect(pilot(), LivePilot.me);
+
+      await tester.tap(find.text('Démarrer le match'));
+      await _settle(tester);
+      await tester.tap(find.text('Démarrer'));
+      await _settle(tester);
+
+      expect(_lastRepository.state, 'running');
+      expect(_lastRepository.releaseCount, 0);
+      expect(pilot(), LivePilot.me);
+      expect(find.text('Piloter le Live'), findsNothing);
+      expect(find.text('Fin'), findsOneWidget);
+    });
+
     testWidgets('le coach pilote après un appui, sans la barre', (
       tester,
     ) async {
@@ -392,7 +411,8 @@ class _StubRepository implements MatchLiveRepository {
       : _pilotActive = otherPilot,
         _pilotIsMe = false;
 
-  final String state;
+  String state;
+  int releaseCount = 0;
   bool _pilotActive;
   bool _pilotIsMe;
   int claimCount = 0;
@@ -434,7 +454,17 @@ class _StubRepository implements MatchLiveRepository {
   }
 
   @override
+  Future<MatchLiveStateBundle> confirmStart({
+    required String matchId,
+    String? reason,
+  }) async {
+    state = 'running';
+    return _current;
+  }
+
+  @override
   Future<MatchLiveStateBundle> releasePilot({required String matchId}) async {
+    releaseCount += 1;
     if (_pilotIsMe) {
       _pilotActive = false;
       _pilotIsMe = false;
