@@ -16,7 +16,7 @@ class _LeaderboardCard extends ConsumerStatefulWidget {
   final Future<void> Function()? onRefresh;
   final double? badgeSize;
 
-  /// Score affiché : les points de pronostic de match, avec deux décimales (8,04).
+  /// Score affiché : les points de pronostic de match, affichés sur une base 100 (8,04 → 804).
   double points(LeaderboardEntry entry) => entry.matchPoints;
 
   @override

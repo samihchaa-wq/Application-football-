@@ -102,7 +102,10 @@ class MatchDetailHeaderCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: CalendarCardSections(
         bandVerticalPadding: compact ? 6 : CalendarCardSpacing.band,
-        bodyVerticalPadding: compact ? 10 : CalendarCardSpacing.vertical,
+        // Avec la ligne « Vote… » (cible de 48 px), on réduit les marges du
+        // corps pour ne pas gaspiller de hauteur.
+        bodyVerticalPadding:
+            compact ? (showMotmAction ? 2 : 10) : CalendarCardSpacing.vertical,
         header: CalendarDateLine(
           kickoffAt: kickoffAt,
           showTime: showTime,
@@ -136,13 +139,13 @@ class MatchDetailHeaderCard extends StatelessWidget {
                 limitNameLines: !compact,
               ),
             if (showMotmAction) ...[
-              SizedBox(height: compact ? 8 : 14),
+              SizedBox(height: compact ? 2 : 14),
               InkWell(
                 onTap: onMotmTap,
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 48),
-                  padding: EdgeInsets.symmetric(vertical: compact ? 2 : 4),
+                  padding: EdgeInsets.symmetric(vertical: compact ? 0 : 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
