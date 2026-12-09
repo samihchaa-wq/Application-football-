@@ -353,7 +353,7 @@ class MatchDetailsRepository {
       for (final row in pointRows as List) {
         final map = Map<String, dynamic>.from(row);
         final decimalPoints = (map['points'] as num?)?.toDouble() ?? 0;
-        pointsByProfile[map['profile_id'].toString()] = decimalPoints * 100;
+        pointsByProfile[map['profile_id'].toString()] = decimalPoints;
       }
 
       final predictionRows = secondWave[5];

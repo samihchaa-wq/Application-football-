@@ -14,11 +14,10 @@ import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
-import 'package:petit_filet/features/badges/data/badge_repository.dart';
-import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_week_strip.dart';
+import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
@@ -99,7 +98,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             _Spaced(child: _NextMatchBubble(match: next.first))
           else if (past.isNotEmpty)
             const _Spaced(child: _NoNextMatchBubble()),
-          if (badgesOn) const _Spaced(child: _BadgesBubble()),
+          HomeZone(matches: state.matches, badgesEnabled: badgesOn),
         ],
       ),
     );
@@ -111,10 +110,8 @@ class _Spaced extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        child: child,
-      );
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: child);
 }
 
 Color _surface(MatchModel m) =>
@@ -256,8 +253,9 @@ class _NextMatchBubble extends ConsumerWidget {
     final board = liveNow
         ? null
         : ref.watch(matchAvailabilityBoardProvider(match.id)).valueOrNull;
-    final predictionsOn =
-        ref.watch(clubModuleEnabledProvider(ClubModule.predictions));
+    final predictionsOn = ref.watch(
+      clubModuleEnabledProvider(ClubModule.predictions),
+    );
     final now = ServerClock.now();
     final isLive = match.phase(now: now) == MatchDisplayPhase.live;
     // Même fiche que dans le Calendrier : infos, présence et composition.
@@ -279,10 +277,15 @@ class _NextMatchBubble extends ConsumerWidget {
         (closed == null || closed.isAfter(now)) &&
         // Pronos pas encore ouverts (J-6 à 12 h, ou plus tôt si un admin a
         // ouvert avant) : on ne propose pas le bouton.
-        !now.isBefore(matchEffectiveFeaturesOpenAt(
-          match.kickoffAt,
-          availabilityOpensAt: serverAvailability?.opensAt,
-        ));
+        !now.isBefore(
+          matchEffectiveFeaturesOpenAt(
+            match.kickoffAt,
+            availabilityOpensAt: serverAvailability?.opensAt,
+          ),
+        );
+    // « Joueurs X/N » n'a de sens qu'une fois les convocations parties.
+    final showPlayerCount =
+        board != null && board.convocationState == 'published';
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
@@ -388,21 +391,21 @@ class _NextMatchBubble extends ConsumerWidget {
                 embeddedOnDark: true,
               ),
             ),
-          if (board != null || predictionOpen)
+          if (showPlayerCount || predictionOpen)
             _Compartment(
               border: border,
               dark: true,
               // Wrap : sur un petit écran ou avec un texte agrandi, le bouton
               // passe sous « Joueurs » au lieu de déborder.
               child: Wrap(
-                alignment: board != null
+                alignment: showPlayerCount
                     ? WrapAlignment.spaceBetween
                     : WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 runAlignment: WrapAlignment.end,
                 runSpacing: 6,
                 children: [
-                  if (board != null)
+                  if (showPlayerCount)
                     Text(
                       'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
                       style: text.bodyMedium,
@@ -472,46 +475,10 @@ class _NoNextMatchBubble extends StatelessWidget {
       child: Text(
         'Pas de match programmé',
         textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
-            ),
-      ),
-    );
-  }
-}
-
-class _BadgesBubble extends ConsumerWidget {
-  const _BadgesBubble();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final armoire = ref.watch(myArmoireProvider).valueOrNull;
-    final recent = armoire?.recent.take(4).toList() ?? const [];
-    if (recent.isEmpty) return const SizedBox.shrink();
-    return PfBubble(
-      surface: CalendarCardPalette.eventSurface,
-      border: CalendarCardPalette.eventBorder,
-      title: 'DERNIERS BADGES',
-      onTap: () => context.push('/armoire'),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          for (final b in recent)
-            BadgeEmblem(
-              emoji: b.def.emoji,
-              imageUrl: b.def.imageUrl,
-              color: b.def.color,
-              baremeLabel: baremeLabelFor(b.def.metric, b.displayValue),
-              descriptor: badgeDescriptorFor(
-                code: b.def.code,
-                metric: b.def.metric,
-                category: b.def.category,
-                name: b.def.name,
-              ),
-              showStar: b.def.hasStar,
-              size: 64,
-            ),
-        ],
+        style: Theme.of(context)
+            .textTheme
+            .bodyMedium
+            ?.copyWith(color: AppTheme.textSecondary),
       ),
     );
   }

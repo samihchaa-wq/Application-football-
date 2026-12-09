@@ -158,8 +158,6 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                   child: PfEmptyState(
                     icon: Icons.stadium_outlined,
                     title: 'Aucun match cette saison',
-                    message: 'Les matchs de la saison apparaîtront ici dès '
-                        'qu’ils seront programmés.',
                     compact: true,
                   ),
                 )
