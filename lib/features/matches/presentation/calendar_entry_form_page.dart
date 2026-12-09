@@ -558,7 +558,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                 enabled: !busy,
                 round: _championshipRound,
                 roundsOfSeason: seasonRounds,
-                emptyHelper: 'Vide : numéro automatique',
                 onChanged: (value) =>
                     setState(() => _championshipRound = value),
               ),
