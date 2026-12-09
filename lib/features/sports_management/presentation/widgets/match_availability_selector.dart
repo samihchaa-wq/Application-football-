@@ -11,6 +11,7 @@ import 'package:petit_filet/features/sports_management/presentation/match_availa
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -247,6 +248,7 @@ class _MatchAvailabilitySelectorState
         ..invalidate(matchAvailabilityBoardProvider(widget.matchId))
         // Répondre marque comme lue la notification qui le demandait.
         ..invalidate(unreadNotificationCountProvider);
+      HapticFeedback.selectionClick();
       await ref.read(myMatchAvailabilityProvider(widget.matchId).future);
 
       if (!mounted) return;

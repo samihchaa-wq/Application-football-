@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -98,6 +99,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       if (!recorded && mounted) setState(() => _error = humanizeError(error));
     }
     if (recorded) {
+      HapticFeedback.mediumImpact();
       container
         ..invalidate(sportMotmVoteProvider(widget.matchId))
         // L'ouverture du vote devient lue.

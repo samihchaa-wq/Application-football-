@@ -100,12 +100,6 @@ class ConvocationLaunchPicker extends StatelessWidget {
                       ?.copyWith(color: AppTheme.info)
                   : Theme.of(context).textTheme.bodySmall,
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Cette date ouvre aussi la composition et les pronostics.',
-          key: const Key('convocation-launch-also-opens'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
       ],
     );
   }

@@ -24,7 +24,7 @@ class JerseyOptionPicker extends StatelessWidget {
   /// sélectionné. `null` désactive la sélection.
   final ValueChanged<JerseyOption?>? onChanged;
 
-  static const double _spacing = 12;
+  static const double _spacing = 10;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +50,7 @@ class JerseyOptionPicker extends StatelessWidget {
           for (var i = 0; i < options.length; i++) ...[
             if (i > 0) const SizedBox(width: _spacing),
             SizedBox(
-              width: 108,
+              width: 94,
               child: JerseyOptionTile(
                 option: options[i],
                 selected: selected == options[i],
@@ -108,7 +108,7 @@ class JerseyOptionTile extends StatelessWidget {
                 bottom: 20,
                 child: Center(
                   child: SizedBox(
-                    width: 88,
+                    width: 76,
                     child: Stack(
                       children: [
                         // Le choix concerne la tenue du match : celle des
