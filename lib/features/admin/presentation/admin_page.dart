@@ -37,7 +37,9 @@ class AdminPage extends ConsumerStatefulWidget {
 }
 
 class _AdminPageState extends ConsumerState<AdminPage> {
-  _UsersSection _usersSection = _UsersSection.validated;
+  // Tant que l'admin n'a pas choisi : « En attente » s'il y a des inscriptions
+  // à valider, sinon « Validés ».
+  _UsersSection? _usersSection;
 
   @override
   Widget build(BuildContext context) {
@@ -91,12 +93,16 @@ class _UsersAdminSection extends ConsumerWidget {
   });
 
   final AdminDashboardData dashboard;
-  final _UsersSection selected;
+  final _UsersSection? selected;
   final ValueChanged<_UsersSection> onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = groupAdminProfiles(dashboard.profiles);
+    final selected = this.selected ??
+        (groups.pending.isNotEmpty
+            ? _UsersSection.pending
+            : _UsersSection.validated);
     final profiles =
         selected == _UsersSection.validated ? groups.validated : groups.pending;
     final emptyMessage = selected == _UsersSection.validated
@@ -134,50 +140,66 @@ class _UsersAdminSection extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
         children: [
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.tonal(
-              onPressed: () async {
-                // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
-                // propre au club courant de Petit Filet.
-                final String link;
-                try {
-                  final club =
-                      await ref.read(clubRepositoryProvider).fetchMyClub();
-                  link = club.inviteLink;
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Le lien d’inscription n’a pas pu être préparé.',
+          Row(
+            children: [
+              if (effectif != null)
+                TextButton(
+                  onPressed: () => showRosterPlayerDialog(
+                    context,
+                    ref,
+                    seasonId: effectif.seasonId,
+                  ),
+                  child: const Text('Ajouter un joueur sans compte'),
+                ),
+              const Spacer(),
+              TextButton(
+                onPressed: () async {
+                  // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
+                  // propre au club courant de Petit Filet.
+                  final String link;
+                  try {
+                    final club =
+                        await ref.read(clubRepositoryProvider).fetchMyClub();
+                    link = club.inviteLink;
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Le lien d’inscription n’a pas pu être préparé.',
+                          ),
                         ),
-                      ),
-                    );
+                      );
+                    }
+                    return;
                   }
-                  return;
-                }
-                if (!context.mounted) return;
-                // Copie refusée par le navigateur : le lien s'affiche pour
-                // être copié à la main.
-                await copyLinkOrShow(
-                  context,
-                  link: link,
-                  title: 'Lien d’inscription',
-                  copiedMessage:
-                      'Lien d’inscription copié — partage-le sur WhatsApp.',
-                );
-              },
-              child: const Text('Lien d’inscription'),
-            ),
+                  if (!context.mounted) return;
+                  // Copie refusée par le navigateur : le lien s'affiche pour
+                  // être copié à la main.
+                  await copyLinkOrShow(
+                    context,
+                    link: link,
+                    title: 'Lien d’inscription',
+                    copiedMessage:
+                        'Lien d’inscription copié — partage-le sur WhatsApp.',
+                  );
+                },
+                child: const Text('Lien d’inscription'),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           _SegmentedBar<_UsersSection>(
             selected: selected,
             onSelected: onSelected,
-            items: const [
+            items: [
               (_UsersSection.validated, 'Validés'),
-              (_UsersSection.pending, 'En attente'),
+              (
+                _UsersSection.pending,
+                groups.pending.isEmpty
+                    ? 'En attente'
+                    : 'En attente (${groups.pending.length})',
+              ),
             ],
           ),
           const SizedBox(height: 8),
@@ -219,20 +241,6 @@ class _UsersAdminSection extends ConsumerWidget {
                 ),
               ),
             ],
-          ],
-          if (selected == _UsersSection.validated && effectif != null) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => showRosterPlayerDialog(
-                  context,
-                  ref,
-                  seasonId: effectif.seasonId,
-                ),
-                child: const Text('Ajouter un joueur sans compte'),
-              ),
-            ),
           ],
         ],
       ),
