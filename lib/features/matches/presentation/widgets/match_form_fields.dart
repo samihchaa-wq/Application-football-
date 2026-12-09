@@ -132,7 +132,7 @@ class MatchChampionshipRoundField extends StatelessWidget {
     required this.enabled,
     required this.round,
     required this.roundsOfSeason,
-    required this.emptyHelper,
+    this.emptyHelper,
     required this.onChanged,
     super.key,
   });
@@ -145,7 +145,7 @@ class MatchChampionshipRoundField extends StatelessWidget {
   final List<int?> roundsOfSeason;
 
   /// Phrase affichée quand le champ est vide.
-  final String emptyHelper;
+  final String? emptyHelper;
   final ValueChanged<int?> onChanged;
 
   @override
@@ -162,7 +162,7 @@ class MatchChampionshipRoundField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MatchCompactNumberRow(
-          label: 'Journée de championnat',
+          label: 'Journée de championnat :',
           controller: controller,
           enabled: enabled,
           onChanged: (value) => onChanged(int.tryParse(value.trim())),
@@ -256,7 +256,7 @@ class MatchSquadSizeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MatchCompactNumberRow(
-      label: 'Nombre de joueurs convoqués',
+      label: 'Nombre de joueurs convoqués :',
       controller: controller,
       enabled: enabled,
       validator: (value) {

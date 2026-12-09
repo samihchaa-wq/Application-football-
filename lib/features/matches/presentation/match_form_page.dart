@@ -506,7 +506,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       enabled: !busy,
                       round: _championshipRound,
                       roundsOfSeason: seasonRounds,
-                      emptyHelper: 'Vide : journée inchangée',
                       onChanged: (value) =>
                           setState(() => _championshipRound = value),
                     ),
