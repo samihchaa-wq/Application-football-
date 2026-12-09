@@ -156,6 +156,8 @@ class _LastMatchBubble extends ConsumerWidget {
     final winners = vote != null && vote.state == SportMotmVoteState.closed
         ? vote.winners
         : const <SportMotmCandidate>[];
+    final address = match.address?.trim();
+    final hasAddress = address != null && address.isNotEmpty;
 
     return PfBubble(
       surface: _surface(match),
@@ -167,63 +169,81 @@ class _LastMatchBubble extends ConsumerWidget {
         includeTime: false,
       ),
       onTap: () => context.push('/matches/${match.id}'),
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (match.isInternal)
-            Text(
-              'Match entre nous',
-              textAlign: TextAlign.center,
-              style: text.titleMedium,
+          _Compartment(
+            border: _border(match),
+            first: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (match.isInternal)
+                  Text(
+                    'Match entre nous',
+                    textAlign: TextAlign.center,
+                    style: text.titleMedium,
+                  ),
+                if (match.isInternal)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      scoreText,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: AppTheme.displayFont,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w400,
+                        height: 1.1,
+                        color: scoreColor,
+                      ),
+                    ),
+                  )
+                else
+                  _TeamsLine(
+                    left: left,
+                    right: right,
+                    center: FixtureScore(
+                      countUp: true,
+                      text: scoreText,
+                      color: scoreColor,
+                      fontSize: 17,
+                    ),
+                  ),
+                if (canVote) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.center,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: const Size(0, 36),
+                      ),
+                      onPressed: () => showMotmVoteSheet(context, match.id),
+                      child: const Text('Voter'),
+                    ),
+                  ),
+                ],
+                if (winners.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    textAlign: TextAlign.center,
+                    'Homme du match : ${winners.map((w) => w.displayName).join(', ')}',
+                    style: text.bodyMedium
+                        ?.copyWith(color: AppTheme.textSecondary),
+                  ),
+                ],
+              ],
             ),
-          if (match.isInternal)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                scoreText,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppTheme.displayFont,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w400,
-                  height: 1.1,
-                  color: scoreColor,
-                ),
-              ),
-            )
-          else
-            _TeamsLine(
-              left: left,
-              right: right,
-              center: FixtureScore(
-                countUp: true,
-                text: scoreText,
-                color: scoreColor,
-                fontSize: 17,
-              ),
+          ),
+          if (hasAddress)
+            _Compartment(
+              border: _border(match),
+              dark: true,
+              onTap: () => showMatchAddressSheet(context, address),
+              child: _AddressRow(address: address),
             ),
-          if (canVote) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.center,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  minimumSize: const Size(0, 36),
-                ),
-                onPressed: () => showMotmVoteSheet(context, match.id),
-                child: const Text('Voter'),
-              ),
-            ),
-          ],
-          if (winners.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              textAlign: TextAlign.center,
-              'Homme du match : ${winners.map((w) => w.displayName).join(', ')}',
-              style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
-            ),
-          ],
         ],
       ),
     );
@@ -363,27 +383,7 @@ class _NextMatchBubble extends ConsumerWidget {
               border: border,
               dark: true,
               onTap: () => showMatchAddressSheet(context, address),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.place_outlined,
-                    size: 18,
-                    color: AppTheme.textSecondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      address,
-                      style: text.labelMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                        fontSize: 12.5,
-                        height: 1.25,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: _AddressRow(address: address),
             ),
           if (showAvailability)
             _Compartment(
@@ -428,6 +428,37 @@ class _NextMatchBubble extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Épingle + adresse du match, dans un compartiment sombre.
+class _AddressRow extends StatelessWidget {
+  const _AddressRow({required this.address});
+  final String address;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Icon(
+          Icons.place_outlined,
+          size: 18,
+          color: AppTheme.textSecondary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            address,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.25,
+                  fontWeight: FontWeight.w400,
+                ),
+          ),
+        ),
+      ],
     );
   }
 }
