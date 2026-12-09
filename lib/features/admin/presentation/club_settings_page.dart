@@ -1,7 +1,6 @@
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
@@ -724,11 +723,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final module = _ruleModule(rule.key);
     final lines = [
       rule.description,
-      'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
       if (_parentDisabled(rule.key))
-        'Active d’abord le réglage parent pour modifier cette option.',
-      if (module != null && !_modules.isEnabled(module))
-        'Sans effet tant que « ${module.label} » est désactivé.',
+        'Désactivé : active d’abord le réglage parent.'
+      else if (module != null && !_modules.isEnabled(module))
+        'Désactivé : active « ${module.label} ».'
+      else
+        'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
     ];
     return lines.join('\n\n');
   }
@@ -1008,10 +1008,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       rule.description,
       for (final mode in WaitlistMode.values)
         '${mode.label} : ${mode.description}',
-      'Au coup d’envoi, un joueur présent non retenu reçoit +1, '
-          'même lorsque la priorité est désactivée. '
-          'Le compteur se réinitialise à chaque saison ; les archives restent consultables. '
-          'L’admin peut aussi corriger les +1 manuellement.',
+      'Au coup d’envoi, un joueur présent non retenu reçoit +1. '
+          'Le compteur repart à zéro à chaque saison.',
     ].join('\n\n');
     return Padding(
       key: ValueKey('club-rule-${rule.key}'),
@@ -1114,7 +1112,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Nom du club',
-                  prefixIcon: Icon(Icons.shield_outlined),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1130,7 +1127,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                     'Nom court',
                     'Utilisé quand la place manque (2 à 12 caractères).',
                   ),
-                  prefixIcon: Icon(Icons.short_text),
                 ),
               ),
               const SizedBox(height: 12),
@@ -1158,11 +1154,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        FilledButton.tonalIcon(
+                        FilledButton.tonal(
                           key: const Key('club-logo-pick'),
                           onPressed: _savingLogo ? null : _pickLogo,
-                          icon: const Icon(Icons.image_outlined, size: 18),
-                          label:
+                          child:
                               Text(_savingLogo ? 'Envoi…' : 'Choisir un logo'),
                         ),
                         if (club.logoPath != null)
@@ -1179,7 +1174,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               ListTile(
                 key: const ValueKey('club-kits-entry'),
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.checkroom_outlined),
                 title: _labelWithInfo(
                   'kits',
                   'Maillots du club',
@@ -1196,11 +1190,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           'Coordonnées du club',
           [
             const SizedBox(height: 4),
-            const Text(
-              'Visibles par les membres du club. L’adresse postale sert aussi '
-              'aux factures.',
-            ),
-            const SizedBox(height: 12),
             TextField(
               key: const Key('club-contact-name'),
               controller: _contactNameController,
@@ -1208,7 +1197,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Personne à contacter (président, secrétaire…)',
-                prefixIcon: Icon(Icons.person_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -1220,7 +1208,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'E-mail du club',
-                prefixIcon: Icon(Icons.mail_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -1231,7 +1218,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
                 labelText: 'Téléphone',
-                prefixIcon: Icon(Icons.phone_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -1244,7 +1230,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               maxLength: 300,
               decoration: const InputDecoration(
                 labelText: 'Adresse postale du club (siège)',
-                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
               ),
             ),
             const SizedBox(height: 4),
@@ -1256,7 +1241,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Site internet ou page du club',
-                prefixIcon: Icon(Icons.language_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -1268,7 +1252,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: 'N° RNA ou SIRET de l’association',
-                prefixIcon: const Icon(Icons.badge_outlined),
                 suffixIcon: _infoButton(
                   'registration',
                   'Numéro de l’association',
@@ -1343,7 +1326,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 'Terrain à domicile',
                 'Proposé par défaut pour les matchs à domicile. Modifiable par match.',
               ),
-              prefixIcon: Icon(Icons.place_outlined),
             ),
           ),
           Align(
@@ -1381,7 +1363,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             ..._rulesFor('rewards'),
             ListTile(
               key: const Key('club-settings-badge-catalogue'),
-              leading: const Icon(Icons.workspace_premium_outlined),
               title: const Text('Catalogue et seuils des badges'),
               subtitle: _modules.isEnabled(ClubModule.badges)
                   ? null
@@ -1414,8 +1395,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.key_outlined, color: AppTheme.primaryBright),
-                const SizedBox(width: 12),
                 SelectableText(
                   club.inviteCode,
                   key: const Key('club-settings-invite-code'),
@@ -1430,10 +1409,9 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               spacing: 12,
               runSpacing: 8,
               children: [
-                FilledButton.tonalIcon(
+                FilledButton.tonal(
                   onPressed: _copyInviteLink,
-                  icon: const Icon(Icons.link_outlined, size: 18),
-                  label: const Text('Copier le lien d’inscription'),
+                  child: const Text('Copier le lien d’inscription'),
                 ),
                 OutlinedButton(
                   onPressed: _renewingCode ? null : _renewInviteCode,
@@ -1446,11 +1424,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         ),
         // L'abonnement a son propre écran, ouvert depuis Paramètres.
         _section('season', 'Saison', [
-          const Text(
-            'Finir la saison archive le classement final. Tu pourras ensuite '
-            'en créer une nouvelle.',
-          ),
-          const SizedBox(height: 8),
           const ClubSeasonTile(),
         ]),
       ],
