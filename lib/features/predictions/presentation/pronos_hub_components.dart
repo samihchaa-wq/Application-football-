@@ -16,8 +16,8 @@ class _LeaderboardCard extends ConsumerStatefulWidget {
   final Future<void> Function()? onRefresh;
   final double? badgeSize;
 
-  /// Score affiché : les points de pronostic de match, en entiers.
-  double points(LeaderboardEntry entry) => entry.matchPoints * 100;
+  /// Score affiché : les points de pronostic de match, avec deux décimales (8,04).
+  double points(LeaderboardEntry entry) => entry.matchPoints;
 
   @override
   ConsumerState<_LeaderboardCard> createState() => _LeaderboardCardState();
@@ -174,7 +174,7 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
             pronosValue: sorted[index].matchPronos?.toString() ?? '–',
             firstValue: '${_first(sorted[index]).round()}',
             secondValue: '${_second(sorted[index]).round()}',
-            points: '${widget.points(sorted[index]).round()}',
+            points: AppFormats.points(widget.points(sorted[index])),
             isCurrentUser: currentProfileId != null &&
                 sorted[index].profileId == currentProfileId,
             badgeSize: widget.badgeSize,
