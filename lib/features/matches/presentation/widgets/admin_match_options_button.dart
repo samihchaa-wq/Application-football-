@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
@@ -38,9 +37,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           builder: (dialogContext) => AlertDialog(
             title: const Text('Annuler ce match\u00A0?'),
             content: const Text(
-              'Le match sera marqué comme annulé. Il reste visible dans le '
-              'calendrier pour informer les joueurs, mais ne sera plus '
-              'ouvrable.',
+              'Il reste visible dans le calendrier, marqué annulé.',
             ),
             actions: [
               TextButton(
@@ -134,12 +131,12 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     final options = _MatchAdminOptions.of(match, ServerClock.now());
 
     // Match validé depuis plus de 24 h : plus rien à modifier, annuler ou
-    // supprimer. Le crayon ouvrirait un menu vide, on ne l'affiche pas.
+    // supprimer. Le bouton ouvrirait un menu vide, on ne l'affiche pas.
     if (!options.any) return const SizedBox.shrink();
 
     return PopupMenuButton<String>(
       tooltip: 'Options du match',
-      icon: const Icon(Icons.edit_outlined),
+      icon: const Icon(Icons.more_vert),
       onSelected: (value) async {
         switch (value) {
           case 'edit':
@@ -160,22 +157,13 @@ class AdminMatchOptionsButton extends ConsumerWidget {
       },
       itemBuilder: (context) => [
         if (options.canEditIdentity)
-          const PopupMenuItem(
-            value: 'edit',
-            child: PfMenuItemLabel(
-                icon: Icons.settings_outlined, label: 'Modifier'),
-          ),
+          const PopupMenuItem(value: 'edit', child: Text('Modifier')),
         if (options.canEnterStats)
-          const PopupMenuItem(
-            value: 'stats',
-            child: PfMenuItemLabel(
-                icon: Icons.query_stats_outlined, label: 'Saisir les stats'),
-          ),
+          const PopupMenuItem(value: 'stats', child: Text('Saisir les stats')),
         if (options.canCancel)
           const PopupMenuItem(
             value: 'cancel',
-            child:
-                PfMenuItemLabel(icon: Icons.block_outlined, label: 'Annuler'),
+            child: Text('Annuler le match'),
           ),
         if (options.canDelete) ...[
           // Séparée des autres actions, et nommée sans ambiguïté pour un
@@ -186,9 +174,8 @@ class AdminMatchOptionsButton extends ConsumerWidget {
             const PopupMenuDivider(),
           PopupMenuItem(
             value: 'delete',
-            child: PfMenuItemLabel(
-              icon: Icons.delete_outlined,
-              label: isPlayedMatch(match, now: ServerClock.now())
+            child: Text(
+              isPlayedMatch(match, now: ServerClock.now())
                   ? 'Supprimer définitivement…'
                   : 'Supprimer',
             ),

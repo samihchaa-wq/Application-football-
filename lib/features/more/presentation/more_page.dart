@@ -6,12 +6,10 @@ import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
-import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/more/presentation/calendar_subscription_tile.dart';
 import 'package:petit_filet/features/notifications/presentation/push_device_banner.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -92,44 +90,8 @@ class MorePage extends ConsumerWidget {
               _SettingsGroup(
                 children: [
                   _SettingsTile(
-                    title: 'Effectif',
-                    onTap: () => context.push('/admin'),
-                  ),
-                  _SettingsTile(
-                    title: 'Équipes & stades',
-                    onTap: () async {
-                      await context.push('/admin/stadiums');
-                      if (!context.mounted) return;
-                      // Rafraîchir les cartes de matchs après une modification.
-                      try {
-                        await ref.read(matchesControllerProvider.notifier).load(
-                              allSeasons: true,
-                              forceRefresh: true,
-                            );
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(humanizeError(error))),
-                        );
-                      }
-                    },
-                  ),
-                  // Propre à Petit Filet : les réglages de chaque club.
-                  _SettingsTile(
-                    title: 'Réglages du club',
-                    onTap: () => context.push('/admin/club'),
-                  ),
-                  _SettingsTile(
-                    title: 'Ajouter des matchs passés',
-                    onTap: () => context.push('/admin/history'),
-                  ),
-                  _SettingsTile(
-                    title: 'Licence',
-                    onTap: () => context.push('/admin/licence'),
-                  ),
-                  _SettingsTile(
-                    title: 'Abonnement',
-                    onTap: () => context.push('/admin/abonnement'),
+                    title: 'Gestion du club',
+                    onTap: () => context.push('/admin/gestion'),
                   ),
                 ],
               ),

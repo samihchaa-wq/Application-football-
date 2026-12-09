@@ -37,6 +37,12 @@ external JSPromise<JSAny?> _forgetReceipts(JSString sentJson);
 @JS('asGrintaPush.setBadge')
 external JSPromise<JSAny?> _setBadge(JSNumber count);
 
+@JS('asGrintaUpdate.isReady')
+external JSBoolean _updateReady();
+
+@JS('asGrintaUpdate.applyNow')
+external JSPromise<JSString> _updateApplyNow();
+
 @JS('asGrintaPush.onReceived')
 external void _onReceived(JSFunction callback);
 
@@ -188,5 +194,23 @@ Future<String> pushPromptInstall() async {
     return (await _promptInstall().toDart).toDart;
   } catch (_) {
     return 'unavailable';
+  }
+}
+
+/// Une nouvelle version de l'appli attend d'être appliquée.
+bool appUpdateReady() {
+  try {
+    return _updateReady().toDart;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Applique la mise à jour maintenant : 'applying', 'current' ou 'offline'.
+Future<String> appUpdateApplyNow() async {
+  try {
+    return (await _updateApplyNow().toDart).toDart;
+  } catch (_) {
+    return 'offline';
   }
 }
