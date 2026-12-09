@@ -270,7 +270,13 @@ class _NextMatchBubble extends ConsumerWidget {
     final predictionOpen = predictionsOn &&
         !match.isInternal &&
         now.isBefore(match.kickoffAt) &&
-        (closed == null || closed.isAfter(now));
+        (closed == null || closed.isAfter(now)) &&
+        // Pronos pas encore ouverts (J-6 à 12 h, ou plus tôt si un admin a
+        // ouvert avant) : on ne propose pas le bouton.
+        !now.isBefore(matchEffectiveFeaturesOpenAt(
+          match.kickoffAt,
+          availabilityOpensAt: serverAvailability?.opensAt,
+        ));
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
