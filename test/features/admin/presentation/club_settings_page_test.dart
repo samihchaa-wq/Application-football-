@@ -131,7 +131,8 @@ void main() {
       find.byKey(const Key('club-contact-address')),
       '3 rue du Stade, 31000 Toulouse',
     );
-    final save = find.byKey(const Key('club-contact-save'));
+    await tester.pump();
+    final save = find.byKey(const Key('club-settings-save'));
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -139,7 +140,7 @@ void main() {
     expect(repository.contact.email, 'contact@fc-tests.fr');
     expect(repository.contact.phone, '05 61 00 00 00');
     expect(repository.contact.postalAddress, '3 rue du Stade, 31000 Toulouse');
-    expect(find.text('Coordonnées du club enregistrées.'), findsOneWidget);
+    expect(find.text('Réglages enregistrés.'), findsOneWidget);
   });
 
   testWidgets('la touche « Suivant » enchaîne les champs de contact', (
@@ -166,7 +167,8 @@ void main() {
       find.byKey(const Key('club-contact-email')),
       'pas-un-mail',
     );
-    final save = find.byKey(const Key('club-contact-save'));
+    await tester.pump();
+    final save = find.byKey(const Key('club-settings-save'));
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -202,11 +204,46 @@ void main() {
       find.byKey(const Key('club-settings-name')),
       'FC Renommé',
     );
+    await tester.pump();
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
     expect(repository.club.name, 'FC Renommé');
-    expect(find.text('Nom du club enregistré.'), findsOneWidget);
+    expect(find.text('Réglages enregistrés.'), findsOneWidget);
+  });
+
+  testWidgets('un seul bouton enregistre nom, adresse et coordonnées', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    // Rien de modifié : pas de bouton.
+    expect(find.byKey(const Key('club-settings-save')), findsNothing);
+
+    await openSection(tester, 'identity');
+    await tester.enterText(
+      find.byKey(const Key('club-settings-name')),
+      'FC Renommé',
+    );
+    await openSection(tester, 'contact');
+    await tester.enterText(
+      find.byKey(const Key('club-contact-email')),
+      'contact@fc-tests.fr',
+    );
+    await openSection(tester, 'matches');
+    await tester.enterText(
+      find.byKey(const Key('club-settings-home-address')),
+      '12 avenue des Sports, Lille',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('club-settings-save')));
+    await tester.pumpAndSettle();
+
+    expect(repository.club.name, 'FC Renommé');
+    expect(repository.contact.email, 'contact@fc-tests.fr');
+    expect(repository.homeAddress, '12 avenue des Sports, Lille');
+    expect(find.text('Réglages enregistrés.'), findsOneWidget);
+    // Tout est enregistré : le bouton disparaît.
+    expect(find.byKey(const Key('club-settings-save')), findsNothing);
   });
 
   testWidgets('un nom trop court est refusé sans appel au serveur', (
@@ -216,6 +253,7 @@ void main() {
     await openSection(tester, 'identity');
 
     await tester.enterText(find.byKey(const Key('club-settings-name')), 'X');
+    await tester.pump();
     await tester.tap(find.text('Enregistrer'));
     await tester.pump();
 
@@ -236,17 +274,19 @@ void main() {
 
     await tester.ensureVisible(field);
     await tester.enterText(field, '  12 avenue des Sports, Lille  ');
-    final save = find.byKey(const Key('club-settings-save-home-address'));
+    await tester.pump();
+    final save = find.byKey(const Key('club-settings-save'));
     await tester.ensureVisible(save);
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(repository.homeAddress, '12 avenue des Sports, Lille');
 
     await tester.enterText(field, '');
+    await tester.pump();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(repository.homeAddress, isNull);
-    expect(find.text('Adresse du terrain effacée.'), findsOneWidget);
+    expect(find.text('Réglages enregistrés.'), findsOneWidget);
   });
 
   testWidgets('à 320 px, « Convoqués par défaut » n’est pas coupé en deux',

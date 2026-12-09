@@ -140,16 +140,16 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _saveIdentity() async {
+  Future<bool> _saveIdentity({bool quiet = false}) async {
     final name = _nameController.text.trim();
     final shortName = _shortNameController.text.trim();
     if (name.length < 2 || name.length > 80) {
       _showMessage('Le nom du club doit compter entre 2 et 80 caractères.');
-      return;
+      return false;
     }
     if (shortName.length < 2 || shortName.length > 12) {
       _showMessage('Le nom court doit compter entre 2 et 12 caractères.');
-      return;
+      return false;
     }
 
     setState(() => _savingIdentity = true);
@@ -157,7 +157,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       final club = await ref
           .read(clubRepositoryProvider)
           .updateIdentity(name: name, shortName: shortName);
-      if (!mounted) return;
+      if (!mounted) return false;
       final previous = _club;
       _saved[_nameController] = name;
       _saved[_shortNameController] = shortName;
@@ -174,41 +174,79 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       });
       refreshClubConfiguration(ref.invalidate);
       ClubIdentity.set(name: club.name, shortName: club.shortName);
-      _showMessage('Nom du club enregistré.');
+      if (!quiet) _showMessage('Nom du club enregistré.');
+      return true;
     } catch (_) {
       if (mounted) _showMessage('Le nom du club n’a pas pu être enregistré.');
+      return false;
     } finally {
       if (mounted) setState(() => _savingIdentity = false);
     }
   }
 
-  Future<void> _saveHomeAddress() async {
+  Future<bool> _saveHomeAddress({bool quiet = false}) async {
     final address = _homeAddressController.text.trim();
     if (address.length > 200 || address.contains(RegExp(r'[\r\n\t]'))) {
       _showMessage(
         'L’adresse doit tenir sur une ligne (200 caractères maximum).',
       );
-      return;
+      return false;
     }
     setState(() => _savingHomeAddress = true);
     try {
       final saved = await ref
           .read(clubRepositoryProvider)
           .updateHomeAddress(address.isEmpty ? null : address);
-      if (!mounted) return;
+      if (!mounted) return false;
       _setSaved(_homeAddressController, saved ?? '');
-      _showMessage(
-        saved == null
-            ? 'Adresse du terrain effacée.'
-            : 'Adresse du terrain enregistrée.',
-      );
+      if (!quiet) {
+        _showMessage(
+          saved == null
+              ? 'Adresse du terrain effacée.'
+              : 'Adresse du terrain enregistrée.',
+        );
+      }
+      return true;
     } catch (_) {
       if (mounted) {
         _showMessage('L’adresse du terrain n’a pas pu être enregistrée.');
       }
+      return false;
     } finally {
       if (mounted) setState(() => _savingHomeAddress = false);
     }
+  }
+
+  bool _identityDirty() =>
+      _nameController.text.trim() != (_saved[_nameController] ?? '') ||
+      _shortNameController.text.trim() != (_saved[_shortNameController] ?? '');
+
+  bool _addressDirty() =>
+      _homeAddressController.text.trim() !=
+      (_saved[_homeAddressController] ?? '');
+
+  bool _contactDirty() => [
+        _contactNameController,
+        _contactEmailController,
+        _contactPhoneController,
+        _postalAddressController,
+        _websiteController,
+        _registrationNumberController,
+      ].any((c) => c.text.trim() != (_saved[c] ?? ''));
+
+  bool get _savingAny =>
+      _savingIdentity || _savingHomeAddress || _savingContact;
+
+  /// Un seul bouton pour tout ce qui est saisi à la main : on enregistre
+  /// chaque groupe modifié, et on s'arrête au premier refus.
+  Future<void> _saveAll() async {
+    if (_savingAny) return;
+    if (_identityDirty() && !await _saveIdentity(quiet: true)) return;
+    if (!mounted) return;
+    if (_addressDirty() && !await _saveHomeAddress(quiet: true)) return;
+    if (!mounted) return;
+    if (_contactDirty() && !await _saveContact(quiet: true)) return;
+    if (mounted) _showMessage('Réglages enregistrés.');
   }
 
   void _fillContact(ClubContact contact) {
@@ -256,7 +294,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     return null;
   }
 
-  Future<void> _saveContact() async {
+  Future<bool> _saveContact({bool quiet = false}) async {
     final contact = ClubContact(
       contactName: _clean(_contactNameController),
       email: _clean(_contactEmailController),
@@ -268,19 +306,21 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final problem = _contactProblem(contact);
     if (problem != null) {
       _showMessage(problem);
-      return;
+      return false;
     }
     setState(() => _savingContact = true);
     try {
       final saved =
           await ref.read(clubRepositoryProvider).updateContact(contact);
-      if (!mounted) return;
+      if (!mounted) return false;
       _fillContact(saved);
-      _showMessage('Coordonnées du club enregistrées.');
+      if (!quiet) _showMessage('Coordonnées du club enregistrées.');
+      return true;
     } catch (_) {
       if (mounted) {
         _showMessage('Les coordonnées n’ont pas pu être enregistrées.');
       }
+      return false;
     } finally {
       if (mounted) setState(() => _savingContact = false);
     }
@@ -1042,6 +1082,38 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       child: Scaffold(
         appBar: PfAppBar(title: const Text('Réglages du club')),
         body: _buildBody(context),
+        bottomNavigationBar: _loading || _club == null
+            ? null
+            : ListenableBuilder(
+                listenable: Listenable.merge([
+                  _nameController,
+                  _shortNameController,
+                  _homeAddressController,
+                  _contactNameController,
+                  _contactEmailController,
+                  _contactPhoneController,
+                  _postalAddressController,
+                  _websiteController,
+                  _registrationNumberController,
+                ]),
+                builder: (context, _) {
+                  if (!_hasUnsavedChanges() && !_savingAny) {
+                    return const SizedBox.shrink();
+                  }
+                  return SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: FilledButton(
+                        key: const Key('club-settings-save'),
+                        onPressed: _savingAny ? null : _saveAll,
+                        child: Text(
+                          _savingAny ? 'Enregistrement…' : 'Enregistrer',
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }
@@ -1102,39 +1174,38 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             'Identité et maillots',
             [
               const SizedBox(height: 12),
-              TextField(
-                key: const Key('club-settings-name'),
-                controller: _nameController,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Nom du club',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('club-settings-short-name'),
-                controller: _shortNameController,
-                textInputAction: TextInputAction.done,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  labelText: 'Nom court',
-                  suffixIcon: _infoButton(
-                    'short-name',
-                    'Nom court',
-                    'Utilisé quand la place manque (2 à 12 caractères).',
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      key: const Key('club-settings-name'),
+                      controller: _nameController,
+                      textInputAction: TextInputAction.next,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Nom du club',
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      key: const Key('club-settings-short-name'),
+                      controller: _shortNameController,
+                      textInputAction: TextInputAction.done,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                        labelText: 'Nom court',
+                        helperText: '2 à 12 lettres',
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton(
-                  onPressed: _savingIdentity ? null : _saveIdentity,
-                  child:
-                      Text(_savingIdentity ? 'Enregistrement…' : 'Enregistrer'),
-                ),
-              ),
               _labelWithInfo(
                 'logo',
                 'Écusson du club',
@@ -1258,19 +1329,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                key: const Key('club-contact-save'),
-                onPressed: _savingContact ? null : _saveContact,
-                child: Text(
-                  _savingContact
-                      ? 'Enregistrement…'
-                      : 'Enregistrer les coordonnées',
-                ),
-              ),
-            ),
           ],
         ),
         _section('squad', 'Effectif et convocations', [
@@ -1322,18 +1380,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 'home-address',
                 'Terrain à domicile',
                 'Proposé par défaut pour les matchs à domicile. Modifiable par match.',
-              ),
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton(
-              key: const Key('club-settings-save-home-address'),
-              onPressed: _savingHomeAddress ? null : _saveHomeAddress,
-              child: Text(
-                _savingHomeAddress
-                    ? 'Enregistrement…'
-                    : 'Enregistrer l’adresse',
               ),
             ),
           ),
