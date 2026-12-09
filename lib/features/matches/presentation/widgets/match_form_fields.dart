@@ -212,12 +212,20 @@ class MatchCompactNumberRow extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         SizedBox(
-          width: 76,
+          width: 64,
           child: TextFormField(
             controller: controller,
             enabled: enabled,
