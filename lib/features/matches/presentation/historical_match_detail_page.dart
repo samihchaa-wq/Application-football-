@@ -383,11 +383,10 @@ class _DeleteHistoricalMatchButtonState
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Center(
-        child: TextButton.icon(
+        child: TextButton(
           key: const Key('historical-match-delete'),
           onPressed: _busy ? null : _delete,
-          icon: const Icon(Icons.delete_outlined),
-          label: const Text('Supprimer ce match de l’historique'),
+          child: const Text('Supprimer ce match de l’historique'),
         ),
       ),
     );
