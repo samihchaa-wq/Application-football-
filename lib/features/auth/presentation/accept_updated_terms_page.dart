@@ -107,8 +107,6 @@ class _AcceptUpdatedTermsPageState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(Icons.gavel_outlined, size: 48),
-                      const SizedBox(height: 16),
                       Text(
                         'Les conditions ont changé',
                         textAlign: TextAlign.center,
@@ -138,17 +136,20 @@ class _AcceptUpdatedTermsPageState
                             setState(() => _accepted = value),
                       ),
                       const SizedBox(height: 16),
-                      FilledButton.icon(
+                      FilledButton(
                         key: const Key('accept-updated-terms'),
                         onPressed: canAccept ? _accept : null,
-                        icon: _busy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: PfProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.check_circle_outlined),
-                        label: const Text('Accepter et continuer'),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (_busy) ...[
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: PfProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 8)
+                          ],
+                          Flexible(child: const Text('Accepter et continuer'))
+                        ]),
                       ),
                       const SizedBox(height: 16),
                       Text(
