@@ -66,16 +66,27 @@ void main() {
 
     await pumpAdmin(tester);
 
-    expect(find.text('Karim'), findsOneWidget);
-    expect(find.text('Samih'), findsOneWidget);
-    expect(find.text('Maxime'), findsNothing);
-
-    await tester.tap(find.textContaining('En attente'));
-    await tester.pumpAndSettle();
-
+    // Des inscriptions attendent : l'écran s'ouvre sur « En attente ».
     expect(find.text('Maxime Test'), findsOneWidget);
     expect(find.text('Karim'), findsNothing);
     expect(find.text('Valider ce compte'), findsOneWidget);
+
+    await tester.tap(find.text('Validés'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Karim'), findsOneWidget);
+    expect(find.text('Samih'), findsOneWidget);
+    expect(find.text('Maxime'), findsNothing);
+  });
+
+  testWidgets('sans inscription en attente, l’écran s’ouvre sur les validés',
+      (tester) async {
+    repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
+
+    await pumpAdmin(tester);
+
+    expect(find.text('Karim'), findsOneWidget);
+    expect(find.text('En attente'), findsOneWidget);
   });
 
   testWidgets('lecteur d’écran : « Valider » et « Refuser » disent quel compte',
@@ -129,7 +140,7 @@ void main() {
 
     expect(find.text('Effectif'), findsOneWidget);
     expect(find.text('Validés'), findsOneWidget);
-    expect(find.text('En attente'), findsOneWidget);
+    expect(find.text('En attente (1)'), findsOneWidget);
     expect(find.text('Membres'), findsNothing);
     expect(find.text('Comptes'), findsNothing);
   });
