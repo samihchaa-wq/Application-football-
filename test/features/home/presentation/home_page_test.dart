@@ -2,6 +2,10 @@ import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/home/presentation/home_zone.dart';
+import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -17,6 +21,12 @@ import 'package:petit_filet/features/sports_management/domain/match_availability
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+
+class FakeAuth extends StateNotifier<AuthState> implements AuthController {
+  FakeAuth() : super(const AuthState(isLoading: false));
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
 
 class Fake extends StateNotifier<MatchesState> implements MatchesController {
   Fake(List<MatchModel> m) : super(MatchesState(matches: m));
@@ -109,6 +119,11 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        authControllerProvider.overrideWith((ref) => FakeAuth()),
+        statisticsPeriodProvider.overrideWith(
+          (ref, period) async => StatisticsPeriodData(
+              period: period, label: 'Saison', players: const []),
+        ),
         matchesControllerProvider.overrideWith((ref) => Fake(matches)),
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
@@ -167,6 +182,7 @@ Future<void> pumpHome(
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   const addr = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200';
   final past = now.subtract(const Duration(days: 8));
 
@@ -267,5 +283,63 @@ void main() {
       scale: 1.3,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bulle du bas : les flèches font défiler les 4 modules en boucle',
+      (tester) async {
+    await pumpHome(tester, [
+      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+      m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+          'a_venir'),
+    ]);
+    final titles = [
+      'FORME ACTUELLE',
+      'DERNIERS BADGES',
+      'MES STATS DE SAISON',
+      'SÉRIE EN COURS',
+      'FORME ACTUELLE',
+    ];
+    final heights = <double>[];
+    for (var i = 0; i < titles.length; i++) {
+      expect(find.text(titles[i]), findsOneWidget);
+      heights.add(tester.getSize(find.byType(HomeZone)).height);
+      await tester.tap(find.byTooltip('Module suivant'));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // Tous les modules ont la même taille.
+    expect(heights.toSet().length, 1);
+    await tester.tap(find.byTooltip('Module précédent'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('FORME ACTUELLE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bulle du bas : le module choisi est retrouvé', (tester) async {
+    SharedPreferences.setMockInitialValues(
+        {'home_zone_block_anonyme': 'stats'});
+    await pumpHome(tester, [
+      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+    ]);
+    expect(find.text('MES STATS DE SAISON'), findsOneWidget);
+    await tester.tap(find.byTooltip('Module suivant'));
+    await tester.pump(const Duration(milliseconds: 100));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('home_zone_block_anonyme'), 'streak');
+  });
+
+  test('séries de l’équipe : victoires et matchs sans défaite d’affilée', () {
+    MatchModel g(int day, int a, int b, {String type = 'championnat'}) =>
+        m('$day', DateTime(2026, 1, day), true, a, b, 'X', 'termine',
+            type: type);
+    final streaks = teamStreaks([
+      g(1, 0, 2),
+      g(2, 1, 1),
+      g(3, 3, 0),
+      g(4, 2, 1),
+      g(5, 0, 5, type: 'entre_nous'), // ignoré
+    ]);
+    expect(streaks.wins, 2);
+    expect(streaks.unbeaten, 3);
+    expect(teamStreaks(const []).wins, 0);
   });
 }
