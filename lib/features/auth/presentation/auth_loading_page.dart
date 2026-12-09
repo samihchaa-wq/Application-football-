@@ -51,8 +51,6 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.cloud_off_outlined, size: 58),
-                    const SizedBox(height: 20),
                     Text(
                       'Connexion temporairement indisponible',
                       textAlign: TextAlign.center,
@@ -63,26 +61,28 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Ta session est toujours active. L’application n’arrive pas '
-                      'à charger ton profil pour le moment. Tu peux réessayer '
-                      'sans ressaisir ton mot de passe.',
+                      'Ta session est toujours active, mais ton profil ne se '
+                      'charge pas. Réessaie.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
-                    FilledButton.icon(
+                    FilledButton(
                       onPressed: auth.isLoading
                           ? null
                           : () => ref
                               .read(authControllerProvider.notifier)
                               .refreshProfile(),
-                      icon: auth.isLoading
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: PfProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.refresh_outlined),
-                      label: const Text('Réessayer'),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (auth.isLoading) ...[
+                          const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: PfProgressIndicator(strokeWidth: 2),
+                          ),
+                          const SizedBox(width: 8)
+                        ],
+                        Flexible(child: const Text('Réessayer'))
+                      ]),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -123,8 +123,6 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.hourglass_top_outlined, size: 58),
-                  const SizedBox(height: 20),
                   Text(
                     'Compte en attente de validation',
                     textAlign: TextAlign.center,
@@ -134,26 +132,27 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Un responsable doit encore accepter ton inscription. '
-                    'Cette page se met à jour automatiquement dès que ton '
-                    'compte est validé.',
+                    'Un responsable doit encore accepter ton inscription.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: auth.isLoading
                         ? null
                         : () => ref
                             .read(authControllerProvider.notifier)
                             .refreshProfile(),
-                    icon: auth.isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: PfProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.refresh_outlined),
-                    label: const Text('Vérifier maintenant'),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (auth.isLoading) ...[
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: PfProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8)
+                      ],
+                      Flexible(child: const Text('Vérifier maintenant'))
+                    ]),
                   ),
                   const SizedBox(height: 8),
                   TextButton(

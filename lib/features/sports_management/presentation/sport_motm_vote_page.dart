@@ -39,23 +39,20 @@ class MatchMotmVoteCard extends ConsumerWidget {
         if (vote.isOpen && !vote.isEligibleVoter) {
           return const SizedBox.shrink();
         }
-        final (icon, title, subtitle) = switch (vote.state) {
+        final (title, subtitle) = switch (vote.state) {
           SportMotmVoteState.open when vote.hasVoted => (
-              Icons.lock_outlined,
               'Vote enregistré',
               vote.closesAt == null
                   ? 'Résultat à la clôture.'
                   : 'Clôture ${AppFormats.dateTime(vote.closesAt!.toClub())}',
             ),
           SportMotmVoteState.open => (
-              Icons.how_to_vote_outlined,
               'Vote pour l’Homme du match',
               vote.closesAt == null
                   ? 'À toi de jouer.'
                   : 'Clôture ${AppFormats.dateTime(vote.closesAt!.toClub())}',
             ),
           SportMotmVoteState.closed => (
-              Icons.emoji_events_outlined,
               vote.winners.length > 1
                   ? 'Hommes du match ex æquo'
                   : 'Homme du match',
@@ -69,12 +66,10 @@ class MatchMotmVoteCard extends ConsumerWidget {
                       .join('\n'),
             ),
           SportMotmVoteState.cancelled => (
-              Icons.cancel_outlined,
               'Homme du match',
               'Vote annulé.',
             ),
           _ => (
-              Icons.schedule_outlined,
               'Homme du match',
               'Le vote s’ouvre bientôt.',
             ),
@@ -83,7 +78,6 @@ class MatchMotmVoteCard extends ConsumerWidget {
           padding: EdgeInsets.only(bottom: bottomSpacing),
           child: Card(
             child: ListTile(
-              leading: Icon(icon),
               title: Text(title),
               subtitle: Text(subtitle),
               trailing: const Icon(Icons.chevron_right),

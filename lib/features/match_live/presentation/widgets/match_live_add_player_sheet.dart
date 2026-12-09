@@ -203,10 +203,9 @@ class _MatchLiveAddPlayerSheetState
               ),
             ],
             const SizedBox(height: 10),
-            FilledButton.icon(
+            FilledButton(
               onPressed: _busy ? null : _submit,
-              icon: const Icon(Icons.add_outlined),
-              label: Text(_submitLabel),
+              child: Text(_submitLabel),
             ),
           ],
         ),

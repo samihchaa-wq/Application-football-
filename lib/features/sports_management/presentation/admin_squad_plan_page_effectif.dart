@@ -110,11 +110,10 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
       final confirmed = await _confirmAction(
         title: 'Prévenir ${player.displayName}\u00A0?',
         actionLabel: 'Confirmer',
-        actionIcon: Icons.notifications_active_outlined,
         content: Text(
           '${player.displayName} entre dans l’effectif : il reçoit tout de '
-          'suite la notification « Tu es convoqué », s’il a activé les notifications. '
-          'Elle ne peut pas être rattrapée.',
+          'suite la notification « Tu es convoqué ». Elle ne peut pas être '
+          'rattrapée.',
         ),
       );
       if (!confirmed || !mounted) return;
@@ -157,7 +156,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     final confirmed = await _confirmAction(
       title: 'Noter ${player.displayName} absent\u00A0?',
       actionLabel: 'Noter absent',
-      actionIcon: Icons.cancel_outlined,
       content: Text(
         '${player.displayName} n’a pas déclaré son absence : elle sera '
         'enregistrée à sa place et il sortira de l’effectif.'
@@ -352,7 +350,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
           ? 'Relancer les sans réponse\u00A0?'
           : 'Relancer ${player.displayName} ?',
       actionLabel: 'Relancer',
-      actionIcon: Icons.notifications_active_outlined,
       content: Text(
         isCollective
             ? '${reminders.noResponseCount} joueur'
@@ -414,10 +411,10 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   void _showPlayerInfo(ConvocationPlayer player) {
     final status = player.availabilityStatus;
     final updatedAt = player.availabilityUpdatedAt;
-    final (availabilityLabel, availabilityIcon) = switch (status) {
-      'available' => ('Disponible', Icons.check_circle_outlined),
-      'absent' => ('Absent', Icons.cancel_outlined),
-      _ => ('Sans réponse', Icons.schedule_outlined),
+    final availabilityLabel = switch (status) {
+      'available' => 'Disponible',
+      'absent' => 'Absent',
+      _ => 'Sans réponse',
     };
     final availabilityColor = switch (status) {
       'available' => _effectifConvokedColor,
@@ -457,7 +454,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
               ),
               const SizedBox(height: 16),
               _PlayerInfoRow(
-                icon: availabilityIcon,
                 color: availabilityColor,
                 title: availabilityLabel,
                 detail: availabilityDetail,
@@ -465,7 +461,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
               if (!_isInternalMatch) ...[
                 const SizedBox(height: 12),
                 _PlayerInfoRow(
-                  icon: Icons.hourglass_top_outlined,
                   color: _effectifWaitlistColor,
                   title: 'Liste d’attente',
                   detail: waitlistDetail,
@@ -473,7 +468,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
                 if (!player.isGuest) ...[
                   const SizedBox(height: 12),
                   _PlayerInfoRow(
-                    icon: Icons.repeat_outlined,
                     color: _effectifWaitlistColor,
                     title: 'Nombre de tours en liste d’attente',
                     detail: '${player.currentSeasonWaitlistCount} fois',
@@ -484,13 +478,12 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
                 const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
                       _sendReminder(player: player);
                     },
-                    icon: const Icon(Icons.notifications_active_outlined),
-                    label: const Text('Relancer ce joueur'),
+                    child: const Text('Relancer ce joueur'),
                   ),
                 ),
               ],
@@ -583,7 +576,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     final confirmed = await _confirmAction(
       title: 'Retirer l’invité\u00A0?',
       actionLabel: 'Retirer',
-      actionIcon: Icons.person_remove_outlined,
       content: Text('${player.displayName} sera retiré de ce match.'),
     );
     if (!confirmed || !mounted) return;
@@ -657,7 +649,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
                       Expanded(
                         child: _EffectifActionButton(
                           onPressed: () => context.push('/admin/waitlist'),
-                          icon: Icons.format_list_numbered_outlined,
                           label: 'Liste d’attente',
                         ),
                       ),
@@ -665,7 +656,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
                       Expanded(
                         child: _EffectifActionButton(
                           onPressed: _busy || _locked ? null : _addGuest,
-                          icon: Icons.person_add_alt_1_outlined,
                           label: 'Ajouter un invité',
                         ),
                       ),
@@ -682,10 +672,9 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
                   ),
                 ],
                 if (_isInternalMatch)
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     onPressed: _busy || _locked ? null : _addGuest,
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('Ajouter un invité'),
+                    child: const Text('Ajouter un invité'),
                   ),
               ],
             ),
@@ -769,12 +758,10 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
 class _EffectifActionButton extends StatelessWidget {
   const _EffectifActionButton({
     required this.onPressed,
-    required this.icon,
     required this.label,
   });
 
   final VoidCallback? onPressed;
-  final IconData icon;
   final String label;
 
   @override
@@ -788,8 +775,6 @@ class _EffectifActionButton extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 20),
-          const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

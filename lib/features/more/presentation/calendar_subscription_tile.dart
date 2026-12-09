@@ -1,9 +1,7 @@
-import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -65,10 +63,6 @@ class _CalendarSubscriptionTileState
   Widget build(BuildContext context) {
     return ListTile(
       key: const ValueKey('calendar-subscription-settings'),
-      leading: Icon(
-        Icons.calendar_month_outlined,
-        color: AppTheme.primaryBright,
-      ),
       title: const Text('Synchroniser mon calendrier'),
       trailing: _subscribing
           ? const SizedBox(
@@ -234,38 +228,25 @@ class _CalendarSubscriptionTileState
                             ?.copyWith(fontWeight: FontWeight.w400),
                       ),
                     ),
-                    const PfInfoButton(
-                      title: 'S’abonner au calendrier',
-                      message: 'Apple Calendrier : iPhone, iPad et Mac.\n\n'
-                          'Google Agenda : sur Android, l’abonnement se fait '
-                          'sur Google Agenda en version web.\n\n'
-                          'Outlook : Outlook.com ou Outlook sur le web.\n\n'
-                          'Copier le lien : pour toute autre application '
-                          'compatible ICS.',
-                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 ListTile(
-                  leading: const Icon(Icons.calendar_month_outlined),
                   title: const Text('Apple Calendrier'),
                   trailing: const Icon(Icons.chevron_right_outlined),
                   onTap: () => choose(() => _openAppleCalendar(httpsUri)),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.event_outlined),
                   title: const Text('Google Agenda'),
                   trailing: const Icon(Icons.content_copy_outlined),
                   onTap: () => choose(() => _useGoogleCalendar(httpsUri)),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.mail_outlined),
                   title: const Text('Outlook'),
                   trailing: const Icon(Icons.chevron_right_outlined),
                   onTap: () => choose(() => _useOutlookCalendar(httpsUri)),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.link_outlined),
                   title: const Text('Copier le lien du calendrier'),
                   trailing: const Icon(Icons.content_copy_outlined),
                   onTap: () => choose(() async {
@@ -289,10 +270,9 @@ class _CalendarSubscriptionTileState
                 const Divider(height: 24),
                 ListTile(
                   key: const ValueKey('calendar-subscription-regenerate'),
-                  leading: const Icon(Icons.autorenew_outlined),
                   title: const Text('Changer mon lien'),
                   subtitle: const Text(
-                    'Si ton lien a été partagé par erreur : l’ancien ne marchera plus',
+                    'L’ancien lien ne marchera plus.',
                   ),
                   onTap: () => choose(_regenerateLink),
                 ),

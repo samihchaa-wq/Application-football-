@@ -174,10 +174,9 @@ class _MatchLivePreKickoffPageState
         ),
         if (widget.canEdit) ...[
           const SizedBox(height: 20),
-          FilledButton.icon(
+          FilledButton(
             onPressed: _busy ? null : () => _confirmAndStart(lineup),
-            icon: const Icon(Icons.play_circle_fill_outlined),
-            label: const Text('Démarrer le match'),
+            child: const Text('Démarrer le match'),
           ),
         ],
       ],

@@ -41,10 +41,10 @@ void main() {
   ) async {
     await pump(tester, referrals());
     expect(
-      find.textContaining('−5\u00A0% sur son prochain renouvellement'),
+      find.textContaining('−5\u00A0% au renouvellement'),
       findsOneWidget,
     );
-    expect(find.textContaining('jusqu’à −100\u00A0% (soit 20 clubs'),
+    expect(find.textContaining('jusqu’à −100\u00A0% (année offerte)'),
         findsOneWidget);
     expect(find.text('PFABCD23'), findsOneWidget);
     expect(find.byKey(const Key('club-referral-share')), findsOneWidget);
@@ -117,12 +117,6 @@ void main() {
     expect(
       find.text('Ton club a été parrainé par FC Parrain : −5\u00A0% sur ta '
           'première année.'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining(
-          'Le club parrainé a lui aussi −5\u00A0% sur sa première '
-          'année.'),
       findsOneWidget,
     );
   });

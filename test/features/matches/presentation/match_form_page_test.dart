@@ -103,13 +103,15 @@ void main() {
       expect(find.text('Supprimer définitivement le match'), findsNothing);
     });
 
-    testWidgets('un administrateur peut supprimer le match', (tester) async {
+    testWidgets('la suppression se fait par le menu du match, pas ici',
+        (tester) async {
       final schedule = _RecordingScheduleRepository();
       final match = _match('entre_nous', updatedAt: loadedVersion);
 
       await _openForm(tester, match: match, schedule: schedule, admin: true);
 
-      expect(find.text('Supprimer définitivement le match'), findsOneWidget);
+      expect(find.text('Supprimer définitivement le match'), findsNothing);
+      expect(find.text('Modifier · Entre nous'), findsOneWidget);
     });
   });
 }

@@ -59,30 +59,25 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final (title, message, icon) = switch (_state) {
+    final (title, message) = switch (_state) {
       _ConfirmState.checking => (
           'Confirmation en cours…',
           'Un instant.',
-          Icons.hourglass_top_outlined,
         ),
       _ConfirmState.confirmed => (
           'Adresse confirmée',
           'Tu pourras retrouver ton compte par e-mail si tu perds ton mot de '
               'passe.',
-          Icons.check_circle_outlined,
         ),
       _ConfirmState.invalid => (
           'Lien invalide',
           'Ce lien a déjà servi, a expiré ou est incomplet. Demande un nouveau '
               'lien depuis ton profil.',
-          Icons.error_outlined,
         ),
       _ConfirmState.failed => (
           'Confirmation impossible',
           'La confirmation n’a pas pu aboutir pour l’instant. Réessaie dans un '
               'moment.',
-          Icons.cloud_off_outlined,
         ),
     };
 
@@ -91,8 +86,6 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icon, size: 48, color: theme.colorScheme.primary),
-          const SizedBox(height: 16),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 24),
           if (_state == _ConfirmState.checking)

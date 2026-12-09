@@ -77,18 +77,14 @@ class _EffectifAvatarColumn extends StatelessWidget {
               color: color,
               highlighted: highlightedTarget,
               trailing: onRelanceAll != null && players.isNotEmpty
-                  ? TextButton.icon(
+                  ? TextButton(
                       onPressed: locked ? null : onRelanceAll,
                       style: TextButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: const Size(0, 34),
                       ),
-                      icon: const Icon(
-                        Icons.notifications_active_outlined,
-                        size: 16,
-                      ),
-                      label: const Text('Relancer tous'),
+                      child: const Text('Relancer tous'),
                     )
                   : null,
               child: players.isEmpty
