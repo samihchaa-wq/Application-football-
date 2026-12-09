@@ -67,16 +67,24 @@ class _Pill<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? AppTheme.primaryBright : AppTheme.textPrimary;
+    // Sélection nettement lisible : texte blanc sur rouge plein (comme la barre
+    // du bas), au lieu de rose sur bordeaux sombre.
+    // L'accent change d'un club à l'autre : si le fond est clair, le texte passe
+    // en sombre pour rester lisible.
+    final color = !isSelected ||
+            ThemeData.estimateBrightnessForColor(AppTheme.primary) ==
+                Brightness.dark
+        ? AppTheme.textPrimary
+        : AppTheme.background;
     return Semantics(
       button: true,
       selected: isSelected,
       child: Material(
-        color: isSelected ? AppTheme.selectedSurface : AppTheme.surface,
+        color: isSelected ? AppTheme.primary : AppTheme.surface,
         shape: StadiumBorder(
           side: BorderSide(
             color: isSelected
-                ? AppTheme.primary.withValues(alpha: .55)
+                ? AppTheme.primary
                 : AppTheme.outline.withValues(alpha: .28),
           ),
         ),
