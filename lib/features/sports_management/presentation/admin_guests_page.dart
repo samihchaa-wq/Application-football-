@@ -463,13 +463,12 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                         ),
                       ),
                   const SizedBox(height: 10),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: _busy ? null : _createAndAdd,
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('Créer un invité'),
+                    child: const Text('Créer un invité'),
                   ),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
+                  OutlinedButton(
                     // Le match choisi ici doit suivre : sans lui, l'écran de
                     // composition repartait sur sa propre sélection par défaut
                     // et l'admin préparait une autre rencontre sans le voir.
@@ -478,8 +477,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                         : () => context.push(
                               '/matches/$matchId/composition?step=composition',
                             ),
-                    icon: const Icon(Icons.dashboard_customize_outlined),
-                    label: const Text('Ouvrir la composition'),
+                    child: const Text('Ouvrir la composition'),
                   ),
                 ],
               ),

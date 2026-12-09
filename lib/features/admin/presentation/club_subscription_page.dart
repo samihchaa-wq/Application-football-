@@ -84,12 +84,6 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
                 margin: EdgeInsets.zero,
                 color: scheme.secondaryContainer,
                 child: ListTile(
-                  leading: Icon(
-                    widget.paymentReturn == PaymentReturn.paid
-                        ? Icons.check_circle_outlined
-                        : Icons.info_outlined,
-                    color: scheme.onSecondaryContainer,
-                  ),
                   title: Text(
                     banner,
                     style: TextStyle(color: scheme.onSecondaryContainer),

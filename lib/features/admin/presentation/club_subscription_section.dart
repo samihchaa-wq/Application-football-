@@ -177,8 +177,7 @@ class _SubscriptionCard extends StatelessWidget {
                 CardPaymentButton(amountDueCents: subscription.amountDueCents),
                 const SizedBox(height: 8),
                 const Text(
-                  'Paiement sécurisé par Stripe. Tu préfères un virement ou '
-                  'un chèque\u00A0? Écris-nous :',
+                  'Tu préfères un virement ou un chèque\u00A0? Écris-nous :',
                 ),
                 const SizedBox(height: 4),
                 const SupportContact(),

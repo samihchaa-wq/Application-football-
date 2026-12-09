@@ -188,12 +188,11 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                           style: theme.textTheme.titleMedium),
                       const SizedBox(height: 8),
                       const SizedBox(height: 12),
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         key: const Key('history-import-select'),
                         onPressed:
                             _entry == null || _importing ? null : _chooseFile,
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: const Text('Choisir le fichier'),
+                        child: const Text('Choisir le fichier'),
                       ),
                       if (_fileName != null) Text(_fileName!),
                     ],
@@ -230,11 +229,10 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                         if (batch.count > 20)
                           Text('Et ${batch.count - 20} autres.'),
                         const SizedBox(height: 8),
-                        FilledButton.icon(
+                        FilledButton(
                           key: const Key('history-import-confirm'),
                           onPressed: _importing ? null : _import,
-                          icon: const Icon(Icons.check_circle_outlined),
-                          label: Text(_importing
+                          child: Text(_importing
                               ? 'Import en cours…'
                               : 'Confirmer l’import'),
                         ),

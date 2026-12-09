@@ -143,12 +143,9 @@ class _TwoFactorPageState extends ConsumerState<TwoFactorPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'En plus du mot de passe, un code à 6 chiffres '
-                        'affiché par une application d’authentification '
-                        '(Google Authenticator, Microsoft Authenticator, '
-                        '1Password…) est demandé avant les actions sensibles '
-                        'sur les comptes : lien de nouveau mot de passe, '
-                        'suppression d’un compte.',
+                        'Un code à 6 chiffres, affiché par une application '
+                        'd’authentification, est demandé en plus du mot de '
+                        'passe avant les actions sensibles.',
                         style: theme.textTheme.bodyMedium,
                       ),
                       const SizedBox(height: 16),

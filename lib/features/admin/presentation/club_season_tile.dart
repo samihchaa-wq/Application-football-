@@ -15,12 +15,10 @@ class ClubSeasonTile extends ConsumerWidget {
     final dashboard = ref.watch(adminDashboardProvider);
     return dashboard.when(
       loading: () => const ListTile(
-        leading: Icon(Icons.flag_outlined),
         title: Text('Saison'),
         subtitle: Text('Chargement…'),
       ),
       error: (_, __) => ListTile(
-        leading: const Icon(Icons.refresh),
         title: const Text('Saison indisponible'),
         subtitle: const Text('Appuyer pour réessayer'),
         onTap: () => ref.invalidate(adminDashboardProvider),
@@ -36,13 +34,11 @@ class ClubSeasonTile extends ConsumerWidget {
         final openSeason = current;
         if (openSeason == null) {
           return ListTile(
-            leading: const Icon(Icons.add_circle_outlined),
             title: const Text('Créer une saison'),
             onTap: () => _createSeason(context, ref),
           );
         }
         return ListTile(
-          leading: Icon(Icons.flag_outlined, color: AppTheme.error),
           title: Text(
             'Finir la saison',
             style: TextStyle(color: AppTheme.error),

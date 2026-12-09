@@ -90,7 +90,6 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
             autofillHints: const [AutofillHints.username],
             decoration: const InputDecoration(
               labelText: 'Identifiant',
-              prefixIcon: Icon(Icons.person_outlined),
             ),
           ),
           const SizedBox(height: 16),
@@ -104,7 +103,6 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
             },
             decoration: InputDecoration(
               labelText: 'Mot de passe',
-              prefixIcon: const Icon(Icons.lock_outlined),
               suffixIcon: IconButton(
                 tooltip: _obscurePassword
                     ? 'Afficher le mot de passe'
@@ -126,26 +124,30 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
               child: const Text('Mot de passe oublié\u00A0?'),
             ),
           ),
-          FilledButton.icon(
+          FilledButton(
             onPressed: authState.isLoading ? null : _submit,
-            icon: authState.isLoading
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.login_outlined),
-            label: Text(authState.isLoading ? 'Connexion…' : 'Se connecter'),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (authState.isLoading) ...[
+                const SizedBox.square(
+                  dimension: 18,
+                  child: PfProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8)
+              ],
+              Flexible(
+                  child:
+                      Text(authState.isLoading ? 'Connexion…' : 'Se connecter'))
+            ]),
           ),
           const SizedBox(height: 12),
           if (!widget.managerAccess)
-            OutlinedButton.icon(
+            OutlinedButton(
               onPressed: authState.isLoading
                   ? null
                   : () => context.go('/auth/register'),
-              icon: const Icon(Icons.person_add_alt_outlined),
-              label: const Text('Créer mon compte'),
+              child: const Text('Créer mon compte'),
             ),
-          TextButton.icon(
+          TextButton(
             onPressed: authState.isLoading
                 ? null
                 : () => context.go(
@@ -153,12 +155,7 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
                           ? '/auth/sign-in'
                           : '/auth/sign-in?redirect=%2Fcontrol',
                     ),
-            icon: Icon(
-              widget.managerAccess
-                  ? Icons.arrow_back
-                  : Icons.admin_panel_settings_outlined,
-            ),
-            label: Text(
+            child: Text(
               widget.managerAccess ? 'Connexion équipe' : 'Espace gestionnaire',
             ),
           ),
@@ -256,9 +253,8 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
               children: [
                 const Text(
                   'Saisis l’adresse e-mail confirmée sur ton compte : tu '
-                  'recevras un lien pour choisir un nouveau mot de passe. '
-                  'Sans adresse confirmée, demande à un administrateur de ton '
-                  'équipe de réinitialiser ton mot de passe.',
+                  'recevras un lien. Sans adresse confirmée, demande à un '
+                  'administrateur de réinitialiser ton mot de passe.',
                 ),
                 const SizedBox(height: 12),
                 TextField(

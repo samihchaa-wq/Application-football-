@@ -145,8 +145,6 @@ class _ForcedPasswordChangePageState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Icon(Icons.lock_reset_outlined, size: 54),
-                      const SizedBox(height: 16),
                       Text(
                         'Nouveau mot de passe',
                         textAlign: TextAlign.center,
@@ -181,7 +179,6 @@ class _ForcedPasswordChangePageState
                                 labelText: 'Nouveau mot de passe',
                                 helperText: PasswordPolicy.helperText,
                                 helperMaxLines: 4,
-                                prefixIcon: const Icon(Icons.lock_outlined),
                                 suffixIcon: IconButton(
                                   tooltip: _obscure
                                       ? 'Afficher le mot de passe'
@@ -203,7 +200,6 @@ class _ForcedPasswordChangePageState
                               obscureText: _obscure,
                               decoration: const InputDecoration(
                                 labelText: 'Confirmer le mot de passe',
-                                prefixIcon: Icon(Icons.lock_outlined),
                               ),
                               onSubmitted: (_) {
                                 if (!isBusy) _submit();
@@ -213,20 +209,24 @@ class _ForcedPasswordChangePageState
                         ),
                       ),
                       const SizedBox(height: 20),
-                      FilledButton.icon(
+                      FilledButton(
                         onPressed: isBusy ? null : _submit,
-                        icon: isBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: PfProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Icon(Icons.check_circle_outlined),
-                        label: Text(
-                          _isVerifyingRecovery
-                              ? 'Vérification du lien…'
-                              : 'Enregistrer mon mot de passe',
-                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (isBusy) ...[
+                            const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: PfProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 8)
+                          ],
+                          Flexible(
+                              child: Text(
+                            _isVerifyingRecovery
+                                ? 'Vérification du lien…'
+                                : 'Enregistrer mon mot de passe',
+                          ))
+                        ]),
                       ),
                       if ((error ?? '').isNotEmpty) ...[
                         const SizedBox(height: 12),
