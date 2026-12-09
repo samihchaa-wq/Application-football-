@@ -153,9 +153,6 @@ class _LastMatchBubble extends ConsumerWidget {
         vote.state == SportMotmVoteState.open &&
         vote.canVote &&
         !vote.hasVoted;
-    final winners = vote != null && vote.state == SportMotmVoteState.closed
-        ? vote.winners
-        : const <SportMotmCandidate>[];
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
@@ -223,15 +220,6 @@ class _LastMatchBubble extends ConsumerWidget {
                       onPressed: () => showMotmVoteSheet(context, match.id),
                       child: const Text('Voter'),
                     ),
-                  ),
-                ],
-                if (winners.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    textAlign: TextAlign.center,
-                    'Homme du match : ${winners.map((w) => w.displayName).join(', ')}',
-                    style: text.bodyMedium
-                        ?.copyWith(color: AppTheme.textSecondary),
                   ),
                 ],
               ],
