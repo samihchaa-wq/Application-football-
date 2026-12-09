@@ -28,10 +28,9 @@ class _SeasonCard extends ConsumerWidget {
             children: [
               Text('Saison', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              FilledButton.icon(
+              FilledButton(
                 onPressed: () => _createSeason(context, ref),
-                icon: const Icon(Icons.add),
-                label: const Text('Créer une saison'),
+                child: const Text('Créer une saison'),
               ),
             ],
           ),
@@ -56,14 +55,6 @@ class _SeasonCard extends ConsumerWidget {
                   ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'En fin de saison, l’archiver fige le classement final. Tu '
-              'pourras ensuite en créer une nouvelle.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.textSecondary,
-                  ),
-            ),
-            const SizedBox(height: 10),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton(

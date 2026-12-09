@@ -179,13 +179,12 @@ class _InvoiceList extends ConsumerWidget {
                     children: [
                       Text('Factures émises (${issued.length})',
                           style: const TextStyle(fontSize: 18)),
-                      OutlinedButton.icon(
+                      OutlinedButton(
                         key: const Key('platform-invoices-export'),
                         onPressed: issued.isEmpty
                             ? null
                             : () => _export(context, issued),
-                        icon: const Icon(Icons.table_view_outlined),
-                        label: const Text('Livre des recettes (tableur)'),
+                        child: const Text('Livre des recettes (tableur)'),
                       ),
                     ],
                   ),

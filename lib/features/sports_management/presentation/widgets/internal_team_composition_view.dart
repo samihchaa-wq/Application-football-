@@ -522,7 +522,7 @@ class _InternalTeamCompositionViewState
         bench2 != (team2.length - requiredStarters2)) {
       return const _InternalValidation(
         false,
-        'Place tous les titulaires sur le terrain. Au-delà de 11 joueurs, le surplus reste sur le banc.',
+        'Place tous les titulaires sur le terrain.',
         0,
       );
     }

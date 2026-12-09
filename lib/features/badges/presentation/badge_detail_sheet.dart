@@ -238,21 +238,19 @@ class BadgeDetailSheet extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   child: isFeatured
-                      ? OutlinedButton.icon(
+                      ? OutlinedButton(
                           onPressed: () {
                             Navigator.of(context).pop();
                             onToggleFeatured!();
                           },
-                          icon: const Icon(Icons.star_border_rounded, size: 18),
-                          label: const Text('Ne plus arborer'),
+                          child: const Text('Ne plus arborer'),
                         )
-                      : FilledButton.icon(
+                      : FilledButton(
                           onPressed: () {
                             Navigator.of(context).pop();
                             onToggleFeatured!();
                           },
-                          icon: const Icon(Icons.star_rounded, size: 18),
-                          label: const Text('Arborer ce badge'),
+                          child: const Text('Arborer ce badge'),
                         ),
                 ),
               ],
@@ -260,13 +258,9 @@ class BadgeDetailSheet extends ConsumerWidget {
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
+                  child: OutlinedButton(
                     onPressed: onAward,
-                    icon: const Icon(
-                      Icons.workspace_premium_outlined,
-                      size: 18,
-                    ),
-                    label: const Text('Décerner ce badge'),
+                    child: const Text('Décerner ce badge'),
                   ),
                 ),
               ],

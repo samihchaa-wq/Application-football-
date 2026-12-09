@@ -374,7 +374,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
           '${formationForCode(composition.formationCode).code} est conservé.',
         ),
         actionLabel: 'Simuler',
-        actionIcon: Icons.auto_awesome_outlined,
       );
       if (!confirmed || !mounted) return;
     }
@@ -478,7 +477,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       final confirmed = await _confirmAction(
         title: 'Publier la composition\u00A0?',
         actionLabel: 'Valider',
-        actionIcon: Icons.notifications_active_outlined,
         content: const Text(
           'Publier la composition enverra une notification à tous les joueurs '
           'convoqués.',
@@ -567,9 +565,8 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'La composition se modifie maintenant depuis le '
-                          'Live. Le dispositif, le terrain et le banc y '
-                          'restent corrigeables jusqu’au coup d’envoi.',
+                          'Composition modifiable depuis le Live, jusqu’au '
+                          'coup d’envoi.',
                           style: TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -580,11 +577,10 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: () =>
                         _updateState(() => _step = _AdminStep.live),
-                    icon: const Icon(Icons.sports_soccer_outlined),
-                    label: const Text('Ouvrir le Live'),
+                    child: const Text('Ouvrir le Live'),
                   ),
                 ],
               ),
@@ -613,7 +609,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
           ),
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
+        OutlinedButton(
           onPressed:
               field.isEmpty || !ClubRules.enabled(ClubFeature.compositionVideo)
                   ? null
@@ -622,8 +618,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                         bench,
                         landing: _publishedLanding,
                       ),
-          icon: const Icon(Icons.play_circle_outlined),
-          label: const Text('Aperçu de la vidéo'),
+          child: const Text('Aperçu de la vidéo'),
         ),
         if (!_compositionLocked) ...[
           const SizedBox(height: 12),
@@ -781,9 +776,8 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'La composition se modifie maintenant depuis le '
-                          'Live. Le dispositif, le terrain et le banc y '
-                          'restent corrigeables jusqu’au coup d’envoi.',
+                          'Composition modifiable depuis le Live, jusqu’au '
+                          'coup d’envoi.',
                           style: TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -794,11 +788,10 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  FilledButton.icon(
+                  FilledButton(
                     onPressed: () =>
                         _updateState(() => _step = _AdminStep.live),
-                    icon: const Icon(Icons.sports_soccer_outlined),
-                    label: const Text('Ouvrir le Live'),
+                    child: const Text('Ouvrir le Live'),
                   ),
                 ],
               ),
@@ -927,7 +920,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             // Phase de test : l'admin regarde la vidéo de la composition à
             // l'écran, sans rien enregistrer ni prévenir personne.
             if (!_postMatch) ...[
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: field.isEmpty ||
                         !ClubRules.enabled(ClubFeature.compositionVideo)
                     ? null
@@ -936,8 +929,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                           bench,
                           returnToPage: true,
                         ),
-                icon: const Icon(Icons.play_circle_outlined),
-                label: const Text('Aperçu'),
+                child: const Text('Aperçu'),
               ),
               const SizedBox(width: 12),
             ],
