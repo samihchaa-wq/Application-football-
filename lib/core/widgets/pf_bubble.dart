@@ -13,6 +13,7 @@ class PfBubble extends StatelessWidget {
     required this.title,
     required this.child,
     this.trailing,
+    this.titleColor,
     this.onTap,
     this.padding = const EdgeInsets.fromLTRB(14, 12, 14, 12),
   });
@@ -25,6 +26,9 @@ class PfBubble extends StatelessWidget {
 
   /// Mention à droite du bandeau (type de match, date…).
   final String? trailing;
+
+  /// Couleur du titre ; par défaut celle du liseré.
+  final Color? titleColor;
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
@@ -40,7 +44,7 @@ class PfBubble extends StatelessWidget {
         fontWeight: FontWeight.w400,
         letterSpacing: 1.4,
         height: 1.1,
-        color: border,
+        color: titleColor ?? border,
       ),
     );
     final trailingText = trailing == null
