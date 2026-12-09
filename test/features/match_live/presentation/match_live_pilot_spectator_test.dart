@@ -155,7 +155,7 @@ void main() {
       expect(_lastRepository.releaseCount, 0);
       expect(pilot(), LivePilot.me);
       expect(find.text('Piloter le Live'), findsNothing);
-      expect(find.text('Reset'), findsOneWidget);
+      expect(find.text('Fin'), findsOneWidget);
     });
 
     testWidgets('le coach pilote après un appui, sans la barre', (
