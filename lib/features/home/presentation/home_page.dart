@@ -283,6 +283,9 @@ class _NextMatchBubble extends ConsumerWidget {
             availabilityOpensAt: serverAvailability?.opensAt,
           ),
         );
+    // « Joueurs X/N » n'a de sens qu'une fois les convocations parties.
+    final showPlayerCount =
+        board != null && board.convocationState == 'published';
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
@@ -388,21 +391,21 @@ class _NextMatchBubble extends ConsumerWidget {
                 embeddedOnDark: true,
               ),
             ),
-          if (board != null || predictionOpen)
+          if (showPlayerCount || predictionOpen)
             _Compartment(
               border: border,
               dark: true,
               // Wrap : sur un petit écran ou avec un texte agrandi, le bouton
               // passe sous « Joueurs » au lieu de déborder.
               child: Wrap(
-                alignment: board != null
+                alignment: showPlayerCount
                     ? WrapAlignment.spaceBetween
                     : WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 runAlignment: WrapAlignment.end,
                 runSpacing: 6,
                 children: [
-                  if (board != null)
+                  if (showPlayerCount)
                     Text(
                       'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
                       style: text.bodyMedium,
