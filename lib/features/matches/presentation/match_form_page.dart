@@ -359,6 +359,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
             MatchFormSection(
+              title: 'Match',
               children: [
                 if (_isInternal)
                   const ListTile(
@@ -472,6 +473,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             ),
             const SizedBox(height: 14),
             MatchFormSection(
+              title: 'Quand',
               children: [
                 Row(
                   children: [
@@ -504,8 +506,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       enabled: !busy,
                       round: _championshipRound,
                       roundsOfSeason: seasonRounds,
-                      emptyHelper:
-                          'Vide : la journée enregistrée reste inchangée',
+                      emptyHelper: 'Vide : journée inchangée',
                       onChanged: (value) =>
                           setState(() => _championshipRound = value),
                     ),
@@ -536,6 +537,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             ),
             const SizedBox(height: 14),
             MatchFormSection(
+              title: 'Lieu',
               children: [
                 MatchAddressFields(
                   controller: _addressController,
