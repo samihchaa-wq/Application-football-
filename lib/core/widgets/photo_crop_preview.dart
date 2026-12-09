@@ -328,7 +328,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
         ),
         const SizedBox(height: 9),
         const Text(
-          'Déplace la photo ou pince pour zoomer. Maillot et couronne ne seront pas enregistrés.',
+          'Déplace la photo et pince pour zoomer.',
           style: TextStyle(color: Color(0xFFAAB7C7), fontSize: 12),
           textAlign: TextAlign.center,
         ),
