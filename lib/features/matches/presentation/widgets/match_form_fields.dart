@@ -313,11 +313,10 @@ class MatchAddressFields extends StatelessWidget {
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
+          child: TextButton(
             key: const Key('match-form-other-venue'),
             onPressed: enabled ? onPickVenue : null,
-            icon: const Icon(Icons.stadium_outlined),
-            label: const Text('Autre stade'),
+            child: const Text('Autre stade'),
           ),
         ),
         if (showRemember)
