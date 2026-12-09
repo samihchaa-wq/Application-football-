@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/widgets/pf_bubble.dart';
+import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
@@ -13,7 +15,6 @@ class ClubSubscriptionSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final subscription = ref.watch(clubSubscriptionProvider);
     final storage = ref.watch(clubStorageUsageProvider);
 
@@ -33,32 +34,42 @@ class ClubSubscriptionSection extends ConsumerWidget {
         const SizedBox(height: 20),
         const ClubContractSection(),
         const SizedBox(height: 20),
-        Text('Espace photos', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        storage.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (_, __) => const Text('Espace indisponible pour le moment.'),
-          data: (value) => value == null
-              ? const SizedBox.shrink()
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LinearProgressIndicator(
-                      key: const Key('club-storage-usage'),
-                      value: value.ratio,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${formatBytes(value.usedBytes)} utilisés sur '
-                      '${formatBytes(value.quotaBytes)}.',
-                    ),
-                    if (value.ratio >= 0.9)
-                      const Text(
-                        'L’espace est presque plein : les nouvelles photos '
-                        'seront refusées une fois la limite atteinte.',
+        PfBubble(
+          surface: CalendarCardPalette.matchSurface('championnat'),
+          border: CalendarCardPalette.matchBorder('championnat'),
+          title: 'ESPACE PHOTOS',
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              storage.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (_, __) =>
+                    const Text('Espace indisponible pour le moment.'),
+                data: (value) => value == null
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          LinearProgressIndicator(
+                            key: const Key('club-storage-usage'),
+                            value: value.ratio,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${formatBytes(value.usedBytes)} utilisés sur '
+                            '${formatBytes(value.quotaBytes)}.',
+                          ),
+                          if (value.ratio >= 0.9)
+                            const Text(
+                              'L’espace est presque plein : les nouvelles photos '
+                              'seront refusées une fois la limite atteinte.',
+                            ),
+                        ],
                       ),
-                  ],
-                ),
+              ),
+            ],
+          ),
         ),
       ],
     );

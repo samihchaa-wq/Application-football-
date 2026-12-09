@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/widgets/pf_bubble.dart';
+import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
@@ -12,48 +14,51 @@ class ClubInvoicesList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final invoices = ref.watch(clubInvoicesProvider);
-    return Column(
+    return PfBubble(
       key: const Key('club-invoices'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Factures', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        invoices.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (_, __) =>
-              const Text('Impossible de charger les factures pour le moment.'),
-          data: (list) => list.isEmpty
-              ? const Text(
-                  'Aucune facture pour l’instant. Une facture est créée à '
-                  'chaque paiement de l’abonnement.',
-                )
-              : Column(
-                  children: [
-                    for (final invoice in list)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.receipt_long_outlined),
-                        title: Text(
-                          '${invoice.number} · '
-                          '${formatInvoiceAmount(invoice.amountCents)}',
+      surface: CalendarCardPalette.matchSurface('championnat'),
+      border: CalendarCardPalette.matchBorder('championnat'),
+      title: 'FACTURES',
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          invoices.when(
+            loading: () => const LinearProgressIndicator(),
+            error: (_, __) => const Text(
+                'Impossible de charger les factures pour le moment.'),
+            data: (list) => list.isEmpty
+                ? const Text(
+                    'Aucune facture pour l’instant. Une facture est créée à '
+                    'chaque paiement de l’abonnement.',
+                  )
+                : Column(
+                    children: [
+                      for (final invoice in list)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${invoice.number} · '
+                            '${formatInvoiceAmount(invoice.amountCents)}',
+                          ),
+                          subtitle: Text(
+                            'Du ${formatInvoiceDay(invoice.periodStart)} au '
+                            '${formatInvoiceDay(invoice.periodEnd)}',
+                          ),
+                          trailing: IconButton(
+                            key:
+                                ValueKey('club-invoice-download-${invoice.id}'),
+                            tooltip: 'Télécharger la facture',
+                            icon: const Icon(Icons.download_outlined),
+                            onPressed: () => _download(context, invoice),
+                          ),
                         ),
-                        subtitle: Text(
-                          'Du ${formatInvoiceDay(invoice.periodStart)} au '
-                          '${formatInvoiceDay(invoice.periodEnd)}',
-                        ),
-                        trailing: IconButton(
-                          key: ValueKey('club-invoice-download-${invoice.id}'),
-                          tooltip: 'Télécharger la facture',
-                          icon: const Icon(Icons.download_outlined),
-                          onPressed: () => _download(context, invoice),
-                        ),
-                      ),
-                  ],
-                ),
-        ),
-      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
