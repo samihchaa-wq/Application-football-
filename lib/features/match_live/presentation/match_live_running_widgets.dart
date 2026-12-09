@@ -52,8 +52,10 @@ class _LiveHeaderBar extends ConsumerWidget {
           fullName: own ? ClubIdentity.name : opponentName,
           score: own ? session.scoreOwn : session.scoreAdverse,
           canEdit: canEdit,
-          onIncrement: () =>
-              controller.adjustScore(team: own ? 'us' : 'them', delta: 1),
+          onIncrement: () {
+            HapticFeedback.heavyImpact();
+            controller.adjustScore(team: own ? 'us' : 'them', delta: 1);
+          },
           onDecrement: () =>
               controller.adjustScore(team: own ? 'us' : 'them', delta: -1),
         );

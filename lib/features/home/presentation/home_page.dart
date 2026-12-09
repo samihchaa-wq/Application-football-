@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/count_up.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -406,8 +407,9 @@ class _NextMatchBubble extends ConsumerWidget {
                 runSpacing: 6,
                 children: [
                   if (showPlayerCount)
-                    Text(
-                      'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
+                    CountUpText(
+                      'Joueurs ${board.presentCount}',
+                      suffix: '/${board.squadSizeLimit}',
                       style: text.bodyMedium,
                     ),
                   if (predictionOpen)

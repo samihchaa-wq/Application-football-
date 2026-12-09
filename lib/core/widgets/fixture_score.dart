@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/count_up.dart';
 
 /// Score (« 2 – 0 ») ou simple tiret d'une rencontre « Club — Adversaire ».
 ///
@@ -35,8 +36,7 @@ class FixtureScore extends StatelessWidget {
       height: 1.15,
       color: color,
     );
-    Widget digits(String s) =>
-        Text(s, maxLines: 1, softWrap: false, style: digitStyle);
+    Widget digits(String s) => CountUpText(s, style: digitStyle);
     final bar = Container(
       width: fontSize * (hasScore ? .6 : 1.0),
       height: 2,

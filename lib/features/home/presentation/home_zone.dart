@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/count_up.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -255,7 +256,7 @@ class _Figure extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        CountUpText(
           value,
           style: TextStyle(
             fontFamily: AppTheme.displayFont,
