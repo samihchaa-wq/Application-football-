@@ -361,7 +361,6 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     required String title,
     required Widget content,
     required String actionLabel,
-    IconData? actionIcon,
   }) async {
     return await showDialog<bool>(
           context: context,
@@ -373,10 +372,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Annuler'),
               ),
-              FilledButton.icon(
+              FilledButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                icon: Icon(actionIcon ?? Icons.check_outlined),
-                label: Text(actionLabel),
+                child: Text(actionLabel),
               ),
             ],
           ),

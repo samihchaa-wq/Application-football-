@@ -174,20 +174,18 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
               ),
               Align(
                 alignment: Alignment.centerRight,
-                child: TextButton.icon(
+                child: TextButton(
                   key: ValueKey('kit-archive-${_kits[i].slot.id}'),
                   onPressed: _saving ? null : () => _archive(i),
-                  icon: const Icon(Icons.delete_outlined),
-                  label: const Text('Supprimer ce maillot'),
+                  child: const Text('Supprimer ce maillot'),
                 ),
               ),
               const SizedBox(height: 16),
             ],
-          OutlinedButton.icon(
+          OutlinedButton(
             key: const ValueKey('club-kits-add'),
             onPressed: _saving ? null : _addKit,
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter un maillot'),
+            child: const Text('Ajouter un maillot'),
           ),
           if (_kits.any((kit) => kit.archived))
             ExpansionTile(

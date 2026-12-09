@@ -314,15 +314,14 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                   style: theme.textTheme.bodySmall,
                 ),
               ],
-              OutlinedButton.icon(
+              OutlinedButton(
                 key: const Key('history-open-import'),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => const HistoryImportPage(),
                   ),
                 ),
-                icon: const Icon(Icons.upload_file_outlined),
-                label:
+                child:
                     const Text('Importer plusieurs matchs depuis un fichier'),
               ),
               const SizedBox(height: 12),
@@ -400,7 +399,6 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
             textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: 'Adversaire',
-              prefixIcon: const Icon(Icons.shield_outlined),
             ),
             onSubmitted: (_) => onSubmit(),
           );
@@ -431,11 +429,10 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         },
       ),
       const SizedBox(height: 12),
-      OutlinedButton.icon(
+      OutlinedButton(
         key: const Key('history-date'),
         onPressed: _pickDate,
-        icon: const Icon(Icons.event_outlined),
-        label: Text(date == null ? 'Choisir la date' : _formatDate(date)),
+        child: Text(date == null ? 'Choisir la date' : _formatDate(date)),
       ),
       const SizedBox(height: 12),
       SegmentedButton<bool>(
@@ -465,7 +462,6 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         controller: _addressController,
         decoration: const InputDecoration(
           labelText: 'Lieu (facultatif)',
-          prefixIcon: Icon(Icons.place_outlined),
         ),
       ),
     ];

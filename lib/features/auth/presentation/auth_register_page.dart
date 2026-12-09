@@ -243,12 +243,10 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
             segments: const [
               ButtonSegment(
                 value: RegisterMode.join,
-                icon: Icon(Icons.group_add_outlined),
                 label: Text('Rejoindre un club'),
               ),
               ButtonSegment(
                 value: RegisterMode.create,
-                icon: Icon(Icons.add_business_outlined),
                 label: Text('Créer un club'),
               ),
             ],
@@ -268,7 +266,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Code d’invitation du club',
-                prefixIcon: Icon(Icons.key_outlined),
               ),
             )
           else
@@ -281,7 +278,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Nom du club',
-                    prefixIcon: Icon(Icons.shield_outlined),
                   ),
                 ),
                 TextField(
@@ -291,7 +287,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Nom court (facultatif)',
-                    prefixIcon: Icon(Icons.short_text),
                   ),
                 ),
                 TextField(
@@ -301,9 +296,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Code parrain (facultatif)',
-                    helperText:
-                        'Donné par un club qui utilise déjà Petit Filet.',
-                    prefixIcon: Icon(Icons.card_giftcard_outlined),
                   ),
                 ),
               ],
@@ -318,7 +310,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                 autofillHints: const [AutofillHints.givenName],
                 decoration: const InputDecoration(
                   labelText: 'Prénom',
-                  prefixIcon: Icon(Icons.person_outlined),
                 ),
               ),
               TextField(
@@ -328,7 +319,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                 autofillHints: const [AutofillHints.familyName],
                 decoration: const InputDecoration(
                   labelText: 'Nom',
-                  prefixIcon: Icon(Icons.badge_outlined),
                 ),
               ),
             ],
@@ -349,11 +339,10 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               helperText: _mode == RegisterMode.create
                   ? 'Obligatoire pour créer un club : abonnement et '
                       'récupération du compte.'
-                  : 'Sert à retrouver ton compte si tu perds ton mot '
-                      'de passe. Un lien de confirmation te sera envoyé.',
+                  : 'Sert à retrouver ton compte. Un lien de '
+                      'confirmation te sera envoyé.',
               helperMaxLines: 4,
               errorText: _emailError,
-              prefixIcon: const Icon(Icons.mail_outlined),
             ),
           ),
           const SizedBox(height: 16),
@@ -375,7 +364,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                     labelText: 'Mot de passe',
                     helperText: PasswordPolicy.helperText,
                     helperMaxLines: 4,
-                    prefixIcon: const Icon(Icons.lock_outlined),
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword
                           ? 'Afficher le mot de passe'
@@ -399,7 +387,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   onSubmitted: (_) => _submitting ? null : _submit(),
                   decoration: const InputDecoration(
                     labelText: 'Répète le mot de passe',
-                    prefixIcon: Icon(Icons.lock_outlined),
                   ),
                 ),
               ],
@@ -429,22 +416,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
             ),
             const SizedBox(height: 12),
           ],
-          FilledButton.icon(
+          FilledButton(
             onPressed: _submitting ? null : _submit,
-            icon: _submitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.sports_soccer_outlined),
-            label: Text(
-              _submitting
-                  ? 'Création en cours…'
-                  : _mode == RegisterMode.create
-                      ? 'Créer mon club'
-                      : 'Créer mon compte',
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_submitting) ...[
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: PfProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8)
+              ],
+              Flexible(
+                  child: Text(
+                _submitting
+                    ? 'Création en cours…'
+                    : _mode == RegisterMode.create
+                        ? 'Créer mon club'
+                        : 'Créer mon compte',
+              ))
+            ]),
           ),
           const SizedBox(height: 12),
           TextButton(

@@ -132,7 +132,6 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('venues-add'),
         onPressed: _saving ? null : () => _edit(),
-        icon: const Icon(Icons.add_outlined),
         label: const Text('Ajouter'),
       ),
       body: _loading

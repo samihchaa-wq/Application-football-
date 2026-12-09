@@ -27,7 +27,6 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
 class MatchFormPage extends ConsumerStatefulWidget {
@@ -346,7 +345,13 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final busy = state.isLoading || _squadLimitLoading || _saving;
 
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Modifier')),
+      appBar: PfAppBar(
+        title: Text(
+          _isInternal
+              ? 'Modifier · Entre nous'
+              : 'Modifier · ${widget.match!.opponentName ?? 'Match'}',
+        ),
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: _autovalidate,
@@ -556,28 +561,20 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
               const PfLinearProgressIndicator(),
               const SizedBox(height: 12),
             ],
-            FilledButton.icon(
+            FilledButton(
               onPressed: canManage && !busy ? _submit : null,
-              icon: busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: PfProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-              label: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (busy) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: PfProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8)
+                ],
+                Text(_saving ? 'Enregistrement…' : 'Enregistrer')
+              ]),
             ),
-            if (canManage) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                onPressed: busy ? null : _confirmDelete,
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: const Text('Supprimer définitivement le match'),
-              ),
-            ],
             if (state.error != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -663,43 +660,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       _opponentId = id;
     });
     await _suggestOdds();
-  }
-
-  Future<void> _confirmDelete() async {
-    final match = widget.match;
-    if (match == null) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Supprimer ce match\u00A0?'),
-            content: const Text(
-              'Cette action supprime aussi ses cotes et ses pronostics. Elle est irréversible.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                style: PfButtonStyles.danger,
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Supprimer'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!confirmed || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final failure = await ref
-        .read(matchesControllerProvider.notifier)
-        .deleteMatch(match.id);
-    if (!mounted) return;
-    if (failure == null) {
-      Navigator.pop(context);
-      return;
-    }
-    messenger.showSnackBar(SnackBar(content: Text(failure)));
   }
 
   Future<void> _pickDate() async {
