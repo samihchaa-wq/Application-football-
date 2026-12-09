@@ -72,7 +72,7 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('Match annulé'), findsOneWidget);
+      expect(find.textContaining('Annulé'), findsOneWidget);
       expect(find.byType(InkWell), findsNothing);
     },
   );

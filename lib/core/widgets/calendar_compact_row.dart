@@ -160,7 +160,7 @@ class CalendarCompactRow extends StatelessWidget {
               fontWeight: FontWeight.w400,
               letterSpacing: 1.2,
               height: 1.1,
-              color: border,
+              color: AppTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -260,7 +260,8 @@ class CalendarCompactRow extends StatelessWidget {
               ],
             ],
           ),
-          if (note != null)
+          // Hors rencontre (événement), la mention reste sous le titre.
+          if (note != null && !isFixture)
             SizedBox(
               width: double.infinity,
               child: Padding(
@@ -277,8 +278,6 @@ class CalendarCompactRow extends StatelessWidget {
                 ),
               ),
             ),
-          if (isFixture && trailing != null)
-            Align(alignment: Alignment.centerRight, child: trailing!),
           if (actions != null) ...[const SizedBox(height: 8), actions!],
         ],
       ),
@@ -286,6 +285,48 @@ class CalendarCompactRow extends StatelessWidget {
 
     final body =
         onTap == null ? matchBody : InkWell(onTap: onTap, child: matchBody);
+    // Le type du match (et « Match annulé » si besoin) a sa propre bande,
+    // avec le crayon admin : plus sombre que le match, centrée, en blanc.
+    final typeBand = !isFixture || (note == null && trailing == null)
+        ? null
+        : Container(
+            width: double.infinity,
+            constraints: BoxConstraints(
+              minHeight: trailing == null ? 0 : 40,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(
+                Colors.black.withValues(alpha: .2),
+                surface,
+              ),
+              border: Border(top: BorderSide(color: border, width: 1.2)),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (note != null)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: trailing == null ? 0 : 36,
+                    ),
+                    child: Text(
+                      note!,
+                      textAlign: TextAlign.center,
+                      style: text.labelMedium?.copyWith(
+                        color: noteColor ?? AppTheme.textPrimary,
+                        fontSize: 12.5,
+                        height: 1.25,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
+                if (trailing != null)
+                  Align(alignment: Alignment.centerRight, child: trailing!),
+              ],
+            ),
+          );
+
     // L'adresse a sa propre bande, plus sombre, collée sous la bulle du
     // match : toujours en dessous, même avec Présent / Absent.
     final addressBand = addressText == null
@@ -321,7 +362,11 @@ class CalendarCompactRow extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [Expanded(child: body), if (addressBand != null) addressBand],
+        children: [
+          Expanded(child: body),
+          if (typeBand != null) typeBand,
+          if (addressBand != null) addressBand,
+        ],
       ),
     );
 
