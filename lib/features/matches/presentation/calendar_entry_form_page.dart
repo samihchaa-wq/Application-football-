@@ -347,16 +347,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                   )
                 ]),
               ),
-              if (widget.event != null && isAdmin) ...[
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Theme.of(context).colorScheme.error,
-                  ),
-                  onPressed: busy ? null : _confirmDeleteEvent,
-                  child: const Text('Supprimer définitivement l’événement'),
-                ),
-              ],
             ],
           ),
         ),
@@ -414,12 +404,14 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             enabled: !busy,
             textCapitalization: TextCapitalization.words,
             keyboardType: TextInputType.multiline,
-            minLines: 2,
-            maxLines: null,
+            minLines: 1,
+            maxLines: 3,
             maxLength: 300,
+            buildCounter: (context,
+                    {required currentLength, required isFocused, maxLength}) =>
+                null,
             decoration: const InputDecoration(
               labelText: 'Lieu de rendez-vous',
-              alignLabelWithHint: true,
             ),
             validator: (raw) {
               final value = raw?.trim() ?? '';
