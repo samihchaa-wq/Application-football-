@@ -253,8 +253,6 @@ class _NextMatchBubble extends ConsumerWidget {
     final board = liveNow
         ? null
         : ref.watch(matchAvailabilityBoardProvider(match.id)).valueOrNull;
-    // Le nombre de joueurs n'a de sens qu'une fois les convocations parties.
-    final showCount = board != null && board.convocationState == 'published';
     final predictionsOn = ref.watch(
       clubModuleEnabledProvider(ClubModule.predictions),
     );
@@ -390,20 +388,21 @@ class _NextMatchBubble extends ConsumerWidget {
                 embeddedOnDark: true,
               ),
             ),
-          if (showCount || predictionOpen)
+          if (board != null || predictionOpen)
             _Compartment(
               border: border,
               dark: true,
               // Wrap : sur un petit écran ou avec un texte agrandi, le bouton
               // passe sous « Joueurs » au lieu de déborder.
               child: Wrap(
-                alignment:
-                    showCount ? WrapAlignment.spaceBetween : WrapAlignment.end,
+                alignment: board != null
+                    ? WrapAlignment.spaceBetween
+                    : WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 runAlignment: WrapAlignment.end,
                 runSpacing: 6,
                 children: [
-                  if (showCount)
+                  if (board != null)
                     Text(
                       'Joueurs ${board.presentCount}/${board.squadSizeLimit}',
                       style: text.bodyMedium,

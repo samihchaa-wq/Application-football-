@@ -101,7 +101,6 @@ Future<void> pumpHome(
   Size size = const Size(390, 844),
   double scale = 1,
   Duration availabilityOpensIn = const Duration(days: -1),
-  String convocationState = 'published',
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -153,7 +152,6 @@ Future<void> pumpHome(
             'availability_opens_at':
                 now.subtract(const Duration(days: 1)).toIso8601String(),
             'squad_size_limit': 14,
-            'convocation_state': convocationState,
             'players': players,
           }),
         ),
@@ -225,21 +223,6 @@ void main() {
     expect(find.textContaining('Dans '), findsNothing);
     expect(find.text('Pronostiquer'), findsOneWidget);
     expect(find.text('Joueurs 10/14'), findsOneWidget);
-  });
-
-  testWidgets('convocations pas parties : pas de « Joueurs 0/14 »',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
-        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
-            'a_venir'),
-      ],
-      convocationState: 'draft',
-    );
-    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
-    expect(find.textContaining('Joueurs'), findsNothing);
   });
 
   testWidgets('pronos pas encore ouverts : pas de bouton Pronostiquer',
