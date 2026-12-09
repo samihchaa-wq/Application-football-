@@ -4,12 +4,14 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 class OpponentStadiumLibraryPage extends ConsumerStatefulWidget {
-  const OpponentStadiumLibraryPage({super.key});
+  const OpponentStadiumLibraryPage({super.key, this.embedded = false});
+
+  /// Dans l'écran « Équipes et stades » : pas de barre de titre propre.
+  final bool embedded;
 
   @override
   ConsumerState<OpponentStadiumLibraryPage> createState() =>
@@ -157,17 +159,9 @@ class _OpponentStadiumLibraryPageState
   Widget build(BuildContext context) {
     final items = _filteredItems;
     return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Équipes & stades'),
-        actions: [
-          IconButton(
-            key: const Key('open-club-venues'),
-            tooltip: 'Stades du club',
-            icon: const Icon(Icons.map_outlined),
-            onPressed: () => context.push('/admin/venues'),
-          ),
-        ],
-      ),
+      appBar: widget.embedded
+          ? null
+          : PfAppBar(title: const Text('Équipes & stades')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _saving ? null : () => _openEditor(),
         label: const Text('Ajouter'),
