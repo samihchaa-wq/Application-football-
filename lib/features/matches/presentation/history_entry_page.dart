@@ -10,6 +10,7 @@ import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Ajout d'un match passé à l'historique du club, en un seul formulaire.
@@ -435,26 +436,50 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         child: Text(date == null ? 'Choisir la date' : _formatDate(date)),
       ),
       const SizedBox(height: 12),
-      SegmentedButton<bool>(
+      Row(
         key: const Key('history-home'),
-        segments: const [
-          ButtonSegment(value: true, label: Text('Domicile')),
-          ButtonSegment(value: false, label: Text('Extérieur')),
+        children: [
+          Expanded(
+            child: MatchChoiceButton(
+              label: 'Domicile',
+              selected: _draft.isHome,
+              enabled: true,
+              onPressed: () => _update((d) => d.copyWith(isHome: true)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: MatchChoiceButton(
+              label: 'Extérieur',
+              selected: !_draft.isHome,
+              enabled: true,
+              onPressed: () => _update((d) => d.copyWith(isHome: false)),
+            ),
+          ),
         ],
-        selected: {_draft.isHome},
-        onSelectionChanged: (value) =>
-            _update((d) => d.copyWith(isHome: value.first)),
       ),
       const SizedBox(height: 12),
-      SegmentedButton<bool>(
+      Row(
         key: const Key('history-type'),
-        segments: const [
-          ButtonSegment(value: false, label: Text('Championnat')),
-          ButtonSegment(value: true, label: Text('Amical')),
+        children: [
+          Expanded(
+            child: MatchChoiceButton(
+              label: 'Championnat',
+              selected: !_draft.isFriendly,
+              enabled: true,
+              onPressed: () => _update((d) => d.copyWith(isFriendly: false)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: MatchChoiceButton(
+              label: 'Amical',
+              selected: _draft.isFriendly,
+              enabled: true,
+              onPressed: () => _update((d) => d.copyWith(isFriendly: true)),
+            ),
+          ),
         ],
-        selected: {_draft.isFriendly},
-        onSelectionChanged: (value) =>
-            _update((d) => d.copyWith(isFriendly: value.first)),
       ),
       const SizedBox(height: 12),
       TextField(
@@ -516,7 +541,6 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
             ),
           ActionChip(
             key: const Key('history-add-former'),
-            avatar: const Icon(Icons.person_add_alt_1_outlined, size: 18),
             label: const Text('Ancien joueur'),
             onPressed: _addFormerPlayer,
           ),
@@ -553,8 +577,8 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
           key: ValueKey('history-goals-${player.key}'),
           children: [
             Expanded(child: Text(player.displayName)),
-            IconButton(
-              icon: const Icon(Icons.remove_circle_outlined),
+            IconButton.outlined(
+              icon: const Icon(Icons.remove),
               tooltip: 'Retirer',
               onPressed: (_draft.goals[player.key] ?? 0) == 0
                   ? null
@@ -570,9 +594,9 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                 textAlign: TextAlign.center,
               ),
             ),
-            IconButton(
+            IconButton.outlined(
               key: ValueKey('history-goals-plus-${player.key}'),
-              icon: const Icon(Icons.add_circle_outlined),
+              icon: const Icon(Icons.add),
               tooltip: 'Ajouter',
               onPressed: _draft.assignedGoals >= _draft.scoreFor
                   ? null
@@ -734,14 +758,14 @@ class _Stepper extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            IconButton(
-              icon: const Icon(Icons.remove_circle_outlined),
+            IconButton.outlined(
+              icon: const Icon(Icons.remove),
               tooltip: 'Retirer',
               onPressed: value <= 0 ? null : () => onChanged(value - 1),
             ),
             Text('$value', style: theme.textTheme.headlineSmall),
-            IconButton(
-              icon: const Icon(Icons.add_circle_outlined),
+            IconButton.outlined(
+              icon: const Icon(Icons.add),
               tooltip: 'Ajouter',
               onPressed: value >= 99 ? null : () => onChanged(value + 1),
             ),
