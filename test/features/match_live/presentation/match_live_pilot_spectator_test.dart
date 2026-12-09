@@ -29,8 +29,9 @@ void main() {
         'live_remove_players': 0
       });
       await _pump(tester, state: 'running');
+      // Remise à 0 coupée : plus de bouton « Plus » du tout.
+      expect(find.text('Plus'), findsNothing);
       for (final tooltip in [
-        'Recommencer le match',
         'Pause',
         'Changer de dispositif',
         'Ajouter un joueur',
@@ -44,6 +45,22 @@ void main() {
       }
       expect(find.text('Fin'), findsOneWidget); // pas de blocage de la clôture
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        '« Remise à 0 » est rangée sous « Plus » et demande confirmation',
+        (tester) async {
+      await _pump(tester, state: 'running');
+      expect(find.text('Remise à 0'), findsNothing);
+
+      await tester.tap(find.text('Plus'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remise à 0'), findsOneWidget);
+
+      await tester.tap(find.text('Remise à 0'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recommencer le match\u00A0?'), findsOneWidget);
+      expect(find.text('Tout effacer'), findsOneWidget);
     });
 
     testWidgets('prénoms seuls et compteurs masqués ne changent pas le banc',
@@ -94,7 +111,7 @@ void main() {
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
       expect(find.text('Faits de match'), findsOneWidget);
-      expect(find.text('Remise à 0'), findsNothing);
+      expect(find.text('Fin'), findsNothing);
     });
 
     testWidgets('un administrateur qui n’est pas coach reste spectateur', (
@@ -110,7 +127,7 @@ void main() {
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
       expect(find.text('Faits de match'), findsOneWidget);
-      expect(find.text('Remise à 0'), findsNothing);
+      expect(find.text('Fin'), findsNothing);
       expect(container.read(livePilotProvider('match-1')), LivePilot.nobody);
       expect(_lastRepository.claimCount, 0);
     });
@@ -166,7 +183,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Remise à 0'), findsOneWidget);
+      expect(find.text('Fin'), findsOneWidget);
       expect(pilot(), LivePilot.me);
     });
 
@@ -188,7 +205,7 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await _settle(tester);
       expect(pilot(), LivePilot.me);
-      expect(find.text('Remise à 0'), findsOneWidget);
+      expect(find.text('Fin'), findsOneWidget);
     });
 
     testWidgets('un autre téléphone bloque le pilotage puis peut céder la main',
@@ -206,7 +223,7 @@ void main() {
         findsOneWidget,
       );
       expect(container.read(livePilotProvider('match-1')), LivePilot.other);
-      expect(find.text('Remise à 0'), findsNothing);
+      expect(find.text('Fin'), findsNothing);
 
       await tester.tap(find.text('Prendre la main'));
       await _settle(tester);
@@ -219,7 +236,7 @@ void main() {
       await _settle(tester);
 
       expect(container.read(livePilotProvider('match-1')), LivePilot.me);
-      expect(find.text('Remise à 0'), findsOneWidget);
+      expect(find.text('Fin'), findsOneWidget);
     });
 
     testWidgets(

@@ -468,14 +468,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                     danger: true,
                     onPressed: () => _confirmEndMatch(context, controller),
                   ),
-                  _MatchModeAction(
-                    icon: Icons.restart_alt_outlined,
-                    label: 'Remise à 0',
-                    tooltip: 'Recommencer le match',
-                    onPressed: ClubRules.enabled(ClubFeature.liveRestart)
-                        ? () => _confirmRestart(context, controller)
-                        : null,
-                  ),
                   switch (session.state) {
                     MatchLiveState.running => _MatchModeAction(
                         icon: Icons.pause_outlined,
@@ -532,6 +524,12 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                               lineup,
                               controller,
                             ),
+                  ),
+                if (canEdit && ClubRules.enabled(ClubFeature.liveRestart))
+                  _MatchModeAction(
+                    icon: Icons.more_horiz,
+                    label: 'Plus',
+                    onPressed: () => _openMoreActions(context, controller),
                   ),
               ],
             ),
@@ -1095,6 +1093,26 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     if (confirmed == true) {
       await controller.endMatch();
     }
+  }
+
+  /// Actions rares et destructrices, à l'écart des boutons de match :
+  /// « Remise à 0 » n'est plus collée à « Fin ».
+  Future<void> _openMoreActions(
+    BuildContext context,
+    MatchLiveStateController controller,
+  ) async {
+    final restart = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListTile(
+          title: const Text('Remise à 0'),
+          subtitle: const Text('Efface le chrono, les buts et les changements'),
+          onTap: () => Navigator.of(sheetContext).pop(true),
+        ),
+      ),
+    );
+    if (restart != true || !context.mounted) return;
+    await _confirmRestart(context, controller);
   }
 
   Future<void> _confirmRestart(
