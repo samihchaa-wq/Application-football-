@@ -12,6 +12,7 @@ import 'package:petit_filet/features/matches/presentation/matches_controller.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 /// Formulaire « Ajouter au calendrier » (point 13 de l'audit du 26/11) :
@@ -36,8 +37,14 @@ void main() {
     expect(find.text('Adversaire'), findsOneWidget);
     expect(find.byTooltip('Ajouter un adversaire'), findsOneWidget);
     // Journée : simple champ encadré, plus de ligne à menu.
-    expect(find.widgetWithText(TextFormField, 'Journée de championnat'),
-        findsOneWidget);
+    expect(find.text('Journée de championnat'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MatchChampionshipRoundField),
+        matching: find.byType(TextFormField),
+      ),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.unfold_more_outlined), findsNWidgets(2));
     // Adresse : bouton « Autre stade » et case sur une ligne.
     expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
@@ -118,7 +125,10 @@ void main() {
     );
 
     final field = tester.widget<TextFormField>(
-      find.widgetWithText(TextFormField, 'Journée de championnat'),
+      find.descendant(
+        of: find.byType(MatchChampionshipRoundField),
+        matching: find.byType(TextFormField),
+      ),
     );
     expect(field.controller!.text, '9');
   });
