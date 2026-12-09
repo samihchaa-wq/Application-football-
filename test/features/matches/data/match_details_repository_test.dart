@@ -182,8 +182,8 @@ void main() {
     expect(data.headToHead.single.isHistorical, isTrue);
 
     expect(data.predictions.map((p) => p.name), ['Maxou', 'Léa']);
-    // Points stockés en base 1, affichés en base 100.
-    expect(data.predictions.map((p) => p.points), [150.0, 50.0]);
+    // Points gardés tels quels (décimales), jamais multipliés par 100.
+    expect(data.predictions.map((p) => p.points), [1.5, 0.5]);
 
     expect(data.playerStats.map((s) => s.name), ['Sam', 'Lex']);
     expect(data.startingLineup.map((p) => p.name), ['Sam', 'Lex']);

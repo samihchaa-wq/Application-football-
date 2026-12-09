@@ -110,8 +110,6 @@ class MatchAvailabilityBoardContent extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.groups_2_outlined),
-                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Effectif',
