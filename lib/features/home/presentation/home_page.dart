@@ -119,6 +119,10 @@ class _Spaced extends StatelessWidget {
 
 Color _surface(MatchModel m) =>
     CalendarCardPalette.matchSurface(m.matchType, unknownAsFinished: true);
+
+/// Titre des bulles de match : le bleu du liseré, presque blanc, pour rester
+/// lisible sur le fond bleu.
+Color _titleTint(Color border) => Color.lerp(border, Colors.white, .8)!;
 Color _border(MatchModel m) =>
     CalendarCardPalette.matchBorder(m.matchType, unknownAsFinished: true);
 
@@ -159,6 +163,7 @@ class _LastMatchBubble extends ConsumerWidget {
       surface: _surface(match),
       border: _border(match),
       title: 'DERNIER MATCH',
+      titleColor: _titleTint(_border(match)),
       trailing: AppFormats.calendarDateTimeCompact(
         match.kickoffAt,
         includeTime: false,
@@ -299,6 +304,7 @@ class _NextMatchBubble extends ConsumerWidget {
       surface: _surface(match),
       border: border,
       title: isLive ? 'EN DIRECT' : 'PROCHAIN MATCH',
+      titleColor: _titleTint(border),
       trailing: match.calendarTypeLabel,
       onTap: () => context.push(detailsRoute),
       padding: EdgeInsets.zero,
@@ -341,7 +347,7 @@ class _NextMatchBubble extends ConsumerWidget {
                     fontWeight: FontWeight.w400,
                     letterSpacing: .3,
                     height: 1.15,
-                    color: border,
+                    color: AppTheme.textPrimary,
                   ),
                 ),
               ],
@@ -462,6 +468,7 @@ class _NoNextMatchBubble extends StatelessWidget {
       surface: CalendarCardPalette.finishedSurface,
       border: CalendarCardPalette.finishedBorder,
       title: 'PROCHAIN MATCH',
+      titleColor: _titleTint(CalendarCardPalette.finishedBorder),
       child: Text(
         'Pas de match programmé',
         textAlign: TextAlign.center,
