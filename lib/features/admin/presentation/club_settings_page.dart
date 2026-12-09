@@ -4,7 +4,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
-import 'package:petit_filet/features/admin/presentation/club_season_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -540,7 +539,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'rewards': 'Statistiques et récompenses',
     'other': 'Autres réglages',
     'members': 'Membres et invitations',
-    'season': 'Saison',
   };
 
   static const Map<String, String> _searchHints = {
@@ -551,7 +549,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'members': 'code invitation inscrire membres',
     'contact':
         'adresse postale e-mail mail téléphone responsable président site rna siret',
-    'season': 'finir terminer clôturer archiver créer nouvelle saison',
   };
 
   bool _sectionMatches(String category, String title) {
@@ -1422,10 +1419,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             ..._rulesFor('members'),
           ],
         ),
-        // L'abonnement a son propre écran, ouvert depuis Paramètres.
-        _section('season', 'Saison', [
-          const ClubSeasonTile(),
-        ]),
       ],
     );
   }
