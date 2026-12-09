@@ -40,7 +40,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    expect(find.byIcon(Icons.more_vert), findsNothing);
   });
 
   testWidgets('un match à venir garde son crayon et ses options', (
@@ -54,8 +54,8 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    expect(find.byIcon(Icons.more_vert), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     expect(find.text('Modifier'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
@@ -71,9 +71,9 @@ void main() {
         status: 'a_venir',
       ),
     );
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
-    expect(find.text('Annuler'), findsOneWidget);
+    expect(find.text('Annuler le match'), findsOneWidget);
     expect(find.text('Modifier'), findsNothing);
     expect(find.text('Terminer'), findsNothing);
   });
@@ -89,7 +89,7 @@ void main() {
         status: 'a_venir',
       ),
     );
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
 
     // Avant : la ligne de menu n'avait ni nom ni action (conflit avec le
@@ -132,7 +132,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     expect(find.text('Supprimer définitivement…'), findsOneWidget);
     await tester.tap(find.text('Supprimer définitivement…'));
@@ -169,7 +169,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
