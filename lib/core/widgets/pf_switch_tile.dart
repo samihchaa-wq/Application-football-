@@ -16,6 +16,8 @@ class PfSwitchTile extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.trailingInfo,
+    this.help,
+    this.hint,
   });
 
   /// Texte affiché et annoncé avec l'interrupteur.
@@ -27,6 +29,12 @@ class PfSwitchTile extends StatelessWidget {
 
   /// Bouton placé juste après le libellé (en général « Informations »).
   final Widget? trailingInfo;
+
+  /// Ligne d'aide courte sous le libellé.
+  final Widget? help;
+
+  /// Texte d'aide lu par le lecteur d'écran avec l'interrupteur.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +55,25 @@ class PfSwitchTile extends StatelessWidget {
           children: [
             Expanded(
               // Le libellé est annoncé par l'interrupteur : pas de doublon.
-              child: ExcludeSemantics(
-                child: Text(
-                  label,
-                  style: enabled
-                      ? titleStyle
-                      : titleStyle.copyWith(color: theme.disabledColor),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ExcludeSemantics(
+                    child: Text(
+                      label,
+                      style: enabled
+                          ? titleStyle
+                          : titleStyle.copyWith(color: theme.disabledColor),
+                    ),
+                  ),
+                  if (help != null) ExcludeSemantics(child: help!),
+                ],
               ),
             ),
             if (trailingInfo != null) trailingInfo!,
             Semantics(
               label: label,
+              hint: hint,
               child: Switch.adaptive(value: value, onChanged: onChanged),
             ),
           ],

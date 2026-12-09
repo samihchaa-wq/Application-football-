@@ -64,7 +64,8 @@ void main() {
       'management-roster': '/admin',
       'management-season': '/admin/season',
       'management-history': '/admin/history',
-      'management-venues': '/admin/venues',
+      'management-teams': '/admin/stadiums',
+      'management-venues': '/admin/stadiums?onglet=stades',
       'management-subscription': '/admin/abonnement',
       'management-license': '/admin/licence',
     };
@@ -74,7 +75,7 @@ void main() {
       await tester.ensureVisible(row);
       await tester.tap(row);
       await tester.pumpAndSettle();
-      expect(find.text('page ${entry.value}'), findsOneWidget,
+      expect(find.text('page ${entry.value.split('?').first}'), findsOneWidget,
           reason: entry.key);
       router.dispose();
     }
