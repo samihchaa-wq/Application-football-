@@ -5,11 +5,13 @@ import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/more/presentation/calendar_subscription_tile.dart';
 import 'package:petit_filet/features/notifications/presentation/push_device_banner.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -90,8 +92,48 @@ class MorePage extends ConsumerWidget {
               _SettingsGroup(
                 children: [
                   _SettingsTile(
-                    title: 'Gestion du club',
-                    onTap: () => context.push('/admin/gestion'),
+                    title: 'Réglages du club',
+                    onTap: () => context.push('/admin/club'),
+                  ),
+                  _SettingsTile(
+                    title: 'Maillots',
+                    onTap: () => context.push('/admin/club/maillots'),
+                  ),
+                  _SettingsTile(
+                    title: 'Effectif',
+                    onTap: () => context.push('/admin'),
+                  ),
+                  _SettingsTile(
+                    title: 'Saison',
+                    onTap: () => context.push('/admin/season'),
+                  ),
+                  _SettingsTile(
+                    title: 'Ajouter des matchs passés',
+                    onTap: () => context.push('/admin/history'),
+                  ),
+                  _SettingsTile(
+                    title: 'Équipes adverses',
+                    onTap: () => _openTeamsStadiums(
+                      context,
+                      ref,
+                      '/admin/stadiums',
+                    ),
+                  ),
+                  _SettingsTile(
+                    title: 'Stades du club',
+                    onTap: () => _openTeamsStadiums(
+                      context,
+                      ref,
+                      '/admin/stadiums?onglet=stades',
+                    ),
+                  ),
+                  _SettingsTile(
+                    title: 'Abonnement',
+                    onTap: () => context.push('/admin/abonnement'),
+                  ),
+                  _SettingsTile(
+                    title: 'Licence',
+                    onTap: () => context.push('/admin/licence'),
                   ),
                 ],
               ),
@@ -135,6 +177,28 @@ class MorePage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Ouvre Équipes adverses ou Stades du club, puis rafraîchit les cartes de
+/// matchs au retour (un adversaire ou un stade a pu changer).
+Future<void> _openTeamsStadiums(
+  BuildContext context,
+  WidgetRef ref,
+  String location,
+) async {
+  await context.push(location);
+  if (!context.mounted) return;
+  try {
+    await ref.read(matchesControllerProvider.notifier).load(
+          allSeasons: true,
+          forceRefresh: true,
+        );
+  } catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(humanizeError(error))),
     );
   }
 }
