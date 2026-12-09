@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -942,7 +943,7 @@ class _PredictionsTable extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              prediction.points.round().toString(),
+              AppFormats.points(prediction.points),
               textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w400),
             ),
