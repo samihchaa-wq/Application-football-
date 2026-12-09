@@ -90,6 +90,7 @@ Future<void> pumpHome(
   SportMotmVote? vote,
   Size size = const Size(390, 844),
   double scale = 1,
+  Duration availabilityOpensIn = const Duration(days: -1),
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -123,7 +124,7 @@ Future<void> pumpHome(
             privateComment: null,
             updatedAt: null,
             availabilityState: 'open',
-            opensAt: now.subtract(const Duration(days: 1)),
+            opensAt: now.add(availabilityOpensIn),
             kickoffAt: now.add(const Duration(hours: 3)),
             canRespond: true,
             compositionState: 'draft',
@@ -205,6 +206,22 @@ void main() {
     expect(find.textContaining(RegExp(r'\d{2}:\d{2}')), findsWidgets);
     expect(find.textContaining('Dans '), findsNothing);
     expect(find.text('Pronostiquer'), findsOneWidget);
+    expect(find.text('Joueurs 10/14'), findsOneWidget);
+  });
+
+  testWidgets('pronos pas encore ouverts : pas de bouton Pronostiquer',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+        m('2', now.add(const Duration(days: 20)), true, null, null, 'TOAC Foot',
+            'a_venir'),
+      ],
+      availabilityOpensIn: const Duration(days: 12),
+    );
+    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(find.text('Pronostiquer'), findsNothing);
     expect(find.text('Joueurs 10/14'), findsOneWidget);
   });
 
