@@ -609,8 +609,6 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.event_busy_outlined, color: AppTheme.warning),
-            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -631,8 +629,7 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Tu ne fais pas partie de l’effectif convocable pour ce '
-                    'match. Modifie ou annule ta période dans Paramètres.',
+                    'Modifie ou annule ta période dans Paramètres.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

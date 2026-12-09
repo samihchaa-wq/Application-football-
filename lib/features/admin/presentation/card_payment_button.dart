@@ -77,18 +77,16 @@ class _CardPaymentButtonState extends ConsumerState<CardPaymentButton> {
   Widget build(BuildContext context) {
     final amount = widget.amountDueCents;
     if (amount == 0) {
-      return FilledButton.icon(
+      return FilledButton(
         key: const Key('club-claim-free-year'),
         onPressed: _busy ? null : _claimFreeYear,
-        icon: const Icon(Icons.card_giftcard_outlined),
-        label: Text(_busy ? 'Activation…' : 'Activer mon année offerte'),
+        child: Text(_busy ? 'Activation…' : 'Activer mon année offerte'),
       );
     }
-    return FilledButton.icon(
+    return FilledButton(
       key: const Key('club-pay-by-card'),
       onPressed: _busy ? null : () => unawaited(_pay()),
-      icon: const Icon(Icons.credit_card_outlined),
-      label: Text(
+      child: Text(
         _busy
             ? 'Ouverture du paiement…'
             : amount == null

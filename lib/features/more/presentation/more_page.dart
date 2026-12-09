@@ -6,12 +6,10 @@ import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
-import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/more/presentation/calendar_subscription_tile.dart';
 import 'package:petit_filet/features/notifications/presentation/push_device_banner.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -59,12 +57,10 @@ class MorePage extends ConsumerWidget {
                 if (!pushAppInstalled())
                   _SettingsTile(
                     key: const Key('more-install-app'),
-                    icon: Icons.install_mobile_outlined,
                     title: 'Installer l’appli sur mon téléphone',
                     onTap: () => showHomeScreenInstallGuide(context),
                   ),
                 _SettingsTile(
-                  icon: Icons.notifications_outlined,
                   title: 'Notifications',
                   onTap: () => context.push('/notification-settings'),
                 ),
@@ -72,18 +68,15 @@ class MorePage extends ConsumerWidget {
                 // Les admins ont leur Effectif modifiable plus bas.
                 if (!isAdminView)
                   _SettingsTile(
-                    icon: Icons.groups_outlined,
                     title: 'Effectif',
                     onTap: () => context.push('/effectif'),
                   ),
                 if (sportsEnabled) ...[
                   _SettingsTile(
-                    icon: Icons.event_busy_outlined,
                     title: 'Indisponibilité',
                     onTap: () => context.push('/unavailability'),
                   ),
                   _SettingsTile(
-                    icon: Icons.format_list_numbered_outlined,
                     title: 'Liste d’attente',
                     onTap: () => context.push(
                       isAdminView ? '/admin/waitlist' : '/waitlist',
@@ -97,50 +90,8 @@ class MorePage extends ConsumerWidget {
               _SettingsGroup(
                 children: [
                   _SettingsTile(
-                    icon: Icons.groups_outlined,
-                    title: 'Effectif',
-                    onTap: () => context.push('/admin'),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.stadium_outlined,
-                    title: 'Équipes & stades',
-                    onTap: () async {
-                      await context.push('/admin/stadiums');
-                      if (!context.mounted) return;
-                      // Rafraîchir les cartes de matchs après une modification.
-                      try {
-                        await ref.read(matchesControllerProvider.notifier).load(
-                              allSeasons: true,
-                              forceRefresh: true,
-                            );
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(humanizeError(error))),
-                        );
-                      }
-                    },
-                  ),
-                  // Propre à Petit Filet : les réglages de chaque club.
-                  _SettingsTile(
-                    icon: Icons.tune_outlined,
-                    title: 'Réglages du club',
-                    onTap: () => context.push('/admin/club'),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.history_outlined,
-                    title: 'Ajouter des matchs passés',
-                    onTap: () => context.push('/admin/history'),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.badge_outlined,
-                    title: 'Licence',
-                    onTap: () => context.push('/admin/licence'),
-                  ),
-                  _SettingsTile(
-                    icon: Icons.credit_card_outlined,
-                    title: 'Abonnement',
-                    onTap: () => context.push('/admin/abonnement'),
+                    title: 'Gestion du club',
+                    onTap: () => context.push('/admin/gestion'),
                   ),
                 ],
               ),
@@ -150,17 +101,14 @@ class MorePage extends ConsumerWidget {
             _SettingsGroup(
               children: [
                 _SettingsTile(
-                  icon: Icons.privacy_tip_outlined,
                   title: 'Confidentialité',
                   onTap: () => context.push('/legal/confidentialite'),
                 ),
                 _SettingsTile(
-                  icon: Icons.description_outlined,
                   title: 'Conditions d’utilisation',
                   onTap: () => context.push('/legal/cgu'),
                 ),
                 _SettingsTile(
-                  icon: Icons.gavel_outlined,
                   title: 'Mentions légales',
                   onTap: () => context.push('/legal/mentions'),
                 ),
@@ -309,7 +257,7 @@ class _SettingsGroup extends StatelessWidget {
       child: Column(
         children: [
           for (var index = 0; index < children.length; index += 1) ...[
-            if (index > 0) const Divider(height: 1, indent: 56),
+            if (index > 0) const Divider(height: 1, indent: 16),
             children[index],
           ],
         ],
@@ -321,19 +269,16 @@ class _SettingsGroup extends StatelessWidget {
 class _SettingsTile extends StatelessWidget {
   const _SettingsTile({
     super.key,
-    this.icon,
     required this.title,
     required this.onTap,
   });
 
-  final IconData? icon;
   final String title;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: icon == null ? null : Icon(icon, color: AppTheme.primaryBright),
       title: Text(title),
       trailing: const Icon(Icons.chevron_right),
       onTap: onTap,

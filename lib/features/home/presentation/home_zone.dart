@@ -118,6 +118,9 @@ class HomeZone extends ConsumerWidget {
     final border = gold
         ? CalendarCardPalette.eventBorder
         : CalendarCardPalette.finishedBorder;
+    // Titre et flèches en clair : le gris du liseré est trop foncé sur le
+    // bandeau sombre. Seul l'or des badges se lit déjà bien.
+    final titleColor = gold ? border : AppTheme.textPrimary;
     final surface = gold
         ? CalendarCardPalette.eventSurface
         : CalendarCardPalette.finishedSurface;
@@ -141,7 +144,7 @@ class HomeZone extends ConsumerWidget {
             padding: EdgeInsets.zero,
             tooltip: tip,
             onPressed: () => go(d),
-            icon: Icon(icon, size: 26, color: border),
+            icon: Icon(icon, size: 26, color: titleColor),
           ),
         );
     final band = Container(
@@ -160,7 +163,7 @@ class HomeZone extends ConsumerWidget {
                 fontWeight: FontWeight.w400,
                 letterSpacing: 1.4,
                 height: 1.1,
-                color: border,
+                color: titleColor,
               ),
             ),
           ),

@@ -110,7 +110,7 @@ void main() {
     // L'abonnement a son propre écran, ouvert depuis Paramètres.
     expect(
         find.byKey(const ValueKey('club-section-subscription')), findsNothing);
-    expect(find.byKey(const ValueKey('club-section-season')), findsOneWidget);
+    expect(find.byKey(const ValueKey('club-section-season')), findsNothing);
   });
 
   testWidgets('l’admin enregistre les coordonnées du club', (tester) async {

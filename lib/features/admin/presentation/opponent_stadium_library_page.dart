@@ -170,7 +170,6 @@ class _OpponentStadiumLibraryPageState
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _saving ? null : () => _openEditor(),
-        icon: const Icon(Icons.add_outlined),
         label: const Text('Ajouter'),
       ),
       body: RefreshIndicator(
@@ -357,7 +356,6 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
                 maxLength: 120,
                 decoration: const InputDecoration(
                   labelText: 'Équipe',
-                  prefixIcon: Icon(Icons.shield_outlined),
                 ),
                 validator: (raw) {
                   final value = raw?.trim() ?? '';
@@ -374,7 +372,6 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
                 maxLength: 120,
                 decoration: const InputDecoration(
                   labelText: 'Stade / terrain actuel',
-                  prefixIcon: Icon(Icons.stadium_outlined),
                 ),
               ),
               const SizedBox(height: 8),
@@ -387,7 +384,6 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
                 maxLength: 300,
                 decoration: const InputDecoration(
                   labelText: 'Adresse',
-                  prefixIcon: Icon(Icons.place_outlined),
                   alignLabelWithHint: true,
                 ),
               ),

@@ -22,9 +22,8 @@ void main() {
 
     expect(find.byKey(const Key('club-suspended-title')), findsOneWidget);
     expect(
-        find.text('Les données du club sont conservées. L’accès reviendra '
-            'dès que l’administrateur de ton club aura régularisé '
-            'l’abonnement.'),
+        find.text('Les données du club sont conservées. L’accès revient dès '
+            'que l’abonnement est réglé.'),
         findsOneWidget);
     expect(find.text('contact@petitfilet.fr'), findsOneWidget);
     expect(find.byKey(const Key('support-contact-button')), findsOneWidget);

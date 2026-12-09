@@ -32,8 +32,6 @@ class ClubSuspendedPage extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.pause_circle_outlined, size: 56),
-                    const SizedBox(height: 16),
                     Text(
                       'L’accès de ton club est suspendu',
                       key: const Key('club-suspended-title'),
@@ -42,9 +40,8 @@ class ClubSuspendedPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Les données du club sont conservées. L’accès reviendra '
-                      'dès que l’administrateur de ton club aura régularisé '
-                      'l’abonnement.',
+                      'Les données du club sont conservées. L’accès revient dès '
+                      'que l’abonnement est réglé.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
@@ -74,11 +71,10 @@ class ClubSuspendedPage extends ConsumerWidget {
                       center: true,
                     ),
                     const SizedBox(height: 8),
-                    TextButton.icon(
+                    TextButton(
                       key: const Key('club-suspended-sign-out'),
                       onPressed: () => confirmAndSignOut(context, ref),
-                      icon: const Icon(Icons.logout),
-                      label: const Text('Se déconnecter'),
+                      child: const Text('Se déconnecter'),
                     ),
                   ],
                 ),

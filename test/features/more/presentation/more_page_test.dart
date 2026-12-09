@@ -46,6 +46,7 @@ const _destinations = [
   '/waitlist',
   '/admin/waitlist',
   '/admin',
+  '/admin/gestion',
   '/admin/stadiums',
   '/admin/club',
   '/admin/history',
@@ -150,11 +151,7 @@ void main() {
       'Synchroniser mon calendrier',
       'Indisponibilité',
       'Liste d’attente',
-      'Effectif',
-      'Équipes & stades',
-      'Réglages du club',
-      'Ajouter des matchs passés',
-      'Abonnement',
+      'Gestion du club',
       'Confidentialité',
       'Conditions d’utilisation',
       'Mentions légales',
@@ -194,7 +191,7 @@ void main() {
     );
   });
 
-  testWidgets('an admin opens the stadiums directly from Paramètres', (
+  testWidgets('an admin opens the club management from Paramètres', (
     tester,
   ) async {
     tester.view
@@ -203,27 +200,13 @@ void main() {
     addTearDown(tester.view.reset);
     await _pumpMorePage(tester, profile: _admin, sportsEnabled: true);
 
-    expect(find.text('Réglages'), findsNothing);
-    expect(find.text('Équipes & stades'), findsOneWidget);
-    await tester.ensureVisible(find.text('Équipes & stades'));
-    await tester.tap(find.text('Équipes & stades'));
+    // Les anciennes lignes sont rangées dans la page Gestion du club.
+    expect(find.text('Équipes & stades'), findsNothing);
+    expect(find.text('Abonnement'), findsNothing);
+    await tester.ensureVisible(find.text('Gestion du club'));
+    await tester.tap(find.text('Gestion du club'));
     await tester.pumpAndSettle();
-    expect(find.text('page /admin/stadiums'), findsOneWidget);
-  });
-
-  testWidgets('an admin opens the subscription from Paramètres', (
-    tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(1170, 3000)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await _pumpMorePage(tester, profile: _admin, sportsEnabled: true);
-
-    await tester.ensureVisible(find.text('Abonnement'));
-    await tester.tap(find.text('Abonnement'));
-    await tester.pumpAndSettle();
-    expect(find.text('page /admin/abonnement'), findsOneWidget);
+    expect(find.text('page /admin/gestion'), findsOneWidget);
   });
 
   testWidgets('a player opens the read-only roster from Paramètres', (
@@ -272,8 +255,7 @@ void main() {
     expect(find.text('CLUB · ADMIN'), findsNothing);
     // Effectif en lecture seule, ouvert à tous les membres.
     expect(find.text('Effectif'), findsOneWidget);
-    expect(find.text('Réglages du club'), findsNothing);
-    expect(find.text('Équipes & stades'), findsNothing);
+    expect(find.text('Gestion du club'), findsNothing);
     expect(find.text('Finir la saison'), findsNothing);
     expect(find.text('Abonnement'), findsNothing);
     expect(find.text('Indisponibilité'), findsNothing);

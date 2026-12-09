@@ -35,8 +35,6 @@ class ClubRosterPage extends ConsumerWidget {
                 child: PfEmptyState(
                   icon: Icons.calendar_month_outlined,
                   title: 'Aucune saison ouverte',
-                  message: 'L’effectif apparaîtra quand le club aura ouvert '
-                      'une saison.',
                 ),
               )
             : _RosterList(seasonId: seasonId),
@@ -75,7 +73,6 @@ class _RosterList extends ConsumerWidget {
             child: PfEmptyState(
               icon: Icons.groups_outlined,
               title: 'Effectif vide',
-              message: 'Aucun joueur dans l’effectif de la saison.',
             ),
           );
         }
