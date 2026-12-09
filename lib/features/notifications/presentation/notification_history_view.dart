@@ -199,8 +199,7 @@ class _NotificationHistoryViewState
                 _HistoryMessage(
                   icon: Icons.notifications_none_outlined,
                   title: 'Aucune notification pour l’instant',
-                  message: 'Les notifications du club arriveront ici, même '
-                      'celles que ton téléphone n’a pas affichées.',
+                  message: 'Les notifications du club arriveront ici.',
                 ),
               ],
             )
@@ -213,11 +212,10 @@ class _NotificationHistoryViewState
                 if (index == 0) {
                   return Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton.icon(
+                    child: TextButton(
                       key: const ValueKey('notification-clear-all'),
                       onPressed: _deleteAll,
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 20),
-                      label: const Text('Effacer toutes'),
+                      child: const Text('Effacer toutes'),
                     ),
                   );
                 }

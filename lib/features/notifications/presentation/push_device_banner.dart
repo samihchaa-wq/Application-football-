@@ -193,12 +193,6 @@ class _CollapsedWarning extends StatelessWidget {
                 child: SizedBox(width: 4, height: 40),
               ),
               const SizedBox(width: 10),
-              const Icon(
-                Icons.warning_amber_outlined,
-                size: 18,
-                color: AppTheme.warning,
-              ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
@@ -307,7 +301,7 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
     final android = _platform == InstallPlatform.android;
     final canPrompt = android && pushCanPromptInstall();
 
-    Widget step(int number, IconData icon, String text) {
+    Widget step(int number, String text) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -324,8 +318,6 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
               ),
             ),
             const SizedBox(width: 12),
-            Icon(icon, size: 22),
-            const SizedBox(width: 10),
             Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
           ],
         ),
@@ -336,18 +328,15 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
         ? [
             step(
               1,
-              Icons.more_vert,
               'Dans Chrome, touche le menu ⋮ en haut à droite.',
             ),
             step(
               2,
-              Icons.install_mobile_outlined,
               'Choisis «\u00a0Installer l’application\u00a0» (ou «\u00a0Ajouter '
               'à l’écran d’accueil\u00a0»), puis confirme.',
             ),
             step(
               3,
-              Icons.touch_app_outlined,
               'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
               'notifications.',
             ),
@@ -355,18 +344,15 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
         : [
             step(
               1,
-              Icons.ios_share_outlined,
               'Dans Safari, touche le bouton Partager, en bas de l’écran.',
             ),
             step(
               2,
-              Icons.add_box_outlined,
               'Fais défiler et choisis «\u00a0Sur l’écran d’accueil\u00a0», '
               'puis «\u00a0Ajouter\u00a0».',
             ),
             step(
               3,
-              Icons.touch_app_outlined,
               'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
               'notifications.',
             ),
@@ -393,12 +379,10 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
                 segments: const [
                   ButtonSegment(
                     value: InstallPlatform.iphone,
-                    icon: Icon(Icons.phone_iphone_outlined),
                     label: Text('iPhone'),
                   ),
                   ButtonSegment(
                     value: InstallPlatform.android,
-                    icon: Icon(Icons.phone_android_outlined),
                     label: Text('Android'),
                   ),
                 ],
@@ -414,11 +398,10 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
             if (canPrompt) ...[
               SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: FilledButton(
                   key: const Key('install-guide-now'),
                   onPressed: _installNow,
-                  icon: const Icon(Icons.install_mobile_outlined),
-                  label: const Text('Installer maintenant'),
+                  child: const Text('Installer maintenant'),
                 ),
               ),
               const SizedBox(height: 8),

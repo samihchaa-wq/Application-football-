@@ -215,11 +215,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               children: [
                                 if ((profile?.username ?? '').isNotEmpty)
                                   _ProfileMetaChip(
-                                    icon: Icons.alternate_email_outlined,
                                     label: profile!.username!,
                                   ),
                                 _ProfileMetaChip(
-                                  icon: Icons.shield_outlined,
                                   label: profile == null
                                       ? 'Rôle inconnu'
                                       : profile.role.label,
@@ -233,12 +231,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ),
                 ),
               ),
-              TextButton.icon(
+              TextButton(
                 onPressed: busy ? null : _pickAndUploadPhoto,
-                icon: const Icon(Icons.photo_camera_outlined),
                 // « Photo : Type joueur » ne disait pas que le bouton sert à
                 // changer de photo.
-                label: const Text('Changer ma photo'),
+                child: const Text('Changer ma photo'),
               ),
               SizedBox(height: sectionGap),
               Card(
@@ -314,7 +311,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               // membres (audit du 26/11/2026, point 39).
               if (ref.watch(isRealAdminProvider)) ...[
                 SizedBox(height: compact ? 6 : 8),
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: busy
                       ? null
                       : () => Navigator.of(context).push(
@@ -322,27 +319,31 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               builder: (_) => const TwoFactorPage(),
                             ),
                           ),
-                  icon: const Icon(Icons.shield_outlined),
-                  label: const Text('Double authentification'),
+                  child: const Text('Double authentification'),
                 ),
               ],
               SizedBox(height: compact ? 6 : 8),
-              OutlinedButton.icon(
+              OutlinedButton(
                 onPressed: busy ? null : () => _editEmail(context, profile),
-                icon: const Icon(Icons.mail_outlined),
-                label: Text(_emailLabel(profile)),
+                child: Text(_emailLabel(profile)),
               ),
               SizedBox(height: compact ? 6 : 8),
-              FilledButton.icon(
+              FilledButton(
                 onPressed: busy ? null : _saveProfile,
-                icon: busy
-                    ? const SizedBox(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy) ...[
+                      const SizedBox(
                         width: 18,
                         height: 18,
                         child: PfProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: const Text('Enregistrer les modifications'),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    const Text('Enregistrer les modifications'),
+                  ],
+                ),
               ),
               if (_localError != null || authState.error != null) ...[
                 SizedBox(height: compact ? 6 : 8),
@@ -619,9 +620,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 }
 
 class _ProfileMetaChip extends StatelessWidget {
-  const _ProfileMetaChip({required this.icon, required this.label});
+  const _ProfileMetaChip({required this.label});
 
-  final IconData icon;
   final String label;
 
   @override
@@ -636,8 +636,6 @@ class _ProfileMetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.textFaint),
-          const SizedBox(width: 5),
           Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
