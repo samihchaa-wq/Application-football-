@@ -22,23 +22,11 @@ class PfStatusBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (accent, icon) = switch (tone) {
-      PfStatusTone.info => (
-          AppTheme.info,
-          Icons.info_outlined,
-        ),
-      PfStatusTone.success => (
-          AppTheme.success,
-          Icons.check_circle_outlined,
-        ),
-      PfStatusTone.warning => (
-          AppTheme.warning,
-          Icons.warning_amber_outlined,
-        ),
-      PfStatusTone.error => (
-          theme.colorScheme.error,
-          Icons.error_outlined,
-        ),
+    final accent = switch (tone) {
+      PfStatusTone.info => AppTheme.info,
+      PfStatusTone.success => AppTheme.success,
+      PfStatusTone.warning => AppTheme.warning,
+      PfStatusTone.error => theme.colorScheme.error,
     };
 
     return Semantics(
@@ -72,8 +60,6 @@ class PfStatusBanner extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(icon, size: compact ? 20 : 22, color: accent),
-                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
