@@ -291,10 +291,10 @@ class CalendarCompactRow extends StatelessWidget {
         ? null
         : Container(
             width: double.infinity,
-            constraints: BoxConstraints(
-              minHeight: trailing == null ? 0 : 40,
+            padding: EdgeInsets.symmetric(
+              horizontal: 8,
+              vertical: trailing == null ? 6 : 2,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             decoration: BoxDecoration(
               color: Color.alphaBlend(
                 Colors.black.withValues(alpha: .2),
@@ -308,7 +308,7 @@ class CalendarCompactRow extends StatelessWidget {
                 if (note != null)
                   Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: trailing == null ? 0 : 36,
+                      horizontal: trailing == null ? 0 : 30,
                     ),
                     child: Text(
                       note!,
@@ -322,7 +322,14 @@ class CalendarCompactRow extends StatelessWidget {
                     ),
                   ),
                 if (trailing != null)
-                  Align(alignment: Alignment.centerRight, child: trailing!),
+                  // Bande fine : le crayon (prévu pour 40 px) est réduit à 28.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox.square(
+                      dimension: 28,
+                      child: FittedBox(child: trailing!),
+                    ),
+                  ),
               ],
             ),
           );
