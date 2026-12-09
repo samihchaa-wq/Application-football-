@@ -90,11 +90,10 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            OutlinedButton.icon(
+            OutlinedButton(
               key: const Key('profile-export-data'),
               onPressed: _exporting ? null : _export,
-              icon: const Icon(Icons.download_outlined, size: 18),
-              label: Text(
+              child: Text(
                 _exporting ? 'Préparation…' : 'Télécharger mes données',
               ),
             ),
@@ -102,14 +101,13 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
           ],
         ),
         const SizedBox(height: 8),
-        TextButton.icon(
+        TextButton(
           key: const Key('profile-delete-account'),
           style: TextButton.styleFrom(
             foregroundColor: theme.colorScheme.error,
           ),
           onPressed: _deleting ? null : _delete,
-          icon: const Icon(Icons.delete_forever_outlined, size: 18),
-          label: Text(_deleting ? 'Suppression…' : 'Supprimer mon compte'),
+          child: Text(_deleting ? 'Suppression…' : 'Supprimer mon compte'),
         ),
       ],
     );

@@ -412,7 +412,7 @@ void main() {
     ];
     await pumpStats(tester, section: 'rankings', size: const Size(360, 780));
     expect(find.text('Actuel'), findsOneWidget);
-    expect(find.text('2,56'), findsOneWidget);
+    expect(find.text('256'), findsOneWidget);
     await tester.tap(find.text('Précédente'));
     await tester.pumpAndSettle();
     expect(find.text('Ancien'), findsOneWidget);
@@ -477,7 +477,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('104'), findsOneWidget);
-    expect(find.text('2,47'), findsOneWidget);
+    expect(find.text('247'), findsOneWidget);
   });
 
   testWidgets('les points du classement Prono sont centrés', (tester) async {
@@ -487,7 +487,7 @@ void main() {
 
     await pumpStats(tester, section: 'rankings');
 
-    expect(tester.widget<Text>(find.text('0,37')).textAlign, TextAlign.center);
+    expect(tester.widget<Text>(find.text('37')).textAlign, TextAlign.center);
   });
 
   testWidgets('sans total publié par la base, la colonne Prono reste vide',

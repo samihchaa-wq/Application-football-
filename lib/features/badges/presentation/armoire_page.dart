@@ -101,15 +101,13 @@ class ArmoirePage extends ConsumerWidget {
                       child: PfEmptyState(
                         icon: Icons.emoji_events_outlined,
                         title: 'Ta collection est vide',
-                        message: 'Joue, pronostique et gagne des matchs pour '
-                            'débloquer tes premiers badges.',
+                        message: 'Aucun badge pour l’instant.',
                       ),
                     ),
                   if (unlocked.isNotEmpty) ...[
                     _SectionTitle(
                       title: 'Débloqués',
                       count: unlocked.length,
-                      icon: Icons.workspace_premium_outlined,
                     ),
                     const SizedBox(height: 14),
                     _BadgeGrid(
@@ -124,7 +122,6 @@ class ArmoirePage extends ConsumerWidget {
                     _SectionTitle(
                       title: 'En progression',
                       count: armoire.inProgress.length,
-                      icon: Icons.trending_up_outlined,
                     ),
                     const SizedBox(height: 14),
                     LayoutBuilder(
@@ -149,17 +146,6 @@ class ArmoirePage extends ConsumerWidget {
                     _SectionTitle(
                       title: 'Badges mystères',
                       count: toDiscover.length,
-                      icon: Icons.lock_outlined,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Continue à jouer pour révéler ces récompenses.',
-                      style: Theme.of(
-                        context,
-                      )
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: AppTheme.textFaint),
                     ),
                     const SizedBox(height: 14),
                     _BadgeGrid(
@@ -184,19 +170,15 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.title,
     required this.count,
-    required this.icon,
   });
 
   final String title;
   final int count;
-  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppTheme.primaryBright),
-        const SizedBox(width: 8),
         Text(
           title,
           style: Theme.of(

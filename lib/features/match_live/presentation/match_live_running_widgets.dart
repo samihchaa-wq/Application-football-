@@ -52,8 +52,10 @@ class _LiveHeaderBar extends ConsumerWidget {
           fullName: own ? ClubIdentity.name : opponentName,
           score: own ? session.scoreOwn : session.scoreAdverse,
           canEdit: canEdit,
-          onIncrement: () =>
-              controller.adjustScore(team: own ? 'us' : 'them', delta: 1),
+          onIncrement: () {
+            HapticFeedback.heavyImpact();
+            controller.adjustScore(team: own ? 'us' : 'them', delta: 1);
+          },
           onDecrement: () =>
               controller.adjustScore(team: own ? 'us' : 'them', delta: -1),
         );
@@ -683,20 +685,23 @@ class _PendingSubstitutions extends StatelessWidget {
                 const SizedBox(width: AppSpacing.contentGap),
                 Expanded(
                   flex: 2,
-                  child: FilledButton.icon(
+                  child: FilledButton(
                     onPressed: busy ? null : onValidate,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: PfProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check_outlined),
-                    label: Text(
-                      pending.length == 1
-                          ? 'Valider'
-                          : 'Valider (${pending.length})',
-                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (busy) ...[
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: PfProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8)
+                      ],
+                      Text(
+                        pending.length == 1
+                            ? 'Valider'
+                            : 'Valider (${pending.length})',
+                      )
+                    ]),
                   ),
                 ),
               ],

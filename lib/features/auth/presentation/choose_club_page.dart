@@ -147,12 +147,10 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             segments: const [
               ButtonSegment(
                 value: RegisterMode.join,
-                icon: Icon(Icons.group_add_outlined),
                 label: Text('Rejoindre un club'),
               ),
               ButtonSegment(
                 value: RegisterMode.create,
-                icon: Icon(Icons.add_business_outlined),
                 label: Text('Créer un club'),
               ),
             ],
@@ -171,7 +169,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Nom du club',
-                prefixIcon: Icon(Icons.shield_outlined),
               ),
             ),
             const SizedBox(height: 16),
@@ -181,7 +178,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'Nom court (facultatif)',
-                prefixIcon: Icon(Icons.short_text),
               ),
             ),
           ] else
@@ -193,7 +189,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
               autocorrect: false,
               decoration: const InputDecoration(
                 labelText: 'Code d’invitation du club',
-                prefixIcon: Icon(Icons.key_outlined),
               ),
             ),
           const SizedBox(height: 16),
@@ -203,7 +198,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Prénom',
-              prefixIcon: Icon(Icons.person_outlined),
             ),
           ),
           const SizedBox(height: 16),
@@ -213,7 +207,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             textCapitalization: TextCapitalization.words,
             decoration: const InputDecoration(
               labelText: 'Nom',
-              prefixIcon: Icon(Icons.badge_outlined),
             ),
           ),
           const SizedBox(height: 16),
@@ -236,28 +229,31 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
             ),
           ],
           const SizedBox(height: 24),
-          FilledButton.icon(
+          FilledButton(
             onPressed: _submitting ? null : _submit,
-            icon: _submitting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.sports_soccer_outlined),
-            label: Text(
-              _submitting
-                  ? 'En cours…'
-                  : create
-                      ? 'Créer mon club'
-                      : 'Rejoindre le club',
-            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_submitting) ...[
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: PfProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8)
+              ],
+              Flexible(
+                  child: Text(
+                _submitting
+                    ? 'En cours…'
+                    : create
+                        ? 'Créer mon club'
+                        : 'Rejoindre le club',
+              ))
+            ]),
           ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
+          OutlinedButton(
             onPressed: _submitting ? null : () => context.go('/control'),
-            icon: const Icon(Icons.admin_panel_settings_outlined),
-            label: const Text('Ouvrir la Console gestionnaire'),
+            child: const Text('Ouvrir la Console gestionnaire'),
           ),
           const SizedBox(height: 12),
           TextButton(

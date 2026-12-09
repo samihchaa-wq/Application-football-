@@ -140,11 +140,10 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
           },
         ),
         const SizedBox(height: 16),
-        OutlinedButton.icon(
+        OutlinedButton(
           key: const Key('club-export-data'),
           onPressed: _busy ? null : _export,
-          icon: const Icon(Icons.download_outlined),
-          label: const Text('Télécharger les données du club'),
+          child: const Text('Télécharger les données du club'),
         ),
         const SizedBox(height: 16),
         const Text(
@@ -154,13 +153,12 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
           'données, écris-nous : nous répondons sous un mois.',
         ),
         const SizedBox(height: 4),
-        TextButton.icon(
+        TextButton(
           key: const Key('club-deletion-request'),
           onPressed: () => launchUrl(
             SupportContact.mailtoUri('Suppression du club et de ses données'),
           ),
-          icon: const Icon(Icons.mail_outlined),
-          label: const Text('Demander la suppression du club'),
+          child: const Text('Demander la suppression du club'),
         ),
       ],
     );
