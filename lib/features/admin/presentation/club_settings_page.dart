@@ -1,9 +1,11 @@
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
+import 'package:petit_filet/features/admin/presentation/club_number_field.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -508,47 +510,54 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     );
   }
 
-  Widget _infoButton(String key, String title, String description) =>
-      IconButton(
-        key: ValueKey('club-info-$key'),
-        tooltip: 'Informations : $title',
-        icon: const Icon(Icons.info_outlined, size: 20),
-        onPressed: () => _showInfo(title, description),
-      );
-
-  /// Réglage chiffré avec boutons − / +. Sur un écran étroit, les boutons
-  /// passent sous le libellé : à côté, ils ne lui laissaient qu'une
-  /// soixantaine de pixels et les mots se coupaient en deux
-  /// (« Convoqué / s par défaut »).
-  Widget _stepperTile({
-    required Key key,
-    required Widget title,
-    required Widget stepper,
-  }) =>
-      LayoutBuilder(
-        key: key,
-        builder: (context, constraints) {
-          if (constraints.maxWidth >= _stepperInlineMinWidth) {
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: title,
-              trailing: stepper,
-            );
-          }
-          return ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: title,
-            subtitle: Align(alignment: Alignment.centerRight, child: stepper),
-          );
-        },
-      );
-
   static const double _stepperInlineMinWidth = 420;
 
-  Widget _labelWithInfo(String key, String label, String description) => Row(
+  /// Première phrase de l'aide, sur une à deux lignes : la personne la lit
+  /// sans rien ouvrir. Un appui ouvre le texte complet.
+  static String _shortHelp(String text) {
+    final flat = text.replaceAll('\n', ' ').trim();
+    final end = flat.indexOf(RegExp(r'[.!?](\s|$)'));
+    final first = end == -1 ? flat : flat.substring(0, end + 1);
+    return first.length > 110
+        ? '${first.substring(0, 107).trimRight()}…'
+        : first;
+  }
+
+  /// [full] : pour les interrupteurs, dont toute la ligne bascule au toucher.
+  /// Le texte est alors montré entier (trois lignes au plus) et ne s'ouvre pas.
+  Widget _help(String key, String title, String description,
+      {bool full = false}) {
+    final theme = Theme.of(context);
+    final text = Text(
+      full ? description.split('\n').first : _shortHelp(description),
+      maxLines: full ? 3 : 2,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: AppTheme.textSecondary,
+      ),
+    );
+    if (full) {
+      return Padding(
+        key: ValueKey('club-help-$key'),
+        padding: const EdgeInsets.only(top: 2, bottom: 6),
+        child: text,
+      );
+    }
+    return InkWell(
+      key: ValueKey('club-info-$key'),
+      onTap: () => _showInfo(title, description),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 6),
+        child: text,
+      ),
+    );
+  }
+
+  Widget _labelWithInfo(String key, String label, String description) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: WordSafeText(label)),
-          _infoButton(key, label, description),
+          WordSafeText(label),
+          _help(key, label, description),
         ],
       );
 
@@ -789,11 +798,13 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             PfSwitchTile(
               key: ValueKey('club-module-${module.key}'),
               label: module.label,
-              trailingInfo: _infoButton(
+              help: _help(
                 'module-${module.key}',
                 module.label,
-                '${module.description}\n\nLa désactivation conserve les données existantes.',
+                module.description,
+                full: true,
               ),
+              hint: module.description,
               value: _modules.isEnabled(module),
               onChanged: _pendingModules.contains(module)
                   ? null
@@ -898,8 +909,13 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Widget _boolRuleTile(ClubRule rule) => PfSwitchTile(
         key: ValueKey('club-rule-${rule.key}'),
         label: rule.label,
-        trailingInfo:
-            _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
+        help: _help(
+          'rule-${rule.key}',
+          rule.label,
+          rule.description,
+          full: true,
+        ),
+        hint: rule.description.split('\n').first,
         value: rule.value == 1,
         onChanged:
             _ruleLocked(rule) ? null : (value) => _setRule(rule, value ? 1 : 0),
@@ -937,6 +953,41 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   }
 
   Widget _numberRuleTile(ClubRule rule) {
+    // Durées, délais, points : un petit champ où l'on tape la valeur. Les
+    // multiplicateurs (cotes) gardent leurs boutons − / + : leur valeur est
+    // enregistrée en dixièmes et s'affiche « × 1,5 ».
+    if (rule.unit != ClubRules.multiplierUnit) {
+      return Padding(
+        key: ValueKey('club-rule-${rule.key}'),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _labelWithInfo(
+                'rule-${rule.key}',
+                rule.label,
+                _ruleInfo(rule),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: ClubNumberField(
+                key: ValueKey('club-rule-${rule.key}-field'),
+                label: rule.label,
+                value: rule.value,
+                min: rule.min,
+                max: rule.max,
+                unit: rule.unit,
+                onChanged:
+                    _ruleLocked(rule) ? null : (value) => _setRule(rule, value),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     int stepped({required bool up}) => ClubRules.stepValue(
           rule.key,
           rule.value,
@@ -993,11 +1044,9 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         ),
       ],
     );
-    final title = Row(
-      children: [
-        Expanded(child: ExcludeSemantics(child: WordSafeText(rule.label))),
-        _infoButton('rule-${rule.key}', rule.label, _ruleInfo(rule)),
-      ],
+    final title = ExcludeSemantics(
+      excluding: false,
+      child: _labelWithInfo('rule-${rule.key}', rule.label, _ruleInfo(rule)),
     );
     return LayoutBuilder(
       key: ValueKey('club-rule-${rule.key}'),
@@ -1320,45 +1369,43 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: 'N° RNA ou SIRET de l’association',
-                suffixIcon: _infoButton(
-                  'registration',
-                  'Numéro de l’association',
-                  'Facultatif. Numéro RNA (W suivi de 9 chiffres), SIREN '
-                      '(9 chiffres) ou SIRET (14 chiffres). Il apparaît sur '
-                      'les factures.',
-                ),
+                helperText:
+                    'Facultatif. RNA (W + 9 chiffres), SIREN (9) ou SIRET (14). '
+                    'Il apparaît sur les factures.',
+                helperMaxLines: 2,
               ),
             ),
           ],
         ),
         _section('squad', 'Effectif et convocations', [
           const SizedBox(height: 8),
-          _stepperTile(
+          Padding(
             key: const Key('club-usual-squad-size'),
-            title: _labelWithInfo(
-              'quota',
-              'Convoqués par défaut',
-              'Nombre prévu à la création d’un match (1 à 30). Peut être modifié par rencontre.',
-            ),
-            stepper: Row(
-              mainAxisSize: MainAxisSize.min,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton(
-                  key: const Key('club-usual-squad-size-minus'),
-                  icon: const Icon(Icons.remove_circle_outlined),
-                  tooltip: 'Retirer',
-                  onPressed: _savingUsualSquadSize || _usualSquadSize <= 1
-                      ? null
-                      : () => _saveUsualSquadSize(_usualSquadSize - 1),
+                Expanded(
+                  child: _labelWithInfo(
+                    'quota',
+                    'Convoqués par défaut',
+                    'Nombre prévu à la création d’un match (1 à 30). '
+                        'Peut être modifié par rencontre.',
+                  ),
                 ),
-                Text('$_usualSquadSize'),
-                IconButton(
-                  key: const Key('club-usual-squad-size-plus'),
-                  icon: const Icon(Icons.add_circle_outlined),
-                  tooltip: 'Ajouter',
-                  onPressed: _savingUsualSquadSize || _usualSquadSize >= 30
-                      ? null
-                      : () => _saveUsualSquadSize(_usualSquadSize + 1),
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: ClubNumberField(
+                    key: const Key('club-usual-squad-size-field'),
+                    label: 'Convoqués par défaut',
+                    value: _usualSquadSize,
+                    min: 1,
+                    max: 30,
+                    unit: '',
+                    onChanged:
+                        _savingUsualSquadSize ? null : _saveUsualSquadSize,
+                  ),
                 ),
               ],
             ),
@@ -1376,11 +1423,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
               labelText: 'Adresse du terrain',
-              suffixIcon: _infoButton(
-                'home-address',
-                'Terrain à domicile',
-                'Proposé par défaut pour les matchs à domicile. Modifiable par match.',
-              ),
+              helperText: 'Proposée par défaut pour les matchs à domicile.',
             ),
           ),
           ..._modulesFor('matches'),

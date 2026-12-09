@@ -1,83 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/theme/calendar_card_palette.dart';
+import 'package:petit_filet/core/widgets/pf_bubble.dart';
 
-/// A permanently-open visual group for match forms.
-///
-/// Sections are intentionally non-collapsible: they organize the form without
-/// adding any extra tap to reach an editable field.
+/// Groupe fixe d'un formulaire de match : une bulle à bandeau titre sombre,
+/// comme les cartes de l'Accueil et du Calendrier. Jamais repliée : aucun
+/// appui de plus pour atteindre un champ.
 class MatchFormSection extends StatelessWidget {
   const MatchFormSection({
     super.key,
-    this.title,
-    this.icon,
+    required this.title,
     required this.children,
-    this.subtitle,
   });
 
-  final String? title;
-  final IconData? icon;
-  final String? subtitle;
+  final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return Container(
+    return PfBubble(
+      surface: CalendarCardPalette.matchSurface('championnat'),
+      border: CalendarCardPalette.matchBorder('championnat'),
+      title: title.toUpperCase(),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest.withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.42),
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title != null) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(icon!, size: 19, color: colors.primary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title!,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-          ],
-          ...children,
-        ],
+        children: children,
       ),
     );
   }

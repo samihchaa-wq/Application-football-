@@ -301,21 +301,22 @@ class MatchAddressFields extends StatelessWidget {
           onChanged: (_) => onEdited(),
           textCapitalization: TextCapitalization.words,
           keyboardType: TextInputType.multiline,
-          minLines: 2,
-          maxLines: null,
+          minLines: 1,
+          maxLines: 3,
           maxLength: 300,
+          buildCounter: (context,
+                  {required currentLength, required isFocused, maxLength}) =>
+              null,
           decoration: const InputDecoration(
             labelText: 'Adresse (facultatif)',
-            alignLabelWithHint: true,
           ),
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton.icon(
+          child: TextButton(
             key: const Key('match-form-other-venue'),
             onPressed: enabled ? onPickVenue : null,
-            icon: const Icon(Icons.stadium_outlined),
-            label: const Text('Autre stade'),
+            child: const Text('Autre stade'),
           ),
         ),
         if (showRemember)

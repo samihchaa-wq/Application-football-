@@ -13,7 +13,10 @@ import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_s
 /// supprimer. Les matchs et adversaires gardent leur adresse en texte, donc
 /// modifier ou supprimer un stade ne change jamais l'existant.
 class ClubVenuesPage extends ConsumerStatefulWidget {
-  const ClubVenuesPage({super.key});
+  const ClubVenuesPage({super.key, this.embedded = false});
+
+  /// Dans l'écran « Équipes et stades » : pas de barre de titre propre.
+  final bool embedded;
 
   @override
   ConsumerState<ClubVenuesPage> createState() => _ClubVenuesPageState();
@@ -128,7 +131,9 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
   Widget build(BuildContext context) {
     final shown = _venues.where((v) => v.matches(_query)).toList();
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Stades du club')),
+      appBar: widget.embedded
+          ? null
+          : PfAppBar(title: const Text('Stades du club')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('venues-add'),
         onPressed: _saving ? null : () => _edit(),
