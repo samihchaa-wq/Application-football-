@@ -74,6 +74,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Tape une valeur dans un petit champ numérique et valide au clavier.
+  Future<void> enterNumber(WidgetTester tester, Key key, String text) async {
+    final field = find.byKey(key);
+    await tester.ensureVisible(field);
+    await tester.enterText(
+        find.descendant(of: field, matching: find.byType(TextField)), text);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('identité et maillots reste replié avant ouverture',
       (tester) async {
     await pumpPage(tester);
@@ -312,30 +322,23 @@ void main() {
       expect(painter.width, lessThanOrEqualTo(width + 0.5), reason: word);
       painter.dispose();
     }
-    // Les boutons − / + passent sous le libellé.
-    final plus = find.byKey(const Key('club-usual-squad-size-plus'));
-    expect(
-      tester.getTopLeft(plus).dy,
-      greaterThan(tester.getBottomLeft(label).dy - 1),
-    );
+    // Le champ numérique reste entièrement dans l'écran.
+    final field = find.byKey(const Key('club-usual-squad-size-field'));
+    expect(tester.getTopRight(field).dx, lessThanOrEqualTo(320));
   });
 
   testWidgets('le quota habituel est réglable de 1 à 30', (tester) async {
     await pumpPage(tester);
     await openSection(tester, 'squad');
-    final plus = find.byKey(const Key('club-usual-squad-size-plus'));
-    await tester.ensureVisible(plus);
-    expect(find.text('14'), findsOneWidget);
+    const key = Key('club-usual-squad-size-field');
+    expect(find.widgetWithText(TextField, '14'), findsOneWidget);
 
-    await tester.tap(plus);
-    await tester.pumpAndSettle();
+    await enterNumber(tester, key, '15');
     expect(repository.usualSquadSize, 15);
-    expect(find.text('15'), findsOneWidget);
 
-    final minus = find.byKey(const Key('club-usual-squad-size-minus'));
-    await tester.tap(minus);
-    await tester.pumpAndSettle();
-    expect(repository.usualSquadSize, 14);
+    // Hors bornes : ramené au maximum.
+    await enterNumber(tester, key, '99');
+    expect(repository.usualSquadSize, 30);
   });
 
   testWidgets('changer le code demande confirmation puis affiche le nouveau', (
@@ -388,17 +391,14 @@ void main() {
       await openSection(tester, 'predictions');
       expect(find.text('Fermeture des pronostics'), findsOneWidget);
 
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('club-rule-prediction_close_minutes-plus')),
+      await enterNumber(
+        tester,
+        const ValueKey('club-rule-prediction_close_minutes-field'),
+        '20',
       );
-      await tester.tap(
-        find.byKey(const ValueKey('club-rule-prediction_close_minutes-plus')),
-      );
-      await tester.pumpAndSettle();
 
-      // Les minutes avancent par pas de 5 : 15 → 20.
       expect(repository.ruleValues['prediction_close_minutes'], 20);
-      expect(find.text('20 min'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '20'), findsOneWidget);
       expect(
         ClubRules.predictionCloseBeforeKickoff,
         const Duration(minutes: 20),
@@ -497,22 +497,25 @@ void main() {
     );
   });
 
-  testWidgets('l’aide d’une fonction apparaît uniquement après appui sur i', (
-    tester,
-  ) async {
+  testWidgets('l’aide courte est lisible sans rien ouvrir', (tester) async {
     await pumpPage(tester);
     await openSection(tester, 'matches');
-    expect(find.text(ClubModule.weather.description), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('club-info-module-weather')));
+    // Interrupteur : la description est affichée sous le libellé.
+    expect(find.text(ClubModule.weather.description), findsOneWidget);
+    expect(find.byIcon(Icons.info_outlined), findsNothing);
+
+    // Réglage chiffré : la première phrase, et un appui ouvre le texte entier.
+    await openSection(tester, 'predictions');
+    final help =
+        find.byKey(const ValueKey('club-info-rule-prediction_close_minutes'));
+    await tester.ensureVisible(help);
+    await tester.tap(help);
     await tester.pumpAndSettle();
-    expect(
-      find.text(ClubModule.weather.description, skipOffstage: false),
-      findsNothing,
-    );
-    expect(find.textContaining('météo prévue'), findsOneWidget);
+    expect(find.text('Fermer'), findsOneWidget);
+    expect(find.textContaining('Valeur par défaut'), findsOneWidget);
     await tester.tap(find.text('Fermer'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('météo prévue'), findsNothing);
+    expect(find.textContaining('Valeur par défaut'), findsNothing);
   });
 
   testWidgets('retirer le logo rétablit l’écusson neutre', (tester) async {
@@ -677,7 +680,7 @@ void main() {
 
   testWidgets(
       'lecteur d’écran : chaque interrupteur annonce son état, '
-      'chaque compteur sa valeur', (tester) async {
+      'chaque champ son nom', (tester) async {
     final semantics = tester.ensureSemantics();
     addRule('odds_h2h_memory_days', 'Cotes : mémoire des confrontations',
         'jours', 900, 90, 3600);
@@ -686,22 +689,15 @@ void main() {
     await pumpPage(tester);
 
     await openSection(tester, 'predictions');
-    final value =
-        find.byKey(const ValueKey('club-rule-odds_h2h_memory_days-value'));
-    await tester.ensureVisible(value);
+    final field =
+        find.byKey(const ValueKey('club-rule-odds_h2h_memory_days-field'));
+    await tester.ensureVisible(field);
+    // Le champ est annoncé avec le nom du réglage.
     expect(
-      tester.getSemantics(value),
-      matchesSemantics(
-        label: 'Cotes : mémoire des confrontations',
-        value: '900 jours',
+      find.descendant(
+        of: field,
+        matching: find.bySemanticsLabel('Cotes : mémoire des confrontations'),
       ),
-    );
-    expect(
-      find.bySemanticsLabel('Augmenter : Cotes : mémoire des confrontations'),
-      findsOneWidget,
-    );
-    expect(
-      find.bySemanticsLabel('Diminuer : Cotes : mémoire des confrontations'),
       findsOneWidget,
     );
 
@@ -714,6 +710,7 @@ void main() {
       ),
       matchesSemantics(
         label: 'Notification : buts en direct',
+        hint: 'Description de Notification : buts en direct.',
         hasToggledState: true,
         isToggled: true,
         hasEnabledState: true,
@@ -732,13 +729,12 @@ void main() {
     await pumpPage(tester);
     await openSection(tester, 'predictions');
 
-    final plus =
-        find.byKey(const ValueKey('club-rule-odds_h2h_memory_days-plus'));
-    await tester.ensureVisible(plus);
-    await tester.tap(plus);
-    await tester.pumpAndSettle();
+    await enterNumber(
+      tester,
+      const ValueKey('club-rule-odds_h2h_memory_days-field'),
+      '990',
+    );
     expect(repository.ruleValues['odds_h2h_memory_days'], 990);
-    expect(find.text('990 jours'), findsOneWidget);
   });
 
   testWidgets('un réglage est grisé quand sa fonctionnalité est désactivée', (

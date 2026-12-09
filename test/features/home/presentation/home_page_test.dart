@@ -206,7 +206,7 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'),
         findsOneWidget);
-    expect(find.textContaining('Homme du match : Pipo'), findsOneWidget);
+    expect(find.textContaining('Homme du match'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

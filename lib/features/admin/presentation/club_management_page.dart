@@ -83,27 +83,20 @@ class ClubManagementPage extends ConsumerWidget {
                   _Row(
                     key: const Key('management-teams'),
                     label: 'Équipes adverses',
-                    onTap: () async {
-                      await context.push('/admin/stadiums');
-                      if (!context.mounted) return;
-                      // Rafraîchir les cartes de matchs après une modification.
-                      try {
-                        await ref.read(matchesControllerProvider.notifier).load(
-                              allSeasons: true,
-                              forceRefresh: true,
-                            );
-                      } catch (error) {
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(humanizeError(error))),
-                        );
-                      }
-                    },
+                    onTap: () => _openTeamsStadiums(
+                      context,
+                      ref,
+                      '/admin/stadiums',
+                    ),
                   ),
                   _Row(
                     key: const Key('management-venues'),
                     label: 'Stades du club',
-                    onTap: () => context.push('/admin/venues'),
+                    onTap: () => _openTeamsStadiums(
+                      context,
+                      ref,
+                      '/admin/stadiums?onglet=stades',
+                    ),
                   ),
                 ],
               ),
@@ -127,6 +120,27 @@ class ClubManagementPage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+Future<void> _openTeamsStadiums(
+  BuildContext context,
+  WidgetRef ref,
+  String location,
+) async {
+  await context.push(location);
+  if (!context.mounted) return;
+  // Rafraîchir les cartes de matchs après une modification.
+  try {
+    await ref.read(matchesControllerProvider.notifier).load(
+          allSeasons: true,
+          forceRefresh: true,
+        );
+  } catch (error) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(humanizeError(error))),
     );
   }
 }

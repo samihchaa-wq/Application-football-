@@ -22,9 +22,7 @@ import 'package:petit_filet/features/admin/presentation/admin_page.dart'
     deferred as admin_administration;
 import 'package:petit_filet/features/admin/presentation/club_management_page.dart'
     deferred as club_management;
-import 'package:petit_filet/features/admin/presentation/club_venues_page.dart'
-    deferred as admin_venues;
-import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart'
+import 'package:petit_filet/features/admin/presentation/club_teams_stadiums_page.dart'
     deferred as admin_stadiums;
 import 'package:petit_filet/features/auth/presentation/auth_loading_page.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
@@ -279,17 +277,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(path: '/admin/settings', redirect: (_, __) => '/more'),
               GoRoute(
                 path: '/admin/stadiums',
-                builder: (_, __) => DeferredRoutePage(
+                builder: (_, state) => DeferredRoutePage(
                   load: admin_stadiums.loadLibrary,
-                  builder: (_) => admin_stadiums.OpponentStadiumLibraryPage(),
+                  builder: (_) => admin_stadiums.ClubTeamsStadiumsPage(
+                    initialTab: admin_stadiums.ClubTeamsStadiumsPage.tabFrom(
+                      state.uri.queryParameters['onglet'],
+                    ),
+                  ),
                 ),
               ),
+              // Ancien lien conservé : les stades sont un onglet de la page
+              // Équipes et stades.
               GoRoute(
                 path: '/admin/venues',
-                builder: (_, __) => DeferredRoutePage(
-                  load: admin_venues.loadLibrary,
-                  builder: (_) => admin_venues.ClubVenuesPage(),
-                ),
+                redirect: (_, __) => '/admin/stadiums?onglet=stades',
               ),
               GoRoute(
                 path: '/admin/administration',
