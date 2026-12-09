@@ -55,8 +55,8 @@ const String _editorEmail = 'samihchaa@hotmail.com';
 /// Adresse de contact de l'appli (support), déjà affichée aux clubs.
 const String _contactEmail = 'contact@petitfilet.fr';
 const String _editorSiret =
-    'SIREN : 133 091 215, immatriculé au RCS de Toulouse (début d’activité '
-    'le 18/11/2026)';
+    'SIRET : 133 091 215 00011, code APE : 5829C, immatriculé au RCS de '
+    'Toulouse (début d’activité le 18/11/2026)';
 const String _vatMention = 'TVA non applicable, article 293 B du CGI';
 const String _dataRetentionAfterEnd = '3 ans';
 const String _inactiveAccountDelay = '2 ans';
