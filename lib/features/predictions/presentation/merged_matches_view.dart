@@ -869,20 +869,17 @@ class _UpcomingMatchCard extends ConsumerWidget {
       note: _typeNote(
         // Un match entre nous le dit déjà dans son titre.
         match.isInternal ? null : match.calendarTypeLabel,
-        match.isCancelled ? 'Match annulé' : note,
+        match.isCancelled ? 'Annulé' : note,
       ),
-      noteColor: match.isCancelled
-          ? CalendarCardPalette.cancelledBorder
-          : (note == null ? cardBorder : noteColor),
+      noteColor:
+          match.isCancelled ? CalendarCardPalette.cancelledBorder : noteColor,
       address: match.address,
       onAddressTap: match.address?.trim().isNotEmpty == true
           ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
       semanticLabel: '${match.calendarTypeLabel}.',
-      dayActions: [
-        if (bell != null) bell,
-        if (adminButton != null) adminButton
-      ],
+      dayActions: [if (bell != null) bell],
+      trailing: adminButton,
       actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
