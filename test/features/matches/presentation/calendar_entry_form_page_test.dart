@@ -37,7 +37,7 @@ void main() {
     expect(find.text('Adversaire'), findsOneWidget);
     expect(find.byTooltip('Ajouter un adversaire'), findsOneWidget);
     // Journée : simple champ encadré, plus de ligne à menu.
-    expect(find.text('Journée de championnat'), findsOneWidget);
+    expect(find.text('Journée de championnat :'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byType(MatchChampionshipRoundField),
