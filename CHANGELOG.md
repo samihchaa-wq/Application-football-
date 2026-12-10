@@ -4,6 +4,16 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 ## Non publié
 
+### Saisons et badges
+
+- le bilan de saison reste visible 30 jours après l'ouverture de la saison
+  suivante, puis disparaît du bouton ;
+- « L'Analyste » (le plus de scores exacts, au moins 2) et « Le Cerveau »
+  (meilleur taux de bons résultats, au moins 5 pronostics) se gagnent enfin ;
+- archiver une saison annule tout seul les matchs jamais validés au lieu de
+  bloquer la saison suivante ; les licences d'une saison archivée ne se
+  modifient plus.
+
 ### Formulaires, calendrier et clavier
 
 - « Ajouter » ou « Enregistrer » ramène à l'écran le champ en erreur, et les
