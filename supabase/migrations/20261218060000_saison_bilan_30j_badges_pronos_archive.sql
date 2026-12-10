@@ -692,6 +692,8 @@ begin
 end;
 $function$;
 
+revoke all on function private.guard_licence_saison_archivee() from public, anon, authenticated;
+
 drop trigger if exists club_license_expenses_saison_archivee on public.club_license_expenses;
 create trigger club_license_expenses_saison_archivee
   before insert or update or delete on public.club_license_expenses
