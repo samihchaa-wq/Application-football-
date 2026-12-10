@@ -13,8 +13,9 @@ name: 'Démo : remise à zéro'
 # s'arrête en le disant, sans rien écrire.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 3 * * *'
+  # Planification retirée le 10/12/2026 : le club FC Démo a été effacé de la
+  # prod (décision de Samih, il ne sert plus). Ne pas la remettre sans recréer
+  # d'abord le club de démo.
 
 permissions:
   contents: read
