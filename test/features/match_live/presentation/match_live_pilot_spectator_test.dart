@@ -19,7 +19,7 @@ void main() {
   setUp(ClubRules.reset);
   tearDown(ClubRules.reset);
   group('Live : pilote et spectateur', () {
-    testWidgets('les commandes du coach suivent les réglages sur mobile',
+    _liveTest('les commandes du coach suivent les réglages sur mobile',
         (tester) async {
       ClubRules.set({
         'live_restart': 0,
@@ -47,8 +47,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-        '« Remise à 0 » est rangée sous « Plus » et demande confirmation',
+    _liveTest('« Remise à 0 » est rangée sous « Plus » et demande confirmation',
         (tester) async {
       await _pump(tester, state: 'running');
       expect(find.text('Remise à 0'), findsNothing);
@@ -63,7 +62,7 @@ void main() {
       expect(find.text('Tout effacer'), findsOneWidget);
     });
 
-    testWidgets('prénoms seuls et compteurs masqués ne changent pas le banc',
+    _liveTest('prénoms seuls et compteurs masqués ne changent pas le banc',
         (tester) async {
       ClubRules.set({
         'live_names_only': 1,
@@ -85,7 +84,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('reprise de main coupée : spectateur sans bouton',
+    _liveTest('reprise de main coupée : spectateur sans bouton',
         (tester) async {
       ClubRules.set({'live_takeover': 0});
       await _pump(tester, state: 'running', otherPilot: true);
@@ -93,8 +92,7 @@ void main() {
       expect(
           find.text('Quelqu’un d’autre pilote déjà le Live'), findsOneWidget);
     });
-    testWidgets(
-        'journal déplié : visible directement sous le terrain du pilote',
+    _liveTest('journal déplié : visible directement sous le terrain du pilote',
         (tester) async {
       ClubRules.set({'live_journal_expanded': 1});
       await _pump(tester, state: 'running');
@@ -103,7 +101,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('un joueur voit directement le live, sans la barre', (
+    _liveTest('un joueur voit directement le live, sans la barre', (
       tester,
     ) async {
       await _pump(tester, state: 'running', coach: false);
@@ -114,7 +112,7 @@ void main() {
       expect(find.text('Fin'), findsNothing);
     });
 
-    testWidgets('un administrateur qui n’est pas coach reste spectateur', (
+    _liveTest('un administrateur qui n’est pas coach reste spectateur', (
       tester,
     ) async {
       final container = await _pump(
@@ -132,7 +130,7 @@ void main() {
       expect(_lastRepository.claimCount, 0);
     });
 
-    testWidgets('ouvrir le Live n’envoie rien : la place se prend sur appui', (
+    _liveTest('ouvrir le Live n’envoie rien : la place se prend sur appui', (
       tester,
     ) async {
       final container =
@@ -156,7 +154,7 @@ void main() {
       expect(find.text('Démarrer le match'), findsOneWidget);
     });
 
-    testWidgets('démarrer le match : le coach garde la place de pilote', (
+    _liveTest('démarrer le match : le coach garde la place de pilote', (
       tester,
     ) async {
       final container = await _pump(tester, state: 'not_started');
@@ -175,7 +173,65 @@ void main() {
       expect(find.text('Fin'), findsOneWidget);
     });
 
-    testWidgets('le coach pilote après un appui, sans la barre', (
+    _liveTest(
+        'vue pilote remontée juste après le départ : la place n’est pas rendue',
+        (tester) async {
+      tester.view
+        ..physicalSize = const Size(1170, 2532)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final repository =
+          _StubRepository(state: 'not_started', otherPilot: false);
+      _lastRepository = repository;
+      final remount = ValueNotifier<int>(0);
+      addTearDown(remount.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            matchLiveRepositoryProvider.overrideWithValue(repository),
+            isMatchCoachOrAdminProvider.overrideWith((ref, _) async => true),
+            isMatchLiveCoachProvider.overrideWith((ref, _) async => true),
+            upcomingMatchFixtureProvider.overrideWith((ref, _) async => null),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: remount,
+                  builder: (_, n, __) => KeyedSubtree(
+                    key: ValueKey(n),
+                    child: const MatchLiveTab(matchId: 'match-1'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MatchLiveTab)),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('Piloter le Live'));
+      await _settle(tester);
+      await tester.tap(find.text('Démarrer le match'));
+      await _settle(tester);
+      await tester.tap(find.text('Démarrer'));
+      await _settle(tester);
+
+      // Changement d'écran juste après le départ : la vue est remontée.
+      remount.value = 1;
+      await _settle(tester);
+      // Plus long que le délai de grâce : rien ne doit être libéré.
+      await tester.pump(const Duration(seconds: 5));
+
+      expect(_lastRepository.releaseCount, 0);
+      expect(container.read(livePilotProvider('match-1')), LivePilot.me);
+      expect(find.text('Piloter le Live'), findsNothing);
+      expect(find.text('Fin'), findsOneWidget);
+    });
+
+    _liveTest('le coach pilote après un appui, sans la barre', (
       tester,
     ) async {
       final container = await _pump(tester, state: 'running');
@@ -187,7 +243,7 @@ void main() {
       expect(pilot(), LivePilot.me);
     });
 
-    testWidgets('le coach reprend la place au retour au premier plan', (
+    _liveTest('le coach reprend la place au retour au premier plan', (
       tester,
     ) async {
       final container = await _pump(tester, state: 'running');
@@ -208,8 +264,7 @@ void main() {
       expect(find.text('Fin'), findsOneWidget);
     });
 
-    testWidgets('un autre téléphone bloque le pilotage puis peut céder la main',
-        (
+    _liveTest('un autre téléphone bloque le pilotage puis peut céder la main', (
       tester,
     ) async {
       final container = await _pump(
@@ -239,7 +294,7 @@ void main() {
       expect(find.text('Fin'), findsOneWidget);
     });
 
-    testWidgets(
+    _liveTest(
         'prise de main ratée : la main reste à l’autre, aucune erreur non gérée',
         (tester) async {
       final container = await _pump(
@@ -262,7 +317,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
+    _liveTest(
       'avant le coup d’envoi : spectateur voit la composition, coach prépare',
       (tester) async {
         await _pump(tester, state: 'not_started', coach: false);
@@ -277,7 +332,7 @@ void main() {
       },
     );
 
-    testWidgets(
+    _liveTest(
       'un admin qui ne peut pas piloter apprend comment lancer le direct',
       (tester) async {
         const hint = 'Seul le coach de la saison lance le Live';
@@ -501,4 +556,18 @@ class _StubRepository implements MatchLiveRepository {
     }
     return Future<MatchLiveStateBundle>.value(_current);
   }
+}
+
+/// Comme `testWidgets`, mais laisse passer le délai de grâce de la libération
+/// du pilote une fois l'écran démonté, pour qu'aucun minuteur ne reste en
+/// attente à la fin du test.
+void _liveTest(
+  String description,
+  Future<void> Function(WidgetTester tester) body,
+) {
+  testWidgets(description, (tester) async {
+    await body(tester);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

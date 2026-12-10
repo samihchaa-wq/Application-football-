@@ -9,6 +9,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pilot.dart';
@@ -486,14 +487,36 @@ class _PilotSession extends ConsumerStatefulWidget {
   ConsumerState<_PilotSession> createState() => _PilotSessionState();
 }
 
+/// Libérations de place en attente, par match. Une vue pilote qui disparaît
+/// pour être aussitôt remontée (changement d'écran juste après « Démarrer »)
+/// ne doit pas rendre la place : la libération part après un court délai,
+/// annulée si la vue pilote du même match revient entre-temps.
+final Map<String, Timer> _pendingPilotReleases = {};
+
+/// Vues pilote actuellement montées, par match. Au remontage, la nouvelle vue
+/// est créée avant que l'ancienne soit détruite : la libération n'est prévue
+/// que quand plus aucune vue du match n'est montée.
+final Map<String, int> _mountedPilotSessions = {};
+
+/// Délai avant d'envoyer réellement la libération d'une vue pilote fermée.
+const Duration _pilotReleaseGrace = Duration(seconds: 3);
+
 class _PilotSessionState extends ConsumerState<_PilotSession>
     with WidgetsBindingObserver {
   Timer? _heartbeatTimer;
   late final MatchLiveStateController _controller;
+  late final MatchLiveRepository _repository;
 
   @override
   void initState() {
     super.initState();
+    _pendingPilotReleases.remove(widget.matchId)?.cancel();
+    _mountedPilotSessions.update(
+      widget.matchId,
+      (count) => count + 1,
+      ifAbsent: () => 1,
+    );
+    _repository = ref.read(matchLiveRepositoryProvider);
     _controller = ref.read(matchLiveStateProvider(widget.matchId).notifier);
     WidgetsBinding.instance.addObserver(this);
     _heartbeatTimer = Timer.periodic(
@@ -521,7 +544,25 @@ class _PilotSessionState extends ConsumerState<_PilotSession>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _heartbeatTimer?.cancel();
-    unawaited(_controller.releasePilot());
+    final matchId = widget.matchId;
+    final repository = _repository;
+    final stillMounted = (_mountedPilotSessions[matchId] ?? 1) - 1;
+    if (stillMounted > 0) {
+      _mountedPilotSessions[matchId] = stillMounted;
+      super.dispose();
+      return;
+    }
+    _mountedPilotSessions.remove(matchId);
+    _pendingPilotReleases.remove(matchId)?.cancel();
+    _pendingPilotReleases[matchId] = Timer(_pilotReleaseGrace, () {
+      _pendingPilotReleases.remove(matchId);
+      // Le contrôleur peut avoir disparu avec l'écran : on parle directement
+      // au dépôt. Un échec est sans suite, le serveur expire la place seul.
+      unawaited(repository.releasePilot(matchId: matchId).then<void>(
+            (_) {},
+            onError: (Object _) {},
+          ));
+    });
     super.dispose();
   }
 
