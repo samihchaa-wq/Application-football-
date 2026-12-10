@@ -140,7 +140,10 @@ class _UsersAdminSection extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
         children: [
-          Row(
+          // Retour à la ligne plutôt qu'un lien coupé au bord (375 px).
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (effectif != null)
                 TextButton(
@@ -151,7 +154,6 @@ class _UsersAdminSection extends ConsumerWidget {
                   ),
                   child: const Text('Ajouter un joueur sans compte'),
                 ),
-              const Spacer(),
               TextButton(
                 onPressed: () async {
                   // Même bouton que dans l'administration d'origine, mais l'invitation doit rester

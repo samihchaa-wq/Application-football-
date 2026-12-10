@@ -527,6 +527,11 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
             : 'Correction enregistrée · version ${saved.finalization.version}.',
       );
       widget.onPublished?.call();
+      // Première validation : on revient à la fiche du match, où le résultat
+      // est visible (sinon on restait sur le formulaire sans savoir où aller).
+      if (widget.onPublished == null && saved.finalization.version <= 1) {
+        GoRouter.maybeOf(context)?.go('/matches/${widget.matchId}');
+      }
     } on WriteOutcomeUnknown catch (error, stackTrace) {
       // Renvoyer le compte rendu serait enregistré comme une correction, avec
       // sa trace dans le journal d'administration et un second recalcul des
@@ -691,6 +696,23 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 message: 'Vérifie le score, l’effectif et les buteurs, puis '
                     'touche « Valider le compte rendu » en bas de page.',
                 tone: PfStatusTone.info,
+                compact: true,
+              ),
+            ),
+          // Match démarré « sans titulaire » : la validation sera refusée.
+          // On le dit tout de suite, avec la marche à suivre, plutôt qu'au
+          // moment de valider.
+          if (_editable &&
+              lineup.entriesFor(MatchCompositionZone.field).isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: PfStatusBanner(
+                key: ValueKey('match-report-no-starter'),
+                title: 'Aucun titulaire placé',
+                message: 'Place les joueurs sur le terrain dans l’onglet '
+                    'Effectif : sans titulaire, le compte rendu ne peut pas '
+                    'être validé.',
+                tone: PfStatusTone.warning,
                 compact: true,
               ),
             ),

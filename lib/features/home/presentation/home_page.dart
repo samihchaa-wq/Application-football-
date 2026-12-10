@@ -51,7 +51,9 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
-    final now = DateTime.now();
+    // Heure du serveur : un téléphone en avance ou en retard classait mal le
+    // « dernier » et le « prochain » match.
+    final now = ServerClock.now();
     final active = [
       for (final m in state.matches)
         if (!m.isCancelled) m,

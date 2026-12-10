@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -105,6 +106,15 @@ class MatchDetailsPage extends ConsumerWidget {
         ..listen(matchGoalActionsProvider(matchId), keepAlive);
     }
 
+    // Hors ligne, la demande reste en attente : on le dit au lieu d'une barre
+    // de chargement sans fin, puis on relit au retour du réseau.
+    final offline = ref.watch(onlineStatusProvider).valueOrNull == false;
+    ref.listen<AsyncValue<bool>>(onlineStatusProvider, (previous, next) {
+      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+        ref.invalidate(matchDetailsProvider(matchId));
+      }
+    });
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -121,10 +131,20 @@ class MatchDetailsPage extends ConsumerWidget {
           child: detailsAsync.when(
             loading: () => MatchSheetListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: const [
-                MatchSheetTopRow(),
-                SizedBox(height: 170),
-                Center(child: PfProgressIndicator()),
+              children: [
+                const MatchSheetTopRow(),
+                if (offline)
+                  const PfEmptyState(
+                    key: Key('match-offline'),
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Indisponible hors ligne',
+                    message: 'Ce match s’affichera dès le retour du réseau.',
+                    tone: PfEmptyTone.warning,
+                  )
+                else ...const [
+                  SizedBox(height: 170),
+                  Center(child: PfProgressIndicator()),
+                ],
               ],
             ),
             error: (error, _) => MatchSheetListView(
