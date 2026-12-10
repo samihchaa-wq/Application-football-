@@ -10,9 +10,9 @@ begin;
 do $migration$
 declare
   v_def text;
-  v_anchor_claim constant text := $a$     and v_heartbeat_at >= now() - interval '60 seconds' then$a$;
-  v_anchor_state constant text := $a$      and v_heartbeat_at >= now() - interval '60 seconds';
-    v_pilot_is_me :=$a$;
+  v_anchor_claim constant text := $anchor$     and v_heartbeat_at >= now() - interval '60 seconds' then$anchor$;
+  v_anchor_state constant text := $anchor$      and v_heartbeat_at >= now() - interval '60 seconds';
+    v_pilot_is_me :=$anchor$;
 begin
   select pg_get_functiondef(
     'public.claim_match_live_pilot(uuid,integer)'::regprocedure
@@ -21,13 +21,13 @@ begin
     raise exception 'PJ2 : point d''insertion introuvable dans claim_match_live_pilot';
   end if;
   v_def := replace(v_def, v_anchor_claim,
-$a$     and v_heartbeat_at >= now() - case
+$added$     and v_heartbeat_at >= now() - case
        when (select s.pilot_profile_id
              from public.match_live_sessions s
              where s.match_id = p_match_id) is not distinct from v_actor
          then interval '25 seconds'
        else interval '60 seconds'
-     end then$a$);
+     end then$added$);
   execute v_def;
 
   select pg_get_functiondef(
@@ -37,13 +37,13 @@ $a$     and v_heartbeat_at >= now() - case
     raise exception 'PJ2 : point d''insertion introuvable dans get_match_live_state';
   end if;
   v_def := replace(v_def, v_anchor_state,
-$a$      and v_heartbeat_at >= now() - case
+$added$      and v_heartbeat_at >= now() - case
         when v_pilot_profile_id is not distinct from v_actor
           and v_pilot_session_id is distinct from v_session_id
           then interval '25 seconds'
         else interval '60 seconds'
       end;
-    v_pilot_is_me :=$a$);
+    v_pilot_is_me :=$added$);
   execute v_def;
 end;
 $migration$;
