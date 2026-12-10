@@ -6,6 +6,9 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 
+/// Graisse du score sur les cartes du Calendrier : un cran au-dessus du texte.
+const calendarFixtureScoreWeight = FontWeight.w500;
+
 /// Affiche d'une rencontre sur une seule ligne, pour les cartes du calendrier :
 ///
 /// ```

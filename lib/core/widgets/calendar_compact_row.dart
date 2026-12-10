@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart'
+    show calendarFixtureScoreWeight;
 import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
@@ -88,7 +90,7 @@ class CalendarCompactRow extends StatelessWidget {
         text: text,
         color: color,
         fontSize: 14,
-        fontWeight: FontWeight.w400,
+        fontWeight: calendarFixtureScoreWeight,
       );
 
   @override
