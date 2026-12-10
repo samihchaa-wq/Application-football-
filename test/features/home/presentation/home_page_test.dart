@@ -106,6 +106,7 @@ Future<void> pumpHome(
   Duration availabilityOpensIn = const Duration(days: -1),
   String convocationState = 'published',
   NotificationHistoryEntry? notification,
+  bool notificationError = false,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -161,7 +162,10 @@ Future<void> pumpHome(
             'players': players,
           }),
         ),
-        lastNotificationProvider.overrideWith((ref) async => notification),
+        lastNotificationProvider.overrideWith((ref) async {
+          if (notificationError) throw StateError('x');
+          return notification;
+        }),
         sportMotmVoteProvider.overrideWith((ref, id) async => vote),
         myArmoireProvider.overrideWith(
           (ref) async => Armoire(
@@ -336,6 +340,18 @@ void main() {
     final bottom = tester.getBottomLeft(find.byType(HomeZone)).dy;
     expect(bottom, lessThanOrEqualTo(667));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'dernière notification illisible : message d’erreur, pas « aucune »',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
+      notificationError: true,
+    );
+    expect(find.textContaining('Impossible de charger'), findsOneWidget);
+    expect(find.textContaining('Aucune notification'), findsNothing);
   });
 
   testWidgets('petit écran et texte agrandi : rien ne déborde', (tester) async {
