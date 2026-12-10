@@ -10,21 +10,20 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_history_view.dart';
 
-/// Dernière notification reçue par le compte connecté (`null` : aucune, pas
-/// connecté ou erreur : le bloc de l'Accueil ne doit jamais casser la page).
+/// Dernière notification reçue par le compte connecté (`null` : aucune ou pas
+/// connecté). Elle se relit avec la cloche : réception d'une notification,
+/// retour au premier plan, ouverture de l'historique, nouvelle connexion.
+/// Une erreur n'est plus avalée : le bloc la montre et propose de réessayer.
 final lastNotificationProvider =
     FutureProvider.autoDispose<NotificationHistoryEntry?>((ref) async {
   final profileId = ref.watch(
     authControllerProvider.select((state) => state.profile?.id),
   );
+  ref.watch(unreadNotificationCountProvider);
   if (profileId == null) return null;
-  try {
-    final entries =
-        await ref.watch(notificationInboxRepositoryProvider).fetchHistory();
-    return entries.isEmpty ? null : entries.first;
-  } catch (_) {
-    return null;
-  }
+  final entries =
+      await ref.watch(notificationInboxRepositoryProvider).fetchHistory();
+  return entries.isEmpty ? null : entries.first;
 });
 
 /// « Dernière notification » : titre, début du message et heure de réception.
@@ -46,7 +45,9 @@ class HomeLastNotification extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final entry = ref.watch(lastNotificationProvider).valueOrNull;
+    final async = ref.watch(lastNotificationProvider);
+    final entry = async.valueOrNull;
+    final failed = async.hasError && entry == null;
     final text = Theme.of(context).textTheme;
     final border = CalendarCardPalette.finishedBorder;
     return PfBubble(
@@ -55,14 +56,24 @@ class HomeLastNotification extends ConsumerWidget {
       title: 'DERNIÈRE NOTIFICATION',
       titleColor: AppTheme.textPrimary,
       trailing: entry == null ? null : when(entry.createdAt, ClubTime.now()),
-      onTap: () => context.push(
-        (entry == null ? null : notificationRoute(entry.url)) ??
-            '/notifications',
-      ),
+      onTap: () {
+        if (failed) {
+          ref.invalidate(lastNotificationProvider);
+          return;
+        }
+        context.push(
+          (entry == null ? null : notificationRoute(entry.url)) ??
+              '/notifications',
+        );
+      },
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: entry == null
           ? Text(
-              'Aucune notification pour le moment.',
+              failed
+                  ? 'Impossible de charger. Touche pour réessayer.'
+                  : async.isLoading
+                      ? 'Chargement…'
+                      : 'Aucune notification pour le moment.',
               style: text.bodyMedium?.copyWith(color: AppTheme.textSecondary),
             )
           : Column(

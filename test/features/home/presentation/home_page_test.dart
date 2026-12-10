@@ -106,6 +106,7 @@ Future<void> pumpHome(
   Duration availabilityOpensIn = const Duration(days: -1),
   String convocationState = 'published',
   NotificationHistoryEntry? notification,
+  bool notificationError = false,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -161,7 +162,10 @@ Future<void> pumpHome(
             'players': players,
           }),
         ),
-        lastNotificationProvider.overrideWith((ref) async => notification),
+        lastNotificationProvider.overrideWith((ref) async {
+          if (notificationError) throw StateError('x');
+          return notification;
+        }),
         sportMotmVoteProvider.overrideWith((ref, id) async => vote),
         myArmoireProvider.overrideWith(
           (ref) async => Armoire(
@@ -191,6 +195,7 @@ Future<void> pumpHome(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   const addr = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200';
+  const lastAddr = 'Stade du dernier match - 31000 Toulouse';
   final past = now.subtract(const Duration(days: 8));
 
   testWidgets(
@@ -199,7 +204,7 @@ void main() {
     await pumpHome(
       tester,
       [
-        m('1', past, false, 2, 0, 'FC Booster', 'termine'),
+        m('1', past, false, 2, 0, 'FC Booster', 'termine', address: lastAddr),
         m('2', now.add(const Duration(days: 4)), false, null, null, 'TOAC Foot',
             'a_venir',
             address: addr),
@@ -207,6 +212,7 @@ void main() {
       vote: vote('closed'),
     );
     expect(find.text('DERNIER MATCH'), findsOneWidget);
+    expect(find.text(lastAddr), findsOneWidget);
     // À l'extérieur, le score suit l'ordre des noms : eux d'abord.
     expect(
         find.byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'),
@@ -314,7 +320,7 @@ void main() {
     await pumpHome(
       tester,
       [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+        m('1', past, true, 2, 0, 'FC Booster', 'termine', address: lastAddr),
         m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
             'a_venir',
             address: addr),
@@ -334,6 +340,18 @@ void main() {
     final bottom = tester.getBottomLeft(find.byType(HomeZone)).dy;
     expect(bottom, lessThanOrEqualTo(667));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'dernière notification illisible : message d’erreur, pas « aucune »',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
+      notificationError: true,
+    );
+    expect(find.textContaining('Impossible de charger'), findsOneWidget);
+    expect(find.textContaining('Aucune notification'), findsNothing);
   });
 
   testWidgets('petit écran et texte agrandi : rien ne déborde', (tester) async {

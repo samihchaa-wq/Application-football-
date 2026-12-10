@@ -172,6 +172,8 @@ class _LastMatchBubble extends ConsumerWidget {
         vote.state == SportMotmVoteState.open &&
         vote.canVote &&
         !vote.hasVoted;
+    final address = match.address?.trim();
+    final hasAddress = address != null && address.isNotEmpty;
     return PfBubble(
       surface: _surface(match),
       border: _border(match),
@@ -241,6 +243,13 @@ class _LastMatchBubble extends ConsumerWidget {
               ],
             ),
           ),
+          if (hasAddress)
+            _Compartment(
+              border: _border(match),
+              dark: true,
+              onTap: () => showMatchAddressSheet(context, address),
+              child: _AddressRow(address: address),
+            ),
         ],
       ),
     );
