@@ -527,6 +527,11 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
             : 'Correction enregistrée · version ${saved.finalization.version}.',
       );
       widget.onPublished?.call();
+      // Première validation : on revient à la fiche du match, où le résultat
+      // est visible (sinon on restait sur le formulaire sans savoir où aller).
+      if (widget.onPublished == null && saved.finalization.version <= 1) {
+        GoRouter.maybeOf(context)?.go('/matches/${widget.matchId}');
+      }
     } on WriteOutcomeUnknown catch (error, stackTrace) {
       // Renvoyer le compte rendu serait enregistré comme une correction, avec
       // sa trace dans le journal d'administration et un second recalcul des

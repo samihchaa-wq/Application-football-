@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
@@ -299,7 +301,14 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
             ? [for (var index = 0; index < players.length; index++) index + 1]
             : competitionRanks(players, (player) => _value(sort, player));
 
-        final pinnedWidth = pfTablePinnedWidthForNames(
+        // Petit écran (375 px) : la colonne des noms prenait 216 px et ne
+        // laissait voir que 2 colonnes de chiffres sur 8. On la borne (le nom
+        // se coupe proprement) et on resserre les colonnes pour en montrer
+        // davantage ; le reste se découvre en glissant (flèche au bord).
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final narrow = screenWidth < 600;
+        final columnWidth = narrow ? 48.0 : _playerColumnWidth;
+        final fullPinnedWidth = pfTablePinnedWidthForNames(
           context,
           players.map(
             (player) => capitalizePersonName(player.playerName),
@@ -307,6 +316,9 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           trailingWidth: _playerBadgeSize,
           trailingGap: nameWithBadgesGap,
         );
+        final pinnedWidth = narrow
+            ? math.min(fullPinnedWidth, screenWidth * 0.4)
+            : fullPinnedWidth;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -322,8 +334,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                   onRefresh: _refresh,
                   pinnedWidth: pinnedWidth,
                   minWidth: pinnedWidth +
-                      (_playerColumnCountWithoutAssists + 1) *
-                          _playerColumnWidth,
+                      (_playerColumnCountWithoutAssists + 1) * columnWidth,
                   pinnedHeader: const _PlayersPinnedHeader(),
                   scrollableHeader: _PlayersScrollableHeader(
                     sort: sort,

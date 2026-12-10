@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -266,6 +267,24 @@ void main() {
       vote: vote('open'),
     );
     expect(find.text('Voter'), findsOneWidget);
+    expect(find.text('Pas de match programmé'), findsOneWidget);
+  });
+
+  testWidgets('tri dernier/prochain : heure du serveur, pas celle du téléphone',
+      (tester) async {
+    // Le téléphone retarde de 10 jours sur le serveur : un match « dans 4
+    // jours » pour lui est déjà joué pour le serveur.
+    final base = DateTime.now();
+    ServerClock.calibrate(
+      serverNow: base.add(const Duration(days: 10)),
+      sentAt: base,
+      receivedAt: base,
+    );
+    addTearDown(ServerClock.reset);
+    await pumpHome(tester, [
+      m('1', now.add(const Duration(days: 4)), false, null, null, 'TOAC Foot',
+          'a_venir'),
+    ]);
     expect(find.text('Pas de match programmé'), findsOneWidget);
   });
 

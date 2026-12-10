@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -33,6 +34,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
   int _loadRevision = 0;
   bool _loading = true;
   String? _error;
+  bool _noOpenSeason = false;
 
   @override
   void initState() {
@@ -52,6 +54,23 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
       _error = null;
     });
     try {
+      // Club neuf, sans saison ouverte : la base n'a pas de liste à rendre.
+      // On le dit plutôt que d'afficher une erreur « Réessayer ».
+      ref.invalidate(openSeasonIdProvider);
+      final seasonId =
+          await ref.read(openSeasonIdProvider.future).then<String?>(
+                (id) => id,
+                onError: (Object _) => 'inconnu',
+              );
+      if (!mounted || revision != _loadRevision) return;
+      if (seasonId == null) {
+        setState(() {
+          _noOpenSeason = true;
+          _loading = false;
+        });
+        return;
+      }
+      _noOpenSeason = false;
       final repository = ref.read(sportWaitlistRepositoryProvider);
       final value = widget.editable
           ? await repository.fetchWaitlist()
@@ -177,6 +196,17 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
   Widget _body(BuildContext context) {
     if (_loading) {
       return const Center(child: PfProgressIndicator());
+    }
+    if (_noOpenSeason) {
+      return const Center(
+        child: PfEmptyState(
+          key: Key('waitlist-no-season'),
+          icon: Icons.event_busy_outlined,
+          title: 'Aucune saison ouverte',
+          message: 'La liste d’attente apparaîtra dès qu’une saison sera '
+              'ouverte.',
+        ),
+      );
     }
     if (_error != null) {
       return PfErrorRetry(message: _error!, onRetry: _load);

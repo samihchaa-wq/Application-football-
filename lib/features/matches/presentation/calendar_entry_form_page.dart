@@ -863,6 +863,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     }
     final id = created.id;
     if (id == null) return;
+    // Le champ de recherche affiche le nom créé : sans cela, l'adversaire
+    // était bien choisi mais le champ restait vide.
+    _opponentTextController?.text = trimmedName;
     setState(() {
       _opponentId = id;
       _refreshAddressForSelection();

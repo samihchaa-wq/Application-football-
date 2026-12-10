@@ -404,8 +404,13 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   !state.isLoading &&
                                   state.error == null)
                                 SliverPadding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.screenGutter,
+                                  // Marge au-dessus : le guide ne doit pas coller
+                                  // (ni passer sous) le bouton « Nouvel événement ».
+                                  padding: const EdgeInsets.fromLTRB(
+                                    AppSpacing.screenGutter,
+                                    12,
+                                    AppSpacing.screenGutter,
+                                    0,
                                   ),
                                   sliver: SliverToBoxAdapter(
                                     child: ClubStartGuide(

@@ -219,8 +219,11 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                       ),
                     ),
                   PageTitleSync(router: router),
-                  if (isAuthenticated) const ClubConfigurationStatusBanner(),
-                  if (isAuthenticated)
+                  // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
+                  // diraient la même chose en trois fois et mangent l'écran.
+                  if (isAuthenticated && isOnline)
+                    const ClubConfigurationStatusBanner(),
+                  if (isAuthenticated && isOnline)
                     ListenableBuilder(
                       listenable: router.routerDelegate,
                       builder: (context, _) => pushBannerAllowedOn(

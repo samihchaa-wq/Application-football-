@@ -115,28 +115,10 @@ select set_config(
   true
 );
 
-select throws_ok(
-  $$
-    select public.set_season_status(
-      'a7200000-0000-0000-0000-000000000004'::uuid,
-      'archived'
-    )
-  $$,
-  '22023',
-  'Une saison avec des matchs non terminés ne peut pas être archivée.',
-  'unfinished match blocks season archive'
-);
+-- Un match jamais validé ne bloque plus l'archivage : il est annulé tout seul
+-- (voir saison_bilan_badges_archivage_20261218.test.sql). Ici, le match est
+-- d'abord validé pour exercer la fenêtre de correction.
 reset role;
-
-select ok(
-  (select status = 'open' from public.seasons
-   where id = 'a7200000-0000-0000-0000-000000000004')
-  and not exists (
-    select 1 from public.season_awards
-    where season_id = 'a7200000-0000-0000-0000-000000000004'
-  ),
-  'rejected unfinished archive leaves status and titles unchanged'
-);
 
 set local session_replication_role = replica;
 update public.matches
