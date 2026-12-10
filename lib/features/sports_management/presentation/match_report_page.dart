@@ -699,23 +699,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 compact: true,
               ),
             ),
-          // Match démarré « sans titulaire » : la validation sera refusée.
-          // On le dit tout de suite, avec la marche à suivre, plutôt qu'au
-          // moment de valider.
-          if (_editable &&
-              lineup.entriesFor(MatchCompositionZone.field).isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: PfStatusBanner(
-                key: ValueKey('match-report-no-starter'),
-                title: 'Aucun titulaire placé',
-                message: 'Place les joueurs sur le terrain dans l’onglet '
-                    'Effectif : sans titulaire, le compte rendu ne peut pas '
-                    'être validé.',
-                tone: PfStatusTone.warning,
-                compact: true,
-              ),
-            ),
           _ReportScoreHeader(
             opponentName: report.opponentName,
             scoreOwn: _scoreOwn,
