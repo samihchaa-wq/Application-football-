@@ -20,4 +20,15 @@ void main() {
     expect(descriptor.label, 'MAL ÉCHAUFFÉ');
     expect(descriptor.period, isNull);
   });
+
+  test('les titres de pronostics de fin de saison ont leur intitulé', () {
+    expect(
+      badgeDescriptorFor(metric: 'title_best_pred_player').label,
+      'L’ANALYSTE · SAISON',
+    );
+    expect(
+      badgeDescriptorFor(metric: 'title_best_pred_overall').label,
+      'LE CERVEAU · SAISON',
+    );
+  });
 }

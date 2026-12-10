@@ -7,8 +7,9 @@ import 'package:go_router/go_router.dart';
 
 /// Accès au bilan de saison, à côté de l'armoire à badges.
 ///
-/// Le bouton n'existe qu'entre deux saisons : dès qu'une nouvelle saison est
-/// créée, la base cesse de servir le bilan et le bouton disparaît. Il ne
+/// Le bouton reste visible jusqu'à 30 jours après l'ouverture de la saison
+/// suivante : ensuite la base cesse de servir le bilan et le bouton
+/// disparaît. Il ne
 /// s'affiche pas non plus pour un joueur qui n'a disputé aucun match.
 ///
 /// Exception : un administrateur y a toujours accès, en aperçu, pour juger du
