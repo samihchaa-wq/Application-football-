@@ -17,9 +17,8 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
-import 'package:petit_filet/features/home/presentation/home_week_strip.dart';
+import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
-import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -71,7 +70,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           phase == MatchDisplayPhase.live;
     }).toList()
       ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
-    final events = ref.watch(clubEventsProvider).valueOrNull ?? const [];
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
 
     return Scaffold(
@@ -79,28 +77,49 @@ class _HomePageState extends ConsumerState<HomePage> {
         title: const Text('Accueil'),
         actions: pfHomeActions(context),
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          HomeWeekStrip(matches: state.matches, events: events),
-          if (state.isLoading && state.matches.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (past.isEmpty && next.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('Aucun match pour le moment.')),
+      // Tout tient sur un écran : le contenu est réduit si besoin (petits
+      // téléphones). Avec un texte très agrandi, on revient au défilement
+      // pour garder la lisibilité.
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final content = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _Spaced(child: HomeLastNotification()),
+              if (state.isLoading && state.matches.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (past.isEmpty && next.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text('Aucun match pour le moment.')),
+                ),
+              if (past.isNotEmpty)
+                _Spaced(child: _LastMatchBubble(match: past.first)),
+              if (next.isNotEmpty)
+                _Spaced(child: _NextMatchBubble(match: next.first))
+              else if (past.isNotEmpty)
+                const _Spaced(child: _NoNextMatchBubble()),
+              HomeZone(matches: state.matches, badgesEnabled: badgesOn),
+              const SizedBox(height: 8),
+            ],
+          );
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          if (scale > 1.15) {
+            return SingleChildScrollView(child: content);
+          }
+          return Align(
+            alignment: Alignment.topCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topCenter,
+              child: SizedBox(width: constraints.maxWidth, child: content),
             ),
-          if (past.isNotEmpty)
-            _Spaced(child: _LastMatchBubble(match: past.first)),
-          if (next.isNotEmpty)
-            _Spaced(child: _NextMatchBubble(match: next.first))
-          else if (past.isNotEmpty)
-            const _Spaced(child: _NoNextMatchBubble()),
-          HomeZone(matches: state.matches, badgesEnabled: badgesOn),
-        ],
+          );
+        },
       ),
     );
   }
@@ -112,7 +131,7 @@ class _Spaced extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: child);
+      Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: child);
 }
 
 Color _surface(MatchModel m) =>
@@ -153,9 +172,6 @@ class _LastMatchBubble extends ConsumerWidget {
         vote.state == SportMotmVoteState.open &&
         vote.canVote &&
         !vote.hasVoted;
-    final address = match.address?.trim();
-    final hasAddress = address != null && address.isNotEmpty;
-
     return PfBubble(
       surface: _surface(match),
       border: _border(match),
@@ -225,13 +241,6 @@ class _LastMatchBubble extends ConsumerWidget {
               ],
             ),
           ),
-          if (hasAddress)
-            _Compartment(
-              border: _border(match),
-              dark: true,
-              onTap: () => showMatchAddressSheet(context, address),
-              child: _AddressRow(address: address),
-            ),
         ],
       ),
     );
@@ -438,6 +447,8 @@ class _AddressRow extends StatelessWidget {
         Expanded(
           child: Text(
             address,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppTheme.textSecondary,
                   fontSize: 12.5,
@@ -477,7 +488,7 @@ class _Compartment extends StatelessWidget {
             ? null
             : Border(top: BorderSide(color: border.withValues(alpha: .45))),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
       child: child,
     );
     return onTap == null ? zone : InkWell(onTap: onTap, child: zone);

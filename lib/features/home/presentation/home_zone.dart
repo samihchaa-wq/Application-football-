@@ -187,7 +187,7 @@ class HomeZone extends ConsumerWidget {
       ],
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: GestureDetector(
         // Un glissé du doigt change aussi de module.
         onHorizontalDragEnd: (d) {
@@ -212,16 +212,16 @@ class HomeZone extends ConsumerWidget {
             children: [
               band,
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
                 // Même hauteur pour tous les modules (suit le texte agrandi).
                 child: SizedBox(
-                  height: 96 *
+                  height: 70 *
                       MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
                   child: Center(child: body),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 6),
                 child: dots,
               ),
             ],
