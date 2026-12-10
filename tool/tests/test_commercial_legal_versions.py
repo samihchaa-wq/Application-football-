@@ -43,9 +43,18 @@ class LegalVersionsTest(unittest.TestCase):
         migrations = sorted((ROOT / "supabase/migrations").glob("*.sql"))
         last = [m for m in migrations
                 if "function public.accept_terms" in m.read_text().lower()][-1]
-        match = re.search(r"v_version <> '([^']+)'", last.read_text())
-        self.assertIsNotNone(match, last.name)
-        self.assertEqual(match.group(1), _dart_const("legalVersion"))
+        text = last.read_text()
+        published = _dart_const("legalVersion")
+        match = re.search(r"v_version <> '([^']+)'", text)
+        if match:  # ancienne forme : version écrite en dur
+            self.assertEqual(match.group(1), published)
+            return
+        # Forme actuelle (LJ5) : toute date valide, au plus tôt la version en
+        # vigueur et au plus tard demain.
+        floor = re.search(r"v_date < date '([0-9-]+)'", text)
+        self.assertIsNotNone(floor, last.name)
+        self.assertLessEqual(floor.group(1), published)
+        self.assertIn("v_date > current_date + 1", text)
 
     def test_demo_accounts_accept_the_published_terms(self) -> None:
         # Sinon chaque prospect tombe d'abord sur « Les conditions ont changé ».

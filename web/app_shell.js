@@ -44,6 +44,52 @@
     }
   }
 
+  // Rechargement « dur » demandé par le bouton Mise à jour : efface les
+  // copies de l'application gardées sur l'appareil (sauf les accusés de
+  // notification), puis recharge sur la nouvelle version. Le service worker
+  // et l'abonnement aux notifications ne sont pas touchés. Si la page est
+  // encore là quelques secondes après, on retente autrement.
+  function hardReloadTo(version) {
+    updateNavigationInProgress = true;
+    if (window.asGrintaUpdate) {
+      window.asGrintaUpdate.showStatus('Mise à jour de l’application…', false);
+    }
+    var target = '';
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set(deploymentMarker, version);
+      target = u.toString();
+    } catch (_) {
+      target = window.location.href;
+    }
+    var clearing = Promise.resolve();
+    if (window.caches && typeof caches.keys === 'function') {
+      clearing = caches.keys().then(function (names) {
+        return Promise.all(names.filter(function (name) {
+          return name !== 'as-grinta-push-receipts';
+        }).map(function (name) { return caches.delete(name); }));
+      }).catch(function () {});
+    }
+    var go = function () {
+      try { window.location.replace(target); } catch (_) {}
+      setTimeout(function () {
+        try { window.location.assign(target); } catch (_) {}
+      }, 4000);
+      setTimeout(function () {
+        try { window.location.reload(); } catch (_) {}
+      }, 8000);
+      setTimeout(function () {
+        // Toujours là : on rend la main pour permettre un nouvel essai.
+        updateNavigationInProgress = false;
+        if (window.asGrintaUpdate) window.asGrintaUpdate.hideStatus();
+      }, 12000);
+    };
+    var started = false;
+    function once() { if (!started) { started = true; go(); } }
+    clearing.then(once);
+    setTimeout(once, 2000);
+  }
+
   function applyPendingDeploymentWhenSafe() {
     if (!pendingDeploymentVersion) return false;
     if (flutterFirstFrameSeen && document.visibilityState === 'visible') {
@@ -210,32 +256,41 @@
     // Appui sur le bouton : applique tout de suite, sans attendre la
     // prochaine ouverture. Rend 'applying' (la page va se recharger),
     // 'current' (déjà à jour) ou 'offline' (impossible de vérifier).
+    //
+    // On interroge toujours le serveur : l'état gardé en mémoire peut être
+    // périmé (application restée ouverte longtemps, iPhone qui fige la page).
+    // Le rechargement efface d'abord les copies gardées sur l'appareil puis
+    // vérifie qu'il a bien eu lieu, avec un repli si la page reste figée
+    // (constaté sur iPhone : le bouton ne faisait rien, il fallait quitter
+    // l'appli).
     applyNow: async function () {
       if (updateNavigationInProgress) return 'applying';
-      if (this._worker && !this._activationRequested) {
-        this.activate();
-        return 'applying';
-      }
-      if (pendingDeploymentVersion) {
-        var version = pendingDeploymentVersion;
-        pendingDeploymentVersion = '';
-        if (navigateToDeploymentVersion(version)) return 'applying';
-      }
-      // Rien de connu : on vérifie maintenant auprès du serveur.
+      var fresh = '';
+      var reachable = false;
       try {
         var url = new URL('build_version.js', document.baseURI);
         url.searchParams.set('version-check', String(Date.now()));
         var response = await fetch(url.toString(), { cache: 'no-store' });
-        if (!response.ok) return 'offline';
-        var fresh = extractDeploymentVersion(await response.text());
-        if (fresh && fresh !== asGrintaWebVersion &&
-            navigateToDeploymentVersion(fresh)) {
-          return 'applying';
+        if (response.ok) {
+          reachable = true;
+          fresh = extractDeploymentVersion(await response.text());
         }
-        return 'current';
-      } catch (_) {
-        return 'offline';
+      } catch (_) {}
+      if (!fresh && pendingDeploymentVersion) fresh = pendingDeploymentVersion;
+      if (fresh && fresh !== asGrintaWebVersion) {
+        pendingDeploymentVersion = '';
+        hardReloadTo(fresh);
+        return 'applying';
       }
+      if (this._worker && !this._activationRequested) {
+        this.activate();
+        // Le service worker aurait dû recharger la page ; sinon, on force.
+        setTimeout(function () {
+          if (!updateNavigationInProgress) hardReloadTo(asGrintaWebVersion);
+        }, 3000);
+        return 'applying';
+      }
+      return reachable ? 'current' : 'offline';
     },
 
     activateWhenSafe: function () {
