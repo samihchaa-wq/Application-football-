@@ -135,7 +135,7 @@ select is(public.get_my_season_wrapped()->>'matches_played','1',
   'le bilan personnel de A est lisible');
 reset role;
 
--- Ouverture suivante : l’ancienne saison reste Précédente et la vidéo se cache.
+-- Ouverture suivante : l’ancienne saison reste Précédente et la vidéo se cache après 30 jours.
 set local session_replication_role = replica;
 insert into public.seasons(id,name,status,club_id)
 select 'fa020000-0000-0000-0000-000000000002','2091-2092','open',id
@@ -145,8 +145,16 @@ set local role authenticated;
 select is((select season_id from public.v_statistics_season_periods
   where period_key='previous'),'fa020000-0000-0000-0000-00000000000a'::uuid,
   'ouvrir la suivante ne décale pas les statistiques précédentes');
+select is(public.get_season_wrapped_state()->>'available','true',
+  'juste après l’ouverture de la suivante, la vidéo reste visible (30 jours)');
+reset role;
+set local session_replication_role = replica;
+update public.seasons set created_at = now() - interval '31 days'
+where id = 'fa020000-0000-0000-0000-000000000002';
+set local session_replication_role = origin;
+set local role authenticated;
 select is(public.get_season_wrapped_state()->>'available','false',
-  'ouvrir la saison suivante masque la vidéo');
+  '31 jours après l’ouverture de la suivante, la vidéo se cache');
 reset role;
 
 select set_config('request.jwt.claims',
