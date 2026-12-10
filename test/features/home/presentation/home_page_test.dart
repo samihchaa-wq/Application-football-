@@ -191,6 +191,7 @@ Future<void> pumpHome(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   const addr = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200';
+  const lastAddr = 'Stade du dernier match - 31000 Toulouse';
   final past = now.subtract(const Duration(days: 8));
 
   testWidgets(
@@ -199,7 +200,7 @@ void main() {
     await pumpHome(
       tester,
       [
-        m('1', past, false, 2, 0, 'FC Booster', 'termine'),
+        m('1', past, false, 2, 0, 'FC Booster', 'termine', address: lastAddr),
         m('2', now.add(const Duration(days: 4)), false, null, null, 'TOAC Foot',
             'a_venir',
             address: addr),
@@ -207,6 +208,7 @@ void main() {
       vote: vote('closed'),
     );
     expect(find.text('DERNIER MATCH'), findsOneWidget);
+    expect(find.text(lastAddr), findsOneWidget);
     // À l'extérieur, le score suit l'ordre des noms : eux d'abord.
     expect(
         find.byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'),
@@ -314,7 +316,7 @@ void main() {
     await pumpHome(
       tester,
       [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+        m('1', past, true, 2, 0, 'FC Booster', 'termine', address: lastAddr),
         m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
             'a_venir',
             address: addr),
