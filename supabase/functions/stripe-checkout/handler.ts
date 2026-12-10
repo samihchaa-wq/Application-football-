@@ -105,6 +105,11 @@ export function createStripeCheckoutHandler({
     const form = new URLSearchParams({
       mode: "payment",
       locale: "fr",
+      // Carte seulement : le bouton dit « par carte » et la page ne doit pas
+      // proposer Bancontact, EPS, Satispay… Sans prix adaptatif, la page
+      // n'affiche jamais de dollars (frais de conversion à la charge du client).
+      "allowed_payment_method_types[0]": "card",
+      "adaptive_pricing[enabled]": "false",
       expires_at: String(createdAt + CHECKOUT_LIFETIME_SECONDS),
       client_reference_id: prepared.checkout_id,
       success_url: `${returnUrl}?paiement=merci`,
@@ -125,6 +130,9 @@ export function createStripeCheckoutHandler({
       headers: {
         Authorization: `Bearer ${stripeKey}`,
         "Content-Type": "application/x-www-form-urlencoded",
+        // Version fixée : allowed_payment_method_types n'existe pas sur les
+        // anciennes versions de l'API, que le compte peut utiliser par défaut.
+        "Stripe-Version": "2026-11-18.endive",
         // Un double appui renvoie la même session : la base réutilise le
         // paiement en attente, donc la même clé et les mêmes paramètres.
         "Idempotency-Key": `checkout-${prepared.checkout_id}`,
