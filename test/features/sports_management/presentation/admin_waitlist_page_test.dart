@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/core/widgets/sticky_header_table.dart';
+import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
@@ -11,6 +12,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  testWidgets('sans saison ouverte : message clair, pas d’erreur', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sportWaitlistRepositoryProvider
+              .overrideWithValue(_FakeSportWaitlistRepository()),
+          openSeasonIdProvider.overrideWith((ref) async => null),
+        ],
+        child: const MaterialApp(home: AdminWaitlistPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('waitlist-no-season')), findsOneWidget);
+    expect(find.text('Aucune saison ouverte'), findsOneWidget);
+    expect(find.text('Réessayer'), findsNothing);
+  });
+
   testWidgets('waitlist uses the sticky statistics table layout', (
     tester,
   ) async {

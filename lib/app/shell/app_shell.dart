@@ -6,6 +6,7 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/club/presentation/club_suspended_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,8 +31,103 @@ bool shouldRefocusMatchesAfterRouteReturn({
   return !returnedFromModernPastMatch && !returnedFromHistoricalMatch;
 }
 
+/// Onglet de navigation à allumer pour [path] (-1 : aucun).
+@visibleForTesting
+int highlightedShellTab({required int branchIndex, required String path}) {
+  if (branchIndex == 1 && path != '/matches' && !path.startsWith('/matches/')) {
+    return -1;
+  }
+  return branchIndex;
+}
+
 /// Largeur maximale du contenu quand la barre latérale est affichée.
+///
+/// Une seule colonne de lecture (760 px) pour toutes les pages, comme
+/// l'Accueil et Paramètres ; seul le calendrier, qui a une vue en mois,
+/// garde la largeur complète. Avant, Stats, Profil ou Réglages du club
+/// s'étiraient sur ~1000 px et changeaient de largeur d'une page à l'autre.
 const double _maxContentWidth = 1080;
+const double _maxReadingWidth = 760;
+
+@visibleForTesting
+double shellContentMaxWidth(String path) =>
+    path == '/matches' ? _maxContentWidth : _maxReadingWidth;
+
+/// Ordre de lecture des éléments focalisables d'une zone (même ordre que la
+/// touche Tab par défaut). Sert à savoir si le focus est au bout de sa zone.
+class _ReadingOrderProbe extends ReadingOrderTraversalPolicy {
+  List<FocusNode> orderOf(FocusScopeNode scope, FocusNode current) {
+    final candidates = scope.traversalDescendants.where(
+      (node) => node.canRequestFocus && !node.skipTraversal,
+    );
+    return sortDescendants(candidates, current).toList();
+  }
+}
+
+/// Fait de la barre de navigation une étape de la touche Tab.
+///
+/// Chaque page ouverte garde Tab dans sa propre zone : sans ce pont, Accueil /
+/// Calendrier / Statistiques n'étaient jamais atteignables au clavier. Tab au
+/// dernier élément de la page passe à la barre de navigation, Tab au dernier
+/// bouton de la barre revient à la page (et Maj+Tab dans l'autre sens).
+@visibleForTesting
+class ShellFocusBridge {
+  ShellFocusBridge() : navScope = FocusScopeNode(debugLabel: 'shell-nav');
+
+  final FocusScopeNode navScope;
+  final _ReadingOrderProbe _probe = _ReadingOrderProbe();
+  FocusNode? _lastPageFocus;
+
+  void dispose() => navScope.dispose();
+
+  KeyEventResult onKeyEvent(FocusNode _, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
+    }
+    final backwards = keyboard.isShiftPressed;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return KeyEventResult.ignored;
+    final scope = primary.nearestScope;
+    if (scope == null) return KeyEventResult.ignored;
+
+    if (identical(scope, navScope)) {
+      final order = _probe.orderOf(navScope, primary);
+      if (order.isEmpty) return KeyEventResult.ignored;
+      final atEdge = backwards
+          ? identical(order.first, primary)
+          : identical(order.last, primary);
+      if (!atEdge) return KeyEventResult.ignored;
+      final back = _lastPageFocus;
+      if (back == null || !back.canRequestFocus || back.context == null) {
+        return KeyEventResult.ignored;
+      }
+      back.requestFocus();
+      return KeyEventResult.handled;
+    }
+
+    // Focus dans la page : on le mémorise pour y revenir.
+    _lastPageFocus = primary;
+    final pageOrder = _probe.orderOf(scope, primary);
+    if (pageOrder.isEmpty) return KeyEventResult.ignored;
+    final atEdge = backwards
+        ? identical(pageOrder.first, primary)
+        : identical(pageOrder.last, primary);
+    if (!atEdge) return KeyEventResult.ignored;
+    final navOrder = _probe.orderOf(navScope, primary);
+    if (navOrder.isEmpty) return KeyEventResult.ignored;
+    (backwards ? navOrder.last : navOrder.first).requestFocus();
+    return KeyEventResult.handled;
+  }
+}
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({
@@ -49,6 +145,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with WidgetsBindingObserver {
+  final ShellFocusBridge _focusBridge = ShellFocusBridge();
   bool _matchFocusScheduled = false;
   bool _wasBackgrounded = false;
   // On mémorise nous-même l'index affiché à la frame précédente : le prop
@@ -65,6 +162,14 @@ class _AppShellState extends ConsumerState<AppShell>
 
   Uri get _uri => Uri.parse(widget.location);
   int get _selectedIndex => widget.navigationShell.currentIndex;
+
+  /// Onglet à mettre en avant. Les pages de gestion (Paramètres, Profil,
+  /// Effectif, Réglages…) vivent dans la branche Calendrier mais ne sont pas
+  /// le calendrier : aucun onglet n'est alors allumé.
+  int get _highlightIndex => highlightedShellTab(
+        branchIndex: _selectedIndex,
+        path: _uri.path,
+      );
 
   @override
   void initState() {
@@ -86,6 +191,7 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusBridge.dispose();
     super.dispose();
   }
 
@@ -200,8 +306,11 @@ class _AppShellState extends ConsumerState<AppShell>
       builder: (context, constraints) {
         // Statistiques désactivées : il ne reste qu'un onglet, donc plus de
         // barre de navigation.
+        // Réglages du club illisibles (hors ligne) : on garde la navigation
+        // plutôt que de coincer la personne sans menu.
         final statsEnabled =
-            ref.watch(clubModuleEnabledProvider(ClubModule.statistics));
+            ref.watch(clubModuleEnabledProvider(ClubModule.statistics)) ||
+                ref.watch(clubModulesProvider).hasError;
         // Téléphone couché (812 × 375) : la barre du bas et l'en-tête prenaient
         // presque toute la hauteur et plus aucune ligne de tableau ne tenait.
         // Peu de hauteur et assez de largeur : navigation sur le côté.
@@ -216,48 +325,62 @@ class _AppShellState extends ConsumerState<AppShell>
             ? Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                  constraints: BoxConstraints(
+                    maxWidth: shellContentMaxWidth(_uri.path),
+                  ),
                   child: content,
                 ),
               )
             : content;
 
-        return Scaffold(
-          backgroundColor: AppTheme.background,
-          body: SafeArea(
-            bottom: !useRail,
-            child: Column(
-              children: [
-                Expanded(
-                  child: useRail
-                      ? Row(
-                          children: [
-                            if (statsEnabled) ...[
-                              _DesktopNavigation(
-                                selectedIndex: _selectedIndex,
-                                extended: extendRail,
-                                onSelected: _selectDestination,
-                              ),
-                              VerticalDivider(
-                                width: 1,
-                                thickness: 1,
-                                color: AppTheme.outline.withValues(alpha: .28),
-                              ),
+        return Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onKeyEvent: _focusBridge.onKeyEvent,
+          child: Scaffold(
+            backgroundColor: AppTheme.background,
+            body: SafeArea(
+              bottom: !useRail,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: useRail
+                        ? Row(
+                            children: [
+                              if (statsEnabled) ...[
+                                FocusScope(
+                                  node: _focusBridge.navScope,
+                                  child: _DesktopNavigation(
+                                    selectedIndex: _highlightIndex,
+                                    extended: extendRail,
+                                    onSelected: _selectDestination,
+                                  ),
+                                ),
+                                VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color:
+                                      AppTheme.outline.withValues(alpha: .28),
+                                ),
+                              ],
+                              Expanded(child: constrained),
                             ],
-                            Expanded(child: constrained),
-                          ],
-                        )
-                      : content,
-                ),
-              ],
+                          )
+                        : content,
+                  ),
+                ],
+              ),
             ),
+            bottomNavigationBar: useRail || !statsEnabled
+                ? null
+                : FocusScope(
+                    node: _focusBridge.navScope,
+                    child: ShellBottomNav(
+                      selectedIndex: _highlightIndex,
+                      onSelect: _selectDestination,
+                    ),
+                  ),
           ),
-          bottomNavigationBar: useRail || !statsEnabled
-              ? null
-              : ShellBottomNav(
-                  selectedIndex: _selectedIndex,
-                  onSelect: _selectDestination,
-                ),
         );
       },
     );
