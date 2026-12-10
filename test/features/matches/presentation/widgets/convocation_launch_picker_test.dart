@@ -46,7 +46,7 @@ void main() {
     expect(find.textContaining('déjà passé'), findsNothing);
     expect(
       find.text('Cette date ouvre aussi la composition et les pronostics.'),
-      findsNothing,
+      findsOneWidget,
     );
   });
 }
