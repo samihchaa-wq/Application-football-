@@ -109,6 +109,25 @@ void main() {
     );
 
     testWidgets(
+      'sans titulaire, le départ est refusé avant le match (pas après)',
+      (tester) async {
+        await _pump(tester, bundle: _bundle(fieldPlayers: 0));
+
+        final start = find.text('Démarrer le match');
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('live-start-no-starter-warning')),
+          findsOneWidget,
+        );
+        expect(find.text('Démarrer sans titulaire'), findsNothing);
+        expect(find.text('Démarrer'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'un spectateur voit la composition publiée avant le coup d’envoi',
       (tester) async {
         final published = _bundle(fieldPlayers: 1);

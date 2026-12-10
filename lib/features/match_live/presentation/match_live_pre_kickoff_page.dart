@@ -372,26 +372,33 @@ class _MatchLivePreKickoffPageState
       );
       return;
     }
-    // Terrain vide : le Live démarrait sans titulaire, puis le compte rendu
-    // proposait « 0 titulaire ». Le coach doit le confirmer clairement.
+    // Terrain vide : le serveur refuse le compte rendu sans titulaire. On
+    // empêche donc le départ au lieu de laisser le refus tomber après le match.
     final noStarter = lineup.entriesFor(MatchCompositionZone.field).isEmpty;
+    if (noStarter) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Aucun titulaire sur le terrain'),
+          content: const Text(
+            'Place au moins un joueur sur le terrain avant de démarrer : '
+            'sans titulaire, le compte rendu serait refusé.',
+            key: ValueKey('live-start-no-starter-warning'),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Corriger'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(
-          noStarter
-              ? 'Aucun titulaire sur le terrain'
-              : 'Démarrer le match\u00A0?',
-        ),
-        content: noStarter
-            ? const Text(
-                'Le terrain est vide : le match démarrera sans titulaire et '
-                'le compte rendu comptera 0 titulaire. Place tes joueurs sur '
-                'le terrain avant de démarrer, ou confirme pour démarrer quand '
-                'même.',
-                key: ValueKey('live-start-no-starter-warning'),
-              )
-            : null,
+        title: const Text('Démarrer le match\u00A0?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -399,7 +406,7 @@ class _MatchLivePreKickoffPageState
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(noStarter ? 'Démarrer sans titulaire' : 'Démarrer'),
+            child: const Text('Démarrer'),
           ),
         ],
       ),
