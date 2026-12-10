@@ -110,15 +110,15 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
           )
         : pfTablePinnedWidth;
 
-    return StickyHeaderTableCard(
+    final table = StickyHeaderTableCard(
       minWidth: 0,
       onRefresh: widget.onRefresh,
       pinnedWidth: pinnedWidth,
       pinnedHeader: Padding(
         padding: pfTablePinnedHeaderPadding,
         child: SortableHeaderCell(
-          label: '',
-          align: TextAlign.center,
+          label: 'Joueur',
+          align: TextAlign.start,
           active: _sort == _LbCol.name,
           descending: _desc,
           onTap: () => _onSort(_LbCol.name),
@@ -131,6 +131,7 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
           children: [
             SortableHeaderCell(
               label: 'Prono',
+              tooltip: 'Pronostics remplis sur des matchs terminés',
               flex: _leaderboardValueFlex,
               active: _sort == _LbCol.pronos,
               descending: _desc,
@@ -180,6 +181,101 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
             badgeSize: widget.badgeSize,
           ),
       ],
+    );
+
+    // Podium : les trois premiers aux points, quel que soit le tri choisi
+    // dans le tableau. Il faut au moins trois pronostiqueurs avec des points.
+    final byPoints = [...widget.entries]..sort((a, b) {
+        final cmp = widget.points(b).compareTo(widget.points(a));
+        return cmp != 0 ? cmp : compareNames(a.name, b.name);
+      });
+    final podium = byPoints.take(3).toList();
+    if (podium.length < 3 || widget.points(podium.first) <= 0) return table;
+    return Column(
+      children: [
+        _LeaderboardPodium(
+          entries: podium,
+          pointsLabel: (entry) => AppFormats.points(widget.points(entry)),
+          currentProfileId: currentProfileId,
+        ),
+        const SizedBox(height: 8),
+        Expanded(child: table),
+      ],
+    );
+  }
+}
+
+/// Les trois premiers du classement, 1er au centre.
+class _LeaderboardPodium extends StatelessWidget {
+  const _LeaderboardPodium({
+    required this.entries,
+    required this.pointsLabel,
+    required this.currentProfileId,
+  });
+
+  final List<LeaderboardEntry> entries;
+  final String Function(LeaderboardEntry) pointsLabel;
+  final String? currentProfileId;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget step(int index, double height) {
+      final entry = entries[index];
+      final mine =
+          currentProfileId != null && entry.profileId == currentProfileId;
+      final label = ['1er', '2e', '3e'][index];
+      return Expanded(
+        child: Semantics(
+          container: true,
+          label: '$label : ${entry.name}, ${pointsLabel(entry)} points',
+          excludeSemantics: true,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                ['🥇', '🥈', '🥉'][index],
+                style: const TextStyle(fontSize: 22),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  capitalizePersonName(entry.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: mine ? AppTheme.primaryBright : null,
+                      ),
+                ),
+              ),
+              Container(
+                height: height,
+                margin: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: (mine
+                          ? Theme.of(context).colorScheme.secondary
+                          : AppTheme.surfaceHigh)
+                      .withValues(alpha: mine ? .35 : 1),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  pointsLabel(entry),
+                  style: pfTableCellTextStyle(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      key: const ValueKey('leaderboard-podium'),
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [step(1, 40), step(0, 58), step(2, 30)],
     );
   }
 }
