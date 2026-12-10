@@ -13,6 +13,8 @@ import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
+import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
+import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
@@ -103,6 +105,7 @@ Future<void> pumpHome(
   double scale = 1,
   Duration availabilityOpensIn = const Duration(days: -1),
   String convocationState = 'published',
+  NotificationHistoryEntry? notification,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -158,6 +161,7 @@ Future<void> pumpHome(
             'players': players,
           }),
         ),
+        lastNotificationProvider.overrideWith((ref) async => notification),
         sportMotmVoteProvider.overrideWith((ref, id) async => vote),
         myArmoireProvider.overrideWith(
           (ref) async => Armoire(
@@ -303,6 +307,33 @@ void main() {
     ]);
     expect(find.text('EN DIRECT'), findsOneWidget);
     expect(find.text('Joueurs 10/14'), findsNothing);
+  });
+
+  testWidgets('dernière notification affichée, tout tient sur un écran 375×667',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+            'a_venir',
+            address: addr),
+      ],
+      size: const Size(375, 667),
+      notification: NotificationHistoryEntry(
+        id: 1,
+        kind: 'custom',
+        title: 'Match demain',
+        body: 'Pense à confirmer ta présence.',
+        createdAt: now,
+      ),
+    );
+    expect(find.text('DERNIÈRE NOTIFICATION'), findsOneWidget);
+    expect(find.text('Match demain'), findsOneWidget);
+    expect(find.byType(Scrollable), findsNothing);
+    final bottom = tester.getBottomLeft(find.byType(HomeZone)).dy;
+    expect(bottom, lessThanOrEqualTo(667));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('petit écran et texte agrandi : rien ne déborde', (tester) async {
