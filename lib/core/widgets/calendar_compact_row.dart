@@ -88,7 +88,7 @@ class CalendarCompactRow extends StatelessWidget {
         text: text,
         color: color,
         fontSize: 14,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w500,
       );
 
   @override
