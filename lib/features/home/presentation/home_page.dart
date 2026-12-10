@@ -51,7 +51,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
-    final now = DateTime.now();
+    final now = ServerClock.now();
     final active = [
       for (final m in state.matches)
         if (!m.isCancelled) m,

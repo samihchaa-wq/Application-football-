@@ -139,6 +139,37 @@ select ok(
   (public.take_over_match_live_pilot('4a300000-0000-0000-0000-000000000001')->>'pilot_is_me')::boolean,
   'Prendre la main transfère la place au téléphone B'
 );
+-- PJ2 : le téléphone A a fermé sa page sans quitter (signe de vie vieux de
+-- 30 s) : le même compte sur le téléphone B reprend la place sans attendre 60 s.
+reset role;
+update public.match_live_sessions
+set pilot_heartbeat_at=now()-interval '30 seconds'
+where match_id='4a300000-0000-0000-0000-000000000001';
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"4a100000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated","session_id":"4a400000-0000-0000-0000-000000000001"}',
+  true
+);
+set local role authenticated;
+select ok(
+  not (public.get_match_live_state('4a300000-0000-0000-0000-000000000001')->>'pilot_active')::boolean,
+  'même compte, signe de vie vieux de 30 s : la place est vue libre'
+);
+select ok(
+  (public.claim_match_live_pilot('4a300000-0000-0000-0000-000000000001',90)->>'pilot_is_me')::boolean,
+  'même compte, signe de vie vieux de 30 s : reprise directe'
+);
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"4a100000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated","session_id":"4a400000-0000-0000-0000-000000000002"}',
+  true
+);
+set local role authenticated;
+select ok(
+  (public.take_over_match_live_pilot('4a300000-0000-0000-0000-000000000001')->>'pilot_is_me')::boolean,
+  'le téléphone B reprend la main pour la suite du test'
+);
 reset role;
 
 select set_config(
