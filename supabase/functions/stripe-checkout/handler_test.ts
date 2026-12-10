@@ -90,6 +90,8 @@ Deno.test("ouvre une session Stripe du montant calculé par la base", async () =
   assertEquals((events[1] as { idempotency: string }).idempotency, "checkout-c-1");
   // La page expire 32 min après la création du paiement.
   assertEquals(stripe.body.expires_at, String(1_800_000_000 + 32 * 60));
+  assertEquals(stripe.body["allowed_payment_method_types[0]"], "card");
+  assertEquals(stripe.body["adaptive_pricing[enabled]"], "false");
 });
 
 Deno.test("deux appels pour le même paiement envoient des paramètres identiques", async () => {
