@@ -6,7 +6,6 @@ import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selectio
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pitch.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -428,20 +427,6 @@ class _OpeningSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (name.isNotEmpty)
-            WrappedReveal(
-              delay: const Duration(milliseconds: 100),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: WrappedAvatar(
-                  name: name,
-                  photoUrl: playerPhoto,
-                  skin: skin,
-                  size: 96,
-                ),
-              ),
-            ),
-          const SizedBox(height: 22),
           _GiantFigure(
             value: int.tryParse(wrapped.seasonName) ?? 0,
             skin: skin,
@@ -564,7 +549,6 @@ class _PersonSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duo = mine != null && mine!.trim().isNotEmpty;
     return _SlideFrame(
       skin: skin,
       top: _SlideLabel(text: label, skin: skin),
@@ -572,47 +556,6 @@ class _PersonSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          WrappedReveal(
-            delay: const Duration(milliseconds: 150),
-            child: duo
-                ? SizedBox(
-                    height: 190,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 20,
-                          child: WrappedAvatar(
-                            name: mine!,
-                            photoUrl: mePhoto,
-                            skin: skin,
-                            size: 150,
-                          ),
-                        ),
-                        Positioned(
-                          left: 110,
-                          top: 0,
-                          child: WrappedAvatar(
-                            name: name,
-                            photoUrl: photo,
-                            skin: skin,
-                            size: 180,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: WrappedAvatar(
-                      name: name,
-                      photoUrl: photo,
-                      skin: skin,
-                      size: 190,
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 22),
           WrappedReveal(
             delay: const Duration(milliseconds: 600),
             child: FittedBox(
@@ -694,13 +637,6 @@ class _ClosingSlide extends StatelessWidget {
             WrappedReveal(
               child: Row(
                 children: [
-                  WrappedAvatar(
-                    name: name,
-                    photoUrl: playerPhoto,
-                    skin: skin,
-                    size: 72,
-                  ),
-                  const SizedBox(width: 16),
                   Expanded(
                     child: Text(
                       name.toUpperCase(),
