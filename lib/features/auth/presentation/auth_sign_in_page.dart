@@ -87,9 +87,10 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
             controller: _usernameController,
             textInputAction: TextInputAction.next,
             autocorrect: false,
+            keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.username],
             decoration: const InputDecoration(
-              labelText: 'Identifiant',
+              labelText: 'E-mail ou identifiant',
             ),
           ),
           const SizedBox(height: 16),

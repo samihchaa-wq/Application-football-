@@ -125,9 +125,12 @@ class AuthRepository {
     required String password,
   }) async {
     final normalized = username.trim().toLowerCase();
-    final email = normalized.contains('@')
-        ? normalized
-        : '$normalized@${AppConfig.usernameDomain}';
+    final String email;
+    if (normalized.contains('@')) {
+      email = await _resolveLoginEmail(normalized);
+    } else {
+      email = '$normalized@${AppConfig.usernameDomain}';
+    }
     final response = await _client.auth.signInWithPassword(
       email: email,
       password: password,
@@ -135,6 +138,22 @@ class AuthRepository {
     if (response.session == null || response.user == null) {
       throw const AuthException('Session non créée après authentification.');
     }
+  }
+
+  /// Adresse e-mail confirmée d'un compte -> adresse interne de connexion.
+  /// Inconnue ou service injoignable : on garde l'adresse saisie (l'échec
+  /// sera « identifiants incorrects », comme pour un mauvais mot de passe).
+  Future<String> _resolveLoginEmail(String email) async {
+    try {
+      final response = await _client.functions.invoke(
+        'account-email',
+        body: {'action': 'resolve-login', 'email': email},
+      );
+      final data = response.data;
+      final resolved = data is Map ? data['email'] as String? : null;
+      if (resolved != null && resolved.isNotEmpty) return resolved;
+    } catch (_) {}
+    return email;
   }
 
   /// Vrai quand la personne est connectée mais que son compte n'est rattaché à
