@@ -440,11 +440,13 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 
   Widget _buildStory(BuildContext context) {
     final playerName = ref.watch(wrappedPlayerNameProvider);
+    final playerPhoto = ref.watch(wrappedPlayerPhotoProvider);
     final statsMask = ClubRules.wrappedStatsMask;
     final skin = wrappedSlideSkins(widget.wrapped, statsMask)[_index];
     final slides = buildWrappedSlides(
       wrapped: widget.wrapped,
       playerName: playerName,
+      playerPhoto: playerPhoto,
       onShare: () => _shareSheet(
         SeasonWrappedFullShareSheet(
           wrapped: widget.wrapped,

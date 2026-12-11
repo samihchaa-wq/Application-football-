@@ -50,6 +50,7 @@ create table public.year_wrapped (
   longest_streak integer not null default 0,
   streak_rank integer,
   duo_name text,
+  duo_photo text,
   duo_matches integer,
   duo_wins integer,
   primary key (club_id, year, profile_id)
@@ -64,8 +65,10 @@ create table public.year_wrapped_vote (
   year integer not null,
   profile_id uuid not null references public.profiles(id) on delete cascade,
   voted_name text,
+  voted_photo text,
   voted_count integer,
   fan_name text,
+  fan_photo text,
   fan_count integer,
   primary key (club_id, year, profile_id)
 );
@@ -209,7 +212,7 @@ begin
   sp_map as (
     select season_player.id as sp_id, season_player.profile_id,
            season_player.first_name, season_player.last_name,
-           season_player.joined_at
+           season_player.joined_at, season_player.photo_url
     from public.season_players season_player
     join public.profiles profile on profile.id = season_player.profile_id
     where coalesce(profile.is_test_account, false) = false
@@ -510,7 +513,8 @@ begin
       sp_map.profile_id,
       sp_map.first_name
         || case when coalesce(btrim(sp_map.last_name), '') = '' then ''
-                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name
+                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name,
+      sp_map.photo_url as photo
     from sp_map
     order by sp_map.profile_id, sp_map.joined_at desc
   ),
@@ -556,6 +560,7 @@ begin
       coalesce(pred_stats.exact, 0) as pred_exact,
       coalesce(streak.longest, 0) as longest_streak,
       duo_mate.name as duo_name,
+      duo_mate.photo as duo_photo,
       duo_best.together as duo_matches,
       duo_best.won as duo_wins,
       coalesce(response_stats.answered, 0) as answered,
@@ -637,7 +642,7 @@ begin
     assists, assists_rank,
     pred_played, pred_good, pred_exact,
     longest_streak, streak_rank,
-    duo_name, duo_matches, duo_wins
+    duo_name, duo_photo, duo_matches, duo_wins
   )
   select
     p_year,
@@ -672,18 +677,18 @@ begin
     ranked.assists, ranked.assists_rank,
     ranked.pred_played, ranked.pred_good, ranked.pred_exact,
     ranked.longest_streak, ranked.streak_rank,
-    ranked.duo_name, ranked.duo_matches, ranked.duo_wins
+    ranked.duo_name, ranked.duo_photo, ranked.duo_matches, ranked.duo_wins
   from ranked;
 
   get diagnostics v_rows = row_count;
 
   -- Pour qui chacun a le plus voté. Les bulletins eux-mêmes ne bougent pas.
   delete from public.year_wrapped_vote where year = p_year;
-  insert into public.year_wrapped_vote (year, profile_id, voted_name, voted_count)
-  select p_year, tally.voter, tally.name, tally.votes
+  insert into public.year_wrapped_vote (year, profile_id, voted_name, voted_photo, voted_count)
+  select p_year, tally.voter, tally.name, tally.photo, tally.votes
   from (
     select distinct on (counted.voter)
-      counted.voter, counted.name, counted.votes
+      counted.voter, counted.name, counted.photo, counted.votes
     from (
       select
         vote.voter_profile_id as voter,
@@ -693,6 +698,7 @@ begin
             || case when coalesce(btrim(candidate.last_name), '') = '' then ''
                     else ' ' || upper(left(btrim(candidate.last_name), 1)) || '.' end
           order by candidate.joined_at desc))[1] as name,
+        (array_agg(candidate.photo_url order by candidate.joined_at desc))[1] as photo,
         count(distinct vote.match_id)::integer as votes
       from public.match_sport_motm_votes vote
       join public.matches match
@@ -715,11 +721,11 @@ begin
   );
 
   -- Qui a le plus voté pour chacun.
-  insert into public.year_wrapped_vote (year, profile_id, fan_name, fan_count)
-  select p_year, fan.candidate, fan.name, fan.votes
+  insert into public.year_wrapped_vote (year, profile_id, fan_name, fan_photo, fan_count)
+  select p_year, fan.candidate, fan.name, fan.photo, fan.votes
   from (
     select distinct on (counted.candidate)
-      counted.candidate, counted.name, counted.votes
+      counted.candidate, counted.name, counted.photo, counted.votes
     from (
       select
         candidate.profile_id as candidate,
@@ -729,6 +735,7 @@ begin
             || case when coalesce(btrim(voter.last_name), '') = '' then ''
                     else ' ' || upper(left(btrim(voter.last_name), 1)) || '.' end
           order by voter.joined_at desc))[1] as name,
+        (array_agg(voter.photo_url order by voter.joined_at desc))[1] as photo,
         count(distinct vote.match_id)::integer as votes
       from public.match_sport_motm_votes vote
       join public.matches match
@@ -752,7 +759,8 @@ begin
     where wrapped.year = p_year and wrapped.profile_id = fan.candidate
   )
   on conflict (club_id, year, profile_id) do update
-    set fan_name = excluded.fan_name, fan_count = excluded.fan_count;
+    set fan_name = excluded.fan_name, fan_photo = excluded.fan_photo,
+        fan_count = excluded.fan_count;
 
   return v_rows;
 end;
@@ -927,11 +935,14 @@ begin
     'longest_streak', wrapped.longest_streak,
     'streak_rank', wrapped.streak_rank,
     'duo_name', wrapped.duo_name,
+    'duo_photo', wrapped.duo_photo,
     'duo_matches', wrapped.duo_matches,
     'duo_wins', wrapped.duo_wins,
     'voted_name', voted.voted_name,
+    'voted_photo', voted.voted_photo,
     'voted_count', voted.voted_count,
     'fan_name', voted.fan_name,
+    'fan_photo', voted.fan_photo,
     'fan_count', voted.fan_count
   )
   into v_result

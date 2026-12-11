@@ -143,11 +143,14 @@ class SeasonWrapped {
     this.longestStreak = 0,
     this.streakRank,
     this.duoName,
+    this.duoPhoto,
     this.duoMatches,
     this.duoWins,
     this.votedName,
+    this.votedPhoto,
     this.votedCount,
     this.fanName,
+    this.fanPhoto,
     this.fanCount,
   });
 
@@ -198,11 +201,14 @@ class SeasonWrapped {
       longestStreak: asInt('longest_streak'),
       streakRank: asNullableInt('streak_rank'),
       duoName: json['duo_name']?.toString(),
+      duoPhoto: json['duo_photo']?.toString(),
       duoMatches: asNullableInt('duo_matches'),
       duoWins: asNullableInt('duo_wins'),
       votedName: json['voted_name']?.toString(),
+      votedPhoto: json['voted_photo']?.toString(),
       votedCount: asNullableInt('voted_count'),
       fanName: json['fan_name']?.toString(),
+      fanPhoto: json['fan_photo']?.toString(),
       fanCount: asNullableInt('fan_count'),
     );
   }
@@ -252,16 +258,19 @@ class SeasonWrapped {
 
   /// Le coéquipier avec qui les victoires sont les plus nombreuses.
   final String? duoName;
+  final String? duoPhoto;
   final int? duoMatches;
   final int? duoWins;
 
   /// Le coéquipier pour qui ce joueur a le plus voté (Homme du match).
   /// Connu de ce joueur seul.
   final String? votedName;
+  final String? votedPhoto;
   final int? votedCount;
 
   /// Le coéquipier qui a le plus voté pour ce joueur. Connu de lui seul.
   final String? fanName;
+  final String? fanPhoto;
   final int? fanCount;
 
   /// Les neuf critères, répartis en trois feuilles partageables.
@@ -524,4 +533,9 @@ SeasonWrapped demoSeasonWrapped(String seasonName) {
 /// directement de l'authentification : c'est la seule chose dont il a besoin.
 final wrappedPlayerNameProvider = Provider<String?>((ref) {
   return ref.watch(authControllerProvider).profile?.displayName;
+});
+
+/// La photo du joueur connecté, pour signer son récap.
+final wrappedPlayerPhotoProvider = Provider<String?>((ref) {
+  return ref.watch(authControllerProvider).profile?.photoUrl;
 });

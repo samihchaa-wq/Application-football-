@@ -14,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SeasonWrapped _wrapped() => SeasonWrapped.fromJson({
-      'season_name': '2026-2027',
+      'season_name': '2026',
       'roster_size': 14,
       'matches_played': 12,
       'matches_played_rank': 4,
@@ -119,6 +119,7 @@ Future<void> _allerA(WidgetTester tester, int ecran) => _avancer(tester, ecran);
 List<Override> _storyOverrides({List<ArmoireBadge> armoire = const []}) => [
       mySeasonWrappedProvider.overrideWith((ref) async => _wrapped()),
       wrappedPlayerNameProvider.overrideWithValue('Samih'),
+      wrappedPlayerPhotoProvider.overrideWithValue(null),
       // Sans cette surcharge l'armoire tenterait de joindre la base : l'écran
       // des badges retomberait sur son affichage de secours sans le dire.
       myArmoireProvider.overrideWith(
@@ -139,7 +140,7 @@ List<Override> _buttonOverrides({
         (ref) async => available
             ? const SeasonWrappedState(
                 available: true,
-                seasonName: '2026-2027',
+                seasonName: '2026',
               )
             : const SeasonWrappedState.unavailable(),
       ),
@@ -182,6 +183,7 @@ void main() {
             (ref) async => const SeasonWrappedState.unavailable(),
           ),
           wrappedPlayerNameProvider.overrideWithValue('Samih'),
+          wrappedPlayerPhotoProvider.overrideWithValue(null),
         ],
         reducedMotion: true,
       ),
@@ -194,7 +196,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('APERÇU · CHIFFRES D’EXEMPLE'), findsOneWidget);
-    expect(find.text('SAMIH'), findsOneWidget);
+    expect(find.textContaining('Samih'), findsOneWidget);
   });
 
   test('le récap porte le nom de l’année civile', () {
@@ -225,10 +227,9 @@ void main() {
     await tester.pump();
 
     expect(find.text('TON ANNÉE'), findsOneWidget);
-    expect(find.text('L’année est finie. Voici ton résumé…'), findsOneWidget);
-    // Le millésime est posé sur deux lignes, en très grand.
-    expect(find.text('2026\n2027'), findsOneWidget);
-    expect(find.text('SAMIH'), findsOneWidget);
+    expect(find.text('Samih, c’est l’heure du bilan.'), findsOneWidget);
+    // L'année est le chiffre héros de l'ouverture.
+    expect(find.text('2026'), findsOneWidget);
     // Un segment de progression par écran.
     expect(find.byType(LinearProgressIndicator), findsNWidgets(_nombreEcrans));
   });
@@ -254,7 +255,7 @@ void main() {
     await tester.tapAt(Offset(width * .1, height * .55));
     await tester.pump();
     await tester.pump();
-    expect(find.text('2026\n2027'), findsOneWidget);
+    expect(find.text('2026'), findsOneWidget);
   });
 
   testWidgets('précédent, suivant et pause sont des boutons nommés',
@@ -344,7 +345,7 @@ void main() {
     const ordre = [
       'TON ANNÉE',
       'MATCHS JOUÉS',
-      'L’ÉQUIPE QUAND TU ÉTAIS LÀ',
+      'VICTOIRES AVEC TOI',
       'POURCENTAGE DE VICTOIRES',
       'BUTS',
       'HOMME DU MATCH',
@@ -352,7 +353,7 @@ void main() {
       'TON POSTE',
       'DÉLAI MOYEN DE RÉPONSE',
       'TES BADGES',
-      'TON ANNÉE EN ENTIER',
+      'TON ANNÉE EN UN COUP D’ŒIL',
     ];
     expect(ordre.length, _nombreEcrans);
 
@@ -502,7 +503,9 @@ void main() {
       reason: 'les minutes doivent défiler à leur tour',
     );
 
-    await tester.pumpAndSettle();
+    // Le défilement est fini ; on n'attend pas le passage automatique à
+    // l'écran suivant.
+    await tester.pump(const Duration(seconds: 2));
     expect(affiche(), '5 h 30');
   });
 
@@ -656,13 +659,13 @@ void main() {
 
     await _allerA(tester, _ecranCloture);
 
-    expect(find.text('TON ANNÉE EN ENTIER'), findsOneWidget);
+    expect(find.text('TON ANNÉE EN UN COUP D’ŒIL'), findsOneWidget);
     expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
     expect(find.text('Partager par thème'), findsOneWidget);
     // Les valeurs du récapitulatif sont bien celles du bilan.
     expect(find.text('12'), findsOneWidget);
-    expect(find.text('58 %'), findsOneWidget);
-    expect(find.text('7 V · 2 N · 3 D'), findsOneWidget);
+    expect(find.text('MATCHS'), findsOneWidget);
+    expect(find.text('VICTOIRES'), findsOneWidget);
   });
 
   testWidgets('le pourcentage garde son signe', (tester) async {
@@ -710,7 +713,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('AS GRINTA · 2026-2027'), findsOneWidget);
+    expect(find.text('AS GRINTA · 2026'), findsOneWidget);
     expect(find.text('MON ANNÉE'), findsOneWidget);
     expect(find.text('SAMIH'), findsOneWidget);
   });
@@ -727,7 +730,7 @@ void main() {
             key: captureKey,
             child: SeasonWrappedShareSheet(
               sheet: _wrapped().sheets.first,
-              seasonName: '2026-2027',
+              seasonName: '2026',
               playerName: 'Samih',
             ),
           ),
@@ -762,6 +765,7 @@ void main() {
         [
           mySeasonWrappedProvider.overrideWith((ref) async => null),
           wrappedPlayerNameProvider.overrideWithValue('Samih'),
+          wrappedPlayerPhotoProvider.overrideWithValue(null),
         ],
       ),
     );

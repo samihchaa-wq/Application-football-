@@ -21,6 +21,9 @@ enum WrappedMotif {
   /// Halo de couleur en haut à droite et arcs de terrain en bas : le fond
   /// unique du récap.
   glow,
+
+  /// De grands disques translucides : les écrans en couleurs vives.
+  blobs,
 }
 
 /// L'habillage d'un écran : fond, couleur des chiffres, motif.
@@ -95,22 +98,60 @@ class WrappedSkin {
     motifColor: Color(0x1AFFD84A),
   );
 
-  /// Un seul habillage pour tout le récap : même fond, même motif, mêmes
-  /// couleurs d'un écran à l'autre. Les alternances de couleurs et de motifs
-  /// d'avant donnaient une impression d'éclatement ; la cohérence prime.
-  static const List<WrappedSkin> sequence = [
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-    night,
-  ];
+  static WrappedSkin _vivid(
+    List<Color> background, {
+    Color text = const Color(0xFFFFFFFF),
+    Color? badgeText,
+  }) =>
+      WrappedSkin(
+        background: background,
+        figure: text,
+        text: text,
+        muted: text.withValues(alpha: .78),
+        badge: text,
+        badgeText: badgeText ?? background.first,
+        motif: WrappedMotif.blobs,
+        motifColor: text,
+      );
+
+  /// Violet et magenta : l'ouverture et la clôture.
+  static final WrappedSkin violet =
+      _vivid(const [Color(0xFF4B1FA8), Color(0xFFC11C9A)]);
+
+  /// Bleu électrique.
+  static final WrappedSkin bleu =
+      _vivid(const [Color(0xFF0A33E8), Color(0xFF00B7F0)]);
+
+  /// Orange et rouge feu.
+  static final WrappedSkin feu =
+      _vivid(const [Color(0xFFFF5A1F), Color(0xFFD90429)]);
+
+  /// Vert pelouse.
+  static final WrappedSkin pelouse =
+      _vivid(const [Color(0xFF0A5C45), Color(0xFF1FCB77)]);
+
+  /// Rose et indigo.
+  static final WrappedSkin rose =
+      _vivid(const [Color(0xFFFF2E93), Color(0xFF6B2BF2)]);
+
+  /// Or : seul écran à l'encre sombre.
+  static final WrappedSkin or = _vivid(
+    const [Color(0xFFFFC21A), Color(0xFFFF7A00)],
+    text: const Color(0xFF26160A),
+    badgeText: const Color(0xFFFFC21A),
+  );
+
+  /// Les couleurs tournent d'un écran à l'autre : elles sont fortes, mais la
+  /// même police, la même grille et les mêmes formes les tiennent ensemble.
+  static List<WrappedSkin> get palette => [bleu, feu, pelouse, rose, or];
+
+  /// L'habillage du n-ième écran : violet au début et à la fin, les couleurs
+  /// vives entre les deux.
+  static WrappedSkin forSlide(int index, int count) {
+    if (index == 0 || index == count - 1) return violet;
+    final colours = palette;
+    return colours[(index - 1) % colours.length];
+  }
 }
 
 /// Typographie du bilan : une seule condensée, déclinée.
@@ -159,7 +200,7 @@ abstract final class WrappedType {
         fontFamily: display,
         fontSize: size,
         height: .82,
-        letterSpacing: -3,
+        letterSpacing: -4,
         fontWeight: _pleine,
         color: color,
       );
@@ -210,8 +251,8 @@ class WrappedBackdrop extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         skin.background.last.withValues(alpha: 0),
-                        skin.background.last.withValues(alpha: .55),
-                        skin.background.last.withValues(alpha: .82),
+                        skin.background.last.withValues(alpha: .25),
+                        skin.background.last.withValues(alpha: .40),
                       ],
                       stops: const [0, .55, 1],
                     ),
@@ -247,6 +288,26 @@ class _MotifPainter extends CustomPainter {
             paint,
           );
         }
+      case WrappedMotif.blobs:
+        final fill = Paint()..color = color.withValues(alpha: .13);
+        canvas.drawCircle(
+          Offset(size.width * .95, size.height * .12),
+          size.width * .75,
+          fill,
+        );
+        canvas.drawCircle(
+          Offset(size.width * .05, size.height * .92),
+          size.width * .85,
+          fill..color = color.withValues(alpha: .09),
+        );
+        canvas.drawCircle(
+          Offset(size.width * .78, size.height * .62),
+          size.width * .38,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = color.withValues(alpha: .20),
+        );
       case WrappedMotif.glow:
         // Un halo qui part du coin haut droit, jamais plus vif que le texte.
         final center = Offset(size.width * 1.0, size.height * .08);
