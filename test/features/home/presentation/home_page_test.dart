@@ -354,6 +354,29 @@ void main() {
     expect(find.textContaining('Aucune notification'), findsNothing);
   });
 
+  testWidgets('adresse longue : jamais coupée, tout tient sur 375×667',
+      (tester) async {
+    const long = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200 - '
+        'Toulouse - Entrée par le parking visiteurs';
+    await pumpHome(
+      tester,
+      [
+        m('1', past, true, 2, 0, 'FC Booster', 'termine', address: long),
+        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+            'a_venir',
+            address: long),
+      ],
+      size: const Size(375, 667),
+    );
+    for (final text in tester.widgetList<Text>(find.text(long))) {
+      expect(text.overflow, isNot(TextOverflow.ellipsis));
+    }
+    expect(find.byType(Scrollable), findsNothing);
+    expect(
+        tester.getBottomLeft(find.byType(HomeZone)).dy, lessThanOrEqualTo(667));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('petit écran et texte agrandi : rien ne déborde', (tester) async {
     await pumpHome(
       tester,

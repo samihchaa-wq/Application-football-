@@ -456,8 +456,6 @@ class _AddressRow extends StatelessWidget {
         Expanded(
           child: Text(
             address,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
                   color: AppTheme.textSecondary,
                   fontSize: 12.5,
