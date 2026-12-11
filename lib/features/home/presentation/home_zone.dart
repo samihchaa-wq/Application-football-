@@ -399,7 +399,12 @@ class _StatsBody extends ConsumerWidget {
       children: [
         Expanded(child: _Figure('${mine.matchesPlayed ?? 0}', 'Matchs')),
         Expanded(child: _Figure('${mine.goals}', 'Buts')),
-        Expanded(child: _Figure('${mine.assists}', 'Passes')),
+        Expanded(
+          child: _Figure(
+            '${mine.assists}',
+            mine.assists > 1 ? 'Passes décisives' : 'Passe décisive',
+          ),
+        ),
         Expanded(child: _Figure('${mine.hdm}', 'Homme du match')),
       ],
     );
