@@ -576,9 +576,13 @@ begin
     end;
     begin
       perform private.build_season_wrapped(v_club.season_id);
-      perform pg_temp.sim_as(v_club.admin_id);
+      -- Identité du club posée sans changer de rôle : le calcul est interne.
+      perform set_config(
+        'request.jwt.claims',
+        json_build_object('sub', v_club.admin_id, 'role', 'authenticated', 'aud', 'authenticated')::text,
+        true
+      );
       perform private.build_year_wrapped(extract(year from now())::int);
-      perform pg_temp.sim_as(null);
     exception when others then
       get stacked diagnostics v_state = returned_sqlstate, v_message = message_text;
       perform pg_temp.sim_note(v_club.label, null, 'calcul du bilan', v_state, v_message);
