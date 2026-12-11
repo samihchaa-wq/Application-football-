@@ -215,7 +215,7 @@ class HomeZone extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
                 // Même hauteur pour tous les modules (suit le texte agrandi).
                 child: SizedBox(
-                  height: 70 *
+                  height: 96 *
                       MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
                   child: Center(child: body),
                 ),
@@ -399,7 +399,12 @@ class _StatsBody extends ConsumerWidget {
       children: [
         Expanded(child: _Figure('${mine.matchesPlayed ?? 0}', 'Matchs')),
         Expanded(child: _Figure('${mine.goals}', 'Buts')),
-        Expanded(child: _Figure('${mine.assists}', 'Passes')),
+        Expanded(
+          child: _Figure(
+            '${mine.assists}',
+            mine.assists > 1 ? 'Passes décisives' : 'Passe décisive',
+          ),
+        ),
         Expanded(child: _Figure('${mine.hdm}', 'Homme du match')),
       ],
     );
