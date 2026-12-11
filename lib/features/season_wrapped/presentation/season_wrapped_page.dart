@@ -30,11 +30,8 @@ class SeasonWrappedPage extends ConsumerWidget {
   /// des bilans soit déployé.
   final bool preview;
 
-  /// Une saison commence en juillet.
-  static String currentSeasonName(DateTime now) {
-    final start = now.month >= 7 ? now.year : now.year - 1;
-    return '$start-${start + 1}';
-  }
+  /// Le récap couvre une année civile : son nom est l'année.
+  static String currentSeasonName(DateTime now) => '${now.year}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,7 +64,7 @@ class SeasonWrappedPage extends ConsumerWidget {
             return const _WrappedMessage(
               icon: Icons.description_outlined,
               title: 'Pas encore de bilan',
-              message: 'Ton bilan apparaîtra à la fin de la saison.',
+              message: 'Ton bilan apparaîtra à la fin de l’année.',
             );
           }
           return _WrappedStory(wrapped: data);

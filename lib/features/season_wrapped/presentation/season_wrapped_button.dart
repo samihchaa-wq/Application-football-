@@ -30,7 +30,7 @@ class SeasonWrappedButton extends ConsumerWidget {
 
     return IconButton(
       key: const ValueKey('season-wrapped-button'),
-      tooltip: preview ? 'Ma saison (aperçu)' : 'Ma saison',
+      tooltip: preview ? 'Mon année (aperçu)' : 'Mon année',
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.all(4),
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),

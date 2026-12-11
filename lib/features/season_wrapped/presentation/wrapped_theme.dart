@@ -91,21 +91,21 @@ class WrappedSkin {
     motifColor: Color(0x1AFFD84A),
   );
 
-  /// L'ordre de passage des habillages, écran par écran. Deux écrans qui se
-  /// suivent ne portent jamais le même : c'est ce qui donne l'impression
-  /// d'avancer.
+  /// Un seul habillage pour tout le récap : même fond, même motif, mêmes
+  /// couleurs d'un écran à l'autre. Les alternances de couleurs et de motifs
+  /// d'avant donnaient une impression d'éclatement ; la cohérence prime.
   static const List<WrappedSkin> sequence = [
     night,
-    royal,
-    deep,
-    flash,
     night,
-    royal,
-    deep,
-    flash,
     night,
-    deep,
-    flash,
+    night,
+    night,
+    night,
+    night,
+    night,
+    night,
+    night,
+    night,
   ];
 }
 

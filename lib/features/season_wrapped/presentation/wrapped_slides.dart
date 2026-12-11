@@ -65,9 +65,9 @@ List<Widget> buildWrappedSlides({
         value: wrapped.goals,
         rank: wrapped.goalsRank,
         caption: switch (wrapped.goals) {
-          0 => 'Aucun cette saison. Le premier est pour la prochaine.',
+          0 => 'Aucun cette année. Le premier est pour la prochaine.',
           1 => 'Un but, et il compte autant que les autres.',
-          _ => 'Inscrits cette saison, toutes compétitions confondues.',
+          _ => 'Inscrits cette année, toutes compétitions confondues.',
         },
       ),
     if (WrappedStatOption.motm.enabledIn(statsMask))
@@ -264,7 +264,7 @@ class _OpeningSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SlideFrame(
       skin: skin,
-      top: _SlideLabel(text: 'Ta saison', skin: skin),
+      top: _SlideLabel(text: 'Ton année', skin: skin),
       middle: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -298,7 +298,7 @@ class _OpeningSlide extends StatelessWidget {
       bottom: WrappedReveal(
         delay: const Duration(milliseconds: 1100),
         child: Text(
-          'La saison est finie. Voici ton résumé…',
+          'L’année est finie. Voici ton résumé…',
           style: WrappedType.title(skin.text, size: 22),
         ),
       ),
@@ -356,7 +356,7 @@ class _ResponsivenessSlide extends StatelessWidget {
         ),
         bottom: _Caption(
           text: 'Les disponibilités ouvrent six jours avant chaque match. '
-              'La saison prochaine, tu y es.',
+              'L’an prochain, tu y es.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -478,7 +478,7 @@ class _PositionSlide extends StatelessWidget {
       bottom: _Caption(
         text: switch (wrapped.versatility) {
           0 || 1 => 'Un seul poste. Le coach sait où te trouver.',
-          2 => 'Deux postes différents cette saison.',
+          2 => 'Deux postes différents cette année.',
           _ => '${wrapped.versatility} postes différents. Couteau suisse.',
         },
         skin: skin,
@@ -621,13 +621,13 @@ class _BadgesSlide extends ConsumerWidget {
         middle: WrappedReveal(
           delay: const Duration(milliseconds: 200),
           child: Text(
-            'Aucun badge cette saison',
+            'Aucun badge cette année',
             style: WrappedType.title(skin.figure, size: 46),
           ),
         ),
         bottom: _Caption(
           text: 'Ils se décrochent en jouant, en marquant, en gardant ta cage '
-              'inviolée. La saison prochaine, tu y es.',
+              'inviolée. L’an prochain, tu y es.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -704,8 +704,8 @@ class _BadgesSlide extends ConsumerWidget {
       ),
       bottom: _Caption(
         text: total == 1
-            ? 'Décroché cette saison.'
-            : 'Décrochés cette saison, du premier au dernier.',
+            ? 'Décroché cette année.'
+            : 'Décrochés cette année, du premier au dernier.',
         skin: skin,
         rank: null,
         delay: const Duration(milliseconds: 1500),
@@ -889,7 +889,7 @@ class _ClosingSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     return _SlideFrame(
       skin: skin,
-      top: _SlideLabel(text: 'Ta saison en entier', skin: skin),
+      top: _SlideLabel(text: 'Ton année en entier', skin: skin),
       middle: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -930,7 +930,7 @@ class _ClosingSlide extends StatelessWidget {
                 textStyle: WrappedType.label(skin.badgeText, size: 17),
               ),
               icon: const Icon(Icons.ios_share_outlined, size: 18),
-              label: const Text('PARTAGER MA SAISON'),
+              label: const Text('PARTAGER MON ANNÉE'),
             ),
             const SizedBox(height: 4),
             TextButton(

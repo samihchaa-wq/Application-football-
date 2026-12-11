@@ -170,7 +170,7 @@ void main() {
 
     final button = find.byKey(const ValueKey('season-wrapped-button'));
     expect(button, findsOneWidget);
-    expect(tester.widget<IconButton>(button).tooltip, 'Ma saison (aperçu)');
+    expect(tester.widget<IconButton>(button).tooltip, 'Mon année (aperçu)');
   });
 
   testWidgets('l’aperçu annonce ses chiffres d’exemple', (tester) async {
@@ -197,19 +197,9 @@ void main() {
     expect(find.text('SAMIH'), findsOneWidget);
   });
 
-  test('la saison en cours se déduit du mois', () {
-    expect(
-      SeasonWrappedPage.currentSeasonName(DateTime(2026, 8, 22)),
-      '2026-2027',
-    );
-    expect(
-      SeasonWrappedPage.currentSeasonName(DateTime(2027, 3, 4)),
-      '2026-2027',
-    );
-    expect(
-      SeasonWrappedPage.currentSeasonName(DateTime(2027, 7, 1)),
-      '2027-2028',
-    );
+  test('le récap porte le nom de l’année civile', () {
+    expect(SeasonWrappedPage.currentSeasonName(DateTime(2026, 12, 20)), '2026');
+    expect(SeasonWrappedPage.currentSeasonName(DateTime(2027, 1, 2)), '2027');
   });
 
   testWidgets('le bouton apparaît entre deux saisons', (tester) async {
@@ -224,7 +214,7 @@ void main() {
     final button = find.byKey(const ValueKey('season-wrapped-button'));
     expect(button, findsOneWidget);
     // Un vrai bilan n'est jamais présenté comme un aperçu.
-    expect(tester.widget<IconButton>(button).tooltip, 'Ma saison');
+    expect(tester.widget<IconButton>(button).tooltip, 'Mon année');
   });
 
   testWidgets('le bilan ouvre sur la feuille de saison', (tester) async {
@@ -234,8 +224,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('TA SAISON'), findsOneWidget);
-    expect(find.text('La saison est finie. Voici ton résumé…'), findsOneWidget);
+    expect(find.text('TON ANNÉE'), findsOneWidget);
+    expect(find.text('L’année est finie. Voici ton résumé…'), findsOneWidget);
     // Le millésime est posé sur deux lignes, en très grand.
     expect(find.text('2026\n2027'), findsOneWidget);
     expect(find.text('SAMIH'), findsOneWidget);
@@ -352,7 +342,7 @@ void main() {
     await tester.pump();
 
     const ordre = [
-      'TA SAISON',
+      'TON ANNÉE',
       'MATCHS JOUÉS',
       'L’ÉQUIPE QUAND TU ÉTAIS LÀ',
       'POURCENTAGE DE VICTOIRES',
@@ -362,7 +352,7 @@ void main() {
       'TON POSTE',
       'DÉLAI MOYEN DE RÉPONSE',
       'TES BADGES',
-      'TA SAISON EN ENTIER',
+      'TON ANNÉE EN ENTIER',
     ];
     expect(ordre.length, _nombreEcrans);
 
@@ -666,8 +656,8 @@ void main() {
 
     await _allerA(tester, _ecranCloture);
 
-    expect(find.text('TA SAISON EN ENTIER'), findsOneWidget);
-    expect(find.text('PARTAGER MA SAISON'), findsOneWidget);
+    expect(find.text('TON ANNÉE EN ENTIER'), findsOneWidget);
+    expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
     expect(find.text('Partager par thème'), findsOneWidget);
     // Les valeurs du récapitulatif sont bien celles du bilan.
     expect(find.text('12'), findsOneWidget);
@@ -721,7 +711,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AS GRINTA · 2026-2027'), findsOneWidget);
-    expect(find.text('MA SAISON'), findsOneWidget);
+    expect(find.text('MON ANNÉE'), findsOneWidget);
     expect(find.text('SAMIH'), findsOneWidget);
   });
 
