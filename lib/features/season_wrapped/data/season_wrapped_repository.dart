@@ -535,7 +535,6 @@ final wrappedPlayerNameProvider = Provider<String?>((ref) {
   return ref.watch(authControllerProvider).profile?.displayName;
 });
 
-/// La photo du joueur connecté, pour signer son récap.
-final wrappedPlayerPhotoProvider = Provider<String?>((ref) {
-  return ref.watch(authControllerProvider).profile?.photoUrl;
-});
+/// Le récap n'affiche aucune photo (choix du club) : initiales seulement.
+/// Le point d'entrée reste là pour pouvoir les rétablir un jour.
+final wrappedPlayerPhotoProvider = Provider<String?>((ref) => null);
