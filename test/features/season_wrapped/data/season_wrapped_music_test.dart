@@ -32,6 +32,7 @@ Widget _host(_FakeMusic music) {
         (ref) async => demoSeasonWrapped('2026-2027'),
       ),
       wrappedPlayerNameProvider.overrideWithValue('Samih'),
+      wrappedPlayerPhotoProvider.overrideWithValue(null),
       wrappedMusicProvider.overrideWithValue(music),
     ],
     child: const MaterialApp(

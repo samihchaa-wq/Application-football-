@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-12-07';
+const String legalVersion = '2026-12-11';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -286,7 +286,9 @@ const LegalDocument privacyPolicy = LegalDocument(
           'moment depuis ton profil), n’est visible que de toi et des '
           'administrateurs, qui voient en plus tes absences et leur motif. '
           'Aucun autre club n’a accès à tes données. Les votes '
-          'pour l’homme du match sont anonymes.',
+          'pour l’homme du match ne sont jamais publics, mais le récap de fin '
+          'd’année montre à chaque joueur, et à lui seul, pour qui il a le '
+          'plus voté et qui a le plus voté pour lui.',
       'L’éditeur n’accède aux données d’un club que si c’est nécessaire : '
           'assistance demandée, sécurité, obligation légale.',
       'Prestataires techniques de l’éditeur : Supabase (hébergement des '

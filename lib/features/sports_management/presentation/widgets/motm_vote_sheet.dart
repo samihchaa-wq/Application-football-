@@ -33,7 +33,7 @@ Future<void> showMotmVoteSheet(BuildContext context, String matchId) {
 }
 
 /// Contenu de la feuille. On touche un nom, une seule confirmation, puis
-/// la feuille se ferme : le vote est secret, unique et définitif.
+/// la feuille se ferme : le vote est unique et définitif.
 class MotmVoteSheet extends ConsumerStatefulWidget {
   const MotmVoteSheet({super.key, required this.matchId});
 
@@ -53,7 +53,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Voter ${candidate.displayName} ?'),
-        content: const Text('Secret et définitif.'),
+        content: const Text('Ton vote est définitif.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

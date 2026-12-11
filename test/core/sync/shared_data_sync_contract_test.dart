@@ -88,7 +88,7 @@ void main() {
       expect(databaseContract, contains("'match_composition_publications'"));
       expect(
         databaseContract,
-        contains('les 23 tables partagées critiques déclenchent le signal'),
+        contains('les 24 tables partagées critiques déclenchent le signal'),
       );
     },
   );

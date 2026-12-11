@@ -135,6 +135,23 @@ class SeasonWrapped {
     required this.positionShares,
     required this.badges,
     required this.badgeCount,
+    this.assists = 0,
+    this.assistsRank,
+    this.predPlayed = 0,
+    this.predGood = 0,
+    this.predExact = 0,
+    this.longestStreak = 0,
+    this.streakRank,
+    this.duoName,
+    this.duoPhoto,
+    this.duoMatches,
+    this.duoWins,
+    this.votedName,
+    this.votedPhoto,
+    this.votedCount,
+    this.fanName,
+    this.fanPhoto,
+    this.fanCount,
   });
 
   factory SeasonWrapped.fromJson(Map<String, dynamic> json) {
@@ -176,6 +193,23 @@ class SeasonWrapped {
           SeasonWrappedBadge.fromJson(Map<String, dynamic>.from(entry as Map)),
       ],
       badgeCount: asInt('badge_count'),
+      assists: asInt('assists'),
+      assistsRank: asNullableInt('assists_rank'),
+      predPlayed: asInt('pred_played'),
+      predGood: asInt('pred_good'),
+      predExact: asInt('pred_exact'),
+      longestStreak: asInt('longest_streak'),
+      streakRank: asNullableInt('streak_rank'),
+      duoName: json['duo_name']?.toString(),
+      duoPhoto: json['duo_photo']?.toString(),
+      duoMatches: asNullableInt('duo_matches'),
+      duoWins: asNullableInt('duo_wins'),
+      votedName: json['voted_name']?.toString(),
+      votedPhoto: json['voted_photo']?.toString(),
+      votedCount: asNullableInt('voted_count'),
+      fanName: json['fan_name']?.toString(),
+      fanPhoto: json['fan_photo']?.toString(),
+      fanCount: asNullableInt('fan_count'),
     );
   }
 
@@ -208,6 +242,36 @@ class SeasonWrapped {
   /// Les badges décrochés pendant la saison, du plus ancien au plus récent.
   final List<SeasonWrappedBadge> badges;
   final int badgeCount;
+
+  /// Passes décisives de l'année et rang dans le groupe.
+  final int assists;
+  final int? assistsRank;
+
+  /// Pronostics : joués, bons résultats, scores exacts.
+  final int predPlayed;
+  final int predGood;
+  final int predExact;
+
+  /// Plus longue série de matchs consécutifs du club joués.
+  final int longestStreak;
+  final int? streakRank;
+
+  /// Le coéquipier avec qui les victoires sont les plus nombreuses.
+  final String? duoName;
+  final String? duoPhoto;
+  final int? duoMatches;
+  final int? duoWins;
+
+  /// Le coéquipier pour qui ce joueur a le plus voté (Homme du match).
+  /// Connu de ce joueur seul.
+  final String? votedName;
+  final String? votedPhoto;
+  final int? votedCount;
+
+  /// Le coéquipier qui a le plus voté pour ce joueur. Connu de lui seul.
+  final String? fanName;
+  final String? fanPhoto;
+  final int? fanCount;
 
   /// Les neuf critères, répartis en trois feuilles partageables.
   ///
@@ -439,6 +503,20 @@ SeasonWrapped demoSeasonWrapped(String seasonName) {
       {'position': 'Défenseur central', 'share': 33},
       {'position': 'Milieu', 'share': 15},
     ],
+    'assists': 6,
+    'assists_rank': 2,
+    'pred_played': 18,
+    'pred_good': 12,
+    'pred_exact': 3,
+    'longest_streak': 9,
+    'streak_rank': 2,
+    'duo_name': 'Karim B.',
+    'duo_matches': 15,
+    'duo_wins': 10,
+    'voted_name': 'Yanis M.',
+    'voted_count': 5,
+    'fan_name': 'Lucas D.',
+    'fan_count': 4,
     'badge_count': 4,
     'badges': [
       {'code': 'matches_played__50', 'name': 'Fidèle', 'emoji': '👟'},
@@ -456,3 +534,7 @@ SeasonWrapped demoSeasonWrapped(String seasonName) {
 final wrappedPlayerNameProvider = Provider<String?>((ref) {
   return ref.watch(authControllerProvider).profile?.displayName;
 });
+
+/// Le récap n'affiche aucune photo (choix du club) : initiales seulement.
+/// Le point d'entrée reste là pour pouvoir les rétablir un jour.
+final wrappedPlayerPhotoProvider = Provider<String?>((ref) => null);

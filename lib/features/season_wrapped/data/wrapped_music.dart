@@ -1,6 +1,7 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Musique de fond du bilan de saison.
@@ -18,6 +19,14 @@ class WrappedMusic {
   WrappedMusic();
 
   static const String assetPath = 'audio/wrapped.mp3';
+
+  /// Morceau propre à AS Grinta, joué depuis le début.
+  static const String asGrintaAssetPath = 'audio/as_grinta.mp3';
+
+  /// La piste du club : celle d'AS Grinta pour ce club, la piste commune
+  /// sinon. Le club est reconnu à son nom.
+  static String assetFor(String clubName) =>
+      clubName.toLowerCase().contains('grinta') ? asGrintaAssetPath : assetPath;
   static const String _mutedPreferenceKey = 'season_wrapped_music_muted';
 
   // Créé à la demande : un remplaçant de test n'a pas à instancier de
@@ -54,7 +63,7 @@ class WrappedMusic {
     try {
       await _player.setReleaseMode(ReleaseMode.loop);
       await _player.setVolume(.55);
-      await _player.play(AssetSource(assetPath));
+      await _player.play(AssetSource(assetFor(ClubIdentity.name)));
       _paused = false;
     } catch (error) {
       debugPrint('Musique du bilan indisponible : $error');

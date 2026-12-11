@@ -23,7 +23,7 @@ Le club est responsable de traitement (accord art. 28 : texte « Accord sur le t
 |---|---|---|---|---|---|
 | B1 | Effectif et vie du club | Organiser matchs et effectif | Joueurs, membres, invités sans compte | Nom, photo, téléphone (facultatif), rôle, participations, statistiques | Tant que le club est abonné + 3 ans |
 | B2 | Disponibilités et absences | Composer les équipes | Joueurs | Périodes d'absence, motif (facultatif depuis l'audit L03) | Idem |
-| B3 | Pronostics, votes, badges | Animation | Membres | Pronostics, votes anonymes de l'homme du match, badges | Idem |
+| B3 | Pronostics, votes, badges | Animation | Membres | Pronostics, votes de l'homme du match (jamais publics ; chaque joueur voit dans son récap pour qui il a le plus voté et qui a le plus voté pour lui), badges | Idem |
 | B4 | Compétitions et calendrier | Planning | Joueurs | Matchs, compositions, résultats | Idem |
 
 Sous-traitants ultérieurs de l'éditeur : Supabase (hébergement, Paris ; assistance depuis Singapour et les États-Unis, clauses contractuelles types), Cloudflare (mise en ligne), GitHub (code et sauvegardes), Brevo (e-mails, France), Stripe (paiement), Google (polices de secours).

@@ -30,11 +30,8 @@ class SeasonWrappedPage extends ConsumerWidget {
   /// des bilans soit déployé.
   final bool preview;
 
-  /// Une saison commence en juillet.
-  static String currentSeasonName(DateTime now) {
-    final start = now.month >= 7 ? now.year : now.year - 1;
-    return '$start-${start + 1}';
-  }
+  /// Le récap couvre une année civile : son nom est l'année.
+  static String currentSeasonName(DateTime now) => '${now.year}';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,7 +64,7 @@ class SeasonWrappedPage extends ConsumerWidget {
             return const _WrappedMessage(
               icon: Icons.description_outlined,
               title: 'Pas encore de bilan',
-              message: 'Ton bilan apparaîtra à la fin de la saison.',
+              message: 'Ton bilan apparaîtra à la fin de l’année.',
             );
           }
           return _WrappedStory(wrapped: data);
@@ -173,6 +170,9 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   static const Duration _openingDuration = Duration(milliseconds: 6800);
   static const Duration _slideDuration = Duration(milliseconds: 5600);
 
+  /// Pas d'avance automatique : on passe à l'écran suivant en touchant.
+  static const bool _autoAdvance = false;
+
   late final AnimationController _progress = AnimationController(vsync: this)
     ..addStatusListener(_onSegmentFinished);
 
@@ -192,7 +192,8 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   Widget? _sheetBeingCaptured;
   String? _capturedName;
 
-  int get _slideCount => wrappedSlideSkins(ClubRules.wrappedStatsMask).length;
+  int get _slideCount =>
+      wrappedSlidePlan(widget.wrapped, ClubRules.wrappedStatsMask).length;
   bool get _isLastSlide => _index == _slideCount - 1;
 
   /// Lu sur la plateforme et non dans `MediaQuery` : appelé depuis
@@ -248,7 +249,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     }
     // « Réduire les animations » : plus d'avance automatique, on change
     // d'écran soi-même (toucher ou clavier).
-    if (_reducedMotion) {
+    if (_reducedMotion || !_autoAdvance) {
       _progress
         ..stop()
         ..value = 0;
@@ -283,7 +284,9 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   void _resume() {
     if (!_suspended) return;
     _suspended = false;
-    if (!_isLastSlide && !_reducedMotion) _progress.forward();
+    if (!_isLastSlide && !_reducedMotion && _autoAdvance) {
+      _progress.forward();
+    }
     if (!_muted) _music.resume();
   }
 
@@ -442,11 +445,13 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 
   Widget _buildStory(BuildContext context) {
     final playerName = ref.watch(wrappedPlayerNameProvider);
+    final playerPhoto = ref.watch(wrappedPlayerPhotoProvider);
     final statsMask = ClubRules.wrappedStatsMask;
-    final skin = wrappedSlideSkins(statsMask)[_index];
+    final skin = wrappedSlideSkins(widget.wrapped, statsMask)[_index];
     final slides = buildWrappedSlides(
       wrapped: widget.wrapped,
       playerName: playerName,
+      playerPhoto: playerPhoto,
       onShare: () => _shareSheet(
         SeasonWrappedFullShareSheet(
           wrapped: widget.wrapped,

@@ -27,6 +27,7 @@ abstract final class ClubRules {
   static const String wrappedMusicKey = 'wrapped_music';
   static const String showCrestInFixturesKey = 'show_crest_in_fixtures';
   static const String wrappedStatsMaskKey = 'wrapped_stats_mask';
+  static const String yearWrappedOpenNowKey = 'year_wrapped_open_now';
 
   /// Unité des règles enregistrées en dixièmes de multiplicateur (20 = × 2).
   static const String multiplierUnit = '×';
@@ -99,6 +100,7 @@ abstract final class ClubRules {
     wrappedMusicKey: 1,
     showCrestInFixturesKey: 1,
     wrappedStatsMaskKey: 511,
+    yearWrappedOpenNowKey: 0,
   };
 
   static bool _liveEnabled = true;

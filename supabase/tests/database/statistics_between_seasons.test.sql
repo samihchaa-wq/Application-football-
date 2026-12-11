@@ -120,11 +120,20 @@ select set_config('app.club_id',(select id::text from interseason_clubs where la
 create temporary table signal_before as
 select revision from public.shared_data_change_signals
 where club_id=(select id from interseason_clubs where label='a') and key='global';
-insert into public.season_wrapped(season_id,season_player_id,profile_id,
+-- Le récap est annuel : le match du club A doit tomber dans l'année en cours.
+set local session_replication_role = replica;
+update public.matches
+set match_date = (now() - interval '2 days')::date,
+    kickoff_at = now() - interval '2 days',
+    result_validated_at = now() - interval '2 days',
+    updated_at = now() - interval '2 days'
+where id = 'fa040000-0000-0000-0000-00000000000a';
+set local session_replication_role = origin;
+insert into public.year_wrapped(club_id,year,profile_id,
   roster_size,matches_played,wins,draws,losses,goals,motm,clean_matches,versatility)
-values('fa020000-0000-0000-0000-00000000000a',
-  'fa030000-0000-0000-0000-00000000000a',
-  'fa010000-0000-0000-0000-00000000000a',1,1,1,0,0,2,0,0,1);
+select id,extract(year from now() at time zone 'Europe/Paris')::integer,
+  'fa010000-0000-0000-0000-00000000000a',1,1,1,0,0,2,0,0,1
+from interseason_clubs where label='a';
 select ok((select revision from public.shared_data_change_signals
   where club_id=(select id from interseason_clubs where label='a') and key='global')
   > (select revision from signal_before),'le calcul du bilan réveille les clients');
@@ -135,7 +144,7 @@ select is(public.get_my_season_wrapped()->>'matches_played','1',
   'le bilan personnel de A est lisible');
 reset role;
 
--- Ouverture suivante : l’ancienne saison reste Précédente et la vidéo se cache après 30 jours.
+-- Ouverture suivante : l’ancienne saison reste Précédente et le récap se cache 30 jours après son ouverture.
 set local session_replication_role = replica;
 insert into public.seasons(id,name,status,club_id)
 select 'fa020000-0000-0000-0000-000000000002','2091-2092','open',id
@@ -149,13 +158,24 @@ select is(public.get_season_wrapped_state()->>'available','true',
   'juste après l’ouverture de la suivante, la vidéo reste visible (30 jours)');
 reset role;
 set local session_replication_role = replica;
-update public.seasons set created_at = now() - interval '31 days'
-where id = 'fa020000-0000-0000-0000-000000000002';
+update public.matches
+set result_validated_at = now() - interval '31 days',
+    updated_at = now() - interval '31 days'
+where id = 'fa040000-0000-0000-0000-00000000000a';
 set local session_replication_role = origin;
 set local role authenticated;
 select is(public.get_season_wrapped_state()->>'available','false',
-  '31 jours après l’ouverture de la suivante, la vidéo se cache');
+  '31 jours après son ouverture, le récap se cache');
 reset role;
+
+-- Interrupteur admin : « ouvrir dès maintenant » rouvre le récap de l'année.
+insert into private.club_rules(club_id,key,value)
+select id,'year_wrapped_open_now',1 from interseason_clubs where label='a';
+set local role authenticated;
+select is(public.get_season_wrapped_state()->>'available','true',
+  'l’interrupteur « ouvrir dès maintenant » rend le récap visible');
+reset role;
+delete from private.club_rules where key='year_wrapped_open_now';
 
 select set_config('request.jwt.claims',
   '{"sub":"fa010000-0000-0000-0000-00000000000b","role":"authenticated"}',true);

@@ -18,3 +18,11 @@ ffmpeg -i wrapped.wav -codec:a libmp3lame -b:a 128k assets/audio/wrapped.mp3
 
 Contraintes : boucler proprement, durée d'une minute environ (64 s, 120 BPM),
 moins de deux mégaoctets.
+
+## Piste d'AS Grinta
+
+`as_grinta.mp3` (« L'esprit Niania Niania ») est la musique du récap d'AS Grinta,
+jouée depuis le début (le club est reconnu à son nom). Morceau créé par le
+responsable du club avec Suno, converti en MP3 128 kb/s (l'original m4a contenait de l'Opus, que
+l'iPhone ne lit pas). Ses droits d'utilisation dépendent des conditions de l'abonnement Suno utilisé
+pour le générer (à garder sous la main si le club passe en usage commercial).

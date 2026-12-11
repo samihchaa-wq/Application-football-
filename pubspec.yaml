@@ -49,6 +49,7 @@ flutter:
     - assets/images/petit_filet_logo.webp
     - assets/composition/
     - assets/audio/wrapped.mp3
+    - assets/audio/as_grinta.mp3
     # Police des factures PDF : les polices intégrées au PDF n'ont ni « € »
     # ni « ’ ». Licence Apache 2.0 dans assets/fonts.
     - assets/fonts/Roboto-Regular.ttf
