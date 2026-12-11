@@ -1,0 +1,701 @@
+-- Récap de l'année civile (décision de Samih du 11/12/2026).
+--
+-- Le bilan n'est plus calculé par saison mais par année civile : du 1er janvier
+-- (heure de Paris) jusqu'au dernier match de l'année. Il remplace le bilan de
+-- saison dans l'appli (mêmes appels côté application, mêmes chiffres).
+--
+-- Ouverture : dès que le compte rendu du dernier match de l'année est validé,
+-- c'est-à-dire quand l'année compte au moins un match terminé et plus aucun
+-- match « à venir ». Sinon, au plus tard le 1er janvier suivant. Il reste
+-- visible 30 jours après son ouverture.
+--
+-- L'ancienne table season_wrapped et ses fonctions restent en place (données
+-- copiées d'AS Grinta intactes) ; l'appli ne les lit plus.
+
+create table public.year_wrapped (
+  club_id uuid not null default private.current_club_id()
+    references public.clubs(id) on delete cascade,
+  year integer not null,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  computed_at timestamptz not null default now(),
+  roster_size integer not null,
+  matches_played integer not null,
+  matches_played_rank integer,
+  wins integer not null,
+  draws integer not null,
+  losses integer not null,
+  win_pct numeric(5,2),
+  win_pct_rank integer,
+  win_pct_pool integer,
+  avg_response_hours numeric(8,2),
+  avg_response_rank integer,
+  avg_response_pool integer,
+  goals integer not null,
+  goals_rank integer,
+  motm integer not null,
+  motm_rank integer,
+  clean_matches integer not null,
+  clean_matches_rank integer,
+  versatility integer not null,
+  versatility_rank integer,
+  top_position text,
+  position_shares jsonb not null default '[]'::jsonb,
+  badges jsonb not null default '[]'::jsonb,
+  badge_count integer not null default 0,
+  primary key (club_id, year, profile_id)
+);
+create index year_wrapped_club_id_idx on public.year_wrapped (club_id);
+
+alter table public.year_wrapped enable row level security;
+revoke all on public.year_wrapped from public, anon;
+grant select on public.year_wrapped to authenticated;
+grant all on public.year_wrapped to service_role;
+grant select, insert, update, delete on public.year_wrapped to club_scope;
+
+create policy club_isolation on public.year_wrapped
+  as restrictive for all to public
+  using (club_id = (select private.current_club_id()))
+  with check (club_id = (select private.current_club_id()));
+create policy club_scope_access on public.year_wrapped
+  for all to club_scope using (true) with check (true);
+create policy active_authenticated_profile_only on public.year_wrapped
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
+create policy year_wrapped_read on public.year_wrapped
+  for select to authenticated
+  using (
+    (select private.is_active_profile())
+    and (
+      profile_id = (select auth.uid())
+      or (select public.is_admin())
+    )
+  );
+
+-- ---------------------------------------------------------------------------
+-- Quelle année est ouverte, et depuis quand
+-- ---------------------------------------------------------------------------
+
+create or replace function private.year_wrapped_open_year()
+ returns table(year integer, opens_at timestamptz)
+ language sql
+ stable security definer
+ set search_path to ''
+as $function$
+  with candidates as (
+    select y as year
+    from generate_series(
+      extract(year from now() at time zone 'Europe/Paris')::integer - 1,
+      extract(year from now() at time zone 'Europe/Paris')::integer
+    ) as y
+    where y >= 2026
+  ),
+  stats as (
+    select
+      c.year,
+      make_timestamptz(c.year + 1, 1, 1, 0, 0, 0, 'Europe/Paris') as next_jan,
+      count(m.id) filter (where m.status in ('termine', 'archive')) as done,
+      count(m.id) filter (where m.status = 'a_venir') as pending,
+      max(coalesce(m.result_validated_at, m.updated_at))
+        filter (where m.status in ('termine', 'archive')) as last_validated
+    from candidates c
+    left join public.matches m
+      on m.kickoff_at >= make_timestamptz(c.year, 1, 1, 0, 0, 0, 'Europe/Paris')
+     and m.kickoff_at < make_timestamptz(c.year + 1, 1, 1, 0, 0, 0, 'Europe/Paris')
+    group by c.year
+  ),
+  windows as (
+    select
+      stats.year,
+      stats.done,
+      case
+        when stats.done > 0 and stats.pending = 0
+          then least(stats.last_validated, stats.next_jan)
+        else stats.next_jan
+      end as opens_at
+    from stats
+  )
+  select windows.year, windows.opens_at
+  from windows
+  where windows.done > 0
+    and now() >= windows.opens_at
+    and now() < windows.opens_at + interval '30 days'
+  order by windows.year desc
+  limit 1;
+$function$;
+
+-- ---------------------------------------------------------------------------
+-- Calcul du récap d'une année
+-- ---------------------------------------------------------------------------
+
+create or replace function private.build_year_wrapped(p_year integer)
+ returns integer
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare
+  v_rows integer := 0;
+  v_min_ranked constant integer := 8;
+  v_start timestamptz := make_timestamptz(p_year, 1, 1, 0, 0, 0, 'Europe/Paris');
+  v_end timestamptz := make_timestamptz(p_year + 1, 1, 1, 0, 0, 0, 'Europe/Paris');
+begin
+  if p_year < 2026 then
+    return 0;
+  end if;
+
+  delete from public.year_wrapped where year = p_year;
+
+  with season_matches as (
+    select
+      match.id,
+      match.kickoff_at,
+      match.score_as_grinta,
+      match.score_adverse
+    from public.matches match
+    where match.kickoff_at >= v_start
+      and match.kickoff_at < v_end
+      and match.status in ('termine', 'archive')
+  ),
+  sp_map as (
+    select season_player.id as sp_id, season_player.profile_id
+    from public.season_players season_player
+    join public.profiles profile on profile.id = season_player.profile_id
+    where coalesce(profile.is_test_account, false) = false
+  ),
+  roster as (
+    select distinct sp_map.profile_id from sp_map
+  ),
+  -- Même définition de « présent » que l'écran Statistiques.
+  presence as (
+    select
+      sp_map.profile_id,
+      season_matches.score_as_grinta,
+      season_matches.score_adverse
+    from season_matches
+    join (
+      select match_id, season_player_id from public.match_attendance
+      union
+      select match_id, season_player_id from public.match_player_stats
+      union
+      select match_id, season_player_id from public.match_man_of_match
+    ) present on present.match_id = season_matches.id
+    join sp_map on sp_map.sp_id = present.season_player_id
+  ),
+  results as (
+    select
+      presence.profile_id,
+      count(*)::integer as matches_played,
+      count(*) filter (
+        where presence.score_as_grinta > presence.score_adverse
+      )::integer as wins,
+      count(*) filter (
+        where presence.score_as_grinta = presence.score_adverse
+      )::integer as draws,
+      count(*) filter (
+        where presence.score_as_grinta < presence.score_adverse
+      )::integer as losses,
+      count(*) filter (where presence.score_adverse = 0)::integer
+        as clean_matches
+    from presence
+    group by presence.profile_id
+  ),
+  scored as (
+    select
+      sp_map.profile_id,
+      coalesce(sum(stat.goals), 0)::integer as goals
+    from public.match_player_stats stat
+    join season_matches on season_matches.id = stat.match_id
+    join sp_map on sp_map.sp_id = stat.season_player_id
+    group by sp_map.profile_id
+  ),
+  elected as (
+    select
+      sp_map.profile_id,
+      count(distinct vote.match_id)::integer as motm
+    from public.match_man_of_match vote
+    join season_matches on season_matches.id = vote.match_id
+    join sp_map on sp_map.sp_id = vote.season_player_id
+    group by sp_map.profile_id
+  ),
+  -- Les 22 emplacements de la feuille de match, regroupés dans le même
+  -- vocabulaire de postes que l'archive du club.
+  slots(family, sx, sy) as (
+    values
+      ('Gardien',           0.50, 0.85),
+      ('Arrière latéral',   0.10, 0.65),
+      ('Arrière latéral',   0.90, 0.65),
+      ('Défenseur central', 0.32, 0.70),
+      ('Défenseur central', 0.50, 0.72),
+      ('Défenseur central', 0.68, 0.70),
+      ('Milieu défensif',   0.30, 0.50),
+      ('Milieu défensif',   0.50, 0.53),
+      ('Milieu défensif',   0.70, 0.50),
+      ('Milieu',            0.10, 0.38),
+      ('Milieu',            0.34, 0.38),
+      ('Milieu',            0.50, 0.40),
+      ('Milieu',            0.66, 0.38),
+      ('Milieu',            0.90, 0.38),
+      ('Milieu offensif',   0.32, 0.25),
+      ('Milieu offensif',   0.50, 0.27),
+      ('Milieu offensif',   0.68, 0.25),
+      ('Ailier',            0.12, 0.22),
+      ('Ailier',            0.88, 0.22),
+      ('Attaquant',         0.35, 0.10),
+      ('Attaquant',         0.50, 0.08),
+      ('Attaquant',         0.65, 0.10)
+  ),
+  field_entries as (
+    select sp_map.profile_id, entry.x, entry.y
+    from public.match_composition_entries entry
+    join season_matches on season_matches.id = entry.match_id
+    join public.match_sport_participants participant
+      on participant.id = entry.participant_id
+    join sp_map on sp_map.sp_id = participant.season_player_id
+    where entry.zone = 'field'::public.sport_composition_zone
+      and entry.x is not null
+      and entry.y is not null
+  ),
+  placed as (
+    select field_entries.profile_id, nearest.family
+    from field_entries
+    cross join lateral (
+      select slots.family
+      from slots
+      order by
+        (slots.sx - field_entries.x) ^ 2
+        + (slots.sy - field_entries.y) ^ 2
+      limit 1
+    ) nearest
+  ),
+  position_counts as (
+    select profile_id, family, count(*)::integer as played
+    from placed
+    group by profile_id, family
+  ),
+  versatility as (
+    select profile_id, count(*)::integer as versatility
+    from position_counts
+    group by profile_id
+  ),
+  -- Part de titularisations à chaque poste, du plus joué au moins joué.
+  -- Les parts totalisent exactement cent : chacune est arrondie à l'entier
+  -- inférieur, puis les unités restantes vont aux postes dont la décimale
+  -- supprimée est la plus grande.
+  position_totals as (
+    select profile_id, sum(played)::numeric as total
+    from position_counts
+    group by profile_id
+  ),
+  position_exact as (
+    select
+      position_counts.profile_id,
+      position_counts.family,
+      position_counts.played,
+      floor(100.0 * position_counts.played / position_totals.total)::integer
+        as floor_share,
+      100.0 * position_counts.played / position_totals.total
+        - floor(100.0 * position_counts.played / position_totals.total)
+        as remainder
+    from position_counts
+    join position_totals
+      on position_totals.profile_id = position_counts.profile_id
+  ),
+  position_adjusted as (
+    select
+      position_exact.profile_id,
+      position_exact.family,
+      position_exact.played,
+      position_exact.floor_share
+        + case
+            when row_number() over (
+              partition by position_exact.profile_id
+              order by
+                position_exact.remainder desc,
+                position_exact.played desc,
+                position_exact.family
+            ) <= 100 - sum(position_exact.floor_share) over (
+              partition by position_exact.profile_id
+            )
+            then 1
+            else 0
+          end as share
+    from position_exact
+  ),
+  position_shares as (
+    select
+      position_adjusted.profile_id,
+      jsonb_agg(
+        jsonb_build_object(
+          'position', position_adjusted.family,
+          'share', position_adjusted.share
+        )
+        order by position_adjusted.played desc, position_adjusted.family
+      ) as shares
+    from position_adjusted
+    group by position_adjusted.profile_id
+  ),
+  favourite_position as (
+    select distinct on (profile_id) profile_id, family
+    from position_counts
+    order by profile_id, played desc, family
+  ),
+  -- Réactivité : délai entre l'ouverture des disponibilités, J-6 à midi
+  -- heure de Paris, et la réponse du joueur.
+  responses as (
+    select
+      sp_map.profile_id,
+      extract(epoch from (
+        participant.availability_updated_at
+        - (
+          (
+            ((season_matches.kickoff_at at time zone 'Europe/Paris')::date
+              - 6)
+            + time '12:00'
+          ) at time zone 'Europe/Paris'
+        )
+      )) / 3600.0 as hours
+    from public.match_sport_participants participant
+    join season_matches on season_matches.id = participant.match_id
+    join sp_map on sp_map.sp_id = participant.season_player_id
+    where participant.availability_updated_at is not null
+      and participant.availability_status in (
+        'available'::public.sport_availability_status,
+        'absent'::public.sport_availability_status
+      )
+  ),
+  response_stats as (
+    select
+      profile_id,
+      count(*)::integer as answered,
+      avg(greatest(hours, 0))::numeric(8,2) as avg_response_hours
+    from responses
+    group by profile_id
+  ),
+  season_window as (
+    select v_start as debut, v_end as fin
+  ),
+  earned_badges as (
+    select
+      roster.profile_id,
+      jsonb_agg(
+        jsonb_build_object(
+          'code', badge.code,
+          'name', badge.name,
+          'emoji', badge.emoji
+        )
+        order by award.awarded_at, badge.sort_order, badge.code
+      ) as liste,
+      count(*)::integer as total
+    from roster
+    join public.profile_badges award
+      on award.profile_id = roster.profile_id
+    join public.badges badge on badge.id = award.badge_id
+    cross join season_window
+    where award.awarded_at >= season_window.debut
+      and (season_window.fin is null or award.awarded_at < season_window.fin)
+    group by roster.profile_id
+  ),
+  base as (
+    select
+      roster.profile_id,
+      coalesce(results.matches_played, 0) as matches_played,
+      coalesce(results.wins, 0) as wins,
+      coalesce(results.draws, 0) as draws,
+      coalesce(results.losses, 0) as losses,
+      coalesce(results.clean_matches, 0) as clean_matches,
+      coalesce(scored.goals, 0) as goals,
+      coalesce(elected.motm, 0) as motm,
+      coalesce(versatility.versatility, 0) as versatility,
+      favourite_position.family as top_position,
+      coalesce(position_shares.shares, '[]'::jsonb) as position_shares,
+      coalesce(earned_badges.liste, '[]'::jsonb) as badges,
+      coalesce(earned_badges.total, 0) as badge_count,
+      coalesce(response_stats.answered, 0) as answered,
+      response_stats.avg_response_hours
+    from roster
+    left join results
+      on results.profile_id = roster.profile_id
+    left join scored
+      on scored.profile_id = roster.profile_id
+    left join elected
+      on elected.profile_id = roster.profile_id
+    left join versatility
+      on versatility.profile_id = roster.profile_id
+    left join favourite_position
+      on favourite_position.profile_id = roster.profile_id
+    left join position_shares
+      on position_shares.profile_id = roster.profile_id
+    left join earned_badges
+      on earned_badges.profile_id = roster.profile_id
+    left join response_stats
+      on response_stats.profile_id = roster.profile_id
+  ),
+  -- Un joueur sans aucun match joué n'a pas de bilan.
+  pool as (
+    select
+      base.*,
+      round(100.0 * base.wins / base.matches_played, 2) as win_pct,
+      (base.matches_played >= v_min_ranked) as ranks_on_average,
+      (base.answered >= v_min_ranked) as ranks_on_response
+    from base
+    where base.matches_played > 0
+  ),
+  ranked as (
+    select
+      pool.*,
+      count(*) over ()::integer as roster_size,
+      rank() over (order by pool.matches_played desc)::integer
+        as matches_played_rank,
+      rank() over (order by pool.goals desc)::integer as goals_rank,
+      rank() over (order by pool.motm desc)::integer as motm_rank,
+      rank() over (order by pool.clean_matches desc)::integer
+        as clean_matches_rank,
+      rank() over (order by pool.versatility desc)::integer
+        as versatility_rank,
+      rank() over (
+        partition by pool.ranks_on_average order by pool.win_pct desc
+      )::integer as win_pct_rank_raw,
+      count(*) over (partition by pool.ranks_on_average)::integer
+        as win_pct_pool_raw,
+      rank() over (
+        partition by pool.ranks_on_response
+        order by pool.avg_response_hours asc
+      )::integer as avg_response_rank_raw,
+      count(*) over (partition by pool.ranks_on_response)::integer
+        as avg_response_pool_raw
+    from pool
+  )
+  insert into public.year_wrapped (
+    year, profile_id, computed_at, roster_size,
+    matches_played, matches_played_rank,
+    wins, draws, losses,
+    win_pct, win_pct_rank, win_pct_pool,
+    avg_response_hours, avg_response_rank, avg_response_pool,
+    goals, goals_rank,
+    motm, motm_rank,
+    clean_matches, clean_matches_rank,
+    versatility, versatility_rank,
+    top_position,
+    position_shares,
+    badges,
+    badge_count
+  )
+  select
+    p_year,
+    ranked.profile_id,
+    now(),
+    ranked.roster_size,
+    ranked.matches_played,
+    ranked.matches_played_rank,
+    ranked.wins,
+    ranked.draws,
+    ranked.losses,
+    ranked.win_pct,
+    case when ranked.ranks_on_average then ranked.win_pct_rank_raw end,
+    case when ranked.ranks_on_average then ranked.win_pct_pool_raw end,
+    ranked.avg_response_hours,
+    case when ranked.ranks_on_response
+      then ranked.avg_response_rank_raw end,
+    case when ranked.ranks_on_response
+      then ranked.avg_response_pool_raw end,
+    ranked.goals,
+    ranked.goals_rank,
+    ranked.motm,
+    ranked.motm_rank,
+    ranked.clean_matches,
+    ranked.clean_matches_rank,
+    ranked.versatility,
+    ranked.versatility_rank,
+    ranked.top_position,
+    ranked.position_shares,
+    ranked.badges,
+    ranked.badge_count
+  from ranked;
+
+  get diagnostics v_rows = row_count;
+  return v_rows;
+end;
+$function$;
+
+-- ---------------------------------------------------------------------------
+-- Travail de fond : calcul (ou recalcul) du récap quand il est ouvert
+-- ---------------------------------------------------------------------------
+
+create or replace function private.process_year_wrapped()
+ returns integer
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare
+  v_year integer;
+  v_last timestamptz;
+begin
+  select open_year.year into v_year from private.year_wrapped_open_year() open_year;
+  if v_year is null then
+    return 0;
+  end if;
+
+  select max(m.updated_at) into v_last
+  from public.matches m
+  where m.kickoff_at >= make_timestamptz(v_year, 1, 1, 0, 0, 0, 'Europe/Paris')
+    and m.kickoff_at < make_timestamptz(v_year + 1, 1, 1, 0, 0, 0, 'Europe/Paris')
+    and m.status in ('termine', 'archive');
+
+  if exists (
+    select 1 from public.year_wrapped w
+    where w.year = v_year and w.computed_at >= v_last
+  ) then
+    return 0;
+  end if;
+
+  return private.build_year_wrapped(v_year);
+end;
+$function$;
+
+-- Le travail de fond existant (toutes les 5 minutes, club par club) calcule
+-- aussi le récap de l'année.
+create or replace function private.process_season_wrapped_jobs()
+ returns integer
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare
+  v_job record;
+  v_done integer := 0;
+begin
+  for v_job in
+    select season_id
+    from private.season_wrapped_jobs
+    where processed_at is null
+      and attempts < 5
+    order by requested_at
+  loop
+    begin
+      perform private.build_season_wrapped(v_job.season_id);
+      update private.season_wrapped_jobs
+        set processed_at = now(),
+            attempts = attempts + 1,
+            last_error = null
+      where season_id = v_job.season_id;
+      v_done := v_done + 1;
+    exception when others then
+      update private.season_wrapped_jobs
+        set attempts = attempts + 1,
+            last_error = sqlerrm
+      where season_id = v_job.season_id;
+    end;
+  end loop;
+
+  begin
+    perform private.process_year_wrapped();
+  exception when others then
+    raise warning 'process_year_wrapped: %', sqlerrm;
+  end;
+
+  return v_done;
+end;
+$function$;
+
+-- ---------------------------------------------------------------------------
+-- Ce que lit l'application (mêmes noms d'appel qu'avant)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.get_season_wrapped_state()
+ returns jsonb
+ language plpgsql
+ stable security definer
+ set search_path to ''
+as $function$
+declare
+  v_year integer;
+begin
+  if not public.is_active_profile() then
+    return jsonb_build_object('available', false);
+  end if;
+
+  select open_year.year into v_year from private.year_wrapped_open_year() open_year;
+  if v_year is null then
+    return jsonb_build_object('available', false);
+  end if;
+
+  return jsonb_build_object(
+    'available', exists (
+      select 1
+      from public.year_wrapped wrapped
+      where wrapped.year = v_year
+        and wrapped.profile_id = private.uid()
+    ),
+    'season_name', v_year::text
+  );
+end;
+$function$;
+
+create or replace function public.get_my_season_wrapped()
+ returns jsonb
+ language plpgsql
+ stable security definer
+ set search_path to ''
+as $function$
+declare
+  v_year integer;
+  v_result jsonb;
+begin
+  if not public.is_active_profile() then
+    raise exception 'Active profile required' using errcode = '42501';
+  end if;
+
+  select open_year.year into v_year from private.year_wrapped_open_year() open_year;
+  if v_year is null then
+    return null;
+  end if;
+
+  select jsonb_build_object(
+    'season_name', v_year::text,
+    'roster_size', wrapped.roster_size,
+    'computed_at', wrapped.computed_at,
+    'matches_played', wrapped.matches_played,
+    'matches_played_rank', wrapped.matches_played_rank,
+    'wins', wrapped.wins,
+    'draws', wrapped.draws,
+    'losses', wrapped.losses,
+    'win_pct', wrapped.win_pct,
+    'win_pct_rank', wrapped.win_pct_rank,
+    'win_pct_pool', wrapped.win_pct_pool,
+    'avg_response_hours', wrapped.avg_response_hours,
+    'avg_response_rank', wrapped.avg_response_rank,
+    'avg_response_pool', wrapped.avg_response_pool,
+    'goals', wrapped.goals,
+    'goals_rank', wrapped.goals_rank,
+    'motm', wrapped.motm,
+    'motm_rank', wrapped.motm_rank,
+    'clean_matches', wrapped.clean_matches,
+    'clean_matches_rank', wrapped.clean_matches_rank,
+    'versatility', wrapped.versatility,
+    'versatility_rank', wrapped.versatility_rank,
+    'top_position', wrapped.top_position,
+    'position_shares', wrapped.position_shares,
+    'badges', wrapped.badges,
+    'badge_count', wrapped.badge_count
+  )
+  into v_result
+  from public.year_wrapped wrapped
+  where wrapped.year = v_year
+    and wrapped.profile_id = private.uid();
+
+  return v_result;
+end;
+$function$;
+
+-- Droits et propriétaire (comme les autres fonctions du club).
+revoke all on function private.year_wrapped_open_year() from public;
+revoke all on function private.build_year_wrapped(integer) from public;
+revoke all on function private.process_year_wrapped() from public;
+alter function private.year_wrapped_open_year() owner to club_scope;
+alter function private.build_year_wrapped(integer) owner to club_scope;
+alter function private.process_year_wrapped() owner to club_scope;
+grant execute on function private.year_wrapped_open_year() to club_scope;
+grant execute on function private.build_year_wrapped(integer) to club_scope;
+grant execute on function private.process_year_wrapped() to club_scope;
