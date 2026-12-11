@@ -787,6 +787,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'notify_availability_reminders',
     'notify_availability_j3',
     'notify_availability_j1',
+    // Réglés dans l'écran Saison.
+    ClubRules.yearWrappedOpenNowKey,
+    ClubRules.wrappedMusicKey,
+    ClubRules.wrappedStatsMaskKey,
   };
 
   bool _isRelevantRule(ClubRule rule) => !_hiddenRuleKeys.contains(rule.key);
