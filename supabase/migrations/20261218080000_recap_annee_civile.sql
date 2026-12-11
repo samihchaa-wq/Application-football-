@@ -70,6 +70,7 @@ create table public.year_wrapped_vote (
   primary key (club_id, year, profile_id)
 );
 create index year_wrapped_vote_club_id_idx on public.year_wrapped_vote (club_id);
+create index year_wrapped_vote_profile_id_idx on public.year_wrapped_vote (profile_id);
 alter table public.year_wrapped_vote enable row level security;
 revoke all on public.year_wrapped_vote from public, anon;
 grant select on public.year_wrapped_vote to authenticated;
@@ -92,6 +93,7 @@ create policy year_wrapped_vote_read on public.year_wrapped_vote
     and profile_id = (select auth.uid())
   );
 create index year_wrapped_club_id_idx on public.year_wrapped (club_id);
+create index year_wrapped_profile_id_idx on public.year_wrapped (profile_id);
 
 alter table public.year_wrapped enable row level security;
 revoke all on public.year_wrapped from public, anon;
