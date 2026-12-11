@@ -105,7 +105,7 @@ List<Widget> buildWrappedSlides({
               ? 'Une feuille de match à ton nom.'
               : wrapped.matchesPlayedRank == 1
                   ? 'Le plus présent du groupe. Respect.'
-                  : 'Tu étais là. À chaque fois.',
+                  : 'Présent sur ${wrapped.matchesPlayed} matchs cette année.',
         ),
       WrappedSlideKind.results => _FigureSlide(
           skin: skin,
@@ -128,7 +128,7 @@ List<Widget> buildWrappedSlides({
             0 => 'Le premier arrive l’an prochain.',
             1 => 'Un seul. Mais il comptait.',
             _ => wrapped.goalsRank == 1
-                ? 'Meilleur buteur. Le ballon te connaît.'
+                ? 'Meilleur buteur (ex æquo si besoin).'
                 : 'Autant de fois où tu as fait lever le banc.',
           },
         ),
@@ -516,7 +516,7 @@ class _WinRateSlide extends StatelessWidget {
       top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
       middle: _GiantFigure(value: winPct.round(), skin: skin, suffix: ' %'),
       bottom: _Caption(
-        text: 'Avec toi sur la feuille, l’équipe gagne.',
+        text: '${winPct.round()} % de victoires quand tu joues.',
         skin: skin,
         rank: wrapped.winPctRank,
       ),
