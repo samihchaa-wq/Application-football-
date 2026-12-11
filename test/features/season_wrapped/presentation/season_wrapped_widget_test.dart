@@ -326,7 +326,7 @@ void main() {
     await _avancer(tester, _ecranHdm - _ecranButs);
     expect(find.text('HOMME DU MATCH'), findsOneWidget);
     expect(find.text('BUTS'), findsNothing);
-    expect(find.textContaining('anonyme'), findsOneWidget);
+    expect(find.text('L’année prochaine, peut-être.'), findsOneWidget);
   });
 
   testWidgets('chaque statistique a son écran, dans l’ordre annoncé',

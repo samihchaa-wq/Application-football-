@@ -17,6 +17,10 @@ enum WrappedMotif {
 
   /// Quadrillage de terrain.
   grid,
+
+  /// Halo de couleur en haut à droite et arcs de terrain en bas : le fond
+  /// unique du récap.
+  glow,
 }
 
 /// L'habillage d'un écran : fond, couleur des chiffres, motif.
@@ -46,14 +50,14 @@ class WrappedSkin {
   final Color motifColor;
 
   static const WrappedSkin night = WrappedSkin(
-    background: [Color(0xFF20262D), AppTheme.background],
+    background: [Color(0xFF0B1118), Color(0xFF141C27)],
     figure: AppTheme.defaultAccent,
     text: AppTheme.textPrimary,
-    muted: AppTheme.textFaint,
+    muted: Color(0xFF93A0AF),
     badge: AppTheme.defaultAccent,
     badgeText: AppTheme.background,
-    motif: WrappedMotif.halftone,
-    motifColor: Color(0x22FF7585),
+    motif: WrappedMotif.glow,
+    motifColor: AppTheme.defaultAccent,
   );
 
   static const WrappedSkin royal = WrappedSkin(
@@ -242,6 +246,25 @@ class _MotifPainter extends CustomPainter {
             Offset(x + size.height, 0),
             paint,
           );
+        }
+      case WrappedMotif.glow:
+        // Un halo qui part du coin haut droit, jamais plus vif que le texte.
+        final center = Offset(size.width * 1.0, size.height * .08);
+        final halo = Paint()
+          ..shader = RadialGradient(
+            colors: [color.withValues(alpha: .30), color.withValues(alpha: 0)],
+          ).createShader(
+            Rect.fromCircle(center: center, radius: size.width * 1.1),
+          );
+        canvas.drawRect(Offset.zero & size, halo);
+        // Les arcs d'un rond central de terrain, en bas à gauche.
+        final line = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = const Color(0xFFFFFFFF).withValues(alpha: .06);
+        final origin = Offset(size.width * .1, size.height * 1.02);
+        for (var r = 90.0; r < size.width * 1.2; r += 70) {
+          canvas.drawCircle(origin, r, line);
         }
       case WrappedMotif.halftone:
         final paint = Paint()..color = color;

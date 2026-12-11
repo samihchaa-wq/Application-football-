@@ -42,8 +42,55 @@ create table public.year_wrapped (
   position_shares jsonb not null default '[]'::jsonb,
   badges jsonb not null default '[]'::jsonb,
   badge_count integer not null default 0,
+  assists integer not null default 0,
+  assists_rank integer,
+  pred_played integer not null default 0,
+  pred_good integer not null default 0,
+  pred_exact integer not null default 0,
+  longest_streak integer not null default 0,
+  streak_rank integer,
+  duo_name text,
+  duo_matches integer,
+  duo_wins integer,
   primary key (club_id, year, profile_id)
 );
+
+-- Pour qui chacun a le plus voté (homme du match) et qui a le plus voté pour
+-- lui. Table à part, lisible par le seul joueur concerné (jamais par les
+-- admins) : chacun ne voit que ses propres chiffres.
+create table public.year_wrapped_vote (
+  club_id uuid not null default private.current_club_id()
+    references public.clubs(id) on delete cascade,
+  year integer not null,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  voted_name text,
+  voted_count integer,
+  fan_name text,
+  fan_count integer,
+  primary key (club_id, year, profile_id)
+);
+create index year_wrapped_vote_club_id_idx on public.year_wrapped_vote (club_id);
+alter table public.year_wrapped_vote enable row level security;
+revoke all on public.year_wrapped_vote from public, anon;
+grant select on public.year_wrapped_vote to authenticated;
+grant all on public.year_wrapped_vote to service_role;
+grant select, insert, update, delete on public.year_wrapped_vote to club_scope;
+create policy club_isolation on public.year_wrapped_vote
+  as restrictive for all to public
+  using (club_id = (select private.current_club_id()))
+  with check (club_id = (select private.current_club_id()));
+create policy club_scope_access on public.year_wrapped_vote
+  for all to club_scope using (true) with check (true);
+create policy active_authenticated_profile_only on public.year_wrapped_vote
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
+create policy year_wrapped_vote_read on public.year_wrapped_vote
+  for select to authenticated
+  using (
+    (select private.is_active_profile())
+    and profile_id = (select auth.uid())
+  );
 create index year_wrapped_club_id_idx on public.year_wrapped (club_id);
 
 alter table public.year_wrapped enable row level security;
@@ -158,7 +205,9 @@ begin
       and match.status in ('termine', 'archive')
   ),
   sp_map as (
-    select season_player.id as sp_id, season_player.profile_id
+    select season_player.id as sp_id, season_player.profile_id,
+           season_player.first_name, season_player.last_name,
+           season_player.joined_at
     from public.season_players season_player
     join public.profiles profile on profile.id = season_player.profile_id
     where coalesce(profile.is_test_account, false) = false
@@ -375,6 +424,94 @@ begin
   season_window as (
     select v_start as debut, v_end as fin
   ),
+  pres_m as (
+    select distinct season_matches.id as match_id, sp_map.profile_id
+    from season_matches
+    join (
+      select match_id, season_player_id from public.match_attendance
+      union
+      select match_id, season_player_id from public.match_player_stats
+      union
+      select match_id, season_player_id from public.match_man_of_match
+    ) present on present.match_id = season_matches.id
+    join sp_map on sp_map.sp_id = present.season_player_id
+  ),
+  passes as (
+    select
+      sp_map.profile_id,
+      coalesce(sum(stat.assists), 0)::integer as assists
+    from public.match_player_stats stat
+    join season_matches on season_matches.id = stat.match_id
+    join sp_map on sp_map.sp_id = stat.season_player_id
+    group by sp_map.profile_id
+  ),
+  pred_stats as (
+    select
+      pred.profile_id,
+      count(*)::integer as played,
+      count(*) filter (
+        where sign(pred.predicted_score_as_grinta - pred.predicted_score_adverse)
+            = sign(season_matches.score_as_grinta - season_matches.score_adverse)
+      )::integer as good,
+      count(*) filter (
+        where pred.predicted_score_as_grinta = season_matches.score_as_grinta
+          and pred.predicted_score_adverse = season_matches.score_adverse
+      )::integer as exact
+    from public.match_predictions pred
+    join season_matches on season_matches.id = pred.match_id
+    where pred.is_filled
+    group by pred.profile_id
+  ),
+  match_order as (
+    select season_matches.id,
+           row_number() over (order by season_matches.kickoff_at, season_matches.id) as n
+    from season_matches
+  ),
+  streak_runs as (
+    select run.profile_id, count(*)::integer as len
+    from (
+      select
+        pres_m.profile_id,
+        match_order.n
+          - row_number() over (partition by pres_m.profile_id order by match_order.n) as grp
+      from pres_m
+      join match_order on match_order.id = pres_m.match_id
+    ) run
+    group by run.profile_id, run.grp
+  ),
+  streak as (
+    select profile_id, max(len)::integer as longest
+    from streak_runs
+    group by profile_id
+  ),
+  duo_pairs as (
+    select
+      a.profile_id,
+      b.profile_id as mate_id,
+      count(*)::integer as together,
+      count(*) filter (
+        where season_matches.score_as_grinta > season_matches.score_adverse
+      )::integer as won
+    from pres_m a
+    join pres_m b on b.match_id = a.match_id and b.profile_id <> a.profile_id
+    join season_matches on season_matches.id = a.match_id
+    group by a.profile_id, b.profile_id
+    having count(*) >= 3
+  ),
+  duo_best as (
+    select distinct on (profile_id) profile_id, mate_id, together, won
+    from duo_pairs
+    order by profile_id, won desc, together desc, mate_id
+  ),
+  mate_names as (
+    select distinct on (sp_map.profile_id)
+      sp_map.profile_id,
+      sp_map.first_name
+        || case when coalesce(btrim(sp_map.last_name), '') = '' then ''
+                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name
+    from sp_map
+    order by sp_map.profile_id, sp_map.joined_at desc
+  ),
   earned_badges as (
     select
       roster.profile_id,
@@ -411,6 +548,14 @@ begin
       coalesce(position_shares.shares, '[]'::jsonb) as position_shares,
       coalesce(earned_badges.liste, '[]'::jsonb) as badges,
       coalesce(earned_badges.total, 0) as badge_count,
+      coalesce(passes.assists, 0) as assists,
+      coalesce(pred_stats.played, 0) as pred_played,
+      coalesce(pred_stats.good, 0) as pred_good,
+      coalesce(pred_stats.exact, 0) as pred_exact,
+      coalesce(streak.longest, 0) as longest_streak,
+      duo_mate.name as duo_name,
+      duo_best.together as duo_matches,
+      duo_best.won as duo_wins,
       coalesce(response_stats.answered, 0) as answered,
       response_stats.avg_response_hours
     from roster
@@ -430,6 +575,11 @@ begin
       on earned_badges.profile_id = roster.profile_id
     left join response_stats
       on response_stats.profile_id = roster.profile_id
+    left join passes on passes.profile_id = roster.profile_id
+    left join pred_stats on pred_stats.profile_id = roster.profile_id
+    left join streak on streak.profile_id = roster.profile_id
+    left join duo_best on duo_best.profile_id = roster.profile_id
+    left join mate_names duo_mate on duo_mate.profile_id = duo_best.mate_id
   ),
   -- Un joueur sans aucun match joué n'a pas de bilan.
   pool as (
@@ -453,6 +603,8 @@ begin
         as clean_matches_rank,
       rank() over (order by pool.versatility desc)::integer
         as versatility_rank,
+      rank() over (order by pool.assists desc)::integer as assists_rank,
+      rank() over (order by pool.longest_streak desc)::integer as streak_rank,
       rank() over (
         partition by pool.ranks_on_average order by pool.win_pct desc
       )::integer as win_pct_rank_raw,
@@ -479,7 +631,11 @@ begin
     top_position,
     position_shares,
     badges,
-    badge_count
+    badge_count,
+    assists, assists_rank,
+    pred_played, pred_good, pred_exact,
+    longest_streak, streak_rank,
+    duo_name, duo_matches, duo_wins
   )
   select
     p_year,
@@ -510,10 +666,92 @@ begin
     ranked.top_position,
     ranked.position_shares,
     ranked.badges,
-    ranked.badge_count
+    ranked.badge_count,
+    ranked.assists, ranked.assists_rank,
+    ranked.pred_played, ranked.pred_good, ranked.pred_exact,
+    ranked.longest_streak, ranked.streak_rank,
+    ranked.duo_name, ranked.duo_matches, ranked.duo_wins
   from ranked;
 
   get diagnostics v_rows = row_count;
+
+  -- Pour qui chacun a le plus voté. Les bulletins eux-mêmes ne bougent pas.
+  delete from public.year_wrapped_vote where year = p_year;
+  insert into public.year_wrapped_vote (year, profile_id, voted_name, voted_count)
+  select p_year, tally.voter, tally.name, tally.votes
+  from (
+    select distinct on (counted.voter)
+      counted.voter, counted.name, counted.votes
+    from (
+      select
+        vote.voter_profile_id as voter,
+        candidate.profile_id as candidate,
+        (array_agg(
+          candidate.first_name
+            || case when coalesce(btrim(candidate.last_name), '') = '' then ''
+                    else ' ' || upper(left(btrim(candidate.last_name), 1)) || '.' end
+          order by candidate.joined_at desc))[1] as name,
+        count(distinct vote.match_id)::integer as votes
+      from public.match_sport_motm_votes vote
+      join public.matches match
+        on match.id = vote.match_id
+       and match.kickoff_at >= v_start
+       and match.kickoff_at < v_end
+       and match.status in ('termine', 'archive')
+      join public.match_sport_participants participant
+        on participant.id = vote.candidate_participant_id
+      join public.season_players candidate
+        on candidate.id = participant.season_player_id
+       and candidate.profile_id is not null
+      group by vote.voter_profile_id, candidate.profile_id
+    ) counted
+    order by counted.voter, counted.votes desc, counted.candidate
+  ) tally
+  where exists (
+    select 1 from public.year_wrapped wrapped
+    where wrapped.year = p_year and wrapped.profile_id = tally.voter
+  );
+
+  -- Qui a le plus voté pour chacun.
+  insert into public.year_wrapped_vote (year, profile_id, fan_name, fan_count)
+  select p_year, fan.candidate, fan.name, fan.votes
+  from (
+    select distinct on (counted.candidate)
+      counted.candidate, counted.name, counted.votes
+    from (
+      select
+        candidate.profile_id as candidate,
+        voter.profile_id as voter,
+        (array_agg(
+          voter.first_name
+            || case when coalesce(btrim(voter.last_name), '') = '' then ''
+                    else ' ' || upper(left(btrim(voter.last_name), 1)) || '.' end
+          order by voter.joined_at desc))[1] as name,
+        count(distinct vote.match_id)::integer as votes
+      from public.match_sport_motm_votes vote
+      join public.matches match
+        on match.id = vote.match_id
+       and match.kickoff_at >= v_start
+       and match.kickoff_at < v_end
+       and match.status in ('termine', 'archive')
+      join public.match_sport_participants participant
+        on participant.id = vote.candidate_participant_id
+      join public.season_players candidate
+        on candidate.id = participant.season_player_id
+       and candidate.profile_id is not null
+      join public.season_players voter
+        on voter.profile_id = vote.voter_profile_id
+      group by candidate.profile_id, voter.profile_id
+    ) counted
+    order by counted.candidate, counted.votes desc, counted.voter
+  ) fan
+  where exists (
+    select 1 from public.year_wrapped wrapped
+    where wrapped.year = p_year and wrapped.profile_id = fan.candidate
+  )
+  on conflict (club_id, year, profile_id) do update
+    set fan_name = excluded.fan_name, fan_count = excluded.fan_count;
+
   return v_rows;
 end;
 $function$;
@@ -678,10 +916,26 @@ begin
     'top_position', wrapped.top_position,
     'position_shares', wrapped.position_shares,
     'badges', wrapped.badges,
-    'badge_count', wrapped.badge_count
+    'badge_count', wrapped.badge_count,
+    'assists', wrapped.assists,
+    'assists_rank', wrapped.assists_rank,
+    'pred_played', wrapped.pred_played,
+    'pred_good', wrapped.pred_good,
+    'pred_exact', wrapped.pred_exact,
+    'longest_streak', wrapped.longest_streak,
+    'streak_rank', wrapped.streak_rank,
+    'duo_name', wrapped.duo_name,
+    'duo_matches', wrapped.duo_matches,
+    'duo_wins', wrapped.duo_wins,
+    'voted_name', voted.voted_name,
+    'voted_count', voted.voted_count,
+    'fan_name', voted.fan_name,
+    'fan_count', voted.fan_count
   )
   into v_result
   from public.year_wrapped wrapped
+  left join public.year_wrapped_vote voted
+    on voted.year = wrapped.year and voted.profile_id = wrapped.profile_id
   where wrapped.year = v_year
     and wrapped.profile_id = private.uid();
 

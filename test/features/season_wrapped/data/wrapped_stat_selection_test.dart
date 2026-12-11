@@ -7,14 +7,16 @@ void main() {
   final wrapped = demoSeasonWrapped('2026-2027');
 
   test('toutes les statistiques restent affichées par défaut', () {
-    expect(wrappedSlideSkins(WrappedStatOption.allMask), hasLength(11));
+    // 11 écrans de base + série, duo, vote donné et vote reçu.
+    expect(
+        wrappedSlideSkins(wrapped, WrappedStatOption.allMask), hasLength(15));
     expect(wrapped.sheetsForMask(WrappedStatOption.allMask), hasLength(3));
     expect(wrapped.statsForMask(WrappedStatOption.allMask), hasLength(10));
   });
 
   test('le réglage buts garde uniquement la page et le partage concernés', () {
     const mask = 8;
-    expect(wrappedSlideSkins(mask), hasLength(3));
+    expect(wrappedSlideSkins(wrapped, mask), hasLength(7));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label), ['Buts']);
     final sheets = wrapped.sheetsForMask(mask);
     expect(sheets, hasLength(1));
@@ -24,19 +26,40 @@ void main() {
 
   test('postes et polyvalence restent groupés dans un choix unique', () {
     const mask = 64;
-    expect(wrappedSlideSkins(mask), hasLength(3));
+    expect(wrappedSlideSkins(wrapped, mask), hasLength(7));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label),
         ['Poste le plus joué', 'Polyvalence']);
   });
 
   test('masquer les badges masque aussi leur total dans les partages', () {
     const mask = WrappedStatOption.allMask ^ 256;
-    expect(wrappedSlideSkins(mask), hasLength(10));
+    expect(wrappedSlideSkins(wrapped, mask), hasLength(14));
     expect(
       wrapped
           .statsForMask(mask)
           .any((stat) => stat.label == 'Badges décrochés'),
       isFalse,
     );
+  });
+
+  test('passes et pronostics restent masqués tant que l’année est incomplète',
+      () {
+    final y2026 = demoSeasonWrapped('2026');
+    final y2027 = demoSeasonWrapped('2027');
+    final kinds2026 = wrappedSlidePlan(y2026, WrappedStatOption.allMask);
+    final kinds2027 = wrappedSlidePlan(y2027, WrappedStatOption.allMask);
+    expect(kinds2026, isNot(contains(WrappedSlideKind.assists)));
+    expect(kinds2026, isNot(contains(WrappedSlideKind.predictions)));
+    expect(kinds2027, contains(WrappedSlideKind.assists));
+    expect(kinds2027, contains(WrappedSlideKind.predictions));
+    // La série, le duo et les votes restent dans les deux cas.
+    for (final kind in [
+      WrappedSlideKind.streak,
+      WrappedSlideKind.duo,
+      WrappedSlideKind.votedFor,
+      WrappedSlideKind.fan,
+    ]) {
+      expect(kinds2026, contains(kind));
+    }
   });
 }

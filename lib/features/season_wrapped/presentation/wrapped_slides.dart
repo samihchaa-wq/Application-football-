@@ -6,31 +6,72 @@ import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selectio
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pitch.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Les écrans du bilan, dans l'ordre de lecture.
+/// Les écrans du récap, dans l'ordre de lecture.
 ///
-/// Une statistique par écran : les regrouper à deux ou trois obligeait à les
-/// écrire plus petit, et la moins bien placée passait pour une note de bas de
-/// page. L'ordre suit le fil d'un match — la présence, le résultat, ce qu'on y
-/// a apporté, où on a joué — et referme sur le récapitulatif, prêt à partager.
-List<WrappedSkin> wrappedSlideSkins(int statsMask) {
-  final skins = WrappedSkin.sequence;
+/// Une statistique par écran, chacune avec son graphique. L'ordre suit le fil
+/// d'un match — la présence, le résultat, ce qu'on y a apporté, où on a joué —
+/// puis les extras (série, duo, pronostics, vote) quand ils existent, les
+/// badges, et le récapitulatif prêt à partager.
+enum WrappedSlideKind {
+  opening,
+  matches,
+  results,
+  winRate,
+  goals,
+  assists,
+  motm,
+  cleanSheets,
+  position,
+  responsiveness,
+  streak,
+  duo,
+  predictions,
+  votedFor,
+  fan,
+  badges,
+  closing,
+}
+
+/// Les écrans à afficher pour ce joueur. Les extras absents (aucune passe,
+/// pas assez de pronostics…) ne produisent pas d'écran vide.
+/// Première année où les passes décisives et les pronostics sont suivis
+/// depuis le 1er janvier. Avant, le suivi n'a commencé qu'en septembre : les
+/// chiffres de l'année seraient faux, ces écrans restent donc masqués.
+const int kWrappedFullTrackingFromYear = 2027;
+
+List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
+  bool on(WrappedStatOption option) => option.enabledIn(statsMask);
+  final fullYear =
+      (int.tryParse(wrapped.seasonName) ?? 0) >= kWrappedFullTrackingFromYear;
   return [
-    skins[0],
-    if (WrappedStatOption.matches.enabledIn(statsMask)) skins[1],
-    if (WrappedStatOption.results.enabledIn(statsMask)) skins[2],
-    if (WrappedStatOption.winRate.enabledIn(statsMask)) skins[3],
-    if (WrappedStatOption.goals.enabledIn(statsMask)) skins[4],
-    if (WrappedStatOption.motm.enabledIn(statsMask)) skins[5],
-    if (WrappedStatOption.cleanSheets.enabledIn(statsMask)) skins[6],
-    if (WrappedStatOption.position.enabledIn(statsMask)) skins[7],
-    if (WrappedStatOption.responsiveness.enabledIn(statsMask)) skins[8],
-    if (WrappedStatOption.badges.enabledIn(statsMask)) skins[9],
-    skins[10],
+    WrappedSlideKind.opening,
+    if (on(WrappedStatOption.matches)) WrappedSlideKind.matches,
+    if (on(WrappedStatOption.results)) WrappedSlideKind.results,
+    if (on(WrappedStatOption.winRate)) WrappedSlideKind.winRate,
+    if (on(WrappedStatOption.goals)) WrappedSlideKind.goals,
+    if (fullYear && wrapped.assists > 0) WrappedSlideKind.assists,
+    if (on(WrappedStatOption.motm)) WrappedSlideKind.motm,
+    if (on(WrappedStatOption.cleanSheets)) WrappedSlideKind.cleanSheets,
+    if (on(WrappedStatOption.position)) WrappedSlideKind.position,
+    if (on(WrappedStatOption.responsiveness)) WrappedSlideKind.responsiveness,
+    if (wrapped.longestStreak >= 3) WrappedSlideKind.streak,
+    if (wrapped.duoName != null) WrappedSlideKind.duo,
+    if (fullYear && wrapped.predPlayed >= 3) WrappedSlideKind.predictions,
+    if (wrapped.votedName != null) WrappedSlideKind.votedFor,
+    if (wrapped.fanName != null) WrappedSlideKind.fan,
+    if (on(WrappedStatOption.badges)) WrappedSlideKind.badges,
+    WrappedSlideKind.closing,
   ];
 }
+
+/// Un habillage unique pour tout le récap : même fond, mêmes couleurs.
+List<WrappedSkin> wrappedSlideSkins(SeasonWrapped wrapped, int statsMask) => [
+      for (final _ in wrappedSlidePlan(wrapped, statsMask)) WrappedSkin.night,
+    ];
 
 List<Widget> buildWrappedSlides({
   required SeasonWrapped wrapped,
@@ -40,75 +81,128 @@ List<Widget> buildWrappedSlides({
   bool preview = false,
   int statsMask = WrappedStatOption.allMask,
 }) {
-  final skins = WrappedSkin.sequence;
+  const skin = WrappedSkin.night;
+  final total = wrapped.rosterSize;
 
-  return [
-    _OpeningSlide(skin: skins[0], wrapped: wrapped, playerName: playerName),
-    if (WrappedStatOption.matches.enabledIn(statsMask))
-      _FigureSlide(
-        skin: skins[1],
-        label: 'Matchs joués',
-        value: wrapped.matchesPlayed,
-        rank: wrapped.matchesPlayedRank,
-        caption: wrapped.matchesPlayed <= 1
-            ? 'Une feuille de match à ton nom.'
-            : 'Autant de fois où tu as répondu présent.',
-      ),
-    if (WrappedStatOption.results.enabledIn(statsMask))
-      _ResultsSlide(skin: skins[2], wrapped: wrapped),
-    if (WrappedStatOption.winRate.enabledIn(statsMask))
-      _WinRateSlide(skin: skins[3], wrapped: wrapped),
-    if (WrappedStatOption.goals.enabledIn(statsMask))
-      _FigureSlide(
-        skin: skins[4],
-        label: 'Buts',
-        value: wrapped.goals,
-        rank: wrapped.goalsRank,
-        caption: switch (wrapped.goals) {
-          0 => 'Aucun cette année. Le premier est pour la prochaine.',
-          1 => 'Un but, et il compte autant que les autres.',
-          _ => 'Inscrits cette année, toutes compétitions confondues.',
-        },
-      ),
-    if (WrappedStatOption.motm.enabledIn(statsMask))
-      _FigureSlide(
-        skin: skins[5],
-        label: 'Homme du match',
-        value: wrapped.motm,
-        rank: wrapped.motmRank,
-        caption: wrapped.motm == 0
-            ? 'Le vote reste anonyme, comme toujours.'
-            : 'Élu par tes coéquipiers. Les bulletins restent secrets.',
-      ),
-    if (WrappedStatOption.cleanSheets.enabledIn(statsMask))
-      _FigureSlide(
-        skin: skins[6],
-        label: 'Matchs sans encaisser',
-        value: wrapped.cleanMatches,
-        rank: wrapped.cleanMatchesRank,
-        caption: wrapped.cleanMatches == 0
-            ? 'L’équipe a encaissé à chacune de tes sorties.'
-            : 'Autant de matchs où la cage est restée inviolée, toi sur le '
-                'terrain.',
-      ),
-    if (WrappedStatOption.position.enabledIn(statsMask))
-      _PositionSlide(skin: skins[7], wrapped: wrapped),
-    if (WrappedStatOption.responsiveness.enabledIn(statsMask))
-      _ResponsivenessSlide(skin: skins[8], wrapped: wrapped),
-    if (WrappedStatOption.badges.enabledIn(statsMask))
-      _BadgesSlide(skin: skins[9], wrapped: wrapped, preview: preview),
-    _ClosingSlide(
-      skin: skins[10],
-      wrapped: wrapped,
-      playerName: playerName,
-      onShare: onShare,
-      onShareByTheme: onShareByTheme,
-      statsMask: statsMask,
-    ),
-  ];
+  Widget build(WrappedSlideKind kind) => switch (kind) {
+        WrappedSlideKind.opening =>
+          _OpeningSlide(skin: skin, wrapped: wrapped, playerName: playerName),
+        WrappedSlideKind.matches => _FigureSlide(
+            skin: skin,
+            label: 'Matchs joués',
+            value: wrapped.matchesPlayed,
+            rank: wrapped.matchesPlayedRank,
+            total: total,
+            viz: WrappedDots(count: wrapped.matchesPlayed, skin: skin),
+            caption: wrapped.matchesPlayed <= 1
+                ? 'Une feuille de match à ton nom.'
+                : 'Autant de fois où tu as répondu présent.',
+          ),
+        WrappedSlideKind.results => _ResultsSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.winRate => _WinRateSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.goals => _FigureSlide(
+            skin: skin,
+            label: 'Buts',
+            value: wrapped.goals,
+            rank: wrapped.goalsRank,
+            total: total,
+            viz: WrappedDots(
+              count: wrapped.goals,
+              skin: skin,
+              icon: Icons.sports_soccer,
+            ),
+            caption: switch (wrapped.goals) {
+              0 => 'Aucun cette année. Le premier est pour la prochaine.',
+              1 => 'Un but, et il compte autant que les autres.',
+              _ => 'Inscrits cette année, toutes compétitions confondues.',
+            },
+          ),
+        WrappedSlideKind.assists => _FigureSlide(
+            skin: skin,
+            label: 'Passes décisives',
+            value: wrapped.assists,
+            rank: wrapped.assistsRank,
+            total: total,
+            viz: WrappedDots(
+              count: wrapped.assists,
+              skin: skin,
+              icon: Icons.alt_route,
+            ),
+            caption: wrapped.assists == 1
+                ? 'Une passe, un but : le plus beau des partages.'
+                : 'Des buts qui portent aussi ta signature.',
+          ),
+        WrappedSlideKind.motm => _FigureSlide(
+            skin: skin,
+            label: 'Homme du match',
+            value: wrapped.motm,
+            rank: wrapped.motmRank,
+            total: total,
+            viz: WrappedDots(
+              count: wrapped.motm,
+              skin: skin,
+              icon: Icons.star_rounded,
+            ),
+            caption: wrapped.motm == 0
+                ? 'L’année prochaine, peut-être.'
+                : 'Élu par tes coéquipiers.',
+          ),
+        WrappedSlideKind.cleanSheets => _FigureSlide(
+            skin: skin,
+            label: 'Matchs sans encaisser',
+            value: wrapped.cleanMatches,
+            rank: wrapped.cleanMatchesRank,
+            total: total,
+            viz: WrappedDots(
+              count: wrapped.cleanMatches,
+              skin: skin,
+              icon: Icons.shield_rounded,
+            ),
+            caption: wrapped.cleanMatches == 0
+                ? 'L’équipe a encaissé à chacune de tes sorties.'
+                : 'Autant de matchs où la cage est restée inviolée, toi sur '
+                    'le terrain.',
+          ),
+        WrappedSlideKind.position =>
+          _PositionSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.responsiveness =>
+          _ResponsivenessSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.streak => _FigureSlide(
+            skin: skin,
+            label: 'Ta plus longue série',
+            value: wrapped.longestStreak,
+            rank: wrapped.streakRank,
+            total: total,
+            viz: WrappedDots(count: wrapped.longestStreak, skin: skin, cap: 30),
+            caption: 'Matchs d’affilée sans en rater un seul.',
+          ),
+        WrappedSlideKind.duo => _DuoSlide(
+            skin: skin,
+            wrapped: wrapped,
+            playerName: playerName,
+          ),
+        WrappedSlideKind.predictions =>
+          _PredictionsSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.votedFor =>
+          _VotedForSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.fan => _FanSlide(skin: skin, wrapped: wrapped),
+        WrappedSlideKind.badges =>
+          _BadgesSlide(skin: skin, wrapped: wrapped, preview: preview),
+        WrappedSlideKind.closing => _ClosingSlide(
+            skin: skin,
+            wrapped: wrapped,
+            playerName: playerName,
+            onShare: onShare,
+            onShareByTheme: onShareByTheme,
+            statsMask: statsMask,
+          ),
+      };
+
+  return [for (final kind in wrappedSlidePlan(wrapped, statsMask)) build(kind)];
 }
 
-/// Ossature commune : le contenu occupe toute la hauteur, du haut au bas.
+/// Ossature commune : un intitulé en haut, le contenu au centre, la légende
+/// en bas. Toujours la même grille, d'un écran à l'autre.
 class _SlideFrame extends StatelessWidget {
   const _SlideFrame({
     required this.skin,
@@ -153,7 +247,7 @@ class _SlideFrame extends StatelessWidget {
   }
 }
 
-/// Intitulé de rubrique : capitales espacées, barre de couleur en dessous.
+/// Intitulé de rubrique : une pastille de couleur et des capitales espacées.
 class _SlideLabel extends StatelessWidget {
   const _SlideLabel({required this.text, required this.skin});
 
@@ -163,15 +257,30 @@ class _SlideLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WrappedReveal(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Container(height: 5, width: 62, color: skin.figure),
-          const SizedBox(height: 14),
-          Text(
-            text.toUpperCase(),
-            maxLines: 2,
-            style: WrappedType.heading(skin.text),
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: skin.figure,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: skin.figure.withValues(alpha: .7),
+                  blurRadius: 12,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text.toUpperCase(),
+              maxLines: 2,
+              style: WrappedType.heading(skin.text, size: 24),
+            ),
           ),
         ],
       ),
@@ -185,7 +294,7 @@ class _GiantFigure extends StatelessWidget {
     required this.value,
     required this.skin,
     this.suffix = '',
-    this.size = 180,
+    this.size = 168,
   });
 
   final num value;
@@ -203,7 +312,11 @@ class _GiantFigure extends StatelessWidget {
       child: WrappedCountUp(
         value: value,
         suffix: suffix,
-        style: WrappedType.figure(skin.figure, size: size),
+        style: WrappedType.figure(skin.figure, size: size).copyWith(
+          shadows: [
+            Shadow(color: skin.figure.withValues(alpha: .35), blurRadius: 40),
+          ],
+        ),
       ),
     );
   }
@@ -234,8 +347,8 @@ class _Caption extends StatelessWidget {
               // La phrase du bas explique le chiffre : elle doit se lire
               // d'un coup d'œil, pas à la loupe.
               text,
-              style: WrappedType.body(skin.text, size: 30).copyWith(
-                height: 1.2,
+              style: WrappedType.body(skin.text, size: 26).copyWith(
+                height: 1.25,
               ),
             ),
           ),
@@ -276,21 +389,31 @@ class _OpeningSlide extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 wrapped.seasonName.replaceAll('-', '\n'),
-                // Sur deux lignes, les chiffres ont besoin de respirer :
-                // l'interligne serré des écrans à un seul nombre les
-                // ferait se chevaucher.
-                style: WrappedType.figure(skin.figure, size: 128)
-                    .copyWith(height: .95),
+                style: WrappedType.figure(skin.figure, size: 168)
+                    .copyWith(height: .95, shadows: [
+                  Shadow(
+                    color: skin.figure.withValues(alpha: .35),
+                    blurRadius: 44,
+                  ),
+                ]),
               ),
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 22),
           if (playerName != null && playerName!.isNotEmpty)
             WrappedReveal(
               delay: const Duration(milliseconds: 700),
-              child: Text(
-                playerName!.toUpperCase(),
-                style: WrappedType.title(skin.text, size: 34),
+              child: Row(
+                children: [
+                  WrappedAvatar(name: playerName!, skin: skin, size: 52),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      playerName!.toUpperCase(),
+                      style: WrappedType.title(skin.text, size: 34),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -299,14 +422,15 @@ class _OpeningSlide extends StatelessWidget {
         delay: const Duration(milliseconds: 1100),
         child: Text(
           'L’année est finie. Voici ton résumé…',
-          style: WrappedType.title(skin.text, size: 22),
+          style: WrappedType.body(skin.text, size: 26),
         ),
       ),
     );
   }
 }
 
-/// Écran d'un seul chiffre : le format le plus efficace du bilan.
+/// Écran d'un seul chiffre : le format le plus efficace du récap. Un
+/// graphique l'accompagne, et la place du joueur dans le groupe.
 class _FigureSlide extends StatelessWidget {
   const _FigureSlide({
     required this.skin,
@@ -314,6 +438,8 @@ class _FigureSlide extends StatelessWidget {
     required this.value,
     required this.rank,
     required this.caption,
+    this.viz,
+    this.total = 0,
   });
 
   final WrappedSkin skin;
@@ -321,14 +447,202 @@ class _FigureSlide extends StatelessWidget {
   final num value;
   final int? rank;
   final String caption;
+  final Widget? viz;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
     return _SlideFrame(
       skin: skin,
       top: _SlideLabel(text: label, skin: skin),
-      middle: _GiantFigure(value: value, skin: skin),
+      middle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _GiantFigure(value: value, skin: skin),
+          if (viz != null && value > 0) ...[
+            const SizedBox(height: 22),
+            WrappedReveal(
+              delay: const Duration(milliseconds: 500),
+              child: WrappedPanel(skin: skin, child: viz!),
+            ),
+          ],
+          if (rank != null && total > 1) ...[
+            const SizedBox(height: 22),
+            WrappedReveal(
+              delay: const Duration(milliseconds: 900),
+              child: WrappedRankTrack(rank: rank!, total: total, skin: skin),
+            ),
+          ],
+        ],
+      ),
       bottom: _Caption(text: caption, skin: skin, rank: rank),
+    );
+  }
+}
+
+/// Le coéquipier avec qui on gagne le plus.
+class _DuoSlide extends StatelessWidget {
+  const _DuoSlide({
+    required this.skin,
+    required this.wrapped,
+    required this.playerName,
+  });
+
+  final WrappedSkin skin;
+  final SeasonWrapped wrapped;
+  final String? playerName;
+
+  @override
+  Widget build(BuildContext context) {
+    final mate = wrapped.duoName ?? '';
+    final wins = wrapped.duoWins ?? 0;
+    final games = wrapped.duoMatches ?? 0;
+    return _SlideFrame(
+      skin: skin,
+      top: _SlideLabel(text: 'Ton duo gagnant', skin: skin),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 200),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                WrappedAvatar(
+                  name: playerName ?? '?',
+                  skin: skin,
+                  size: 96,
+                ),
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    color: skin.figure.withValues(alpha: .6),
+                  ),
+                ),
+                WrappedAvatar(name: mate, skin: skin, size: 96, filled: true),
+              ],
+            ),
+            const SizedBox(height: 26),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                mate.toUpperCase(),
+                style: WrappedType.figure(skin.figure, size: 96)
+                    .copyWith(letterSpacing: 0),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: _Caption(
+        text: '$wins victoire${wins > 1 ? 's' : ''} en $games matchs '
+            'ensemble. Le tandem qui fait gagner.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 900),
+      ),
+    );
+  }
+}
+
+/// Les pronostics de l'année.
+class _PredictionsSlide extends StatelessWidget {
+  const _PredictionsSlide({required this.skin, required this.wrapped});
+
+  final WrappedSkin skin;
+  final SeasonWrapped wrapped;
+
+  @override
+  Widget build(BuildContext context) {
+    final played = wrapped.predPlayed;
+    final goodShare = played == 0 ? 0.0 : wrapped.predGood / played;
+    final exactShare = played == 0 ? 0.0 : wrapped.predExact / played;
+    return _SlideFrame(
+      skin: skin,
+      top: _SlideLabel(text: 'Tes pronostics', skin: skin),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 200),
+        child: Row(
+          children: [
+            Expanded(
+              child: WrappedRing(
+                fraction: goodShare,
+                skin: skin,
+                label: '${wrapped.predGood}/$played',
+                caption: 'bons résultats',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: WrappedRing(
+                fraction: exactShare,
+                skin: skin,
+                label: '${wrapped.predExact}',
+                caption:
+                    wrapped.predExact > 1 ? 'scores exacts' : 'score exact',
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: _Caption(
+        text: wrapped.predExact == 0
+            ? 'Le score exact, c’est pour la prochaine.'
+            : 'Tu lis le jeu : ${(goodShare * 100).round()} % de bons '
+                'résultats.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 1200),
+      ),
+    );
+  }
+}
+
+/// Le coéquipier pour qui on a le plus voté. Ce vote reste le sien : cet écran
+/// ne montre que ses propres bulletins.
+class _VotedForSlide extends StatelessWidget {
+  const _VotedForSlide({required this.skin, required this.wrapped});
+
+  final WrappedSkin skin;
+  final SeasonWrapped wrapped;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = wrapped.votedName ?? '';
+    final votes = wrapped.votedCount ?? 0;
+    return _SlideFrame(
+      skin: skin,
+      top: _SlideLabel(text: 'Ton Homme du match', skin: skin),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 200),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WrappedAvatar(name: name, skin: skin, size: 110, filled: true),
+            const SizedBox(height: 24),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                name.toUpperCase(),
+                style: WrappedType.figure(skin.figure, size: 96)
+                    .copyWith(letterSpacing: 0),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: _Caption(
+        text: 'Celui pour qui tu as le plus voté : $votes '
+            'fois ton Homme du match.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 900),
+      ),
     );
   }
 }
@@ -489,6 +803,51 @@ class _PositionSlide extends StatelessWidget {
   }
 }
 
+/// Le coéquipier qui a le plus voté pour soi.
+class _FanSlide extends StatelessWidget {
+  const _FanSlide({required this.skin, required this.wrapped});
+
+  final WrappedSkin skin;
+  final SeasonWrapped wrapped;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = wrapped.fanName ?? '';
+    final votes = wrapped.fanCount ?? 0;
+    return _SlideFrame(
+      skin: skin,
+      top: _SlideLabel(text: 'Ton premier supporter', skin: skin),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 200),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WrappedAvatar(name: name, skin: skin, size: 110, filled: true),
+            const SizedBox(height: 24),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                name.toUpperCase(),
+                style: WrappedType.figure(skin.figure, size: 96)
+                    .copyWith(letterSpacing: 0),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottom: _Caption(
+        text: 'C’est lui qui a le plus voté pour toi : $votes '
+            'fois Homme du match.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 900),
+      ),
+    );
+  }
+}
+
 class _ResultsSlide extends StatelessWidget {
   const _ResultsSlide({required this.skin, required this.wrapped});
 
@@ -500,17 +859,36 @@ class _ResultsSlide extends StatelessWidget {
     return _SlideFrame(
       skin: skin,
       top: _SlideLabel(text: 'L’équipe quand tu étais là', skin: skin),
-      middle: WrappedReveal(
-        delay: const Duration(milliseconds: 200),
-        child: Row(
-          children: [
-            _ResultBlock(skin: skin, letter: 'V', value: wrapped.wins),
-            const SizedBox(width: 18),
-            _ResultBlock(skin: skin, letter: 'N', value: wrapped.draws),
-            const SizedBox(width: 18),
-            _ResultBlock(skin: skin, letter: 'D', value: wrapped.losses),
-          ],
-        ),
+      middle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WrappedReveal(
+            delay: const Duration(milliseconds: 200),
+            child: Row(
+              children: [
+                _ResultBlock(skin: skin, letter: 'V', value: wrapped.wins),
+                const SizedBox(width: 18),
+                _ResultBlock(skin: skin, letter: 'N', value: wrapped.draws),
+                const SizedBox(width: 18),
+                _ResultBlock(skin: skin, letter: 'D', value: wrapped.losses),
+              ],
+            ),
+          ),
+          const SizedBox(height: 28),
+          WrappedReveal(
+            delay: const Duration(milliseconds: 700),
+            child: WrappedPanel(
+              skin: skin,
+              child: WrappedResultBar(
+                wins: wrapped.wins,
+                draws: wrapped.draws,
+                losses: wrapped.losses,
+                skin: skin,
+              ),
+            ),
+          ),
+        ],
       ),
       bottom: _Caption(
         text: 'Victoires, nuls et défaites, uniquement sur les matchs où tu '
@@ -558,10 +936,49 @@ class _WinRateSlide extends StatelessWidget {
     return _SlideFrame(
       skin: skin,
       top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
-      middle: _GiantFigure(
-        value: winPct.round(),
-        skin: skin,
-        suffix: ' %',
+      middle: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _GiantFigure(value: winPct.round(), skin: skin, suffix: ' %'),
+          const SizedBox(height: 22),
+          WrappedReveal(
+            delay: const Duration(milliseconds: 500),
+            child: WrappedPanel(
+              skin: skin,
+              child: Row(
+                children: [
+                  WrappedRing(
+                    fraction: winPct / 100,
+                    skin: skin,
+                    label: '${wrapped.wins}',
+                    caption: 'victoires',
+                    size: 120,
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Text(
+                      'sur ${wrapped.matchesPlayed} '
+                      'match${wrapped.matchesPlayed > 1 ? 's' : ''} joués.',
+                      style: WrappedType.body(skin.text, size: 26),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (wrapped.winPctRank != null && wrapped.rosterSize > 1) ...[
+            const SizedBox(height: 22),
+            WrappedReveal(
+              delay: const Duration(milliseconds: 900),
+              child: WrappedRankTrack(
+                rank: wrapped.winPctRank!,
+                total: wrapped.rosterSize,
+                skin: skin,
+              ),
+            ),
+          ],
+        ],
       ),
       bottom: _Caption(
         text: 'La part des matchs gagnés quand tu étais sur la feuille.',

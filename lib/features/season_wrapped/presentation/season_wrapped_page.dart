@@ -189,7 +189,8 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   Widget? _sheetBeingCaptured;
   String? _capturedName;
 
-  int get _slideCount => wrappedSlideSkins(ClubRules.wrappedStatsMask).length;
+  int get _slideCount =>
+      wrappedSlidePlan(widget.wrapped, ClubRules.wrappedStatsMask).length;
   bool get _isLastSlide => _index == _slideCount - 1;
 
   /// Lu sur la plateforme et non dans `MediaQuery` : appelé depuis
@@ -440,7 +441,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   Widget _buildStory(BuildContext context) {
     final playerName = ref.watch(wrappedPlayerNameProvider);
     final statsMask = ClubRules.wrappedStatsMask;
-    final skin = wrappedSlideSkins(statsMask)[_index];
+    final skin = wrappedSlideSkins(widget.wrapped, statsMask)[_index];
     final slides = buildWrappedSlides(
       wrapped: widget.wrapped,
       playerName: playerName,
