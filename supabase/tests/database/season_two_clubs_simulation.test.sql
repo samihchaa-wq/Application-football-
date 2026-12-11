@@ -576,9 +576,13 @@ begin
     end;
     begin
       perform private.build_season_wrapped(v_club.season_id);
+      perform pg_temp.sim_as(v_club.admin_id);
+      perform private.build_year_wrapped(extract(year from now())::int);
+      perform pg_temp.sim_as(null);
     exception when others then
       get stacked diagnostics v_state = returned_sqlstate, v_message = message_text;
       perform pg_temp.sim_note(v_club.label, null, 'calcul du bilan', v_state, v_message);
+      perform pg_temp.sim_as(null);
     end;
   end loop;
 end;
@@ -637,8 +641,8 @@ select pg_temp.sim_as((
   limit 1
 ));
 select ok(
-  public.get_my_season_wrapped() is not null,
-  'un joueur du club B ouvre son bilan de saison'
+  exists (select 1 from public.year_wrapped where profile_id = (select auth.uid())),
+  'un joueur du club B retrouve son récap annuel'
 );
 select is(
   (select count(*) from public.season_wrapped
