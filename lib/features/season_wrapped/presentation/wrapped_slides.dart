@@ -5,6 +5,7 @@ import 'package:petit_filet/features/season_wrapped/data/season_wrapped_reposito
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pitch.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -602,62 +603,32 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = (playerName ?? '').trim();
-    Widget big(String label, num value, {String suffix = ''}) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: WrappedCountUp(
-                  value: value,
-                  suffix: suffix,
-                  delay: const Duration(milliseconds: 400),
-                  style: WrappedType.figure(skin.figure, size: 96),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                label.toUpperCase(),
-                style: WrappedType.label(skin.muted, size: 13),
-              ),
-            ],
-          ),
-        );
     return _SlideFrame(
       skin: skin,
       watermark: Icons.emoji_events_rounded,
-      top: _SlideLabel(text: 'Ton année en un coup d’œil', skin: skin),
-      middle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (name.isNotEmpty)
-            WrappedReveal(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      name.toUpperCase(),
-                      style: WrappedType.title(skin.text, size: 40),
-                    ),
+      top: _SlideLabel(text: 'Ta fiche de l’année', skin: skin),
+      // La fiche récapitulative : c'est exactement l'image qui se partage.
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 200),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360),
+            child: AspectRatio(
+              aspectRatio: kSeasonWrappedShareWidth / kSeasonWrappedShareHeight,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SeasonWrappedFullShareSheet(
+                    wrapped: wrapped,
+                    playerName: playerName,
+                    statsMask: statsMask,
                   ),
-                ],
+                ),
               ),
             ),
-          const SizedBox(height: 28),
-          WrappedReveal(
-            delay: const Duration(milliseconds: 200),
-            child: Row(
-              children: [
-                big('matchs', wrapped.matchesPlayed),
-                big('buts', wrapped.goals),
-                big('victoires', wrapped.wins),
-              ],
-            ),
           ),
-        ],
+        ),
       ),
       bottom: WrappedReveal(
         delay: const Duration(milliseconds: 900),
