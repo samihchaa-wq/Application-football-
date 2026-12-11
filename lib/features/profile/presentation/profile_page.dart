@@ -231,12 +231,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ),
                 ),
               ),
-              TextButton(
-                onPressed: busy ? null : _pickAndUploadPhoto,
-                // « Photo : Type joueur » ne disait pas que le bouton sert à
-                // changer de photo.
-                child: const Text('Changer ma photo'),
-              ),
               SizedBox(height: sectionGap),
               Card(
                 child: Padding(
@@ -288,16 +282,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           isDense: true,
                         ),
                       ),
-                      Padding(
-                        padding: EdgeInsets.only(top: fieldGap),
-                        child: Text(
-                          _detailsFailed
-                              ? 'Téléphone indisponible pour le moment.'
-                              : 'Le téléphone est visible par les membres '
-                                  'du club dans l’Effectif.',
-                          style: Theme.of(context).textTheme.bodySmall,
+                      if (_detailsFailed)
+                        Padding(
+                          padding: EdgeInsets.only(top: fieldGap),
+                          child: Text(
+                            'Téléphone indisponible pour le moment.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
