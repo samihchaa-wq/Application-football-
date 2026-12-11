@@ -20,7 +20,8 @@ class WrappedMusic {
 
   static const String assetPath = 'audio/wrapped.mp3';
 
-  /// Morceau propre à AS Grinta, joué depuis le début.
+  /// Morceau propre à AS Grinta (fichier coupé : il commence à 0:34 du morceau
+  /// d'origine).
   static const String asGrintaAssetPath = 'audio/as_grinta.mp3';
 
   /// La piste du club : celle d'AS Grinta pour ce club, la piste commune

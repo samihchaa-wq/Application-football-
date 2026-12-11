@@ -353,7 +353,7 @@ void main() {
       'TON POSTE',
       'DÉLAI MOYEN DE RÉPONSE',
       'TES BADGES',
-      'TON ANNÉE EN UN COUP D’ŒIL',
+      'TA FICHE DE L’ANNÉE',
     ];
     expect(ordre.length, _nombreEcrans);
 
@@ -659,13 +659,12 @@ void main() {
 
     await _allerA(tester, _ecranCloture);
 
-    expect(find.text('TON ANNÉE EN UN COUP D’ŒIL'), findsOneWidget);
+    expect(find.text('TA FICHE DE L’ANNÉE'), findsOneWidget);
     expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
     expect(find.text('Partager par thème'), findsOneWidget);
-    // Les valeurs du récapitulatif sont bien celles du bilan.
-    expect(find.text('12'), findsOneWidget);
-    expect(find.text('MATCHS'), findsOneWidget);
-    expect(find.text('VICTOIRES'), findsOneWidget);
+    // La fiche affichée est celle qui se partage.
+    expect(find.byType(SeasonWrappedFullShareSheet), findsOneWidget);
+    expect(find.text('MON ANNÉE'), findsOneWidget);
   });
 
   testWidgets('le pourcentage garde son signe', (tester) async {
