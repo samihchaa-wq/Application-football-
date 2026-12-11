@@ -966,3 +966,9 @@ alter function private.process_year_wrapped() owner to club_scope;
 grant execute on function private.year_wrapped_open_year() to club_scope;
 grant execute on function private.build_year_wrapped(integer) to club_scope;
 grant execute on function private.process_year_wrapped() to club_scope;
+
+-- Quand le récap d'une année arrive, les appareils des joueurs se rafraîchissent
+-- (même signal que pour l'ancien bilan de saison).
+create trigger trg_shared_data_change
+after insert or delete or update on public.year_wrapped
+for each statement execute function private.signal_shared_data_change();
