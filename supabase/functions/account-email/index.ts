@@ -265,6 +265,7 @@ Deno.serve(withCors(async (req: Request) => {
       "request-confirmation",
       "confirm",
       "request-reset",
+      "resolve-login",
       "subscription-reminder",
       "club-purge-warning",
       "inactive-accounts",
@@ -485,6 +486,21 @@ Deno.serve(withCors(async (req: Request) => {
       }
       // Même réponse que l'adresse soit libre ou déjà prise.
       return jsonResponse({ sent: true });
+    }
+
+    if (action === "resolve-login") {
+      // Connexion avec l'adresse e-mail confirmée : renvoie l'adresse interne
+      // du compte. Adresse inconnue : une adresse interne factice, pour que
+      // l'échec reste le même « identifiants incorrects ».
+      const loginEmail = normalizeEmail(body.email);
+      if (!isValidEmail(loginEmail)) return jsonResponse({ email: null });
+      const { data: found, error: lookupError } = await admin.rpc(
+        "profile_for_recovery_email",
+        { p_email: loginEmail },
+      );
+      if (lookupError) throw lookupError;
+      const account = Array.isArray(found) ? found[0] : null;
+      return jsonResponse({ email: account?.auth_email ?? null });
     }
 
     // request-reset
