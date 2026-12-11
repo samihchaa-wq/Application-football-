@@ -691,6 +691,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'notify_badges': 'rewards',
     ClubRules.wrappedMusicKey: 'rewards',
     ClubRules.wrappedStatsMaskKey: 'rewards',
+    ClubRules.yearWrappedOpenNowKey: 'rewards',
     'notify_admin_signups': 'members',
   };
 
@@ -714,6 +715,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     }
     if (key == 'notify_badges') return ClubModule.badges;
     if (key == ClubRules.wrappedMusicKey ||
+        key == ClubRules.yearWrappedOpenNowKey ||
         key == ClubRules.wrappedStatsMaskKey) {
       return ClubModule.seasonWrapped;
     }

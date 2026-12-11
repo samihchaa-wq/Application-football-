@@ -156,22 +156,35 @@ as $function$
      and m.kickoff_at < make_timestamptz(c.year + 1, 1, 1, 0, 0, 0, 'Europe/Paris')
     group by c.year
   ),
+  forced as (
+    select coalesce(private.club_rule('year_wrapped_open_now'), 0) = 1 as on_now
+  ),
   windows as (
     select
       stats.year,
       stats.done,
+      forced.on_now
+        and stats.year = extract(year from now() at time zone 'Europe/Paris')::integer
+        as is_forced,
       case
         when stats.done > 0 and stats.pending = 0
           then least(stats.last_validated, stats.next_jan)
         else stats.next_jan
       end as opens_at
     from stats
+    cross join forced
   )
-  select windows.year, windows.opens_at
+  select
+    windows.year,
+    case when windows.is_forced then least(windows.opens_at, now())
+         else windows.opens_at end
   from windows
   where windows.done > 0
-    and now() >= windows.opens_at
-    and now() < windows.opens_at + interval '30 days'
+    and (
+      windows.is_forced
+      or (now() >= windows.opens_at
+          and now() < windows.opens_at + interval '30 days')
+    )
   order by windows.year desc
   limit 1;
 $function$;

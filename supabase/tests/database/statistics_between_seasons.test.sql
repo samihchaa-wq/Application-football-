@@ -168,6 +168,15 @@ select is(public.get_season_wrapped_state()->>'available','false',
   '31 jours après son ouverture, le récap se cache');
 reset role;
 
+-- Interrupteur admin : « ouvrir dès maintenant » rouvre le récap de l'année.
+insert into private.club_rules(club_id,key,value)
+select id,'year_wrapped_open_now',1 from interseason_clubs where label='a';
+set local role authenticated;
+select is(public.get_season_wrapped_state()->>'available','true',
+  'l’interrupteur « ouvrir dès maintenant » rend le récap visible');
+reset role;
+delete from private.club_rules where key='year_wrapped_open_now';
+
 select set_config('request.jwt.claims',
   '{"sub":"fa010000-0000-0000-0000-00000000000b","role":"authenticated"}',true);
 set local role authenticated;
