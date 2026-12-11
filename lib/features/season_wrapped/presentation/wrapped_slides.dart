@@ -178,7 +178,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton duo gagnant',
           name: wrapped.duoName ?? '',
-          photo: wrapped.duoPhoto,
+          photo: null, // pas de photo des autres joueurs
           mePhoto: playerPhoto,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
@@ -199,7 +199,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton Homme du match',
           name: wrapped.votedName ?? '',
-          photo: wrapped.votedPhoto,
+          photo: null, // pas de photo des autres joueurs
           caption: 'Celui pour qui tu as le plus voté : '
               '${wrapped.votedCount ?? 0} fois.',
         ),
@@ -207,7 +207,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton premier supporter',
           name: wrapped.fanName ?? '',
-          photo: wrapped.fanPhoto,
+          photo: null, // pas de photo des autres joueurs
           caption: 'Il a voté ${wrapped.fanCount ?? 0} fois pour toi. '
               'Un vrai.',
         ),

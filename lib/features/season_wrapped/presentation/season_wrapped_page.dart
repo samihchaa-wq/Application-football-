@@ -170,6 +170,9 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   static const Duration _openingDuration = Duration(milliseconds: 6800);
   static const Duration _slideDuration = Duration(milliseconds: 5600);
 
+  /// Pas d'avance automatique : on passe à l'écran suivant en touchant.
+  static const bool _autoAdvance = false;
+
   late final AnimationController _progress = AnimationController(vsync: this)
     ..addStatusListener(_onSegmentFinished);
 
@@ -246,7 +249,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     }
     // « Réduire les animations » : plus d'avance automatique, on change
     // d'écran soi-même (toucher ou clavier).
-    if (_reducedMotion) {
+    if (_reducedMotion || !_autoAdvance) {
       _progress
         ..stop()
         ..value = 0;
@@ -281,7 +284,9 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   void _resume() {
     if (!_suspended) return;
     _suspended = false;
-    if (!_isLastSlide && !_reducedMotion) _progress.forward();
+    if (!_isLastSlide && !_reducedMotion && _autoAdvance) {
+      _progress.forward();
+    }
     if (!_muted) _music.resume();
   }
 
