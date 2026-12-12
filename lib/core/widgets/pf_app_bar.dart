@@ -1,8 +1,8 @@
 import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/widgets/app_update_button.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_inbox_button.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/ceremony_entry_button.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_entry_button.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:flutter/material.dart';
@@ -230,8 +230,9 @@ List<Widget> _homeActions(BuildContext context, bool labeled) => [
       // Pages aux boutons nommés : la cloche à gauche, le reste à droite.
       if (labeled) const NotificationInboxButton(compact: true),
       if (labeled) const _ActionsGap(),
+      // La cérémonie à gauche du récap.
+      const CeremonyEntryButton(),
       const SeasonWrappedEntryButton(),
-      AppUpdateButton(showLabel: labeled),
       BadgeTrophyButton(showLabel: labeled),
       if (!labeled) ...[
         const SizedBox(width: 2),
