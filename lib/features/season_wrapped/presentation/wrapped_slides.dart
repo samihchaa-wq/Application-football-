@@ -654,6 +654,12 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Le texte du bouton suit la luminosité de son fond : blanc sur un fond
+    // sombre ou vif, encre foncée sur un fond clair.
+    final shareInk = skin.badge.computeLuminance() > .5
+        ? const Color(0xFF14101F)
+        : Colors.white;
+
     return _SlideFrame(
       skin: skin,
       watermark: Icons.emoji_events_rounded,
@@ -663,14 +669,15 @@ class _ClosingSlide extends StatelessWidget {
         delay: const Duration(milliseconds: 200),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: AspectRatio(
-              aspectRatio:
-                  kSeasonWrappedShareWidth / kSeasonWrappedFullShareHeight,
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
+                // La fiche garde sa proportion : elle se lit en grand et le
+                // reste de l'écran défile, le bouton de partage restant en bas.
                 child: FittedBox(
-                  fit: BoxFit.contain,
+                  fit: BoxFit.fitWidth,
                   child: SeasonWrappedFullShareSheet(
                     wrapped: wrapped,
                     playerName: playerName,
@@ -691,12 +698,12 @@ class _ClosingSlide extends StatelessWidget {
               onPressed: onShare,
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
-                foregroundColor: Colors.white,
+                foregroundColor: shareInk,
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.title(Colors.white, size: 24)
+                textStyle: WrappedType.title(shareInk, size: 24)
                     .copyWith(letterSpacing: 1.6),
               ),
               icon: const Icon(Icons.ios_share_rounded, size: 26),
@@ -1127,16 +1134,18 @@ class WrappedRecapLine extends StatelessWidget {
     required this.skin,
     this.dense = false,
     this.highlighted = false,
+    this.size,
   });
 
   final SeasonWrappedStat stat;
+  final double? size;
   final WrappedSkin skin;
   final bool dense;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final size = dense ? 12.0 : 17.0;
+    final size = this.size ?? (dense ? 12.0 : 17.0);
 
     return Container(
       margin: EdgeInsets.symmetric(vertical: dense ? 1 : 3),
