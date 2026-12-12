@@ -21,6 +21,7 @@ Future<Uint8List?> showBadgeImageCropDialog(
   BuildContext context, {
   required Color badgeColor,
   Uint8List? initialBytes,
+  bool transparentBackground = false,
 }) {
   return showDialog<Uint8List?>(
     context: context,
@@ -28,6 +29,7 @@ Future<Uint8List?> showBadgeImageCropDialog(
     builder: (_) => _BadgeCropDialog(
       badgeColor: badgeColor,
       initialBytes: initialBytes,
+      transparentBackground: transparentBackground,
     ),
   );
 }
@@ -163,10 +165,18 @@ class _BadgeImageEditorButtonState
 }
 
 class _BadgeCropDialog extends StatefulWidget {
-  const _BadgeCropDialog({required this.badgeColor, this.initialBytes});
+  const _BadgeCropDialog({
+    required this.badgeColor,
+    this.initialBytes,
+    this.transparentBackground = false,
+  });
 
   final Color badgeColor;
   final Uint8List? initialBytes;
+
+  /// Badge à fond animé (Ballon d'or) : les zones non couvertes restent
+  /// transparentes et l'image est livrée en PNG, pour laisser voir le fond.
+  final bool transparentBackground;
 
   @override
   State<_BadgeCropDialog> createState() => _BadgeCropDialogState();
@@ -256,10 +266,12 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     // Le JPEG n'a pas d'alpha. Les zones transparentes ou laissées découvertes
     // reprennent donc la couleur réelle du badge, ce qui conserve le rendu que
     // donnait auparavant le PNG transparent posé sur l'emblème.
-    canvas.drawRect(
-      ui.Rect.fromLTWH(0, 0, visibleRect.width, visibleRect.height),
-      ui.Paint()..color = widget.badgeColor,
-    );
+    if (!widget.transparentBackground) {
+      canvas.drawRect(
+        ui.Rect.fromLTWH(0, 0, visibleRect.width, visibleRect.height),
+        ui.Paint()..color = widget.badgeColor,
+      );
+    }
 
     canvas.translate(-visibleRect.left, -visibleRect.top);
     canvas.transform(_controller.value.storage);
@@ -273,6 +285,16 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     final picture = recorder.endRecording();
     final outputHeight = (_exportWidth * kBadgeIllustrationRatio).round();
     final output = await picture.toImage(_exportWidth, outputHeight);
+    if (widget.transparentBackground) {
+      final png = await output.toByteData(format: ui.ImageByteFormat.png);
+      output.dispose();
+      source.dispose();
+      codec.dispose();
+      if (png == null) {
+        throw StateError('Impossible de générer le PNG du badge.');
+      }
+      return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+    }
     final data = await output.toByteData(format: ui.ImageByteFormat.rawRgba);
 
     output.dispose();

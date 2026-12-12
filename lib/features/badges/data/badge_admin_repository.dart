@@ -218,7 +218,12 @@ class BadgeAdminRepository {
     String? imageUrl = currentImageUrl;
     String? uploaded;
     if (imageBytes != null && imageBytes.isNotEmpty) {
-      uploaded = await uploadBadgeImage(imageBytes, 'jpg');
+      final isPng = imageBytes.length > 4 &&
+          imageBytes[0] == 0x89 &&
+          imageBytes[1] == 0x50 &&
+          imageBytes[2] == 0x4E &&
+          imageBytes[3] == 0x47;
+      uploaded = await uploadBadgeImage(imageBytes, isPng ? 'png' : 'jpg');
       imageUrl = uploaded;
     }
     try {
