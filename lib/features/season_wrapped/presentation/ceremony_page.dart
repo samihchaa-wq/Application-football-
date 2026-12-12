@@ -829,8 +829,20 @@ class _Reveal extends StatelessWidget {
             onTap: onReveal,
             child: Column(
               children: [
-                const Text('🥁', style: TextStyle(fontSize: 64)),
-                const SizedBox(height: 12),
+                if (result.badge != null) ...[
+                  BadgeEmblem(
+                    emoji: '🏆',
+                    imageUrl: result.badge!.imageUrl,
+                    color: result.badge!.color,
+                    descriptor: BadgeDescriptor(
+                      result.badge!.name.toUpperCase(),
+                      '$year',
+                      true,
+                    ),
+                    size: 170,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 Text(
                   'Le vainqueur est…',
                   style: WrappedType.title(_kCream, size: 26),
