@@ -328,12 +328,27 @@ class _GiantFigure extends StatelessWidget {
     required this.skin,
     this.suffix = '',
     this.size = 210,
+    this.countUp = true,
   });
 
+  /// Faux pour une année : « 2026 » ne doit jamais s'afficher « 1989 » le temps
+  /// d'un défilement, ni être lu ainsi par un lecteur d'écran.
+  final bool countUp;
   final num value;
   final WrappedSkin skin;
   final String suffix;
   final double size;
+
+  TextStyle get _figureStyle =>
+      WrappedType.figure(skin.figure, size: size).copyWith(
+        shadows: [
+          Shadow(
+            color: const Color(0xFF000000).withValues(alpha: .22),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -350,19 +365,13 @@ class _GiantFigure extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: WrappedCountUp(
-          value: value,
-          suffix: suffix,
-          style: WrappedType.figure(skin.figure, size: size).copyWith(
-            shadows: [
-              Shadow(
-                color: const Color(0xFF000000).withValues(alpha: .22),
-                blurRadius: 30,
-                offset: const Offset(0, 14),
-              ),
-            ],
-          ),
-        ),
+        child: countUp
+            ? WrappedCountUp(
+                value: value,
+                suffix: suffix,
+                style: _figureStyle,
+              )
+            : Text('$value$suffix', style: _figureStyle),
       ),
     );
   }
@@ -456,6 +465,7 @@ class _OpeningSlide extends StatelessWidget {
             skin: skin,
             size: 250,
             suffix: '',
+            countUp: false,
           ),
         ],
       ),
