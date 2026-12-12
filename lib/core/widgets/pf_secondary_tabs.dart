@@ -12,8 +12,13 @@ class PfSecondaryTabs<T> extends StatelessWidget {
     required this.selected,
     required this.onSelectionChanged,
     this.padding,
+    this.subtle = false,
     super.key,
   });
+
+  /// Second niveau de filtre : sélection en contour teinté plutôt qu'en aplat
+  /// plein, pour qu'on distingue les deux rangées d'onglets l'une de l'autre.
+  final bool subtle;
 
   // 44 px : taille minimale conseillée pour un doigt (36 px faisait rater
   // des appuis). Reste plus bas que les onglets principaux.
@@ -44,6 +49,7 @@ class PfSecondaryTabs<T> extends StatelessWidget {
                 child: _Pill(
               segment: segments[i],
               isSelected: selected.contains(segments[i].value),
+              subtle: subtle,
               onTap: () => onSelectionChanged({segments[i].value}),
             )),
           ],
@@ -59,7 +65,10 @@ class _Pill<T> extends StatelessWidget {
     required this.segment,
     required this.isSelected,
     required this.onTap,
+    this.subtle = false,
   });
+
+  final bool subtle;
 
   final ButtonSegment<T> segment;
   final bool isSelected;
@@ -71,16 +80,22 @@ class _Pill<T> extends StatelessWidget {
     // du bas), au lieu de rose sur bordeaux sombre.
     // L'accent change d'un club à l'autre : si le fond est clair, le texte passe
     // en sombre pour rester lisible.
-    final color = !isSelected ||
-            ThemeData.estimateBrightnessForColor(AppTheme.primary) ==
-                Brightness.dark
-        ? AppTheme.textPrimary
-        : AppTheme.background;
+    final color = subtle && isSelected
+        ? AppTheme.primaryBright
+        : !isSelected ||
+                ThemeData.estimateBrightnessForColor(AppTheme.primary) ==
+                    Brightness.dark
+            ? AppTheme.textPrimary
+            : AppTheme.background;
     return Semantics(
       button: true,
       selected: isSelected,
       child: Material(
-        color: isSelected ? AppTheme.primary : AppTheme.surface,
+        color: isSelected
+            ? (subtle
+                ? AppTheme.primary.withValues(alpha: .16)
+                : AppTheme.primary)
+            : AppTheme.surface,
         shape: StadiumBorder(
           side: BorderSide(
             color: isSelected

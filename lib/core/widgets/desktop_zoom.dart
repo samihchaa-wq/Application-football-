@@ -1,0 +1,62 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
+
+/// Sur grand écran, l'appli garde EXACTEMENT la mise en page du téléphone,
+/// simplement agrandie (comme un zoom du navigateur) : textes, onglets, icônes
+/// et marges grossissent ensemble, proportionnellement à la taille de l'écran.
+///
+/// L'échelle est limitée par la hauteur (sinon la page serait écrasée) et la
+/// largeur logique reste sous 840 px : la navigation du bas du téléphone est
+/// conservée.
+class DesktopZoom extends StatelessWidget {
+  const DesktopZoom({required this.child, super.key});
+
+  final Widget child;
+
+  /// Hauteur « téléphone » de référence, en pixels logiques.
+  static const double referenceHeight = 640;
+  static const double maxLogicalWidth = 800;
+  static const double minWindowWidth = 700;
+
+  /// Échelle à appliquer pour une fenêtre [width] × [height] (1 : inchangé).
+  static double scaleFor(double width, double height) {
+    if (width < minWindowWidth) return 1;
+    return math.min(height / referenceHeight, width / 400).clamp(1.0, 3.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        final s = scaleFor(w, h);
+        if (s <= 1.001) return child;
+        final vw = math.min(w / s, maxLogicalWidth);
+        final vh = h / s;
+        return ColoredBox(
+          color: AppTheme.background,
+          child: Center(
+            child: SizedBox(
+              width: vw * s,
+              height: h,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: vw,
+                  height: vh,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(size: Size(vw, vh)),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

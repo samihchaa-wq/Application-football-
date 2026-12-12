@@ -377,18 +377,34 @@ class _MotifPainter extends CustomPainter {
       oldDelegate.motif != motif || oldDelegate.color != color;
 }
 
+/// Nombre de joueurs classés : permet d'écrire « 8e sur 19 » plutôt que « 8E »
+/// (sans lui, la pastille ne disait pas « parmi qui »).
+class WrappedRosterSize extends InheritedWidget {
+  const WrappedRosterSize(
+      {super.key, required this.size, required super.child});
+
+  final int? size;
+
+  static int? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<WrappedRosterSize>()?.size;
+
+  @override
+  bool updateShouldNotify(WrappedRosterSize old) => old.size != size;
+}
+
 class WrappedRankBadge extends StatelessWidget {
   const WrappedRankBadge({
     super.key,
     required this.rank,
     required this.skin,
     this.size = 24,
-    this.suffix,
+    this.outOf,
   });
 
-  /// Précise de quoi il s'agit : « 3e du club ».
-  final String? suffix;
   final int rank;
+
+  /// Taille du classement (sinon celle de l'effectif).
+  final int? outOf;
   final WrappedSkin skin;
   final double size;
 
@@ -401,10 +417,7 @@ class WrappedRankBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        (suffix == null
-                ? wrappedOrdinal(rank)
-                : '${wrappedOrdinal(rank)} $suffix')
-            .toUpperCase(),
+        _label(context),
         style: TextStyle(
           fontFamily: WrappedType.display,
           fontSize: size,
@@ -415,6 +428,14 @@ class WrappedRankBadge extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _label(BuildContext context) {
+    final total = outOf ?? WrappedRosterSize.of(context);
+    final base = wrappedOrdinal(rank).toUpperCase();
+    return total != null && total >= rank && total > 1
+        ? '$base SUR $total'
+        : base;
   }
 }
 

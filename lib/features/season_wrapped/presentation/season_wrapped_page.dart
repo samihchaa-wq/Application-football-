@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -406,77 +405,83 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
       statsMask: statsMask,
     );
 
-    return _WrappedStage(
-      skin: skin,
-      onPrevious: () => _goTo(_index - 1),
-      onNext: _isLastSlide ? null : () => _goTo(_index + 1),
-      child: Stack(
-        children: [
-          // Le contenu de l'écran courant seulement : une page voisine
-          // préchargée jouerait ses animations hors champ.
-          Positioned.fill(
-            child: AnimatedSwitcher(
-              duration: wrappedReducedMotion(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 320),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(.04, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey<int>(_index),
-                child: slides[_index],
+    return WrappedRosterSize(
+      size: widget.wrapped.rosterSize,
+      child: _PhoneFrame(child: _storyStack(context, skin, slides)),
+    );
+  }
+
+  Widget _storyStack(
+    BuildContext context,
+    WrappedSkin skin,
+    List<Widget> slides,
+  ) {
+    return Stack(
+      children: [
+        // Le contenu de l'écran courant seulement : une page voisine
+        // préchargée jouerait ses animations hors champ.
+        Positioned.fill(
+          child: AnimatedSwitcher(
+            duration: wrappedReducedMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 320),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(.04, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
               ),
             ),
+            child: KeyedSubtree(
+              key: ValueKey<int>(_index),
+              child: slides[_index],
+            ),
           ),
-          Positioned.fill(child: _buildGestureLayer()),
+        ),
+        Positioned.fill(child: _buildGestureLayer()),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            child: Column(
+              children: [
+                _ProgressBar(
+                  count: _slideCount,
+                  index: _index,
+                  animation: _progress,
+                  color: skin.text,
+                ),
+                _StoryControls(
+                  color: skin.text,
+                  preview: widget.preview,
+                  muted: _muted,
+                  onToggleMute:
+                      ClubRules.wrappedMusicEnabled ? _toggleMute : null,
+                  onClose: () => Navigator.of(context).maybePop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_sheetBeingCaptured != null)
           Positioned(
+            left: -kSeasonWrappedShareWidth * 4,
             top: 0,
-            left: 0,
-            right: 0,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  _ProgressBar(
-                    count: _slideCount,
-                    index: _index,
-                    animation: _progress,
-                    color: skin.text,
-                  ),
-                  _StoryControls(
-                    color: skin.text,
-                    preview: widget.preview,
-                    muted: _muted,
-                    onToggleMute:
-                        ClubRules.wrappedMusicEnabled ? _toggleMute : null,
-                    onClose: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_sheetBeingCaptured != null)
-            Positioned(
-              left: -kSeasonWrappedShareWidth * 4,
-              top: 0,
-              child: IgnorePointer(
-                child: RepaintBoundary(
-                  key: _captureKey,
-                  child: _CaptureHost(
-                    playerName: _capturedName,
-                    child: _sheetBeingCaptured!,
-                  ),
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                key: _captureKey,
+                child: _CaptureHost(
+                  playerName: _capturedName,
+                  child: _sheetBeingCaptured!,
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -533,6 +538,47 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Sur un écran large, le bilan garde son format « histoire » de téléphone,
+/// centré à pleine hauteur, au lieu de s'étirer en paysage (texte collé à
+/// gauche, 60 % de vide).
+class _PhoneFrame extends StatelessWidget {
+  const _PhoneFrame({required this.child});
+
+  final Widget child;
+
+  static const double _w = 390;
+  static const double _h = 844;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (!c.hasBoundedHeight || c.maxWidth < c.maxHeight * .75) return child;
+        return ColoredBox(
+          color: AppTheme.background,
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: _w / _h,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: _w,
+                  height: _h,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(size: const Size(_w, _h)),
+                    child: ClipRect(child: child),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -635,17 +681,21 @@ class _StoryControls extends StatelessWidget {
           if (preview)
             // Des chiffres d'exemple ne doivent jamais pouvoir passer pour
             // un vrai bilan : l'aperçu le dit sur chaque écran.
-            Container(
-              key: const ValueKey('wrapped-preview-badge'),
-              margin: const EdgeInsets.only(left: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppTheme.admin,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                'APERÇU · CHIFFRES D’EXEMPLE',
-                style: WrappedType.label(AppTheme.textPrimary, size: 10),
+            Flexible(
+              child: Container(
+                key: const ValueKey('wrapped-preview-badge'),
+                margin: const EdgeInsets.only(left: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.admin,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'APERÇU · CHIFFRES D’EXEMPLE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WrappedType.label(AppTheme.textPrimary, size: 10),
+                ),
               ),
             ),
           const Spacer(),
@@ -663,115 +713,12 @@ class _StoryControls extends StatelessWidget {
             key: const ValueKey('wrapped-close-button'),
             tooltip: 'Fermer',
             onPressed: onClose,
-            iconSize: 24,
+            iconSize: 26,
             color: color,
             icon: const Icon(Icons.close),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Sur grand écran (ordinateur, tablette à plat), le récap garde sa mise en
-/// page de téléphone, agrandie proportionnellement à la hauteur disponible,
-/// au centre d'un fond aux couleurs de l'écran. Sur téléphone, rien ne change.
-class _WrappedStage extends StatelessWidget {
-  const _WrappedStage({
-    required this.skin,
-    required this.child,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final WrappedSkin skin;
-  final Widget child;
-  final VoidCallback onPrevious;
-  final VoidCallback? onNext;
-
-  static const double _designWidth = 390;
-  static const double _designHeight = 844;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final height = constraints.maxHeight;
-        if (!width.isFinite ||
-            !height.isFinite ||
-            width < 900 ||
-            width / height < .8) {
-          return child;
-        }
-
-        final margin = height > 600 ? 24.0 : 8.0;
-        final scale = math.min(
-          (height - margin * 2) / _designHeight,
-          (width - margin * 2) / _designWidth,
-        );
-        final media = MediaQuery.of(context);
-
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            // Un clic à côté de la scène avance ou recule, comme un toucher.
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (details) {
-                if (details.localPosition.dx < width / 2) {
-                  onPrevious();
-                } else {
-                  onNext?.call();
-                }
-              },
-              child: WrappedBackdrop(
-                skin: skin,
-                child: ColoredBox(
-                  color: const Color(0xFF000000).withValues(alpha: .38),
-                ),
-              ),
-            ),
-            Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32 * scale),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x66000000),
-                      blurRadius: 60,
-                      offset: Offset(0, 24),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(32 * scale),
-                  child: SizedBox(
-                    width: _designWidth * scale,
-                    height: _designHeight * scale,
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      child: SizedBox(
-                        width: _designWidth,
-                        height: _designHeight,
-                        child: MediaQuery(
-                          data: media.copyWith(
-                            size: const Size(_designWidth, _designHeight),
-                            padding: EdgeInsets.zero,
-                            viewPadding: EdgeInsets.zero,
-                            viewInsets: EdgeInsets.zero,
-                          ),
-                          child: child,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

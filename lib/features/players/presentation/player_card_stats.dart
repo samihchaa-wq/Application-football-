@@ -151,7 +151,7 @@ class _StatTile extends StatelessWidget {
             fontSize: 12,
             color: rank != null && rank <= 3
                 ? _medalColor(rank)
-                : AppTheme.primaryBright,
+                : AppTheme.textSecondary,
           ),
         ),
       ],

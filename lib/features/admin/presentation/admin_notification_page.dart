@@ -210,44 +210,65 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Wrap(
-                        spacing: 8,
+                      Row(
                         children: [
-                          TextButton(
-                            key: const Key('notification-select-all'),
-                            onPressed: _sending || profiles.isEmpty
-                                ? null
-                                : () => setState(() {
-                                      _recipients
-                                        ..clear()
-                                        ..addAll(profiles.map((p) => p.id));
-                                    }),
-                            child: const Text('Tout le monde'),
-                          ),
-                          TextButton(
-                            key: const Key('notification-select-admins'),
-                            onPressed: _sending || profiles.isEmpty
-                                ? null
-                                : () => setState(() {
-                                      _recipients
-                                        ..clear()
-                                        ..addAll(
-                                          profiles
-                                              .where((p) => p.role == 'admin')
-                                              .map((p) => p.id),
-                                        );
-                                    }),
-                            child: const Text('Admins'),
-                          ),
-                          TextButton(
-                            key: const Key('notification-select-none'),
-                            onPressed: _sending || _recipients.isEmpty
-                                ? null
-                                : () => setState(_recipients.clear),
-                            child: const Text('Aucun'),
-                          ),
+                          Expanded(
+                              flex: 3,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                ),
+                                key: const Key('notification-select-all'),
+                                onPressed: _sending || profiles.isEmpty
+                                    ? null
+                                    : () => setState(() {
+                                          _recipients
+                                            ..clear()
+                                            ..addAll(profiles.map((p) => p.id));
+                                        }),
+                                child: const Text('Tout le monde'),
+                              )),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              flex: 2,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                ),
+                                key: const Key('notification-select-admins'),
+                                onPressed: _sending || profiles.isEmpty
+                                    ? null
+                                    : () => setState(() {
+                                          _recipients
+                                            ..clear()
+                                            ..addAll(
+                                              profiles
+                                                  .where(
+                                                      (p) => p.role == 'admin')
+                                                  .map((p) => p.id),
+                                            );
+                                        }),
+                                child: const Text('Admins'),
+                              )),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              flex: 2,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                ),
+                                key: const Key('notification-select-none'),
+                                onPressed: _sending || _recipients.isEmpty
+                                    ? null
+                                    : () => setState(_recipients.clear),
+                                child: const Text('Aucun'),
+                              )),
                         ],
                       ),
+                      const SizedBox(height: 8),
                       if (profiles.length > 8)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),

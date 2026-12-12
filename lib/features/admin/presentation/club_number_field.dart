@@ -71,7 +71,7 @@ class _ClubNumberFieldState extends State<ClubNumberField> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 96,
+      width: 112,
       child: Semantics(
         label: widget.label,
         child: TextField(
@@ -88,9 +88,16 @@ class _ClubNumberFieldState extends State<ClubNumberField> {
           onSubmitted: (_) => _commit(),
           decoration: InputDecoration(
             isDense: true,
-            suffixText: widget.unit,
+            // L'unité dans un bloc à part, avec un espace : « 180jours »
+            // collait le texte au chiffre et rognait le nombre.
+            suffix: widget.unit.isEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(widget.unit),
+                  ),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
         ),
       ),

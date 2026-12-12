@@ -119,21 +119,37 @@ class CalendarCompactRow extends StatelessWidget {
     Widget team(String name) => SizedBox(
           height: teamLineHeight * 2,
           child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                _balancedLines(name),
-                textAlign: TextAlign.center,
-                style: text.bodyLarge?.copyWith(
-                  color: strikeTitle
-                      ? AppTheme.textSecondary
-                      : AppTheme.textPrimary,
-                  fontSize: 14,
-                  height: 1.15,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
+            // Nom très long : 2 lignes puis « … », jamais rétréci à 5 px.
+            child: name.length > 28
+                ? Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge?.copyWith(
+                      color: strikeTitle
+                          ? AppTheme.textSecondary
+                          : AppTheme.textPrimary,
+                      fontSize: 13,
+                      height: 1.15,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _balancedLines(name),
+                      textAlign: TextAlign.center,
+                      style: text.bodyLarge?.copyWith(
+                        color: strikeTitle
+                            ? AppTheme.textSecondary
+                            : AppTheme.textPrimary,
+                        fontSize: 14,
+                        height: 1.15,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ),
           ),
         );
     final isFixture = homeName != null && awayName != null;

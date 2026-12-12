@@ -138,6 +138,7 @@ class _PeriodTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PfSecondaryTabs<StatisticsPeriod>(
+      subtle: true,
       segments: const [
         ButtonSegment(
           value: StatisticsPeriod.current,

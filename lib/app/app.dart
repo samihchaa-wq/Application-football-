@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/desktop_zoom.dart';
 import 'dart:async';
 
 import 'package:petit_filet/app/router/app_router.dart';
@@ -185,76 +186,78 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
         // On garde le confort de lecture de base en plancher, et un plafond
         // pour ne pas casser les mises en page denses.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(
-              (systemScale * 1.10).clamp(1.10, 1.60),
+        return DesktopZoom(
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(
+                (systemScale * 1.10).clamp(1.10, 1.60),
+              ),
             ),
-          ),
-          child: PfAccessibilityScope(
-            child: ColoredBox(
-              color: AppTheme.background,
-              child: Column(
-                children: [
-                  if (!isOnline)
-                    Material(
-                      color: Theme.of(context).colorScheme.surface,
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: PfStatusBanner(
-                            title: 'Connexion perdue',
-                            message:
-                                'Les données affichées peuvent être obsolètes.',
-                            tone: PfStatusTone.warning,
-                            compact: true,
-                            action: TextButton(
-                              onPressed: () =>
-                                  ref.invalidate(onlineStatusProvider),
-                              child: const Text('Réessayer'),
+            child: PfAccessibilityScope(
+              child: ColoredBox(
+                color: AppTheme.background,
+                child: Column(
+                  children: [
+                    if (!isOnline)
+                      Material(
+                        color: Theme.of(context).colorScheme.surface,
+                        child: SafeArea(
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                            child: PfStatusBanner(
+                              title: 'Connexion perdue',
+                              message:
+                                  'Les données affichées peuvent être obsolètes.',
+                              tone: PfStatusTone.warning,
+                              compact: true,
+                              action: TextButton(
+                                onPressed: () =>
+                                    ref.invalidate(onlineStatusProvider),
+                                child: const Text('Réessayer'),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  PageTitleSync(router: router),
-                  // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
-                  // diraient la même chose en trois fois et mangent l'écran.
-                  if (isAuthenticated && isOnline)
-                    const ClubConfigurationStatusBanner(),
-                  if (isAuthenticated && isOnline)
-                    ListenableBuilder(
-                      listenable: router.routerDelegate,
-                      builder: (context, _) => pushBannerAllowedOn(
-                        router.routerDelegate.currentConfiguration.uri.path,
-                      )
-                          ? PushDeviceBanner(
-                              navigatorContext: () => router
-                                  .routerDelegate.navigatorKey.currentContext,
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                  Expanded(
-                    // Quand le nom du club arrive ou change, les écrans déjà
-                    // affichés sont redessinés avec le bon nom.
-                    child: ListenableBuilder(
-                      listenable: Listenable.merge([
-                        ClubIdentity.revision,
-                        ClubRules.revision,
-                        AppTheme.colorsRevision,
-                      ]),
-                      builder: (context, _) => KeyedSubtree(
-                        key: ValueKey(
-                          'club-identity-${ClubIdentity.revision.value}-'
-                          '${ClubRules.revision.value}-'
-                          '${AppTheme.colorsRevision.value}',
+                    PageTitleSync(router: router),
+                    // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
+                    // diraient la même chose en trois fois et mangent l'écran.
+                    if (isAuthenticated && isOnline)
+                      const ClubConfigurationStatusBanner(),
+                    if (isAuthenticated && isOnline)
+                      ListenableBuilder(
+                        listenable: router.routerDelegate,
+                        builder: (context, _) => pushBannerAllowedOn(
+                          router.routerDelegate.currentConfiguration.uri.path,
+                        )
+                            ? PushDeviceBanner(
+                                navigatorContext: () => router
+                                    .routerDelegate.navigatorKey.currentContext,
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                    Expanded(
+                      // Quand le nom du club arrive ou change, les écrans déjà
+                      // affichés sont redessinés avec le bon nom.
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([
+                          ClubIdentity.revision,
+                          ClubRules.revision,
+                          AppTheme.colorsRevision,
+                        ]),
+                        builder: (context, _) => KeyedSubtree(
+                          key: ValueKey(
+                            'club-identity-${ClubIdentity.revision.value}-'
+                            '${ClubRules.revision.value}-'
+                            '${AppTheme.colorsRevision.value}',
+                          ),
+                          child: child ?? const SizedBox.shrink(),
                         ),
-                        child: child ?? const SizedBox.shrink(),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -82,27 +82,33 @@ class _HomePageState extends ConsumerState<HomePage> {
       // pour garder la lisibilité.
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final lastMatch = past.isNotEmpty
+              ? _Spaced(child: _LastMatchBubble(match: past.first))
+              : null;
+          final nextMatch = next.isNotEmpty
+              ? _Spaced(child: _NextMatchBubble(match: next.first))
+              : (past.isNotEmpty
+                  ? const _Spaced(child: _NoNextMatchBubble())
+                  : null);
+          final placeholder = state.isLoading && state.matches.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : (past.isEmpty && next.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: Text('Aucun match pour le moment.')),
+                    )
+                  : null);
           final content = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _Spaced(child: HomeLastNotification()),
-              if (state.isLoading && state.matches.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (past.isEmpty && next.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text('Aucun match pour le moment.')),
-                ),
-              if (past.isNotEmpty)
-                _Spaced(child: _LastMatchBubble(match: past.first)),
-              if (next.isNotEmpty)
-                _Spaced(child: _NextMatchBubble(match: next.first))
-              else if (past.isNotEmpty)
-                const _Spaced(child: _NoNextMatchBubble()),
+              if (placeholder != null) placeholder,
+              if (lastMatch != null) lastMatch,
+              if (nextMatch != null) nextMatch,
               HomeZone(matches: state.matches, badgesEnabled: badgesOn),
               const SizedBox(height: 8),
             ],
@@ -111,15 +117,88 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (scale > 1.15) {
             return SingleChildScrollView(child: content);
           }
-          return Align(
-            alignment: Alignment.topCenter,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(width: constraints.maxWidth, child: content),
-            ),
+          return _FitHeightFullWidth(
+            availableHeight: constraints.maxHeight,
+            width: constraints.maxWidth,
+            child: content,
           );
         },
+      ),
+    );
+  }
+}
+
+/// Réduit le contenu pour qu'il tienne en hauteur, SANS réduire ses marges
+/// latérales : un simple FittedBox rétrécissait aussi la largeur (cartes
+/// décollées des bords). Ici le contenu est mis en page plus large de 1/échelle,
+/// puis réduit : après réduction il remplit exactement la largeur de l'écran.
+class _FitHeightFullWidth extends StatefulWidget {
+  const _FitHeightFullWidth({
+    required this.availableHeight,
+    required this.width,
+    required this.child,
+  });
+
+  final double availableHeight;
+  final double width;
+  final Widget child;
+
+  @override
+  State<_FitHeightFullWidth> createState() => _FitHeightFullWidthState();
+}
+
+class _FitHeightFullWidthState extends State<_FitHeightFullWidth> {
+  final GlobalKey _contentKey = GlobalKey();
+  double _scale = 1;
+  int _passes = 0;
+  bool _scrolls = false;
+
+  void _measure() {
+    if (!mounted) return;
+    final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) return;
+    final raw = widget.availableHeight / box.size.height;
+    // Trop à l'étroit en hauteur (fenêtre d'ordinateur peu haute) : réduire
+    // tout rendait les textes minuscules. Sous 85 %, on laisse défiler.
+    if (raw < .85 && widget.width >= 600 && !_scrolls) {
+      setState(() {
+        _scrolls = true;
+        _scale = 1;
+      });
+      return;
+    }
+    if (_scrolls) return;
+    final next = raw.clamp(0.5, 1.0);
+    // Au plus quelques passes : le texte peut se replier autrement quand la
+    // largeur change, on s'arrête dès que l'échelle est stable.
+    if ((next - _scale).abs() > .01 && _passes < 4) {
+      _passes++;
+      setState(() => _scale = next);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _FitHeightFullWidth old) {
+    super.didUpdateWidget(old);
+    if (old.availableHeight != widget.availableHeight ||
+        old.width != widget.width) {
+      _passes = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_scrolls) return SingleChildScrollView(child: widget.child);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return Align(
+      alignment: Alignment.topCenter,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: widget.width / _scale,
+          child: KeyedSubtree(key: _contentKey, child: widget.child),
+        ),
       ),
     );
   }
