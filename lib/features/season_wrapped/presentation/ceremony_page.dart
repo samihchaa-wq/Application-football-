@@ -301,8 +301,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
     if (_step == 0) {
       body = _Intro(
         title: 'LA CÉRÉMONIE ${ceremony.year}',
-        subtitle:
-            '${_cats.length} trophées. '
+        subtitle: '${_cats.length} trophées. '
             'Un joueur par catégorie. '
             'Ton vote reste secret.',
         closes: ceremony.closesAt,
