@@ -314,9 +314,6 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
   /// recadrée, description). Le nom est celui de la catégorie.
   Future<void> _editBadge(CeremonyCategorySetup category) async {
     final existing = _badges[category.key];
-    final descController = TextEditingController(
-      text: existing?.description ?? '',
-    );
     Uint8List? newImage;
     final saved = await showDialog<bool>(
       context: context,
@@ -332,7 +329,11 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                   imageBytes: newImage,
                   imageUrl: existing?.imageUrl,
                   color: kBallonDorBadgeColorHex,
-                  descriptor: BadgeDescriptor(category.label.toUpperCase()),
+                  descriptor: BadgeDescriptor(
+                    category.label.toUpperCase(),
+                    '${DateTime.now().year}',
+                    true,
+                  ),
                   size: 150,
                 ),
                 const SizedBox(height: 8),
@@ -354,12 +355,6 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                   icon: const Icon(Icons.photo_library_outlined),
                   label: const Text('Choisir et recadrer'),
                 ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: descController,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                ),
               ],
             ),
           ),
@@ -376,15 +371,13 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
         ),
       ),
     );
-    final description = descController.text.trim();
-    descController.dispose();
     if (saved != true) return;
     try {
       final code =
           await ref.read(badgeAdminRepositoryProvider).upsertBallonDorBadge(
                 categoryKey: category.key,
                 name: category.label,
-                description: description,
+                description: existing?.description ?? '',
                 imageBytes: newImage,
                 currentImageUrl: existing?.imageUrl,
                 existingCode: existing?.code,

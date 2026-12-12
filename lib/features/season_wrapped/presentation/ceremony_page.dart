@@ -717,6 +717,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
           body = _Reveal(
             key: ValueKey(result.key),
             result: result,
+            year: data.year,
             revealed: _revealed,
             onReveal: () => setState(() => _revealed = true),
             buttonLabel: isLast ? 'TERMINER' : 'CATÉGORIE SUIVANTE',
@@ -744,8 +745,13 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
 
 /// Le gagnant voit sa récompense : le badge lui est remis à cet instant.
 class _BadgeWon extends ConsumerStatefulWidget {
-  const _BadgeWon({required this.category, required this.badge});
+  const _BadgeWon({
+    required this.category,
+    required this.badge,
+    required this.year,
+  });
   final String category;
+  final int year;
   final CeremonyBadge badge;
 
   @override
@@ -775,7 +781,11 @@ class _BadgeWonState extends ConsumerState<_BadgeWon> {
           emoji: '🏆',
           imageUrl: badge.imageUrl,
           color: badge.color,
-          descriptor: BadgeDescriptor(badge.name.toUpperCase()),
+          descriptor: BadgeDescriptor(
+            badge.name.toUpperCase(),
+            '${widget.year}',
+            true,
+          ),
           size: 120,
         ),
         const SizedBox(height: 10),
@@ -788,12 +798,14 @@ class _Reveal extends StatelessWidget {
   const _Reveal({
     super.key,
     required this.result,
+    required this.year,
     required this.revealed,
     required this.onReveal,
     required this.buttonLabel,
     required this.onNext,
   });
   final CeremonyResult result;
+  final int year;
   final bool revealed;
   final VoidCallback onReveal;
   final String buttonLabel;
@@ -863,7 +875,11 @@ class _Reveal extends StatelessWidget {
                   const SizedBox(height: 10),
                 ],
                 if (result.iWon && result.badge != null)
-                  _BadgeWon(category: result.key, badge: result.badge!),
+                  _BadgeWon(
+                    category: result.key,
+                    badge: result.badge!,
+                    year: year,
+                  ),
                 for (final p in result.podium.where((e) => e.rank > 1))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
