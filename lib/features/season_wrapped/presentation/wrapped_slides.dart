@@ -309,9 +309,10 @@ class _SlideLabel extends StatelessWidget {
       child: Text(
         text.toUpperCase(),
         maxLines: 2,
-        style: WrappedType.label(skin.muted, size: 17).copyWith(
-          letterSpacing: 3,
-          fontWeight: FontWeight.w400,
+        // Le critère se lit d'un coup d'œil : grand, plein contraste, épais.
+        style: WrappedType.title(skin.text, size: 28).copyWith(
+          letterSpacing: 2.2,
+          height: 1.1,
         ),
       ),
     );
@@ -324,7 +325,7 @@ class _GiantFigure extends StatelessWidget {
     required this.value,
     required this.skin,
     this.suffix = '',
-    this.size = 280,
+    this.size = 210,
   });
 
   final num value;
@@ -640,22 +641,24 @@ class _ClosingSlide extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
                 foregroundColor: skin.badgeText,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.label(skin.badgeText, size: 17),
+                textStyle: WrappedType.title(skin.badgeText, size: 24)
+                    .copyWith(letterSpacing: 1.6),
               ),
-              icon: const Icon(Icons.ios_share_outlined, size: 18),
+              icon: const Icon(Icons.ios_share_rounded, size: 26),
               label: const Text('PARTAGER MON ANNÉE'),
             ),
             const SizedBox(height: 4),
             TextButton(
               onPressed: onShareByTheme,
-              style: TextButton.styleFrom(foregroundColor: skin.muted),
+              style: TextButton.styleFrom(foregroundColor: skin.text),
               child: Text(
                 'Partager par thème',
-                style: WrappedType.body(skin.muted, size: 23),
+                style: WrappedType.title(skin.text, size: 22)
+                    .copyWith(letterSpacing: .6),
               ),
             ),
           ],
