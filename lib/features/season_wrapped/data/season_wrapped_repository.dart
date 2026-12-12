@@ -292,6 +292,10 @@ class SeasonWrapped {
   final int? versatilityRank;
   final String? topPosition;
 
+  /// Vrai quand le poste le plus joué est gardien : sa photo porte alors le
+  /// maillot gardien du club.
+  bool get playsInGoal => (topPosition ?? '').toLowerCase().contains('gardien');
+
   /// Les postes occupés, du plus joué au moins joué.
   final List<SeasonWrappedPosition> positionShares;
 

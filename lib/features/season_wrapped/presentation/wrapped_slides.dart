@@ -182,6 +182,7 @@ List<Widget> buildWrappedSlides({
           name: wrapped.duoName ?? '',
           photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
+          meInGoal: wrapped.playsInGoal,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
               '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
@@ -240,11 +241,16 @@ class _SlideFrame extends StatelessWidget {
     required this.middle,
     this.bottom,
     this.watermark,
+    this.fill = false,
   });
 
   final WrappedSkin skin;
   final Widget top;
   final Widget middle;
+
+  /// Vrai : le milieu occupe toute la place restante, sans défilement (il doit
+  /// s'adapter à la hauteur disponible).
+  final bool fill;
   final Widget? bottom;
   final IconData? watermark;
 
@@ -276,15 +282,20 @@ class _SlideFrame extends StatelessWidget {
                 children: [
                   top,
                   Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [middle],
-                        ),
-                      ),
-                    ),
+                    child: fill
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 12),
+                            child: middle,
+                          )
+                        : Center(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [middle],
+                              ),
+                            ),
+                          ),
                   ),
                   if (bottom != null) bottom!,
                 ],
@@ -384,10 +395,12 @@ class _Caption extends StatelessWidget {
     required this.skin,
     required this.rank,
     this.outOf,
+    this.subtitle,
     this.delay = const Duration(milliseconds: 1300),
   });
 
   final String text;
+  final String? subtitle;
   final WrappedSkin skin;
   final int? rank;
   final int? outOf;
@@ -418,6 +431,16 @@ class _Caption extends StatelessWidget {
               ],
             ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle!,
+              style: WrappedType.label(
+                skin.text.withValues(alpha: .9),
+                size: 16,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -458,6 +481,7 @@ class _OpeningSlide extends StatelessWidget {
                   photoUrl: playerPhoto,
                   skin: skin,
                   size: 96,
+                  isGoalkeeper: wrapped.playsInGoal,
                 ),
               ),
             ),
@@ -573,6 +597,7 @@ class _PersonSlide extends StatelessWidget {
     required this.caption,
     this.mine,
     this.mePhoto,
+    this.meInGoal = false,
   });
 
   final WrappedSkin skin;
@@ -584,6 +609,9 @@ class _PersonSlide extends StatelessWidget {
   /// Le joueur lui-même, pour le duo seulement.
   final String? mine;
   final String? mePhoto;
+
+  /// Vrai quand tu joues le plus souvent au but : ta photo porte le maillot gardien.
+  final bool meInGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -608,6 +636,7 @@ class _PersonSlide extends StatelessWidget {
                         child: WrappedPhoto(
                           name: mine ?? '',
                           photoUrl: mePhoto,
+                          isGoalkeeper: meInGoal,
                           skin: skin,
                           size: 150,
                         ),
@@ -1272,6 +1301,7 @@ class _XiSlide extends StatelessWidget {
 
     return _SlideFrame(
       skin: skin,
+      fill: true,
       watermark: Icons.groups_rounded,
       top: _SlideLabel(
         text: xi.formation.isEmpty
@@ -1281,39 +1311,54 @@ class _XiSlide extends StatelessWidget {
       ),
       middle: WrappedReveal(
         delay: const Duration(milliseconds: 150),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF000000).withValues(alpha: .26),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: skin.text.withValues(alpha: .35),
-              width: 2,
-            ),
-          ),
-          child: CustomPaint(
-            painter:
-                _PitchLinesPainter(color: skin.text.withValues(alpha: .16)),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < lines.length; i += 1) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      for (final player in lines[i])
-                        Expanded(
-                            child: _XiPlayerCell(player: player, skin: skin)),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Tout tient sur un écran : la taille des photos suit la hauteur
+            // disponible et le nombre de lignes du dispositif.
+            final photo = ((box.maxHeight - 28) / lines.length - 28)
+                .clamp(34.0, 60.0)
+                .toDouble();
+            return Container(
+              height: box.maxHeight,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF000000).withValues(alpha: .26),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: skin.text.withValues(alpha: .35),
+                  width: 2,
+                ),
+              ),
+              child: CustomPaint(
+                painter: _PitchLinesPainter(
+                  color: skin.text.withValues(alpha: .16),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final line in lines)
+                      Row(
+                        children: [
+                          for (final player in line)
+                            Expanded(
+                              child: _XiPlayerCell(
+                                player: player,
+                                skin: skin,
+                                photoSize: photo,
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
       bottom: _Caption(
-        text: 'Les 11 meilleurs taux de victoire de l’année.',
+        text: 'L’équipe de l’année',
+        subtitle: 'Basée sur les taux de victoire',
         skin: skin,
         rank: null,
         delay: const Duration(milliseconds: 900),
@@ -1323,10 +1368,15 @@ class _XiSlide extends StatelessWidget {
 }
 
 class _XiPlayerCell extends StatelessWidget {
-  const _XiPlayerCell({required this.player, required this.skin});
+  const _XiPlayerCell({
+    required this.player,
+    required this.skin,
+    this.photoSize = 60,
+  });
 
   final WrappedXiPlayer player;
   final WrappedSkin skin;
+  final double photoSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1334,8 +1384,8 @@ class _XiPlayerCell extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 64,
-          height: 64,
+          width: photoSize + 4,
+          height: photoSize + 4,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
@@ -1344,8 +1394,9 @@ class _XiPlayerCell extends StatelessWidget {
                 WrappedPhoto(
                   name: player.name,
                   photoUrl: player.photo,
+                  isGoalkeeper: player.family == 'Gardien',
                   skin: skin,
-                  size: 60,
+                  size: photoSize,
                 ),
                 Positioned(
                   bottom: -4,
@@ -1406,10 +1457,6 @@ class _XiPlayerCell extends StatelessWidget {
             style: WrappedType.title(skin.text, size: 17)
                 .copyWith(letterSpacing: .2),
           ),
-        ),
-        Text(
-          '${player.wins}/${player.matches}',
-          style: WrappedType.label(skin.text.withValues(alpha: .85), size: 12),
         ),
       ],
     );
