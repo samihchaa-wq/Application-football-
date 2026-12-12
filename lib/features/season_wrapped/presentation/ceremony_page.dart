@@ -415,14 +415,14 @@ class _VoteStep extends StatelessWidget {
   final VoidCallback onSkip;
 
   Widget _tile(CeremonyCandidate c) {
-    final selected = c.id == picked;
-    return Semantics(
+    final selected = c.id == picked && !c.isMe;
+    final tile = Semantics(
       button: true,
       selected: selected,
       label: c.name,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => onPick(c.id),
+        onTap: c.isMe ? null : () => onPick(c.id),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.all(6),
@@ -446,7 +446,7 @@ class _VoteStep extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                c.name,
+                c.isMe ? '${c.name} (toi)' : c.name,
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
@@ -460,6 +460,7 @@ class _VoteStep extends StatelessWidget {
         ),
       ),
     );
+    return c.isMe ? Opacity(opacity: .4, child: tile) : tile;
   }
 
   @override
