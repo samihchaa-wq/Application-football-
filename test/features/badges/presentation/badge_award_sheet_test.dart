@@ -38,6 +38,7 @@ class _FakeBadgeAdminRepository implements BadgeAdminRepository {
     String description = '',
     Uint8List? imageBytes,
     String? currentImageUrl,
+    String? existingCode,
   }) =>
       throw UnimplementedError();
 

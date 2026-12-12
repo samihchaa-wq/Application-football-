@@ -213,8 +213,10 @@ class BadgeAdminRepository {
     String description = '',
     Uint8List? imageBytes,
     String? currentImageUrl,
+    String? existingCode,
   }) async {
-    final code = 'ballondor_$categoryKey';
+    // Une catégorie recréée sous le même nom reprend l'ancien badge.
+    final code = existingCode ?? 'ballondor_$categoryKey';
     String? imageUrl = currentImageUrl;
     String? uploaded;
     if (imageBytes != null && imageBytes.isNotEmpty) {
