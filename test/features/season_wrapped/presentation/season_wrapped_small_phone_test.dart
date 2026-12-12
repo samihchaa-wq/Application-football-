@@ -55,7 +55,6 @@ List<Override> _storyOverrides({List<ArmoireBadge> armoire = const []}) => [
       ),
     ];
 
-
 /// Les écrans du récap ne doivent jamais déborder, même sur un petit
 /// téléphone ou avec un texte très agrandi (l'appli force au moins ×1,1).
 void main() {
