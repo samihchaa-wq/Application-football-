@@ -654,7 +654,7 @@ class _StoryControls extends StatelessWidget {
               key: const ValueKey('wrapped-mute-button'),
               tooltip: muted ? 'Remettre la musique' : 'Couper la musique',
               onPressed: onToggleMute,
-              iconSize: 20,
+              iconSize: 24,
               color: color,
               icon: Icon(
                   muted ? Icons.volume_off_outlined : Icons.volume_up_outlined),
@@ -663,7 +663,7 @@ class _StoryControls extends StatelessWidget {
             key: const ValueKey('wrapped-close-button'),
             tooltip: 'Fermer',
             onPressed: onClose,
-            iconSize: 20,
+            iconSize: 24,
             color: color,
             icon: const Icon(Icons.close),
           ),
