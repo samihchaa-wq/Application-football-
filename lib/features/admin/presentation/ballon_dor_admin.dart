@@ -196,8 +196,6 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
   Future<void> _editCategory([CeremonyCategorySetup? category]) async {
     var label = category?.label ?? '';
     var hint = category?.hint ?? '';
-    var kind = category?.kind ?? 'attaque';
-    var auto = category?.auto ?? true;
     final labelController = TextEditingController(text: label);
     final hintController = TextEditingController(text: hint);
     final action = await showDialog<String>(
@@ -218,25 +216,6 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                   controller: hintController,
                   maxLength: 120,
                   decoration: const InputDecoration(labelText: 'Description'),
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: kind,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Joueurs et statistiques',
-                  ),
-                  items: [
-                    for (final e in CeremonyCategorySetup.kindLabels.entries)
-                      DropdownMenuItem(value: e.key, child: Text(e.value)),
-                  ],
-                  onChanged: (v) => setLocal(() => kind = v ?? kind),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Nominés automatiques'),
-                  subtitle: const Text('Les 5 meilleurs sur leurs stats'),
-                  value: auto,
-                  onChanged: (v) => setLocal(() => auto = v),
                 ),
               ],
             ),
@@ -273,8 +252,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           key: category?.key,
           label: label,
           hint: hint,
-          kind: kind,
-          auto: auto,
+          kind: 'general',
+          auto: false,
         );
       }
       await _load();
@@ -320,10 +299,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
               children: [
                 Text(
                   nominees.custom
-                      ? 'Liste choisie à la main.'
-                      : category.auto
-                          ? 'Sélection automatique sur les stats.'
-                          : 'Aucun nominé : choisis-les.',
+                      ? 'Coche les joueurs nominés.'
+                      : 'Aucun nominé : coche les joueurs de ton choix.',
                 ),
                 for (final p in nominees.players)
                   CheckboxListTile(
@@ -343,10 +320,6 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context, 'auto'),
-              child: const Text('Automatique'),
-            ),
-            TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Annuler'),
             ),
@@ -362,7 +335,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     try {
       await repository.adminSetNominees(
         category.key,
-        result == 'auto' ? const [] : chosen.toList(),
+        chosen.toList(),
       );
       _say('Nominés enregistrés.');
     } catch (_) {
@@ -457,9 +430,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     key: ValueKey('ceremony-category-${category.key}'),
                     contentPadding: EdgeInsets.zero,
                     title: Text(category.label),
-                    subtitle: Text(
-                      CeremonyCategorySetup.kindLabels[category.kind] ?? '',
-                    ),
+                    subtitle:
+                        category.hint.isEmpty ? null : Text(category.hint),
                     onTap: () => _editCategory(category),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
