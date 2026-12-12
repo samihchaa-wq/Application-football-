@@ -283,7 +283,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       child: Scaffold(
         appBar: PfAppBar(
           title: Text(
-            widget.event == null ? 'Ajouter' : 'Modifier l’événement',
+            widget.event == null ? 'Nouvel événement' : 'Modifier l’événement',
           ),
           actions: [
             if (widget.event != null && isAdmin)
