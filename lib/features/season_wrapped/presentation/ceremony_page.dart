@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
@@ -63,6 +64,19 @@ class _Message extends StatelessWidget {
       );
 }
 
+class _HomeBadge extends StatelessWidget {
+  const _HomeBadge();
+
+  @override
+  Widget build(BuildContext context) => const Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: 6, top: 4),
+          child: PfClubHomeButton(),
+        ),
+      );
+}
+
 class _CloseButton extends StatelessWidget {
   const _CloseButton();
 
@@ -102,7 +116,7 @@ class _Stage extends StatelessWidget {
           children: [
             if (progress != null)
               Positioned(
-                left: 16,
+                left: 64,
                 right: 56,
                 top: 22,
                 child: ClipRRect(
