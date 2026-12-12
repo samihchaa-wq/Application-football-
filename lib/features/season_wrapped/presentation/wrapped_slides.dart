@@ -7,6 +7,7 @@ import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pit
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,6 +34,7 @@ enum WrappedSlideKind {
   votedFor,
   fan,
   badges,
+  xi,
   closing,
 }
 
@@ -64,6 +66,7 @@ List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
     if (wrapped.votedName != null) WrappedSlideKind.votedFor,
     if (wrapped.fanName != null) WrappedSlideKind.fan,
     if (on(WrappedStatOption.badges)) WrappedSlideKind.badges,
+    if (wrapped.xi != null) WrappedSlideKind.xi,
     WrappedSlideKind.closing,
   ];
 }
@@ -80,7 +83,6 @@ List<Widget> buildWrappedSlides({
   required String? playerName,
   String? playerPhoto,
   required VoidCallback onShare,
-  required VoidCallback onShareByTheme,
   bool preview = false,
   int statsMask = WrappedStatOption.allMask,
 }) {
@@ -178,7 +180,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton duo gagnant',
           name: wrapped.duoName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
@@ -199,7 +201,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton Homme du match',
           name: wrapped.votedName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.votedPhoto,
           caption: 'Celui pour qui tu as le plus voté : '
               '${wrapped.votedCount ?? 0} fois.',
         ),
@@ -207,19 +209,19 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton premier supporter',
           name: wrapped.fanName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.fanPhoto,
           caption: 'Il a voté ${wrapped.fanCount ?? 0} fois pour toi. '
               'Un vrai.',
         ),
       WrappedSlideKind.badges =>
         _BadgesSlide(skin: skin, wrapped: wrapped, preview: preview),
+      WrappedSlideKind.xi => _XiSlide(skin: skin, xi: wrapped.xi!),
       WrappedSlideKind.closing => _ClosingSlide(
           skin: skin,
           wrapped: wrapped,
           playerName: playerName,
           playerPhoto: playerPhoto,
           onShare: onShare,
-          onShareByTheme: onShareByTheme,
           statsMask: statsMask,
         ),
     };
@@ -309,9 +311,10 @@ class _SlideLabel extends StatelessWidget {
       child: Text(
         text.toUpperCase(),
         maxLines: 2,
-        style: WrappedType.label(skin.muted, size: 17).copyWith(
-          letterSpacing: 3,
-          fontWeight: FontWeight.w400,
+        // Le critère se lit d'un coup d'œil : grand, plein contraste, épais.
+        style: WrappedType.title(skin.text, size: 28).copyWith(
+          letterSpacing: 2.2,
+          height: 1.1,
         ),
       ),
     );
@@ -324,7 +327,7 @@ class _GiantFigure extends StatelessWidget {
     required this.value,
     required this.skin,
     this.suffix = '',
-    this.size = 280,
+    this.size = 210,
   });
 
   final num value;
@@ -428,6 +431,21 @@ class _OpeningSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (WrappedPhoto.shows(name)) ...[
+            WrappedReveal(
+              delay: const Duration(milliseconds: 100),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: WrappedPhoto(
+                  name: name,
+                  photoUrl: playerPhoto,
+                  skin: skin,
+                  size: 96,
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
           _GiantFigure(
             value: int.tryParse(wrapped.seasonName) ?? 0,
             skin: skin,
@@ -557,6 +575,41 @@ class _PersonSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
+            WrappedReveal(
+              delay: const Duration(milliseconds: 150),
+              child: SizedBox(
+                height: 190,
+                child: Stack(
+                  children: [
+                    if (WrappedPhoto.shows(mine))
+                      Positioned(
+                        left: 0,
+                        top: 20,
+                        child: WrappedPhoto(
+                          name: mine ?? '',
+                          photoUrl: mePhoto,
+                          skin: skin,
+                          size: 150,
+                        ),
+                      ),
+                    if (WrappedPhoto.shows(name))
+                      Positioned(
+                        left: WrappedPhoto.shows(mine) ? 110 : 0,
+                        top: 0,
+                        child: WrappedPhoto(
+                          name: name,
+                          photoUrl: photo,
+                          skin: skin,
+                          size: 180,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
           WrappedReveal(
             delay: const Duration(milliseconds: 600),
             child: FittedBox(
@@ -589,7 +642,6 @@ class _ClosingSlide extends StatelessWidget {
     required this.playerName,
     required this.playerPhoto,
     required this.onShare,
-    required this.onShareByTheme,
     required this.statsMask,
   });
 
@@ -599,7 +651,6 @@ class _ClosingSlide extends StatelessWidget {
   final String? playerName;
   final String? playerPhoto;
   final VoidCallback onShare;
-  final VoidCallback onShareByTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -614,7 +665,8 @@ class _ClosingSlide extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: AspectRatio(
-              aspectRatio: kSeasonWrappedShareWidth / kSeasonWrappedShareHeight,
+              aspectRatio:
+                  kSeasonWrappedShareWidth / kSeasonWrappedFullShareHeight,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: FittedBox(
@@ -639,24 +691,16 @@ class _ClosingSlide extends StatelessWidget {
               onPressed: onShare,
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
-                foregroundColor: skin.badgeText,
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.label(skin.badgeText, size: 17),
+                textStyle: WrappedType.title(Colors.white, size: 24)
+                    .copyWith(letterSpacing: 1.6),
               ),
-              icon: const Icon(Icons.ios_share_outlined, size: 18),
+              icon: const Icon(Icons.ios_share_rounded, size: 26),
               label: const Text('PARTAGER MON ANNÉE'),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: onShareByTheme,
-              style: TextButton.styleFrom(foregroundColor: skin.muted),
-              child: Text(
-                'Partager par thème',
-                style: WrappedType.body(skin.muted, size: 23),
-              ),
             ),
           ],
         ),
@@ -1095,17 +1139,21 @@ class WrappedRecapLine extends StatelessWidget {
     final size = dense ? 12.0 : 17.0;
 
     return Container(
-      margin: EdgeInsets.symmetric(vertical: dense ? 2 : 3),
+      margin: EdgeInsets.symmetric(vertical: dense ? 1 : 3),
       padding: EdgeInsets.symmetric(
-        horizontal: dense ? 0 : 8,
+        horizontal: 8,
         vertical: dense ? 3 : 4,
       ),
-      decoration: highlighted && !dense
-          ? BoxDecoration(
-              color: skin.text.withValues(alpha: .055),
-              borderRadius: BorderRadius.circular(6),
-            )
-          : null,
+      // Fond alterné et fine ligne : l'œil suit la ligne du libellé à sa valeur.
+      decoration: BoxDecoration(
+        color: highlighted ? skin.text.withValues(alpha: .055) : null,
+        borderRadius: BorderRadius.circular(6),
+        border: dense
+            ? Border(
+                bottom: BorderSide(color: skin.text.withValues(alpha: .14)),
+              )
+            : null,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -1148,6 +1196,189 @@ class WrappedRecapLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Le onze type de l'année : un terrain, onze joueurs, et pour chacun son taux
+/// de victoire au poste.
+class _XiSlide extends StatelessWidget {
+  const _XiSlide({required this.skin, required this.xi});
+
+  final WrappedSkin skin;
+  final WrappedXi xi;
+
+  static const _edgeFamilies = {'Arrière latéral', 'Ailier'};
+
+  /// Les joueurs d'une ligne, latéraux et ailiers aux deux bouts.
+  List<WrappedXiPlayer> _line(Iterable<String> families) {
+    final players = [
+      for (final family in families)
+        ...xi.players.where((p) => p.family == family),
+    ];
+    final edges = [
+      for (final p in players)
+        if (_edgeFamilies.contains(p.family)) p
+    ];
+    final centres = [
+      for (final p in players)
+        if (!_edgeFamilies.contains(p.family)) p
+    ];
+    if (edges.length >= 2) {
+      return [edges.first, ...centres, ...edges.skip(1)];
+    }
+    return [...centres, ...edges];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <List<WrappedXiPlayer>>[
+      _line(const ['Ailier', 'Attaquant']),
+      _line(const ['Milieu offensif']),
+      _line(const ['Milieu']),
+      _line(const ['Milieu défensif']),
+      _line(const ['Arrière latéral', 'Défenseur central']),
+      _line(const ['Gardien']),
+    ].where((line) => line.isNotEmpty).toList();
+
+    return _SlideFrame(
+      skin: skin,
+      watermark: Icons.groups_rounded,
+      top: _SlideLabel(
+        text: xi.formation.isEmpty
+            ? 'Onze type de l’année'
+            : 'Onze type · ${xi.formation}',
+        skin: skin,
+      ),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 150),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF000000).withValues(alpha: .26),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: skin.text.withValues(alpha: .35),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < lines.length; i += 1) ...[
+                if (i > 0) const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (final player in lines[i])
+                      Expanded(
+                          child: _XiPlayerCell(player: player, skin: skin)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      bottom: _Caption(
+        text: 'Les 11 meilleurs taux de victoire de l’année.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 900),
+      ),
+    );
+  }
+}
+
+class _XiPlayerCell extends StatelessWidget {
+  const _XiPlayerCell({required this.player, required this.skin});
+
+  final WrappedXiPlayer player;
+  final WrappedSkin skin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 64,
+          height: 64,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (WrappedPhoto.shows(player.name)) ...[
+                WrappedPhoto(
+                  name: player.name,
+                  photoUrl: player.photo,
+                  skin: skin,
+                  size: 60,
+                ),
+                Positioned(
+                  bottom: -4,
+                  right: -6,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: skin.badge,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                        color: player.isMe
+                            ? const Color(0xFFFFD54A)
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Text(
+                      '${player.winPct.round()} %',
+                      style: WrappedType.title(skin.badgeText, size: 15),
+                    ),
+                  ),
+                ),
+              ] else
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: skin.badge,
+                    border: Border.all(
+                      color: player.isMe
+                          ? const Color(0xFFFFD54A)
+                          : Colors.transparent,
+                      width: 4,
+                    ),
+                  ),
+                  child: FittedBox(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        '${player.winPct.round()} %',
+                        style: WrappedType.title(skin.badgeText, size: 22),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            player.name,
+            maxLines: 1,
+            style: WrappedType.title(skin.text, size: 17)
+                .copyWith(letterSpacing: .2),
+          ),
+        ),
+        Text(
+          '${player.wins}/${player.matches}',
+          style: WrappedType.label(skin.text.withValues(alpha: .85), size: 12),
+        ),
+      ],
     );
   }
 }

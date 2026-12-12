@@ -21,6 +21,7 @@ from pathlib import Path
 # pas cette table et signale « relation "pg_temp.xxx" does not exist » : c'est
 # un faux positif. Seule cette erreur précise est ignorée pour elles.
 KNOWN_PG_TEMP_FALSE_POSITIVES = {
+    "private.build_year_wrapped_xi",
     "private.create_postmatch_composition",
     "private.finalize_match_sport_postgame",
     "private.publish_match_effectif",
