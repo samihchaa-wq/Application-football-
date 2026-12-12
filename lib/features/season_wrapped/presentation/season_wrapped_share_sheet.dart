@@ -11,7 +11,7 @@ const double kSeasonWrappedShareWidth = 360;
 const double kSeasonWrappedShareHeight = 450;
 
 /// La fiche complète reprend toutes les statistiques : elle est plus haute.
-const double kSeasonWrappedFullShareHeight = 600;
+const double kSeasonWrappedFullShareHeight = 650;
 const double kSeasonWrappedSharePixelRatio = 3;
 
 /// En-tête commun aux images partagées.
@@ -216,6 +216,7 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
                         stat: stat,
                         skin: skin,
                         dense: true,
+                        size: 14,
                         highlighted: i.isOdd,
                       ),
                   ],

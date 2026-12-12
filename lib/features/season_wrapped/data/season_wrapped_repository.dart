@@ -495,7 +495,7 @@ class SeasonWrapped {
         SeasonWrappedStat(
           label: 'Onze type',
           shortLabel: 'Onze type',
-          value: '${me.family} · ${me.winPct.round()} %',
+          value: me.family,
         ),
     ];
   }

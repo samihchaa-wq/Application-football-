@@ -673,6 +673,12 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Le texte du bouton suit la luminosité de son fond : blanc sur un fond
+    // sombre ou vif, encre foncée sur un fond clair.
+    final shareInk = skin.badge.computeLuminance() > .5
+        ? const Color(0xFF14101F)
+        : Colors.white;
+
     return _SlideFrame(
       skin: skin,
       watermark: Icons.emoji_events_rounded,
@@ -682,14 +688,15 @@ class _ClosingSlide extends StatelessWidget {
         delay: const Duration(milliseconds: 200),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: AspectRatio(
-              aspectRatio:
-                  kSeasonWrappedShareWidth / kSeasonWrappedFullShareHeight,
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
+                // La fiche garde sa proportion : elle se lit en grand et le
+                // reste de l'écran défile, le bouton de partage restant en bas.
                 child: FittedBox(
-                  fit: BoxFit.contain,
+                  fit: BoxFit.fitWidth,
                   child: SeasonWrappedFullShareSheet(
                     wrapped: wrapped,
                     playerName: playerName,
@@ -710,12 +717,12 @@ class _ClosingSlide extends StatelessWidget {
               onPressed: onShare,
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
-                foregroundColor: Colors.white,
+                foregroundColor: shareInk,
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.title(Colors.white, size: 24)
+                textStyle: WrappedType.title(shareInk, size: 24)
                     .copyWith(letterSpacing: 1.6),
               ),
               icon: const Icon(Icons.ios_share_rounded, size: 26),
@@ -897,7 +904,7 @@ class _BadgesSlide extends ConsumerWidget {
   final bool preview;
 
   /// Au-delà, la grille déborde de l'écran.
-  static const int _maxVignettes = 6;
+  static const int _maxVignettes = 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -960,18 +967,18 @@ class _BadgesSlide extends ConsumerWidget {
         children: [
           // La grille occupe déjà la moitié de l'écran : le compte se lit
           // plus petit que sur les écrans qui ne portent qu'un chiffre.
-          _GiantFigure(value: total, skin: skin, size: 100),
-          const SizedBox(height: 26),
+          _GiantFigure(value: total, skin: skin, size: 84),
+          const SizedBox(height: 16),
           WrappedReveal(
             delay: const Duration(milliseconds: 900),
             child: LayoutBuilder(
               builder: (context, contraintes) {
-                // Trois vignettes par ligne, comme dans l'armoire à badges.
-                const colonnes = 3;
+                // Quatre vignettes par ligne : douze badges tiennent en un écran.
+                const colonnes = 4;
                 const ecart = 12.0;
                 final largeur =
                     (contraintes.maxWidth - (colonnes - 1) * ecart) / colonnes;
-                final embleme = largeur < 87 ? largeur : 87.0;
+                final embleme = largeur < 70 ? largeur : 70.0;
                 // Tous les emblèmes n'ont pas la même hauteur : un badge de
                 // palmarès porte des étoiles au-dessus du rectangle. On
                 // réserve la plus grande hauteur pour tout le monde, et on
@@ -984,7 +991,7 @@ class _BadgesSlide extends ConsumerWidget {
                 }
                 return Wrap(
                   spacing: ecart,
-                  runSpacing: 16,
+                  runSpacing: 8,
                   children: [
                     for (final badge in montrees)
                       _BadgeTile(
@@ -1147,16 +1154,18 @@ class WrappedRecapLine extends StatelessWidget {
     required this.skin,
     this.dense = false,
     this.highlighted = false,
+    this.size,
   });
 
   final SeasonWrappedStat stat;
+  final double? size;
   final WrappedSkin skin;
   final bool dense;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final size = dense ? 12.0 : 17.0;
+    final size = this.size ?? (dense ? 12.0 : 17.0);
 
     return Container(
       margin: EdgeInsets.symmetric(vertical: dense ? 1 : 3),
@@ -1282,20 +1291,24 @@ class _XiSlide extends StatelessWidget {
               width: 2,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < lines.length; i += 1) ...[
-                if (i > 0) const SizedBox(height: 14),
-                Row(
-                  children: [
-                    for (final player in lines[i])
-                      Expanded(
-                          child: _XiPlayerCell(player: player, skin: skin)),
-                  ],
-                ),
+          child: CustomPaint(
+            painter:
+                _PitchLinesPainter(color: skin.text.withValues(alpha: .16)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < lines.length; i += 1) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      for (final player in lines[i])
+                        Expanded(
+                            child: _XiPlayerCell(player: player, skin: skin)),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1401,4 +1414,44 @@ class _XiPlayerCell extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Les traits d'un terrain, très discrets, derrière le onze type : ligne
+/// médiane, rond central et surfaces.
+class _PitchLinesPainter extends CustomPainter {
+  const _PitchLinesPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final field = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(field, const Radius.circular(12)),
+      paint,
+    );
+    final midY = field.center.dy;
+    canvas.drawLine(Offset(field.left, midY), Offset(field.right, midY), paint);
+    canvas.drawCircle(field.center, field.width * .17, paint);
+    final boxWidth = field.width * .5;
+    final boxHeight = field.height * .13;
+    canvas.drawRect(
+      Rect.fromLTWH(
+          field.center.dx - boxWidth / 2, field.top, boxWidth, boxHeight),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(field.center.dx - boxWidth / 2, field.bottom - boxHeight,
+          boxWidth, boxHeight),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PitchLinesPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
