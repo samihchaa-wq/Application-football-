@@ -143,4 +143,41 @@ void main() {
     expect(find.text('Milan'), findsOneWidget);
     expect(find.byType(CompositionPitch), findsNothing);
   });
+
+  testWidgets('onPlayerTap : toucher terrain ou banc renvoie le joueur', (
+    tester,
+  ) async {
+    final tapped = <String>[];
+    final bench = MatchCompositionEntry(
+      participantId: 'b',
+      seasonPlayerId: 'sp-banc',
+      displayName: 'Remplaçant',
+      isGoalkeeper: false,
+      zone: MatchCompositionZone.bench,
+      sortOrder: 9,
+      availabilityStatus: 'available',
+      convocationStatus: 'convoked',
+      selectionStatus: 'substitute',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CompletedCompositionCard(
+              composition: _composition([
+                _entry(name: 'Milan', sortOrder: 0, x: .5, y: .05),
+                bench,
+              ]),
+              fallbackPlayers: const [],
+              onPlayerTap: (e) => tapped.add(e.displayName),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('Milan'));
+    await tester.tap(find.text('Remplaçant'));
+    expect(tapped, ['Milan', 'Remplaçant']);
+  });
 }
