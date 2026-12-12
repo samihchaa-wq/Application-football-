@@ -266,6 +266,9 @@ class AdminSeasonPage extends ConsumerWidget {
     return Scaffold(
       appBar: PfAppBar(title: const Text('Saison')),
       body: dashboardAsync.when(
+        // Un rafraîchissement en arrière-plan ne doit pas remettre la page en
+        // haut : on garde la liste affichée pendant le rechargement.
+        skipLoadingOnReload: true,
         loading: () => const Center(child: PfProgressIndicator()),
         error: (error, _) => Center(
           child: Text(

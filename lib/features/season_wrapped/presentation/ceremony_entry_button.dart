@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,11 +9,46 @@ import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dar
 /// Entrée vers la cérémonie Ballon d'or, à gauche du bouton du récap. Elle
 /// n'existe que si le club a activé la cérémonie et créé au moins une
 /// catégorie.
-class CeremonyEntryButton extends ConsumerWidget {
+///
+/// L'état est relu au retour dans l'appli et toutes les 5 minutes : une appli
+/// restée ouverte en arrière-plan doit voir la cérémonie dès son ouverture.
+class CeremonyEntryButton extends ConsumerStatefulWidget {
   const CeremonyEntryButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CeremonyEntryButton> createState() =>
+      _CeremonyEntryButtonState();
+}
+
+class _CeremonyEntryButtonState extends ConsumerState<CeremonyEntryButton>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(minutes: 5), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() {
+    if (mounted) ref.invalidate(ceremonyStateProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ceremony = ref.watch(ceremonyStateProvider).valueOrNull;
     if (ceremony == null || !ceremony.enabled || ceremony.categories.isEmpty) {
       return const SizedBox.shrink();

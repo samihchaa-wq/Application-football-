@@ -8,6 +8,7 @@ class CeremonyCandidate {
     required this.id,
     required this.name,
     this.photo,
+    this.isMe = false,
   });
 
   factory CeremonyCandidate.fromJson(Map<String, dynamic> json) =>
@@ -15,11 +16,15 @@ class CeremonyCandidate {
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? '',
         photo: json['photo']?.toString(),
+        isMe: json['me'] == true,
       );
 
   final String id;
   final String name;
   final String? photo;
+
+  /// C'est le joueur connecté : visible, mais on ne vote pas pour soi.
+  final bool isMe;
 }
 
 class CeremonyCategory {
