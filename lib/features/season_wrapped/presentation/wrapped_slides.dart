@@ -391,7 +391,12 @@ class _Caption extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (rank != null) ...[
-            WrappedRankBadge(rank: rank!, skin: skin, size: 22),
+            WrappedRankBadge(
+              rank: rank!,
+              skin: skin,
+              size: 22,
+              suffix: 'du club',
+            ),
             const SizedBox(height: 14),
           ],
           Text(

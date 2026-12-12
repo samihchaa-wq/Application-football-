@@ -383,8 +383,11 @@ class WrappedRankBadge extends StatelessWidget {
     required this.rank,
     required this.skin,
     this.size = 24,
+    this.suffix,
   });
 
+  /// Précise de quoi il s'agit : « 3e du club ».
+  final String? suffix;
   final int rank;
   final WrappedSkin skin;
   final double size;
@@ -398,7 +401,10 @@ class WrappedRankBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        wrappedOrdinal(rank).toUpperCase(),
+        (suffix == null
+                ? wrappedOrdinal(rank)
+                : '${wrappedOrdinal(rank)} $suffix')
+            .toUpperCase(),
         style: TextStyle(
           fontFamily: WrappedType.display,
           fontSize: size,
