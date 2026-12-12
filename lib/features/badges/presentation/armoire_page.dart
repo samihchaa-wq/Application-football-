@@ -90,6 +90,7 @@ class ArmoirePage extends ConsumerWidget {
             ),
             data: (armoire) {
               final unlocked = armoire.unlocked;
+              final ballonDor = armoire.ballonDor;
               final toDiscover = armoire.toDiscover;
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -112,6 +113,20 @@ class ArmoirePage extends ConsumerWidget {
                     const SizedBox(height: 14),
                     _BadgeGrid(
                       badges: unlocked,
+                      featuredCodes: featured,
+                      onToggleFeatured: (code, nowFeatured) =>
+                          _toggleFeatured(context, ref, code, nowFeatured),
+                    ),
+                    const SizedBox(height: 28),
+                  ],
+                  if (ballonDor.isNotEmpty) ...[
+                    _SectionTitle(
+                      title: 'Ballon d’or',
+                      count: ballonDor.length,
+                    ),
+                    const SizedBox(height: 14),
+                    _BadgeGrid(
+                      badges: ballonDor,
                       featuredCodes: featured,
                       onToggleFeatured: (code, nowFeatured) =>
                           _toggleFeatured(context, ref, code, nowFeatured),

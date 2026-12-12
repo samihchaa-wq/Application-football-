@@ -166,22 +166,38 @@ class _GoldButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
+  /// Dessiné à la main : le thème de l'appli ne doit pas teinter ce bouton en
+  /// rouge, le texte sombre y serait illisible.
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: _kGold,
-            foregroundColor: _kInk,
-            disabledBackgroundColor: _kGold.withValues(alpha: .25),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Material(
+        color: enabled ? _kGold : _kGold.withValues(alpha: .22),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onPressed,
+          child: SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: Center(
+              child: Text(
+                label,
+                style: WrappedType.label(
+                  enabled ? _kInk : _kCream.withValues(alpha: .6),
+                  size: 17,
+                ),
+              ),
+            ),
           ),
-          child: Text(label, style: WrappedType.label(_kInk, size: 16)),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Portrait extends StatelessWidget {
@@ -204,12 +220,12 @@ class _Portrait extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: _kGold.withValues(alpha: .12),
-          border: Border.all(color: _kGold, width: ring ? 3 : 1.5),
+          border: Border.all(
+            color: ring ? _kGold : _kGold.withValues(alpha: .6),
+            width: ring ? 5 : 1.5,
+          ),
           boxShadow: ring
-              ? [
-                  BoxShadow(
-                      color: _kGold.withValues(alpha: .45), blurRadius: 24)
-                ]
+              ? [BoxShadow(color: _kGold.withValues(alpha: .7), blurRadius: 26)]
               : null,
         ),
         child: ClipOval(
@@ -416,7 +432,7 @@ class _VoteStep extends StatelessWidget {
   final VoidCallback onValidate;
   final VoidCallback onSkip;
 
-  Widget _tile(CeremonyCandidate c) {
+  Widget _tile(CeremonyCandidate c, double width) {
     final selected = c.id == picked && !c.isMe;
     final tile = Semantics(
       button: true,
@@ -425,44 +441,37 @@ class _VoteStep extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: c.isMe ? null : () => onPick(c.id),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            color:
-                selected ? _kGold.withValues(alpha: .16) : Colors.transparent,
-            border: Border.all(
-              color: selected ? _kGold : Colors.transparent,
-              width: 2,
+        // Pas de cadre : la sélection se lit sur l'anneau doré de la photo.
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            _Portrait(
+              candidate: c,
+              size: width * .9,
+              goalkeeper: category.isGoalkeeperAward,
+              ring: selected,
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _Portrait(
-                candidate: c,
-                size: 62,
-                goalkeeper: category.isGoalkeeperAward,
-                ring: selected,
+            const SizedBox(height: 8),
+            Text(
+              c.isMe ? '${c.name} (toi)' : c.name,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: WrappedType.label(
+                selected ? _kGold : Colors.white,
+                size: 17,
+              ).copyWith(
+                shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
               ),
-              const SizedBox(height: 6),
-              Text(
-                c.isMe ? '${c.name} (toi)' : c.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: WrappedType.label(
-                  selected ? _kGold : _kCream,
-                  size: 13,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
-    return c.isMe ? Opacity(opacity: .4, child: tile) : tile;
+    // Les autres nominés s'atténuent une fois un choix fait.
+    if (c.isMe) return Opacity(opacity: .45, child: tile);
+    if (picked != null && !selected) return Opacity(opacity: .6, child: tile);
+    return tile;
   }
 
   @override
@@ -506,8 +515,8 @@ class _VoteStep extends StatelessWidget {
                             for (final c in category.candidates)
                               SizedBox(
                                 width: tileWidth,
-                                height: tileWidth / .78,
-                                child: _tile(c),
+                                height: tileWidth * .9 + 64,
+                                child: _tile(c, tileWidth),
                               ),
                           ],
                         ),

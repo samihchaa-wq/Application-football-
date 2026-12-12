@@ -234,23 +234,38 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
             ),
           ),
           actions: [
-            if (category != null)
-              TextButton(
-                onPressed: () => Navigator.pop(context, 'badge'),
-                child: const Text('Badge'),
+            // Badge, Supprimer et Annuler sur une même ligne ; Enregistrer
+            // dessous, à droite.
+            SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      if (category != null)
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'badge'),
+                          child: const Text('Badge'),
+                        ),
+                      if (category != null)
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, 'delete'),
+                          child: const Text('Supprimer'),
+                        ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Annuler'),
+                      ),
+                    ],
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(context, 'save'),
+                    child: const Text('Enregistrer'),
+                  ),
+                ],
               ),
-            if (category != null)
-              TextButton(
-                onPressed: () => Navigator.pop(context, 'delete'),
-                child: const Text('Supprimer'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'save'),
-              child: const Text('Enregistrer'),
             ),
           ],
         ),

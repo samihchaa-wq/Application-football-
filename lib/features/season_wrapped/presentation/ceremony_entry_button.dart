@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/ballon_dor_icon.dart';
 
 /// Entrée vers la cérémonie Ballon d'or, à gauche du bouton du récap. Elle
 /// n'existe que si le club a activé la cérémonie et créé au moins une
@@ -64,7 +65,7 @@ class _CeremonyEntryButtonState extends ConsumerState<CeremonyEntryButton>
         backgroundColor: AppTheme.accent.withValues(alpha: .08),
         side: BorderSide(color: AppTheme.accent.withValues(alpha: .18)),
       ),
-      icon: const Icon(Icons.military_tech_outlined, size: 24),
+      icon: const BallonDorIcon(size: 28),
       onPressed: () => context.push('/wrapped/ceremony'),
     );
   }
