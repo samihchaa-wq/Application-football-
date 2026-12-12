@@ -414,6 +414,54 @@ class _VoteStep extends StatelessWidget {
   final VoidCallback onValidate;
   final VoidCallback onSkip;
 
+  Widget _tile(CeremonyCandidate c) {
+    final selected = c.id == picked;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: c.name,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => onPick(c.id),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color:
+                selected ? _kGold.withValues(alpha: .16) : Colors.transparent,
+            border: Border.all(
+              color: selected ? _kGold : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _Portrait(
+                candidate: c,
+                size: 62,
+                goalkeeper: category.isGoalkeeperAward,
+                ring: selected,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                c.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: WrappedType.label(
+                  selected ? _kGold : _kCream,
+                  size: 13,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -440,59 +488,25 @@ class _VoteStep extends StatelessWidget {
                     style: WrappedType.label(_kCream, size: 15),
                   ),
                 )
-              : GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: .78,
-                  ),
-                  itemCount: category.candidates.length,
-                  itemBuilder: (context, i) {
-                    final c = category.candidates[i];
-                    final selected = c.id == picked;
-                    return Semantics(
-                      button: true,
-                      selected: selected,
-                      label: c.name,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => onPick(c.id),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            color: selected
-                                ? _kGold.withValues(alpha: .16)
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: selected ? _kGold : Colors.transparent,
-                              width: 2,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _Portrait(
-                                candidate: c,
-                                size: 62,
-                                goalkeeper: category.isGoalkeeperAward,
-                                ring: selected,
+              : LayoutBuilder(
+                  builder: (context, box) {
+                    // Trois par ligne ; les nominés sont centrés, en hauteur
+                    // dans l'espace libre et en largeur sur la dernière ligne.
+                    final tileWidth = (box.maxWidth - 16) / 3;
+                    return Center(
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 10,
+                          children: [
+                            for (final c in category.candidates)
+                              SizedBox(
+                                width: tileWidth,
+                                height: tileWidth / .78,
+                                child: _tile(c),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                c.name,
-                                maxLines: 2,
-                                textAlign: TextAlign.center,
-                                overflow: TextOverflow.ellipsis,
-                                style: WrappedType.label(
-                                  selected ? _kGold : _kCream,
-                                  size: 13,
-                                ),
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
                     );
