@@ -33,6 +33,7 @@ enum WrappedSlideKind {
   votedFor,
   fan,
   badges,
+  xi,
   closing,
 }
 
@@ -64,6 +65,7 @@ List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
     if (wrapped.votedName != null) WrappedSlideKind.votedFor,
     if (wrapped.fanName != null) WrappedSlideKind.fan,
     if (on(WrappedStatOption.badges)) WrappedSlideKind.badges,
+    if (wrapped.xi != null) WrappedSlideKind.xi,
     WrappedSlideKind.closing,
   ];
 }
@@ -213,6 +215,7 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.badges =>
         _BadgesSlide(skin: skin, wrapped: wrapped, preview: preview),
+      WrappedSlideKind.xi => _XiSlide(skin: skin, xi: wrapped.xi!),
       WrappedSlideKind.closing => _ClosingSlide(
           skin: skin,
           wrapped: wrapped,
@@ -1151,6 +1154,147 @@ class WrappedRecapLine extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Le onze type de l'année : un terrain, onze joueurs, et pour chacun son taux
+/// de victoire au poste.
+class _XiSlide extends StatelessWidget {
+  const _XiSlide({required this.skin, required this.xi});
+
+  final WrappedSkin skin;
+  final WrappedXi xi;
+
+  static const _edgeFamilies = {'Arrière latéral', 'Ailier'};
+
+  /// Les joueurs d'une ligne, latéraux et ailiers aux deux bouts.
+  List<WrappedXiPlayer> _line(Iterable<String> families) {
+    final players = [
+      for (final family in families)
+        ...xi.players.where((p) => p.family == family),
+    ];
+    final edges = [
+      for (final p in players)
+        if (_edgeFamilies.contains(p.family)) p
+    ];
+    final centres = [
+      for (final p in players)
+        if (!_edgeFamilies.contains(p.family)) p
+    ];
+    if (edges.length >= 2) {
+      return [edges.first, ...centres, ...edges.skip(1)];
+    }
+    return [...centres, ...edges];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = <List<WrappedXiPlayer>>[
+      _line(const ['Ailier', 'Attaquant']),
+      _line(const ['Milieu offensif']),
+      _line(const ['Milieu']),
+      _line(const ['Milieu défensif']),
+      _line(const ['Arrière latéral', 'Défenseur central']),
+      _line(const ['Gardien']),
+    ].where((line) => line.isNotEmpty).toList();
+
+    return _SlideFrame(
+      skin: skin,
+      watermark: Icons.groups_rounded,
+      top: _SlideLabel(
+        text: xi.formation.isEmpty
+            ? 'Onze type de l’année'
+            : 'Onze type · ${xi.formation}',
+        skin: skin,
+      ),
+      middle: WrappedReveal(
+        delay: const Duration(milliseconds: 150),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF000000).withValues(alpha: .26),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: skin.text.withValues(alpha: .35),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < lines.length; i += 1) ...[
+                if (i > 0) const SizedBox(height: 14),
+                Row(
+                  children: [
+                    for (final player in lines[i])
+                      Expanded(
+                          child: _XiPlayerCell(player: player, skin: skin)),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      bottom: _Caption(
+        text: 'Le meilleur taux de victoire à chaque poste.',
+        skin: skin,
+        rank: null,
+        delay: const Duration(milliseconds: 900),
+      ),
+    );
+  }
+}
+
+class _XiPlayerCell extends StatelessWidget {
+  const _XiPlayerCell({required this.player, required this.skin});
+
+  final WrappedXiPlayer player;
+  final WrappedSkin skin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: skin.badge,
+            border: Border.all(
+              color: player.isMe ? const Color(0xFFFFD54A) : Colors.transparent,
+              width: 4,
+            ),
+          ),
+          child: FittedBox(
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text(
+                '${player.winPct.round()} %',
+                style: WrappedType.title(skin.badgeText, size: 22),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            player.name,
+            maxLines: 1,
+            style: WrappedType.title(skin.text, size: 17)
+                .copyWith(letterSpacing: .2),
+          ),
+        ),
+        Text(
+          '${player.wins}/${player.matches}',
+          style: WrappedType.label(skin.text.withValues(alpha: .85), size: 12),
+        ),
+      ],
     );
   }
 }

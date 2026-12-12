@@ -108,6 +108,57 @@ class SeasonWrappedSheet {
   final List<SeasonWrappedStat> stats;
 }
 
+/// Un joueur du onze type : son taux de victoire à ce poste.
+class WrappedXiPlayer {
+  const WrappedXiPlayer({
+    required this.family,
+    required this.name,
+    required this.matches,
+    required this.wins,
+    required this.winPct,
+    required this.isMe,
+  });
+
+  final String family;
+  final String name;
+  final int matches;
+  final int wins;
+  final double winPct;
+  final bool isMe;
+}
+
+/// Le onze type de l'année (TOTY) : à chaque poste du schéma le plus joué, le
+/// joueur au meilleur taux de victoire à ce poste.
+class WrappedXi {
+  const WrappedXi({required this.formation, required this.players});
+
+  final String formation;
+  final List<WrappedXiPlayer> players;
+
+  static WrappedXi? tryParse(Object? json) {
+    if (json is! Map) return null;
+    final raw = json['players'];
+    if (raw is! List || raw.isEmpty) return null;
+    final players = <WrappedXiPlayer>[
+      for (final item in raw)
+        if (item is Map)
+          WrappedXiPlayer(
+            family: item['family']?.toString() ?? '',
+            name: item['name']?.toString() ?? '',
+            matches: (item['matches'] as num?)?.toInt() ?? 0,
+            wins: (item['wins'] as num?)?.toInt() ?? 0,
+            winPct: (item['win_pct'] as num?)?.toDouble() ?? 0,
+            isMe: item['is_me'] == true,
+          ),
+    ];
+    if (players.isEmpty) return null;
+    return WrappedXi(
+      formation: json['formation']?.toString() ?? '',
+      players: players,
+    );
+  }
+}
+
 class SeasonWrapped {
   const SeasonWrapped({
     required this.seasonName,
@@ -152,6 +203,7 @@ class SeasonWrapped {
     this.fanName,
     this.fanPhoto,
     this.fanCount,
+    this.xi,
   });
 
   factory SeasonWrapped.fromJson(Map<String, dynamic> json) {
@@ -210,6 +262,7 @@ class SeasonWrapped {
       fanName: json['fan_name']?.toString(),
       fanPhoto: json['fan_photo']?.toString(),
       fanCount: asNullableInt('fan_count'),
+      xi: WrappedXi.tryParse(json['xi']),
     );
   }
 
@@ -272,6 +325,9 @@ class SeasonWrapped {
   final String? fanName;
   final String? fanPhoto;
   final int? fanCount;
+
+  /// Le onze type de l'année du club (identique pour tous), s'il existe.
+  final WrappedXi? xi;
 
   /// Les neuf critères, répartis en trois feuilles partageables.
   ///
@@ -454,7 +510,13 @@ class SeasonWrappedRepository {
   Future<SeasonWrapped?> fetchMine() async {
     final response = await _client.rpc('get_my_season_wrapped');
     if (response is! Map) return null;
-    return SeasonWrapped.fromJson(Map<String, dynamic>.from(response));
+    final json = Map<String, dynamic>.from(response);
+    try {
+      json['xi'] = await _client.rpc('get_year_wrapped_xi');
+    } catch (_) {
+      // Le onze type est un bonus : son absence n'empêche pas le récap.
+    }
+    return SeasonWrapped.fromJson(json);
   }
 }
 
@@ -517,6 +579,89 @@ SeasonWrapped demoSeasonWrapped(String seasonName) {
     'voted_count': 5,
     'fan_name': 'Lucas D.',
     'fan_count': 4,
+    'xi': {
+      'formation': '4-3-3',
+      'players': [
+        {
+          'family': 'Gardien',
+          'name': 'Hugo P.',
+          'matches': 18,
+          'wins': 11,
+          'win_pct': 61.11
+        },
+        {
+          'family': 'Arrière latéral',
+          'name': 'Sami T.',
+          'matches': 9,
+          'wins': 6,
+          'win_pct': 66.67
+        },
+        {
+          'family': 'Défenseur central',
+          'name': 'Karim B.',
+          'matches': 15,
+          'wins': 10,
+          'win_pct': 66.67
+        },
+        {
+          'family': 'Défenseur central',
+          'name': 'Samih C.',
+          'matches': 12,
+          'wins': 8,
+          'win_pct': 66.67,
+          'is_me': true
+        },
+        {
+          'family': 'Arrière latéral',
+          'name': 'Noah R.',
+          'matches': 8,
+          'wins': 5,
+          'win_pct': 62.5
+        },
+        {
+          'family': 'Milieu défensif',
+          'name': 'Yanis M.',
+          'matches': 14,
+          'wins': 10,
+          'win_pct': 71.43
+        },
+        {
+          'family': 'Milieu',
+          'name': 'Lucas D.',
+          'matches': 10,
+          'wins': 7,
+          'win_pct': 70.0
+        },
+        {
+          'family': 'Milieu',
+          'name': 'Tom G.',
+          'matches': 7,
+          'wins': 5,
+          'win_pct': 71.43
+        },
+        {
+          'family': 'Ailier',
+          'name': 'Adam K.',
+          'matches': 8,
+          'wins': 6,
+          'win_pct': 75.0
+        },
+        {
+          'family': 'Attaquant',
+          'name': 'Léo V.',
+          'matches': 13,
+          'wins': 10,
+          'win_pct': 76.92
+        },
+        {
+          'family': 'Ailier',
+          'name': 'Enzo F.',
+          'matches': 7,
+          'wins': 5,
+          'win_pct': 71.43
+        },
+      ],
+    },
     'badge_count': 4,
     'badges': [
       {'code': 'matches_played__50', 'name': 'Fidèle', 'emoji': '👟'},
