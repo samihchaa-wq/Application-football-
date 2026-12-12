@@ -1,7 +1,6 @@
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
-import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pitch.dart';
@@ -11,7 +10,6 @@ import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.d
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Les écrans du récap, dans l'ordre de lecture.
 ///
@@ -758,37 +756,6 @@ class _ClosingSlide extends StatelessWidget {
               ),
               icon: const Icon(Icons.ios_share_rounded, size: 26),
               label: const Text('PARTAGER MON ANNÉE'),
-            ),
-            Consumer(
-              builder: (context, ref, _) {
-                final ceremony = ref.watch(ceremonyStateProvider).value;
-                if (ceremony == null ||
-                    !ceremony.enabled ||
-                    ceremony.categories.isEmpty) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: OutlinedButton(
-                    onPressed: () => context.push('/wrapped/ceremony'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: skin.figure,
-                      side: BorderSide(color: skin.figure, width: 2),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    child: Text(
-                      ceremony.isClosed
-                          ? 'VOIR LES RÉSULTATS 🏆'
-                          : 'ENTRER DANS LA CÉRÉMONIE 🏆',
-                      style: WrappedType.title(skin.figure, size: 20)
-                          .copyWith(letterSpacing: 1.4),
-                    ),
-                  ),
-                );
-              },
             ),
           ],
         ),

@@ -30,6 +30,7 @@ abstract final class ClubRules {
   static const String yearWrappedOpenNowKey = 'year_wrapped_open_now';
   static const String yearCeremonyEnabledKey = 'year_ceremony_enabled';
   static const String yearCeremonyDaysKey = 'year_ceremony_days';
+  static const String yearCeremonyEndHourKey = 'year_ceremony_end_hour';
 
   /// Unité des règles enregistrées en dixièmes de multiplicateur (20 = × 2).
   static const String multiplierUnit = '×';
@@ -105,6 +106,7 @@ abstract final class ClubRules {
     yearWrappedOpenNowKey: 0,
     yearCeremonyEnabledKey: 0,
     yearCeremonyDaysKey: 7,
+    yearCeremonyEndHourKey: 20,
   };
 
   static bool _liveEnabled = true;

@@ -15,11 +15,26 @@ const Color _kCream = Color(0xFFF6E7B4);
 /// Pendant le vote, chacun choisit un joueur par catégorie. À la clôture,
 /// les résultats se dévoilent catégorie après catégorie, Ballon d'or en
 /// dernier.
-class SeasonCeremonyPage extends ConsumerWidget {
+class SeasonCeremonyPage extends ConsumerStatefulWidget {
   const SeasonCeremonyPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SeasonCeremonyPage> createState() => _SeasonCeremonyPageState();
+}
+
+class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
+  @override
+  void initState() {
+    super.initState();
+    // L'état est gardé par le bouton de la barre : on le relit à l'ouverture
+    // (vote terminé entre-temps, nouveaux votes).
+    Future.microtask(() {
+      if (mounted) ref.invalidate(ceremonyStateProvider);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(ceremonyStateProvider);
     return Scaffold(
       backgroundColor: _kInk,

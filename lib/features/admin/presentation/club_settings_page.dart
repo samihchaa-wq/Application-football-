@@ -694,6 +694,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     ClubRules.yearWrappedOpenNowKey: 'rewards',
     ClubRules.yearCeremonyEnabledKey: 'rewards',
     ClubRules.yearCeremonyDaysKey: 'rewards',
+    ClubRules.yearCeremonyEndHourKey: 'rewards',
     'notify_admin_signups': 'members',
   };
 
@@ -720,6 +721,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         key == ClubRules.yearWrappedOpenNowKey ||
         key == ClubRules.yearCeremonyEnabledKey ||
         key == ClubRules.yearCeremonyDaysKey ||
+        key == ClubRules.yearCeremonyEndHourKey ||
         key == ClubRules.wrappedStatsMaskKey) {
       return ClubModule.seasonWrapped;
     }
@@ -795,6 +797,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     ClubRules.yearWrappedOpenNowKey,
     ClubRules.yearCeremonyEnabledKey,
     ClubRules.yearCeremonyDaysKey,
+    ClubRules.yearCeremonyEndHourKey,
     ClubRules.wrappedMusicKey,
     ClubRules.wrappedStatsMaskKey,
   };

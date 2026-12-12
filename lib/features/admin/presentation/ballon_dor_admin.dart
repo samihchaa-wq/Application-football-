@@ -18,7 +18,7 @@ class BallonDorAdminSection extends ConsumerStatefulWidget {
 }
 
 class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
-  ClubRule? _enabled;
+  Map<String, ClubRule> _rules = const {};
   List<CeremonyCategorySetup> _categories = const [];
   bool _loading = true;
   bool _failed = false;
@@ -42,9 +42,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           await ref.read(ceremonyRepositoryProvider).adminSetup();
       if (!mounted) return;
       setState(() {
-        _enabled = rules
-            .where((r) => r.key == ClubRules.yearCeremonyEnabledKey)
-            .firstOrNull;
+        _rules = _mine(rules);
         _categories = categories;
         _loading = false;
         _failed = false;
@@ -59,26 +57,111 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     }
   }
 
-  Future<void> _toggle(ClubRule rule, bool value) async {
+  static const _ruleKeys = {
+    ClubRules.yearCeremonyEnabledKey,
+    ClubRules.yearCeremonyDaysKey,
+    ClubRules.yearCeremonyEndHourKey,
+  };
+
+  Map<String, ClubRule> _mine(List<ClubRule> rules) => {
+        for (final r in rules)
+          if (_ruleKeys.contains(r.key)) r.key: r,
+      };
+
+  Future<void> _toggle(ClubRule rule, bool value) async =>
+      _setRule(rule, value ? 1 : 0);
+
+  Future<void> _setRule(ClubRule rule, int value) async {
     setState(() => _busy = true);
     try {
-      final rules = await ref
-          .read(clubRepositoryProvider)
-          .setRule(rule.key, value ? 1 : 0);
+      final rules =
+          await ref.read(clubRepositoryProvider).setRule(rule.key, value);
       applyClubRules(rules);
       refreshClubConfiguration(ref.invalidate);
       if (mounted) {
-        setState(() {
-          _enabled = rules
-              .where((r) => r.key == ClubRules.yearCeremonyEnabledKey)
-              .firstOrNull;
-        });
+        setState(() => _rules = _mine(rules));
       }
     } catch (_) {
       _say('Le réglage n’a pas pu être enregistré.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _chooseDays(ClubRule rule) async {
+    var days = rule.value;
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Durée du vote'),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: 'Moins',
+                onPressed:
+                    days > rule.min ? () => setLocal(() => days--) : null,
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              Text(
+                '$days jour${days > 1 ? 's' : ''}',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              IconButton(
+                tooltip: 'Plus',
+                onPressed:
+                    days < rule.max ? () => setLocal(() => days++) : null,
+                icon: const Icon(Icons.add_circle_outline),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, days),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && chosen != rule.value) await _setRule(rule, chosen);
+  }
+
+  Future<void> _chooseHour(ClubRule rule) async {
+    var hour = rule.value;
+    final chosen = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Fin du vote et révélation'),
+          content: DropdownButtonFormField<int>(
+            initialValue: hour,
+            decoration: const InputDecoration(labelText: 'Heure (en France)'),
+            items: [
+              for (var h = rule.min; h <= rule.max; h++)
+                DropdownMenuItem(value: h, child: Text('$h h')),
+            ],
+            onChanged: (v) => setLocal(() => hour = v ?? hour),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, hour),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && chosen != rule.value) await _setRule(rule, chosen);
   }
 
   Future<void> _close() async {
@@ -284,7 +367,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     if (_failed) {
       return const Text('Impossible de charger la cérémonie.');
     }
-    final enabled = _enabled;
+    final enabled = _rules[ClubRules.yearCeremonyEnabledKey];
+    final days = _rules[ClubRules.yearCeremonyDaysKey];
+    final endHour = _rules[ClubRules.yearCeremonyEndHourKey];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -302,10 +387,30 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                 if (enabled != null)
                   PfSwitchTile(
                     key: const ValueKey('club-rule-year_ceremony_enabled'),
-                    label: 'Activer la cérémonie',
+                    label: 'Cérémonie Ballon d’or',
                     hint: enabled.description,
                     value: enabled.value == 1,
                     onChanged: _busy ? null : (v) => _toggle(enabled, v),
+                  ),
+                if (enabled != null && enabled.value == 1 && days != null)
+                  ListTile(
+                    key: const ValueKey('ceremony-days'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Durée du vote'),
+                    subtitle: Text(
+                      '${days.value} jour${days.value > 1 ? 's' : ''}',
+                    ),
+                    trailing: const Icon(Icons.timelapse_outlined),
+                    onTap: _busy ? null : () => _chooseDays(days),
+                  ),
+                if (enabled != null && enabled.value == 1 && endHour != null)
+                  ListTile(
+                    key: const ValueKey('ceremony-end-hour'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Fin du vote et révélation'),
+                    subtitle: Text('À ${endHour.value} h (heure de France)'),
+                    trailing: const Icon(Icons.schedule_outlined),
+                    onTap: _busy ? null : () => _chooseHour(endHour),
                   ),
                 if (enabled != null && enabled.value == 1)
                   ListTile(

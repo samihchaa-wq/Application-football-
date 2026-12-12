@@ -1,5 +1,4 @@
--- Cérémonie de fin d'année (Ballon d'or) : un chapitre de vote qui termine le
--- récap, activé par club (réglage « Cérémonie de fin d'année », désactivé par
+-- Cérémonie de fin d'année (Ballon d'or) : un vote distinct du récap, activé par club (réglage « Cérémonie de fin d'année », désactivé par
 -- défaut). Votes secrets, résultats dévoilés à la clôture.
 begin;
 
@@ -115,12 +114,15 @@ AS $function$
     ('year_wrapped_open_now', 'Récap de l’année : ouvrir dès maintenant',
      'Rend le récap de l’année en cours visible tout de suite, même s’il reste des matchs à jouer. Il se met à jour après chaque compte rendu de match. Désactivé : il s’ouvre après le dernier match de l’année.',
      'bool', 'Bilan de saison', 0, 0, 1, 133),
-    ('year_ceremony_enabled', 'Cérémonie de fin d’année',
-     'Termine le récap de l’année par une cérémonie : chaque joueur vote dans plusieurs catégories (Ballon d’or…). Désactivé par défaut.',
+    ('year_ceremony_enabled', 'Cérémonie Ballon d’or',
+     'Active la cérémonie : chaque joueur vote pour les nominés des catégories que tu crées. Désactivé par défaut.',
      'bool', 'Bilan de saison', 0, 0, 1, 134),
     ('year_ceremony_days', 'Cérémonie : durée du vote',
-     'Combien de jours le vote reste ouvert avant la révélation des résultats. L’administrateur peut aussi clôturer plus tôt.',
+     'Combien de jours le vote reste ouvert. L’administrateur peut aussi clôturer plus tôt.',
      'jours', 'Bilan de saison', 7, 1, 30, 135),
+    ('year_ceremony_end_hour', 'Cérémonie : heure de fin du vote',
+     'Heure (en France) à laquelle le vote se termine et les résultats sont dévoilés.',
+     'h', 'Bilan de saison', 20, 0, 23, 136),
     ('notify_admin_signups', 'Notification : nouvelle inscription',
      'Prévenir les administrateurs quand un nouveau compte attend leur validation.',
      'bool', 'Notifications', 1, 0, 1, 140)
@@ -304,21 +306,28 @@ create or replace function private.year_ceremony_phase(p_year integer)
  security definer
  set search_path to ''
 as $function$
+  with c as (
+    select y.opened_at, y.closed_at,
+      -- Fin du vote : N jours après l'ouverture, à l'heure choisie (France).
+      ((((y.opened_at at time zone 'Europe/Paris')::date
+        + coalesce(private.club_rule('year_ceremony_days'), 7))::timestamp
+        + make_interval(hours => coalesce(private.club_rule('year_ceremony_end_hour'), 20)))
+        at time zone 'Europe/Paris') as planned
+    from public.year_ceremony y
+    where y.year = p_year
+  )
   select
     case
       when c.closed_at is not null then 'closed'
-      when now() >= c.opened_at + make_interval(
-        days => coalesce(private.club_rule('year_ceremony_days'), 7)) then 'closed'
+      when now() >= c.planned then 'closed'
       else 'voting'
     end,
     c.opened_at,
-    coalesce(c.closed_at, c.opened_at + make_interval(
-      days => coalesce(private.club_rule('year_ceremony_days'), 7)))
-  from public.year_ceremony c
-  where c.year = p_year
+    coalesce(c.closed_at, c.planned)
+  from c
   union all
   select 'none', null, null
-  where not exists (select 1 from public.year_ceremony c where c.year = p_year);
+  where not exists (select 1 from public.year_ceremony y where y.year = p_year);
 $function$;
 
 -- ---------------------------------------------------------------------------
@@ -675,8 +684,8 @@ begin
     update public.year_ceremony set open_notified_at = now() where year = p_year;
     perform private.year_ceremony_push(
       v_ids,
-      'La cérémonie 2026 est ouverte 🏆',
-      'Ballon d’or, Révélation, Trophée Yashin… vote pour tes coéquipiers !');
+      'La cérémonie ' || p_year || ' est ouverte 🏆',
+      'Vote pour les nominés de chaque catégorie !');
   end if;
 
   -- Résultats : une seule annonce.
@@ -687,7 +696,7 @@ begin
     perform private.year_ceremony_push(
       v_ids,
       'Les résultats de la cérémonie sont là 🏆',
-      'Qui a gagné le Ballon d’or ? Viens le découvrir.');
+      'Viens découvrir les gagnants !');
   end if;
 end;
 $function$;
