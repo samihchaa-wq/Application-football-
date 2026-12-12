@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
@@ -30,6 +32,8 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
+import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -776,6 +780,26 @@ class _CompletedCompositionCard extends ConsumerWidget {
       ..sort((a, b) => compareNames(a.name, b.name));
   }
 
+  /// Un toucher sur un joueur du match terminé ouvre sa fiche. Invités,
+  /// emplacements vides et archives (sans identifiant) restent inertes.
+  Future<void> _openPlayerCard(
+    BuildContext context,
+    WidgetRef ref,
+    MatchCompositionEntry entry,
+  ) async {
+    final id = entry.seasonPlayerId;
+    if (entry.isGuest || entry.isVacant || !_uuid.hasMatch(id)) return;
+    final key =
+        await ref.read(playerCardRepositoryProvider).keyForSeasonPlayer(id);
+    if (key == null || !context.mounted) return;
+    unawaited(context.push(playerCardLocation(key)));
+  }
+
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!sportsEnabled) return const SizedBox.shrink();
@@ -790,6 +814,7 @@ class _CompletedCompositionCard extends ConsumerWidget {
         child: CompletedCompositionCard(
           composition: composition,
           fallbackPlayers: _playersFromMatchDetails(composition),
+          onPlayerTap: (entry) => _openPlayerCard(context, ref, entry),
         ),
       ),
     );
