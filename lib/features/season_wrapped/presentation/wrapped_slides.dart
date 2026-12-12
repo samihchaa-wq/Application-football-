@@ -182,6 +182,7 @@ List<Widget> buildWrappedSlides({
           name: wrapped.duoName ?? '',
           photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
+          meInGoal: wrapped.playsInGoal,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
               '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
@@ -458,6 +459,7 @@ class _OpeningSlide extends StatelessWidget {
                   photoUrl: playerPhoto,
                   skin: skin,
                   size: 96,
+                  isGoalkeeper: wrapped.playsInGoal,
                 ),
               ),
             ),
@@ -573,6 +575,7 @@ class _PersonSlide extends StatelessWidget {
     required this.caption,
     this.mine,
     this.mePhoto,
+    this.meInGoal = false,
   });
 
   final WrappedSkin skin;
@@ -584,6 +587,9 @@ class _PersonSlide extends StatelessWidget {
   /// Le joueur lui-même, pour le duo seulement.
   final String? mine;
   final String? mePhoto;
+
+  /// Vrai quand tu joues le plus souvent au but : ta photo porte le maillot gardien.
+  final bool meInGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -608,6 +614,7 @@ class _PersonSlide extends StatelessWidget {
                         child: WrappedPhoto(
                           name: mine ?? '',
                           photoUrl: mePhoto,
+                          isGoalkeeper: meInGoal,
                           skin: skin,
                           size: 150,
                         ),
@@ -1344,6 +1351,7 @@ class _XiPlayerCell extends StatelessWidget {
                 WrappedPhoto(
                   name: player.name,
                   photoUrl: player.photo,
+                  isGoalkeeper: player.family == 'Gardien',
                   skin: skin,
                   size: 60,
                 ),
