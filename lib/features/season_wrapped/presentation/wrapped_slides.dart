@@ -907,7 +907,7 @@ class _BadgesSlide extends ConsumerWidget {
   final bool preview;
 
   /// Au-delà, la grille déborde de l'écran.
-  static const int _maxVignettes = 6;
+  static const int _maxVignettes = 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -970,18 +970,18 @@ class _BadgesSlide extends ConsumerWidget {
         children: [
           // La grille occupe déjà la moitié de l'écran : le compte se lit
           // plus petit que sur les écrans qui ne portent qu'un chiffre.
-          _GiantFigure(value: total, skin: skin, size: 100),
-          const SizedBox(height: 26),
+          _GiantFigure(value: total, skin: skin, size: 84),
+          const SizedBox(height: 16),
           WrappedReveal(
             delay: const Duration(milliseconds: 900),
             child: LayoutBuilder(
               builder: (context, contraintes) {
-                // Trois vignettes par ligne, comme dans l'armoire à badges.
-                const colonnes = 3;
+                // Quatre vignettes par ligne : douze badges tiennent en un écran.
+                const colonnes = 4;
                 const ecart = 12.0;
                 final largeur =
                     (contraintes.maxWidth - (colonnes - 1) * ecart) / colonnes;
-                final embleme = largeur < 87 ? largeur : 87.0;
+                final embleme = largeur < 70 ? largeur : 70.0;
                 // Tous les emblèmes n'ont pas la même hauteur : un badge de
                 // palmarès porte des étoiles au-dessus du rectangle. On
                 // réserve la plus grande hauteur pour tout le monde, et on
@@ -994,7 +994,7 @@ class _BadgesSlide extends ConsumerWidget {
                 }
                 return Wrap(
                   spacing: ecart,
-                  runSpacing: 16,
+                  runSpacing: 8,
                   children: [
                     for (final badge in montrees)
                       _BadgeTile(
