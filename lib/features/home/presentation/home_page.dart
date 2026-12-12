@@ -101,40 +101,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                       child: Center(child: Text('Aucun match pour le moment.')),
                     )
                   : null);
-          // Ordinateur : deux colonnes (matchs à gauche, modules à droite)
-          // au lieu d'une colonne de téléphone étirée.
-          if (constraints.maxWidth >= 900) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 24),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 6,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _Spaced(child: HomeLastNotification()),
-                        if (placeholder != null) placeholder,
-                        if (lastMatch != null) lastMatch,
-                        if (nextMatch != null) nextMatch,
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 5,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: HomeZone(
-                        matches: state.matches,
-                        badgesEnabled: badgesOn,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
           final content = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
