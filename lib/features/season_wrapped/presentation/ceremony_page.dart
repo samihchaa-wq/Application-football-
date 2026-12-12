@@ -50,6 +50,7 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
         children: [
           const _CloseButton(),
+          const _HomeBadge(),
           Center(
             child: Padding(
               padding: const EdgeInsets.all(32),
@@ -130,6 +131,7 @@ class _Stage extends StatelessWidget {
                 ),
               ),
             const _CloseButton(),
+            const _HomeBadge(),
             Positioned.fill(
               top: 52,
               child: Padding(
