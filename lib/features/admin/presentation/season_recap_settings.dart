@@ -161,6 +161,107 @@ class _SeasonRecapSettingsCardState
     }
   }
 
+  static const _categories = {
+    'ballon_dor': 'Ballon d’or',
+    'team_spirit': 'Esprit d’équipe',
+    'revelation': 'Révélation',
+    'yashin': 'Trophée Yashin',
+  };
+
+  Future<void> _editNominees() async {
+    final key = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Nominés'),
+        children: [
+          for (final entry in _categories.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, entry.key),
+              child: Text(entry.value),
+            ),
+        ],
+      ),
+    );
+    if (key == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(ceremonyRepositoryProvider);
+    CeremonyNominees nominees;
+    try {
+      nominees = await repository.adminNominees(key);
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Liste indisponible.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final chosen = {
+      for (final e in nominees.players)
+        if (e.over40) e.id,
+    };
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: Text('Nominés · ${_categories[key]}'),
+          content: SizedBox(
+            width: 320,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                Text(
+                  nominees.custom
+                      ? 'Liste choisie à la main.'
+                      : 'Sélection automatique sur les stats.',
+                ),
+                for (final e in nominees.players)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.name),
+                    value: chosen.contains(e.id),
+                    onChanged: (v) => setLocal(() {
+                      if (v == true) {
+                        chosen.add(e.id);
+                      } else {
+                        chosen.remove(e.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'auto'),
+              child: const Text('Automatique'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'save'),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result == null) return;
+    try {
+      await repository.adminSetNominees(
+        key,
+        result == 'auto' ? const [] : chosen.toList(),
+      );
+      messenger
+          .showSnackBar(const SnackBar(content: Text('Nominés enregistrés.')));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Enregistrement impossible.')),
+      );
+    }
+  }
+
   Future<void> _editOver40() async {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(ceremonyRepositoryProvider);
@@ -279,6 +380,14 @@ class _SeasonRecapSettingsCardState
                   subtitle: const Text('Liste gérée à la main'),
                   trailing: const Icon(Icons.groups_outlined),
                   onTap: _editOver40,
+                ),
+                ListTile(
+                  key: const ValueKey('ceremony-nominees'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Nominés par catégorie'),
+                  subtitle: const Text('5 meilleurs par défaut, modifiable'),
+                  trailing: const Icon(Icons.how_to_vote_outlined),
+                  onTap: _editNominees,
                 ),
                 ListTile(
                   key: const ValueKey('ceremony-close'),

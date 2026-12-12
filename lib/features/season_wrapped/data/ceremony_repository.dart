@@ -4,18 +4,40 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Un joueur proposé dans une catégorie de la cérémonie.
 class CeremonyCandidate {
-  const CeremonyCandidate({required this.id, required this.name, this.photo});
+  const CeremonyCandidate({
+    required this.id,
+    required this.name,
+    this.photo,
+    this.stats = const [],
+  });
 
   factory CeremonyCandidate.fromJson(Map<String, dynamic> json) =>
       CeremonyCandidate(
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? '',
         photo: json['photo']?.toString(),
+        stats: [
+          for (final item in (json['stats'] as List? ?? const []))
+            if (item is Map)
+              CeremonyStat(
+                label: item['l']?.toString() ?? '',
+                value: item['v']?.toString() ?? '',
+              ),
+        ],
       );
 
   final String id;
   final String name;
   final String? photo;
+
+  /// Les statistiques principales du nominé, choisies selon la catégorie.
+  final List<CeremonyStat> stats;
+}
+
+class CeremonyStat {
+  const CeremonyStat({required this.label, required this.value});
+  final String label;
+  final String value;
 }
 
 class CeremonyCategory {
@@ -191,6 +213,13 @@ class CeremonyOver40Entry {
   final bool over40;
 }
 
+/// Les joueurs éligibles d'une catégorie ; `over40` y signifie « nominé ».
+class CeremonyNominees {
+  const CeremonyNominees({required this.custom, required this.players});
+  final bool custom;
+  final List<CeremonyOver40Entry> players;
+}
+
 class CeremonyRepository {
   CeremonyRepository(this._client);
 
@@ -223,6 +252,34 @@ class CeremonyRepository {
             over40: item['over40'] == true,
           ),
     ];
+  }
+
+  Future<CeremonyNominees> adminNominees(String category) async {
+    final response = await _client.rpc(
+      'admin_get_year_ceremony_nominees',
+      params: {'p_category': category},
+    );
+    final map = response is Map ? response : const {};
+    return CeremonyNominees(
+      custom: map['custom'] == true,
+      players: [
+        for (final item in (map['players'] as List? ?? const []))
+          if (item is Map)
+            CeremonyOver40Entry(
+              id: item['id']?.toString() ?? '',
+              name: item['name']?.toString() ?? '',
+              over40: item['nominated'] == true,
+            ),
+      ],
+    );
+  }
+
+  /// Liste vide : retour à la sélection automatique.
+  Future<void> adminSetNominees(String category, List<String> ids) async {
+    await _client.rpc(
+      'admin_set_year_ceremony_nominees',
+      params: {'p_category': category, 'p_profile_ids': ids},
+    );
   }
 
   Future<void> adminSetOver40(List<String> ids) async {

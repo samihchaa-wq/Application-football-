@@ -44,6 +44,18 @@ void main() {
     expect(s.categories.single.candidates, hasLength(2));
   });
 
+  test('nominé : lit ses stats', () {
+    final c = CeremonyCandidate.fromJson({
+      'id': 'a',
+      'name': 'Alban',
+      'stats': [
+        {'l': 'Buts', 'v': '5'},
+      ],
+    });
+    expect(c.stats.single.label, 'Buts');
+    expect(c.stats.single.value, '5');
+  });
+
   testWidgets('vote : choisir, valider, récapitulatif', (tester) async {
     final repo = _FakeRepo();
     final state = CeremonyState.fromJson({
