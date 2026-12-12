@@ -117,6 +117,7 @@ class WrappedXiPlayer {
     required this.wins,
     required this.winPct,
     required this.isMe,
+    this.photo,
   });
 
   final String family;
@@ -125,6 +126,7 @@ class WrappedXiPlayer {
   final int wins;
   final double winPct;
   final bool isMe;
+  final String? photo;
 }
 
 /// Le onze type de l'année (TOTY) : à chaque poste du schéma le plus joué, le
@@ -149,6 +151,7 @@ class WrappedXi {
             wins: (item['wins'] as num?)?.toInt() ?? 0,
             winPct: (item['win_pct'] as num?)?.toDouble() ?? 0,
             isMe: item['is_me'] == true,
+            photo: item['photo']?.toString(),
           ),
     ];
     if (players.isEmpty) return null;
@@ -680,6 +683,8 @@ final wrappedPlayerNameProvider = Provider<String?>((ref) {
   return ref.watch(authControllerProvider).profile?.displayName;
 });
 
-/// Le récap n'affiche aucune photo (choix du club) : initiales seulement.
-/// Le point d'entrée reste là pour pouvoir les rétablir un jour.
-final wrappedPlayerPhotoProvider = Provider<String?>((ref) => null);
+/// Ta photo, quand tu en as une. Sans photo, rien ne s'affiche (pas
+/// d'initiales).
+final wrappedPlayerPhotoProvider = Provider<String?>((ref) {
+  return ref.watch(authControllerProvider).profile?.photoUrl;
+});

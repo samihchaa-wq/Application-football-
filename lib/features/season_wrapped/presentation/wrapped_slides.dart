@@ -7,6 +7,7 @@ import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pit
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -180,7 +181,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton duo gagnant',
           name: wrapped.duoName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
@@ -201,7 +202,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton Homme du match',
           name: wrapped.votedName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.votedPhoto,
           caption: 'Celui pour qui tu as le plus voté : '
               '${wrapped.votedCount ?? 0} fois.',
         ),
@@ -209,7 +210,7 @@ List<Widget> buildWrappedSlides({
           skin: skin,
           label: 'Ton premier supporter',
           name: wrapped.fanName ?? '',
-          photo: null, // pas de photo des autres joueurs
+          photo: wrapped.fanPhoto,
           caption: 'Il a voté ${wrapped.fanCount ?? 0} fois pour toi. '
               'Un vrai.',
         ),
@@ -432,6 +433,21 @@ class _OpeningSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (WrappedPhoto.shows(name)) ...[
+            WrappedReveal(
+              delay: const Duration(milliseconds: 100),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: WrappedPhoto(
+                  name: name,
+                  photoUrl: playerPhoto,
+                  skin: skin,
+                  size: 96,
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
           _GiantFigure(
             value: int.tryParse(wrapped.seasonName) ?? 0,
             skin: skin,
@@ -561,6 +577,41 @@ class _PersonSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
+            WrappedReveal(
+              delay: const Duration(milliseconds: 150),
+              child: SizedBox(
+                height: 190,
+                child: Stack(
+                  children: [
+                    if (WrappedPhoto.shows(mine))
+                      Positioned(
+                        left: 0,
+                        top: 20,
+                        child: WrappedPhoto(
+                          name: mine ?? '',
+                          photoUrl: mePhoto,
+                          skin: skin,
+                          size: 150,
+                        ),
+                      ),
+                    if (WrappedPhoto.shows(name))
+                      Positioned(
+                        left: WrappedPhoto.shows(mine) ? 110 : 0,
+                        top: 0,
+                        child: WrappedPhoto(
+                          name: name,
+                          photoUrl: photo,
+                          skin: skin,
+                          size: 180,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
           WrappedReveal(
             delay: const Duration(milliseconds: 600),
             child: FittedBox(
@@ -1258,26 +1309,68 @@ class _XiPlayerCell extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: skin.badge,
-            border: Border.all(
-              color: player.isMe ? const Color(0xFFFFD54A) : Colors.transparent,
-              width: 4,
-            ),
-          ),
-          child: FittedBox(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                '${player.winPct.round()} %',
-                style: WrappedType.title(skin.badgeText, size: 22),
-              ),
-            ),
+        SizedBox(
+          width: 64,
+          height: 64,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              if (WrappedPhoto.shows(player.name)) ...[
+                WrappedPhoto(
+                  name: player.name,
+                  photoUrl: player.photo,
+                  skin: skin,
+                  size: 60,
+                ),
+                Positioned(
+                  bottom: -4,
+                  right: -6,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: skin.badge,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                        color: player.isMe
+                            ? const Color(0xFFFFD54A)
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Text(
+                      '${player.winPct.round()} %',
+                      style: WrappedType.title(skin.badgeText, size: 15),
+                    ),
+                  ),
+                ),
+              ] else
+                Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: skin.badge,
+                    border: Border.all(
+                      color: player.isMe
+                          ? const Color(0xFFFFD54A)
+                          : Colors.transparent,
+                      width: 4,
+                    ),
+                  ),
+                  child: FittedBox(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        '${player.winPct.round()} %',
+                        style: WrappedType.title(skin.badgeText, size: 22),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
         const SizedBox(height: 5),

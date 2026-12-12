@@ -13,6 +13,7 @@ create table public.year_wrapped_xi (
   family text not null,
   profile_id uuid not null references public.profiles(id) on delete cascade,
   player_name text not null,
+  photo text,
   matches_at_pos integer not null,
   wins_at_pos integer not null,
   win_pct numeric(5,2) not null,
@@ -72,7 +73,7 @@ begin
   delete from public.year_wrapped_xi where year = p_year;
 
   create temporary table if not exists pg_temp.xi_candidates (
-    profile_id uuid, family text, player_name text, at_pos integer,
+    profile_id uuid, family text, player_name text, photo text, at_pos integer,
     wins integer, win_pct numeric, goals integer, tier integer
   ) on commit drop;
   truncate pg_temp.xi_candidates;
@@ -160,7 +161,7 @@ begin
   sp_map as (
     select season_player.id as sp_id, season_player.profile_id,
            season_player.first_name, season_player.last_name,
-           season_player.joined_at
+           season_player.joined_at, season_player.photo_url
     from public.season_players season_player
     join public.profiles profile on profile.id = season_player.profile_id
     where coalesce(profile.is_test_account, false) = false
@@ -239,7 +240,8 @@ begin
       sp_map.profile_id,
       sp_map.first_name
         || case when coalesce(btrim(sp_map.last_name), '') = '' then ''
-                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name
+                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name,
+      sp_map.photo_url as photo
     from sp_map
     order by sp_map.profile_id, sp_map.joined_at desc
   )
@@ -248,6 +250,7 @@ begin
     at_pos.profile_id,
     at_pos.family,
     names.name,
+    names.photo,
     at_pos.n,
     at_pos.wins,
     round(100.0 * at_pos.wins / at_pos.n, 2),
@@ -297,10 +300,10 @@ begin
       to_jsonb(coalesce((v_filled ->> v_rec.family)::integer, 0) + 1)
     );
     insert into public.year_wrapped_xi (
-      year, slot, family, profile_id, player_name,
+      year, slot, family, profile_id, player_name, photo,
       matches_at_pos, wins_at_pos, win_pct, qualified, formation
     ) values (
-      p_year, v_slot, v_rec.family, v_rec.profile_id, v_rec.player_name,
+      p_year, v_slot, v_rec.family, v_rec.profile_id, v_rec.player_name, v_rec.photo,
       v_rec.at_pos, v_rec.wins, v_rec.win_pct, v_rec.tier = 0, v_label
     );
     v_rows := v_rows + 1;
@@ -335,6 +338,7 @@ begin
           'slot', xi.slot,
           'family', xi.family,
           'name', xi.player_name,
+          'photo', xi.photo,
           'matches', xi.matches_at_pos,
           'wins', xi.wins_at_pos,
           'win_pct', xi.win_pct,
