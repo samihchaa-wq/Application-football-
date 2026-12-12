@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('meeting picker shows -30min by default', (tester) async {
+  testWidgets('meeting picker shows 30 min avant by default', (tester) async {
     await tester.pumpWidget(
       _harness(kickoffAt: DateTime(2026, 8, 26, 21), customMeetingAt: null),
     );
 
     expect(find.text('Heure de rendez-vous'), findsOneWidget);
-    expect(find.text('-30min'), findsOneWidget);
+    expect(find.text('30 min avant'), findsOneWidget);
     expect(find.text('Choisir'), findsOneWidget);
     expect(find.text('Rendez-vous à 20:30'), findsOneWidget);
   });

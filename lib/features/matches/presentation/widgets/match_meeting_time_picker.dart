@@ -39,7 +39,7 @@ class MatchMeetingTimePicker extends StatelessWidget {
           children: [
             Expanded(
               child: _ChoiceButton(
-                label: '-30min',
+                label: '30 min avant',
                 selected: customMeetingAt == null,
                 enabled: enabled,
                 onPressed: () => onChanged(null),
