@@ -11,7 +11,8 @@ create table public.year_wrapped_xi (
   year integer not null,
   slot integer not null,
   family text not null,
-  profile_id uuid not null references public.profiles(id) on delete cascade,
+  -- Identité canonique du joueur (celle de l'archive), à défaut son compte.
+  player_key uuid not null,
   player_name text not null,
   photo text,
   matches_at_pos integer not null,
@@ -22,7 +23,6 @@ create table public.year_wrapped_xi (
   primary key (club_id, year, slot)
 );
 create index year_wrapped_xi_club_id_idx on public.year_wrapped_xi (club_id);
-create index year_wrapped_xi_profile_id_idx on public.year_wrapped_xi (profile_id);
 
 alter table public.year_wrapped_xi enable row level security;
 revoke all on public.year_wrapped_xi from public, anon;
@@ -58,7 +58,6 @@ declare
   v_end timestamptz := make_timestamptz(p_year + 1, 1, 1, 0, 0, 0, 'Europe/Paris');
   v_formation jsonb;
   v_label text;
-  v_family text;
   v_need integer;
   v_slot integer := 0;
   v_rows integer := 0;
@@ -72,22 +71,50 @@ begin
 
   delete from public.year_wrapped_xi where year = p_year;
 
+  create temporary table if not exists pg_temp.xi_matches (
+    id uuid, kickoff_at timestamptz, score_as_grinta integer, score_adverse integer
+  ) on commit drop;
+  truncate pg_temp.xi_matches;
+  create temporary table if not exists pg_temp.xi_placed (
+    match_id uuid, player_key uuid, family text
+  ) on commit drop;
+  truncate pg_temp.xi_placed;
   create temporary table if not exists pg_temp.xi_candidates (
-    profile_id uuid, family text, player_name text, photo text, at_pos integer,
+    player_key uuid, family text, player_name text, photo text, at_pos integer,
     wins integer, win_pct numeric, goals integer, tier integer
   ) on commit drop;
   truncate pg_temp.xi_candidates;
 
-  -- Le schéma le plus joué : la répartition des 11 titulaires par famille de
-  -- postes, la plus fréquente sur l'année (à égalité, la plus récente).
-  with season_matches as (
-    select match.id, match.kickoff_at, match.score_as_grinta, match.score_adverse
-    from public.matches match
-    where match.kickoff_at >= v_start
-      and match.kickoff_at < v_end
-      and match.status in ('termine', 'archive')
-  ),
-  slots(family, sx, sy) as (
+  -- Tous les matchs de l'année : ceux de l'application, plus ceux de l'archive
+  -- du club (sauf matchs entre nous et jours déjà présents dans l'application).
+  insert into pg_temp.xi_matches
+  select match.id, match.kickoff_at, match.score_as_grinta, match.score_adverse
+  from public.matches match
+  where match.kickoff_at >= v_start
+    and match.kickoff_at < v_end
+    and match.status in ('termine', 'archive')
+  union all
+  select history.id,
+         ((history.match_date + coalesce(history.match_time, time '12:00'))
+           at time zone 'Europe/Paris'),
+         history.score_as_grinta::integer,
+         history.score_adverse::integer
+  from public.historical_match_scores history
+  where ((history.match_date + coalesce(history.match_time, time '12:00'))
+          at time zone 'Europe/Paris') >= v_start
+    and ((history.match_date + coalesce(history.match_time, time '12:00'))
+          at time zone 'Europe/Paris') < v_end
+    and coalesce(history.match_type, '') <> 'entre_nous'
+    and not exists (
+      select 1 from public.matches app_match
+      where app_match.status in ('termine', 'archive')
+        and (app_match.kickoff_at at time zone 'Europe/Paris')::date
+          = history.match_date
+    );
+
+  -- Chaque titulaire placé sur le terrain, rattaché à la famille de poste du
+  -- point du schéma le plus proche (coordonnées 0..1 ; l'archive les stocke en %).
+  with slots(family, sx, sy) as (
     values
       ('Gardien',           0.50, 0.85),
       ('Arrière latéral',   0.10, 0.65),
@@ -112,29 +139,53 @@ begin
       ('Attaquant',         0.50, 0.08),
       ('Attaquant',         0.65, 0.10)
   ),
-  placed as (
-    select entry.match_id, nearest.family
+  raw as (
+    select entry.match_id,
+           season_player.player_id as player_key,
+           entry.x::double precision as x,
+           entry.y::double precision as y
     from public.match_composition_entries entry
-    join season_matches on season_matches.id = entry.match_id
-    cross join lateral (
-      select slots.family
-      from slots
-      order by (slots.sx - entry.x) ^ 2 + (slots.sy - entry.y) ^ 2
-      limit 1
-    ) nearest
+    join pg_temp.xi_matches xm on xm.id = entry.match_id
+    join public.match_sport_participants participant
+      on participant.id = entry.participant_id
+    join public.season_players season_player
+      on season_player.id = participant.season_player_id
+    left join public.profiles account on account.id = season_player.profile_id
     where entry.zone = 'field'::public.sport_composition_zone
       and entry.x is not null
       and entry.y is not null
-  ),
-  per_match as (
+      and coalesce(account.is_test_account, false) = false
+    union all
+    select history_player.match_id,
+           history_player.player_id,
+           (least(greatest(history_player.x_pct, 0), 100) / 100)::double precision,
+           (least(greatest(history_player.y_pct, 0), 100) / 100)::double precision
+    from public.historical_match_players history_player
+    join pg_temp.xi_matches xm on xm.id = history_player.match_id
+    where history_player.is_starter
+      and history_player.x_pct is not null
+      and history_player.y_pct is not null
+  )
+  insert into pg_temp.xi_placed
+  select distinct raw.match_id, raw.player_key, nearest.family
+  from raw
+  cross join lateral (
+    select slots.family
+    from slots
+    order by (slots.sx - raw.x) ^ 2 + (slots.sy - raw.y) ^ 2
+    limit 1
+  ) nearest;
+
+  -- Le schéma le plus joué : la répartition des 11 titulaires par famille de
+  -- postes, la plus fréquente sur l'année (à égalité, la plus récente).
+  with per_match as (
     select match_id, family, count(*)::integer as n
-    from placed
+    from pg_temp.xi_placed
     group by match_id, family
   ),
   signature as (
     select per_match.match_id,
-           jsonb_object_agg(per_match.family, per_match.n) as formation,
-           sum(per_match.n) as total
+           jsonb_object_agg(per_match.family, per_match.n) as formation
     from per_match
     group by per_match.match_id
     having sum(per_match.n) = 11
@@ -142,115 +193,96 @@ begin
   select signature.formation
   into v_formation
   from signature
-  join season_matches on season_matches.id = signature.match_id
+  join pg_temp.xi_matches xm on xm.id = signature.match_id
   group by signature.formation
-  order by count(*) desc, max(season_matches.kickoff_at) desc
+  order by count(*) desc, max(xm.kickoff_at) desc
   limit 1;
 
   if v_formation is null then
     return 0;
   end if;
 
-  with season_matches as (
-    select match.id, match.kickoff_at, match.score_as_grinta, match.score_adverse
-    from public.matches match
-    where match.kickoff_at >= v_start
-      and match.kickoff_at < v_end
-      and match.status in ('termine', 'archive')
-  ),
-  sp_map as (
-    select season_player.id as sp_id, season_player.profile_id,
-           season_player.first_name, season_player.last_name,
-           season_player.joined_at, season_player.photo_url
-    from public.season_players season_player
-    join public.profiles profile on profile.id = season_player.profile_id
-    where coalesce(profile.is_test_account, false) = false
-  ),
-  slots(family, sx, sy) as (
-    values
-      ('Gardien',           0.50, 0.85),
-      ('Arrière latéral',   0.10, 0.65),
-      ('Arrière latéral',   0.90, 0.65),
-      ('Défenseur central', 0.32, 0.70),
-      ('Défenseur central', 0.50, 0.72),
-      ('Défenseur central', 0.68, 0.70),
-      ('Milieu défensif',   0.30, 0.50),
-      ('Milieu défensif',   0.50, 0.53),
-      ('Milieu défensif',   0.70, 0.50),
-      ('Milieu',            0.10, 0.38),
-      ('Milieu',            0.34, 0.38),
-      ('Milieu',            0.50, 0.40),
-      ('Milieu',            0.66, 0.38),
-      ('Milieu',            0.90, 0.38),
-      ('Milieu offensif',   0.32, 0.25),
-      ('Milieu offensif',   0.50, 0.27),
-      ('Milieu offensif',   0.68, 0.25),
-      ('Ailier',            0.12, 0.22),
-      ('Ailier',            0.88, 0.22),
-      ('Attaquant',         0.35, 0.10),
-      ('Attaquant',         0.50, 0.08),
-      ('Attaquant',         0.65, 0.10)
-  ),
-  placed as (
-    select entry.match_id, sp_map.profile_id, nearest.family
-    from public.match_composition_entries entry
-    join season_matches on season_matches.id = entry.match_id
-    join public.match_sport_participants participant
-      on participant.id = entry.participant_id
-    join sp_map on sp_map.sp_id = participant.season_player_id
-    cross join lateral (
-      select slots.family
-      from slots
-      order by (slots.sx - entry.x) ^ 2 + (slots.sy - entry.y) ^ 2
-      limit 1
-    ) nearest
-    where entry.zone = 'field'::public.sport_composition_zone
-      and entry.x is not null
-      and entry.y is not null
-  ),
-  placed_once as (
-    select distinct match_id, profile_id, family from placed
-  ),
-  totals as (
-    select profile_id, count(distinct match_id)::integer as total
-    from placed_once
-    group by profile_id
+  with totals as (
+    select player_key, count(distinct match_id)::integer as total
+    from pg_temp.xi_placed
+    group by player_key
   ),
   at_pos as (
     select
-      placed_once.profile_id,
-      placed_once.family,
+      placed.player_key,
+      placed.family,
       count(*)::integer as n,
       count(*) filter (
-        where season_matches.score_as_grinta > season_matches.score_adverse
+        where xm.score_as_grinta > xm.score_adverse
       )::integer as wins
-    from placed_once
-    join season_matches on season_matches.id = placed_once.match_id
-    group by placed_once.profile_id, placed_once.family
+    from pg_temp.xi_placed placed
+    join pg_temp.xi_matches xm on xm.id = placed.match_id
+    group by placed.player_key, placed.family
   ),
   goals as (
-    select sp_map.profile_id, coalesce(sum(stat.goals), 0)::integer as goals
-    from public.match_player_stats stat
-    join season_matches on season_matches.id = stat.match_id
-    join sp_map on sp_map.sp_id = stat.season_player_id
-    group by sp_map.profile_id
+    select scored.player_key, sum(scored.goals)::integer as goals
+    from (
+      select season_player.player_id as player_key, stat.goals
+      from public.match_player_stats stat
+      join pg_temp.xi_matches xm on xm.id = stat.match_id
+      join public.season_players season_player
+        on season_player.id = stat.season_player_id
+      union all
+      select history_player.player_id, history_player.goals
+      from public.historical_match_players history_player
+      join pg_temp.xi_matches xm on xm.id = history_player.match_id
+    ) scored
+    group by scored.player_key
   ),
+  -- Nom et photo : le compte du joueur s'il en a un, sinon le nom d'archive.
   names as (
-    select distinct on (sp_map.profile_id)
-      sp_map.profile_id,
-      sp_map.first_name
-        || case when coalesce(btrim(sp_map.last_name), '') = '' then ''
-                else ' ' || upper(left(btrim(sp_map.last_name), 1)) || '.' end as name,
-      sp_map.photo_url as photo
-    from sp_map
-    order by sp_map.profile_id, sp_map.joined_at desc
+    select distinct on (candidate.player_key)
+      candidate.player_key,
+      candidate.name,
+      candidate.photo
+    from (
+      select
+        account.player_id as player_key,
+        coalesce(nullif(btrim(account.surnom), ''), account.first_name)
+          || case when coalesce(btrim(account.last_name), '') = '' then ''
+                  else ' ' || upper(left(btrim(account.last_name), 1)) || '.' end as name,
+        account.photo_url as photo,
+        0 as rank
+      from public.profiles account
+      where account.player_id is not null
+      union all
+      select
+        season_player.player_id,
+        season_player.first_name
+          || case when coalesce(btrim(season_player.last_name), '') = '' then ''
+                  else ' ' || upper(left(btrim(season_player.last_name), 1)) || '.' end,
+        season_player.photo_url,
+        1
+      from public.season_players season_player
+      union all
+      select
+        history_player.player_id,
+        history_player.source_name,
+        null,
+        2
+      from public.historical_match_players history_player
+    ) candidate
+    where candidate.name is not null
+    order by candidate.player_key, candidate.rank
   )
   insert into pg_temp.xi_candidates
   select
-    at_pos.profile_id,
+    at_pos.player_key,
     at_pos.family,
     names.name,
-    names.photo,
+    coalesce(names.photo, (
+      select season_player.photo_url
+      from public.season_players season_player
+      where season_player.player_id = at_pos.player_key
+        and season_player.photo_url is not null
+      order by season_player.joined_at desc
+      limit 1
+    )),
     at_pos.n,
     at_pos.wins,
     round(100.0 * at_pos.wins / at_pos.n, 2),
@@ -262,9 +294,9 @@ begin
       else 3
     end
   from at_pos
-  join totals on totals.profile_id = at_pos.profile_id
-  join names on names.profile_id = at_pos.profile_id
-  left join goals on goals.profile_id = at_pos.profile_id;
+  join totals on totals.player_key = at_pos.player_key
+  join names on names.player_key = at_pos.player_key
+  left join goals on goals.player_key = at_pos.player_key;
 
   -- Le schéma s'écrit comme d'habitude : défenseurs-milieux-attaquants.
   select
@@ -284,26 +316,26 @@ begin
     from pg_temp.xi_candidates c
     where v_formation ? c.family
     order by c.tier asc, c.win_pct desc, c.at_pos desc, c.goals desc,
-             c.profile_id
+             c.player_key
   loop
     v_need := (v_formation ->> v_rec.family)::integer;
     if coalesce((v_filled ->> v_rec.family)::integer, 0) >= v_need then
       continue;
     end if;
-    if v_rec.profile_id = any (v_used) then
+    if v_rec.player_key = any (v_used) then
       continue;
     end if;
     v_slot := v_slot + 1;
-    v_used := v_used || v_rec.profile_id;
+    v_used := v_used || v_rec.player_key;
     v_filled := jsonb_set(
       v_filled, array[v_rec.family],
       to_jsonb(coalesce((v_filled ->> v_rec.family)::integer, 0) + 1)
     );
     insert into public.year_wrapped_xi (
-      year, slot, family, profile_id, player_name, photo,
+      year, slot, family, player_key, player_name, photo,
       matches_at_pos, wins_at_pos, win_pct, qualified, formation
     ) values (
-      p_year, v_slot, v_rec.family, v_rec.profile_id, v_rec.player_name, v_rec.photo,
+      p_year, v_slot, v_rec.family, v_rec.player_key, v_rec.player_name, v_rec.photo,
       v_rec.at_pos, v_rec.wins, v_rec.win_pct, v_rec.tier = 0, v_label
     );
     v_rows := v_rows + 1;
@@ -343,7 +375,11 @@ begin
           'wins', xi.wins_at_pos,
           'win_pct', xi.win_pct,
           'qualified', xi.qualified,
-          'is_me', xi.profile_id = private.uid()
+          'is_me', xi.player_key = (
+            select coalesce(me.player_id, me.id)
+            from public.profiles me
+            where me.id = private.uid()
+          )
         ) order by
           case xi.family
             when 'Gardien' then 1
