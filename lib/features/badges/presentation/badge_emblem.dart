@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_delivery.dart';
+import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
@@ -117,12 +118,52 @@ class BadgeEmblem extends StatelessWidget {
                 errorBuilder: (_, __, ___) => fallback,
               );
 
+    // Badge du Ballon d'or : même format que les autres, seul le fond change.
+    // L'image passe dans un rond doré devant le ciel étoilé.
+    final starry = isBallonDorBadgeColor(color);
+    final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
+        (sourceUrl != null && sourceUrl.isNotEmpty);
     final body = BadgeEmblemBody(
       size: size,
       base: base,
       descriptor: _descriptor,
       value: baremeLabel,
-      child: illustration,
+      child: starry
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                const StarryBadgeBackground(),
+                Center(
+                  child: Container(
+                    width: size * 0.52,
+                    height: size * 0.52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFFFFD76A),
+                        width: size * 0.014,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFFD76A).withValues(alpha: .45),
+                          blurRadius: size * 0.08,
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: hasImage
+                          ? illustration
+                          : Icon(
+                              Icons.emoji_events,
+                              color: const Color(0xFFFFD76A),
+                              size: size * 0.3,
+                            ),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : illustration,
     );
     if (!showStar) return body;
 

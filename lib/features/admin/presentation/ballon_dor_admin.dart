@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
+import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+import 'package:petit_filet/features/badges/presentation/badge_image_editor.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
@@ -20,6 +25,7 @@ class BallonDorAdminSection extends ConsumerStatefulWidget {
 class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
   Map<String, ClubRule> _rules = const {};
   List<CeremonyCategorySetup> _categories = const [];
+  Map<String, CeremonyBadge> _badges = const {};
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
@@ -40,10 +46,17 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       final rules = await ref.read(clubRepositoryProvider).fetchRules();
       final categories =
           await ref.read(ceremonyRepositoryProvider).adminSetup();
+      Map<String, CeremonyBadge> badges = const {};
+      try {
+        badges = await ref.read(ceremonyRepositoryProvider).adminBadges();
+      } catch (_) {
+        // Les badges sont un bonus : leur absence ne bloque pas les réglages.
+      }
       if (!mounted) return;
       setState(() {
         _rules = _mine(rules);
         _categories = categories;
+        _badges = badges;
         _loading = false;
         _failed = false;
       });
@@ -223,6 +236,11 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           actions: [
             if (category != null)
               TextButton(
+                onPressed: () => Navigator.pop(context, 'badge'),
+                child: const Text('Badge'),
+              ),
+            if (category != null)
+              TextButton(
                 onPressed: () => Navigator.pop(context, 'delete'),
                 child: const Text('Supprimer'),
               ),
@@ -243,6 +261,10 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     labelController.dispose();
     hintController.dispose();
     if (action == null) return;
+    if (action == 'badge') {
+      await _editBadge(category!);
+      return;
+    }
     final repository = ref.read(ceremonyRepositoryProvider);
     try {
       if (action == 'delete') {
@@ -255,10 +277,107 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           kind: 'general',
           auto: false,
         );
+        // Le badge porte toujours le nom de la catégorie.
+        final badge = category == null ? null : _badges[category.key];
+        if (badge != null && badge.name != label.trim()) {
+          await ref.read(badgeAdminRepositoryProvider).upsertBallonDorBadge(
+                categoryKey: category!.key,
+                name: label.trim(),
+                description: badge.description,
+                currentImageUrl: badge.imageUrl,
+              );
+        }
       }
       await _load();
     } catch (_) {
       _say('Enregistrement impossible. Vérifie le nom.');
+    }
+  }
+
+  /// Badge du vainqueur : même formulaire que la création d'un badge (image
+  /// recadrée, description). Le nom est celui de la catégorie.
+  Future<void> _editBadge(CeremonyCategorySetup category) async {
+    final existing = _badges[category.key];
+    final descController = TextEditingController(
+      text: existing?.description ?? '',
+    );
+    Uint8List? newImage;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setLocal) => AlertDialog(
+          title: const Text('Badge du vainqueur'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BadgeEmblem(
+                  emoji: '🏆',
+                  imageBytes: newImage,
+                  imageUrl: existing?.imageUrl,
+                  color: kBallonDorBadgeColorHex,
+                  descriptor: BadgeDescriptor(category.label.toUpperCase()),
+                  size: 150,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Le nom du badge est celui de la catégorie.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final edited = await showBadgeImageCropDialog(
+                      dialogContext,
+                      badgeColor: const Color(0xFF14161C),
+                      initialBytes: newImage,
+                    );
+                    if (edited != null) setLocal(() => newImage = edited);
+                  },
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: const Text('Choisir et recadrer'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descController,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Enregistrer le badge'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final description = descController.text.trim();
+    descController.dispose();
+    if (saved != true) return;
+    try {
+      final code =
+          await ref.read(badgeAdminRepositoryProvider).upsertBallonDorBadge(
+                categoryKey: category.key,
+                name: category.label,
+                description: description,
+                imageBytes: newImage,
+                currentImageUrl: existing?.imageUrl,
+              );
+      await ref
+          .read(ceremonyRepositoryProvider)
+          .adminSetBadge(category.key, code);
+      _say('Badge enregistré.');
+      await _load();
+    } catch (_) {
+      _say('Enregistrement du badge impossible.');
     }
   }
 
