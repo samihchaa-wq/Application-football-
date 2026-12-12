@@ -48,10 +48,19 @@ int highlightedShellTab({required int branchIndex, required String path}) {
 /// s'étiraient sur ~1000 px et changeaient de largeur d'une page à l'autre.
 const double _maxContentWidth = 1080;
 const double _maxReadingWidth = 760;
+const double _maxHomeWidth = 1240;
+
+/// Au-delà de cette largeur de fenêtre, les textes sont agrandis : une page
+/// pensée pour 390 px paraissait minuscule sur un écran d'ordinateur.
+const double _desktopTextWidth = 1100;
+const double _desktopTextScale = 1.15;
 
 @visibleForTesting
-double shellContentMaxWidth(String path) =>
-    path == '/matches' ? _maxContentWidth : _maxReadingWidth;
+double shellContentMaxWidth(String path) {
+  if (path == '/matches') return _maxContentWidth;
+  if (path == '/accueil' || path == '/home') return _maxHomeWidth;
+  return _maxReadingWidth;
+}
 
 /// Ordre de lecture des éléments focalisables d'une zone (même ordre que la
 /// touche Tab par défaut). Sert à savoir si le focus est au bout de sa zone.
@@ -318,7 +327,19 @@ class _AppShellState extends ConsumerState<AppShell>
             constraints.maxHeight < 500 && constraints.maxWidth >= 600;
         final useRail = constraints.maxWidth >= 840 || shortAndWide;
         final extendRail = constraints.maxWidth >= 1180;
-        final content = Theme(data: moduleTheme, child: widget.navigationShell);
+        final pageBody =
+            Theme(data: moduleTheme, child: widget.navigationShell);
+        final content = useRail && constraints.maxWidth >= _desktopTextWidth
+            ? MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(
+                    MediaQuery.textScalerOf(context).scale(1) *
+                        _desktopTextScale,
+                  ),
+                ),
+                child: pageBody,
+              )
+            : pageBody;
         // Sur grand écran, le contenu garde une largeur de lecture : des
         // cartes étirées sur 1 400 px sont pénibles à parcourir.
         final constrained = useRail

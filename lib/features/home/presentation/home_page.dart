@@ -82,27 +82,67 @@ class _HomePageState extends ConsumerState<HomePage> {
       // pour garder la lisibilité.
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final lastMatch = past.isNotEmpty
+              ? _Spaced(child: _LastMatchBubble(match: past.first))
+              : null;
+          final nextMatch = next.isNotEmpty
+              ? _Spaced(child: _NextMatchBubble(match: next.first))
+              : (past.isNotEmpty
+                  ? const _Spaced(child: _NoNextMatchBubble())
+                  : null);
+          final placeholder = state.isLoading && state.matches.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : (past.isEmpty && next.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: Text('Aucun match pour le moment.')),
+                    )
+                  : null);
+          // Ordinateur : deux colonnes (matchs à gauche, modules à droite)
+          // au lieu d'une colonne de téléphone étirée.
+          if (constraints.maxWidth >= 900) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 6,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const _Spaced(child: HomeLastNotification()),
+                        if (placeholder != null) placeholder,
+                        if (lastMatch != null) lastMatch,
+                        if (nextMatch != null) nextMatch,
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 5,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: HomeZone(
+                        matches: state.matches,
+                        badgesEnabled: badgesOn,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
           final content = Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _Spaced(child: HomeLastNotification()),
-              if (state.isLoading && state.matches.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (past.isEmpty && next.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text('Aucun match pour le moment.')),
-                ),
-              if (past.isNotEmpty)
-                _Spaced(child: _LastMatchBubble(match: past.first)),
-              if (next.isNotEmpty)
-                _Spaced(child: _NextMatchBubble(match: next.first))
-              else if (past.isNotEmpty)
-                const _Spaced(child: _NoNextMatchBubble()),
+              if (placeholder != null) placeholder,
+              if (lastMatch != null) lastMatch,
+              if (nextMatch != null) nextMatch,
               HomeZone(matches: state.matches, badgesEnabled: badgesOn),
               const SizedBox(height: 8),
             ],
@@ -111,15 +151,75 @@ class _HomePageState extends ConsumerState<HomePage> {
           if (scale > 1.15) {
             return SingleChildScrollView(child: content);
           }
-          return Align(
-            alignment: Alignment.topCenter,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topCenter,
-              child: SizedBox(width: constraints.maxWidth, child: content),
-            ),
+          return _FitHeightFullWidth(
+            availableHeight: constraints.maxHeight,
+            width: constraints.maxWidth,
+            child: content,
           );
         },
+      ),
+    );
+  }
+}
+
+/// Réduit le contenu pour qu'il tienne en hauteur, SANS réduire ses marges
+/// latérales : un simple FittedBox rétrécissait aussi la largeur (cartes
+/// décollées des bords). Ici le contenu est mis en page plus large de 1/échelle,
+/// puis réduit : après réduction il remplit exactement la largeur de l'écran.
+class _FitHeightFullWidth extends StatefulWidget {
+  const _FitHeightFullWidth({
+    required this.availableHeight,
+    required this.width,
+    required this.child,
+  });
+
+  final double availableHeight;
+  final double width;
+  final Widget child;
+
+  @override
+  State<_FitHeightFullWidth> createState() => _FitHeightFullWidthState();
+}
+
+class _FitHeightFullWidthState extends State<_FitHeightFullWidth> {
+  final GlobalKey _contentKey = GlobalKey();
+  double _scale = 1;
+  int _passes = 0;
+
+  void _measure() {
+    if (!mounted) return;
+    final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || box.size.height <= 0) return;
+    final next = (widget.availableHeight / box.size.height).clamp(0.5, 1.0);
+    // Au plus quelques passes : le texte peut se replier autrement quand la
+    // largeur change, on s'arrête dès que l'échelle est stable.
+    if ((next - _scale).abs() > .01 && _passes < 4) {
+      _passes++;
+      setState(() => _scale = next);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _FitHeightFullWidth old) {
+    super.didUpdateWidget(old);
+    if (old.availableHeight != widget.availableHeight ||
+        old.width != widget.width) {
+      _passes = 0;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return Align(
+      alignment: Alignment.topCenter,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: SizedBox(
+          width: widget.width / _scale,
+          child: KeyedSubtree(key: _contentKey, child: widget.child),
+        ),
       ),
     );
   }
