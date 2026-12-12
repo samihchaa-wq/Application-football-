@@ -212,8 +212,9 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                     children: [
                       Wrap(
                         spacing: 8,
+                        runSpacing: 8,
                         children: [
-                          TextButton(
+                          OutlinedButton(
                             key: const Key('notification-select-all'),
                             onPressed: _sending || profiles.isEmpty
                                 ? null
@@ -224,7 +225,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                                     }),
                             child: const Text('Tout le monde'),
                           ),
-                          TextButton(
+                          OutlinedButton(
                             key: const Key('notification-select-admins'),
                             onPressed: _sending || profiles.isEmpty
                                 ? null
@@ -239,7 +240,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                                     }),
                             child: const Text('Admins'),
                           ),
-                          TextButton(
+                          OutlinedButton(
                             key: const Key('notification-select-none'),
                             onPressed: _sending || _recipients.isEmpty
                                 ? null
@@ -248,6 +249,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 8),
                       if (profiles.length > 8)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
