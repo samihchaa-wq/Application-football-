@@ -289,6 +289,14 @@ class CeremonyRepository {
     );
   }
 
+  /// delta -1 : monte la catégorie ; +1 : la descend.
+  Future<void> adminMoveCategory(String key, int delta) async {
+    await _client.rpc(
+      'admin_move_year_ceremony_category',
+      params: {'p_key': key, 'p_delta': delta},
+    );
+  }
+
   Future<void> adminDeleteCategory(String key) async {
     await _client.rpc(
       'admin_delete_year_ceremony_category',

@@ -421,6 +421,50 @@ begin
 end;
 $function$;
 
+-- Ordre d'apparition : p_delta = -1 monte la catégorie, +1 la descend. La
+-- dernière est celle qui est dévoilée en finale.
+create or replace function public.admin_move_year_ceremony_category(
+  p_key text, p_delta integer
+)
+ returns void
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
+declare
+  v_pos integer;
+  v_other text;
+begin
+  if not (select private.is_admin()) or not public.is_active_profile() then
+    raise exception 'Réservé aux administrateurs.' using errcode = '42501';
+  end if;
+  -- Numérotation propre 1..n avant d'échanger deux voisines.
+  update public.year_ceremony_categories c
+  set sort_order = ranked.rn
+  from (
+    select x.key, (row_number() over (order by x.sort_order, x.key))::integer as rn
+    from public.year_ceremony_categories x
+  ) ranked
+  where ranked.key = c.key;
+  select c.sort_order into v_pos from public.year_ceremony_categories c where c.key = p_key;
+  if v_pos is null then
+    raise exception 'Catégorie introuvable.' using errcode = 'P0002';
+  end if;
+  select c.key into v_other from public.year_ceremony_categories c
+  where c.sort_order = v_pos + sign(p_delta)::integer;
+  if v_other is null then
+    return;
+  end if;
+  update public.year_ceremony_categories c
+  set sort_order = case when c.key = p_key then v_pos + sign(p_delta)::integer else v_pos end
+  where c.key in (p_key, v_other);
+end;
+$function$;
+
+revoke all on function public.admin_move_year_ceremony_category(text, integer) from public, anon;
+alter function public.admin_move_year_ceremony_category(text, integer) owner to club_scope;
+grant execute on function public.admin_move_year_ceremony_category(text, integer) to authenticated, service_role;
+
 -- Plus de liste « +40 ans » : c'est une catégorie comme les autres.
 drop function public.admin_get_year_ceremony_over40();
 drop function public.admin_set_year_ceremony_over40(uuid[]);

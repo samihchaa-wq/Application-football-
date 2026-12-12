@@ -283,6 +283,17 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     }
   }
 
+  Future<void> _move(CeremonyCategorySetup category, int delta) async {
+    try {
+      await ref
+          .read(ceremonyRepositoryProvider)
+          .adminMoveCategory(category.key, delta);
+      await _load();
+    } catch (_) {
+      _say('Déplacement impossible.');
+    }
+  }
+
   Future<void> _editNominees(CeremonyCategorySetup category) async {
     final repository = ref.read(ceremonyRepositoryProvider);
     CeremonyNominees nominees;
@@ -438,7 +449,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Crée tes catégories. La dernière est dévoilée en finale.',
+                  'Crée tes catégories et classe-les : la dernière est dévoilée en finale.',
                 ),
                 const SizedBox(height: 8),
                 for (final category in _categories)
@@ -450,9 +461,26 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                       CeremonyCategorySetup.kindLabels[category.kind] ?? '',
                     ),
                     onTap: () => _editCategory(category),
-                    trailing: TextButton(
-                      onPressed: () => _editNominees(category),
-                      child: const Text('Nominés'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Monter',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _move(category, -1),
+                          icon: const Icon(Icons.arrow_upward, size: 20),
+                        ),
+                        IconButton(
+                          tooltip: 'Descendre',
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _move(category, 1),
+                          icon: const Icon(Icons.arrow_downward, size: 20),
+                        ),
+                        TextButton(
+                          onPressed: () => _editNominees(category),
+                          child: const Text('Nominés'),
+                        ),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 8),
