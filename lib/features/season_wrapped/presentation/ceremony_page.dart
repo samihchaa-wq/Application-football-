@@ -302,7 +302,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
       body = _Intro(
         title: 'LA CÉRÉMONIE ${ceremony.year}',
         subtitle:
-            '${_cats.length} trophées, des nominés choisis sur leurs stats. '
+            '${_cats.length} trophées. '
             'Un joueur par catégorie. '
             'Ton vote reste secret.',
         closes: ceremony.closesAt,
@@ -441,9 +441,14 @@ class _VoteStep extends StatelessWidget {
                     style: WrappedType.label(_kCream, size: 15),
                   ),
                 )
-              : ListView.separated(
+              : GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: .78,
+                  ),
                   itemCount: category.candidates.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
                     final c = category.candidates[i];
                     final selected = c.id == picked;
@@ -456,75 +461,35 @@ class _VoteStep extends StatelessWidget {
                         onTap: () => onPick(c.id),
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 160),
-                          padding: const EdgeInsets.all(10),
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(14),
                             color: selected
                                 ? _kGold.withValues(alpha: .16)
-                                : _kGold.withValues(alpha: .05),
+                                : Colors.transparent,
                             border: Border.all(
-                              color: selected
-                                  ? _kGold
-                                  : _kGold.withValues(alpha: .2),
-                              width: selected ? 2 : 1,
+                              color: selected ? _kGold : Colors.transparent,
+                              width: 2,
                             ),
                           ),
-                          child: Row(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               _Portrait(
                                 candidate: c,
-                                size: 58,
+                                size: 62,
                                 goalkeeper: category.isGoalkeeperAward,
                                 ring: selected,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      c.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: WrappedType.title(
-                                        selected ? _kGold : _kCream,
-                                        size: 22,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        for (final stat in c.stats)
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  stat.value,
-                                                  style: WrappedType.title(
-                                                    _kGold,
-                                                    size: 18,
-                                                  ),
-                                                ),
-                                                Text(
-                                                  stat.label,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: WrappedType.label(
-                                                    _kCream.withValues(
-                                                      alpha: .7,
-                                                    ),
-                                                    size: 10,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ],
+                              const SizedBox(height: 6),
+                              Text(
+                                c.name,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: WrappedType.label(
+                                  selected ? _kGold : _kCream,
+                                  size: 13,
                                 ),
                               ),
                             ],

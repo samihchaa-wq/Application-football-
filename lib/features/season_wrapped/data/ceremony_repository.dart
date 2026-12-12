@@ -8,7 +8,6 @@ class CeremonyCandidate {
     required this.id,
     required this.name,
     this.photo,
-    this.stats = const [],
   });
 
   factory CeremonyCandidate.fromJson(Map<String, dynamic> json) =>
@@ -16,28 +15,11 @@ class CeremonyCandidate {
         id: json['id']?.toString() ?? '',
         name: json['name']?.toString() ?? '',
         photo: json['photo']?.toString(),
-        stats: [
-          for (final item in (json['stats'] as List? ?? const []))
-            if (item is Map)
-              CeremonyStat(
-                label: item['l']?.toString() ?? '',
-                value: item['v']?.toString() ?? '',
-              ),
-        ],
       );
 
   final String id;
   final String name;
   final String? photo;
-
-  /// Les statistiques principales du nominé, choisies selon la catégorie.
-  final List<CeremonyStat> stats;
-}
-
-class CeremonyStat {
-  const CeremonyStat({required this.label, required this.value});
-  final String label;
-  final String value;
 }
 
 class CeremonyCategory {
