@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
@@ -731,6 +733,48 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
   }
 }
 
+/// Le gagnant voit sa récompense : le badge lui est remis à cet instant.
+class _BadgeWon extends ConsumerStatefulWidget {
+  const _BadgeWon({required this.category, required this.badge});
+  final String category;
+  final CeremonyBadge badge;
+
+  @override
+  ConsumerState<_BadgeWon> createState() => _BadgeWonState();
+}
+
+class _BadgeWonState extends ConsumerState<_BadgeWon> {
+  @override
+  void initState() {
+    super.initState();
+    ref
+        .read(ceremonyRepositoryProvider)
+        .claimBadge(widget.category)
+        .then((won) {
+      if (won && mounted) ref.invalidate(myArmoireProvider);
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = widget.badge;
+    return Column(
+      children: [
+        Text('BADGE OBTENU !', style: WrappedType.label(_kGold, size: 15)),
+        const SizedBox(height: 8),
+        BadgeEmblem(
+          emoji: '🏆',
+          imageUrl: badge.imageUrl,
+          color: badge.color,
+          descriptor: BadgeDescriptor(badge.name.toUpperCase()),
+          size: 120,
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}
+
 class _Reveal extends StatelessWidget {
   const _Reveal({
     super.key,
@@ -809,6 +853,8 @@ class _Reveal extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                 ],
+                if (result.iWon && result.badge != null)
+                  _BadgeWon(category: result.key, badge: result.badge!),
                 for (final p in result.podium.where((e) => e.rank > 1))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),

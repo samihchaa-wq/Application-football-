@@ -32,6 +32,16 @@ class _FakeBadgeAdminRepository implements BadgeAdminRepository {
       throw UnimplementedError();
 
   @override
+  Future<String> upsertBallonDorBadge({
+    required String categoryKey,
+    required String name,
+    String description = '',
+    Uint8List? imageBytes,
+    String? currentImageUrl,
+  }) =>
+      throw UnimplementedError();
+
+  @override
   Future<void> createCustomBadge({
     required String name,
     required Uint8List imageBytes,

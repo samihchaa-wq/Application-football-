@@ -9,6 +9,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Couleur unique des badges manuels/mystère créés depuis l'administration.
 const kCustomBadgeColorHex = '#F97316';
 
+/// Couleur réservée aux badges du Ballon d'or : elle déclenche le fond étoilé.
+const kBallonDorBadgeColorHex = '#14161C';
+
 /// Une personne à qui décerner un badge.
 class AdminPerson {
   const AdminPerson({
@@ -199,6 +202,43 @@ class BadgeAdminRepository {
       }
       rethrow;
     }
+  }
+
+  /// Crée ou met à jour le badge d'une catégorie du Ballon d'or : son nom est
+  /// celui de la catégorie, son fond est le ciel étoilé. Sans nouvelle image,
+  /// l'ancienne est conservée.
+  Future<String> upsertBallonDorBadge({
+    required String categoryKey,
+    required String name,
+    String description = '',
+    Uint8List? imageBytes,
+    String? currentImageUrl,
+  }) async {
+    final code = 'ballondor_$categoryKey';
+    String? imageUrl = currentImageUrl;
+    String? uploaded;
+    if (imageBytes != null && imageBytes.isNotEmpty) {
+      uploaded = await uploadBadgeImage(imageBytes, 'jpg');
+      imageUrl = uploaded;
+    }
+    try {
+      await _client.rpc('staff_create_badge', params: {
+        'p_code': code,
+        'p_name': name,
+        'p_emoji': '🏆',
+        'p_description': description,
+        'p_image_url': imageUrl,
+        'p_color': kBallonDorBadgeColorHex,
+      });
+    } catch (_) {
+      if (uploaded != null) {
+        try {
+          await _removeUploadedBadgeImage(uploaded);
+        } catch (_) {}
+      }
+      rethrow;
+    }
+    return code;
   }
 
   Future<void> awardBadge(String code, String profileId) async {

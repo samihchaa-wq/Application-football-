@@ -129,18 +129,49 @@ class CeremonyPodiumEntry {
   final int rank;
 }
 
+/// Le badge d'une catégorie : nom (= nom de la catégorie), image, description.
+class CeremonyBadge {
+  const CeremonyBadge({
+    required this.name,
+    this.imageUrl,
+    this.color,
+    this.code = '',
+    this.description = '',
+  });
+
+  factory CeremonyBadge.fromJson(Map<String, dynamic> json) => CeremonyBadge(
+        name: json['name']?.toString() ?? '',
+        imageUrl: json['image_url']?.toString(),
+        color: json['color']?.toString(),
+        code: json['code']?.toString() ?? '',
+        description: json['description']?.toString() ?? '',
+      );
+
+  final String name;
+  final String? imageUrl;
+  final String? color;
+  final String code;
+  final String description;
+}
+
 class CeremonyResult {
   const CeremonyResult({
     required this.key,
     required this.label,
     required this.podium,
     this.kind = 'general',
+    this.badge,
   });
 
   final String key;
   final String label;
   final String kind;
   final List<CeremonyPodiumEntry> podium;
+
+  /// Badge offert au vainqueur de la catégorie, s'il y en a un.
+  final CeremonyBadge? badge;
+
+  bool get iWon => winners.any((w) => w.candidate.isMe);
 
   List<CeremonyPodiumEntry> get winners => [
         for (final entry in podium)
@@ -171,6 +202,11 @@ class CeremonyResults {
               key: item['key']?.toString() ?? '',
               label: item['label']?.toString() ?? '',
               kind: item['kind']?.toString() ?? 'general',
+              badge: item['badge'] is Map
+                  ? CeremonyBadge.fromJson(
+                      Map<String, dynamic>.from(item['badge'] as Map),
+                    )
+                  : null,
               podium: [
                 for (final p in (item['podium'] as List? ?? const []))
                   if (p is Map)
@@ -308,6 +344,32 @@ class CeremonyRepository {
       params: {'p_key': key},
     );
   }
+
+  /// Badge de chaque catégorie, par clé de catégorie.
+  Future<Map<String, CeremonyBadge>> adminBadges() async {
+    final response = await _client.rpc('admin_get_year_ceremony_badges');
+    return {
+      for (final item in (response as List? ?? const []))
+        if (item is Map)
+          item['key'].toString():
+              CeremonyBadge.fromJson(Map<String, dynamic>.from(item)),
+    };
+  }
+
+  Future<void> adminSetBadge(String key, String? code) async {
+    await _client.rpc(
+      'admin_set_year_ceremony_category_badge',
+      params: {'p_key': key, 'p_code': code},
+    );
+  }
+
+  /// Le gagnant a vu sa récompense : le serveur lui remet le badge.
+  Future<bool> claimBadge(String category) async =>
+      await _client.rpc(
+        'claim_year_ceremony_badge',
+        params: {'p_category': category},
+      ) ==
+      true;
 
   Future<CeremonyNominees> adminNominees(String category) async {
     final response = await _client.rpc(
