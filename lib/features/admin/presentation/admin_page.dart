@@ -4,6 +4,7 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_profile_policy.dart';
+import 'package:petit_filet/features/admin/presentation/ballon_dor_admin.dart';
 import 'package:petit_filet/features/admin/presentation/season_recap_settings.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -280,6 +281,8 @@ class AdminSeasonPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             const SeasonRecapSettingsCard(),
+            const SizedBox(height: 16),
+            const BallonDorAdminSection(),
           ],
         ),
       ),

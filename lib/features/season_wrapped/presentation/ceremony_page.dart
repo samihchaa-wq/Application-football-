@@ -738,7 +738,7 @@ class _Reveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final goalkeeper = result.key == 'yashin';
+    final goalkeeper = result.kind == 'gardien';
     final winners = result.winners;
     final reduced = wrappedReducedMotion(context);
     return Column(

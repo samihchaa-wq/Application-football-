@@ -762,7 +762,9 @@ class _ClosingSlide extends StatelessWidget {
             Consumer(
               builder: (context, ref, _) {
                 final ceremony = ref.watch(ceremonyStateProvider).value;
-                if (ceremony == null || !ceremony.enabled) {
+                if (ceremony == null ||
+                    !ceremony.enabled ||
+                    ceremony.categories.isEmpty) {
                   return const SizedBox.shrink();
                 }
                 return Padding(

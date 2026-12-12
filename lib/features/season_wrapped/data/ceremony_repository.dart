@@ -46,6 +46,7 @@ class CeremonyCategory {
     required this.label,
     required this.hint,
     required this.candidates,
+    this.kind = 'general',
     this.myVote,
   });
 
@@ -54,6 +55,7 @@ class CeremonyCategory {
         key: json['key']?.toString() ?? '',
         label: json['label']?.toString() ?? '',
         hint: json['hint']?.toString() ?? '',
+        kind: json['kind']?.toString() ?? 'general',
         myVote: json['my_vote']?.toString(),
         candidates: [
           for (final item in (json['candidates'] as List? ?? const []))
@@ -65,10 +67,11 @@ class CeremonyCategory {
   final String key;
   final String label;
   final String hint;
+  final String kind;
   final String? myVote;
   final List<CeremonyCandidate> candidates;
 
-  bool get isGoalkeeperAward => key == 'yashin';
+  bool get isGoalkeeperAward => kind == 'gardien';
 
   CeremonyCandidate? candidate(String? id) {
     for (final candidate in candidates) {
@@ -144,10 +147,12 @@ class CeremonyResult {
     required this.key,
     required this.label,
     required this.podium,
+    this.kind = 'general',
   });
 
   final String key;
   final String label;
+  final String kind;
   final List<CeremonyPodiumEntry> podium;
 
   List<CeremonyPodiumEntry> get winners => [
@@ -178,6 +183,7 @@ class CeremonyResults {
             CeremonyResult(
               key: item['key']?.toString() ?? '',
               label: item['label']?.toString() ?? '',
+              kind: item['kind']?.toString() ?? 'general',
               podium: [
                 for (final p in (item['podium'] as List? ?? const []))
                   if (p is Map)
@@ -200,24 +206,56 @@ class CeremonyResults {
   final List<CeremonyResult> results;
 }
 
-/// Un joueur dans la liste « +40 ans » de l'administrateur.
-class CeremonyOver40Entry {
-  const CeremonyOver40Entry({
+/// Une ligne de la liste des joueurs éligibles ; `nominated` = nominé.
+class CeremonyPlayerChoice {
+  const CeremonyPlayerChoice({
     required this.id,
     required this.name,
-    required this.over40,
+    required this.nominated,
   });
-
   final String id;
   final String name;
-  final bool over40;
+  final bool nominated;
 }
 
-/// Les joueurs éligibles d'une catégorie ; `over40` y signifie « nominé ».
+/// Une catégorie telle que l'administrateur la configure.
+class CeremonyCategorySetup {
+  const CeremonyCategorySetup({
+    required this.key,
+    required this.label,
+    required this.hint,
+    required this.kind,
+    required this.auto,
+  });
+
+  factory CeremonyCategorySetup.fromJson(Map<String, dynamic> json) =>
+      CeremonyCategorySetup(
+        key: json['key']?.toString() ?? '',
+        label: json['label']?.toString() ?? '',
+        hint: json['hint']?.toString() ?? '',
+        kind: json['kind']?.toString() ?? 'general',
+        auto: json['auto'] != false,
+      );
+
+  final String key;
+  final String label;
+  final String hint;
+  final String kind;
+  final bool auto;
+
+  static const kindLabels = {
+    'attaque': 'Joueurs de champ : buts, passes',
+    'presence': 'Présence et esprit de groupe',
+    'gardien': 'Gardiens : clean sheets',
+    'general': 'Général',
+  };
+}
+
+/// Les joueurs éligibles d'une catégorie, avec ceux qui sont nominés.
 class CeremonyNominees {
   const CeremonyNominees({required this.custom, required this.players});
   final bool custom;
-  final List<CeremonyOver40Entry> players;
+  final List<CeremonyPlayerChoice> players;
 }
 
 class CeremonyRepository {
@@ -241,17 +279,39 @@ class CeremonyRepository {
   Future<bool> adminClose() async =>
       await _client.rpc('admin_close_year_ceremony') == true;
 
-  Future<List<CeremonyOver40Entry>> adminOver40() async {
-    final response = await _client.rpc('admin_get_year_ceremony_over40');
+  Future<List<CeremonyCategorySetup>> adminSetup() async {
+    final response = await _client.rpc('admin_get_year_ceremony_setup');
     return [
       for (final item in (response as List? ?? const []))
         if (item is Map)
-          CeremonyOver40Entry(
-            id: item['id']?.toString() ?? '',
-            name: item['name']?.toString() ?? '',
-            over40: item['over40'] == true,
-          ),
+          CeremonyCategorySetup.fromJson(Map<String, dynamic>.from(item)),
     ];
+  }
+
+  Future<void> adminSaveCategory({
+    String? key,
+    required String label,
+    required String hint,
+    required String kind,
+    required bool auto,
+  }) async {
+    await _client.rpc(
+      'admin_save_year_ceremony_category',
+      params: {
+        'p_key': key,
+        'p_label': label,
+        'p_hint': hint,
+        'p_kind': kind,
+        'p_auto': auto,
+      },
+    );
+  }
+
+  Future<void> adminDeleteCategory(String key) async {
+    await _client.rpc(
+      'admin_delete_year_ceremony_category',
+      params: {'p_key': key},
+    );
   }
 
   Future<CeremonyNominees> adminNominees(String category) async {
@@ -265,10 +325,10 @@ class CeremonyRepository {
       players: [
         for (final item in (map['players'] as List? ?? const []))
           if (item is Map)
-            CeremonyOver40Entry(
+            CeremonyPlayerChoice(
               id: item['id']?.toString() ?? '',
               name: item['name']?.toString() ?? '',
-              over40: item['nominated'] == true,
+              nominated: item['nominated'] == true,
             ),
       ],
     );
@@ -279,13 +339,6 @@ class CeremonyRepository {
     await _client.rpc(
       'admin_set_year_ceremony_nominees',
       params: {'p_category': category, 'p_profile_ids': ids},
-    );
-  }
-
-  Future<void> adminSetOver40(List<String> ids) async {
-    await _client.rpc(
-      'admin_set_year_ceremony_over40',
-      params: {'p_profile_ids': ids},
     );
   }
 }

@@ -4,7 +4,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
-import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 
 /// Les réglages du récap de l'année, regroupés dans l'écran Saison :
@@ -21,7 +20,6 @@ class _SeasonRecapSettingsCardState
     extends ConsumerState<SeasonRecapSettingsCard> {
   static const _keys = <String>{
     ClubRules.yearWrappedOpenNowKey,
-    ClubRules.yearCeremonyEnabledKey,
     ClubRules.wrappedMusicKey,
     ClubRules.wrappedStatsMaskKey,
   };
@@ -129,211 +127,9 @@ class _SeasonRecapSettingsCardState
     await _set(rule, selected);
   }
 
-  Future<void> _closeCeremony() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Clôturer le vote ?'),
-        content: const Text(
-          'Les votes sont figés et les joueurs reçoivent les résultats.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clôturer'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      await ref.read(ceremonyRepositoryProvider).adminClose();
-      messenger.showSnackBar(const SnackBar(content: Text('Vote clôturé.')));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Impossible de clôturer le vote.')),
-      );
-    }
-  }
-
-  static const _categories = {
-    'ballon_dor': 'Ballon d’or',
-    'team_spirit': 'Esprit d’équipe',
-    'revelation': 'Révélation',
-    'yashin': 'Trophée Yashin',
-  };
-
-  Future<void> _editNominees() async {
-    final key = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Nominés'),
-        children: [
-          for (final entry in _categories.entries)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, entry.key),
-              child: Text(entry.value),
-            ),
-        ],
-      ),
-    );
-    if (key == null || !mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final repository = ref.read(ceremonyRepositoryProvider);
-    CeremonyNominees nominees;
-    try {
-      nominees = await repository.adminNominees(key);
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Liste indisponible.')),
-      );
-      return;
-    }
-    if (!mounted) return;
-    final chosen = {
-      for (final e in nominees.players)
-        if (e.over40) e.id,
-    };
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text('Nominés · ${_categories[key]}'),
-          content: SizedBox(
-            width: 320,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                Text(
-                  nominees.custom
-                      ? 'Liste choisie à la main.'
-                      : 'Sélection automatique sur les stats.',
-                ),
-                for (final e in nominees.players)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(e.name),
-                    value: chosen.contains(e.id),
-                    onChanged: (v) => setLocal(() {
-                      if (v == true) {
-                        chosen.add(e.id);
-                      } else {
-                        chosen.remove(e.id);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'auto'),
-              child: const Text('Automatique'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'save'),
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (result == null) return;
-    try {
-      await repository.adminSetNominees(
-        key,
-        result == 'auto' ? const [] : chosen.toList(),
-      );
-      messenger
-          .showSnackBar(const SnackBar(content: Text('Nominés enregistrés.')));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Enregistrement impossible.')),
-      );
-    }
-  }
-
-  Future<void> _editOver40() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final repository = ref.read(ceremonyRepositoryProvider);
-    List<CeremonyOver40Entry> entries;
-    try {
-      entries = await repository.adminOver40();
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Liste indisponible.')),
-      );
-      return;
-    }
-    if (!mounted) return;
-    final chosen = {
-      for (final e in entries)
-        if (e.over40) e.id,
-    };
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: const Text('Candidats +40 ans'),
-          content: SizedBox(
-            width: 320,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final e in entries)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(e.name),
-                    value: chosen.contains(e.id),
-                    onChanged: (v) => setLocal(() {
-                      if (v == true) {
-                        chosen.add(e.id);
-                      } else {
-                        chosen.remove(e.id);
-                      }
-                    }),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Enregistrer'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (saved != true) return;
-    try {
-      await repository.adminSetOver40(chosen.toList());
-      messenger
-          .showSnackBar(const SnackBar(content: Text('Liste enregistrée.')));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Enregistrement impossible.')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final openNow = _rules[ClubRules.yearWrappedOpenNowKey];
-    final ceremony = _rules[ClubRules.yearCeremonyEnabledKey];
     final music = _rules[ClubRules.wrappedMusicKey];
     final stats = _rules[ClubRules.wrappedStatsMaskKey];
     return Card(
@@ -362,42 +158,6 @@ class _SeasonRecapSettingsCardState
                       ? null
                       : (value) => _set(openNow, value ? 1 : 0),
                 ),
-              if (ceremony != null)
-                PfSwitchTile(
-                  key: const ValueKey('club-rule-year_ceremony_enabled'),
-                  label: 'Cérémonie de fin d’année',
-                  hint: ceremony.description,
-                  value: ceremony.value == 1,
-                  onChanged: _pending.contains(ceremony.key)
-                      ? null
-                      : (value) => _set(ceremony, value ? 1 : 0),
-                ),
-              if (ceremony != null && ceremony.value == 1) ...[
-                ListTile(
-                  key: const ValueKey('ceremony-over40'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Candidats +40 ans'),
-                  subtitle: const Text('Liste gérée à la main'),
-                  trailing: const Icon(Icons.groups_outlined),
-                  onTap: _editOver40,
-                ),
-                ListTile(
-                  key: const ValueKey('ceremony-nominees'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Nominés par catégorie'),
-                  subtitle: const Text('5 meilleurs par défaut, modifiable'),
-                  trailing: const Icon(Icons.how_to_vote_outlined),
-                  onTap: _editNominees,
-                ),
-                ListTile(
-                  key: const ValueKey('ceremony-close'),
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Clôturer le vote maintenant'),
-                  subtitle: const Text('Les résultats sont alors dévoilés'),
-                  trailing: const Icon(Icons.flag_outlined),
-                  onTap: _closeCeremony,
-                ),
-              ],
               if (music != null)
                 PfSwitchTile(
                   key: const ValueKey('club-rule-wrapped_music'),
