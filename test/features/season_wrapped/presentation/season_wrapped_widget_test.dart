@@ -667,7 +667,7 @@ void main() {
 
     expect(find.text('TA FICHE DE L’ANNÉE'), findsOneWidget);
     expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
-    expect(find.text('Partager par thème'), findsOneWidget);
+    expect(find.text('Partager par thème'), findsNothing);
     // La fiche affichée est celle qui se partage.
     expect(find.byType(SeasonWrappedFullShareSheet), findsOneWidget);
     expect(find.text('MON ANNÉE'), findsOneWidget);
