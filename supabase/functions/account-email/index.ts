@@ -489,13 +489,15 @@ Deno.serve(withCors(async (req: Request) => {
     }
 
     if (action === "resolve-login") {
-      // Connexion avec l'adresse e-mail confirmée : renvoie l'adresse interne
-      // du compte. Adresse inconnue : une adresse interne factice, pour que
-      // l'échec reste le même « identifiants incorrects ».
+      // Connexion avec l'adresse e-mail : renvoie l'adresse interne du compte.
+      // Adresse inconnue : null, et l'appli tente alors l'adresse saisie, d'où
+      // le même « identifiants incorrects ».
       const loginEmail = normalizeEmail(body.email);
       if (!isValidEmail(loginEmail)) return jsonResponse({ email: null });
+      // Comptes actifs ET en attente : un joueur qui vient de s'inscrire doit
+      // arriver sur l'écran d'attente, pas sur « Connexion impossible ».
       const { data: found, error: lookupError } = await admin.rpc(
-        "profile_for_recovery_email",
+        "profile_for_login_email",
         { p_email: loginEmail },
       );
       if (lookupError) throw lookupError;
