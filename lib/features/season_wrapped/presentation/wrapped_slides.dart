@@ -413,6 +413,14 @@ class _Caption extends StatelessWidget {
             style: WrappedType.title(skin.text, size: 36).copyWith(
               height: 1.08,
               letterSpacing: .2,
+              // Une ombre légère garde la phrase lisible sur les fonds clairs.
+              shadows: const [
+                Shadow(
+                  color: Color(0x33000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
           ),
         ],

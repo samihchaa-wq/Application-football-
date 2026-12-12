@@ -120,7 +120,7 @@ class WrappedSkin {
 
   /// Bleu électrique.
   static final WrappedSkin bleu =
-      _vivid(const [Color(0xFF0A33E8), Color(0xFF00B7F0)]);
+      _vivid(const [Color(0xFF0A33E8), Color(0xFF0089D0)]);
 
   /// Orange et rouge feu.
   static final WrappedSkin feu =
@@ -128,7 +128,7 @@ class WrappedSkin {
 
   /// Vert pelouse.
   static final WrappedSkin pelouse =
-      _vivid(const [Color(0xFF0A5C45), Color(0xFF1FCB77)]);
+      _vivid(const [Color(0xFF0A5C45), Color(0xFF12A05B)]);
 
   /// Rose et indigo.
   static final WrappedSkin rose =
