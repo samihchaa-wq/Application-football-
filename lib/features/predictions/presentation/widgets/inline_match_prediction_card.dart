@@ -369,6 +369,7 @@ class _HeadToHead extends StatelessWidget {
           child: MatchResultScoreChip(
             scoreOwn: match.scoreOwn ?? 0,
             scoreOpponent: match.scoreOpponent ?? 0,
+            ownIsHome: match.ownIsHome,
             subtitle: dateLabel,
             semanticLabel:
                 route == null ? null : 'Ouvrir le match du $dateLabel',
@@ -420,19 +421,25 @@ class _ScorePicker extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
+        // Hauteur de deux lignes réservée : les compteurs restent alignés
+        // même si un seul nom passe à la ligne.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             IconButton(
               tooltip: 'Retirer un but pour $label',
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: EdgeInsets.zero,
               onPressed: enabled && value > 0 ? onMinus : null,
               icon: const Icon(Icons.remove_circle_outlined),
@@ -446,8 +453,7 @@ class _ScorePicker extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Ajouter un but pour $label',
-              visualDensity: VisualDensity.compact,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               padding: EdgeInsets.zero,
               onPressed: enabled && value < 99 ? onPlus : null,
               icon: const Icon(Icons.add_circle_outlined),

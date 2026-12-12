@@ -328,12 +328,26 @@ class _GiantFigure extends StatelessWidget {
     required this.skin,
     this.suffix = '',
     this.size = 210,
+    this.countUp = true,
   });
 
+  /// Faux pour une année : « 1989 » en route vers 2026 se lisait comme une erreur.
+  final bool countUp;
   final num value;
   final WrappedSkin skin;
   final String suffix;
   final double size;
+
+  TextStyle _figureStyle() =>
+      WrappedType.figure(skin.figure, size: size).copyWith(
+        shadows: [
+          Shadow(
+            color: const Color(0xFF000000).withValues(alpha: .22),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -350,19 +364,13 @@ class _GiantFigure extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: WrappedCountUp(
-          value: value,
-          suffix: suffix,
-          style: WrappedType.figure(skin.figure, size: size).copyWith(
-            shadows: [
-              Shadow(
-                color: const Color(0xFF000000).withValues(alpha: .22),
-                blurRadius: 30,
-                offset: const Offset(0, 14),
-              ),
-            ],
-          ),
-        ),
+        child: countUp
+            ? WrappedCountUp(
+                value: value,
+                suffix: suffix,
+                style: _figureStyle(),
+              )
+            : Text('$value$suffix', style: _figureStyle()),
       ),
     );
   }
@@ -375,12 +383,14 @@ class _Caption extends StatelessWidget {
     required this.text,
     required this.skin,
     required this.rank,
+    this.outOf,
     this.delay = const Duration(milliseconds: 1300),
   });
 
   final String text;
   final WrappedSkin skin;
   final int? rank;
+  final int? outOf;
   final Duration delay;
 
   @override
@@ -391,7 +401,7 @@ class _Caption extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (rank != null) ...[
-            WrappedRankBadge(rank: rank!, skin: skin, size: 22),
+            WrappedRankBadge(rank: rank!, skin: skin, size: 22, outOf: outOf),
             const SizedBox(height: 14),
           ],
           Text(
@@ -399,6 +409,13 @@ class _Caption extends StatelessWidget {
             style: WrappedType.title(skin.text, size: 36).copyWith(
               height: 1.08,
               letterSpacing: .2,
+              shadows: [
+                Shadow(
+                  color: const Color(0xFF000000).withValues(alpha: .28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
           ),
         ],
@@ -451,6 +468,7 @@ class _OpeningSlide extends StatelessWidget {
             skin: skin,
             size: 250,
             suffix: '',
+            countUp: false,
           ),
         ],
       ),
@@ -538,6 +556,7 @@ class _WinRateSlide extends StatelessWidget {
         text: '${winPct.round()} % de victoires quand tu joues.',
         skin: skin,
         rank: wrapped.winPctRank,
+        outOf: wrapped.winPctPool,
       ),
     );
   }
@@ -767,6 +786,7 @@ class _ResponsivenessSlide extends StatelessWidget {
             'et ta réponse.',
         skin: skin,
         rank: wrapped.avgResponseRank,
+        outOf: wrapped.avgResponsePool,
       ),
     );
   }

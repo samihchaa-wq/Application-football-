@@ -144,10 +144,12 @@ class _UsersAdminSection extends ConsumerWidget {
           // Retour à la ligne plutôt qu'un lien coupé au bord (375 px).
           Wrap(
             alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (effectif != null)
-                TextButton(
+                OutlinedButton(
                   onPressed: () => showRosterPlayerDialog(
                     context,
                     ref,
@@ -155,7 +157,7 @@ class _UsersAdminSection extends ConsumerWidget {
                   ),
                   child: const Text('Ajouter un joueur sans compte'),
                 ),
-              TextButton(
+              OutlinedButton(
                 onPressed: () async {
                   // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
                   // propre au club courant de Petit Filet.

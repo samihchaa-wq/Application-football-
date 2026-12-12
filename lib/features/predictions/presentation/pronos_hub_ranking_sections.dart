@@ -40,6 +40,7 @@ class _GeneralRankingsSection extends ConsumerWidget {
           entries: entries,
           onRefresh: refresh,
           badgeSize: badgeSize,
+          previousSeason: period == StatisticsPeriod.previous,
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -315,23 +316,23 @@ class _MatchCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Text(
+                _scoreLine(),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontSize: isPast ? 18 : 17,
+                  fontWeight: FontWeight.w400,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 10,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(
-                      _scoreLine(),
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: isPast ? 18 : 17,
-                        fontWeight: FontWeight.w400,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
+                      horizontal: 10,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
@@ -342,21 +343,20 @@ class _MatchCard extends StatelessWidget {
                       match.statusLabel,
                       style: TextStyle(
                         color: badgeColor,
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
+                  Text(
+                    _formatKickoff(match.kickoffAt),
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
                 ],
-              ),
-              const SizedBox(height: 7),
-              Text(
-                _formatKickoff(match.kickoffAt),
-                style: const TextStyle(
-                  color: AppTheme.textFaint,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                ),
               ),
               if (isAdmin) ...[
                 const SizedBox(height: 12),
@@ -415,11 +415,8 @@ class _MatchCard extends StatelessWidget {
 
   String _scoreLine() => adminMatchTitle(match);
 
-  String _formatKickoff(DateTime value) {
-    String two(int number) => number.toString().padLeft(2, '0');
-    return '${two(value.day)}/${two(value.month)}/${value.year} • '
-        '${two(value.hour)}h${two(value.minute)}';
-  }
+  String _formatKickoff(DateTime value) =>
+      AppFormats.calendarDateTimeLong(value);
 }
 
 /// Titre d'un match dans la liste d'administration.

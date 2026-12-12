@@ -158,14 +158,19 @@ class MorePage extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             // Aussi proposé dans le Profil : c'est ici qu'on le cherche d'abord.
-            Center(
-              child: TextButton(
-                onPressed: authState.isBusy
-                    ? null
-                    : () => confirmAndSignOut(context, ref),
-                style: TextButton.styleFrom(foregroundColor: AppTheme.error),
-                child: const Text('Se déconnecter'),
+            // Un vrai bouton (cible ≥ 48 px) : un lien rouge de 12 px était trop
+            // discret pour une action aussi importante.
+            OutlinedButton.icon(
+              onPressed: authState.isBusy
+                  ? null
+                  : () => confirmAndSignOut(context, ref),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.error,
+                side: BorderSide(color: AppTheme.error.withValues(alpha: .6)),
+                minimumSize: const Size.fromHeight(48),
               ),
+              icon: const Icon(Icons.logout),
+              label: const Text('Se déconnecter'),
             ),
             const SizedBox(height: 8),
             Center(

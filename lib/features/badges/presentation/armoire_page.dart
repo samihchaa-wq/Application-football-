@@ -602,7 +602,7 @@ class _InProgressTile extends StatelessWidget {
                               minHeight: 6,
                               backgroundColor: AppTheme.surfaceHigh,
                               valueColor: AlwaysStoppedAnimation(
-                                AppTheme.primaryBright,
+                                AppTheme.reward,
                               ),
                             ),
                           ),

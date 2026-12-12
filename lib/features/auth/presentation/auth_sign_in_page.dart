@@ -243,33 +243,38 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Mot de passe oublié'),
-      content: _sent
-          ? const Text(
-              'Si cette adresse est confirmée sur un compte, un lien vient '
-              'd’être envoyé. Il est valable peu de temps.',
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Saisis l’adresse e-mail confirmée sur ton compte : tu '
-                  'recevras un lien. Sans adresse confirmée, demande à un '
-                  'administrateur de réinitialiser ton mot de passe.',
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: InputDecoration(
-                    labelText: 'Adresse e-mail',
-                    errorText: _error,
+      // Largeur bornée : sur un grand écran, le texte tenait sur une seule
+      // ligne de plus d'un mètre.
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: _sent
+            ? const Text(
+                'Si cette adresse est confirmée sur un compte, un lien vient '
+                'd’être envoyé. Il est valable peu de temps.',
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Saisis l’adresse e-mail confirmée sur ton compte : tu '
+                    'recevras un lien. Sans adresse confirmée, demande à un '
+                    'administrateur de réinitialiser ton mot de passe.',
                   ),
-                  onSubmitted: (_) => _send(),
-                ),
-              ],
-            ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _controller,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: InputDecoration(
+                      labelText: 'Adresse e-mail',
+                      errorText: _error,
+                    ),
+                    onSubmitted: (_) => _send(),
+                  ),
+                ],
+              ),
+      ),
       actions: [
         if (_sent)
           FilledButton(

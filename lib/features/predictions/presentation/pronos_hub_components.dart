@@ -10,8 +10,10 @@ class _LeaderboardCard extends ConsumerStatefulWidget {
     required this.entries,
     this.onRefresh,
     this.badgeSize,
+    this.previousSeason = false,
   });
 
+  final bool previousSeason;
   final List<LeaderboardEntry> entries;
   final Future<void> Function()? onRefresh;
   final double? badgeSize;
@@ -56,9 +58,13 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
   @override
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) {
-      return const _MessageCard(
-        title: 'Aucun point pour le moment',
-        message: 'Le classement se remplit dès les premiers matchs notés.',
+      return _MessageCard(
+        title: widget.previousSeason
+            ? 'Pas de pronostics la saison précédente'
+            : 'Aucun point pour le moment',
+        message: widget.previousSeason
+            ? 'Aucun match noté sur la saison précédente.'
+            : 'Le classement se remplit dès les premiers matchs notés.',
       );
     }
 

@@ -7,6 +7,7 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
@@ -136,6 +137,8 @@ class AdminMatchOptionsButton extends ConsumerWidget {
 
     return PopupMenuButton<String>(
       tooltip: 'Options du match',
+      iconSize: 26,
+      padding: const EdgeInsets.all(10),
       icon: const Icon(Icons.more_vert),
       onSelected: (value) async {
         switch (value) {
@@ -157,13 +160,19 @@ class AdminMatchOptionsButton extends ConsumerWidget {
       },
       itemBuilder: (context) => [
         if (options.canEditIdentity)
-          const PopupMenuItem(value: 'edit', child: Text('Modifier')),
+          const PopupMenuItem(
+            value: 'edit',
+            child: _MenuRow(Icons.edit_outlined, 'Modifier'),
+          ),
         if (options.canEnterStats)
-          const PopupMenuItem(value: 'stats', child: Text('Saisir les stats')),
+          const PopupMenuItem(
+            value: 'stats',
+            child: _MenuRow(Icons.bar_chart_outlined, 'Saisir les stats'),
+          ),
         if (options.canCancel)
           const PopupMenuItem(
             value: 'cancel',
-            child: Text('Annuler le match'),
+            child: _MenuRow(Icons.event_busy_outlined, 'Annuler le match'),
           ),
         if (options.canDelete) ...[
           // Séparée des autres actions, et nommée sans ambiguïté pour un
@@ -174,10 +183,12 @@ class AdminMatchOptionsButton extends ConsumerWidget {
             const PopupMenuDivider(),
           PopupMenuItem(
             value: 'delete',
-            child: Text(
+            child: _MenuRow(
+              Icons.delete_outline,
               isPlayedMatch(match, now: ServerClock.now())
                   ? 'Supprimer définitivement…'
                   : 'Supprimer',
+              color: AppTheme.error,
             ),
           ),
         ],
@@ -292,6 +303,34 @@ class _StrongDeleteMatchDialogState extends State<StrongDeleteMatchDialog> {
           style: PfButtonStyles.danger,
           onPressed: _matches ? () => Navigator.pop(context, true) : null,
           child: const Text('Supprimer'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Une ligne de menu : icône + libellé (rouge pour une action destructive).
+class _MenuRow extends StatelessWidget {
+  const _MenuRow(this.icon, this.label, {this.color});
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            label,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            style: color == null ? null : TextStyle(color: color),
+          ),
         ),
       ],
     );
