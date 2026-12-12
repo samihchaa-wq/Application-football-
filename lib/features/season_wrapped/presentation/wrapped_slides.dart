@@ -83,7 +83,6 @@ List<Widget> buildWrappedSlides({
   required String? playerName,
   String? playerPhoto,
   required VoidCallback onShare,
-  required VoidCallback onShareByTheme,
   bool preview = false,
   int statsMask = WrappedStatOption.allMask,
 }) {
@@ -223,7 +222,6 @@ List<Widget> buildWrappedSlides({
           playerName: playerName,
           playerPhoto: playerPhoto,
           onShare: onShare,
-          onShareByTheme: onShareByTheme,
           statsMask: statsMask,
         ),
     };
@@ -644,7 +642,6 @@ class _ClosingSlide extends StatelessWidget {
     required this.playerName,
     required this.playerPhoto,
     required this.onShare,
-    required this.onShareByTheme,
     required this.statsMask,
   });
 
@@ -654,7 +651,6 @@ class _ClosingSlide extends StatelessWidget {
   final String? playerName;
   final String? playerPhoto;
   final VoidCallback onShare;
-  final VoidCallback onShareByTheme;
 
   @override
   Widget build(BuildContext context) {
@@ -669,7 +665,8 @@ class _ClosingSlide extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: AspectRatio(
-              aspectRatio: kSeasonWrappedShareWidth / kSeasonWrappedShareHeight,
+              aspectRatio:
+                  kSeasonWrappedShareWidth / kSeasonWrappedFullShareHeight,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: FittedBox(
@@ -694,26 +691,16 @@ class _ClosingSlide extends StatelessWidget {
               onPressed: onShare,
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
-                foregroundColor: skin.badgeText,
+                foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.title(skin.badgeText, size: 24)
+                textStyle: WrappedType.title(Colors.white, size: 24)
                     .copyWith(letterSpacing: 1.6),
               ),
               icon: const Icon(Icons.ios_share_rounded, size: 26),
               label: const Text('PARTAGER MON ANNÉE'),
-            ),
-            const SizedBox(height: 4),
-            TextButton(
-              onPressed: onShareByTheme,
-              style: TextButton.styleFrom(foregroundColor: skin.text),
-              child: Text(
-                'Partager par thème',
-                style: WrappedType.title(skin.text, size: 22)
-                    .copyWith(letterSpacing: .6),
-              ),
             ),
           ],
         ),
@@ -1152,17 +1139,21 @@ class WrappedRecapLine extends StatelessWidget {
     final size = dense ? 12.0 : 17.0;
 
     return Container(
-      margin: EdgeInsets.symmetric(vertical: dense ? 2 : 3),
+      margin: EdgeInsets.symmetric(vertical: dense ? 1 : 3),
       padding: EdgeInsets.symmetric(
-        horizontal: dense ? 0 : 8,
+        horizontal: 8,
         vertical: dense ? 3 : 4,
       ),
-      decoration: highlighted && !dense
-          ? BoxDecoration(
-              color: skin.text.withValues(alpha: .055),
-              borderRadius: BorderRadius.circular(6),
-            )
-          : null,
+      // Fond alterné et fine ligne : l'œil suit la ligne du libellé à sa valeur.
+      decoration: BoxDecoration(
+        color: highlighted ? skin.text.withValues(alpha: .055) : null,
+        borderRadius: BorderRadius.circular(6),
+        border: dense
+            ? Border(
+                bottom: BorderSide(color: skin.text.withValues(alpha: .14)),
+              )
+            : null,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

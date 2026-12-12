@@ -9,6 +9,9 @@ import 'package:flutter/material.dart';
 /// elles sortent en 1080 × 1350, le format portrait des messageries.
 const double kSeasonWrappedShareWidth = 360;
 const double kSeasonWrappedShareHeight = 450;
+
+/// La fiche complète reprend toutes les statistiques : elle est plus haute.
+const double kSeasonWrappedFullShareHeight = 600;
 const double kSeasonWrappedSharePixelRatio = 3;
 
 /// En-tête commun aux images partagées.
@@ -189,7 +192,7 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
 
     return SizedBox(
       width: kSeasonWrappedShareWidth,
-      height: kSeasonWrappedShareHeight,
+      height: kSeasonWrappedFullShareHeight,
       child: WrappedBackdrop(
         skin: skin,
         child: Padding(
@@ -207,11 +210,18 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final stat in wrapped.statsForMask(statsMask))
-                      WrappedRecapLine(stat: stat, skin: skin, dense: true),
+                    for (final (i, stat)
+                        in wrapped.ficheStatsForMask(statsMask).indexed)
+                      WrappedRecapLine(
+                        stat: stat,
+                        skin: skin,
+                        dense: true,
+                        highlighted: i.isOdd,
+                      ),
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
               _ShareSignature(skin: skin, playerName: playerName),
             ],
           ),

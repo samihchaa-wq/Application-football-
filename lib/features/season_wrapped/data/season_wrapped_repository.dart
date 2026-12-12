@@ -458,6 +458,48 @@ class SeasonWrapped {
           if (stat.option?.enabledIn(mask) ?? true) stat,
       ];
 
+  /// La fiche finale reprend TOUTES les statistiques des écrans : celles du
+  /// bilan, puis la série, le duo, les votes et la place dans le onze type.
+  List<SeasonWrappedStat> ficheStatsForMask(int mask) {
+    final me = xi?.players.where((p) => p.isMe).firstOrNull;
+    return [
+      ...statsForMask(mask),
+      if (longestStreak > 0)
+        SeasonWrappedStat(
+          label: 'Plus longue série',
+          shortLabel: 'Plus longue série',
+          value: longestStreak <= 1
+              ? '$longestStreak match'
+              : '$longestStreak matchs',
+          rank: streakRank,
+        ),
+      if (duoName != null)
+        SeasonWrappedStat(
+          label: 'Duo gagnant',
+          shortLabel: 'Duo gagnant',
+          value: duoName!,
+        ),
+      if (votedName != null)
+        SeasonWrappedStat(
+          label: 'Ton Homme du match',
+          shortLabel: 'Ton Homme du match',
+          value: votedName!,
+        ),
+      if (fanName != null)
+        SeasonWrappedStat(
+          label: 'Ton premier supporter',
+          shortLabel: 'Ton 1er supporter',
+          value: fanName!,
+        ),
+      if (me != null)
+        SeasonWrappedStat(
+          label: 'Onze type',
+          shortLabel: 'Onze type',
+          value: '${me.family} · ${me.winPct.round()} %',
+        ),
+    ];
+  }
+
   static String _formatDelay(double hours) =>
       WrappedDelay.fromHours(hours).text;
 }

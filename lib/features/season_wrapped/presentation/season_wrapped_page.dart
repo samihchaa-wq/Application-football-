@@ -365,64 +365,6 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     }
   }
 
-  Future<void> _openThemeSharing() async {
-    _pause();
-    final playerName = ref.read(wrappedPlayerNameProvider);
-    final chosen = await showModalBottomSheet<SeasonWrappedSheet>(
-      context: context,
-      backgroundColor: AppTheme.background,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'PARTAGER UNE PARTIE',
-                  style: WrappedType.label(AppTheme.textFaint, size: 12),
-                ),
-              ),
-            ),
-            for (final sheet
-                in widget.wrapped.sheetsForMask(ClubRules.wrappedStatsMask))
-              ListTile(
-                title: Text(
-                  sheet.title.toUpperCase(),
-                  style: WrappedType.title(AppTheme.textPrimary, size: 22),
-                ),
-                subtitle: Text(
-                  sheet.stats.map((stat) => stat.label).join(' · '),
-                  style: WrappedType.body(AppTheme.textFaint, size: 12),
-                ),
-                trailing: Icon(
-                  Icons.ios_share_outlined,
-                  color: AppTheme.accent,
-                  size: 20,
-                ),
-                onTap: () => Navigator.of(context).pop(sheet),
-              ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-    if (chosen == null) {
-      _resume();
-      return;
-    }
-    await _shareSheet(
-      SeasonWrappedShareSheet(
-        sheet: chosen,
-        seasonName: widget.wrapped.seasonName,
-        playerName: playerName,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     // Clavier : flèches pour changer d'écran, Espace pour suspendre ou
@@ -459,7 +401,6 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
           statsMask: statsMask,
         ),
       ),
-      onShareByTheme: _openThemeSharing,
       preview: widget.preview,
       statsMask: statsMask,
     );
