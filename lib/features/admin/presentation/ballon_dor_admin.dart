@@ -285,6 +285,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                 name: label.trim(),
                 description: badge.description,
                 currentImageUrl: badge.imageUrl,
+                existingCode: badge.code,
               );
         }
       }
@@ -331,6 +332,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                       dialogContext,
                       badgeColor: const Color(0xFF14161C),
                       initialBytes: newImage,
+                      transparentBackground: true,
                     );
                     if (edited != null) setLocal(() => newImage = edited);
                   },
@@ -370,6 +372,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                 description: description,
                 imageBytes: newImage,
                 currentImageUrl: existing?.imageUrl,
+                existingCode: existing?.code,
               );
       await ref
           .read(ceremonyRepositoryProvider)

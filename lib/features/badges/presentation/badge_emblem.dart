@@ -119,7 +119,7 @@ class BadgeEmblem extends StatelessWidget {
               );
 
     // Badge du Ballon d'or : même format que les autres, seul le fond change.
-    // L'image passe dans un rond doré devant le ciel étoilé.
+    // L'image se place comme sur les autres badges, devant le ciel étoilé.
     final starry = isBallonDorBadgeColor(color);
     final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
         (sourceUrl != null && sourceUrl.isNotEmpty);
@@ -133,34 +133,16 @@ class BadgeEmblem extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 const StarryBadgeBackground(),
-                Center(
-                  child: Container(
-                    width: size * 0.52,
-                    height: size * 0.52,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFFFD76A),
-                        width: size * 0.014,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFFFD76A).withValues(alpha: .45),
-                          blurRadius: size * 0.08,
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: hasImage
-                          ? illustration
-                          : Icon(
-                              Icons.emoji_events,
-                              color: const Color(0xFFFFD76A),
-                              size: size * 0.3,
-                            ),
+                if (hasImage)
+                  illustration
+                else
+                  Center(
+                    child: Icon(
+                      Icons.emoji_events,
+                      color: const Color(0xFFFFD76A),
+                      size: size * 0.4,
                     ),
                   ),
-                ),
               ],
             )
           : illustration,
