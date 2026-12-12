@@ -103,7 +103,7 @@ class CalendarScoreline extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: _ScorelineTeam(
+          child: CalendarScorelineTeam(
             name: homeName,
             isOwnTeam: ownIsHome,
             isHome: true,
@@ -118,7 +118,7 @@ class CalendarScoreline extends StatelessWidget {
           child: center,
         ),
         Expanded(
-          child: _ScorelineTeam(
+          child: CalendarScorelineTeam(
             name: awayName,
             isOwnTeam: !ownIsHome,
             isHome: false,
@@ -133,8 +133,9 @@ class CalendarScoreline extends StatelessWidget {
   }
 }
 
-class _ScorelineTeam extends StatelessWidget {
-  const _ScorelineTeam({
+class CalendarScorelineTeam extends StatelessWidget {
+  const CalendarScorelineTeam({
+    super.key,
     required this.name,
     required this.isOwnTeam,
     required this.isHome,
