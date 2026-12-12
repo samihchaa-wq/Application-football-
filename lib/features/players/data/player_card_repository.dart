@@ -160,6 +160,27 @@ class PlayerCardRepository {
   /// Les derniers matchs officiels, d'une saison à l'autre si besoin.
   static const recentMatchLimit = 5;
 
+  /// La clé de fiche d'un joueur de la saison, depuis son identifiant de
+  /// joueur de saison (celui d'une composition). `null` si on ne le retrouve
+  /// pas (invité, archive, coach).
+  Future<PlayerCardKey?> keyForSeasonPlayer(String seasonPlayerId) async {
+    final row = await _client
+        .from('season_players')
+        .select('first_name, last_name, is_goalkeeper, is_coach, profile_id')
+        .eq('id', seasonPlayerId)
+        .maybeSingle();
+    if (row == null || row['is_coach'] == true) return null;
+    final fullName =
+        '${row['first_name'] ?? ''} ${row['last_name'] ?? ''}'.trim();
+    final profileId = row['profile_id']?.toString();
+    if (fullName.isEmpty && profileId == null) return null;
+    return (
+      profileId: profileId,
+      fullName: fullName,
+      isGoalkeeper: row['is_goalkeeper'] == true,
+    );
+  }
+
   Future<PlayerCardDetails> fetch(PlayerCardKey key) async {
     final rows = await _client.from('season_players').select('''
       id,

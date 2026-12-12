@@ -136,7 +136,7 @@ class BadgeEmblemBody extends StatelessWidget {
                     descriptor.label,
                     width: size * (1 - 2 * _titleInsetRatio),
                     height: size * (labelRatio - _titleInsetRatio),
-                    fontSize: size * 0.14,
+                    fontSize: size * (descriptor.compactTitle ? 0.1 : 0.14),
                     color: Colors.white,
                   ),
           ),

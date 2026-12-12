@@ -97,17 +97,25 @@ class CompletedCompositionCard extends StatelessWidget {
     super.key,
     required this.composition,
     required this.fallbackPlayers,
+    this.onPlayerTap,
   });
 
   final MatchComposition? composition;
   final List<CompletedPlayerSummary> fallbackPlayers;
+
+  /// Appelé au toucher d'un joueur du terrain ou du banc (lecture seule :
+  /// ouvre sa fiche). Sans lui, les joueurs ne réagissent pas au toucher.
+  final ValueChanged<MatchCompositionEntry>? onPlayerTap;
 
   @override
   Widget build(BuildContext context) {
     final fieldEntries =
         composition?.entriesFor(MatchCompositionZone.field) ?? const [];
     if (fieldEntries.isNotEmpty) {
-      return _MpgCompletedCard(composition: composition!);
+      return _MpgCompletedCard(
+        composition: composition!,
+        onPlayerTap: onPlayerTap,
+      );
     }
 
     return Card(
@@ -139,9 +147,10 @@ class CompletedCompositionCard extends StatelessWidget {
 /// Rendu MPG d'une composition publiée (photos, couronne 👑, ballons et
 /// crampons 👟) pour un match terminé — identique à l'affichage d'avant-match.
 class _MpgCompletedCard extends StatelessWidget {
-  const _MpgCompletedCard({required this.composition});
+  const _MpgCompletedCard({required this.composition, this.onPlayerTap});
 
   final MatchComposition composition;
+  final ValueChanged<MatchCompositionEntry>? onPlayerTap;
 
   @override
   Widget build(BuildContext context) {
@@ -178,11 +187,18 @@ class _MpgCompletedCard extends StatelessWidget {
               Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
-                  child: CompositionPitch(entries: field),
+                  child: CompositionPitch(
+                    entries: field,
+                    onPlayerTap: onPlayerTap,
+                  ),
                 ),
               )
             else
-              _PitchWithBench(field: field, bench: bench),
+              _PitchWithBench(
+                field: field,
+                bench: bench,
+                onPlayerTap: onPlayerTap,
+              ),
           ],
         ),
       ),
@@ -195,10 +211,15 @@ class _MpgCompletedCard extends StatelessWidget {
 /// disponible : photos du banc et du terrain gardent ainsi la même taille,
 /// et les positions sur le terrain ne se chevauchent pas davantage.
 class _PitchWithBench extends StatelessWidget {
-  const _PitchWithBench({required this.field, required this.bench});
+  const _PitchWithBench({
+    required this.field,
+    required this.bench,
+    this.onPlayerTap,
+  });
 
   final List<MatchCompositionEntry> field;
   final List<MatchCompositionEntry> bench;
+  final ValueChanged<MatchCompositionEntry>? onPlayerTap;
 
   static const _pitchWidth = 340.0;
   static const _pitchHeight = _pitchWidth / 0.68;
@@ -255,7 +276,12 @@ class _PitchWithBench extends StatelessWidget {
                     const SizedBox(height: 8),
                     for (var i = 0; i < bench.length; i++) ...[
                       if (i > 0) const SizedBox(height: 10),
-                      CompositionPlayerTile(entry: bench[i]),
+                      CompositionPlayerTile(
+                        entry: bench[i],
+                        onTap: onPlayerTap == null
+                            ? null
+                            : () => onPlayerTap!(bench[i]),
+                      ),
                     ],
                   ],
                 ),
@@ -264,7 +290,10 @@ class _PitchWithBench extends StatelessWidget {
             const SizedBox(width: _gap),
             SizedBox(
               width: _pitchWidth,
-              child: CompositionPitch(entries: field),
+              child: CompositionPitch(
+                entries: field,
+                onPlayerTap: onPlayerTap,
+              ),
             ),
           ],
         ),

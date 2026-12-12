@@ -55,6 +55,8 @@ import 'package:petit_filet/features/platform/presentation/platform_control_page
     deferred as platform_control;
 import 'package:petit_filet/features/license/presentation/license_page.dart'
     deferred as license_page;
+import 'package:petit_filet/features/season_wrapped/presentation/ceremony_page.dart'
+    deferred as ceremony_page;
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_page.dart'
     deferred as season_wrapped;
 import 'package:petit_filet/features/sports_management/presentation/admin_guests_page.dart'
@@ -483,6 +485,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           builder: (_) => season_wrapped.SeasonWrappedPage(
             preview: state.uri.queryParameters['apercu'] == '1',
           ),
+        ),
+      ),
+      GoRoute(
+        path: '/wrapped/ceremony',
+        builder: (context, state) => DeferredRoutePage(
+          load: ceremony_page.loadLibrary,
+          builder: (_) => ceremony_page.SeasonCeremonyPage(),
         ),
       ),
       GoRoute(path: '/predictions', redirect: (_, __) => '/matches'),

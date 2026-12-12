@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_delivery.dart';
+import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
@@ -117,12 +118,34 @@ class BadgeEmblem extends StatelessWidget {
                 errorBuilder: (_, __, ___) => fallback,
               );
 
+    // Badge du Ballon d'or : même format que les autres, seul le fond change.
+    // L'image se place comme sur les autres badges, devant le ciel étoilé.
+    final starry = isBallonDorBadgeColor(color);
+    final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
+        (sourceUrl != null && sourceUrl.isNotEmpty);
     final body = BadgeEmblemBody(
       size: size,
       base: base,
       descriptor: _descriptor,
       value: baremeLabel,
-      child: illustration,
+      child: starry
+          ? Stack(
+              fit: StackFit.expand,
+              children: [
+                const StarryBadgeBackground(),
+                if (hasImage)
+                  illustration
+                else
+                  Center(
+                    child: Icon(
+                      Icons.emoji_events,
+                      color: const Color(0xFFFFD76A),
+                      size: size * 0.4,
+                    ),
+                  ),
+              ],
+            )
+          : illustration,
     );
     if (!showStar) return body;
 

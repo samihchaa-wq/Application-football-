@@ -241,12 +241,12 @@ class _LicensePageState extends ConsumerState<LicensePage> {
           for (final player in shown)
             Card(
               key: ValueKey(player.id),
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
                     child: Text(
                       _playerName(player),
                       style: Theme.of(context).textTheme.titleSmall,
@@ -257,6 +257,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                   // qui.
                   CheckboxListTile(
                     dense: true,
+                    visualDensity: const VisualDensity(vertical: -3),
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       'Licence',
@@ -272,6 +273,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                   for (final e in expenses)
                     CheckboxListTile(
                       dense: true,
+                      visualDensity: const VisualDensity(vertical: -3),
                       controlAffinity: ListTileControlAffinity.leading,
                       title: Text(
                         e.label,

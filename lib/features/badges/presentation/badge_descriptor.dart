@@ -2,7 +2,10 @@
 /// temporalité sur laquelle il l'est. Les deux tiennent sur deux lignes
 /// distinctes du socle, jamais sur une seule.
 class BadgeDescriptor {
-  const BadgeDescriptor(this.label, [this.period]);
+  const BadgeDescriptor(this.label, [this.period, this.compactTitle = false]);
+
+  /// Titre plus petit (badges du Ballon d'or : nom de catégorie + année).
+  final bool compactTitle;
 
   /// Le critère : `BUTS`, `MATCHS`, `TRIPLÉ`, `MACHINE À BUTS`…
   final String label;
