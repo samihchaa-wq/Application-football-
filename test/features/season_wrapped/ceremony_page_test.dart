@@ -13,8 +13,14 @@ class _FakeRepo implements CeremonyRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Map<String, dynamic> _cat(String key, String label) => {
+Map<String, dynamic> _cat(
+  String key,
+  String label, {
+  String kind = 'general',
+}) =>
+    {
       'key': key,
+      'kind': kind,
       'label': label,
       'hint': '',
       'candidates': [
