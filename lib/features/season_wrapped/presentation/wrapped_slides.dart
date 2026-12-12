@@ -1271,20 +1271,24 @@ class _XiSlide extends StatelessWidget {
               width: 2,
             ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < lines.length; i += 1) ...[
-                if (i > 0) const SizedBox(height: 14),
-                Row(
-                  children: [
-                    for (final player in lines[i])
-                      Expanded(
-                          child: _XiPlayerCell(player: player, skin: skin)),
-                  ],
-                ),
+          child: CustomPaint(
+            painter:
+                _PitchLinesPainter(color: skin.text.withValues(alpha: .16)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < lines.length; i += 1) ...[
+                  if (i > 0) const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      for (final player in lines[i])
+                        Expanded(
+                            child: _XiPlayerCell(player: player, skin: skin)),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -1390,4 +1394,44 @@ class _XiPlayerCell extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Les traits d'un terrain, très discrets, derrière le onze type : ligne
+/// médiane, rond central et surfaces.
+class _PitchLinesPainter extends CustomPainter {
+  const _PitchLinesPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final field = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(field, const Radius.circular(12)),
+      paint,
+    );
+    final midY = field.center.dy;
+    canvas.drawLine(Offset(field.left, midY), Offset(field.right, midY), paint);
+    canvas.drawCircle(field.center, field.width * .17, paint);
+    final boxWidth = field.width * .5;
+    final boxHeight = field.height * .13;
+    canvas.drawRect(
+      Rect.fromLTWH(
+          field.center.dx - boxWidth / 2, field.top, boxWidth, boxHeight),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(field.center.dx - boxWidth / 2, field.bottom - boxHeight,
+          boxWidth, boxHeight),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PitchLinesPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
