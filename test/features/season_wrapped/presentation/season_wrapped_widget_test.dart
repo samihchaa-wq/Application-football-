@@ -175,6 +175,9 @@ void main() {
   });
 
   testWidgets('l’aperçu annonce ses chiffres d’exemple', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _host(
         const SeasonWrappedPage(preview: true),
@@ -236,6 +239,9 @@ void main() {
 
   testWidgets('un appui à droite avance, un appui à gauche revient',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       _host(const SeasonWrappedPage(), _storyOverrides(), reducedMotion: true),
     );

@@ -47,6 +47,10 @@ Widget _host(_FakeMusic music) {
 /// Le démarrage de la musique attend la préférence « son coupé », qui est
 /// asynchrone : il faut laisser passer ce tour de boucle.
 Future<void> _open(WidgetTester tester, Widget app) async {
+  // Format téléphone : sur une fenêtre large, le bilan garde son cadre portrait.
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(app);
   for (var i = 0; i < 4; i += 1) {
     await tester.pump(const Duration(milliseconds: 16));

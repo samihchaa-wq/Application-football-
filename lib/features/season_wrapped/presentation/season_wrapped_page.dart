@@ -464,6 +464,17 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
       statsMask: statsMask,
     );
 
+    return WrappedRosterSize(
+      size: widget.wrapped.rosterSize,
+      child: _PhoneFrame(child: _storyStack(context, skin, slides)),
+    );
+  }
+
+  Widget _storyStack(
+    BuildContext context,
+    WrappedSkin skin,
+    List<Widget> slides,
+  ) {
     return Stack(
       children: [
         // Le contenu de l'écran courant seulement : une page voisine
@@ -580,6 +591,47 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
   }
 }
 
+/// Sur un écran large, le bilan garde son format « histoire » de téléphone,
+/// centré à pleine hauteur, au lieu de s'étirer en paysage (texte collé à
+/// gauche, 60 % de vide).
+class _PhoneFrame extends StatelessWidget {
+  const _PhoneFrame({required this.child});
+
+  final Widget child;
+
+  static const double _w = 390;
+  static const double _h = 844;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (!c.hasBoundedHeight || c.maxWidth < c.maxHeight * .75) return child;
+        return ColoredBox(
+          color: AppTheme.background,
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: _w / _h,
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: _w,
+                  height: _h,
+                  child: MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(size: const Size(_w, _h)),
+                    child: ClipRect(child: child),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Enveloppe la feuille capturée : la police et la direction du texte
 /// doivent être fixées, l'image ne dépend pas du thème de l'appareil.
 class _CaptureHost extends StatelessWidget {
@@ -678,17 +730,21 @@ class _StoryControls extends StatelessWidget {
           if (preview)
             // Des chiffres d'exemple ne doivent jamais pouvoir passer pour
             // un vrai bilan : l'aperçu le dit sur chaque écran.
-            Container(
-              key: const ValueKey('wrapped-preview-badge'),
-              margin: const EdgeInsets.only(left: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppTheme.admin,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                'APERÇU · CHIFFRES D’EXEMPLE',
-                style: WrappedType.label(AppTheme.textPrimary, size: 10),
+            Flexible(
+              child: Container(
+                key: const ValueKey('wrapped-preview-badge'),
+                margin: const EdgeInsets.only(left: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.admin,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'APERÇU · CHIFFRES D’EXEMPLE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: WrappedType.label(AppTheme.textPrimary, size: 10),
+                ),
               ),
             ),
           const Spacer(),
@@ -697,7 +753,7 @@ class _StoryControls extends StatelessWidget {
               key: const ValueKey('wrapped-mute-button'),
               tooltip: muted ? 'Remettre la musique' : 'Couper la musique',
               onPressed: onToggleMute,
-              iconSize: 20,
+              iconSize: 24,
               color: color,
               icon: Icon(
                   muted ? Icons.volume_off_outlined : Icons.volume_up_outlined),
@@ -706,7 +762,7 @@ class _StoryControls extends StatelessWidget {
             key: const ValueKey('wrapped-close-button'),
             tooltip: 'Fermer',
             onPressed: onClose,
-            iconSize: 20,
+            iconSize: 26,
             color: color,
             icon: const Icon(Icons.close),
           ),
