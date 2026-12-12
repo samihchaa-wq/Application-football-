@@ -71,7 +71,7 @@ class _ClubNumberFieldState extends State<ClubNumberField> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 132,
+      width: 112,
       child: Semantics(
         label: widget.label,
         child: TextField(
