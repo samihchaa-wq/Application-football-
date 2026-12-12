@@ -49,6 +49,9 @@ class BadgeDef {
   /// Étoile posée au-dessus du carré (paliers finaux + titres).
   final bool hasStar;
 
+  /// Badge remis aux vainqueurs de la cérémonie Ballon d'or.
+  bool get isBallonDor => code.startsWith('ballondor_');
+
   /// Badge « exploit » autonome (ex. Triplé/Quadruplé/Quintuplé) : affiché seul,
   /// sans barème gradué ni barre de progression.
   final bool standalone;
@@ -212,14 +215,24 @@ class Armoire {
 
   /// Section « Débloqués » : tous les badges gagnés, mystères compris. Un
   /// mystère gagné reste aussi révélé à sa place dans « Badges mystères ».
-  List<ArmoireBadge> get unlocked => validated;
+  List<ArmoireBadge> get unlocked => [
+        for (final b in validated)
+          if (!b.def.isBallonDor) b
+      ];
+
+  /// Section « Ballon d'or » : les badges des vainqueurs de la cérémonie, juste
+  /// sous « Débloqués » (où se trouvent les badges de fin de saison).
+  List<ArmoireBadge> get ballonDor => [
+        for (final b in validated)
+          if (b.def.isBallonDor) b
+      ];
 
   /// Section « Badges mystères » : badges pas encore gagnés et mystères déjà
   /// gagnés, mélangés par ordre alphabétique. Un mystère gagné se révèle à
   /// sa place au lieu de remonter en tête.
   List<ArmoireBadge> get toDiscover => [
         ...locked,
-        ...validated.where((b) => b.def.isMystery),
+        ...validated.where((b) => b.def.isMystery && !b.def.isBallonDor),
       ]..sort((a, b) => compareBadgeNames(a.def.name, b.def.name));
 
   /// Aperçu pour l'accueil : les badges validés les plus récents.
@@ -381,7 +394,8 @@ Armoire buildArmoire({
         stars: starCounts[b.code] ?? 1,
         isNew: isNewBadge(b.code),
       ));
-    } else {
+    } else if (!b.isBallonDor) {
+      // Un badge Ballon d'or reste invisible tant qu'on ne l'a pas gagné.
       locked.add(ArmoireBadge(
         def: b,
         state: BadgeState.locked,
