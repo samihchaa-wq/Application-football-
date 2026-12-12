@@ -692,6 +692,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     ClubRules.wrappedMusicKey: 'rewards',
     ClubRules.wrappedStatsMaskKey: 'rewards',
     ClubRules.yearWrappedOpenNowKey: 'rewards',
+    ClubRules.yearCeremonyEnabledKey: 'rewards',
+    ClubRules.yearCeremonyDaysKey: 'rewards',
     'notify_admin_signups': 'members',
   };
 
@@ -716,6 +718,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     if (key == 'notify_badges') return ClubModule.badges;
     if (key == ClubRules.wrappedMusicKey ||
         key == ClubRules.yearWrappedOpenNowKey ||
+        key == ClubRules.yearCeremonyEnabledKey ||
+        key == ClubRules.yearCeremonyDaysKey ||
         key == ClubRules.wrappedStatsMaskKey) {
       return ClubModule.seasonWrapped;
     }
@@ -789,6 +793,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     'notify_availability_j1',
     // Réglés dans l'écran Saison.
     ClubRules.yearWrappedOpenNowKey,
+    ClubRules.yearCeremonyEnabledKey,
+    ClubRules.yearCeremonyDaysKey,
     ClubRules.wrappedMusicKey,
     ClubRules.wrappedStatsMaskKey,
   };

@@ -4,6 +4,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
+import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 
 /// Les réglages du récap de l'année, regroupés dans l'écran Saison :
@@ -20,6 +21,7 @@ class _SeasonRecapSettingsCardState
     extends ConsumerState<SeasonRecapSettingsCard> {
   static const _keys = <String>{
     ClubRules.yearWrappedOpenNowKey,
+    ClubRules.yearCeremonyEnabledKey,
     ClubRules.wrappedMusicKey,
     ClubRules.wrappedStatsMaskKey,
   };
@@ -127,9 +129,110 @@ class _SeasonRecapSettingsCardState
     await _set(rule, selected);
   }
 
+  Future<void> _closeCeremony() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clôturer le vote ?'),
+        content: const Text(
+          'Les votes sont figés et les joueurs reçoivent les résultats.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clôturer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(ceremonyRepositoryProvider).adminClose();
+      messenger.showSnackBar(const SnackBar(content: Text('Vote clôturé.')));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Impossible de clôturer le vote.')),
+      );
+    }
+  }
+
+  Future<void> _editOver40() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(ceremonyRepositoryProvider);
+    List<CeremonyOver40Entry> entries;
+    try {
+      entries = await repository.adminOver40();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Liste indisponible.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final chosen = {
+      for (final e in entries)
+        if (e.over40) e.id,
+    };
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Candidats +40 ans'),
+          content: SizedBox(
+            width: 320,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final e in entries)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(e.name),
+                    value: chosen.contains(e.id),
+                    onChanged: (v) => setLocal(() {
+                      if (v == true) {
+                        chosen.add(e.id);
+                      } else {
+                        chosen.remove(e.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    try {
+      await repository.adminSetOver40(chosen.toList());
+      messenger
+          .showSnackBar(const SnackBar(content: Text('Liste enregistrée.')));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Enregistrement impossible.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final openNow = _rules[ClubRules.yearWrappedOpenNowKey];
+    final ceremony = _rules[ClubRules.yearCeremonyEnabledKey];
     final music = _rules[ClubRules.wrappedMusicKey];
     final stats = _rules[ClubRules.wrappedStatsMaskKey];
     return Card(
@@ -158,6 +261,34 @@ class _SeasonRecapSettingsCardState
                       ? null
                       : (value) => _set(openNow, value ? 1 : 0),
                 ),
+              if (ceremony != null)
+                PfSwitchTile(
+                  key: const ValueKey('club-rule-year_ceremony_enabled'),
+                  label: 'Cérémonie de fin d’année',
+                  hint: ceremony.description,
+                  value: ceremony.value == 1,
+                  onChanged: _pending.contains(ceremony.key)
+                      ? null
+                      : (value) => _set(ceremony, value ? 1 : 0),
+                ),
+              if (ceremony != null && ceremony.value == 1) ...[
+                ListTile(
+                  key: const ValueKey('ceremony-over40'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Candidats +40 ans'),
+                  subtitle: const Text('Liste gérée à la main'),
+                  trailing: const Icon(Icons.groups_outlined),
+                  onTap: _editOver40,
+                ),
+                ListTile(
+                  key: const ValueKey('ceremony-close'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Clôturer le vote maintenant'),
+                  subtitle: const Text('Les résultats sont alors dévoilés'),
+                  trailing: const Icon(Icons.flag_outlined),
+                  onTap: _closeCeremony,
+                ),
+              ],
               if (music != null)
                 PfSwitchTile(
                   key: const ValueKey('club-rule-wrapped_music'),
