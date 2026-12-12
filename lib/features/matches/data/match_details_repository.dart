@@ -11,8 +11,12 @@ class HeadToHeadMatch {
     this.location = '',
     this.id,
     this.isHistorical = false,
+    this.ownIsHome,
   });
 
+  /// Faux quand le club jouait à l'extérieur : le score s'écrit alors dans
+  /// l'ordre domicile – extérieur, comme dans l'onglet Info.
+  final bool? ownIsHome;
   final DateTime date;
   final String location;
   final int? scoreOwn;
@@ -271,6 +275,7 @@ class MatchDetailsRepository {
             scoreOpponent: (row['opponent_score'] as num?)?.toInt(),
             id: row['encounter_id']?.toString(),
             isHistorical: row['is_historical'] == true,
+            ownIsHome: row['is_home'] as bool?,
           ),
         )
         .toList();

@@ -13,7 +13,11 @@ class MatchResultScoreChip extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.semanticLabel,
+    this.ownIsHome,
   });
+
+  /// Faux : le club jouait à l'extérieur, on écrit le score domicile – extérieur.
+  final bool? ownIsHome;
 
   final int scoreOwn;
   final int scoreOpponent;
@@ -41,7 +45,9 @@ class MatchResultScoreChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '$scoreOwn–$scoreOpponent',
+            ownIsHome == false
+                ? '$scoreOpponent–$scoreOwn'
+                : '$scoreOwn–$scoreOpponent',
             style:
                 (textStyle ?? Theme.of(context).textTheme.bodyMedium)?.copyWith(
               color: color,

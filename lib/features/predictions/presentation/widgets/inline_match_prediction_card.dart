@@ -369,6 +369,7 @@ class _HeadToHead extends StatelessWidget {
           child: MatchResultScoreChip(
             scoreOwn: match.scoreOwn ?? 0,
             scoreOpponent: match.scoreOpponent ?? 0,
+            ownIsHome: match.ownIsHome,
             subtitle: dateLabel,
             semanticLabel:
                 route == null ? null : 'Ouvrir le match du $dateLabel',
