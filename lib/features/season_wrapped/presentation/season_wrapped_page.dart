@@ -425,6 +425,16 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
             duration: wrappedReducedMotion(context)
                 ? Duration.zero
                 : const Duration(milliseconds: 320),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(.04, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
             child: KeyedSubtree(
               key: ValueKey<int>(_index),
               child: slides[_index],

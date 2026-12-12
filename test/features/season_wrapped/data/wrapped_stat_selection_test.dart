@@ -14,6 +14,25 @@ void main() {
     expect(wrapped.statsForMask(WrappedStatOption.allMask), hasLength(10));
   });
 
+  test('la fiche finale reprend aussi série, duo, votes et onze type', () {
+    final labels = wrapped
+        .ficheStatsForMask(WrappedStatOption.allMask)
+        .map((stat) => stat.label)
+        .toList();
+    expect(
+        labels,
+        containsAll([
+          'Plus longue série',
+          'Duo gagnant',
+          'Ton Homme du match',
+          'Ton premier supporter',
+          'Onze type',
+        ]));
+    // Un réglage du club masque les statistiques de base, jamais les extras.
+    expect(wrapped.ficheStatsForMask(8).map((stat) => stat.label),
+        contains('Buts'));
+  });
+
   test('le réglage buts garde uniquement la page et le partage concernés', () {
     const mask = 8;
     expect(wrappedSlideSkins(wrapped, mask), hasLength(8));

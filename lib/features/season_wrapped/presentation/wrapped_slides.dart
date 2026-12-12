@@ -182,6 +182,7 @@ List<Widget> buildWrappedSlides({
           name: wrapped.duoName ?? '',
           photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
+          meInGoal: wrapped.playsInGoal,
           mine: playerName,
           caption: '${wrapped.duoWins ?? 0} victoires en '
               '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
@@ -240,11 +241,16 @@ class _SlideFrame extends StatelessWidget {
     required this.middle,
     this.bottom,
     this.watermark,
+    this.fill = false,
   });
 
   final WrappedSkin skin;
   final Widget top;
   final Widget middle;
+
+  /// Vrai : le milieu occupe toute la place restante, sans défilement (il doit
+  /// s'adapter à la hauteur disponible).
+  final bool fill;
   final Widget? bottom;
   final IconData? watermark;
 
@@ -276,15 +282,20 @@ class _SlideFrame extends StatelessWidget {
                 children: [
                   top,
                   Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [middle],
-                        ),
-                      ),
-                    ),
+                    child: fill
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 12),
+                            child: middle,
+                          )
+                        : Center(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [middle],
+                              ),
+                            ),
+                          ),
                   ),
                   if (bottom != null) bottom!,
                 ],
@@ -384,10 +395,12 @@ class _Caption extends StatelessWidget {
     required this.skin,
     required this.rank,
     this.outOf,
+    this.subtitle,
     this.delay = const Duration(milliseconds: 1300),
   });
 
   final String text;
+  final String? subtitle;
   final WrappedSkin skin;
   final int? rank;
   final int? outOf;
@@ -418,6 +431,16 @@ class _Caption extends StatelessWidget {
               ],
             ),
           ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle!,
+              style: WrappedType.label(
+                skin.text.withValues(alpha: .9),
+                size: 16,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -458,6 +481,7 @@ class _OpeningSlide extends StatelessWidget {
                   photoUrl: playerPhoto,
                   skin: skin,
                   size: 96,
+                  isGoalkeeper: wrapped.playsInGoal,
                 ),
               ),
             ),
@@ -573,6 +597,7 @@ class _PersonSlide extends StatelessWidget {
     required this.caption,
     this.mine,
     this.mePhoto,
+    this.meInGoal = false,
   });
 
   final WrappedSkin skin;
@@ -584,6 +609,9 @@ class _PersonSlide extends StatelessWidget {
   /// Le joueur lui-même, pour le duo seulement.
   final String? mine;
   final String? mePhoto;
+
+  /// Vrai quand tu joues le plus souvent au but : ta photo porte le maillot gardien.
+  final bool meInGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -608,6 +636,7 @@ class _PersonSlide extends StatelessWidget {
                         child: WrappedPhoto(
                           name: mine ?? '',
                           photoUrl: mePhoto,
+                          isGoalkeeper: meInGoal,
                           skin: skin,
                           size: 150,
                         ),
@@ -673,6 +702,12 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Le texte du bouton suit la luminosité de son fond : blanc sur un fond
+    // sombre ou vif, encre foncée sur un fond clair.
+    final shareInk = skin.badge.computeLuminance() > .5
+        ? const Color(0xFF14101F)
+        : Colors.white;
+
     return _SlideFrame(
       skin: skin,
       watermark: Icons.emoji_events_rounded,
@@ -682,14 +717,15 @@ class _ClosingSlide extends StatelessWidget {
         delay: const Duration(milliseconds: 200),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: AspectRatio(
-              aspectRatio:
-                  kSeasonWrappedShareWidth / kSeasonWrappedFullShareHeight,
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
+                // La fiche garde sa proportion : elle se lit en grand et le
+                // reste de l'écran défile, le bouton de partage restant en bas.
                 child: FittedBox(
-                  fit: BoxFit.contain,
+                  fit: BoxFit.fitWidth,
                   child: SeasonWrappedFullShareSheet(
                     wrapped: wrapped,
                     playerName: playerName,
@@ -710,12 +746,12 @@ class _ClosingSlide extends StatelessWidget {
               onPressed: onShare,
               style: FilledButton.styleFrom(
                 backgroundColor: skin.badge,
-                foregroundColor: Colors.white,
+                foregroundColor: shareInk,
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
-                textStyle: WrappedType.title(Colors.white, size: 24)
+                textStyle: WrappedType.title(shareInk, size: 24)
                     .copyWith(letterSpacing: 1.6),
               ),
               icon: const Icon(Icons.ios_share_rounded, size: 26),
@@ -897,7 +933,7 @@ class _BadgesSlide extends ConsumerWidget {
   final bool preview;
 
   /// Au-delà, la grille déborde de l'écran.
-  static const int _maxVignettes = 6;
+  static const int _maxVignettes = 12;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -960,18 +996,18 @@ class _BadgesSlide extends ConsumerWidget {
         children: [
           // La grille occupe déjà la moitié de l'écran : le compte se lit
           // plus petit que sur les écrans qui ne portent qu'un chiffre.
-          _GiantFigure(value: total, skin: skin, size: 100),
-          const SizedBox(height: 26),
+          _GiantFigure(value: total, skin: skin, size: 84),
+          const SizedBox(height: 16),
           WrappedReveal(
             delay: const Duration(milliseconds: 900),
             child: LayoutBuilder(
               builder: (context, contraintes) {
-                // Trois vignettes par ligne, comme dans l'armoire à badges.
-                const colonnes = 3;
+                // Quatre vignettes par ligne : douze badges tiennent en un écran.
+                const colonnes = 4;
                 const ecart = 12.0;
                 final largeur =
                     (contraintes.maxWidth - (colonnes - 1) * ecart) / colonnes;
-                final embleme = largeur < 87 ? largeur : 87.0;
+                final embleme = largeur < 70 ? largeur : 70.0;
                 // Tous les emblèmes n'ont pas la même hauteur : un badge de
                 // palmarès porte des étoiles au-dessus du rectangle. On
                 // réserve la plus grande hauteur pour tout le monde, et on
@@ -984,7 +1020,7 @@ class _BadgesSlide extends ConsumerWidget {
                 }
                 return Wrap(
                   spacing: ecart,
-                  runSpacing: 16,
+                  runSpacing: 8,
                   children: [
                     for (final badge in montrees)
                       _BadgeTile(
@@ -1147,16 +1183,18 @@ class WrappedRecapLine extends StatelessWidget {
     required this.skin,
     this.dense = false,
     this.highlighted = false,
+    this.size,
   });
 
   final SeasonWrappedStat stat;
+  final double? size;
   final WrappedSkin skin;
   final bool dense;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final size = dense ? 12.0 : 17.0;
+    final size = this.size ?? (dense ? 12.0 : 17.0);
 
     return Container(
       margin: EdgeInsets.symmetric(vertical: dense ? 1 : 3),
@@ -1263,6 +1301,7 @@ class _XiSlide extends StatelessWidget {
 
     return _SlideFrame(
       skin: skin,
+      fill: true,
       watermark: Icons.groups_rounded,
       top: _SlideLabel(
         text: xi.formation.isEmpty
@@ -1272,35 +1311,54 @@ class _XiSlide extends StatelessWidget {
       ),
       middle: WrappedReveal(
         delay: const Duration(milliseconds: 150),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF000000).withValues(alpha: .26),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: skin.text.withValues(alpha: .35),
-              width: 2,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < lines.length; i += 1) ...[
-                if (i > 0) const SizedBox(height: 14),
-                Row(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Tout tient sur un écran : la taille des photos suit la hauteur
+            // disponible et le nombre de lignes du dispositif.
+            final photo = ((box.maxHeight - 28) / lines.length - 28)
+                .clamp(34.0, 60.0)
+                .toDouble();
+            return Container(
+              height: box.maxHeight,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF000000).withValues(alpha: .26),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: skin.text.withValues(alpha: .35),
+                  width: 2,
+                ),
+              ),
+              child: CustomPaint(
+                painter: _PitchLinesPainter(
+                  color: skin.text.withValues(alpha: .16),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    for (final player in lines[i])
-                      Expanded(
-                          child: _XiPlayerCell(player: player, skin: skin)),
+                    for (final line in lines)
+                      Row(
+                        children: [
+                          for (final player in line)
+                            Expanded(
+                              child: _XiPlayerCell(
+                                player: player,
+                                skin: skin,
+                                photoSize: photo,
+                              ),
+                            ),
+                        ],
+                      ),
                   ],
                 ),
-              ],
-            ],
-          ),
+              ),
+            );
+          },
         ),
       ),
       bottom: _Caption(
-        text: 'Les 11 meilleurs taux de victoire de l’année.',
+        text: 'L’équipe de l’année',
+        subtitle: 'Basée sur les taux de victoire',
         skin: skin,
         rank: null,
         delay: const Duration(milliseconds: 900),
@@ -1310,10 +1368,15 @@ class _XiSlide extends StatelessWidget {
 }
 
 class _XiPlayerCell extends StatelessWidget {
-  const _XiPlayerCell({required this.player, required this.skin});
+  const _XiPlayerCell({
+    required this.player,
+    required this.skin,
+    this.photoSize = 60,
+  });
 
   final WrappedXiPlayer player;
   final WrappedSkin skin;
+  final double photoSize;
 
   @override
   Widget build(BuildContext context) {
@@ -1321,8 +1384,8 @@ class _XiPlayerCell extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 64,
-          height: 64,
+          width: photoSize + 4,
+          height: photoSize + 4,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
@@ -1331,8 +1394,9 @@ class _XiPlayerCell extends StatelessWidget {
                 WrappedPhoto(
                   name: player.name,
                   photoUrl: player.photo,
+                  isGoalkeeper: player.family == 'Gardien',
                   skin: skin,
-                  size: 60,
+                  size: photoSize,
                 ),
                 Positioned(
                   bottom: -4,
@@ -1394,11 +1458,47 @@ class _XiPlayerCell extends StatelessWidget {
                 .copyWith(letterSpacing: .2),
           ),
         ),
-        Text(
-          '${player.wins}/${player.matches}',
-          style: WrappedType.label(skin.text.withValues(alpha: .85), size: 12),
-        ),
       ],
     );
   }
+}
+
+/// Les traits d'un terrain, très discrets, derrière le onze type : ligne
+/// médiane, rond central et surfaces.
+class _PitchLinesPainter extends CustomPainter {
+  const _PitchLinesPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final field = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(field, const Radius.circular(12)),
+      paint,
+    );
+    final midY = field.center.dy;
+    canvas.drawLine(Offset(field.left, midY), Offset(field.right, midY), paint);
+    canvas.drawCircle(field.center, field.width * .17, paint);
+    final boxWidth = field.width * .5;
+    final boxHeight = field.height * .13;
+    canvas.drawRect(
+      Rect.fromLTWH(
+          field.center.dx - boxWidth / 2, field.top, boxWidth, boxHeight),
+      paint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(field.center.dx - boxWidth / 2, field.bottom - boxHeight,
+          boxWidth, boxHeight),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PitchLinesPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -11,9 +11,13 @@ class WrappedPhoto extends StatelessWidget {
     required this.skin,
     required this.photoUrl,
     this.size = 84,
+    this.isGoalkeeper = false,
   });
 
   final String name;
+
+  /// Un gardien porte le maillot gardien du club, pas celui des joueurs.
+  final bool isGoalkeeper;
   final String? photoUrl;
   final WrappedSkin skin;
   final double size;
@@ -45,6 +49,7 @@ class WrappedPhoto extends StatelessWidget {
         child: PlayerAvatar(
           photoUrl: photoUrl,
           name: name,
+          isGoalkeeper: isGoalkeeper,
           size: size * .92,
           fallbackScale: 1,
         ),
