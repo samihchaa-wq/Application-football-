@@ -25,6 +25,10 @@ create policy club_isolation on public.year_ceremony_nominees
   with check (club_id = (select private.current_club_id()));
 create policy club_scope_access on public.year_ceremony_nominees
   for all to club_scope using (true) with check (true);
+create policy active_authenticated_profile_only on public.year_ceremony_nominees
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
 
 create or replace function private.year_ceremony_nominees(
   p_year integer, p_category text

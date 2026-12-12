@@ -215,6 +215,10 @@ begin
       with check (club_id = (select private.current_club_id()))$p$, t);
     execute format($p$create policy club_scope_access on public.%I
       for all to club_scope using (true) with check (true)$p$, t);
+    execute format($p$create policy active_authenticated_profile_only on public.%I
+      as restrictive for all to authenticated
+      using ((select private.is_active_profile()))
+      with check ((select private.is_active_profile()))$p$, t);
   end loop;
 end
 $do$;
