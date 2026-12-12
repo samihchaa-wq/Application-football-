@@ -151,12 +151,24 @@ class _FitHeightFullWidthState extends State<_FitHeightFullWidth> {
   final GlobalKey _contentKey = GlobalKey();
   double _scale = 1;
   int _passes = 0;
+  bool _scrolls = false;
 
   void _measure() {
     if (!mounted) return;
     final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize || box.size.height <= 0) return;
-    final next = (widget.availableHeight / box.size.height).clamp(0.5, 1.0);
+    final raw = widget.availableHeight / box.size.height;
+    // Trop à l'étroit en hauteur (fenêtre d'ordinateur peu haute) : réduire
+    // tout rendait les textes minuscules. Sous 85 %, on laisse défiler.
+    if (raw < .85 && widget.width >= 600 && !_scrolls) {
+      setState(() {
+        _scrolls = true;
+        _scale = 1;
+      });
+      return;
+    }
+    if (_scrolls) return;
+    final next = raw.clamp(0.5, 1.0);
     // Au plus quelques passes : le texte peut se replier autrement quand la
     // largeur change, on s'arrête dès que l'échelle est stable.
     if ((next - _scale).abs() > .01 && _passes < 4) {
@@ -176,6 +188,7 @@ class _FitHeightFullWidthState extends State<_FitHeightFullWidth> {
 
   @override
   Widget build(BuildContext context) {
+    if (_scrolls) return SingleChildScrollView(child: widget.child);
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     return Align(
       alignment: Alignment.topCenter,

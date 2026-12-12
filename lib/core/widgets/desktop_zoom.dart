@@ -16,7 +16,7 @@ class DesktopZoom extends StatelessWidget {
   final Widget child;
 
   /// Hauteur « téléphone » de référence, en pixels logiques.
-  static const double referenceHeight = 560;
+  static const double referenceHeight = 640;
   static const double maxLogicalWidth = 800;
   static const double minWindowWidth = 700;
 
