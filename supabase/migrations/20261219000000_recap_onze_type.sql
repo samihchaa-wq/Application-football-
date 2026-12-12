@@ -57,11 +57,16 @@ declare
   v_start timestamptz := make_timestamptz(p_year, 1, 1, 0, 0, 0, 'Europe/Paris');
   v_end timestamptz := make_timestamptz(p_year + 1, 1, 1, 0, 0, 0, 'Europe/Paris');
   v_formation jsonb;
+  v_lines jsonb;
+  v_left jsonb;
   v_label text;
+  v_family text;
   v_need integer;
+  v_total integer;
   v_slot integer := 0;
   v_rows integer := 0;
   v_used uuid[] := '{}';
+  v_assigned uuid[] := '{}';
   v_filled jsonb := '{}'::jsonb;
   v_rec record;
 begin
@@ -80,10 +85,19 @@ begin
   ) on commit drop;
   truncate pg_temp.xi_placed;
   create temporary table if not exists pg_temp.xi_candidates (
-    player_key uuid, family text, player_name text, photo text, at_pos integer,
-    wins integer, win_pct numeric, goals integer, tier integer
+    player_key uuid, line text, player_name text, photo text, at_pos integer,
+    wins integer, win_pct numeric, goals integer, tier integer, line_n integer
   ) on commit drop;
   truncate pg_temp.xi_candidates;
+  create temporary table if not exists pg_temp.xi_chosen (
+    player_key uuid, line text, player_name text, photo text, at_pos integer,
+    wins integer, win_pct numeric, tier integer
+  ) on commit drop;
+  truncate pg_temp.xi_chosen;
+  create temporary table if not exists pg_temp.xi_assign (
+    player_key uuid, family text
+  ) on commit drop;
+  truncate pg_temp.xi_assign;
 
   -- Tous les matchs de l'année : ceux de l'application, plus ceux de l'archive
   -- du club (sauf matchs entre nous et jours déjà présents dans l'application).
@@ -176,48 +190,129 @@ begin
     limit 1
   ) nearest;
 
-  -- Le schéma le plus joué : la répartition des 11 titulaires par famille de
-  -- postes, la plus fréquente sur l'année (à égalité, la plus récente).
+  -- Le schéma le plus joué de l'année, d'abord par LIGNE (gardien, défense,
+  -- milieu, attaque : gauche, droite et axe regroupés), puis, parmi ces matchs,
+  -- le détail par poste le plus fréquent (il sert au nom « 4-1-4-1 » et au
+  -- placement final). À égalité, le plus récent.
   with per_match as (
     select match_id, family, count(*)::integer as n
     from pg_temp.xi_placed
     group by match_id, family
   ),
-  signature as (
-    select per_match.match_id,
-           jsonb_object_agg(per_match.family, per_match.n) as formation
+  lined as (
+    select match_id,
+           case family
+             when 'Gardien' then 'gk'
+             when 'Arrière latéral' then 'def'
+             when 'Défenseur central' then 'def'
+             when 'Ailier' then 'att'
+             when 'Attaquant' then 'att'
+             else 'mid'
+           end as line,
+           sum(n)::integer as n
     from per_match
-    group by per_match.match_id
-    having sum(per_match.n) = 11
+    group by 1, 2
+  ),
+  signature as (
+    select match_id, jsonb_object_agg(line, n) as lines
+    from lined
+    group by match_id
+    having sum(n) = 11
   )
-  select signature.formation
-  into v_formation
+  select signature.lines
+  into v_lines
   from signature
   join pg_temp.xi_matches xm on xm.id = signature.match_id
-  group by signature.formation
+  group by signature.lines
   order by count(*) desc, max(xm.kickoff_at) desc
   limit 1;
 
-  if v_formation is null then
+  if v_lines is null then
     return 0;
   end if;
 
-  with totals as (
-    select player_key, count(distinct match_id)::integer as total
+  with per_match as (
+    select match_id, family, count(*)::integer as n
     from pg_temp.xi_placed
-    group by player_key
+    group by match_id, family
   ),
-  at_pos as (
+  lined as (
+    select match_id,
+           case family
+             when 'Gardien' then 'gk'
+             when 'Arrière latéral' then 'def'
+             when 'Défenseur central' then 'def'
+             when 'Ailier' then 'att'
+             when 'Attaquant' then 'att'
+             else 'mid'
+           end as line,
+           sum(n)::integer as n
+    from per_match
+    group by 1, 2
+  ),
+  signature as (
+    select match_id, jsonb_object_agg(line, n) as lines
+    from lined
+    group by match_id
+    having sum(n) = 11
+  ),
+  detail as (
+    select match_id, jsonb_object_agg(family, n) as formation
+    from per_match
+    group by match_id
+  )
+  select detail.formation
+  into v_formation
+  from detail
+  join signature on signature.match_id = detail.match_id
+  join pg_temp.xi_matches xm on xm.id = detail.match_id
+  where signature.lines = v_lines
+  group by detail.formation
+  order by count(*) desc, max(xm.kickoff_at) desc
+  limit 1;
+
+  -- Candidats : chaque joueur est rattaché aux lignes où il a joué au moins deux
+  -- matchs ; son taux de victoire est celui de TOUS ses matchs de l'année.
+  -- Éligible : au moins un tiers des matchs de l'année (avec compo) ; seuil
+  -- élargi par paliers seulement si une ligne manque de candidats.
+  select count(distinct match_id)::integer into v_total from pg_temp.xi_placed;
+
+  with in_line as (
     select
       placed.player_key,
-      placed.family,
-      count(*)::integer as n,
-      count(*) filter (
+      case placed.family
+        when 'Gardien' then 'gk'
+        when 'Arrière latéral' then 'def'
+        when 'Défenseur central' then 'def'
+        when 'Ailier' then 'att'
+        when 'Attaquant' then 'att'
+        else 'mid'
+      end as line,
+      placed.match_id
+    from pg_temp.xi_placed placed
+  ),
+  at_line as (
+    select
+      in_line.player_key,
+      in_line.line,
+      count(distinct in_line.match_id)::integer as n,
+      count(distinct in_line.match_id) filter (
+        where xm.score_as_grinta > xm.score_adverse
+      )::integer as wins
+    from in_line
+    join pg_temp.xi_matches xm on xm.id = in_line.match_id
+    group by in_line.player_key, in_line.line
+  ),
+  totals as (
+    select
+      placed.player_key,
+      count(distinct placed.match_id)::integer as n,
+      count(distinct placed.match_id) filter (
         where xm.score_as_grinta > xm.score_adverse
       )::integer as wins
     from pg_temp.xi_placed placed
     join pg_temp.xi_matches xm on xm.id = placed.match_id
-    group by placed.player_key, placed.family
+    group by placed.player_key
   ),
   goals as (
     select scored.player_key, sum(scored.goals)::integer as goals
@@ -260,11 +355,7 @@ begin
         1
       from public.season_players season_player
       union all
-      select
-        history_player.player_id,
-        history_player.source_name,
-        null,
-        2
+      select history_player.player_id, history_player.source_name, null, 2
       from public.historical_match_players history_player
     ) candidate
     where candidate.name is not null
@@ -272,31 +363,32 @@ begin
   )
   insert into pg_temp.xi_candidates
   select
-    at_pos.player_key,
-    at_pos.family,
+    at_line.player_key,
+    at_line.line,
     names.name,
     coalesce(names.photo, (
       select season_player.photo_url
       from public.season_players season_player
-      where season_player.player_id = at_pos.player_key
+      where season_player.player_id = at_line.player_key
         and season_player.photo_url is not null
       order by season_player.joined_at desc
       limit 1
     )),
-    at_pos.n,
-    at_pos.wins,
-    round(100.0 * at_pos.wins / at_pos.n, 2),
+    totals.n,
+    totals.wins,
+    round(100.0 * totals.wins / totals.n, 2),
     coalesce(goals.goals, 0),
     case
-      when at_pos.n > 5 and at_pos.n::numeric / totals.total >= 0.30 then 0
-      when at_pos.n >= 4 and at_pos.n::numeric / totals.total >= 0.20 then 1
-      when at_pos.n >= 2 and at_pos.n::numeric / totals.total >= 0.10 then 2
+      when totals.n >= ceil(v_total / 3.0) and at_line.n >= 2 then 0
+      when totals.n >= ceil(v_total / 6.0) and at_line.n >= 2 then 1
+      when at_line.n >= 2 then 2
       else 3
-    end
-  from at_pos
-  join totals on totals.player_key = at_pos.player_key
-  join names on names.player_key = at_pos.player_key
-  left join goals on goals.player_key = at_pos.player_key;
+    end,
+    at_line.n
+  from at_line
+  join totals on totals.player_key = at_line.player_key
+  join names on names.player_key = at_line.player_key
+  left join goals on goals.player_key = at_line.player_key;
 
   -- Le schéma s'écrit ligne par ligne, de la défense à l'attaque : « 4-1-4-1 »,
   -- « 4-2-1-2-1 », « 4-3-3 » (trois milieux, deux ailiers et un attaquant).
@@ -322,32 +414,104 @@ begin
     where part > 0;
   end;
 
+  -- 1) Les meilleurs % de victoires de chaque ligne, nombre selon le schéma.
   for v_rec in
     select c.*
     from pg_temp.xi_candidates c
-    where v_formation ? c.family
-    order by c.tier asc, c.win_pct desc, c.at_pos desc, c.goals desc,
-             c.player_key
+    where v_lines ? c.line
+    order by c.tier asc, c.win_pct desc, c.line_n desc, c.at_pos desc,
+             c.goals desc, c.player_key
   loop
-    v_need := (v_formation ->> v_rec.family)::integer;
-    if coalesce((v_filled ->> v_rec.family)::integer, 0) >= v_need then
+    v_need := (v_lines ->> v_rec.line)::integer;
+    if coalesce((v_filled ->> v_rec.line)::integer, 0) >= v_need then
       continue;
     end if;
     if v_rec.player_key = any (v_used) then
       continue;
     end if;
-    v_slot := v_slot + 1;
     v_used := v_used || v_rec.player_key;
     v_filled := jsonb_set(
-      v_filled, array[v_rec.family],
-      to_jsonb(coalesce((v_filled ->> v_rec.family)::integer, 0) + 1)
+      v_filled, array[v_rec.line],
+      to_jsonb(coalesce((v_filled ->> v_rec.line)::integer, 0) + 1)
     );
+    insert into pg_temp.xi_chosen
+    values (v_rec.player_key, v_rec.line, v_rec.player_name, v_rec.photo,
+            v_rec.at_pos, v_rec.wins, v_rec.win_pct, v_rec.tier);
+  end loop;
+
+  -- 2) Une fois les joueurs choisis, on les place au poste précis le plus
+  -- logique : celui de leur ligne où chacun a le plus joué, sans doublon.
+  v_left := v_formation;
+  for v_rec in
+    select chosen.player_key, placed.family, count(distinct placed.match_id) as n
+    from pg_temp.xi_chosen chosen
+    join pg_temp.xi_placed placed on placed.player_key = chosen.player_key
+    where chosen.line = case placed.family
+        when 'Gardien' then 'gk'
+        when 'Arrière latéral' then 'def'
+        when 'Défenseur central' then 'def'
+        when 'Ailier' then 'att'
+        when 'Attaquant' then 'att'
+        else 'mid'
+      end
+    group by chosen.player_key, placed.family
+    order by n desc, chosen.player_key
+  loop
+    if v_rec.player_key = any (v_assigned) then
+      continue;
+    end if;
+    if coalesce((v_left ->> v_rec.family)::integer, 0) <= 0 then
+      continue;
+    end if;
+    v_assigned := v_assigned || v_rec.player_key;
+    v_left := jsonb_set(v_left, array[v_rec.family],
+                        to_jsonb((v_left ->> v_rec.family)::integer - 1));
+    insert into pg_temp.xi_assign values (v_rec.player_key, v_rec.family);
+  end loop;
+
+  -- Les joueurs restants prennent un poste libre de leur ligne.
+  for v_rec in
+    select chosen.player_key, chosen.line
+    from pg_temp.xi_chosen chosen
+    where not (chosen.player_key = any (v_assigned))
+    order by chosen.win_pct desc, chosen.player_key
+  loop
+    select f.key into v_family
+    from jsonb_each_text(v_left) f
+    where f.value::integer > 0
+      and v_rec.line = case f.key
+        when 'Gardien' then 'gk'
+        when 'Arrière latéral' then 'def'
+        when 'Défenseur central' then 'def'
+        when 'Ailier' then 'att'
+        when 'Attaquant' then 'att'
+        else 'mid'
+      end
+    order by f.key
+    limit 1;
+    if v_family is null then
+      continue;
+    end if;
+    v_assigned := v_assigned || v_rec.player_key;
+    v_left := jsonb_set(v_left, array[v_family],
+                        to_jsonb((v_left ->> v_family)::integer - 1));
+    insert into pg_temp.xi_assign values (v_rec.player_key, v_family);
+  end loop;
+
+  for v_rec in
+    select assign.family, chosen.*
+    from pg_temp.xi_assign assign
+    join pg_temp.xi_chosen chosen on chosen.player_key = assign.player_key
+    order by assign.family, chosen.win_pct desc, chosen.player_key
+  loop
+    v_slot := v_slot + 1;
     insert into public.year_wrapped_xi (
       year, slot, family, player_key, player_name, photo,
       matches_at_pos, wins_at_pos, win_pct, qualified, formation
     ) values (
-      p_year, v_slot, v_rec.family, v_rec.player_key, v_rec.player_name, v_rec.photo,
-      v_rec.at_pos, v_rec.wins, v_rec.win_pct, v_rec.tier = 0, v_label
+      p_year, v_slot, v_rec.family, v_rec.player_key, v_rec.player_name,
+      v_rec.photo, v_rec.at_pos, v_rec.wins, v_rec.win_pct, v_rec.tier = 0,
+      v_label
     );
     v_rows := v_rows + 1;
   end loop;

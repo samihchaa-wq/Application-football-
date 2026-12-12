@@ -1280,7 +1280,7 @@ class _XiSlide extends StatelessWidget {
         ),
       ),
       bottom: _Caption(
-        text: 'Le meilleur taux de victoire à chaque poste.',
+        text: 'Les meilleurs taux de victoire de l’année, ligne par ligne.',
         skin: skin,
         rank: null,
         delay: const Duration(milliseconds: 900),
