@@ -37,7 +37,7 @@ void main() {
       'can_vote': true,
       'voters': 3,
       'electorate': 19,
-      'categories': [_cat('yashin', 'Trophée Yashin')],
+      'categories': [_cat('yashin', 'Trophée Yashin', kind: 'gardien')],
     });
     expect(s.isVoting, isTrue);
     expect(s.categories.single.isGoalkeeperAward, isTrue);
