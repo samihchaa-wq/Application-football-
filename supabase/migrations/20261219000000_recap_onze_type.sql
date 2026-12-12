@@ -298,18 +298,29 @@ begin
   join names on names.player_key = at_pos.player_key
   left join goals on goals.player_key = at_pos.player_key;
 
-  -- Le schéma s'écrit comme d'habitude : défenseurs-milieux-attaquants.
-  select
-    coalesce(sum(f.value::integer) filter (
-      where f.key in ('Arrière latéral', 'Défenseur central')), 0)
-    || '-' ||
-    coalesce(sum(f.value::integer) filter (
-      where f.key in ('Milieu défensif', 'Milieu', 'Milieu offensif')), 0)
-    || '-' ||
-    coalesce(sum(f.value::integer) filter (
-      where f.key in ('Ailier', 'Attaquant')), 0)
-  into v_label
-  from jsonb_each(v_formation) f;
+  -- Le schéma s'écrit ligne par ligne, de la défense à l'attaque : « 4-1-4-1 »,
+  -- « 4-2-1-2-1 », « 4-3-3 » (trois milieux, deux ailiers et un attaquant).
+  declare
+    v_def integer := coalesce((v_formation ->> 'Arrière latéral')::integer, 0)
+      + coalesce((v_formation ->> 'Défenseur central')::integer, 0);
+    v_mdef integer := coalesce((v_formation ->> 'Milieu défensif')::integer, 0);
+    v_mid integer := coalesce((v_formation ->> 'Milieu')::integer, 0);
+    v_mo integer := coalesce((v_formation ->> 'Milieu offensif')::integer, 0);
+    v_wing integer := coalesce((v_formation ->> 'Ailier')::integer, 0);
+    v_att integer := coalesce((v_formation ->> 'Attaquant')::integer, 0);
+    v_parts integer[];
+  begin
+    if v_mo = 0 and v_mdef + v_mid = 3 and (v_mdef = 0 or v_mid = 0)
+       and v_wing = 2 and v_att = 1 then
+      v_parts := array[v_def, v_mdef, v_mid, v_mo, v_wing + v_att];
+    else
+      v_parts := array[v_def, v_mdef, v_mid, v_mo, v_wing, v_att];
+    end if;
+    select string_agg(part::text, '-')
+    into v_label
+    from unnest(v_parts) part
+    where part > 0;
+  end;
 
   for v_rec in
     select c.*
