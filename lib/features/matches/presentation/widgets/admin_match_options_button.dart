@@ -136,6 +136,8 @@ class AdminMatchOptionsButton extends ConsumerWidget {
 
     return PopupMenuButton<String>(
       tooltip: 'Options du match',
+      iconSize: 26,
+      padding: const EdgeInsets.all(10),
       icon: const Icon(Icons.more_vert),
       onSelected: (value) async {
         switch (value) {
