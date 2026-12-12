@@ -402,9 +402,8 @@ class _ColorChoice extends StatelessWidget {
                   customBorder: const CircleBorder(),
                   onTap: enabled ? () => onPick(AppTheme.parseHex(hex)!) : null,
                   child: Container(
-                    width: 40,
-                    height: 40,
-                    alignment: Alignment.center,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: AppTheme.parseHex(hex),
                       shape: BoxShape.circle,
@@ -415,18 +414,6 @@ class _ColorChoice extends StatelessWidget {
                         width: hex == currentHex ? 3 : 1,
                       ),
                     ),
-                    child: hex == currentHex
-                        ? Icon(
-                            Icons.check,
-                            size: 20,
-                            color: ThemeData.estimateBrightnessForColor(
-                                      AppTheme.parseHex(hex)!,
-                                    ) ==
-                                    Brightness.dark
-                                ? Colors.white
-                                : Colors.black,
-                          )
-                        : null,
                   ),
                 ),
               ),
