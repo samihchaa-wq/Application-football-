@@ -665,6 +665,12 @@ begin
   if p_year is null or private.year_ceremony_year() is distinct from p_year then
     return;
   end if;
+  -- Chiffres des joueurs : calculés à l'ouverture si le récap ne l'a pas déjà
+  -- fait (la cérémonie est indépendante du récap).
+  if not exists (select 1 from public.year_ceremony c where c.year = p_year)
+     or not exists (select 1 from public.year_wrapped w where w.year = p_year) then
+    perform private.build_year_wrapped(p_year);
+  end if;
   if not exists (select 1 from public.year_wrapped w where w.year = p_year) then
     return;
   end if;
@@ -714,6 +720,8 @@ declare
 begin
   select open_year.year into v_year from private.year_wrapped_open_year() open_year;
   if v_year is null then
+    -- Récap fermé : la cérémonie, elle, suit son propre interrupteur.
+    perform private.process_year_ceremony(private.year_ceremony_year());
     return 0;
   end if;
 
@@ -732,7 +740,7 @@ begin
   end if;
 
   perform private.notify_year_wrapped_ready(v_year);
-  perform private.process_year_ceremony(v_year);
+  perform private.process_year_ceremony(private.year_ceremony_year());
   return v_done;
 end;
 $function$;

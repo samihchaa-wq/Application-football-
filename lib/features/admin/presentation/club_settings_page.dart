@@ -719,9 +719,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     if (key == 'notify_badges') return ClubModule.badges;
     if (key == ClubRules.wrappedMusicKey ||
         key == ClubRules.yearWrappedOpenNowKey ||
-        key == ClubRules.yearCeremonyEnabledKey ||
-        key == ClubRules.yearCeremonyDaysKey ||
-        key == ClubRules.yearCeremonyEndHourKey ||
         key == ClubRules.wrappedStatsMaskKey) {
       return ClubModule.seasonWrapped;
     }

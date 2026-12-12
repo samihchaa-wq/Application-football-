@@ -154,7 +154,23 @@ as $function$
   order by r.rn;
 $function$;
 
--- La cérémonie n'existe que si le club a créé au moins une catégorie.
+-- Année visée par la cérémonie : celle du récap s'il est ouvert, sinon l'année
+-- en cours. La cérémonie ne dépend pas de l'ouverture du récap.
+create or replace function private.year_ceremony_target_year()
+ returns integer
+ language sql
+ stable
+ security definer
+ set search_path to ''
+as $function$
+  select coalesce(
+    (select open_year.year from private.year_wrapped_open_year() open_year),
+    extract(year from now() at time zone 'Europe/Paris')::integer
+  );
+$function$;
+
+-- Ouverte par son propre interrupteur, et seulement si le club a créé au moins
+-- une catégorie.
 create or replace function private.year_ceremony_year()
  returns integer
  language sql
@@ -162,10 +178,9 @@ create or replace function private.year_ceremony_year()
  security definer
  set search_path to ''
 as $function$
-  select (
-    select open_year.year from private.year_wrapped_open_year() open_year
-  )
+  select private.year_ceremony_target_year()
   where coalesce(private.club_rule('year_ceremony_enabled'), 0) = 1
+    and private.year_ceremony_target_year() >= 2026
     and exists (
       select 1 from public.year_ceremony_categories c
       where c.club_id = private.current_club_id()
@@ -417,6 +432,9 @@ revoke all on function public.admin_save_year_ceremony_category(text, text, text
 revoke all on function public.admin_delete_year_ceremony_category(text) from public, anon;
 alter function private.year_ceremony_year() owner to club_scope;
 grant execute on function private.year_ceremony_year() to club_scope;
+revoke all on function private.year_ceremony_target_year() from public;
+alter function private.year_ceremony_target_year() owner to club_scope;
+grant execute on function private.year_ceremony_target_year() to club_scope;
 alter function private.year_ceremony_setup() owner to club_scope;
 alter function public.get_year_ceremony_state() owner to club_scope;
 alter function public.get_year_ceremony_results() owner to club_scope;

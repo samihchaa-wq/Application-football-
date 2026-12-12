@@ -193,9 +193,6 @@ begin
     raise exception 'Active profile required' using errcode = '42501';
   end if;
   v_year := private.year_ceremony_year();
-  if v_year is null then
-    raise exception 'La cérémonie n’est pas ouverte.' using errcode = '22023';
-  end if;
   select phase.phase into v_phase from private.year_ceremony_phase(v_year) phase;
   if v_phase is distinct from 'voting' then
     raise exception 'Le vote est terminé.' using errcode = '22023';
@@ -230,7 +227,6 @@ $function$;
 create or replace function public.admin_get_year_ceremony_nominees(p_category text)
  returns jsonb
  language plpgsql
- stable
  security definer
  set search_path to ''
 as $function$
@@ -240,9 +236,10 @@ begin
   if not (select private.is_admin()) or not public.is_active_profile() then
     raise exception 'Réservé aux administrateurs.' using errcode = '42501';
   end if;
-  select open_year.year into v_year from private.year_wrapped_open_year() open_year;
-  if v_year is null then
-    return jsonb_build_object('custom', false, 'players', '[]'::jsonb);
+  v_year := private.year_ceremony_target_year();
+  -- Les chiffres de l'année peuvent ne pas encore exister (récap pas ouvert).
+  if not exists (select 1 from public.year_wrapped w where w.year = v_year) then
+    perform private.build_year_wrapped(v_year);
   end if;
   return jsonb_build_object(
     'custom', exists (
@@ -279,9 +276,10 @@ begin
   if not (select private.is_admin()) or not public.is_active_profile() then
     raise exception 'Réservé aux administrateurs.' using errcode = '42501';
   end if;
-  select open_year.year into v_year from private.year_wrapped_open_year() open_year;
-  if v_year is null then
-    raise exception 'La cérémonie n’est pas ouverte.' using errcode = '22023';
+  v_year := private.year_ceremony_target_year();
+  -- Les chiffres de l'année peuvent ne pas encore exister (récap pas ouvert).
+  if not exists (select 1 from public.year_wrapped w where w.year = v_year) then
+    perform private.build_year_wrapped(v_year);
   end if;
   delete from public.year_ceremony_nominees n
   where n.year = v_year and n.category = p_category;
