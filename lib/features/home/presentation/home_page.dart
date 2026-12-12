@@ -296,6 +296,7 @@ class _LastMatchBubble extends ConsumerWidget {
                   )
                 else
                   _TeamsLine(
+                    ownIsHome: match.isHome,
                     left: left,
                     right: right,
                     center: FixtureScore(
@@ -435,6 +436,7 @@ class _NextMatchBubble extends ConsumerWidget {
                   )
                 else
                   _TeamsLine(
+                    ownIsHome: match.isHome,
                     left: match.isHome
                         ? ClubIdentity.name
                         : (match.opponentName ?? 'Adversaire'),
@@ -611,29 +613,36 @@ class _TeamsLine extends StatelessWidget {
     required this.left,
     required this.right,
     required this.center,
+    required this.ownIsHome,
   });
 
+  final bool ownIsHome;
   final String left;
   final String right;
   final Widget center;
 
   @override
   Widget build(BuildContext context) {
-    Widget team(String name) => CalendarTeamName(
+    // Le logo du club s'affiche à côté de son nom, comme dans le Calendrier.
+    Widget team(String name, {required bool own, required bool home}) =>
+        CalendarScorelineTeam(
           name: name,
+          isOwnTeam: own,
+          isHome: home,
           color: AppTheme.textPrimary,
-          fontSize: 17,
+          nameSize: 17,
+          crestSize: 26,
           limitLines: false,
         );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Expanded(child: Center(child: team(left))),
+        Expanded(child: team(left, own: ownIsHome, home: true)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: center,
         ),
-        Expanded(child: Center(child: team(right))),
+        Expanded(child: team(right, own: !ownIsHome, home: false)),
       ],
     );
   }
