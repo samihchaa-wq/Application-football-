@@ -109,6 +109,24 @@ Future<void> confirmProfilePhotoReferenceWrite({
   }
 }
 
+/// Faux seulement quand le serveur d'identité dit clairement que le compte de
+/// la session n'existe plus (supprimé alors que la session reste ouverte).
+/// Réseau coupé, lenteur ou doute : on répond vrai, pour ne jamais
+/// déconnecter quelqu'un à tort.
+Future<bool> checkAccountStillExists(SupabaseClient client) async {
+  try {
+    await client.auth.getUser().timeout(const Duration(seconds: 12));
+    return true;
+  } on AuthException catch (error) {
+    final code = error.code?.toLowerCase();
+    if (code == 'user_not_found' || code == 'session_not_found') return false;
+    final status = int.tryParse(error.statusCode ?? '');
+    return !(status == 403 || status == 404);
+  } catch (_) {
+    return true;
+  }
+}
+
 class AuthRepository {
   AuthRepository(this._client);
 
