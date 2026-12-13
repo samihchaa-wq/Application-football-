@@ -32,12 +32,17 @@ class FakeAuth extends StateNotifier<AuthState> implements AuthController {
 }
 
 class Fake extends StateNotifier<MatchesState> implements MatchesController {
-  Fake(List<MatchModel> m) : super(MatchesState(matches: m));
+  Fake(List<MatchModel> m, {String? error})
+      : super(MatchesState(matches: m, error: error));
+  int loads = 0;
   @override
   Future<void> load(
       {String? seasonId,
       bool allSeasons = false,
-      bool forceRefresh = false}) async {}
+      bool forceRefresh = false}) async {
+    loads++;
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
@@ -107,6 +112,8 @@ Future<void> pumpHome(
   String convocationState = 'published',
   NotificationHistoryEntry? notification,
   bool notificationError = false,
+  String? matchesError,
+  Fake? fake,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -130,7 +137,8 @@ Future<void> pumpHome(
           (ref, period) async => StatisticsPeriodData(
               period: period, label: 'Saison', players: const []),
         ),
-        matchesControllerProvider.overrideWith((ref) => Fake(matches)),
+        matchesControllerProvider
+            .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
         clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
@@ -301,6 +309,17 @@ void main() {
   testWidgets('aucun match : message simple', (tester) async {
     await pumpHome(tester, []);
     expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+  });
+
+  testWidgets('réseau coupé : on le dit et on peut réessayer', (tester) async {
+    final fake = Fake(const [], error: 'Connexion impossible.');
+    await pumpHome(tester, const [], fake: fake);
+    expect(find.text('Aucun match pour le moment.'), findsNothing);
+    expect(find.text('Impossible de charger les matchs.'), findsOneWidget);
+    final avant = fake.loads;
+    await tester.tap(find.text('Réessayer'));
+    await tester.pump();
+    expect(fake.loads, avant + 1);
   });
 
   testWidgets('match en cours : EN DIRECT, sans compte des joueurs',
