@@ -96,10 +96,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               : (past.isEmpty && next.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Center(child: Text('Aucun match pour le moment.')),
-                    )
+                  ? (state.error != null
+                      ? _LoadError(
+                          message: state.error!,
+                          onRetry: () => ref
+                              .read(matchesControllerProvider.notifier)
+                              .load(allSeasons: true, forceRefresh: true),
+                        )
+                      : const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Center(
+                            child: Text('Aucun match pour le moment.'),
+                          ),
+                        ))
                   : null);
           final content = Column(
             mainAxisSize: MainAxisSize.min,
@@ -202,6 +211,35 @@ class _FitHeightFullWidthState extends State<_FitHeightFullWidth> {
       ),
     );
   }
+}
+
+/// Le réseau a lâché : on le dit, au lieu d'écrire « Aucun match ».
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Impossible de charger les matchs.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppTheme.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: onRetry, child: const Text('Réessayer')),
+          ],
+        ),
+      );
 }
 
 class _Spaced extends StatelessWidget {
