@@ -1,5 +1,7 @@
 # Chantier 161 — promotions et parrainage par équipe
 
+> **Retiré le 13/12/2026** : le parrainage et les promotions décrits ici ont été supprimés (un seul prix, 79 € par club et par an). Note gardée pour l’historique.
+
 Reprise du 16 novembre 2026. Références : #161, #159, plan #147.
 Base lue : `main` `61e941b15bfd5df6c9e00281bb38bbf565d9b871`.
 

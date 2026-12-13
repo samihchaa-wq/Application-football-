@@ -45,7 +45,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   final _inviteCodeController = TextEditingController();
   final _clubNameController = TextEditingController();
   final _clubShortNameController = TextEditingController();
-  final _referralCodeController = TextEditingController();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -87,7 +86,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     _inviteCodeController.dispose();
     _clubNameController.dispose();
     _clubShortNameController.dispose();
-    _referralCodeController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
@@ -113,7 +111,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     final inviteCode = normalizeInviteCode(_inviteCodeController.text);
     final clubName = _clubNameController.text.trim();
     final clubShortName = _clubShortNameController.text.trim();
-    final referralCode = normalizeReferralCode(_referralCodeController.text);
 
     if (_mode == RegisterMode.join && !inviteCodePattern.hasMatch(inviteCode)) {
       _showError(
@@ -128,12 +125,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       }
       if (clubShortName.length > 12) {
         _showError('Le nom court ne doit pas dépasser 12 caractères.');
-        return;
-      }
-      if (referralCode.isNotEmpty && !isValidReferralCode(referralCode)) {
-        _showError(
-          'Code parrain invalide : il commence par PF et compte 8 caractères.',
-        );
         return;
       }
     }
@@ -216,7 +207,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               acceptedClubContractVersion: clubContractVersion,
               ageConfirmation: ageConfirmation,
               email: email,
-              referralCode: referralCode,
               captchaToken: captchaToken,
             )
           : await repository.joinClub(
@@ -313,15 +303,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   textCapitalization: TextCapitalization.characters,
                   decoration: const InputDecoration(
                     labelText: 'Nom court (facultatif)',
-                  ),
-                ),
-                TextField(
-                  key: const Key('register-referral-code'),
-                  controller: _referralCodeController,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    labelText: 'Code parrain (facultatif)',
                   ),
                 ),
               ],

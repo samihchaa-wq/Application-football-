@@ -406,13 +406,6 @@ select is(
         'private.run_for_each_club_with_due_live_events(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',
-        -- Parrainage : réservées à la fonction serveur d'inscription
-        -- (service_role), comme le code d'invitation.
-        'club_for_referral_code(text)',
-        'attach_club_referral(uuid,text)',
-        -- Ne livre au parrain que le nom de ses clubs filleuls (et au filleul
-        -- celui de son parrain) ; exécutable seulement par club_scope.
-        'private.club_referral_overview(uuid)',
         'promote_club_founder(uuid,uuid)',
         'found_club(uuid,uuid,text)',
         'discard_empty_club(uuid)',
@@ -430,10 +423,9 @@ select is(
         -- Paiement par carte (Stripe) : effet commun d'un paiement, interne ;
         -- administrateur du club (même suspendu pour impayé) ; confirmation
         -- de Stripe réservée à service_role.
-        'private.apply_club_payment(uuid,integer,text,date,text,uuid,integer,integer,text)',
+        'private.apply_club_payment(uuid,integer,text,date,text,uuid,text)',
         'private.billing_admin_club_id()',
         'admin_prepare_card_payment()',
-        'admin_claim_free_year()',
         'stripe_record_card_payment(uuid,text,integer,text)',
         -- Gestionnaire de l'éditeur (garde is_platform_operator) et suivi
         -- Stripe (service_role seulement).
@@ -445,7 +437,7 @@ select is(
         'platform_payment_alerts()',
         'platform_resolve_alert(uuid)',
         'platform_billing_settings()',
-        'platform_save_billing_settings(integer,integer,integer,integer)',
+        'platform_save_billing_settings(integer,integer)',
         'platform_set_club_terms(uuid,integer,text)',
         'platform_set_club_access(uuid,boolean)',
         'platform_ledger(date,date)',

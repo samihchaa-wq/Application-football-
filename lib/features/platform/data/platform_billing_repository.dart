@@ -248,14 +248,10 @@ class PlatformBillingRepository {
 
   Future<PlatformBillingSettings> saveSettings({
     required int basePriceCents,
-    required int referralRatePercent,
-    required int referralCapPercent,
     required int trialDays,
   }) async {
     final result = await _rpc('platform_save_billing_settings', {
       'p_base_price_cents': basePriceCents,
-      'p_referral_rate_percent': referralRatePercent,
-      'p_referral_cap_percent': referralCapPercent,
       'p_trial_days': trialDays,
     }).timeout(_timeout);
     if (result is! Map) throw const FormatException('Invalid settings');

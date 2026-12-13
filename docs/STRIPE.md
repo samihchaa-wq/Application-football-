@@ -5,15 +5,16 @@
 1. L'admin du club appuie sur « Payer par carte » (écran Abonnement, ou écran
    « club suspendu »).
 2. La fonction `stripe-checkout` appelle `admin_prepare_card_payment()` avec le
-   jeton de l'admin : la base calcule et fige le montant (parrainage compris).
+   jeton de l'admin : la base calcule et fige le montant (le tarif du club).
 3. Stripe Checkout encaisse ce montant exact. Un appui répété dans les
    30 minutes réutilise le même paiement en attente (pas de second paiement à
    régler) ; la page de paiement expire 32 minutes après sa création.
 4. Stripe appelle `stripe-webhook` (signature vérifiée), qui appelle
    `stripe_record_card_payment()` : même effet qu'un paiement noté à la main
-   (année ouverte, club rouvert, facture, parrainage). Idempotent.
-5. Parrainage à 100 % : bouton « Activer mon année offerte »
-   (`admin_claim_free_year()`), sans Stripe.
+   (année ouverte, club rouvert, facture). Idempotent.
+
+Il n'y a plus de parrainage ni d'année offerte (retiré le 13/12/2026) : un seul
+prix, celui du club (79 € par an par défaut).
 
 Remboursements : depuis la fiche d'un club dans le Gestionnaire
 (« Rembourser »). Une carte est remboursée par la fonction `stripe-refund`
