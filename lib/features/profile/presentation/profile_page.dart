@@ -612,7 +612,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     if (!mounted) return;
     // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
     final error = ref.read(authControllerProvider).error;
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(this.context).showSnackBar(
       SnackBar(
         content: Text(
           changed
