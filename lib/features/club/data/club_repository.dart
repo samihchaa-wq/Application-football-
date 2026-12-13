@@ -17,6 +17,7 @@ class Club {
     required this.name,
     required this.shortName,
     required this.inviteCode,
+    this.inviteCodeExpiresAt,
     this.primaryColor,
     this.secondaryColor,
     this.logoPath,
@@ -29,6 +30,9 @@ class Club {
         name: json['name'] as String? ?? '',
         shortName: json['short_name'] as String? ?? '',
         inviteCode: json['invite_code'] as String? ?? '',
+        inviteCodeExpiresAt: DateTime.tryParse(
+          json['invite_code_expires_at'] as String? ?? '',
+        ),
         primaryColor: json['primary_color'] as String?,
         secondaryColor: json['secondary_color'] as String?,
         logoPath: json['logo_path'] as String?,
@@ -40,6 +44,10 @@ class Club {
   final String name;
   final String shortName;
   final String inviteCode;
+
+  /// Fin de validité du code d'invitation (null : le code n'expire pas, cas
+  /// d'un club neuf dont le code n'a jamais été renouvelé).
+  final DateTime? inviteCodeExpiresAt;
 
   /// Couleurs du club au format « #RRGGBB » (null : couleurs par défaut).
   final String? primaryColor;
@@ -309,7 +317,7 @@ class ClubRepository {
         final row = await _client
             .from('clubs')
             .select(
-              'id,name,short_name,invite_code,primary_color,secondary_color,logo_path,kits,timezone',
+              'id,name,short_name,invite_code,invite_code_expires_at,primary_color,secondary_color,logo_path,kits,timezone',
             )
             .single();
         return Club.fromJson(row);
