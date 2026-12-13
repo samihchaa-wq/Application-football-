@@ -138,8 +138,8 @@ class HomeZone extends ConsumerWidget {
     };
 
     Widget arrow(IconData icon, String tip, int d) => SizedBox(
-          width: 40,
-          height: 34,
+          width: 44,
+          height: 44,
           child: IconButton(
             padding: EdgeInsets.zero,
             tooltip: tip,
@@ -154,16 +154,21 @@ class HomeZone extends ConsumerWidget {
         children: [
           arrow(Icons.chevron_left, 'Module précédent', -1),
           Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppTheme.displayFont,
-                fontSize: 12,
-                fontWeight: FontWeight.w400,
-                letterSpacing: 1.4,
-                height: 1.1,
-                color: titleColor,
+            child: Semantics(
+              label: 'Module ${all.indexOf(current) + 1} sur ${all.length}, '
+                  '$title',
+              excludeSemantics: true,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppTheme.displayFont,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: 1.4,
+                  height: 1.1,
+                  color: titleColor,
+                ),
               ),
             ),
           ),
@@ -171,20 +176,22 @@ class HomeZone extends ConsumerWidget {
         ],
       ),
     );
-    final dots = Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final b in all)
-          Container(
-            width: 6,
-            height: 6,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: b == current ? border : border.withValues(alpha: .3),
+    final dots = ExcludeSemantics(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final b in all)
+            Container(
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: b == current ? border : border.withValues(alpha: .3),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

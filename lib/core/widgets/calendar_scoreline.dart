@@ -71,8 +71,13 @@ class CalendarScoreline extends StatelessWidget {
       final own = ownIsHome ? homeScore! : awayScore!;
       final opponent = ownIsHome ? awayScore! : homeScore!;
       final scoreColor = MatchFixture.resultColor(own, opponent);
+      final outcome = own > opponent
+          ? 'victoire'
+          : own < opponent
+              ? 'défaite'
+              : 'match nul';
       center = Semantics(
-        label: '$homeName $homeScore, $awayName $awayScore',
+        label: '$homeName $homeScore, $awayName $awayScore, $outcome',
         excludeSemantics: true,
         child: Text(
           '$homeScore – $awayScore',
