@@ -25,16 +25,16 @@ class Club {
   });
 
   factory Club.fromJson(Map<String, dynamic> json) => Club(
-    id: json['id'] as String,
-    name: json['name'] as String? ?? '',
-    shortName: json['short_name'] as String? ?? '',
-    inviteCode: json['invite_code'] as String? ?? '',
-    primaryColor: json['primary_color'] as String?,
-    secondaryColor: json['secondary_color'] as String?,
-    logoPath: json['logo_path'] as String?,
-    kits: json['kits'],
-    timezone: json['timezone'] as String?,
-  );
+        id: json['id'] as String,
+        name: json['name'] as String? ?? '',
+        shortName: json['short_name'] as String? ?? '',
+        inviteCode: json['invite_code'] as String? ?? '',
+        primaryColor: json['primary_color'] as String?,
+        secondaryColor: json['secondary_color'] as String?,
+        logoPath: json['logo_path'] as String?,
+        kits: json['kits'],
+        timezone: json['timezone'] as String?,
+      );
 
   final String id;
   final String name;
@@ -172,15 +172,15 @@ class ClubModules {
   const ClubModules.allEnabled() : _enabled = const {};
 
   const ClubModules.allDisabled()
-    : _enabled = const {
-        'predictions': false,
-        'statistics': false,
-        'man_of_the_match': false,
-        'live_mode': false,
-        'badges': false,
-        'season_wrapped': false,
-        'weather': false,
-      };
+      : _enabled = const {
+          'predictions': false,
+          'statistics': false,
+          'man_of_the_match': false,
+          'live_mode': false,
+          'badges': false,
+          'season_wrapped': false,
+          'weather': false,
+        };
 
   factory ClubModules.fromJson(Object? json) {
     if (json is! Map ||
@@ -215,16 +215,16 @@ class ClubRule {
   });
 
   factory ClubRule.fromJson(Map<String, dynamic> json) => ClubRule(
-    key: json['key'] as String,
-    label: json['label'] as String? ?? '',
-    description: json['description'] as String? ?? '',
-    unit: json['unit'] as String? ?? '',
-    group: json['group'] as String? ?? '',
-    defaultValue: (json['default'] as num).toInt(),
-    min: (json['min'] as num).toInt(),
-    max: (json['max'] as num).toInt(),
-    value: (json['value'] as num).toInt(),
-  );
+        key: json['key'] as String,
+        label: json['label'] as String? ?? '',
+        description: json['description'] as String? ?? '',
+        unit: json['unit'] as String? ?? '',
+        group: json['group'] as String? ?? '',
+        defaultValue: (json['default'] as num).toInt(),
+        min: (json['min'] as num).toInt(),
+        max: (json['max'] as num).toInt(),
+        value: (json['value'] as num).toInt(),
+      );
 
   final String key;
   final String label;
@@ -271,7 +271,7 @@ class ClubRegistration {
 
 class ClubRepository {
   ClubRepository(this._client, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+      : _now = now ?? DateTime.now;
 
   final SupabaseClient _client;
   final DateTime Function() _now;
@@ -303,23 +303,23 @@ class ClubRepository {
   /// Le club du compte connecté. Les règles de la base ne laissent voir que
   /// celui-là.
   Future<Club> fetchMyClub() => _readConfiguration('club', () async {
-    final row = await _client
-        .from('clubs')
-        .select(
-          'id,name,short_name,invite_code,primary_color,secondary_color,logo_path,kits,timezone',
-        )
-        .single();
-    return Club.fromJson(row);
-  });
+        final row = await _client
+            .from('clubs')
+            .select(
+              'id,name,short_name,invite_code,primary_color,secondary_color,logo_path,kits,timezone',
+            )
+            .single();
+        return Club.fromJson(row);
+      });
 
   /// Lecture des réglages du club, tolérante au réveil de l'appli.
   Future<T> _readAtStartup<T>(Future<T> Function() read) => readClubSettings(
-    read,
-    currentAccessToken: () => _client.auth.currentSession?.accessToken,
-    refreshSession: () async {
-      await _client.auth.refreshSession();
-    },
-  );
+        read,
+        currentAccessToken: () => _client.auth.currentSession?.accessToken,
+        refreshSession: () async {
+          await _client.auth.refreshSession();
+        },
+      );
 
   /// Enregistre les maillots du club, en nombre libre. Réservé aux administrateurs.
   Future<List<ClubKit>> updateKits(List<ClubKit> kits) async {
@@ -388,17 +388,15 @@ class ClubRepository {
     // un an sans jamais afficher l'ancienne.
     final path =
         'club-logos/$clubId/${DateTime.now().millisecondsSinceEpoch}.$ext';
-    await _client.storage
-        .from('badge-images')
-        .uploadBinary(
+    await _client.storage.from('badge-images').uploadBinary(
           path,
           bytes,
           fileOptions: FileOptions(
             contentType: ext == 'jpg' || ext == 'jpeg'
                 ? 'image/jpeg'
                 : ext == 'webp'
-                ? 'image/webp'
-                : 'image/png',
+                    ? 'image/webp'
+                    : 'image/png',
             cacheControl: '31536000',
             upsert: false,
           ),
@@ -500,9 +498,9 @@ class ClubRepository {
 
   /// Les fonctionnalités activées pour le club du compte connecté.
   Future<ClubModules> fetchModules() => _readConfiguration(
-    'modules',
-    () async => ClubModules.fromJson(await _client.rpc('get_club_modules')),
-  );
+        'modules',
+        () async => ClubModules.fromJson(await _client.rpc('get_club_modules')),
+      );
 
   /// Active ou désactive une fonctionnalité. Réservé aux administrateurs.
   Future<ClubModules> setModule(

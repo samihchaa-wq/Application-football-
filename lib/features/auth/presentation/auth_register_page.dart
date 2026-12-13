@@ -152,9 +152,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       _showError(
         _mode == RegisterMode.create
             ? 'Pour créer un club, indique ton adresse e-mail : c’est par '
-                  'elle qu’on te contacte pour l’abonnement.'
+                'elle qu’on te contacte pour l’abonnement.'
             : 'Indique ton adresse e-mail : elle sert à retrouver ton compte '
-                  'si tu perds ton mot de passe.',
+                'si tu perds ton mot de passe.',
       );
       return;
     }
@@ -259,9 +259,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   Widget build(BuildContext context) {
     return PfAuthSurface(
       maxWidth: 760,
-      title: _mode == RegisterMode.create
-          ? 'Créer mon club'
-          : 'Créer mon compte',
+      title:
+          _mode == RegisterMode.create ? 'Créer mon club' : 'Créer mon compte',
       subtitle: _mode == RegisterMode.create
           ? 'Tu deviens l’administrateur du club et tu invites tes joueurs.'
           : 'Le compte sera accessible après validation par un admin du club.',
@@ -361,9 +360,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               labelText: 'Adresse e-mail',
               helperText: _mode == RegisterMode.create
                   ? 'Obligatoire pour créer un club : abonnement et '
-                        'récupération du compte.'
+                      'récupération du compte.'
                   : 'Sert à retrouver ton compte. Un lien de '
-                        'confirmation te sera envoyé.',
+                      'confirmation te sera envoyé.',
               helperMaxLines: 4,
               errorText: _emailError,
             ),
@@ -462,8 +461,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                     _submitting
                         ? 'Création en cours…'
                         : _mode == RegisterMode.create
-                        ? 'Créer mon club'
-                        : 'Créer mon compte',
+                            ? 'Créer mon club'
+                            : 'Créer mon compte',
                   ),
                 ),
               ],
