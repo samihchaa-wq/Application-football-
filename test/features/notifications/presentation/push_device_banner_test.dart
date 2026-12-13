@@ -62,7 +62,8 @@ Future<void> _pump(
 }
 
 void main() {
-  test('bandeau seulement sur le Calendrier', () {
+  test('bandeau seulement sur l’Accueil et le Calendrier', () {
+    expect(pushBannerAllowedOn('/accueil'), isTrue);
     expect(pushBannerAllowedOn('/matches'), isTrue);
     for (final path in [
       '/stats',
