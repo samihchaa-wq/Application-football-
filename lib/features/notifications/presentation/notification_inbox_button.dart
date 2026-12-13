@@ -76,26 +76,30 @@ class NotificationInboxButton extends ConsumerWidget {
             icon: iconWidget,
             onTap: open,
           )
-        : IconButton(
-            key: const ValueKey('notification-inbox-button'),
-            tooltip: 'Notifications',
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.all(4),
-            constraints: BoxConstraints(
-              minWidth: compact ? 38 : 44,
-              minHeight: compact ? 38 : 44,
-            ),
-            style: IconButton.styleFrom(
-              foregroundColor: AppTheme.primaryBright,
-              backgroundColor: AppTheme.primaryBright.withValues(alpha: .08),
-              side: BorderSide(
-                color: AppTheme.primaryBright.withValues(alpha: .18),
+        : Tooltip(
+            // Bulle pour la souris seulement : le nom lu est celui de l'icône.
+            message: 'Notifications',
+            excludeFromSemantics: true,
+            child: IconButton(
+              key: const ValueKey('notification-inbox-button'),
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.all(4),
+              constraints: BoxConstraints(
+                minWidth: compact ? 38 : 44,
+                minHeight: compact ? 38 : 44,
               ),
+              style: IconButton.styleFrom(
+                foregroundColor: AppTheme.primaryBright,
+                backgroundColor: AppTheme.primaryBright.withValues(alpha: .08),
+                side: BorderSide(
+                  color: AppTheme.primaryBright.withValues(alpha: .18),
+                ),
+              ),
+              // Libellé détaillé (non lues, appareil muet) pour le lecteur
+              // d'écran, posé sur le nœud même du bouton.
+              icon: Semantics(label: label, child: iconWidget),
+              onPressed: open,
             ),
-            // Libellé détaillé (non lues, appareil muet) pour le lecteur
-            // d'écran, posé sur le nœud même du bouton.
-            icon: Semantics(label: label, child: iconWidget),
-            onPressed: open,
           );
   }
 }
