@@ -123,6 +123,10 @@ revoke all on function public.admin_set_live_pilot_members(uuid[]) from public, 
 grant execute on function public.admin_get_live_pilot_members() to authenticated;
 grant execute on function public.admin_set_live_pilot_members(uuid[]) to authenticated;
 
+alter function public.can_pilot_match_live(uuid) owner to club_scope;
+alter function public.admin_get_live_pilot_members() owner to club_scope;
+alter function public.admin_set_live_pilot_members(uuid[]) owner to club_scope;
+
 -- 4. Catalogue des réglages : le réglage accepte 0 à 3 ---------------------------
 -- On part de la définition en place (elle contient 70 autres réglages) et on
 -- ne change que cette ligne.
