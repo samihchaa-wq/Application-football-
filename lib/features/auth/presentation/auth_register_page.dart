@@ -1,3 +1,6 @@
+import 'package:petit_filet/core/config/app_config.dart';
+import 'package:petit_filet/core/security/captcha_controller.dart';
+import 'package:petit_filet/core/security/captcha_field.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -22,7 +25,14 @@ enum RegisterMode {
 }
 
 class AuthRegisterPage extends ConsumerStatefulWidget {
-  const AuthRegisterPage({super.key, this.initialInviteCode});
+  const AuthRegisterPage({
+    super.key,
+    this.initialInviteCode,
+    this.captchaSiteKey = AppConfig.turnstileSiteKey,
+  });
+
+  /// Clé publique de la vérification anti-robot (vide : pas de vérification).
+  final String captchaSiteKey;
 
   /// Code d'invitation reçu par le lien partagé, déjà rempli à l'ouverture.
   final String? initialInviteCode;
@@ -56,6 +66,12 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   bool _acceptedClubContract = false;
   AgeConfirmation? _ageConfirmation;
   RegisterMode _mode = RegisterMode.join;
+
+  /// Vérification anti-robot : active seulement si une clé publique est
+  /// configurée. Le jeton n'est valable qu'une fois et peu de temps.
+  final _captchaController = CaptchaController();
+  String? _captchaToken;
+  bool get _captchaEnabled => widget.captchaSiteKey.isNotEmpty;
 
   @override
   void initState() {
@@ -136,9 +152,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       _showError(
         _mode == RegisterMode.create
             ? 'Pour créer un club, indique ton adresse e-mail : c’est par '
-                'elle qu’on te contacte pour l’abonnement.'
+                  'elle qu’on te contacte pour l’abonnement.'
             : 'Indique ton adresse e-mail : elle sert à retrouver ton compte '
-                'si tu perds ton mot de passe.',
+                  'si tu perds ton mot de passe.',
       );
       return;
     }
@@ -178,7 +194,15 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       return;
     }
 
+    if (_captchaEnabled && _captchaToken == null) {
+      _showError(
+        'Vérification anti-robot en cours : réessaie dans un instant.',
+      );
+      return;
+    }
+
     setState(() => _submitting = true);
+    final captchaToken = _captchaToken;
     try {
       final repository = ref.read(clubRepositoryProvider);
       final registration = _mode == RegisterMode.create
@@ -193,6 +217,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               ageConfirmation: ageConfirmation,
               email: email,
               referralCode: referralCode,
+              captchaToken: captchaToken,
             )
           : await repository.joinClub(
               inviteCode: inviteCode,
@@ -202,6 +227,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               acceptedTermsVersion: legalVersion,
               ageConfirmation: ageConfirmation,
               email: email,
+              captchaToken: captchaToken,
             );
       final username = registration.username;
       if (!mounted) return;
@@ -223,6 +249,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     } catch (_) {
       _showError('La création du compte a échoué.');
     } finally {
+      // Un jeton ne sert qu'une fois : après un refus, on en redemande un.
+      if (_captchaEnabled) _captchaController.reset();
       if (mounted) setState(() => _submitting = false);
     }
   }
@@ -231,8 +259,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   Widget build(BuildContext context) {
     return PfAuthSurface(
       maxWidth: 760,
-      title:
-          _mode == RegisterMode.create ? 'Créer mon club' : 'Créer mon compte',
+      title: _mode == RegisterMode.create
+          ? 'Créer mon club'
+          : 'Créer mon compte',
       subtitle: _mode == RegisterMode.create
           ? 'Tu deviens l’administrateur du club et tu invites tes joueurs.'
           : 'Le compte sera accessible après validation par un admin du club.',
@@ -276,9 +305,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   controller: _clubNameController,
                   textInputAction: TextInputAction.next,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom du club',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Nom du club'),
                 ),
                 TextField(
                   key: const Key('register-club-short-name'),
@@ -308,18 +335,14 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.givenName],
-                decoration: const InputDecoration(
-                  labelText: 'Prénom',
-                ),
+                decoration: const InputDecoration(labelText: 'Prénom'),
               ),
               TextField(
                 controller: _lastNameController,
                 textInputAction: TextInputAction.next,
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.familyName],
-                decoration: const InputDecoration(
-                  labelText: 'Nom',
-                ),
+                decoration: const InputDecoration(labelText: 'Nom'),
               ),
             ],
           ),
@@ -338,9 +361,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
               labelText: 'Adresse e-mail',
               helperText: _mode == RegisterMode.create
                   ? 'Obligatoire pour créer un club : abonnement et '
-                      'récupération du compte.'
+                        'récupération du compte.'
                   : 'Sert à retrouver ton compte. Un lien de '
-                      'confirmation te sera envoyé.',
+                        'confirmation te sera envoyé.',
               helperMaxLines: 4,
               errorText: _emailError,
             ),
@@ -373,9 +396,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
                       ),
-                      onPressed: () => setState(
-                        () => _obscurePassword = !_obscurePassword,
-                      ),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
                   ),
                 ),
@@ -404,6 +426,12 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
             onClubContractChanged: (value) =>
                 setState(() => _acceptedClubContract = value),
           ),
+          if (_captchaEnabled)
+            CaptchaField(
+              siteKey: widget.captchaSiteKey,
+              controller: _captchaController,
+              onToken: (token) => _captchaToken = token,
+            ),
           const SizedBox(height: 24),
           if (_formError case final formError?) ...[
             Semantics(
@@ -418,24 +446,28 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
           ],
           FilledButton(
             onPressed: _submitting ? null : _submit,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (_submitting) ...[
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: PfProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 8)
-              ],
-              Flexible(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_submitting) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: PfProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
                   child: Text(
-                _submitting
-                    ? 'Création en cours…'
-                    : _mode == RegisterMode.create
+                    _submitting
+                        ? 'Création en cours…'
+                        : _mode == RegisterMode.create
                         ? 'Créer mon club'
                         : 'Créer mon compte',
-              ))
-            ]),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           TextButton(
