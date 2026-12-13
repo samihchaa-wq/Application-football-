@@ -97,7 +97,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.add_outlined),
               style: IconButton.styleFrom(
-                foregroundColor: Colors.white,
+                foregroundColor: AppTheme.onPrimaryButton,
                 backgroundColor: AppTheme.primary,
               ),
               onPressed: () async {
