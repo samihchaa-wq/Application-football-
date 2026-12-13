@@ -13,8 +13,18 @@ create table if not exists private.live_pilot_members (
   created_at timestamptz not null default now(),
   primary key (club_id, profile_id)
 );
+create index if not exists live_pilot_members_profile_id_idx
+  on private.live_pilot_members (profile_id);
 alter table private.live_pilot_members enable row level security;
 revoke all on private.live_pilot_members from public, anon, authenticated;
+grant select, insert, update, delete on private.live_pilot_members to club_scope;
+grant all on private.live_pilot_members to service_role;
+create policy club_isolation on private.live_pilot_members
+  as restrictive for all to public
+  using (club_id = (select private.current_club_id()))
+  with check (club_id = (select private.current_club_id()));
+create policy club_scope_access on private.live_pilot_members
+  for all to club_scope using (true) with check (true);
 
 -- 2. Qui peut piloter ce match -------------------------------------------------
 create or replace function private.is_match_live_pilot_coach(p_match_id uuid)
