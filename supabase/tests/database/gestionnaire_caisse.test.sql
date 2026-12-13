@@ -45,7 +45,7 @@ select throws_ok($$select public.platform_ledger(current_date - 30, current_date
 select throws_ok(
   format($$select public.platform_grant_free_period(%L, 3, 0, 'test')$$, pg_temp.club('a')),
   '42501', null, 'un administrateur de club ne s''offre pas de mois gratuits');
-select throws_ok($$select public.platform_save_billing_settings(1, 5, 100, 30)$$,
+select throws_ok($$select public.platform_save_billing_settings(1, 30)$$,
   '42501', null, 'un administrateur de club ne change pas l''offre');
 reset role;
 

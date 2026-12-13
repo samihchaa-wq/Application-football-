@@ -437,7 +437,7 @@ select is(
         'platform_payment_alerts()',
         'platform_resolve_alert(uuid)',
         'platform_billing_settings()',
-        'platform_save_billing_settings(integer,integer,integer,integer)',
+        'platform_save_billing_settings(integer,integer)',
         'platform_set_club_terms(uuid,integer,text)',
         'platform_set_club_access(uuid,boolean)',
         'platform_ledger(date,date)',
