@@ -120,6 +120,53 @@ void main() {
     expect(await cacheFor('user-1').read(), isNull);
   });
 
+  test('compte supprimé côté serveur : retour à la connexion avec un message',
+      () async {
+    await cacheFor('user-1').remember(_makeProfile());
+    final repository = _Repository(Future.value(null));
+    final controller = AuthController(
+      repository,
+      profileCache: cacheFor('user-1'),
+      accountStillExists: () async => false,
+    );
+    addTearDown(controller.dispose);
+    addTearDown(repository.dispose);
+
+    await _flush();
+    expect(repository.signedOut, isTrue);
+    expect(controller.state.hasSession, isFalse);
+    expect(controller.state.isAuthenticated, isFalse);
+    expect(controller.state.notice, accountDeletedNotice);
+    expect(await cacheFor('user-1').read(), isNull);
+  });
+
+  test('profil absent mais compte bien là : pas de déconnexion', () async {
+    final repository = _Repository(Future.value(null));
+    final controller = AuthController(
+      repository,
+      accountStillExists: () async => true,
+    );
+    addTearDown(controller.dispose);
+    addTearDown(repository.dispose);
+
+    await _flush();
+    expect(repository.signedOut, isFalse);
+    expect(controller.state.hasSession, isTrue);
+  });
+
+  test('vérification impossible : pas de déconnexion', () async {
+    final repository = _Repository(Future.value(null));
+    final controller = AuthController(
+      repository,
+      accountStillExists: () async => throw StateError('réseau'),
+    );
+    addTearDown(controller.dispose);
+    addTearDown(repository.dispose);
+
+    await _flush();
+    expect(repository.signedOut, isFalse);
+  });
+
   test('la copie garde le rôle et l’identité du profil', () async {
     await cacheFor('user-1').remember(_makeProfile(role: AuthRole.admin));
     final read = await cacheFor('user-1').read();

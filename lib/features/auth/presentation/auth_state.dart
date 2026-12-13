@@ -106,7 +106,9 @@ class AuthController extends StateNotifier<AuthState> {
     this._repository, {
     Future<void> Function()? unsubscribeDevice,
     AuthProfileCache? profileCache,
+    Future<bool> Function()? accountStillExists,
   })  : _unsubscribeDevice = unsubscribeDevice,
+        _accountStillExists = accountStillExists,
         _profileCache = profileCache,
         super(const AuthState()) {
     _authSubscription = _repository.authStateChanges.listen((event) {
@@ -165,6 +167,9 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   final AuthRepository _repository;
+
+  /// Demande au serveur si le compte de la session existe encore.
+  final Future<bool> Function()? _accountStillExists;
 
   /// Dernier profil confirmé, gardé sur l'appareil (voir [AuthProfileCache]).
   final AuthProfileCache? _profileCache;
@@ -255,6 +260,16 @@ class AuthController extends StateNotifier<AuthState> {
     } while (retryAfterSignIn);
   }
 
+  Future<bool> _accountIsGone() async {
+    final check = _accountStillExists;
+    if (check == null) return false;
+    try {
+      return !await check();
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _performRefresh({required bool retryAfterSignIn}) async {
     final refreshGeneration = _authGeneration;
     try {
@@ -279,6 +294,13 @@ class AuthController extends StateNotifier<AuthState> {
           clearError: true,
         );
         unawaited(_detectPlatformOperator());
+        return;
+      }
+      if (profile == null && hasSession && await _accountIsGone()) {
+        if (refreshGeneration != _authGeneration) return;
+        // Compte supprimé alors que la session était restée ouverte : retour
+        // à la connexion plutôt qu'une appli vide.
+        await signOutAfterAccountDeletion();
         return;
       }
       if (profile == null && hasSession) {
@@ -587,6 +609,8 @@ final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
         currentUserId: () =>
             supabase.Supabase.instance.client.auth.currentUser?.id,
       ),
+      accountStillExists: () =>
+          checkAccountStillExists(supabase.Supabase.instance.client),
     );
   },
 );
