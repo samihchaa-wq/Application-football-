@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
@@ -100,6 +101,24 @@ void main() {
     expect(find.text('Samih'), findsOneWidget);
     expect(find.text('Nabil'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
+  });
+
+  testWidgets('à l’extérieur, le score suit l’ordre du bandeau du match', (
+    tester,
+  ) async {
+    await _pump(tester, _repository(_report(isHome: false)));
+
+    final opponentY = tester.getCenter(find.text('Nantes')).dy;
+    final ownY = tester.getCenter(find.text(ClubIdentity.name)).dy;
+    expect(opponentY, lessThan(ownY));
+  });
+
+  testWidgets('à domicile, notre équipe est écrite en premier', (tester) async {
+    await _pump(tester, _repository(_report()));
+
+    final opponentY = tester.getCenter(find.text('Nantes')).dy;
+    final ownY = tester.getCenter(find.text(ClubIdentity.name)).dy;
+    expect(ownY, lessThan(opponentY));
   });
 
   testWidgets('baisser le score demande quel but supprimer', (tester) async {
@@ -267,13 +286,14 @@ MatchSportReport _report({
   int scoreAdverse = 0,
   bool isCorrection = false,
   bool isEditable = true,
+  bool isHome = true,
   List<MatchGoalAction> goalActions = const [],
   int starters = 0,
 }) {
   return MatchSportReport.fromRpc({
     'match_id': 'match-1',
     'opponent_name': 'Nantes',
-    'is_home': true,
+    'is_home': isHome,
     'kickoff_at':
         DateTime.now().subtract(const Duration(hours: 3)).toIso8601String(),
     'match_status': 'termine',
