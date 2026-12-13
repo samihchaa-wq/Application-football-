@@ -7,6 +7,14 @@
 -- TOUS les clubs.
 -- Maintenant : seul le badge du club de l'administrateur est modifié.
 --
+-- Deuxième problème trouvé en testant : depuis la PR 20261221090000, le contrôle
+-- d'adresse d'image (private.is_app_storage_url) lisait la liste des hôtes
+-- autorisés avec les droits de l'appelant, qui n'y voit aucune ligne. Résultat
+-- en prod : « Badge image must come from badge-images storage » pour TOUTE
+-- image (badge, création de badge, photo d'invité). Vérifié le 13/12 en
+-- transaction annulée. La fonction lit maintenant la liste avec ses propres
+-- droits (liste fixe, aucune donnée de club).
+--
 -- Ne change pas : les droits d'accès, les contrôles sur l'adresse de l'image,
 -- le message « Badge not found » (PT404) quand le badge n'existe pas dans le
 -- club. Corps de départ = celui de la production (md5 vérifié le 13/12).
@@ -40,3 +48,18 @@ begin
   return true;
 end;
 $function$;
+
+create or replace function private.is_app_storage_url(p_url text, p_bucket text)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $$
+  select p_url ~ ('^https://[^/?#@]+/storage/v1/object/public/' || p_bucket || '/[^?#]+$')
+    and exists (
+      select 1 from private.allowed_storage_hosts h
+      where h.host = lower(substring(p_url from '^https://([^/?#@]+)/'))
+    );
+$$;
+revoke all on function private.is_app_storage_url(text, text) from public, anon, authenticated;
