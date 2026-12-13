@@ -49,8 +49,7 @@ void main() {
           ),
           predictionsRepositoryProvider.overrideWithValue(repository),
           matchDetailsProvider(_matchId).overrideWith(
-            (ref) =>
-                Future<MatchDetailsData>.error(StateError('indisponible')),
+            (ref) => Future<MatchDetailsData>.error(StateError('indisponible')),
           ),
         ],
         child: const MaterialApp(
