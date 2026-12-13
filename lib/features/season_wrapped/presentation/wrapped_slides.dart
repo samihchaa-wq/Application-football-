@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
@@ -780,6 +781,20 @@ class _ClosingSlide extends StatelessWidget {
   }
 }
 
+/// « un jour », « six jours »… selon le réglage du club.
+String wrappedOpenDelayLabel(int days) {
+  const words = {
+    1: 'un jour',
+    2: 'deux jours',
+    3: 'trois jours',
+    4: 'quatre jours',
+    5: 'cinq jours',
+    6: 'six jours',
+    7: 'sept jours',
+  };
+  return words[days] ?? '$days jours';
+}
+
 class _ResponsivenessSlide extends StatelessWidget {
   const _ResponsivenessSlide({required this.skin, required this.wrapped});
 
@@ -802,8 +817,9 @@ class _ResponsivenessSlide extends StatelessWidget {
           ),
         ),
         bottom: _Caption(
-          text: 'Les disponibilités ouvrent six jours avant chaque match. '
-              'L’an prochain, tu y es.',
+          text: 'Les disponibilités ouvrent '
+              '${wrappedOpenDelayLabel(ClubRules.featuresOpenDays)} '
+              'avant chaque match. L’an prochain, tu y es.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
