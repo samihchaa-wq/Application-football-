@@ -19,7 +19,7 @@ const String legalVersion = '2026-12-11';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
-const String clubContractVersion = '2026-11-20';
+const String clubContractVersion = '2026-12-13';
 
 class LegalSection {
   const LegalSection(this.title, this.paragraphs);
@@ -483,24 +483,13 @@ const LegalDocument clubSalesTerms = LegalDocument(
       'Aucune des parties n’est responsable d’un manquement dû à un cas de '
           'force majeure.',
     ]),
-    LegalSection('10. Parrainage', [
-      'Chaque club dispose d’un code parrain. Un nouveau club qui le saisit à '
-          'sa création devient son filleul.',
-      'Quand le filleul paie son premier abonnement, le parrain obtient une '
-          'réduction de {taux} sur son prochain renouvellement, cumulable '
-          'jusqu’à {plafond} ({filleuls} filleuls pour atteindre ce plafond). '
-          'La réduction s’applique au paiement suivant du parrain ; elle n’est ni remboursable, ni '
-          'convertible en argent.',
-      'L’éditeur peut modifier ou arrêter le parrainage pour l’avenir ; les '
-          'réductions déjà acquises restent dues.',
-    ]),
-    LegalSection('11. Modification', [
+    LegalSection('10. Modification', [
       'L’éditeur peut faire évoluer ces conditions. Toute modification '
           'importante est annoncée au club au moins un mois avant son entrée '
           'en vigueur ; s’il la refuse, le club peut résilier et être '
           'remboursé de la part non utilisée.',
     ]),
-    LegalSection('12. Droit applicable et litiges', [
+    LegalSection('11. Droit applicable et litiges', [
       'Ces conditions sont soumises au droit français. Les parties cherchent '
           'd’abord une solution amiable. À défaut, le litige est porté devant '
           'les tribunaux compétents.',

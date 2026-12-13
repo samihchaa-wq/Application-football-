@@ -45,7 +45,7 @@ select throws_ok($$select public.platform_ledger(current_date - 30, current_date
 select throws_ok(
   format($$select public.platform_grant_free_period(%L, 3, 0, 'test')$$, pg_temp.club('a')),
   '42501', null, 'un administrateur de club ne s''offre pas de mois gratuits');
-select throws_ok($$select public.platform_save_billing_settings(1, 5, 100, 30)$$,
+select throws_ok($$select public.platform_save_billing_settings(1, 30)$$,
   '42501', null, 'un administrateur de club ne change pas l''offre');
 reset role;
 
@@ -65,10 +65,10 @@ select pg_temp.act_as('8c000000-0000-0000-0000-0000000000e1');
 set local role authenticated;
 select is((public.platform_billing_settings() ->> 'base_price_cents')::int, 7900,
   'tarif par défaut : 79 €');
-select throws_ok($$select public.platform_save_billing_settings(7900, 50, 10, 30)$$,
-  '22023', null, 'un taux de parrainage au-dessus du plafond est refusé');
+select throws_ok($$select public.platform_save_billing_settings(-1, 30)$$,
+  '22023', null, 'un tarif négatif est refusé');
 select is(
-  (public.platform_save_billing_settings(8900, 10, 100, 60) ->> 'trial_days')::int, 60,
+  (public.platform_save_billing_settings(8900, 60) ->> 'trial_days')::int, 60,
   'l''éditeur change l''offre');
 reset role;
 
@@ -82,11 +82,10 @@ select ok(
   (select trial_ends_at from public.club_subscriptions where club_id = pg_temp.club('nouveau'))
     between now() + interval '59 days' and now() + interval '61 days',
   'et la durée d''essai des réglages');
-select is(private.referral_rate_percent(), 10, 'le parrainage suit les réglages');
 select is(
   (select base_price_cents from public.club_subscriptions where club_id = pg_temp.club('a')),
   7900, 'les clubs existants gardent leur tarif');
-update private.billing_settings set base_price_cents = 7900, referral_rate_percent = 5, trial_days = 30;
+update private.billing_settings set base_price_cents = 7900, trial_days = 30;
 
 -- ---------------------------------------------------------------------------
 -- Périodes offertes
@@ -192,7 +191,7 @@ select is(
 
 -- Paiement par carte simulé, puis détails, remboursement et contestation.
 select private.apply_club_payment(pg_temp.club('b'), 7900, 'carte', current_date,
-  'Paiement par carte (Stripe)', null, 0, 0, 'cs_test_caisse');
+  'Paiement par carte (Stripe)', null, 'cs_test_caisse');
 select pg_temp.as_server();
 select lives_ok(
   $$select public.stripe_attach_card_details('cs_test_caisse', 'pi_test_caisse', 145, 'https://pay.stripe.com/receipts/test')$$,

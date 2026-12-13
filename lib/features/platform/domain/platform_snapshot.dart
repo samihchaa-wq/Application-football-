@@ -23,11 +23,7 @@ class PlatformTeam {
     this.matches,
     this.paidCents,
     this.lastPaymentOn,
-    this.referralsTotal,
-    this.referralsPaid,
-    this.referredBy,
     this.basePriceCents,
-    this.discountPercent,
     this.amountDueCents,
     this.deletionAt,
   });
@@ -59,11 +55,7 @@ class PlatformTeam {
       matches: measuredCount(json['matches']),
       paidCents: measuredCount(json['paid_cents']),
       lastPaymentOn: measuredDate(json['last_payment_on']),
-      referralsTotal: measuredCount(json['referrals_total']),
-      referralsPaid: measuredCount(json['referrals_paid']),
-      referredBy: json['referred_by'] as String?,
       basePriceCents: measuredCount(json['base_price_cents']),
-      discountPercent: measuredCount(json['discount_percent']),
       amountDueCents: measuredCount(json['amount_due_cents']),
       deletionAt: measuredDate(json['deletion_at']),
     );
@@ -96,11 +88,7 @@ class PlatformTeam {
   final int? matches;
   final int? paidCents;
   final DateTime? lastPaymentOn;
-  final int? referralsTotal;
-  final int? referralsPaid;
-  final String? referredBy;
   final int? basePriceCents;
-  final int? discountPercent;
   final int? amountDueCents;
 
   /// Date d'effacement d'un club suspendu pour impayé (3 ans après).

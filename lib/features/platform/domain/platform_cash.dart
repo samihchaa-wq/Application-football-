@@ -420,12 +420,10 @@ class PlatformAlerts {
   final int pendingCreditNotes;
 }
 
-/// Offre commerciale : tarif des nouveaux clubs, parrainage, essai.
+/// Offre commerciale : tarif des nouveaux clubs, essai.
 class PlatformBillingSettings {
   const PlatformBillingSettings({
     required this.basePriceCents,
-    required this.referralRatePercent,
-    required this.referralCapPercent,
     required this.trialDays,
     this.updatedAt,
   });
@@ -433,17 +431,11 @@ class PlatformBillingSettings {
   factory PlatformBillingSettings.fromJson(Map<String, dynamic> json) =>
       PlatformBillingSettings(
         basePriceCents: (json['base_price_cents'] as num?)?.toInt() ?? 7900,
-        referralRatePercent:
-            (json['referral_rate_percent'] as num?)?.toInt() ?? 5,
-        referralCapPercent:
-            (json['referral_cap_percent'] as num?)?.toInt() ?? 100,
         trialDays: (json['trial_days'] as num?)?.toInt() ?? 30,
         updatedAt: measuredDate(json['updated_at']),
       );
 
   final int basePriceCents;
-  final int referralRatePercent;
-  final int referralCapPercent;
   final int trialDays;
   final DateTime? updatedAt;
 }

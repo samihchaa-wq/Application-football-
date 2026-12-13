@@ -1,7 +1,7 @@
 // Ouvre une session de paiement Stripe (Checkout) pour l'abonnement du club.
 //
 // Le montant n'est jamais fourni par l'appli : la base le calcule et le fige
-// (réduction de parrainage comprise) dans admin_prepare_card_payment(),
+// dans admin_prepare_card_payment(),
 // appelée avec le jeton de l'administrateur. Aucune clé de service ici.
 import type { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 

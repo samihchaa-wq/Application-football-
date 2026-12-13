@@ -44,11 +44,7 @@ final _rich = PlatformSnapshot(
       visits30d: 160,
       people7d: 15,
       lastVisitOn: _now,
-      referralsTotal: 0,
-      referralsPaid: 0,
-      referredBy: 'AS Abonnée',
       basePriceCents: 7900,
-      discountPercent: 5,
       amountDueCents: 7505,
     ),
     PlatformTeam(
@@ -64,10 +60,7 @@ final _rich = PlatformSnapshot(
       visitsPerDay: 2.1,
       people7d: 9,
       lastVisitOn: _now.subtract(const Duration(days: 20)),
-      referralsTotal: 3,
-      referralsPaid: 2,
       basePriceCents: 7900,
-      discountPercent: 10,
       amountDueCents: 7110,
       paidCents: 7900,
     ),
@@ -534,16 +527,14 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('club page details referral, amount due and seniority',
-      (tester) async {
+  testWidgets('club page details amount due and seniority', (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);
     await tester.tap(find.byIcon(Icons.groups_outlined));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('platform-team-paid')));
     await tester.pumpAndSettle();
     expect(find.text('Fiche club'), findsOneWidget);
-    expect(find.textContaining('parrainage −10 %'), findsOneWidget);
-    expect(find.text('3 · 2 payé(s)'), findsOneWidget);
+    expect(find.textContaining('Tarif 79'), findsOneWidget);
     expect(find.textContaining('1 an et 1 mois'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -686,8 +677,6 @@ class _FakeBilling {
         name == 'platform_save_billing_settings') {
       return {
         'base_price_cents': params['p_base_price_cents'] ?? 7900,
-        'referral_rate_percent': params['p_referral_rate_percent'] ?? 5,
-        'referral_cap_percent': params['p_referral_cap_percent'] ?? 100,
         'trial_days': params['p_trial_days'] ?? 30,
       };
     }

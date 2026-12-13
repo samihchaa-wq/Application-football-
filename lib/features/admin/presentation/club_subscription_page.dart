@@ -18,7 +18,7 @@ PaymentReturn paymentReturnFrom(String? value) => switch (value) {
     };
 
 /// Abonnement du club, ouvert depuis Paramètres : essai ou forfait, paiement
-/// par carte, espace photos, parrainage et factures. Réservé aux
+/// par carte, espace photos et factures. Réservé aux
 /// administrateurs (route `/admin/...`).
 class ClubSubscriptionPage extends ConsumerStatefulWidget {
   const ClubSubscriptionPage({
@@ -55,7 +55,6 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
   void _reload() {
     if (!mounted) return;
     ref.invalidate(clubSubscriptionProvider);
-    ref.invalidate(clubReferralsProvider);
     ref.invalidate(clubInvoicesProvider);
     ref.invalidate(myClubAccessProvider);
   }

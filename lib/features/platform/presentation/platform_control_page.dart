@@ -704,26 +704,12 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 ],
               ),
             ),
-            _cell(
-                5,
-                _referrals(team),
-                team.referredBy == null
-                    ? ''
-                    : 'parrainé par ${team.referredBy}'),
             Expanded(
-              flex: _columns[6].$2,
+              flex: _columns[5].$2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(_euros(team.amountDueCents)),
-                  if ((team.discountPercent ?? 0) > 0)
-                    Text(
-                      '−${team.discountPercent} %',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.success,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -770,7 +756,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 : 'Échéance le ${_day(team.nextDueAt)} (${formatDueIn(days)}) · ${_euros(team.amountDueCents)}',
             style: TextStyle(color: _dueColor(days)),
           ),
-          Text('Filleuls : ${_referrals(team)}'),
         ],
       ),
       isThreeLine: true,
@@ -803,9 +788,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
             (
               'À payer à l’échéance',
               _euros(team.amountDueCents),
-              (team.discountPercent ?? 0) > 0
-                  ? 'Tarif ${_euros(team.basePriceCents)}, parrainage −${team.discountPercent} %'
-                  : 'Tarif plein',
+              'Tarif ${_euros(team.basePriceCents)} par an',
             ),
             (
               'Visites par jour',
@@ -833,8 +816,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
             _detail('Personnes venues cette semaine', _count(team.people7d)),
             _detail('Dernière visite', _day(team.lastVisitOn)),
             _detail('Matchs créés', _count(team.matches)),
-            _detail('Parrainé par', team.referredBy ?? 'Personne'),
-            _detail('Clubs parrainés', _referrals(team)),
             if (team.deletionAt != null)
               _detail('Effacement prévu si impayé', _day(team.deletionAt)),
           ]),
@@ -1011,7 +992,6 @@ const _columns = [
   ('Visites', 2),
   ('Ancienneté', 3),
   ('Prochaine échéance', 4),
-  ('Filleuls', 3),
   ('À payer', 2),
 ];
 
@@ -1171,12 +1151,6 @@ Color _dueColor(int? days) {
   if (days <= 3) return AppTheme.error;
   if (days <= 10) return AppTheme.warning;
   return AppTheme.textFaint;
-}
-
-String _referrals(PlatformTeam team) {
-  if (team.referralsTotal == null) return 'Non mesuré';
-  if (team.referralsTotal == 0) return 'Aucun';
-  return '${team.referralsTotal} · ${team.referralsPaid ?? 0} payé(s)';
 }
 
 String _count(int? value) => value == null ? 'Non mesuré' : '$value';

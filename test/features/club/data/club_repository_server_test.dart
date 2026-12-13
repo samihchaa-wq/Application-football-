@@ -209,7 +209,7 @@ void main() {
           firstName: 'Léa',
           lastName: 'Martin',
           acceptedTermsVersion: '2026-12-01',
-          acceptedClubContractVersion: '2026-11-20',
+          acceptedClubContractVersion: '2026-12-13',
           ageConfirmation: AgeConfirmation.parentalConsent,
         ),
         throwsA(
