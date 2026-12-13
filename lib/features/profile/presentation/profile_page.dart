@@ -604,10 +604,23 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     passwordController.dispose();
     confirmationController.dispose();
     if (result == null || !mounted) return;
-    await ref.read(authControllerProvider.notifier).changePassword(
-          currentPassword: result.current,
-          newPassword: result.next,
-        );
+    final changed =
+        await ref.read(authControllerProvider.notifier).changePassword(
+              currentPassword: result.current,
+              newPassword: result.next,
+            );
+    if (!mounted) return;
+    // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
+    final error = ref.read(authControllerProvider).error;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          changed
+              ? 'Mot de passe modifié.'
+              : (error ?? 'Mot de passe inchangé.'),
+        ),
+      ),
+    );
   }
 }
 
