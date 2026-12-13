@@ -16,7 +16,7 @@ class _MemberEditButton extends StatelessWidget {
     return FilledButton(
       style: FilledButton.styleFrom(
         backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.onPrimaryButton,
         disabledBackgroundColor:
             Theme.of(context).colorScheme.surfaceContainerHighest,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
