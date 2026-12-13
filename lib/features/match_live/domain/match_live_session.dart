@@ -36,6 +36,7 @@ class MatchLiveSession {
     required this.lineupRevision,
     required this.pilotActive,
     required this.pilotIsMe,
+    this.pilotFirstName,
     this.runningSince,
     this.startedAt,
     this.finishedAt,
@@ -61,6 +62,7 @@ class MatchLiveSession {
       lineupRevision: (json['lineup_revision'] as num?)?.toInt() ?? 0,
       pilotActive: json['pilot_active'] == true,
       pilotIsMe: json['pilot_is_me'] == true,
+      pilotFirstName: _nameOrNull(json['pilot_first_name']),
     );
   }
 
@@ -87,6 +89,10 @@ class MatchLiveSession {
   /// exposée par le serveur.
   final bool pilotIsMe;
 
+  /// Prénom du pilote actif, pour afficher « Pilote : Prénom ». Nul quand
+  /// personne ne pilote.
+  final String? pilotFirstName;
+
   bool get isLive =>
       state == MatchLiveState.running ||
       state == MatchLiveState.paused ||
@@ -103,6 +109,11 @@ class MatchLiveSession {
   }
 
   int displayMinuteAt(DateTime now) => elapsedAt(now).inMinutes + 1;
+}
+
+String? _nameOrNull(Object? value) {
+  final name = value?.toString().trim();
+  return name == null || name.isEmpty ? null : name;
 }
 
 DateTime? _dateOrNull(Object? value) {

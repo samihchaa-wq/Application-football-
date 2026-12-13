@@ -44,9 +44,9 @@ final isMatchCoachOrAdminProvider =
   return ref.watch(isMatchLiveCoachProvider(matchId).future);
 });
 
-/// Vrai si l'utilisateur courant pilote le Live de ce match : joueur du
-/// roster coché "Coach" (season_players.is_coach) pour la saison du match.
-/// Un administrateur qui n'est pas coach suit le Live en spectateur. Le
+/// Vrai si l'utilisateur courant peut piloter le Live de ce match, selon le
+/// réglage du club « Live : qui le pilote » : coach de la saison, administrateurs
+/// ou personnes choisies. Un autre profil suit le Live en spectateur. Le
 /// serveur refuse de toute façon la place de pilote à tout autre profil.
 final isMatchLiveCoachProvider =
     FutureProvider.autoDispose.family<bool, String>((ref, matchId) async {
@@ -55,13 +55,25 @@ final isMatchLiveCoachProvider =
   );
   if (profileId == null) return false;
 
-  // Le club peut ouvrir le pilotage du direct à ses administrateurs.
+  final client = ref.watch(supabaseClientProvider);
+  // Le serveur est la référence : il applique le réglage « Live : qui le
+  // pilote » (coach, administrateurs, personnes choisies).
+  try {
+    final allowed = await client.rpc(
+      'can_pilot_match_live',
+      params: {'p_match_id': matchId},
+    );
+    if (allowed is bool) return allowed;
+  } catch (_) {
+    // Réseau ou serveur indisponible : on retombe sur le calcul local.
+  }
+
   final isAdmin = ref.watch(
     authControllerProvider.select((state) => state.profile?.role.isAdmin),
   );
   if (isAdmin == true && ClubRules.adminsCanPilotLive) return true;
+  if (!ClubRules.coachCanPilotLive) return false;
 
-  final client = ref.watch(supabaseClientProvider);
   final match = await client
       .from('matches')
       .select('season_id')

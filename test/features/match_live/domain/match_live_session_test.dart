@@ -2,6 +2,7 @@ import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  pilotNameTests();
   group('MatchLiveSession stopwatch', () {
     test('elapsedAt reflects the stored value while paused', () {
       const session = MatchLiveSession(
@@ -93,6 +94,25 @@ void main() {
       expect(session.lineupRevision, 4);
       expect(session.pilotActive, isTrue);
       expect(session.pilotIsMe, isTrue);
+    });
+  });
+}
+
+void pilotNameTests() {
+  group('prénom du pilote', () {
+    test('lu quand un pilote est actif, nul sinon', () {
+      final base = {'match_id': 'm', 'pilot_active': true};
+      expect(
+        MatchLiveSession.fromJson({...base, 'pilot_first_name': ' Marc '})
+            .pilotFirstName,
+        'Marc',
+      );
+      expect(MatchLiveSession.fromJson(base).pilotFirstName, isNull);
+      expect(
+        MatchLiveSession.fromJson({...base, 'pilot_first_name': ''})
+            .pilotFirstName,
+        isNull,
+      );
     });
   });
 }

@@ -45,7 +45,12 @@ abstract final class ClubRules {
   /// La liste d'attente a son propre menu, plus détaillé ([WaitlistMode]).
   static const Map<String, List<String>> modeLabels = {
     oddsModeKey: ['Calculées automatiquement', 'Sans cotes (barème seul)'],
-    livePilotModeKey: ['Coach seulement', 'Coach et administrateurs'],
+    livePilotModeKey: [
+      'Coach seulement',
+      'Coach et administrateurs',
+      'Administrateurs seulement',
+      'Coach et personnes choisies',
+    ],
   };
 
   /// Pas des boutons +/− : 1 par défaut, plus grand pour les longues durées
@@ -177,8 +182,19 @@ abstract final class ClubRules {
   /// barème compte. Les cotes ne sont alors pas affichées.
   static bool get oddsDisabled => _get(oddsModeKey) == 1;
 
-  /// Vrai quand les administrateurs peuvent aussi piloter le direct.
-  static bool get adminsCanPilotLive => _get(livePilotModeKey) == 1;
+  /// Vrai quand les administrateurs peuvent piloter le direct (coach et
+  /// administrateurs, ou administrateurs seulement).
+  static bool get adminsCanPilotLive {
+    final mode = _get(livePilotModeKey);
+    return mode == 1 || mode == 2;
+  }
+
+  /// Vrai quand le coach peut piloter le direct (tous les choix sauf
+  /// « administrateurs seulement »).
+  static bool get coachCanPilotLive => _get(livePilotModeKey) != 2;
+
+  /// Vrai quand le pilotage est ouvert à une liste choisie par le club.
+  static bool get livePilotListMode => _get(livePilotModeKey) == 3;
 
   /// Vrai quand un joueur peut voter pour lui-même à l'Homme du match.
   static bool get motmSelfVoteAllowed => _get(motmSelfVoteKey) == 1;

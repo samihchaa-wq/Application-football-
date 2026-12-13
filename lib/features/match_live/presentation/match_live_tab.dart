@@ -4,6 +4,8 @@ import 'dart:async';
 
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/config/app_config.dart';
+import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -13,6 +15,7 @@ import 'package:petit_filet/features/match_live/data/match_live_repository.dart'
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pilot.dart';
+import 'package:petit_filet/features/match_live/presentation/page_close_release.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pre_kickoff_page.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_running_page.dart';
@@ -105,11 +108,11 @@ class MatchLiveTab extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: PfStatusBanner(
-                      title: 'Seul le coach de la saison lance le Live',
-                      message: 'Désigne-le dans Effectif (fiche du membre, '
-                          'bouton Coach), ou autorise les administrateurs '
-                          'dans Réglages du club, rubrique Mode live : '
-                          '« Live : qui le pilote ».',
+                      title: 'Tu ne peux pas lancer le Live',
+                      message: 'Désigne le coach dans Effectif (fiche du '
+                          'membre, bouton Coach), ou change « Live : qui le '
+                          'pilote » dans Réglages du club, rubrique Mode '
+                          'live.',
                       compact: true,
                       action: TextButton(
                         onPressed: () => context.go('/effectif'),
@@ -506,6 +509,7 @@ class _PilotSessionState extends ConsumerState<_PilotSession>
   Timer? _heartbeatTimer;
   late final MatchLiveStateController _controller;
   late final MatchLiveRepository _repository;
+  void Function()? _stopPageCloseRelease;
 
   @override
   void initState() {
@@ -519,6 +523,13 @@ class _PilotSessionState extends ConsumerState<_PilotSession>
     _repository = ref.read(matchLiveRepositoryProvider);
     _controller = ref.read(matchLiveStateProvider(widget.matchId).notifier);
     WidgetsBinding.instance.addObserver(this);
+    _stopPageCloseRelease = registerPilotReleaseOnPageClose(
+      supabaseUrl: AppConfig.supabaseUrl,
+      anonKey: AppConfig.supabaseAnonKey,
+      accessToken: () =>
+          ref.read(supabaseClientProvider).auth.currentSession?.accessToken,
+      matchId: widget.matchId,
+    );
     _heartbeatTimer = Timer.periodic(
       matchLivePilotHeartbeatInterval,
       (_) => unawaited(_controller.heartbeatPilot()),
@@ -543,6 +554,7 @@ class _PilotSessionState extends ConsumerState<_PilotSession>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _stopPageCloseRelease?.call();
     _heartbeatTimer?.cancel();
     final matchId = widget.matchId;
     final repository = _repository;
@@ -582,10 +594,26 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
       matchLiveRealtimeDegradedProvider(matchId),
     );
 
+    final pilotName = ref.watch(
+      matchLiveStateProvider(matchId).select(
+        (state) => state.valueOrNull?.session.pilotFirstName,
+      ),
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (pilotName != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: Text(
+              'Pilote\u00A0: $pilotName',
+              key: const ValueKey('live-pilot-name'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
           child: _ConnectionLostNotice(matchId: matchId),

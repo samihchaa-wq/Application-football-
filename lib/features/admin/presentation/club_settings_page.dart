@@ -9,6 +9,7 @@ import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/club_number_field.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
@@ -971,9 +972,89 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                     _setRule(rule, selected);
                   },
           ),
+          if (rule.key == ClubRules.livePilotModeKey && rule.value == 3)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('club-rule-live_pilot_mode-choose'),
+                onPressed: locked ? null : _chooseLivePilots,
+                icon: const Icon(Icons.group_outlined),
+                label: const Text('Choisir les personnes'),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  Future<void> _chooseLivePilots() async {
+    final repository = ref.read(rosterRepositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final List<LinkableProfile> profiles;
+    final Set<String> chosen;
+    try {
+      profiles = await repository.fetchLinkableProfiles();
+      chosen = await repository.fetchLivePilotMembers();
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Impossible de charger la liste.')),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final selection = {...chosen};
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, updateDialog) => AlertDialog(
+          title: const Text('Qui peut piloter le Live\u00A0?'),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final profile in profiles)
+                    CheckboxListTile(
+                      key: ValueKey('live-pilot-${profile.id}'),
+                      title: Text(profile.displayName),
+                      value: selection.contains(profile.id),
+                      onChanged: (value) => updateDialog(() {
+                        if (value == true) {
+                          selection.add(profile.id);
+                        } else {
+                          selection.remove(profile.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    try {
+      await repository.setLivePilotMembers(selection);
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Liste enregistrée.')),
+      );
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Enregistrement impossible. Réessaie.')),
+      );
+    }
   }
 
   Widget _numberRuleTile(ClubRule rule) {
