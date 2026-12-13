@@ -42,6 +42,7 @@ class Fake extends StateNotifier<MatchesState> implements MatchesController {
       bool forceRefresh = false}) async {
     loads++;
   }
+
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
@@ -136,8 +137,8 @@ Future<void> pumpHome(
           (ref, period) async => StatisticsPeriodData(
               period: period, label: 'Saison', players: const []),
         ),
-        matchesControllerProvider.overrideWith(
-            (ref) => fake ?? Fake(matches, error: matchesError)),
+        matchesControllerProvider
+            .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
         clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
