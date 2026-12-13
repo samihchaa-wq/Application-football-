@@ -49,7 +49,10 @@ select is((
       -- private.is_admin(), tout filtré par le club courant ; lisent des tables
       -- (acceptations, factures) sans règle pour le rôle de cloisonnement.
       'admin_get_club_contract', 'admin_accept_club_contract',
-      'admin_export_club_data'
+      'admin_export_club_data',
+      -- Changement de mot de passe : lit auth.users (fermé au rôle de
+      -- cloisonnement) ; ne modifie que le profil de la personne connectée.
+      'complete_password_change'
     )
 ), 0::bigint, 'aucune nouvelle RPC exposee ne contourne les RLS');
 
