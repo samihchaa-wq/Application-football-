@@ -277,28 +277,44 @@ class _SlideFrame extends StatelessWidget {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(26, 74, 26, 40),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  top,
-                  Expanded(
-                    child: fill
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 12, bottom: 12),
-                            child: middle,
-                          )
-                        : Center(
-                            child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [middle],
+              child: LayoutBuilder(
+                builder: (context, box) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    top,
+                    Expanded(
+                      child: fill
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.only(top: 12, bottom: 12),
+                              child: middle,
+                            )
+                          : Center(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [middle],
+                                ),
                               ),
                             ),
-                          ),
-                  ),
-                  if (bottom != null) bottom!,
-                ],
+                    ),
+                    // La phrase du bas ne prend jamais plus de 55 % de la
+                    // hauteur : sur un petit téléphone ou avec un texte très
+                    // agrandi, elle se réduit au lieu de déborder.
+                    if (bottom != null)
+                      ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxHeight: box.maxHeight * .55),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.bottomLeft,
+                          child: SizedBox(width: box.maxWidth, child: bottom),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
