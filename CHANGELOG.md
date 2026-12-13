@@ -4,6 +4,16 @@ Toutes les évolutions notables d’AS Grinta sont documentées ici.
 
 ## Non publié
 
+### Un seul prix : le parrainage est retiré
+
+- plus de code parrain à l'inscription d'un club, plus de bloc « Parrainage »
+  dans l'écran Abonnement, plus de réduction ni d'« année offerte » ;
+- l'abonnement reste de 79 € par club et par an, essai gratuit de 30 jours et
+  paiement sans renouvellement automatique inchangés ;
+- conditions d'abonnement : l'article « Parrainage » disparaît (nouvelle
+  version 2026-12-13, à réaccepter par les clubs) ;
+- console éditeur : colonnes et réglages de parrainage supprimés.
+
 ### Saisons et badges
 
 - le bilan de saison reste visible 30 jours après l'ouverture de la saison

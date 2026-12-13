@@ -203,11 +203,7 @@ void main() {
             'next_due_at': '2026-12-01T10:00:00Z',
             'members': 18,
             'visits_per_day': 4.5,
-            'referrals_total': 3,
-            'referrals_paid': 2,
-            'discount_percent': 10,
             'amount_due_cents': 7110,
-            'referred_by': 'Club Parrain',
           },
         ],
         'totals': {'clubs': 1, 'trialing': 1, 'collected_year_cents': 0},
@@ -221,9 +217,7 @@ void main() {
     final snapshot = await repository.fetch();
     final club = snapshot.teams.single;
     expect(club.visitsPerDay, 4.5);
-    expect(club.referralsPaid, 2);
     expect(club.amountDueCents, 7110);
-    expect(club.referredBy, 'Club Parrain');
     expect(club.isTrial, isTrue);
     expect(club.daysUntilDue(DateTime.utc(2026, 11, 21, 10)), 10);
     expect(snapshot.totals.clubs, 1);

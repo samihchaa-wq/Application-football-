@@ -4,7 +4,6 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
 import 'package:petit_filet/features/admin/presentation/club_contract_section.dart';
-import 'package:petit_filet/features/admin/presentation/club_referral_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,8 +28,6 @@ class ClubSubscriptionSection extends ConsumerWidget {
               ? const SizedBox.shrink()
               : _SubscriptionCard(subscription: value),
         ),
-        const SizedBox(height: 12),
-        const ClubReferralSection(),
         const SizedBox(height: 20),
         const ClubContractSection(),
         const SizedBox(height: 20),
@@ -166,14 +163,6 @@ class _SubscriptionCard extends StatelessWidget {
                   color: alert ? theme.colorScheme.onErrorContainer : null,
                 ),
               ),
-              if (subscription.referralDiscountPercent > 0) ...[
-                const SizedBox(height: 4),
-                Text(
-                  'Parrainage : −${subscription.referralDiscountPercent} %, '
-                  'reste à payer ${formatEuros(subscription.amountDueCents)}',
-                  key: const Key('club-subscription-amount-due'),
-                ),
-              ],
               if (subscription.state == ClubSubscriptionState.active &&
                   periodEnd != null) ...[
                 const SizedBox(height: 4),
@@ -185,7 +174,7 @@ class _SubscriptionCard extends StatelessWidget {
               ],
               if (_canPay) ...[
                 const SizedBox(height: 12),
-                CardPaymentButton(amountDueCents: subscription.amountDueCents),
+                CardPaymentButton(amountCents: subscription.yearlyAmountCents),
                 const SizedBox(height: 8),
                 const Text(
                   'Tu préfères un virement ou un chèque\u00A0? Écris-nous :',

@@ -65,15 +65,14 @@ class _OfferCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 'Tarif des nouveaux clubs : ${formatEuros(value.basePriceCents)} '
-                'par an\nParrainage : −${value.referralRatePercent} % par '
-                'filleul payé, jusqu’à −${value.referralCapPercent} %\n'
+                'par an\n'
                 'Essai gratuit : ${value.trialDays} jours',
                 key: const Key('platform-offer-summary'),
               ),
               const SizedBox(height: 8),
               const Text(
                 'Les clubs existants gardent leur tarif (modifiable dans leur '
-                'fiche). Le parrainage s’applique à tous.',
+                'fiche).',
                 style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
               ),
               const SizedBox(height: 8),
@@ -114,10 +113,6 @@ class _OfferDialog extends StatefulWidget {
 class _OfferDialogState extends State<_OfferDialog> {
   late final _price =
       TextEditingController(text: centsToInput(widget.initial.basePriceCents));
-  late final _rate =
-      TextEditingController(text: '${widget.initial.referralRatePercent}');
-  late final _cap =
-      TextEditingController(text: '${widget.initial.referralCapPercent}');
   late final _trial =
       TextEditingController(text: '${widget.initial.trialDays}');
   bool _saving = false;
@@ -125,7 +120,7 @@ class _OfferDialogState extends State<_OfferDialog> {
 
   @override
   void dispose() {
-    for (final controller in [_price, _rate, _cap, _trial]) {
+    for (final controller in [_price, _trial]) {
       controller.dispose();
     }
     super.dispose();
@@ -133,20 +128,10 @@ class _OfferDialogState extends State<_OfferDialog> {
 
   Future<void> _save() async {
     final price = parseEurosToCents(_price.text);
-    final rate = int.tryParse(_rate.text.trim());
-    final cap = int.tryParse(_cap.text.trim());
     final trial = int.tryParse(_trial.text.trim());
-    if (price == null ||
-        rate == null ||
-        cap == null ||
-        trial == null ||
-        rate < 1 ||
-        cap > 100 ||
-        rate > cap ||
-        trial < 0 ||
-        trial > 365) {
-      setState(() => _error = 'Valeurs invalides : parrainage entre 1 et '
-          '100 %, plafond au moins égal, essai de 0 à 365 jours.');
+    if (price == null || trial == null || trial < 0 || trial > 365) {
+      setState(() => _error = 'Valeurs invalides : prix à saisir en euros, '
+          'essai de 0 à 365 jours.');
       return;
     }
     setState(() {
@@ -156,8 +141,6 @@ class _OfferDialogState extends State<_OfferDialog> {
     try {
       await widget.repository.saveSettings(
         basePriceCents: price,
-        referralRatePercent: rate,
-        referralCapPercent: cap,
         trialDays: trial,
       );
       if (mounted) Navigator.of(context).pop(true);
@@ -188,24 +171,6 @@ class _OfferDialogState extends State<_OfferDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Tarif annuel des nouveaux clubs',
                     suffixText: '€',
-                  ),
-                ),
-                TextField(
-                  key: const Key('platform-offer-rate'),
-                  controller: _rate,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Réduction par filleul payé',
-                    suffixText: '%',
-                  ),
-                ),
-                TextField(
-                  key: const Key('platform-offer-cap'),
-                  controller: _cap,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Réduction maximale',
-                    suffixText: '%',
                   ),
                 ),
                 TextField(

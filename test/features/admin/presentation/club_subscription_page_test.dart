@@ -28,7 +28,6 @@ void main() {
               yearlyAmountCents: 7900,
             ),
           ),
-          clubReferralsProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith(
             (ref) async => const ClubStorageUsage(
@@ -59,7 +58,6 @@ void main() {
       ProviderScope(
         overrides: [
           clubSubscriptionProvider.overrideWith((ref) async => null),
-          clubReferralsProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith((ref) async => null),
         ],

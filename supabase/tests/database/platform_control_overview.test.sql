@@ -47,12 +47,6 @@ update public.profiles set status = 'archived' where id = '7a000000-0000-0000-00
 update public.profiles set role = 'admin' where id = '7a000000-0000-0000-0000-000000000001';
 insert into private.platform_operators (user_id) values ('7a000000-0000-0000-0000-0000000000e1');
 
--- Bravo a été parrainé par Alpha.
-select ok(public.attach_club_referral(
-  (select id from test_clubs where label = 'bravo'),
-  (select referral_code from public.clubs where id = (select id from test_clubs where label = 'alpha'))
-), 'Bravo est parrainé par Alpha');
-
 -- ---------------------------------------------------------------------------
 -- Visites
 -- ---------------------------------------------------------------------------
@@ -99,13 +93,13 @@ select ok(
 -- Vue d'ensemble
 -- ---------------------------------------------------------------------------
 
--- Un paiement pour Bravo (premier paiement d'un filleul).
+-- Un paiement pour Bravo.
 select set_config('request.jwt.claims',
   '{"sub":"7a000000-0000-0000-0000-0000000000e1","role":"authenticated","aud":"authenticated"}', true);
 set local role authenticated;
 select lives_ok(
   $$select public.platform_record_offline_payment((select id from test_clubs where label = 'bravo'), 7505, 'virement')$$,
-  'Bravo paie sa première année avec −5 %'
+  'Bravo paie sa première année'
 );
 
 create temporary table overview on commit drop as
@@ -125,11 +119,8 @@ select is((pg_temp.club('alpha') ->> 'people_7d')::int, 2, 'personnes venues cet
 select is((pg_temp.club('alpha') ->> 'visits_today')::int, 2, 'visites du jour');
 select is((pg_temp.club('bravo') ->> 'visits_per_day')::numeric, 1.0,
   'club créé aujourd''hui : la moyenne porte sur ses jours d''existence');
-select is((pg_temp.club('alpha') ->> 'referrals_total')::int, 1, 'Alpha a un filleul');
-select is((pg_temp.club('alpha') ->> 'referrals_paid')::int, 1, 'qui a payé');
-select is((pg_temp.club('alpha') ->> 'discount_percent')::int, 5, 'Alpha a donc −5 %');
-select is((pg_temp.club('alpha') ->> 'amount_due_cents')::int, 7505, 'et paiera 75,05 € à sa prochaine échéance');
-select is(pg_temp.club('bravo') ->> 'referred_by', 'Club Poste Alpha', 'Bravo affiche son parrain');
+select is((pg_temp.club('alpha') ->> 'amount_due_cents')::int, 7900, 'Alpha paiera le tarif plein à sa prochaine échéance');
+select ok(not (pg_temp.club('alpha') ? 'referrals_total'), 'plus de colonne de parrainage');
 select is((pg_temp.club('bravo') ->> 'paid_cents')::int, 7505, 'total payé par Bravo');
 select is((pg_temp.club('bravo') ->> 'amount_due_cents')::int, 7900,
   'après sa première année, Bravo revient au tarif plein');
