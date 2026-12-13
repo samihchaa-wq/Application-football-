@@ -50,6 +50,26 @@ void main() {
     expect(ClubRules.wrappedMusicEnabled, isFalse);
   });
 
+  test('Live : qui le pilote, les quatre choix', () {
+    void mode(int value) =>
+        ClubRules.set({ClubRules.livePilotModeKey: value});
+
+    mode(0);
+    expect([ClubRules.coachCanPilotLive, ClubRules.adminsCanPilotLive],
+        [true, false]);
+    mode(1);
+    expect([ClubRules.coachCanPilotLive, ClubRules.adminsCanPilotLive],
+        [true, true]);
+    mode(2);
+    expect([ClubRules.coachCanPilotLive, ClubRules.adminsCanPilotLive],
+        [false, true]);
+    mode(3);
+    expect(ClubRules.livePilotListMode, isTrue);
+    expect([ClubRules.coachCanPilotLive, ClubRules.adminsCanPilotLive],
+        [true, false]);
+    ClubRules.reset();
+  });
+
   test('pas des boutons +/− : 1 sauf pour les durées et le barème', () {
     expect(ClubRules.stepFor(ClubRules.featuresOpenDaysKey), 1);
     expect(ClubRules.stepFor(ClubRules.predictionCloseMinutesKey), 5);

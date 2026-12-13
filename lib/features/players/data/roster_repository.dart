@@ -176,6 +176,22 @@ class RosterRepository {
         .toList();
   }
 
+  /// Personnes choisies par le club pour piloter le Live (réglage « Coach et
+  /// personnes choisies »).
+  Future<Set<String>> fetchLivePilotMembers() async {
+    final result = await _client.rpc('admin_get_live_pilot_members');
+    return {
+      if (result is List) for (final id in result) id.toString(),
+    };
+  }
+
+  Future<void> setLivePilotMembers(Set<String> profileIds) async {
+    await _client.rpc(
+      'admin_set_live_pilot_members',
+      params: {'p_profile_ids': profileIds.toList()},
+    );
+  }
+
   Future<void> setProfileLink({
     required String seasonPlayerId,
     String? profileId,
