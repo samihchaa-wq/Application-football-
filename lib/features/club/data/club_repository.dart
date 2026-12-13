@@ -301,10 +301,7 @@ class ClubRepository {
         .reduce((a, b) => a.isBefore(b) ? a : b);
   }
 
-  Future<T> _readConfiguration<T>(
-    String key,
-    Future<T> Function() read,
-  ) async {
+  Future<T> _readConfiguration<T>(String key, Future<T> Function() read) async {
     final startedAt = _now();
     final value = await _readAtStartup(read);
     _configurationReadStarts[key] = startedAt;
@@ -566,9 +563,11 @@ class ClubRepository {
     required String acceptedTermsVersion,
     required AgeConfirmation ageConfirmation,
     String? email,
+    String? captchaToken,
   }) {
     return _register({
       'mode': 'join',
+      if (captchaToken != null) 'captchaToken': captchaToken,
       'acceptedTermsVersion': acceptedTermsVersion,
       'ageConfirmation': ageConfirmation.serverValue,
       'inviteCode': normalizeInviteCode(inviteCode),
@@ -591,10 +590,12 @@ class ClubRepository {
     required AgeConfirmation ageConfirmation,
     String? email,
     String? referralCode,
+    String? captchaToken,
   }) {
     final referral = normalizeReferralCode(referralCode ?? '');
     return _register({
       'mode': 'create',
+      if (captchaToken != null) 'captchaToken': captchaToken,
       'acceptedTermsVersion': acceptedTermsVersion,
       'acceptedClubContractVersion': acceptedClubContractVersion,
       'ageConfirmation': ageConfirmation.serverValue,
