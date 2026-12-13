@@ -418,6 +418,7 @@ select is(
         'request_contact_email(uuid,text,text)',
         'confirm_contact_email(text)',
         'profile_for_recovery_email(text)',
+        'profile_for_login_email(text)',
         'handle_new_auth_user()',
         -- Console de l'éditeur, réservée aux comptes de private.platform_operators.
         'platform_list_clubs()',
