@@ -7,8 +7,6 @@ void main() {
     const terms = OfferTerms(
       basePriceCents: 9950,
       trialDays: 45,
-      referralRatePercent: 10,
-      referralCapPercent: 50,
     );
     final text = clubSalesTerms.sections
         .expand((s) => s.paragraphs)
@@ -16,8 +14,6 @@ void main() {
         .join('\n');
     expect(text, contains('99,50 €'));
     expect(text, contains('45 jours'));
-    expect(text, contains('10 %'));
-    expect(text, contains('50 %'));
     expect(text, isNot(contains('{')));
   });
 
@@ -28,6 +24,6 @@ void main() {
         .join('\n');
     expect(text, contains('79 €'));
     expect(text, contains('30 jours'));
-    expect(text, contains('20 filleuls'));
+    expect(text.toLowerCase(), isNot(contains('parrain')));
   });
 }

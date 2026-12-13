@@ -115,23 +115,9 @@ class _SubscriptionCard extends ConsumerWidget {
                         : 'Payé jusqu’au ${platformDay(billing.currentPeriodEnd)}',
               ),
               subtitle: Text(
-                'Tarif du club : ${formatEuros(billing.basePriceCents ?? 0)} par an'
-                '${billing.referralDiscountPercent > 0 ? '' : ' · prochain paiement : ${formatEuros(billing.amountDueCents ?? 0)}'}',
+                'Tarif du club : ${formatEuros(billing.basePriceCents ?? 0)} par an',
               ),
             ),
-            if (billing.referralDiscountPercent > 0)
-              ListTile(
-                key: const Key('platform-billing-referral'),
-                leading: const Icon(Icons.groups_2_outlined),
-                title: Text(
-                  'Parrainage : −${billing.referralDiscountPercent} %',
-                ),
-                subtitle: Text(
-                  'À demander pour la prochaine année : '
-                  '${formatEuros(billing.amountDueCents ?? 0)}. '
-                  'La réduction est utilisée au prochain paiement.',
-                ),
-              ),
             if (autoSuspended && suspended)
               ListTile(
                 leading: const Icon(Icons.pause_circle_outlined,
@@ -1055,7 +1041,7 @@ class _TermsDialogState extends _ActionDialogState<_TermsDialog> {
             decoration: const InputDecoration(
               labelText: 'Tarif annuel de ce club',
               suffixText: '€',
-              helperText: 'Avant parrainage. Devis particulier, association…',
+              helperText: 'Devis particulier, association…',
             ),
           ),
           const SizedBox(height: 12),

@@ -203,7 +203,6 @@ class PlatformBilling {
     this.basePriceCents,
     this.suspensionOn,
     this.autoSuspendedAt,
-    this.referralDiscountPercent = 0,
     this.amountDueCents,
     this.subscriptionStatus,
     this.trialEndsAt,
@@ -233,8 +232,6 @@ class PlatformBilling {
       basePriceCents: measuredCount(json['base_price_cents']),
       suspensionOn: measuredDate(json['suspension_on']),
       autoSuspendedAt: measuredDate(json['auto_suspended_at']),
-      referralDiscountPercent:
-          measuredCount(json['referral_discount_percent']) ?? 0,
       amountDueCents: measuredCount(json['amount_due_cents']),
       subscriptionStatus: json['subscription_status'] as String?,
       trialEndsAt: measuredDate(json['trial_ends_at']),
@@ -267,10 +264,7 @@ class PlatformBilling {
   /// Renseignée quand le club a été suspendu automatiquement pour impayé.
   final DateTime? autoSuspendedAt;
 
-  /// Réduction de parrainage acquise par le club (0 à 100).
-  final int referralDiscountPercent;
-
-  /// Montant à demander pour la prochaine année, réduction déduite.
+  /// Montant à demander pour la prochaine année.
   final int? amountDueCents;
   final String? subscriptionStatus;
   final DateTime? trialEndsAt;

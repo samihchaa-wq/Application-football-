@@ -28,7 +28,6 @@ void main() {
           }),
           clubSubscriptionProvider.overrideWith((ref) async => subscription),
           clubStorageUsageProvider.overrideWith((ref) async => null),
-          clubReferralsProvider.overrideWith((ref) async => null),
           clubContractProvider.overrideWith(
             (ref) async =>
                 const ClubContract(acceptedVersion: clubContractVersion),
@@ -48,7 +47,6 @@ void main() {
     required ClubSubscriptionState state,
     DateTime? periodEnd,
     DateTime? suspensionOn,
-    int? amountDueCents,
   }) =>
       ClubSubscription(
         state: state,
@@ -59,7 +57,6 @@ void main() {
         basePriceCents: 7900,
         yearlyAmountCents: 7900,
         suspensionOn: suspensionOn,
-        amountDueCents: amountDueCents,
       );
 
   testWidgets('à régler : l’admin paie par carte le montant du serveur', (
@@ -67,10 +64,10 @@ void main() {
   ) async {
     await pump(
       tester,
-      subscription(state: ClubSubscriptionState.toPay, amountDueCents: 7505),
+      subscription(state: ClubSubscriptionState.toPay),
     );
     final button = find.byKey(const Key('club-pay-by-card'));
-    expect(find.text('Payer 75,05\u00a0€ par carte'), findsOneWidget);
+    expect(find.text('Payer 79\u00a0€ par carte'), findsOneWidget);
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -92,21 +89,6 @@ void main() {
       find.text('Le paiement par carte est indisponible pour le moment.'),
       findsOneWidget,
     );
-  });
-
-  testWidgets('parrainage à 100 % : l’admin active son année offerte', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      subscription(state: ClubSubscriptionState.toPay, amountDueCents: 0),
-    );
-    expect(find.byKey(const Key('club-pay-by-card')), findsNothing);
-    final button = find.byKey(const Key('club-claim-free-year'));
-    await tester.ensureVisible(button);
-    await tester.tap(button);
-    await tester.pumpAndSettle();
-    expect(repository.freeYearClaims, 1);
   });
 
   testWidgets('abonnement payé loin de l’échéance : pas de bouton de paiement',
@@ -212,42 +194,10 @@ void main() {
     );
     expect(find.byKey(const Key('support-contact-email')), findsNothing);
   });
-
-  testWidgets('réduction de parrainage : le montant restant est affiché', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      ClubSubscription(
-        state: ClubSubscriptionState.active,
-        trialEndsAt: null,
-        trialDaysLeft: 0,
-        currentPeriodEnd: DateTime.now().add(const Duration(days: 20)),
-        billablePlayers: 20,
-        basePriceCents: 7900,
-        yearlyAmountCents: 7900,
-        referralDiscountPercent: 15,
-        amountDueCents: 6715,
-      ),
-    );
-    expect(
-      find.textContaining('Parrainage : −15 %, reste à payer 67,15'),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('sans parrainage : pas de ligne de réduction', (tester) async {
-    await pump(
-      tester,
-      subscription(state: ClubSubscriptionState.toPay),
-    );
-    expect(find.byKey(const Key('club-subscription-amount-due')), findsNothing);
-  });
 }
 
 class _FakeSubscriptionRepository implements ClubSubscriptionRepository {
   int cardPayments = 0;
-  int freeYearClaims = 0;
   bool failCardPayment = false;
 
   @override
@@ -260,9 +210,6 @@ class _FakeSubscriptionRepository implements ClubSubscriptionRepository {
     }
     return Uri.parse('https://checkout.stripe.com/c/test');
   }
-
-  @override
-  Future<void> claimFreeYear() async => freeYearClaims += 1;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

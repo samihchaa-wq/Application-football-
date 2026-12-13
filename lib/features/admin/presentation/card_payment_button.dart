@@ -22,13 +22,12 @@ final openPaymentPageProvider = Provider<OpenPaymentPage>(
   (ref) => _openInSamePage,
 );
 
-/// « Payer par carte », ou « Activer mon année offerte » quand le parrainage
-/// couvre tout le montant ([amountDueCents] = 0).
+/// « Payer par carte » (avec le montant s'il est connu).
 class CardPaymentButton extends ConsumerStatefulWidget {
-  const CardPaymentButton({super.key, this.amountDueCents});
+  const CardPaymentButton({super.key, this.amountCents});
 
   /// Montant à payer s'il est connu (sinon libellé sans montant).
-  final int? amountDueCents;
+  final int? amountCents;
 
   @override
   ConsumerState<CardPaymentButton> createState() => _CardPaymentButtonState();
@@ -58,31 +57,9 @@ class _CardPaymentButtonState extends ConsumerState<CardPaymentButton> {
     }
   }
 
-  Future<void> _claimFreeYear() async {
-    setState(() => _busy = true);
-    try {
-      await ref.read(clubSubscriptionRepositoryProvider).claimFreeYear();
-      ref.invalidate(clubSubscriptionProvider);
-      ref.invalidate(clubReferralsProvider);
-      ref.invalidate(myClubAccessProvider);
-      _show('Année offerte activée. Merci pour tes parrainages\u00A0!');
-    } catch (error) {
-      _show(humanizeError(error));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final amount = widget.amountDueCents;
-    if (amount == 0) {
-      return FilledButton(
-        key: const Key('club-claim-free-year'),
-        onPressed: _busy ? null : _claimFreeYear,
-        child: Text(_busy ? 'Activation…' : 'Activer mon année offerte'),
-      );
-    }
+    final amount = widget.amountCents;
     return FilledButton(
       key: const Key('club-pay-by-card'),
       onPressed: _busy ? null : () => unawaited(_pay()),
