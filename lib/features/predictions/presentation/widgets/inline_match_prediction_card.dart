@@ -68,7 +68,18 @@ class _InlineMatchPredictionCardState
       error: (error, _) => Card(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.cardPadding),
-          child: Text(humanizeError(error)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(humanizeError(error)),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => ref
+                    .invalidate(inlineMatchPredictionProvider(widget.matchId)),
+                child: const Text('Réessayer'),
+              ),
+            ],
+          ),
         ),
       ),
       data: (item) {
