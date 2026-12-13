@@ -78,6 +78,9 @@ jobs:
             const errors = [];
             page.on('pageerror', error => errors.push(error.stack || error.message));
             page.on('console', message => {
+              // Le widget anti-robot est refusé par Cloudflare hors du domaine
+              // autorisé (ici 127.0.0.1) : erreur du service tiers, pas de l'appli.
+              if (message.location().url.includes('challenges.cloudflare.com')) return;
               if (message.type() === 'error') errors.push(message.text());
             });
 
@@ -205,6 +208,9 @@ jobs:
             const errors = [];
             page.on('pageerror', error => errors.push(error.stack || error.message));
             page.on('console', message => {
+              // Le widget anti-robot est refusé par Cloudflare hors du domaine
+              // autorisé (ici 127.0.0.1) : erreur du service tiers, pas de l'appli.
+              if (message.location().url.includes('challenges.cloudflare.com')) return;
               if (message.type() === 'error') errors.push(message.text());
             });
 
