@@ -602,7 +602,9 @@ class ShellNavButton extends StatelessWidget {
                         Icon(
                           icon,
                           size: 22,
-                          color: selected ? Colors.white : Colors.white70,
+                          color: selected
+                              ? AppTheme.onPrimaryButton
+                              : Colors.white70,
                         ),
                         if (!iconOnly) const SizedBox(width: 8),
                       ],
@@ -620,7 +622,9 @@ class ShellNavButton extends StatelessWidget {
                                 fontFamily: AppTheme.displayFont,
                                 fontSize: 17,
                                 letterSpacing: .6,
-                                color: selected ? Colors.white : Colors.white70,
+                                color: selected
+                                    ? AppTheme.onPrimaryButton
+                                    : Colors.white70,
                               ),
                             ),
                           ),

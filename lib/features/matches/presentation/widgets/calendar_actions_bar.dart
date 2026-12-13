@@ -26,7 +26,7 @@ class CalendarActionsBar extends StatelessWidget {
         ),
         style: FilledButton.styleFrom(
           backgroundColor: AppTheme.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppTheme.onPrimaryButton,
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           shape: RoundedRectangleBorder(
