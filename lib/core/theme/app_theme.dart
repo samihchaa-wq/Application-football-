@@ -559,7 +559,7 @@ abstract final class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
-        foregroundColor: Colors.white,
+        foregroundColor: onPrimaryButton,
         elevation: 2,
       ),
       dividerTheme: DividerThemeData(

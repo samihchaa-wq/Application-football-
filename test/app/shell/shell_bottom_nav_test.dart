@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 
 void main() {
   testWidgets(
@@ -38,4 +39,33 @@ void main() {
     expect(text.overflow, isNot(TextOverflow.ellipsis));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'onglet choisi : texte lisible sur une couleur de club claire',
+    (tester) async {
+      addTearDown(AppTheme.resetClubColors);
+      for (final club in const [Color(0xFFFFEB00), Color(0xFF00E5FF)]) {
+        AppTheme.applyClubColors(primary: club);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              bottomNavigationBar: ShellBottomNav(
+                selectedIndex: 0,
+                onSelect: (_) {},
+              ),
+            ),
+          ),
+        );
+        final color = tester.widget<Text>(find.text('Accueil')).style!.color!;
+        expect(
+          AppTheme.contrastRatio(color, AppTheme.primary),
+          greaterThanOrEqualTo(AppTheme.minAccentContrast),
+        );
+        expect(
+          AppTheme.contrastRatio(color, AppTheme.primaryLit),
+          greaterThanOrEqualTo(AppTheme.minAccentContrast),
+        );
+      }
+    },
+  );
 }
