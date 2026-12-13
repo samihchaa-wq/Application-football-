@@ -48,7 +48,7 @@ Widget _bar(bool ready, {bool labeled = false}) {
                   const SizedBox(width: 2),
                   AppUpdateButton(showLabel: labeled),
                   const SizedBox(width: 2),
-                  bubble(Icons.emoji_events_outlined, AppTheme.reward),
+                  bubble(Icons.workspace_premium_outlined, AppTheme.reward),
                   const SizedBox(width: 2),
                   bubble(Icons.notifications_none, AppTheme.textSecondary),
                   const SizedBox(width: 2),

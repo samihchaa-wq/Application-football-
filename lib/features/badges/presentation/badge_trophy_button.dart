@@ -38,12 +38,12 @@ class BadgeTrophyButton extends ConsumerWidget {
         alignment: Alignment.center,
         children: [
           const Icon(
-            Icons.emoji_events_outlined,
+            Icons.workspace_premium_outlined,
             size: 26,
             color: AppTheme.reward,
           ),
           const ExcludeSemantics(
-            child: Opacity(opacity: 0, child: Text('🏆')),
+            child: Opacity(opacity: 0, child: Text('🏅')),
           ),
           if (hasUnseen)
             Positioned(
