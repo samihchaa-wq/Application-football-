@@ -96,14 +96,19 @@ class _PfThinBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bar = SizedBox(
-      width: width,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
-        child: LinearProgressIndicator(
-          minHeight: 3,
-          backgroundColor: AppTheme.primaryBright.withValues(alpha: 0.2),
-          color: AppTheme.accent,
+    // Center : sans lui, un parent à taille imposée (ex. un bloc de 96 px de
+    // haut dans une carte) étirait la barre en énorme gélule.
+    final bar = Center(
+      child: SizedBox(
+        width: width,
+        height: 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: LinearProgressIndicator(
+            minHeight: 3,
+            backgroundColor: AppTheme.primaryBright.withValues(alpha: 0.2),
+            color: AppTheme.accent,
+          ),
         ),
       ),
     );
