@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'package:petit_filet/core/widgets/pf_form_validation.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -943,11 +944,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   Future<void> _submit() async {
     if (_seasonId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Crée d’abord la saison : Réglages du club › Saison.'),
-        ),
-      );
+      await showSeasonRequiredDialog(context);
       return;
     }
     if (!validateAndRevealFirstError(_formKey.currentState!)) {
