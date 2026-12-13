@@ -363,7 +363,9 @@ select is(
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
         'private.email_daily_usage',
         -- Preuve d'acceptation des CGU (RG1) : empreinte sans club, globale, sans droit pour un compte.
-        'private.terms_acceptance_proof'
+        'private.terms_acceptance_proof',
+        -- Hôtes de stockage autorisés pour les adresses d'images : global, sans droit pour un compte.
+        'private.allowed_storage_hosts'
       )
       and not exists (
         select 1 from pg_policy p
@@ -461,6 +463,9 @@ select is(
         'admin_get_club_contract()',
         'admin_accept_club_contract(text)',
         'admin_export_club_data()',
+        -- Changement de mot de passe : lit auth.users (fermé au rôle de cloisonnement)
+        -- et ne modifie que le profil du demandeur.
+        'complete_password_change()',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).
         'private.purge_expired_clubs(timestamp with time zone)',
         -- Comptes inactifs depuis 3 ans (tâche de nuit) : réservées à la
