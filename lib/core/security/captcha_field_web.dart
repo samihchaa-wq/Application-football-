@@ -1,0 +1,158 @@
+import 'dart:async';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:ui_web' as ui_web;
+
+import 'package:petit_filet/core/security/captcha_controller.dart';
+import 'package:flutter/widgets.dart';
+import 'package:web/web.dart' as web;
+
+const _scriptUrl =
+    'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+Future<void>? _scriptLoading;
+
+/// Charge le script de Cloudflare une seule fois par ouverture de l'appli.
+Future<void> _loadScript() {
+  return _scriptLoading ??= () {
+    final done = Completer<void>();
+    if (globalContext.has('turnstile')) {
+      done.complete();
+    } else {
+      final script = web.HTMLScriptElement()
+        ..src = _scriptUrl
+        ..async = true;
+      script.onload = ((web.Event _) => done.complete()).toJS;
+      script.onerror = ((web.Event _) {
+        if (!done.isCompleted) done.completeError('script anti-robot bloqué');
+      }).toJS;
+      web.document.head!.append(script);
+    }
+    return done.future;
+  }()
+    ..catchError((_) {
+      // Un échec (réseau, bloqueur de publicités) ne doit pas rester mémorisé.
+      _scriptLoading = null;
+    });
+}
+
+int _nextView = 0;
+
+/// Vérification anti-robot Cloudflare Turnstile.
+///
+/// Mode « interaction seulement » : dans la plupart des cas, le navigateur
+/// prouve tout seul que la personne est réelle et rien ne s'affiche. Si une
+/// action est demandée, la case apparaît (version compacte : le formulaire est
+/// étroit sur un petit téléphone).
+///
+/// [onToken] reçoit le jeton à envoyer au serveur, ou `null` quand il n'est
+/// plus valable (expiré, erreur).
+class CaptchaField extends StatefulWidget {
+  const CaptchaField({
+    super.key,
+    required this.siteKey,
+    required this.onToken,
+    required this.controller,
+  });
+
+  final String siteKey;
+  final ValueChanged<String?> onToken;
+  final CaptchaController controller;
+
+  @override
+  State<CaptchaField> createState() => _CaptchaFieldState();
+}
+
+class _CaptchaFieldState extends State<CaptchaField> {
+  late final String _viewType = 'petit-filet-captcha-${_nextView++}';
+  late final web.HTMLDivElement _container = web.HTMLDivElement();
+  JSAny? _widgetId;
+  bool _interactive = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ui_web.platformViewRegistry.registerViewFactory(
+      _viewType,
+      (int _) => _container,
+    );
+    widget.controller.attach(_reset);
+    unawaited(_render());
+  }
+
+  Future<void> _render() async {
+    try {
+      await _loadScript();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
+    if (!mounted) return;
+    final turnstile = globalContext['turnstile'] as JSObject;
+    final options = JSObject()
+      ..['sitekey'] = widget.siteKey.toJS
+      ..['theme'] = 'dark'.toJS
+      ..['size'] = 'compact'.toJS
+      ..['appearance'] = 'interaction-only'.toJS
+      ..['language'] = 'fr'.toJS
+      ..['callback'] = ((JSString token) {
+        if (mounted) widget.onToken(token.toDart);
+      }).toJS
+      ..['expired-callback'] = (() {
+        if (mounted) widget.onToken(null);
+      }).toJS
+      ..['error-callback'] = ((JSAny? _) {
+        if (mounted) widget.onToken(null);
+      }).toJS
+      ..['before-interactive-callback'] = (() {
+        if (mounted) setState(() => _interactive = true);
+      }).toJS
+      ..['after-interactive-callback'] = (() {
+        if (mounted) setState(() => _interactive = false);
+      }).toJS;
+    _widgetId = turnstile.callMethod<JSAny?>(
+      'render'.toJS,
+      _container,
+      options,
+    );
+  }
+
+  void _reset() {
+    final id = _widgetId;
+    if (id == null || !globalContext.has('turnstile')) return;
+    widget.onToken(null);
+    (globalContext['turnstile'] as JSObject).callMethod<JSAny?>(
+      'reset'.toJS,
+      id,
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.controller.attach(null);
+    final id = _widgetId;
+    if (id != null && globalContext.has('turnstile')) {
+      (globalContext['turnstile'] as JSObject).callMethod<JSAny?>(
+        'remove'.toJS,
+        id,
+      );
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return const Text(
+        'La vérification anti-robot n’a pas pu se charger. Désactive ton '
+        'bloqueur de publicités pour cette page, puis recharge-la.',
+      );
+    }
+    // Invisible tant que le navigateur n'a rien à demander.
+    return SizedBox(
+      height: _interactive ? 140 : 0,
+      child: HtmlElementView(viewType: _viewType),
+    );
+  }
+}

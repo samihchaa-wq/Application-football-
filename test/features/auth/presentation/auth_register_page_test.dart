@@ -16,6 +16,7 @@ void main() {
     WidgetTester tester, {
     String? code,
     Size size = const Size(900, 2200),
+    String captchaSiteKey = '',
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -23,7 +24,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [clubRepositoryProvider.overrideWithValue(repository)],
-        child: MaterialApp(home: AuthRegisterPage(initialInviteCode: code)),
+        child: MaterialApp(
+          home: AuthRegisterPage(
+            initialInviteCode: code,
+            captchaSiteKey: captchaSiteKey,
+          ),
+        ),
       ),
     );
   }
@@ -72,6 +78,31 @@ void main() {
       find.byKey(const Key('register-invite-code')),
     );
     expect(field.controller!.text, 'ABCDEFGH');
+  });
+
+  testWidgets('sans clé anti-robot, l’inscription part sans jeton', (
+    tester,
+  ) async {
+    await pumpPage(tester, code: 'ABCDEFGH');
+    await fillIdentity(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
+    await tester.pumpAndSettle();
+
+    expect(repository.joined, 'ABCDEFGH');
+    expect(repository.lastCaptchaToken, isNull);
+  });
+
+  testWidgets('avec une clé anti-robot, pas d’envoi tant que le jeton manque', (
+    tester,
+  ) async {
+    await pumpPage(tester, code: 'ABCDEFGH', captchaSiteKey: 'cle-publique');
+    await fillIdentity(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
+    await tester.pumpAndSettle();
+
+    expect(repository.joined, isNull);
+    expect(find.byKey(const Key('register-form-error')), findsOneWidget);
+    expect(find.textContaining('anti-robot'), findsOneWidget);
   });
 
   testWidgets('rejoindre un club exige un code d’invitation valide', (
@@ -214,8 +245,9 @@ void main() {
     expect(repository.joined, isNull);
   });
 
-  testWidgets('sans e-mail, le refus s’affiche près du bouton et du champ',
-      (tester) async {
+  testWidgets('sans e-mail, le refus s’affiche près du bouton et du champ', (
+    tester,
+  ) async {
     await pumpPage(tester, code: 'ABCDEFGH', size: const Size(320, 2600));
     await fillIdentity(tester, email: '');
     final button = find.widgetWithText(FilledButton, 'Créer mon compte');
@@ -364,6 +396,7 @@ class _FakeClubRepository implements ClubRepository {
   String? created;
   String? lastEmail;
   String? lastReferralCode;
+  String? lastCaptchaToken;
   (String, AgeConfirmation)? lastConsent;
   String? createdContract;
   StateError? failure;
@@ -377,9 +410,11 @@ class _FakeClubRepository implements ClubRepository {
     required String acceptedTermsVersion,
     required AgeConfirmation ageConfirmation,
     String? email,
+    String? captchaToken,
   }) async {
     if (failure != null) throw failure!;
     joined = inviteCode;
+    lastCaptchaToken = captchaToken;
     lastConsent = (acceptedTermsVersion, ageConfirmation);
     lastEmail = email;
     return const ClubRegistration(
@@ -401,9 +436,11 @@ class _FakeClubRepository implements ClubRepository {
     required AgeConfirmation ageConfirmation,
     String? email,
     String? referralCode,
+    String? captchaToken,
   }) async {
     if (failure != null) throw failure!;
     created = clubName;
+    lastCaptchaToken = captchaToken;
     lastReferralCode = referralCode;
     createdContract = acceptedClubContractVersion;
     lastEmail = email;
