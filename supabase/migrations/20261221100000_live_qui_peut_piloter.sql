@@ -83,7 +83,7 @@ set search_path to ''
 as $$
 begin
   if not private.is_admin() then
-    raise exception 'Active administrator role required' using errcode = '42501';
+    raise exception 'Réservé aux administrateurs du club.' using errcode = '42501';
   end if;
   return coalesce((
     select array_agg(lm.profile_id)
@@ -102,10 +102,10 @@ declare
   v_club uuid := (select private.current_club_id());
 begin
   if not private.is_admin() then
-    raise exception 'Active administrator role required' using errcode = '42501';
+    raise exception 'Réservé aux administrateurs du club.' using errcode = '42501';
   end if;
   if v_club is null then
-    raise exception 'Club not found' using errcode = '42501';
+    raise exception 'Club introuvable.' using errcode = '42501';
   end if;
 
   delete from private.live_pilot_members where club_id = v_club;
