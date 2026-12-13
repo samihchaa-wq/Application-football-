@@ -461,6 +461,12 @@ select is(
         'admin_get_club_contract()',
         'admin_accept_club_contract(text)',
         'admin_export_club_data()',
+        -- Pilotes du Live choisis par le club : administrateur seulement (liste),
+        -- tout est filtré par le club courant ; can_pilot_match_live ne renvoie
+        -- qu'un booléen pour le demandeur.
+        'admin_get_live_pilot_members()',
+        'admin_set_live_pilot_members(uuid[])',
+        'can_pilot_match_live(uuid)',
         -- Effacement planifié des clubs impayés depuis 3 ans (tâche de nuit).
         'private.purge_expired_clubs(timestamp with time zone)',
         -- Comptes inactifs depuis 3 ans (tâche de nuit) : réservées à la
