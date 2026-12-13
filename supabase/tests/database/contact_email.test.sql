@@ -121,12 +121,29 @@ select is(
   'un compte archivé n’est pas retrouvé'
 );
 
--- Plafond d'envois : 3 par heure et par adresse, 10 par heure et par origine.
+-- Plafond d'envois : 3 par heure et par adresse, 30 par heure et par origine.
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'première demande acceptée');
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'deuxième demande acceptée');
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'troisième demande acceptée');
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), false, 'la quatrième pour la même adresse est refusée');
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('4', 64)), true, 'une autre adresse reste possible');
+
+-- Un club qui s'installe ensemble (même réseau) : 30 adresses différentes
+-- passent, la 31e est refusée. L'origine ci-dessus a déjà servi 4 fois.
+select is(
+  (select count(*) from generate_series(1, 26) g
+    where public.consume_email_rate_limit(repeat('2', 64), lpad(to_hex(g + 4096), 64, '0'))),
+  26::bigint,
+  'trente demandes par heure et par réseau : les vingt-six suivantes passent'
+);
+select is(
+  public.consume_email_rate_limit(repeat('2', 64), repeat('5', 64)), false,
+  'la trente et unième demande du même réseau est refusée'
+);
+select is(
+  public.consume_email_rate_limit(repeat('6', 64), repeat('5', 64)), true,
+  'un autre réseau n''est pas touché'
+);
 
 -- Un administrateur de club ne voit pas l'adresse des membres dans leur liste.
 update public.profiles set role = 'admin' where id = '1f000000-0000-0000-0000-000000000001';
