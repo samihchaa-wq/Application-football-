@@ -2,6 +2,8 @@ import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
@@ -169,6 +171,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           name: club.name,
           shortName: club.shortName,
           inviteCode: club.inviteCode,
+          inviteCodeExpiresAt: previous?.inviteCodeExpiresAt,
           primaryColor: club.primaryColor ?? previous?.primaryColor,
           secondaryColor: club.secondaryColor ?? previous?.secondaryColor,
           logoPath: previous?.logoPath,
@@ -438,6 +441,14 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       final code =
           await ref.read(clubRepositoryProvider).regenerateInviteCode();
       if (!mounted) return;
+      // La nouvelle date de fin est celle que la base vient d'enregistrer ;
+      // si on ne peut pas la relire, on affiche la durée annoncée (30 jours).
+      DateTime expiresAt = DateTime.now().add(inviteCodeValidity);
+      try {
+        final fresh = await ref.read(clubRepositoryProvider).fetchMyClub();
+        expiresAt = fresh.inviteCodeExpiresAt ?? expiresAt;
+      } catch (_) {}
+      if (!mounted) return;
       final club = _club;
       if (club != null) {
         setState(() {
@@ -446,6 +457,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             name: club.name,
             shortName: club.shortName,
             inviteCode: code,
+            inviteCodeExpiresAt: expiresAt,
             primaryColor: club.primaryColor,
             secondaryColor: club.secondaryColor,
             logoPath: club.logoPath,
@@ -1502,6 +1514,11 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            InviteCodeValidity(
+              key: const Key('club-settings-invite-validity'),
+              expiresAt: club.inviteCodeExpiresAt,
+            ),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -1522,5 +1539,51 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         ),
       ],
     );
+  }
+}
+
+/// Durée de validité d'un code d'invitation renouvelé (règle de la base).
+const Duration inviteCodeValidity = Duration(days: 30);
+
+/// Dit jusqu'à quand le code d'invitation fonctionne : sans cette ligne, un
+/// code partagé en septembre cessait de marcher en octobre sans que
+/// l'administrateur le sache (le joueur voyait « code inconnu »).
+class InviteCodeValidity extends StatelessWidget {
+  const InviteCodeValidity({super.key, required this.expiresAt, this.now});
+
+  final DateTime? expiresAt;
+
+  /// Instant de référence (les tests le fixent).
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final end = expiresAt;
+    final expired = end != null && !end.isAfter(now ?? DateTime.now());
+    final String text;
+    if (end == null) {
+      text = 'Ce code n’a pas de date de fin.';
+    } else if (expired) {
+      text = 'Ce code a expiré le ${_longDate(end)} : les nouveaux joueurs '
+          'ne peuvent plus s’inscrire. Change le code pour en obtenir un '
+          'nouveau.';
+    } else {
+      text = 'Valable jusqu’au ${_longDate(end)}.';
+    }
+    return Text(
+      text,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: expired
+            ? theme.colorScheme.error
+            : theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+
+  static String _longDate(DateTime value) {
+    final local = value.toClub();
+    final day = local.day == 1 ? '1er' : '${local.day}';
+    return '$day ${AppFormats.monthLong(value).toLowerCase()} ${local.year}';
   }
 }
