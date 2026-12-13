@@ -53,6 +53,12 @@ begin
 end;
 $$;
 
+-- La fonction appartenait au rôle de cloisonnement (club_scope), qui n'a aucun
+-- droit sur le schéma d'authentification : elle échouait donc toujours (« permission
+-- denied for schema auth »). Elle repasse au propriétaire postgres ; elle ne
+-- touche que la ligne de l'utilisateur connecté.
+alter function public.complete_password_change() owner to postgres;
+
 -- 2 ------------------------------------------------------------------------
 create or replace function public.profile_badge_display_metrics(p_profile_id uuid)
 returns table(metric text, current_value integer, display_value integer)
