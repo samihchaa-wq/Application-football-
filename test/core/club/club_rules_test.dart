@@ -51,8 +51,7 @@ void main() {
   });
 
   test('Live : qui le pilote, les quatre choix', () {
-    void mode(int value) =>
-        ClubRules.set({ClubRules.livePilotModeKey: value});
+    void mode(int value) => ClubRules.set({ClubRules.livePilotModeKey: value});
 
     mode(0);
     expect([ClubRules.coachCanPilotLive, ClubRules.adminsCanPilotLive],

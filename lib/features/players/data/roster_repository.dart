@@ -181,7 +181,8 @@ class RosterRepository {
   Future<Set<String>> fetchLivePilotMembers() async {
     final result = await _client.rpc('admin_get_live_pilot_members');
     return {
-      if (result is List) for (final id in result) id.toString(),
+      if (result is List)
+        for (final id in result) id.toString(),
     };
   }
 
