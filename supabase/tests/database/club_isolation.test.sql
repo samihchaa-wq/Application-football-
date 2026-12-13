@@ -363,7 +363,9 @@ select is(
         -- Compteur d'e-mails du jour : global, sans droit pour un compte.
         'private.email_daily_usage',
         -- Preuve d'acceptation des CGU (RG1) : empreinte sans club, globale, sans droit pour un compte.
-        'private.terms_acceptance_proof'
+        'private.terms_acceptance_proof',
+        -- Hôtes de stockage autorisés pour les adresses d'images : global, sans droit pour un compte.
+        'private.allowed_storage_hosts'
       )
       and not exists (
         select 1 from pg_policy p
