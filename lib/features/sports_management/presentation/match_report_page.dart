@@ -454,7 +454,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${ClubIdentity.name} $_scoreOwn – $_scoreAdverse $_opponentName · '
+                    '${report.finalization.isHome ? '${ClubIdentity.name} $_scoreOwn – $_scoreAdverse $_opponentName' : '$_opponentName $_scoreAdverse – $_scoreOwn ${ClubIdentity.name}'} · '
                     '${lineup.entriesFor(MatchCompositionZone.field).length} '
                     'titulaires · '
                     '${lineup.entriesFor(MatchCompositionZone.bench).length} '
@@ -701,6 +701,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
             ),
           _ReportScoreHeader(
             opponentName: report.opponentName,
+            ownIsHome: report.finalization.isHome,
             scoreOwn: _scoreOwn,
             scoreAdverse: _scoreAdverse,
             enabled: _editable && !_saving,
@@ -877,6 +878,7 @@ class _ReadOnlyNotice extends StatelessWidget {
 class _ReportScoreHeader extends StatelessWidget {
   const _ReportScoreHeader({
     required this.opponentName,
+    required this.ownIsHome,
     required this.scoreOwn,
     required this.scoreAdverse,
     required this.enabled,
@@ -885,6 +887,9 @@ class _ReportScoreHeader extends StatelessWidget {
   });
 
   final String opponentName;
+
+  /// Ordre du bandeau du match : l'équipe qui reçoit est écrite en premier.
+  final bool ownIsHome;
   final int scoreOwn;
   final int scoreAdverse;
   final bool enabled;
@@ -899,19 +904,15 @@ class _ReportScoreHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
         child: Column(
           children: [
-            _ScoreLine(
-              name: ClubIdentity.name,
-              score: scoreOwn,
-              enabled: enabled,
-              onChanged: onOwnChanged,
-            ),
-            const SizedBox(height: 6),
-            _ScoreLine(
-              name: opponentName,
-              score: scoreAdverse,
-              enabled: enabled,
-              onChanged: onAdverseChanged,
-            ),
+            for (final (index, own) in [ownIsHome, !ownIsHome].indexed) ...[
+              if (index > 0) const SizedBox(height: 6),
+              _ScoreLine(
+                name: own ? ClubIdentity.name : opponentName,
+                score: own ? scoreOwn : scoreAdverse,
+                enabled: enabled,
+                onChanged: own ? onOwnChanged : onAdverseChanged,
+              ),
+            ],
           ],
         ),
       ),
