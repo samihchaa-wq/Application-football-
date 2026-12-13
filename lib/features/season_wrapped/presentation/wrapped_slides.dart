@@ -642,36 +642,25 @@ class _PersonSlide extends StatelessWidget {
           if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
             WrappedReveal(
               delay: const Duration(milliseconds: 150),
-              child: SizedBox(
-                height: 190,
-                child: Stack(
-                  children: [
-                    if (WrappedPhoto.shows(mine))
-                      Positioned(
-                        left: 0,
-                        top: 20,
-                        child: WrappedPhoto(
-                          name: mine ?? '',
-                          photoUrl: mePhoto,
-                          isGoalkeeper: meInGoal,
-                          skin: skin,
-                          size: 150,
-                        ),
+              child: WrappedPhoto.shows(mine) && WrappedPhoto.shows(name)
+                  ? WrappedDuoPhotos(
+                      skin: skin,
+                      leftName: mine ?? '',
+                      leftPhotoUrl: mePhoto,
+                      leftIsGoalkeeper: meInGoal,
+                      rightName: name,
+                      rightPhotoUrl: photo,
+                    )
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: WrappedPhoto(
+                        name: WrappedPhoto.shows(name) ? name : mine ?? '',
+                        photoUrl: WrappedPhoto.shows(name) ? photo : mePhoto,
+                        isGoalkeeper: !WrappedPhoto.shows(name) && meInGoal,
+                        skin: skin,
+                        size: 180,
                       ),
-                    if (WrappedPhoto.shows(name))
-                      Positioned(
-                        left: WrappedPhoto.shows(mine) ? 110 : 0,
-                        top: 0,
-                        child: WrappedPhoto(
-                          name: name,
-                          photoUrl: photo,
-                          skin: skin,
-                          size: 180,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+                    ),
             ),
             const SizedBox(height: 22),
           ],
