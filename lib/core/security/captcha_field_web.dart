@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
-import 'dart:ui_web' as ui_web;
 
 import 'package:petit_filet/core/security/captcha_controller.dart';
 import 'package:flutter/widgets.dart';
@@ -36,8 +35,6 @@ Future<void> _loadScript() {
     });
 }
 
-int _nextView = 0;
-
 /// Vérification anti-robot Cloudflare Turnstile.
 ///
 /// Mode « interaction seulement » : dans la plupart des cas, le navigateur
@@ -64,19 +61,24 @@ class CaptchaField extends StatefulWidget {
 }
 
 class _CaptchaFieldState extends State<CaptchaField> {
-  late final String _viewType = 'petit-filet-captcha-${_nextView++}';
+  // Le conteneur vit directement dans la page (pas dans une vue Flutter) :
+  // Flutter ne monte pas une vue de hauteur 0, et Cloudflare ne produit
+  // aucun jeton dans un élément détaché de la page.
   late final web.HTMLDivElement _container = web.HTMLDivElement();
   JSAny? _widgetId;
-  bool _interactive = false;
   bool _failed = false;
+
+  static const _hiddenStyle =
+      'position:fixed;left:-9999px;top:0;width:0;height:0;overflow:hidden';
+  static const _visibleStyle =
+      'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);'
+      'z-index:2147483647';
 
   @override
   void initState() {
     super.initState();
-    ui_web.platformViewRegistry.registerViewFactory(
-      _viewType,
-      (int _) => _container,
-    );
+    _container.setAttribute('style', _hiddenStyle);
+    web.document.body!.append(_container);
     widget.controller.attach(_reset);
     unawaited(_render());
   }
@@ -106,10 +108,10 @@ class _CaptchaFieldState extends State<CaptchaField> {
         if (mounted) widget.onToken(null);
       }).toJS
       ..['before-interactive-callback'] = (() {
-        if (mounted) setState(() => _interactive = true);
+        _container.setAttribute('style', _visibleStyle);
       }).toJS
       ..['after-interactive-callback'] = (() {
-        if (mounted) setState(() => _interactive = false);
+        _container.setAttribute('style', _hiddenStyle);
       }).toJS;
     _widgetId = turnstile.callMethod<JSAny?>(
       'render'.toJS,
@@ -131,6 +133,7 @@ class _CaptchaFieldState extends State<CaptchaField> {
   @override
   void dispose() {
     widget.controller.attach(null);
+    _container.remove();
     final id = _widgetId;
     if (id != null && globalContext.has('turnstile')) {
       (globalContext['turnstile'] as JSObject).callMethod<JSAny?>(
@@ -149,10 +152,8 @@ class _CaptchaFieldState extends State<CaptchaField> {
         'bloqueur de publicités pour cette page, puis recharge-la.',
       );
     }
-    // Invisible tant que le navigateur n'a rien à demander.
-    return SizedBox(
-      height: _interactive ? 140 : 0,
-      child: HtmlElementView(viewType: _viewType),
-    );
+    // Invisible tant que le navigateur n'a rien à demander ; si une action
+    // est demandée, la case s'affiche en bas de l'écran.
+    return const SizedBox.shrink();
   }
 }
