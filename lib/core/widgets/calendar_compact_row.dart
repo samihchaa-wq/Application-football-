@@ -156,7 +156,7 @@ class CalendarCompactRow extends StatelessWidget {
 
     final dayBubble = Container(
       width: 78,
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
       decoration: ShapeDecoration(
         color: Color.alphaBlend(Colors.black.withValues(alpha: .28), surface),
         shape: PfCardBorder(
@@ -167,55 +167,74 @@ class CalendarCompactRow extends StatelessWidget {
         ),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            '${AppFormats.weekdayShort(when).toUpperCase()}.',
-            maxLines: 1,
-            style: TextStyle(
-              fontFamily: AppTheme.displayFont,
-              fontSize: 13,
-              fontWeight: FontWeight.w400,
-              letterSpacing: 1.2,
-              height: 1.1,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              AppFormats.calendarDayNumeric(when),
-              maxLines: 1,
-              style: const TextStyle(
-                fontFamily: AppTheme.displayFont,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-                height: 1.1,
-                color: AppTheme.textPrimary,
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${AppFormats.weekdayShort(when).toUpperCase()}.',
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: AppTheme.displayFont,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 1.2,
+                      height: 1.1,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      AppFormats.calendarDayNumeric(when),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontFamily: AppTheme.displayFont,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        height: 1.1,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                  if (showTime) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      AppFormats.hourMinute(when.toClub()),
+                      maxLines: 1,
+                      style: text.labelMedium?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                        height: 1.1,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
-          if (showTime) ...[
-            const SizedBox(height: 2),
-            Text(
-              AppFormats.hourMinute(when.toClub()),
-              maxLines: 1,
-              style: text.labelMedium?.copyWith(
-                color: AppTheme.textSecondary,
-                fontSize: 13,
-                height: 1.1,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-          if (dayActions != null && dayActions!.isNotEmpty) ...[
-            const SizedBox(height: 4),
+          // Cloche et crayon : petits, côte à côte, dans la place qui reste
+          // sous la date (la date garde le centre de la bulle).
+          if (dayActions != null && dayActions!.isNotEmpty)
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Row(mainAxisSize: MainAxisSize.min, children: dayActions!),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final action in dayActions!)
+                    SizedBox.square(
+                      dimension: 34,
+                      child: FittedBox(
+                        child: SizedBox.square(dimension: 40, child: action),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ],
         ],
       ),
     );
