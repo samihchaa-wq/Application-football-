@@ -343,8 +343,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     final focusRequest = ref.watch(matchesFocusRequestProvider);
     // Toutes les sources du calendrier doivent être là avant de se placer :
     // une source arrivée après coup déplacerait la liste sous les yeux.
-    final dataComplete =
-        !state.isLoading &&
+    final dataComplete = !state.isLoading &&
         state.matches.isNotEmpty &&
         (eventsAsync.hasValue || eventsAsync.hasError) &&
         (historyAsync.hasValue || historyAsync.hasError);
@@ -364,8 +363,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
     // calendrier vide s'affichent tout de suite.
-    final nothingToPlace =
-        state.error != null ||
+    final nothingToPlace = state.error != null ||
         (!state.isLoading && dataComplete && entries.isEmpty);
     final hideUntilPositioned = !_revealed && !nothingToPlace;
 
@@ -459,7 +457,8 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                       children: [
                                         _MessageCard(
                                           title: 'Aucun match',
-                                          message: 'Le premier match apparaîtra ici dès qu’il sera créé.',
+                                          message:
+                                              'Le premier match apparaîtra ici dès qu’il sera créé.',
                                         ),
                                       ],
                                     ),
@@ -662,9 +661,9 @@ class _SeasonDivider extends StatelessWidget {
             child: Text(
               'Saison $seasonName',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppTheme.textSecondary,
-                fontWeight: FontWeight.w400,
-              ),
+                    color: AppTheme.textSecondary,
+                    fontWeight: FontWeight.w400,
+                  ),
             ),
           ),
           Expanded(
@@ -715,9 +714,9 @@ class _FeedSectionHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: AppTheme.textSecondary,
-              fontWeight: FontWeight.w700,
-            ),
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
           ),
         ),
       ),
@@ -750,8 +749,8 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin, DateTime now) {
       final section = match.liveState == null
           ? 'info'
           : match.isInternal
-          ? 'composition'
-          : 'live';
+              ? 'composition'
+              : 'live';
       return _UpcomingMatchCard(
         match: match,
         isAdmin: isAdmin,
@@ -800,13 +799,11 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final availability = ref.watch(myMatchAvailabilityProvider(match.id));
     final serverAvailability = availability.valueOrNull;
     final fallbackOpensAt = matchFeaturesOpenAt(match.kickoffAt);
-    final availabilityIsOpen =
-        !match.isCancelled &&
+    final availabilityIsOpen = !match.isCancelled &&
         now.isBefore(match.kickoffAt) &&
         (serverAvailability?.canRespond == true ||
             (serverAvailability == null && !now.isBefore(fallbackOpensAt)));
-    final detailsRoute =
-        route ??
+    final detailsRoute = route ??
         (availabilityIsOpen
             ? '/matches/${match.id}/lineup?section=info'
             : '/matches/${match.id}/lineup?section=info&infoOnly=true');
@@ -826,8 +823,7 @@ class _UpcomingMatchCard extends ConsumerWidget {
             ),
           )
         : null;
-    final canHaveGoalAlerts =
-        !match.isInternal &&
+    final canHaveGoalAlerts = !match.isInternal &&
         !match.isCancelled &&
         !match.isFinished &&
         !match.isLiveSessionFinished;
@@ -883,9 +879,8 @@ class _UpcomingMatchCard extends ConsumerWidget {
         match.isInternal ? null : match.calendarTypeLabel,
         match.isCancelled ? 'Annulé' : note,
       ),
-      noteColor: match.isCancelled
-          ? CalendarCardPalette.cancelledBorder
-          : noteColor,
+      noteColor:
+          match.isCancelled ? CalendarCardPalette.cancelledBorder : noteColor,
       address: match.address,
       onAddressTap: match.address?.trim().isNotEmpty == true
           ? () => showMatchAddressSheet(context, match.address!.trim())
@@ -932,9 +927,8 @@ class _FeedEntry {
 
   factory _FeedEntry.event(ClubEvent event, {required DateTime now}) =>
       _FeedEntry._(
-        kind: event.startsAt.isAfter(now)
-            ? _FeedKind.event
-            : _FeedKind.pastEvent,
+        kind:
+            event.startsAt.isAfter(now) ? _FeedKind.event : _FeedKind.pastEvent,
         date: event.startsAt,
         event: event,
       );
@@ -1021,8 +1015,8 @@ String _seasonNameFor(DateTime date) {
 /// match en attente de compte rendu, plus ancien qu'un match terminé, faisait
 /// sinon apparaître « À venir » deux fois.
 int _compareFeedEntries(_FeedEntry a, _FeedEntry b) {
-  final bySection = _feedSectionKind(a.kind).index
-      .compareTo(_feedSectionKind(b.kind).index);
+  final bySection =
+      _feedSectionKind(a.kind).index.compareTo(_feedSectionKind(b.kind).index);
   return bySection != 0 ? bySection : a.date.compareTo(b.date);
 }
 

@@ -39,8 +39,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
-    final confirmed =
-        await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Annuler ce match\u00A0?'),
@@ -94,8 +93,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     final warning = _deleteWarning(now);
     // Un match déjà joué emporte son score, ses stats et les classements :
     // un simple appui ne suffit pas, il faut taper le mot de confirmation.
-    final confirmed =
-        await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => isPlayedMatch(match, now: now)
               ? StrongDeleteMatchDialog(warning: warning)
@@ -222,8 +220,7 @@ class _MatchAdminOptions {
       // après le verrou de modification) : le serveur refuse ensuite.
       canCancel: !match.isCancelled && !match.isFinished && !match.isArchived,
       canDelete: canDeleteMatch(match, now: now),
-      canEnterStats:
-          !match.isInternal &&
+      canEnterStats: !match.isInternal &&
           !match.isArchived &&
           phase == MatchDisplayPhase.awaitingValidation,
     );
