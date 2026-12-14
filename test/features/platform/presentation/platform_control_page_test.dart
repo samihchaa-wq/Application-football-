@@ -137,7 +137,6 @@ void main() {
     ) async {
       await open(tester, width: width);
       expect(find.text('Poste de contrôle'), findsOneWidget);
-      expect(find.text('Non mesuré'), findsWidgets);
       // On agit depuis « À faire » (alertes) : plus de mention de lecture
       // seule sur l'accueil.
       expect(find.text('Lecture seule'), findsNothing);
@@ -316,7 +315,7 @@ void main() {
     await open(tester, width: 1280, fake: billing);
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Supervision technique'.toUpperCase()), findsOneWidget);
+    expect(find.text('Supervision technique'.toUpperCase()), findsNothing);
 
     await tester.tap(find.byKey(const Key('platform-offer-edit')));
     await tester.pumpAndSettle();
@@ -460,20 +459,15 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('dashboard shows money, clubs, visits and what to handle',
+  testWidgets('dashboard keeps only what to handle, no monitoring figures',
       (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);
-    expect(find.text('Encaissé cette année'), findsOneWidget);
-    expect(find.text('Prévu sur 12 mois'), findsOneWidget);
-    expect(
-        find.textContaining('1 en mois gratuit · 1 abonnés'), findsOneWidget);
-    expect(find.text('Visites des 30 derniers jours'), findsOneWidget);
-    expect(find.textContaining('par jour en moyenne'), findsOneWidget);
+    expect(find.text('Encaissé cette année'), findsNothing);
+    expect(find.text('Visites des 30 derniers jours'), findsNothing);
     expect(find.byKey(const Key('platform-todo-trials')), findsOneWidget);
     expect(find.byKey(const ValueKey('platform-due-trial')), findsOneWidget);
-    expect(find.byKey(const Key('platform-todo-quiet')), findsOneWidget,
-        reason: 'AS Abonnée has not visited for 20 days');
-    expect(find.text('Les clubs les plus actifs'), findsOneWidget);
+    expect(find.byKey(const Key('platform-todo-quiet')), findsNothing);
+    expect(find.text('Les clubs les plus actifs'), findsNothing);
 
     // A to-do opens the matching filtered club list.
     await tester.ensureVisible(find.byKey(const Key('platform-todo-trials')));

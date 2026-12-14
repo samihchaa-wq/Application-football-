@@ -10,12 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Réglages du Gestionnaire : offre commerciale, coordonnées sur les
-/// factures, état de Stripe. La supervision technique suit (page).
+/// factures, état de Stripe.
 class PlatformSettingsSection extends StatelessWidget {
-  const PlatformSettingsSection({super.key, this.supervision});
-
-  /// Bloc de supervision technique, fourni par la page.
-  final Widget? supervision;
+  const PlatformSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -27,10 +24,6 @@ class PlatformSettingsSection extends StatelessWidget {
           const PlatformSellerCard(),
           const SizedBox(height: 16),
           const _StripeCard(),
-          if (supervision != null) ...[
-            const SizedBox(height: 24),
-            supervision!,
-          ],
         ],
       );
 }
