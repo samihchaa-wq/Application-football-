@@ -23,24 +23,24 @@
 
 ## Audit UX/UI du 25/11/2026 (branche claude/elegant-knuth-jja248)
 
-- Fait : audit écran par écran (211 fichiers lus) → docs/AUDIT_UX_ECRAN_PAR_ECRAN_20261125.md (+ rapports détaillés dans docs/audit_ecrans_20261125/). Corrigé : lots 1-3 partiels (nom du stade non enregistré, « Aucun match » sur erreur réseau, console plateforme qui se vidait, direct : relecture ratée + double but, « Réessayer » sur 6 écrans, erreurs traduites, feuille d'indisponibilité). Composant PfErrorRetry / PfInlineErrorRetry.
+- Fait : audit écran par écran (211 fichiers lus) → docs/archives/AUDIT_UX_ECRAN_PAR_ECRAN_20261125.md (+ rapports détaillés dans docs/archives/audit_ecrans_20261125/). Corrigé : lots 1-3 partiels (nom du stade non enregistré, « Aucun match » sur erreur réseau, console plateforme qui se vidait, direct : relecture ratée + double but, « Réessayer » sur 6 écrans, erreurs traduites, feuille d'indisponibilité). Composant PfErrorRetry / PfInlineErrorRetry.
 - Suite (même jour) : adresse tapée non écrasée au changement d'adversaire/lieu (2 formulaires de match), confirmation avant de changer le dispositif tactique d'un match d'historique, messages « Match annulé/supprimé », confirmation avant l'émission des factures, confirmation avant « Traitée » (alerte de paiement) et avant de donner/retirer le rôle Admin, page « Page introuvable » (adresse inconnue). Accessibilité : bilan de saison au clavier (flèches, Espace, Échap) et sans avance automatique si « réduire les animations » (non couvert par un test), boutons d'en-tête à 44 px, cases de badge de l'armoire focalisables (InkWell). Messages de réussite (saison terminée, joueur retiré/remis/supprimé), nom de saison vide signalé, confirmation « Quitter sans enregistrer ? » à l'ajout au calendrier (non couverte par un test).
 - Vérifié : analyze propre, tests verts. Non vérifié : rendu réel (pas de Supabase local ni Docker).
 - Reste à faire : décision sur l'indicateur de chargement (PfLoader/PfSkeleton ne dessinent rien, choix assumé) ; confirmation de sortie du formulaire de modification d'un match (match_form_page) ; fermeture du contrôleur du champ « Prénom » juste après la fermeture de la fenêtre (players_registry_page, à confirmer à l'écran) ; accessibilité (clavier sur la composition et l'effectif, boutons +/− de la liste d'attente 34 px, roues de sélection) ; petits textes ; page d'erreur de navigation.
 
 ## Session Kyky du 22/11/2026 (branche claude/gallant-babbage-2iz44v)
 
-- Fait : flash au lancement corrigé (copie locale de l'habillage du club relue avant le 1er rendu ; test ajouté). Console gestionnaire : plus de second renouvellement de session concurrent (test ajouté). 3 maquettes dans docs/maquettes/.
+- Fait : flash au lancement corrigé (copie locale de l'habillage du club relue avant le 1er rendu ; test ajouté). Console gestionnaire : plus de second renouvellement de session concurrent (test ajouté). 3 maquettes dans docs/archives/maquettes/.
 - Vérifié : analyze propre, 1497 tests verts. Non vérifié : rendu réel (pas de Supabase local), déconnexion gestionnaire non reproduite.
-- Décisions à prendre : docs/KYKY_QUESTIONS.md. Hors lot : docs/KYKY_A_TRAITER.md.
+- Décisions à prendre : docs/archives/KYKY_QUESTIONS.md. Hors lot : docs/archives/KYKY_A_TRAITER.md.
 - Outils : Supabase CLI absente, docker sans démon.
 
 ## Session Kyky du 23/11/2026 (branche claude/gallant-babbage-2iz44v)
 
-- Fait : habillage Pelouse sur toute l'appli (thème central clair, titres Lora, coque ordinateur avec rail + largeur 1080, bandeaux), captures dans docs/captures/ (téléphone + ordinateur), docs/PR_PELOUSE.md. Palette unique (pas de choix de couleur par club : autre session).
+- Fait : habillage Pelouse sur toute l'appli (thème central clair, titres Lora, coque ordinateur avec rail + largeur 1080, bandeaux), captures dans docs/archives/captures/ (téléphone + ordinateur), docs/archives/PR_PELOUSE.md. Palette unique (pas de choix de couleur par club : autre session).
 - Serveur local : docker + `supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor` (realtime inclus), données : supabase/demo/club_demo.sql (demoadmin / demojoueur, mot de passe choisi à l'exécution). Build web local : CSP à adapter (voir script de build), Playwright /opt/node-tools.
 - Vérifié : analyze propre, tous les tests Flutter verts ; 198 tests SQL rejoués en local (sans écart réel ; écarts = version pgTAP locale et données de démo) ; aucun accès anonyme aux tables/fonctions, RLS partout.
-- Non résolu : déconnexion gestionnaire (non reproduite), « Gestion sportive indisponible » sur lien direct quand le temps réel est coupé (docs/KYKY_A_TRAITER.md), remboursement total (Q5).
+- Non résolu : déconnexion gestionnaire (non reproduite), « Gestion sportive indisponible » sur lien direct quand le temps réel est coupé (docs/archives/KYKY_A_TRAITER.md), remboursement total (Q5).
 - Non fait : Edge Functions Stripe non exécutées (edge-runtime non démarré), compositions/live en édition non capturés, migration Riverpod 3, nettoyage poussé (aucun fichier orphelin trouvé).
 
 ## Session UI UX Pro Max du 24/11/2026 (branche claude/lucid-cannon-s0z1fc)
@@ -61,7 +61,7 @@
 
 ## Session UI UX Pro Max, audit et lots A à E (24/11/2026, branche claude/lucid-cannon-s0z1fc)
 
-- Audit complet : docs/AUDIT_UX_UI_20261124.md (constats, ce qui est fait, ce qui reste, et pourquoi).
+- Audit complet : docs/archives/AUDIT_UX_UI_20261124.md (constats, ce qui est fait, ce qui reste, et pourquoi).
 - Nouveau : lib/core/theme/pf_button_styles.dart (le thème peint un dégradé rouge sur TOUT bouton plein : pour une autre couleur, utiliser PfButtonStyles.solid / danger / success, pas `backgroundColor`).
 - Règle d'icônes : une seule famille (`_outlined`) ; icône sur les boutons d'action principaux (ajouter, partager, lire, supprimer, valider avec chargement), pas sur Annuler / Modifier / Copier / Enregistrer ordinaire.
 - Bandeau notifications : `pushBannerAllowedOn` = Calendrier seulement ; la cloche affiche un point jaune si l'appareil ne reçoit rien.
@@ -72,7 +72,7 @@
 - Icônes manquantes après une mise à jour (Statistiques, Présent) : la police des icônes ne contient que les icônes de CETTE version ; le service worker la servait depuis l'ancien cache. `web/sw.js` : polices et manifestes d'assets passent maintenant par le réseau d'abord (test de contrat dans test/web/pwa_contract_test.dart). Après la mise en ligne de ce correctif, la mise à jour suivante n'aura plus ce défaut.
 - Cartes du calendrier : cloche et crayon dans le bas de la carte (`CalendarCardFooter`), la ligne du haut garde « date • heure • Championnat · J10 ».
 - Présent / Absent : fond translucide + icône + texte blanc ; choisi = aplat vert profond / rouge profond, texte blanc (`AppTheme.availabilityInSolid/OutSolid`, contraste testé).
-- **Prompt de relais pour la suite du chantier UX/UI : docs/PROMPT_SUITE_UX_UI.md** (ce qui est fait, ce qui reste, outils, pièges).
+- **Prompt de relais pour la suite du chantier UX/UI : docs/archives/PROMPT_SUITE_UX_UI.md** (ce qui est fait, ce qui reste, outils, pièges).
 - Mode de test optionnel : `flutter test --dart-define=PF_TEXT_SCALE=2` (texte agrandi ; non utilisé par la CI). Le balayage à 200 % n'a pas pu être mené à terme (redémarrage du conteneur) : à refaire.
 
 ## Règles impératives
@@ -123,7 +123,7 @@ Restent à vérifier sur GitHub avant intégration : PR #69 (+1 manuel), #72 (é
 ## 23/11/2026 — Habillage « Nuit » (sombre) — état
 - Pelouse (PR #221) est en ligne mais jugé décevant. Kyky supprimé (agent retiré).
 - Branche `claude/gallant-babbage-2iz44v` : thème sombre « Nuit » (fond nuit, rouge/ambre, titres Oswald fins), cartes en billets (liseré + dégradé selon le type de match), relief, bouton en volume, barre du bas flottante, bandeaux fins, cartes Effectif/Composition compactées.
-- Captures : `docs/captures_nuit/`. Maquettes : `docs/maquettes_v2/`.
+- Captures : `docs/archives/captures_nuit/`. Maquettes : `docs/archives/maquettes_v2/`.
 - Vérifié : 1501 tests, analyse, formatage, rendu web local (téléphone + ordinateur) pour Calendrier, Prochain match, Match terminé, Statistiques, Effectif, Profil, Paramètres, Notifications, Liste d'attente, Armoire.
 - Pas vérifié : vrai téléphone ; direct, compositions en édition, écrans légaux et connexion en style sombre.
 - Pas fait : halo/bandes de fond (risque de page « fantôme » aux transitions), PR du thème Nuit (à demander par la propriétaire), Riverpod 3, test réseau/charge, bug déconnexion gestionnaire non reproduit.
@@ -158,7 +158,7 @@ Restent à vérifier sur GitHub avant intégration : PR #69 (+1 manuel), #72 (é
 
 ## 25/11/2026 — Audit complet, phases 0 à 9 (branche claude/fervent-gauss-x6ef5m, PR #248)
 
-- Rapport : docs/AUDIT_COMPLET_20261125.md (plan : docs/PLAN_AUDIT_COMPLET_20261125.md). Verdict : aucun problème bloquant ni de sécurité grave ; une correction faite, des décisions en attente.
+- Rapport : docs/archives/AUDIT_COMPLET_20261125.md (plan : docs/archives/PLAN_AUDIT_COMPLET_20261125.md). Verdict : aucun problème bloquant ni de sécurité grave ; une correction faite, des décisions en attente.
 - Fait : paiement carte sans double paiement (migration 20261206010000, page Stripe 32 min) ; 3 tests Stripe ajoutés ; contrôle CI contre deux migrations au même numéro ; 3 liens de docs réparés.
 - Attend ton accord (touche la base, les paiements ou ce que voit l'utilisateur) : lot de nettoyage de base (4 index en double, `grinta_sync.ping`, 4 fonctions inutilisées, contrainte `push_notification_log_kind_check`, adresses d'images de badges) ; barre d'état iPhone ; orientation du manifeste ; fichier mort `email_verification_panel.dart`.
 - Décisions : dépôt GitHub **public** (sauvegardes chiffrées en artefacts publics 90 jours, rapports d'audit publics) : stockage privé des sauvegardes ? ; Stripe jamais essayé de bout en bout (clé secrète absente d'ici) ; `docs/HANDOFF` ne doit plus dire « dépôt privé ».

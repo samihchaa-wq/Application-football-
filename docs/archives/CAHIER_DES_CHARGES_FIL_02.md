@@ -1,6 +1,6 @@
 # Cahier des charges exécutable pour le fil 02
 
-**Établi le 12/11/2026.** Sous pilotage du fil 00 ([PR #29 — tableau commun](https://github.com/samihchaa-wq/Application-football-/pull/29)). Dérivé de `docs/AUDIT_FONCTIONNALITES_DETAILLE.md` (164 fonctions inventoriées), de la PR #25 existante, du code commercial et d'une inspection Supabase **strictement en lecture seule**.
+**Établi le 12/11/2026.** Sous pilotage du fil 00 ([PR #29 — tableau commun](https://github.com/samihchaa-wq/Application-football-/pull/29)). Dérivé de `docs/archives/AUDIT_FONCTIONNALITES_DETAILLE.md` (164 fonctions inventoriées), de la PR #25 existante, du code commercial et d'une inspection Supabase **strictement en lecture seule**.
 
 ## Règles de gouvernance
 

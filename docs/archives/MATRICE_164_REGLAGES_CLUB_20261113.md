@@ -1,6 +1,6 @@
 # Matrice 164 fonctionnalités — règles et options par club
 
-> **Décision plus récente à appliquer :** aucun crédit +1 automatique ; correction exclusivement par administrateur. Voir [PR #105](https://github.com/samihchaa-wq/Application-football-/pull/105) et [contrat](changes/waitlist-admin-only-correctif-20261113.md). Les autres lignes de cette matrice sont conservées comme état documentaire ; ne pas les considérer comme tests réellement exécutés.
+> **Décision plus récente à appliquer :** aucun crédit +1 automatique ; correction exclusivement par administrateur. Voir [PR #105](https://github.com/samihchaa-wq/Application-football-/pull/105) et [contrat](../changes/waitlist-admin-only-correctif-20261113.md). Les autres lignes de cette matrice sont conservées comme état documentaire ; ne pas les considérer comme tests réellement exécutés.
 
 Établie le 13 novembre 2026 après comparaison GitHub AS Grinta (lecture seule) / Petit Filet. **Inventaire de décisions et preuves, pas déclaration de recette terminée.**
 
@@ -199,9 +199,9 @@ Les modules obligatoires (authentification, sécurité, cloisonnement, intégrit
 
 ## Références de travail
 
-- `docs/AUDIT_FONCTIONNALITES_DETAILLE.md` : source exhaustive initiale et constats/risques.
-- `docs/CAHIER_DES_CHARGES_FIL_02.md` : lots F2-00 à F2-29 et critères d'acceptation.
-- `docs/AUDIT_PARITE_REGLAGES_20261113.md` (PR #78) : comparaison des fichiers et réalisation du premier écran de réglages.
+- `docs/archives/AUDIT_FONCTIONNALITES_DETAILLE.md` : source exhaustive initiale et constats/risques.
+- `docs/archives/CAHIER_DES_CHARGES_FIL_02.md` : lots F2-00 à F2-29 et critères d'acceptation.
+- `docs/archives/AUDIT_PARITE_REGLAGES_20261113.md` (PR #78) : comparaison des fichiers et réalisation du premier écran de réglages.
 - Issues #66 (réglages), #67 (maillots gardiens), #71 (vidéo stade).
 
 **À chaque PR de correction** : joindre les IDs correspondants, les fichiers/RPC effectivement vérifiés, les tests exécutés sur HEAD et les cas club A/B. Le présent tableau est un point de départ pour les preuves, pas une validation fonctionnelle.

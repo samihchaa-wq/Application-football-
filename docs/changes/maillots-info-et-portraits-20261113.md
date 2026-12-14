@@ -14,7 +14,7 @@ Décision produit du 13 novembre 2026. Cette livraison introduit **l'habillage e
 
 - Réutilise `CompositionKitScope` : dans un match démarré/clos, la tenue vient du snapshot si disponible, pas des couleurs actuelles.
 - Le rendu textile est **procédural**. Il améliore le volume et les coutures, mais **n'est pas une reproduction photoréaliste démontrée** sur des vraies photos ; validation visuelle iPhone/PWA indispensable.
-- La limite historique des trois identifiants `france/orange/blue` et le schéma de `clubs.kits` **ne changent pas dans ce lot**. Les maillots illimités exigent le lot de migration/domaine distinct indiqué dans `docs/MAQUETTE_PATRON_PHOTO_ET_MAILLOTS_LIBRES_20261113.md`.
+- La limite historique des trois identifiants `france/orange/blue` et le schéma de `clubs.kits` **ne changent pas dans ce lot**. Les maillots illimités exigent le lot de migration/domaine distinct indiqué dans `docs/archives/MAQUETTE_PATRON_PHOTO_ET_MAILLOTS_LIBRES_20261113.md`.
 - Aucun test de réception de notification, montage vidéo exporté ou parcours E2E avec photo privée n'est revendiqué ici.
 - Pas de migration, écriture Supabase commerciale, déploiement Cloudflare ou modification d'AS Grinta.
 
