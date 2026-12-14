@@ -198,11 +198,19 @@
       }
 
       indicator.textContent = message;
+      var self = this;
       if (autoHide) {
-        var self = this;
         this._indicatorTimer = setTimeout(function () {
           self.hideStatus();
         }, 4500);
+      } else {
+        // Garde-fou : si la page ne s'est toujours pas rechargée après 20 s,
+        // la pastille ne reste pas collée à l'écran et un nouvel essai
+        // redevient possible.
+        this._indicatorTimer = setTimeout(function () {
+          self._activationRequested = false;
+          self.hideStatus();
+        }, 20000);
       }
     },
 
