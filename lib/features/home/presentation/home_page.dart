@@ -21,6 +21,7 @@ import 'package:petit_filet/features/home/presentation/home_last_notification.da
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
@@ -429,6 +430,13 @@ class _NextMatchBubble extends ConsumerWidget {
             availabilityOpensAt: serverAvailability?.opensAt,
           ),
         );
+    // Pronostic déjà enregistré : le bouton l'indique au lieu de redemander.
+    final predictionSaved = predictionOpen &&
+        ref
+                .watch(inlineMatchPredictionProvider(match.id))
+                .valueOrNull
+                ?.isFilled ==
+            true;
     // « Joueurs X/N » n'a de sens qu'une fois les convocations parties.
     final showPlayerCount =
         board != null && board.convocationState == 'published';
@@ -546,7 +554,9 @@ class _NextMatchBubble extends ConsumerWidget {
                       ),
                       onPressed: () =>
                           context.push('/matches/${match.id}/prediction'),
-                      child: const Text('Pronostiquer'),
+                      child: Text(predictionSaved
+                          ? 'Modifier mon prono'
+                          : 'Pronostiquer'),
                     ),
                 ],
               ),
