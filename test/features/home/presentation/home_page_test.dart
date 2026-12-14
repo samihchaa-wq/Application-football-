@@ -18,6 +18,8 @@ import 'package:petit_filet/features/notifications/data/notification_inbox_repos
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
+import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
@@ -114,6 +116,7 @@ Future<void> pumpHome(
   bool notificationError = false,
   String? matchesError,
   Fake? fake,
+  bool predictionSaved = false,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -175,6 +178,22 @@ Future<void> pumpHome(
           return notification;
         }),
         sportMotmVoteProvider.overrideWith((ref, id) async => vote),
+        inlineMatchPredictionProvider.overrideWith(
+          (ref, id) async => MatchPredictionItem(
+            matchId: id,
+            opponentName: 'TOAC Foot',
+            kickoffAt: now.add(const Duration(days: 4)),
+            status: 'a_venir',
+            scoreOwn: 1,
+            scoreOpponent: 0,
+            isFilled: predictionSaved,
+            oddsWin: 2,
+            oddsDraw: 3,
+            oddsLoss: 4,
+            actualScoreOwn: null,
+            actualScoreOpponent: null,
+          ),
+        ),
         myArmoireProvider.overrideWith(
           (ref) async => Armoire(
             validated: [badge('Double HDM', '🏆', '#F97316', 1)],
@@ -244,6 +263,21 @@ void main() {
     expect(find.textContaining('Dans '), findsNothing);
     expect(find.text('Pronostiquer'), findsOneWidget);
     expect(find.text('Joueurs 10/14'), findsOneWidget);
+  });
+
+  testWidgets('prono déjà enregistré : le bouton propose de le modifier',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
+        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+            'a_venir'),
+      ],
+      predictionSaved: true,
+    );
+    expect(find.text('Modifier mon prono'), findsOneWidget);
+    expect(find.text('Pronostiquer'), findsNothing);
   });
 
   testWidgets('pronos pas encore ouverts : pas de bouton Pronostiquer',
