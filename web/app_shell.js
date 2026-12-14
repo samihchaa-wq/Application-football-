@@ -722,6 +722,9 @@
   window.addEventListener('flutter-first-frame', function () {
     flutterFirstFrameSeen = true;
     dismissSplash();
+    // La pastille « Mise à jour… » affichée pendant le logo ne doit pas
+    // rester sur l'écran de l'appli.
+    if (!updateNavigationInProgress) window.asGrintaUpdate.hideStatus();
     // Laisse d'abord passer les polices et images demandées juste après
     // le premier affichage.
     setTimeout(keepBootFilesForOffline, 5000);
