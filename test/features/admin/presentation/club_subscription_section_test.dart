@@ -59,6 +59,15 @@ void main() {
         suspensionOn: suspensionOn,
       );
 
+  testWidgets('la carte d’abonnement prend toute la largeur', (tester) async {
+    await pump(tester, subscription(state: ClubSubscriptionState.toPay));
+    final card = tester.getSize(
+      find.byKey(const Key('club-subscription-card')),
+    );
+    final page = tester.getSize(find.byType(ClubSubscriptionSection));
+    expect(card.width, page.width);
+  });
+
   testWidgets('à régler : l’admin paie par carte le montant du serveur', (
     tester,
   ) async {
