@@ -83,6 +83,34 @@ async function consumeEmailQuota(): Promise<boolean> {
   }
 }
 
+/**
+ * Version HTML du texte : les adresses web deviennent des liens cliquables
+ * (certaines messageries n'ouvrent pas les adresses d'un e-mail texte seul).
+ * Le texte d'origine reste envoyé en parallèle.
+ */
+export function textToHtml(text: string): string {
+  const escape = (value: string) =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  const body = text
+    .split("\n")
+    .map((line) =>
+      line
+        .split(/(https?:\/\/\S+)/g)
+        .map((part, index) =>
+          index % 2 === 1
+            ? `<a href="${escape(part)}">${escape(part)}</a>`
+            : escape(part)
+        )
+        .join("")
+    )
+    .join("<br>\n");
+  return `<html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${body}</body></html>`;
+}
+
 /** Envoie un e-mail texte. Lève une erreur si le service refuse. */
 export async function sendMail(
   config: MailConfig,
@@ -111,6 +139,7 @@ export async function sendMail(
       to: [{ email: to, contactPixelTrackingConsent: false }],
       subject,
       textContent: text,
+      htmlContent: textToHtml(text),
     }),
     signal: AbortSignal.timeout(10_000),
   });
