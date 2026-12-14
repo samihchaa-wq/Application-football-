@@ -100,6 +100,22 @@ void main() {
             .first,
       );
 
+  testWidgets('club neuf sans match : le message « Aucun match » est visible',
+      (tester) async {
+    await pumpCalendar(tester, pastMatches: 0, upcomingMatches: 0);
+
+    expect(find.text('Aucun match'), findsOneWidget);
+    final opacity = tester.widget<AnimatedOpacity>(
+      find.ancestor(
+        of: find.text('Aucun match'),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    );
+    expect(opacity.opacity, 1);
+
+    await disposeCalendar(tester);
+  });
+
   testWidgets(
       'à l’ouverture, le dernier match joué est visible juste sous son '
       'en-tête', (tester) async {
