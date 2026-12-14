@@ -15,6 +15,7 @@ SeasonWrapped _wrapped({
   int goalsBefore = 0,
   int matches = 17,
   int clubMatches = 20,
+  int? presence,
   int badges = 0,
 }) =>
     SeasonWrapped.fromJson({
@@ -22,6 +23,7 @@ SeasonWrapped _wrapped({
       'roster_size': 19,
       'matches_played': matches,
       'club_matches': clubMatches,
+      'presence_matches': presence ?? matches,
       'goals': goals,
       'goals_before': goalsBefore,
       'longest_streak': 10,
@@ -167,6 +169,9 @@ void main() {
   test('présence : sans matchs du club, aucun pourcentage', () {
     expect(_wrapped(clubMatches: 0).presencePct, isNull);
     expect(_wrapped(matches: 20, clubMatches: 20).presencePct, 100);
+    // Récap archivé plus ancien que la lecture du jour : 10 présences sur 12.
+    expect(
+        _wrapped(matches: 20, clubMatches: 12, presence: 10).presencePct, 83);
   });
 
   for (final n in [12, 14, 21, 30]) {
