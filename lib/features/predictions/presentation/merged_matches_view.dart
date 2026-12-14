@@ -763,7 +763,7 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin, DateTime now) {
       return MatchHistoryCard(
         match: match,
         adminActions: isAdmin && AdminMatchOptionsButton.hasOptions(match)
-            ? AdminMatchOptionsButton(match: match)
+            ? AdminMatchOptionsButton(match: match, icon: Icons.edit_outlined)
             : null,
       );
     case _FeedKind.historicalMatch:

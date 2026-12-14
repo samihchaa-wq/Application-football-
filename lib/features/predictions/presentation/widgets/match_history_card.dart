@@ -2,6 +2,8 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart'
+    show CalendarCardActionsOverlay;
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +53,8 @@ class MatchHistoryCard extends ConsumerWidget {
         ? '$own – $opponent'
         : null;
 
+    final hasAddress = match.address?.trim().isNotEmpty == true;
+
     return CalendarCompactRow(
       surface: surface,
       border: border,
@@ -73,7 +77,21 @@ class MatchHistoryCard extends ConsumerWidget {
       address: match.address,
       score: internalScore,
       scoreColor: AppTheme.textPrimary,
-      trailing: adminActions == null
+      // Sous la date quand la carte est assez haute (adresse présente) ; sans
+      // adresse la bulle de la date n'a plus de place : le crayon reste alors
+      // dans la bande du type, pour ne pas agrandir la carte.
+      dayActions: adminActions == null || !hasAddress
+          ? null
+          : [
+              SizedBox.square(
+                dimension: CalendarCardActionsOverlay.actionExtent,
+                child: IconTheme(
+                  data: IconThemeData(color: border),
+                  child: adminActions!,
+                ),
+              ),
+            ],
+      trailing: adminActions == null || hasAddress
           ? null
           : IconTheme(
               data: IconThemeData(color: border),

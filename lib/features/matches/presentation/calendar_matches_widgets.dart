@@ -262,7 +262,7 @@ class _ModernMonthView extends ConsumerWidget {
           final adminActions = match != null &&
                   isAdmin &&
                   AdminMatchOptionsButton.hasOptions(match)
-              ? AdminMatchOptionsButton(match: match)
+              ? AdminMatchOptionsButton(match: match, icon: Icons.edit_outlined)
               : null;
           return Padding(
             padding: const EdgeInsets.only(
