@@ -8,7 +8,6 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Compte connecté sans club : le compte n'a pas encore de
 /// club. La personne en rejoint un avec un code d'invitation, ou en crée un.
@@ -249,11 +248,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
                         : 'Rejoindre le club',
               ))
             ]),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: _submitting ? null : () => context.go('/control'),
-            child: const Text('Ouvrir la Console gestionnaire'),
           ),
           const SizedBox(height: 12),
           TextButton(
