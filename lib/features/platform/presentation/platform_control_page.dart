@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -293,9 +292,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   0 => _dashboard(snapshot),
                   _clubsSection => _clubs(snapshot),
                   _cashSection => PlatformCashSection(onOpenClub: _openClub),
-                  _ => PlatformSettingsSection(
-                      supervision: _health(snapshot),
-                    ),
+                  _ => const PlatformSettingsSection(),
                 },
               const SizedBox(height: 24),
               const Text(
@@ -318,17 +315,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     final totals = snapshot.totals;
     final now = snapshot.fetchedAt;
     final due = snapshot.dueWithin(now, const Duration(days: 30));
-    final health = snapshot.health;
-    final quiet = snapshot.teams
-        .where(
-          (team) =>
-              team.status == 'active' &&
-              team.createdAt != null &&
-              now.difference(team.createdAt!).inDays >= 7 &&
-              (team.lastVisitOn == null ||
-                  now.difference(team.lastVisitOn!).inDays >= 14),
-        )
-        .toList();
     final toDelete = snapshot.teams
         .where(
           (team) =>
@@ -336,10 +322,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
               team.deletionAt!.isBefore(now.add(const Duration(days: 90))),
         )
         .toList();
-    final mostActive = [...snapshot.teams]
-      ..removeWhere((team) => (team.visitsPerDay ?? 0) <= 0)
-      ..sort((a, b) => b.visitsPerDay!.compareTo(a.visitsPerDay!));
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -348,63 +330,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
           onOpenSettings: () => _navigate(_settingsSection),
           onOpenClub: _openClub,
         ),
-        const SizedBox(height: 24),
-        const _SectionTitle('Argent'),
-        _metrics([
-          (
-            'Encaissé cette année',
-            _euros(totals.collectedYearCents),
-            'Paiements reçus depuis le 1er janvier (avant remboursements)',
-          ),
-          (
-            'À encaisser sous 30 jours',
-            _euros(totals.due30dCents),
-            totals.due30d == null
-                ? 'Non mesuré'
-                : '${totals.due30d} club(s) arrivent à échéance',
-          ),
-          (
-            'Prévu sur 12 mois',
-            _euros(totals.expected12mCents),
-            'Si chaque club actif paie à son échéance',
-          ),
-          (
-            'Total encaissé',
-            _euros(totals.collectedTotalCents),
-            'Depuis le premier paiement',
-          ),
-        ]),
-        const SizedBox(height: 24),
-        const _SectionTitle('Clubs'),
-        _metrics([
-          (
-            'Clubs',
-            _count(totals.clubs),
-            '${_count(totals.trialing)} en mois gratuit · ${_count(totals.paying)} abonnés · ${_count(totals.suspended)} suspendus',
-          ),
-          (
-            'Nouveaux clubs',
-            _count(totals.new30d),
-            'Inscrits ces 30 derniers jours',
-          ),
-          (
-            'Effectif total',
-            _count(totals.players),
-            '${_count(totals.members)} comptes actifs',
-          ),
-          (
-            'Visiteurs aujourd’hui',
-            _count(totals.visitsToday),
-            '${_count(totals.people7d)} personnes venues ces 7 jours',
-          ),
-        ]),
-        const SizedBox(height: 24),
-        _panel('Visites des 30 derniers jours', [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: _VisitsChart(snapshot.dailyVisits),
-          ),
-        ]),
         const SizedBox(height: 24),
         _panel('À traiter', [
           if ((totals.trialsEnding7d ?? 0) > 0)
@@ -460,70 +385,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   'Impayés depuis presque 3 ans. Un paiement noté annule l’effacement.',
               onTap: () => _openClubs(PlatformClubFilter.suspended),
             ),
-          if (quiet.isNotEmpty)
-            _actionTile(
-              key: 'platform-todo-quiet',
-              icon: Icons.bedtime_outlined,
-              color: AppTheme.warning,
-              title: '${quiet.length} club(s) sans visite depuis 14 jours',
-              subtitle: quiet.take(3).map((team) => team.name).join(' · '),
-              onTap: () => _openClubs(
-                PlatformClubFilter.all,
-                sort: PlatformClubSort.visits,
-              ),
-            ),
-          if (health == null)
-            const ListTile(
-              leading: Icon(Icons.cloud_off_outlined),
-              title: Text('La supervision est indisponible'),
-              subtitle: Text(
-                'Impossible de conclure sur l’état de l’application.',
-              ),
-            ),
-          if ((health?.failedJobs ?? 0) > 0)
-            _actionTile(
-              icon: Icons.warning_amber_outlined,
-              color: AppTheme.warning,
-              title: '${health!.failedJobs} exécution(s) de tâche en échec',
-              subtitle: 'Dernière heure · ouvrir la supervision',
-              onTap: () => _navigate(_settingsSection),
-            ),
-          if ((health?.failedPush ?? 0) > 0)
-            _actionTile(
-              icon: Icons.notifications_off_outlined,
-              color: AppTheme.warning,
-              title:
-                  '${health!.failedPush} tentative(s) de notification en échec',
-              subtitle:
-                  'Dernière heure · un échec ne prouve pas une panne générale',
-              onTap: () => _navigate(_settingsSection),
-            ),
-          if (health?.failedJobs == 0 && health?.failedPush == 0)
-            const ListTile(
-              leading: Icon(
-                Icons.check_circle_outlined,
-                color: AppTheme.success,
-              ),
-              title: Text('Aucun échec technique sur la dernière heure'),
-              subtitle: Text('Tâches planifiées et notifications.'),
-            ),
         ]),
-        if (mostActive.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          _panel('Les clubs les plus actifs', [
-            for (final team in mostActive.take(5))
-              ListTile(
-                key: ValueKey('platform-active-${team.id}'),
-                leading: const Icon(Icons.trending_up),
-                title: Text(team.name),
-                subtitle: Text(
-                  '${_rate(team.visitsPerDay)} visites par jour · ${_count(team.people7d)} personnes cette semaine',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openTeam(team.id),
-              ),
-          ]),
-        ],
       ],
     );
   }
@@ -824,78 +686,6 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
         ],
       );
 
-  // -------------------------------------------------------------------------
-  // Supervision
-  // -------------------------------------------------------------------------
-
-  Widget _health(PlatformSnapshot snapshot) {
-    final health = snapshot.health;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SectionTitle('Supervision technique'),
-        Text(
-          health == null
-              ? 'Supervision indisponible'
-              : 'Observation serveur du ${_date(health.checkedAt)}',
-        ),
-        const SizedBox(height: 16),
-        _metrics([
-          (
-            'Tâches en échec',
-            _count(health?.failedJobs),
-            'Exécutions enregistrées sur la dernière heure',
-          ),
-          (
-            'Notifications en échec',
-            _count(health?.failedPush),
-            'Tentatives enregistrées sur la dernière heure',
-          ),
-          (
-            'Notifications envoyées',
-            _count(health?.sentPush),
-            'Envois déclarés réussis, sans preuve de lecture',
-          ),
-          (
-            'Base de données',
-            health?.databaseBytes == null
-                ? 'Non mesuré'
-                : _bytes(health!.databaseBytes!),
-            'Taille totale observée de la base',
-          ),
-        ]),
-        const SizedBox(height: 20),
-        _panel('Tâches automatiques', const [
-          ListTile(
-            leading: Icon(Icons.mail_outlined),
-            title: Text('Rappel d’échéance, chaque matin'),
-            subtitle: Text(
-              'E-mail aux administrateurs 10 jours avant la fin du mois gratuit ou de l’année payée.',
-            ),
-          ),
-          ListTile(
-            leading: Icon(Icons.pause_circle_outlined),
-            title: Text('Suspension le jour de l’échéance'),
-            subtitle: Text(
-              'Sans paiement noté. Un paiement rouvre l’accès, données intactes.',
-            ),
-          ),
-          ListTile(
-            leading: Icon(Icons.delete_outlined),
-            title: Text('Effacement après 3 ans d’impayé, chaque nuit'),
-            subtitle: Text(
-              'Club, données et comptes. Jamais un club suspendu à la main.',
-            ),
-          ),
-        ]),
-      ],
-    );
-  }
-
-  // -------------------------------------------------------------------------
-  // Éléments communs
-  // -------------------------------------------------------------------------
-
   Widget _metrics(List<(String, String, String)> values) => LayoutBuilder(
         builder: (context, constraints) {
           final columns = constraints.maxWidth >= 850
@@ -1041,101 +831,6 @@ class _StateLabel extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 12,
-            letterSpacing: 1.5,
-            color: AppTheme.textFaint,
-          ),
-        ),
-      );
-}
-
-/// Barres des 30 derniers jours : une visite = une personne un jour donné.
-class _VisitsChart extends StatelessWidget {
-  const _VisitsChart(this.points);
-
-  final List<PlatformDailyVisits> points;
-
-  @override
-  Widget build(BuildContext context) {
-    if (points.isEmpty) {
-      return const Text('Non mesuré');
-    }
-    final maxVisits = points.map((point) => point.visits).reduce(math.max);
-    final total = points.fold<int>(0, (sum, point) => sum + point.visits);
-    final average = total / points.length;
-    final bar = Theme.of(context).colorScheme.primary;
-    return Semantics(
-      label: 'Visites des 30 derniers jours : $total au total, '
-          '${_rate(average)} par jour en moyenne, maximum $maxVisits.',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '$total visites · ${_rate(average)} par jour en moyenne · record $maxVisits',
-              style: const TextStyle(color: AppTheme.textSecondary),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 120,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (final point in points)
-                    Expanded(
-                      child: Tooltip(
-                        message: '${_day(point.day)} : ${point.visits}',
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 1.5),
-                          child: Container(
-                            height: maxVisits == 0
-                                ? 2
-                                : math.max(2, 120 * point.visits / maxVisits),
-                            decoration: BoxDecoration(
-                              color: point.visits == 0 ? AppTheme.outline : bar,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(3),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  _day(points.first.day),
-                  style:
-                      const TextStyle(fontSize: 12, color: AppTheme.textFaint),
-                ),
-                const Text(
-                  'aujourd’hui',
-                  style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _Empty extends StatelessWidget {
   const _Empty(this.text);
   final String text;
@@ -1170,7 +865,3 @@ String _date(DateTime? date) {
   final local = date.toClub();
   return '${_day(date)} à ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 }
-
-String _bytes(int bytes) => bytes < 1024 * 1024
-    ? '$bytes octets'
-    : '${(bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} Mo';
