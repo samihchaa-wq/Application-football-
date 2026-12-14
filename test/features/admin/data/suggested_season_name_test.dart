@@ -7,10 +7,10 @@ AdminSeasonItem _season(String name) =>
 void main() {
   test('saison finie en novembre : la suivante, pas la même', () {
     expect(
-      suggestedNewSeasonName(
-        [_season('2025-2026'), _season('2026-2027')],
-        DateTime(2026, 11, 24),
-      ),
+      suggestedNewSeasonName([
+        _season('2025-2026'),
+        _season('2026-2027'),
+      ], DateTime(2026, 11, 24)),
       '2027-2028',
     );
   });
@@ -31,5 +31,20 @@ void main() {
       suggestedNewSeasonName([_season('Saison test')], DateTime(2026, 9, 1)),
       '2026-2027',
     );
+  });
+
+  test('club neuf en janvier : la saison commencée en juillet', () {
+    expect(
+      suggestedNewSeasonName(const [], DateTime(2027, 1, 15)),
+      '2026-2027',
+    );
+  });
+
+  test('club neuf le 30 juin puis le 1er juillet', () {
+    expect(
+      suggestedNewSeasonName(const [], DateTime(2027, 6, 30)),
+      '2026-2027',
+    );
+    expect(suggestedNewSeasonName(const [], DateTime(2027, 7, 1)), '2027-2028');
   });
 }
