@@ -167,6 +167,8 @@ void main() {
   test('présence : sans matchs du club, aucun pourcentage', () {
     expect(_wrapped(clubMatches: 0).presencePct, isNull);
     expect(_wrapped(matches: 20, clubMatches: 20).presencePct, 100);
+    // 20 présences sur 28 matchs (archive comprise) : 71 %.
+    expect(_wrapped(matches: 20, clubMatches: 28).presencePct, 71);
   });
 
   for (final n in [12, 14, 21, 30]) {
