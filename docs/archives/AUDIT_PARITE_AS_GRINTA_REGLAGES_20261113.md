@@ -6,7 +6,7 @@
 
 ## Méthode et bilan vérifiable
 
-- Lecture du registre de référence `docs/AUDIT_FONCTIONNALITES_DETAILLE.md` : **164 unités fonctionnelles** classées **77 conserver (C), 33 modifier (M), 36 rendre paramétrables (P), 17 optionnelles (O), 1 supprimer (S)**. Les décisions de ce registre sont des politiques produit, pas un taux d'exécution.
+- Lecture du registre de référence `docs/archives/AUDIT_FONCTIONNALITES_DETAILLE.md` : **164 unités fonctionnelles** classées **77 conserver (C), 33 modifier (M), 36 rendre paramétrables (P), 17 optionnelles (O), 1 supprimer (S)**. Les décisions de ce registre sont des politiques produit, pas un taux d'exécution.
 - Comparaison GitHub des arborescences de `main` des deux dépôts, le 13/11/2026 : **290 chemins partagés dans `lib/`**, dont **102 contenus différents**. **0 fichier `lib/` original absent** du commercial ; le commercial contient 51 fichiers `lib/`/`test/` supplémentaires par rapport à l'original.
 - **Un seul test original sans équivalent au même chemin** : `test/features/sports_management/domain/composition_simulation_season_replay_test.dart`. Il comprend de vraies identités sportives : **ne pas recopier tel quel dans un dépôt public**. Proposer, séparément, une version entièrement fictive et tester le même invariant.
 - Ressources originales non recopiées : `assets/audio/wrapped.mp3`, `assets/images/as_grinta_logo.webp`, trois maillots nommés selon le club original. Éléments spécifiques ou à droits à vérifier ; absence **intentionnelle**, pas preuve d'une fonctionnalité manquante.

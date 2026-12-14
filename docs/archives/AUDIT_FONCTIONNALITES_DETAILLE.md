@@ -4,7 +4,7 @@
 
 ## 0. Traçabilité et lecture du tableau
 
-**Sources croisées** : `samihchaa-wq/AS-Grinta` (arborescence du dépôt, sans modification), `samihchaa-wq/Application-football-` (code sur `main`, docs et migrations), PR #25 existante (`docs/AUDIT_FONCTIONNALITES.md`), base commerciale Supabase `jvxkhgdopslctpcjrhzw` (métadonnées et requêtes SELECT en lecture seule). Les chemins sont indiqués par groupe; ils signalent les points d'inspection, pas une preuve E2E.
+**Sources croisées** : `samihchaa-wq/AS-Grinta` (arborescence du dépôt, sans modification), `samihchaa-wq/Application-football-` (code sur `main`, docs et migrations), PR #25 existante (`docs/archives/AUDIT_FONCTIONNALITES.md`), base commerciale Supabase `jvxkhgdopslctpcjrhzw` (métadonnées et requêtes SELECT en lecture seule). Les chemins sont indiqués par groupe; ils signalent les points d'inspection, pas une preuve E2E.
 
 **Classification** : **C** conserver l'expérience telle quelle ; **M** conserver mais modifier ; **P** rendre configurable par club ; **O** rendre activable/désactivable par club ; **S** retirer uniquement un reliquat obsolète confirmé ou un contenu propre à AS Grinta, jamais une fonction utile. **Une fonctionnalité peut aussi cumuler P+O** (retenir la classification primaire dans le tableau et sa capacité facultative dans le cahier des charges).
 
@@ -330,4 +330,4 @@ Chemins à confronter : `supabase/migrations/`, `supabase/tests/database/`, `doc
 - Confronter les différences de versions/branches : PR #25, futurs correctifs de liste d'attente et historique, déploiement Edge, réglages horaires et demandes nouvelles. Une arborescence n'est qu'un instantané.
 - Demander au fil 3 les preuves E2E sur une base de test autorisée avec deux clubs A/B et les résultats détaillés, **sans données AS Grinta**.
 
-**Nombre d'éléments inventoriés : 164**, sans sous-entendre qu'ils ont tous été testés en fonctionnement réel. Référentiel de tâches et critères dans `docs/CAHIER_DES_CHARGES_FIL_02.md`.
+**Nombre d'éléments inventoriés : 164**, sans sous-entendre qu'ils ont tous été testés en fonctionnement réel. Référentiel de tâches et critères dans `docs/archives/CAHIER_DES_CHARGES_FIL_02.md`.

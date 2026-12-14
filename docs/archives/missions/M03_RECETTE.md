@@ -12,7 +12,7 @@ Sources lues : AGENTS.md, HANDOFF.md, CHANTIER.md, inventaire M01 `AUDIT_FONCTIO
 
 - [Matrice : 164 identifiants M01 et résultat E2E explicite](M03_COUVERTURE.md).
 - [Protocoles reproductibles restant à exécuter](M03_SCENARIOS.md).
-- [Journaux des exécutions locales](preuves/m03/).
+- [Journaux des exécutions locales](../../missions/preuves/m03).
 
 ## Exécuté pendant cette mission
 
@@ -52,7 +52,7 @@ SHA exact commun : `5f404e70f70b4e99d754f7064b567d027d66fe03`. Étapes et journa
 | Retry et cycle match | `finalization_retry_idempotency` 16 assertions, `match_lifecycle_cross_stage_regressions` 19 assertions réussies en CI | **Testé en CI** ; coupure réseau au moment de valider NON EXÉCUTÉE |
 | Modules désactivés | `club_modules_off_background` 21 assertions réussies en CI | **Testé en CI** ; désactivation pendant action mobile NON EXÉCUTÉE |
 
-Au dernier relevé des PR ouvertes le 16/11, aucun nouveau rapport `docs/missions/M01_…` / `M02_…` ni PR de correction rattachée au nouveau Fil 02 n'était disponible. La matrice reprend donc les **164 unités de l'inventaire M01 existant**, sans les présenter comme un contrat 2027 approuvé. M01 doit confirmer le périmètre, notamment OAuth, formats, mini-vidéos et éléments historiques. M02 doit fournir ses nouveaux SHA et scénarios ; ils restent **à retester**, sans validation anticipée. Le rapport d'automatismes #137 est une dépendance de revue, pas une correction fusionnée.
+Au dernier relevé des PR ouvertes le 16/11, aucun nouveau rapport `docs/archives/missions/M01_…` / `M02_…` ni PR de correction rattachée au nouveau Fil 02 n'était disponible. La matrice reprend donc les **164 unités de l'inventaire M01 existant**, sans les présenter comme un contrat 2027 approuvé. M01 doit confirmer le périmètre, notamment OAuth, formats, mini-vidéos et éléments historiques. M02 doit fournir ses nouveaux SHA et scénarios ; ils restent **à retester**, sans validation anticipée. Le rapport d'automatismes #137 est une dépendance de revue, pas une correction fusionnée.
 
 ## Journal des écarts, blocages et retests
 

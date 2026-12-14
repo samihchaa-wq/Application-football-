@@ -9,7 +9,7 @@ Plan lu sur PR #147, SHA `dd26ace17dc42c1af8bd9773f578f20e5a29067d`, puis commen
 
 Le [dernier arbitrage consigné par M00](https://github.com/samihchaa-wq/Application-football-/pull/147#issuecomment-6903574947) remplace l'offre initiale du plan : **100 € par équipe par an dès souscription**, exception de test gratuit pour 2–3 pilotes, portée/durée à contractualiser. Aucune activation de paiement autorisée ici. Les mentions antérieures « année gratuite pour tous », « 100 €/club » et « 10 €/joueur/an » ne doivent pas devenir le contrat futur. Le calendrier pilotes mars/avril 2027 et prospection été reste la référence.
 
-Les **164 IDs A01–N15** de [l'audit initial](../AUDIT_FONCTIONNALITES_DETAILLE.md) sont conservés ; pas de suppression de fonctionnalité ni de réécriture de leur historique. Le [cahier F2-00–F2-29](../CAHIER_DES_CHARGES_FIL_02.md), le [registre QA](../QA_REGISTRE_VALIDATION.md) et les [grilles écran](../qa_saison_20261113/03_ecrans_routes.md) restent les sources antérieures, avec leurs dates et limites. La PR #25 est fusionnée ; CHANTIER la décrit encore ouverte. M00 possède la réconciliation des documents centraux.
+Les **164 IDs A01–N15** de [l'audit initial](../AUDIT_FONCTIONNALITES_DETAILLE.md) sont conservés ; pas de suppression de fonctionnalité ni de réécriture de leur historique. Le [cahier F2-00–F2-29](../CAHIER_DES_CHARGES_FIL_02.md), le [registre QA](../../QA_REGISTRE_VALIDATION.md) et les [grilles écran](../qa_saison_20261113/03_ecrans_routes.md) restent les sources antérieures, avec leurs dates et limites. La PR #25 est fusionnée ; CHANTIER la décrit encore ouverte. M00 possède la réconciliation des documents centraux.
 
 Annexes : [66 réglages](M01_REGLAGES_CLUB.md), [48 routes](M01_NAVIGATION.md).
 
