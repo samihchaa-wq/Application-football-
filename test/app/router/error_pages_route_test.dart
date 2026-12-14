@@ -49,6 +49,13 @@ void main() {
     expect(target.isError, isFalse);
   });
 
+  test('/calendrier est une adresse connue, redirigée vers /matches', () {
+    final match = router.configuration.findMatch(Uri.parse('/calendrier'));
+    expect(match.isError, isFalse);
+    expect(match.last.route, isA<GoRoute>());
+    expect(match.last.route.redirect, isNotNull);
+  });
+
   test('la fiche joueur et son classement sont des sous-pages de /stats', () {
     final card = router.configuration.findMatch(
       Uri.parse('/stats/joueur?profil=p-1'),
