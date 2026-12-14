@@ -1,6 +1,6 @@
 # Audit UX/UI écran par écran — synthèse (25 novembre 2026)
 
-Remplace les conclusions de `docs/AUDIT_UX_COMPLET_20261125.md` (premier passage par comptages). Détail par fichier : `docs/audit_ecrans_20261125/` (6 rapports, 1 565 lignes).
+Remplace les conclusions de `docs/archives/AUDIT_UX_COMPLET_20261125.md` (premier passage par comptages). Détail par fichier : `docs/archives/audit_ecrans_20261125/` (6 rapports, 1 565 lignes).
 Aucun code modifié. À valider avant toute correction.
 
 ## Méthode et limites

@@ -8,7 +8,7 @@
 ## 0. Sources examinées et constat vérifié
 
 - Dépôt commercial `samihchaa-wq/Application-football-`, branche `main` ; `docs/HANDOFF.md`, `docs/COMMERCIAL_LAUNCH_CHECKLIST.md`, `README.md`, `AGENTS.md`.
-- Audit fonctionnel du fil 1 : **PR #25 ouverte** au moment du constat, `docs/AUDIT_FONCTIONNALITES.md` consulté sur `claude/project-thread-isgvly` (pas encore dans `main`). **Ne pas substituer ce document à l'audit du fil 1.**
+- Audit fonctionnel du fil 1 : **PR #25 ouverte** au moment du constat, `docs/archives/AUDIT_FONCTIONNALITES.md` consulté sur `claude/project-thread-isgvly` (pas encore dans `main`). **Ne pas substituer ce document à l'audit du fil 1.**
 - Publication d'essai à deux clubs fictifs : **PR #24 ouverte** (pas fusionnée), donc ne pas considérer GitHub Pages comme publiquement utilisable du seul fait du code de la PR.
 - Lecture de code : `lib/features/auth/presentation/auth_register_page.dart`, `choose_club_page.dart`, `auth_sign_in_page.dart`, `lib/app/router/auth_redirect.dart`, `lib/features/admin/presentation/admin_page.dart`, `admin_season_section.dart`, `club_settings_page.dart`, `lib/features/matches/presentation/calendar_entry_form_page.dart`, `match_form_page.dart`, `lib/features/club/data/club_repository.dart`.
 - Supabase **commercial uniquement** (`jvxkhgdopslctpcjrhzw`) : lecture de la structure et requêtes `SELECT` agrégées. Le 12/11/2026 : **0 club, 0 profil, 0 saison, 0 joueur, 0 match, 0 abonnement** ; les tables publiques observées ont RLS activée. Dernière migration enregistrée : `20261112050000`. **8 Edge Functions au statut ACTIVE**, dont `register-account`, `claim-club`, `claim-account`, `send-push`. `ACTIVE` ne prouve ni la configuration Auth/SMTP/VAPID ni le fonctionnement bout en bout.

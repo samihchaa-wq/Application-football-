@@ -1,6 +1,6 @@
 # M05 — Confirmation d'inscription utilisable sur téléphone
 
-Lot développé le 17/11/2026 sur main `0e5fa39`, suite au critère M05-02 du rapport `docs/missions/M05_UX.md` (PR #150).
+Lot développé le 17/11/2026 sur main `0e5fa39`, suite au critère M05-02 du rapport `docs/archives/missions/M05_UX.md` (PR #150).
 
 Le dialogue conserve son identité visuelle Material/Petit Filet. Il devient défilant, propose une copie explicite de l'identifiant et annonce le succès ou le refus du presse-papiers. L'identifiant reste sélectionnable si le navigateur refuse la copie. Le texte dirige l'administrateur vers le chemin actuel : Paramètres → Effectif → Lien d'inscription. La confirmation utilise « équipe ». Le joueur en attente conserve son explication et ne reçoit pas d'instruction administrative.
 

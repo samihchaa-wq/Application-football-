@@ -8,9 +8,9 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-AUDIT = ROOT / "docs" / "AUDIT_FONCTIONNALITES_DETAILLE.md"
-GRID = ROOT / "docs" / "recette" / "2026-11-13" / "GRILLE_INTEGRALE.md"
-CARNET = ROOT / "docs" / "recette" / "2026-11-13" / "CARNET_30_MATCHS.md"
+AUDIT = ROOT / "docs" / "archives" / "AUDIT_FONCTIONNALITES_DETAILLE.md"
+GRID = ROOT / "docs" / "archives" / "recette" / "2026-11-13" / "GRILLE_INTEGRALE.md"
+CARNET = ROOT / "docs" / "archives" / "recette" / "2026-11-13" / "CARNET_30_MATCHS.md"
 
 
 class RecetteTraceabilityTest(unittest.TestCase):

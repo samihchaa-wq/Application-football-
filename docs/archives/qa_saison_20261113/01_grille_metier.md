@@ -1,6 +1,6 @@
 # Grille QA — 164 fonctionnalités métier de Petit Filet
 
-> Référence : `main` au commit `2dc59830baf986e6a7d4b6fa93aabcf9869b17b9`, consulté le 13 novembre 2026. Généré à partir de `docs/MATRICE_164_REGLAGES_CLUB_20261113.md` et confronté au code et au schéma en lecture seule. **Ce fichier n'atteste aucun test utilisateur**.
+> Référence : `main` au commit `2dc59830baf986e6a7d4b6fa93aabcf9869b17b9`, consulté le 13 novembre 2026. Généré à partir de `docs/archives/MATRICE_164_REGLAGES_CLUB_20261113.md` et confronté au code et au schéma en lecture seule. **Ce fichier n'atteste aucun test utilisateur**.
 
 **Légende de preuve :** `DB (lecture)` = état de base vérifié par requête SELECT ; `CODE` = présence détectée dans la source ; `NON VÉRIFIÉ` = parcours de bout en bout non exécuté. Aucun test à l'écran authentifié n'a été possible depuis ce poste. Un contrôle statique/CI n'est pas un test réel. Le résultat demandé pour chaque fonctionnalité doit évoluer vers `OK`, `KO` ou `NON VÉRIFIÉ` avec date, profil, match, capture et preuve.
 

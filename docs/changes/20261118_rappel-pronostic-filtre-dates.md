@@ -13,7 +13,7 @@ seule tâche prend 6,5 s par passage sur 6,9 s pour toutes les tâches
 planifiées. Sur la vraie base (2 clubs), elle représente aussi la plus grosse
 part. À coût égal par club, c'est elle qui fixe le nombre de clubs que la
 plate-forme peut porter avant que les passages se chevauchent (voir
-`docs/ANALYSE_PETIT_FILET_20261118.md`, section 6).
+`docs/archives/ANALYSE_PETIT_FILET_20261118.md`, section 6).
 
 ## Changement
 

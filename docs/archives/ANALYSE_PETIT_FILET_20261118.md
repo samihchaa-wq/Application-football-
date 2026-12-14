@@ -282,8 +282,8 @@ saisons ni le passage de la saison N à N+1 avec recopie de l'effectif.
   tests de la coquille web, à renommer en bloc dans un lot dédié.
 - **Fixtures de test** : le club de test s'appelle « AS Grinta » dans
   `test/flutter_test_config.dart`.
-- **Documents** `docs/missions/`, `docs/recette/`, `docs/qa_saison_*`,
-  `docs/AUDIT_*` : cités par d'autres documents, par `PLAN_DIRECTEUR_2027_2028`
+- **Documents** `docs/archives/missions/`, `docs/archives/recette/`, `docs/archives/qa_saison_*`,
+  `docs/archives/AUDIT_*` : cités par d'autres documents, par `PLAN_DIRECTEUR_2027_2028`
   et par un test Python (`test_recette_traceability.py`).
 - **Six workflows désactivés** (`workflows-disabled/`) : gardes de migrations,
   de fonctions et de consommation, sauvegardes : à réactiver ou supprimer par le

@@ -45,7 +45,7 @@ Sources de l'état :
 - [Commit de référence](https://github.com/samihchaa-wq/Application-football-/commit/5f404e70f70b4e99d754f7064b567d027d66fe03).
 - [Flutter CI](https://github.com/samihchaa-wq/Application-football-/actions/runs/43769196815), [Supabase/RLS](https://github.com/samihchaa-wq/Application-football-/actions/runs/43769196869).
 - [Sauvegarde réussie](https://github.com/samihchaa-wq/Application-football-/actions/runs/43769955168), [publication Cloudflare réussie](https://github.com/samihchaa-wq/Application-football-/actions/runs/43770267267).
-- [Recette sécurité/concurrence](RECETTE_SECURITE_CHARGE_20261115.md), [PR #145](https://github.com/samihchaa-wq/Application-football-/pull/145), [issue bêta #146](https://github.com/samihchaa-wq/Application-football-/issues/146), [reprise #91](https://github.com/samihchaa-wq/Application-football-/issues/91).
+- [Recette sécurité/concurrence](archives/RECETTE_SECURITE_CHARGE_20261115.md), [PR #145](https://github.com/samihchaa-wq/Application-football-/pull/145), [issue bêta #146](https://github.com/samihchaa-wq/Application-football-/issues/146), [reprise #91](https://github.com/samihchaa-wq/Application-football-/issues/91).
 - [Linter fonctions privilégiées](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) et [protection des mots de passe compromis](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
 **Contradictions documentaires à réconcilier par M00 :** HANDOFF/CHANTIER/README contiennent des photographies anciennes. En particulier, le workflow actuel `auto_release_commercial.yml` déclenché sur push main orchestre sauvegarde, application de migrations et publication Cloudflare. Une fusion peut donc avoir un effet distant même si d'anciens textes disent le contraire. Ne pas fusionner ce plan pour sa seule valeur documentaire sans revue de la chaîne réelle.
@@ -136,7 +136,7 @@ Les discussions ChatGPT ne forment pas un groupe actif permanent et ce fichier n
 Le mécanisme concret est **GitHub comme mémoire commune**, lue par chaque mission quand elle s'exécute :
 - Réutiliser les neuf discussions déjà existantes quand elles correspondent ; ne pas multiplier les fils équivalents.
 - Coller le prompt de mission ci-dessous dans le fil concerné en conservant son numéro.
-- Chaque mission commence par les sources actuelles, publie un compte rendu propre dans `docs/missions/` par branche/PR et lie les issues/PR existantes.
+- Chaque mission commence par les sources actuelles, publie un compte rendu propre dans `docs/archives/missions/` par branche/PR et lie les issues/PR existantes.
 - M00 lit ces éléments, maintient les priorités et la synthèse centrale. Les autres missions ne modifient pas les fichiers centraux en concurrence.
 - Pour une dépendance intermission, inscrire la demande et la preuve dans le rapport ; ne pas prétendre qu'un message GitHub relance une conversation.
 - Les automatisations citées dans des documents anciens ne sont pas vérifiées par ce plan ; aucune programmation n'a été créée/modifiée pour cette demande.
@@ -233,7 +233,7 @@ Ta mission : établir le contrat complet de la version qui sera montrée aux clu
 Inventorie chaque écran, bouton, formulaire, réglage, automatisme, notification et règle temporelle, avec son parcours admin/joueur et son caractère obligatoire ou optionnel par club. Couvre notamment comptes/invitations, clubs, saisons, calendrier et agendas, disponibilités/absences, effectifs/invités/liste d'attente, compositions et simulation, vidéos/maillots, Live coach/remplacements/compte rendu, pronostics, votes, classements, statistiques, badges et archives. Ajoute tout autre module effectivement trouvé.
 Pour chaque élément : identifiant stable, comportement attendu, source code/serveur, configuration club, critère d'acceptation, test lié, état réellement observé, anomalie et dépendances.
 Réconcilie les audits existants ; ne repars pas d'une page blanche et ne retire pas de fonctionnalité sans décision. Sépare les défauts à corriger des idées futures. Propose le gel du périmètre des pilotes.
-Livrable : docs/missions/M01_CONTRAT_FONCTIONNEL.md et backlog référencé. Commence par identifier les contradictions entre code, documentation et application.
+Livrable : docs/archives/missions/M01_CONTRAT_FONCTIONNEL.md et backlog référencé. Commence par identifier les contradictions entre code, documentation et application.
 Fin vérifiable : tout le périmètre promis est recensé, chaque élément a un critère et un responsable, les inconnues sont explicites.
 Coordination : Donne les critères à M02 et M03 ; signale les données et règles sensibles à M04/M07.
 ```
@@ -254,7 +254,7 @@ Ta mission : terminer et corriger l'application par petits lots vérifiables, se
 Commence par les parcours bloquants : création/configuration d'un club, invitation et validation des membres, rôles, accès administrateur, changement de club, connexion/déconnexion et récupération autonome du mot de passe par e-mail. Vérifie d'abord les comptes existants et leurs éventuels identifiants/e-mails synthétiques ; ne suppose pas que chaque joueur possède déjà une adresse joignable. Prépare le parcours d'ajout/vérification d'une vraie adresse, les redirections et la délivrabilité avec M09, sans envoyer de messages réels sans autorisation.
 Corrige ensuite toutes les fonctions promises, les modules désactivables réellement contrôlés côté serveur, les saisons, médias et interactions concurrentes. Préserve l'historique des clubs et migrations appliquées.
 Prépare l'abonnement 100 €/équipe/an dès souscription et l'exception pilote selon le contrat M06/M07 ; aucun débit ni basculement payant implicite. Les prestataires, règles HT/TTC et configurations restent soumis aux décisions nécessaires.
-Livrable : docs/missions/M02_IMPLEMENTATION.md, PR ciblées liées aux critères M01, démonstrations et résultats des contrôles exigés par AGENTS.md. Évite une réécriture globale sans besoin prouvé.
+Livrable : docs/archives/missions/M02_IMPLEMENTATION.md, PR ciblées liées aux critères M01, démonstrations et résultats des contrôles exigés par AGENTS.md. Évite une réécriture globale sans besoin prouvé.
 Fin vérifiable : chaque correctif respecte un critère, passe les contrôles concernés et est retesté sur la version candidate ; indique séparément ce qui n'est pas déployé.
 Coordination : Reçoit les exigences M01/M05/M06/M07 et les anomalies M03/M04/M08 ; fait valider ses PR par M03/M04.
 ```
@@ -275,7 +275,7 @@ Ta mission : vérifier réellement toutes les fonctionnalités promises et empê
 Pars de la matrice M01 et de QA_REGISTRE_VALIDATION.md. Définis des scénarios reproductibles par rôle et club, données d'entrée, attendu/obtenu, environnement, version, preuve et gravité. Marque « non exécuté » tout parcours non joué ; ne déduis pas un succès de la présence d'un test.
 Couvre une saison complète de bout en bout, puis fin/changement/archives de saison ; clubs vides et fournis, erreurs et reprises réseau, double clic/retry, deux administrateurs concurrents, mauvais ordre d'actions, limites de dates et heure Europe/Paris, scores atypiques et modules désactivés. Teste inscription, invitation, récupération de mot de passe, notifications, agendas, exports et suppression avec M07. Vérifie la cohérence compositions → Live → statistiques → badges/classements et absence de doublons.
 Prévois de vrais essais iPhone/Safari/PWA, Android/Chrome et ordinateur, installation/mise à jour/hors-ligne, liens d'e-mails, petits écrans et permissions notifications. N'invente pas les résultats d'un appareil inaccessible : documente l'essai à faire et le rôle humain nécessaire.
-Livrable : docs/missions/M03_RECETTE.md, matrice de couverture, journal des défauts et retests.
+Livrable : docs/archives/missions/M03_RECETTE.md, matrice de couverture, journal des défauts et retests.
 Fin vérifiable : 100 % des fonctionnalités du périmètre ont un résultat de recette explicite ; tous les parcours essentiels réussissent sur la version candidate et aucune anomalie bloquante n'est ouverte.
 Coordination : Reçoit M01 et les PR M02 ; transmet les défauts à leur propriétaire et les preuves à M00/M08. M09 possède la charge ; M04 possède l'audit de sécurité.
 ```
@@ -296,7 +296,7 @@ Ta mission : produire un dossier de sécurité démontrable avant les premiers v
 Établis un modèle de menaces et teste les autorisations avec de vrais JWT dans un environnement isolé autorisé : anonyme, joueur, admin, autre club, membre retiré/suspendu, club suspendu, opérateur. Examine lectures ET écritures REST/RPC, RLS, vues, SECURITY DEFINER, Edge Functions, Storage/URLs publiques ou signées, Realtime, invitations, exports, flux d'agenda et notifications.
 Les 165 avertissements authenticated_security_definer_function_executable ne sont pas 165 failles prouvées : examine propriétaires, privilèges, garde d'identité/club/rôle, search_path et politiques effectives. Justifie les exceptions ; ne révoque pas globalement des RPC utilisées. Vérifie la PR #145 et le réglage de mots de passe compromis signalé par Supabase.
 Audite également élévation de rôle, accès opérateur, sessions/révocation, récupération de compte, abus/rate limits, secrets et historique du dépôt public, dépendances et CI. Publie uniquement des constats assainis ; ne révèle jamais d'identités ou d'extraits sensibles.
-Livrable : docs/missions/M04_SECURITE.md, cas d'attaque reproductibles, qualification gravité/exploitabilité, correctifs et retests. Prépare le périmètre d'une revue de sécurité indépendante avant la diffusion large, sans commander de prestation.
+Livrable : docs/archives/missions/M04_SECURITE.md, cas d'attaque reproductibles, qualification gravité/exploitabilité, correctifs et retests. Prépare le périmètre d'une revue de sécurité indépendante avant la diffusion large, sans commander de prestation.
 Fin vérifiable : aucune vulnérabilité critique/élevée non traitée, aucun accès interclub non autorisé dans la matrice testée, exceptions justifiées et limites explicites.
 Coordination : Transmet corrections à M02, tests à M03, obligations incident/confidentialité à M07, durcissement exploitation à M09.
 ```
@@ -317,7 +317,7 @@ Ta mission : rendre Petit Filet cohérent et utilisable sans formation lourde en
 Inspecte le parcours d'un dirigeant puis d'un joueur qui découvre l'application : création du club, invitations, premier match, composition, Live et consultation des résultats. Identifie ambiguïtés, actions cachées, états vides, erreurs incompréhensibles et obstacles sur téléphone.
 Vérifie lisibilité, contrastes, taille des actions, navigation clavier/lecteur d'écran, préférence de réduction des animations, poids des médias et efficacité sur réseau faible. Distingue améliorations d'usage et éventuelles obligations d'accessibilité à qualifier avec M07.
 Conserve la direction graphique existante ; aucune nouvelle refonte ni changement de nom sans besoin et décision. Vérifie les personnalisations par club, absence de références visibles héritées d'AS Grinta, cohérence maillots/vidéos/historiques et animations.
-Livrable : docs/missions/M05_UX.md, parcours annotés et spécifications de correctifs priorisées ; guide de démonstration simple. Fournis à M07 un inventaire de provenance des polices, logos, photos, sons, badges et animations, avec preuves ou incertitudes.
+Livrable : docs/archives/missions/M05_UX.md, parcours annotés et spécifications de correctifs priorisées ; guide de démonstration simple. Fournis à M07 un inventaire de provenance des polices, logos, photos, sons, badges et animations, avec preuves ou incertitudes.
 Fin vérifiable : un dirigeant et un joueur peuvent réaliser les tâches clés selon un protocole observé ; défauts critiques d'usage corrigés et retestés avec M03/M08.
 Coordination : Donne les spécifications à M02, les critères à M03, les ressources à M07 et la démonstration à M08/M06.
 ```
@@ -339,7 +339,7 @@ Prépare une proposition claire : clients cibles, interlocuteur signataire/payeu
 Précise le début de la souscription annuelle, la facturation par équipe, les échéances et renouvellements, l'essai pilote, l'acceptation du payant, les rappels, l'absence de paiement, l'export et la sortie. Ne remets pas l'année gratuite générale dans l'offre ; pas de paiement automatique surprise. Qualifie HT/TTC avec M07 et les informations réelles de l'éditeur.
 Chiffre, avec sources à jour, coûts, recettes et financement pour 10, 100, 300 et 500 équipes, et indique séparément les clubs physiques correspondants selon les hypothèses : infrastructure, médias/egress, e-mails, support, juridique et acquisition. Isole les coûts des pilotes gratuits ; distingue coût estimé et capacité prouvée, hypothèses, marge et budget maximal.
 Prépare l'offre pilote, fiche de présentation, démonstration, FAQ, liste de canaux et suivi des prospects pour juillet–septembre 2027. Aucun envoi ni engagement de tarif non validé. Évalue paiement/facturation/annulation/échec/remboursement avec M07/M02, en tenant compte de la nature réelle des associations clientes.
-Livrable : docs/missions/M06_OFFRE_LANCEMENT.md, offre proposée, budget et décisions A/B/C.
+Livrable : docs/archives/missions/M06_OFFRE_LANCEMENT.md, offre proposée, budget et décisions A/B/C.
 Fin vérifiable : calendrier et règle de gratuité sans ambiguïté, modèle financé, prix/conditions approuvés avant d'engager les clubs et plan d'acquisition mesurable.
 Coordination : M07 qualifie les contrats ; M09 chiffre l'exploitation ; M02 implémente ; M08 teste les supports sans contacter de clubs sans ordre explicite.
 ```
@@ -361,7 +361,7 @@ Reprends l'audit et les modèles existants, vérifie le code et les parcours ré
 Qualifie par finalité les rôles du club et de l'éditeur, bases légales, contrats article 28 si applicables, prestataires et transferts, conservation, information et exercice des droits, suppression/export de compte et fin de club, backups, registre, analyse de nécessité d'une AIPD/DPO et procédure de violation.
 Examine spécifiquement mineurs, portraits/vidéos/droit à l'image, motifs d'absence pouvant révéler la santé, pronostics et récompenses éventuelles, cookies/SDK et prospection. Audite licences/droits des médias, sons, badges, code et contributions IA, nom/marque/domaines et hébergement. Ne suppose pas qu'une association est toujours un client professionnel.
 Prépare mentions légales, CGU, contrat pilote, confidentialité, clauses de sous-traitance et conditions de souscription payante par équipe et de sortie de l'essai pilote selon les décisions M06. Liste les informations éditeur à fournir, les questions d'accessibilité, statut, TVA/facturation à valider et les éventuelles obligations de plateforme selon les usages réels.
-Livrable : docs/missions/M07_CONFORMITE.md, registre des obligations avec preuves et textes à faire relire par un juriste/avocat compétent ; fiscalité/statut à vérifier avec l'expert adapté. N'annonce ni conformité absolue ni certification juridique.
+Livrable : docs/archives/missions/M07_CONFORMITE.md, registre des obligations avec preuves et textes à faire relire par un juriste/avocat compétent ; fiscalité/statut à vérifier avec l'expert adapté. N'annonce ni conformité absolue ni certification juridique.
 Fin vérifiable : aucune obligation bloquante identifiée sans traitement avant collecte réelle ; documents cohérents avec l'application, tests des droits et revue professionnelle préparée puis tracée.
 Coordination : M01 précise les traitements ; M02 implémente ; M03 prouve les droits utilisateurs ; M04/M09 apportent les mesures ; M05 apporte la provenance ; M06 précise offre et clients.
 ```
@@ -383,7 +383,7 @@ L'issue #146 mentionne encore 3–5 clubs et 2–4 semaines : réconcilie cette 
 Prépare des profils de clubs complémentaires, un référent par club, recrutement et accord pilote, règles de gratuité validées avec M06/M07, installation PWA et guides admin/joueur, première saison/premier match, canal support et formulaire de retour. Ne contacte ni n'invite personne sans autorisation explicite.
 Définis le suivi : démarrage accompagné, point après le premier match, bilans réguliers et bilan final. Mesure activation, clubs réellement actifs, parcours réussis sans aide, temps de support, défauts et gravité, satisfaction et intention de payer ; propose des seuils à M00 avant le début.
 Distingue bug, incompréhension, paramétrage et nouvelle idée. Chaque retour devient une entrée liée à un ticket, décision, correction et retest avec le club concerné. Prépare les preuves d'usage et témoignages uniquement avec accord des personnes.
-Livrable : docs/missions/M08_PILOTES.md, kit pilote, grille de suivi anonymisée et bilan consolidé.
+Livrable : docs/archives/missions/M08_PILOTES.md, kit pilote, grille de suivi anonymisée et bilan consolidé.
 Fin vérifiable : 2–3 clubs ont utilisé le produit en conditions réelles pendant la période convenue, les parcours essentiels sont documentés, les blocages sont corrigés/retestés et la décision d'élargir repose sur des mesures.
 Coordination : Ne lance qu'après GO M00/M03/M04/M07/M09 ; remonte défauts à M02/M03, friction à M05 et demandes produit à M01/M00.
 ```
@@ -405,7 +405,7 @@ Ta mission : prouver une capacité adaptée à plusieurs centaines de clubs et u
 Le test local historique 200 clubs × 30 comptes et 50 clients pgbench est utile mais ne représente pas 6 000 téléphones simultanés. Réutilise-le puis prépare des essais bout en bout isolés : Auth, REST/RPC, Realtime, Edge, Storage, e-mails/push, pics, durée prolongée, panne/reprise, idempotence et intégrité interclubs. Mesure latences p95/p99, débit, erreurs, CPU/mémoire/verrous/connexions, quotas et coût ; indique le périmètre réellement mesuré.
 Reprends #91 : une sauvegarde verte n'est pas une restauration prouvée. Prépare et, seulement avec autorisation appropriée, réalise la restauration DB/Auth/Storage depuis une vraie archive vers une infrastructure isolée, contrôle les octets et les droits. Propose objectifs RPO/RTO, sauvegardes privées chiffrées, rétention et exercice périodique.
 Vérifie préproduction séparée, monitoring/alertes, support, incident/rollback, cohérence versions app/schéma, chaîne automatique sur main, configuration URL/redirects e-mails, fournisseur SMTP et quotas. La config production.json contient encore PUBLIC_APP_URL sur GitHub Pages malgré des publications Cloudflare : retrace les substitutions effectives avant de conclure à un défaut.
-Livrable : docs/missions/M09_CAPACITE_EXPLOITATION.md, rapport de capacité reproductible, limites et dimensionnement/coûts par palier, procédures d'exploitation.
+Livrable : docs/archives/missions/M09_CAPACITE_EXPLOITATION.md, rapport de capacité reproductible, limites et dimensionnement/coûts par palier, procédures d'exploitation.
 Fin vérifiable : seuils convenus atteints sur infrastructure représentative, données intègres, reprise complète mesurée et alertes effectivement testées ; aucune promesse de centaines de clubs fondée seulement sur un seed.
 Coordination : M03 teste les parcours ; M04 vérifie les droits ; M07 encadre données/prestataires ; M06 utilise les coûts ; M00 décide des paliers d'ouverture.
 ```
@@ -425,7 +425,7 @@ Le plan est un outil de pilotage : aucun abonnement, envoi, dépense, migration,
 
 ## 11. Premier contrôle M00 — 16 novembre 2026
 
-[Tableau de départ et prochaines actions](missions/M00_PILOTAGE_20261116.md).
+[Tableau de départ et prochaines actions](archives/missions/M00_PILOTAGE_20261116.md).
 Les neuf consignes ont été transmises par le propriétaire ; cela ne prouve ni neuf livraisons ni neuf exécutions continues. Le premier correctif M02 est en PR #148, en attente de correction/validation CI et recette. Aucun GO de fusion n'est donné.
 
 ## 12. Arbitrages du propriétaire — 16 novembre 2026 (QCM 1A, 2A, 3A, 4A)

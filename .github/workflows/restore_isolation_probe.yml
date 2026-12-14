@@ -10,7 +10,7 @@ on:
       - 'tool/qa/restore_isolation_gate.py'
       - 'tool/qa/test_restore_isolation_gate.py'
       - '.github/workflows/restore_isolation_probe.yml'
-      - 'docs/missions/M09_RESTAURATION_COMPLETE_GARDE_20261117.md'
+      - 'docs/archives/missions/M09_RESTAURATION_COMPLETE_GARDE_20261117.md'
 
 permissions:
   contents: read

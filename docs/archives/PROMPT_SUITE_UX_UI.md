@@ -21,7 +21,7 @@ fiables.
 
 Lis d'abord `CLAUDE.md` et `docs/INDEX.md`, puis `docs/HANDOFF.md` (sections
 « Correctifs du 25/11/2026 » et « Session UI UX Pro Max ») et
-`docs/AUDIT_UX_UI_20261124.md` (le rapport d'audit complet).
+`docs/archives/AUDIT_UX_UI_20261124.md` (le rapport d'audit complet).
 
 ## 2. Outils à utiliser
 

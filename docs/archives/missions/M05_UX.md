@@ -6,7 +6,7 @@
 - Source applicative examinée : main `5f404e70f70b4e99d754f7064b567d027d66fe03`. Environnement : checkout local commercial, Python, ffmpeg/ffprobe ; aucun compte ni accès aux données utilisateur.
 - **Documenté et contrôles locaux partiels exécutés. Aucun correctif applicatif livré, aucun test utilisateur observé, aucune validation mobile ni publication pour ce lot.**
 - AGENTS.md, HANDOFF, CHANTIER, Fil 05 de la branche `docs/pilotage-mars-ete-2027`, audit M05 historique, kit M08 et README de la marque consultés.
-- L'audit historique M05 décrit encore les anciens bleus/jaunes. La référence actuelle est [l'identité du 15 novembre](../branding/petit-filet/README.md) : anthracite, rouge, argent, logo PF. Conserver cette identité, les composants, badges et animations ; aucune refonte proposée.
+- L'audit historique M05 décrit encore les anciens bleus/jaunes. La référence actuelle est [l'identité du 15 novembre](../../branding/petit-filet/README.md) : anthracite, rouge, argent, logo PF. Conserver cette identité, les composants, badges et animations ; aucune refonte proposée.
 - HANDOFF/CHANTIER sont des photographies anciennes : le workflow `auto_release_commercial.yml` écoute désormais les push main. Aucune fusion demandée. AS Grinta original et Carte soirée n'ont pas été modifiés ni utilisés comme environnement de test.
 
 ## Parcours annotés — lecture du code, pas réussite observée

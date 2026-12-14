@@ -181,6 +181,6 @@ Pilotage et lancement : `docs/HANDOFF.md`, `docs/CHANTIER.md`,
 
 `docs/changes/` rassemble les notes de décision et de correctif rédigées au
 fil des évolutions marquantes ; `CHANGELOG.md` retrace les versions. Les
-rapports d’audit et de recette datés (`docs/missions/`, `docs/recette/`,
-`docs/qa_saison_*`, `docs/AUDIT_*`) sont des photographies à une date donnée,
+rapports d’audit et de recette datés (`docs/archives/missions/`, `docs/archives/recette/`,
+`docs/archives/qa_saison_*`, `docs/archives/AUDIT_*`) sont des photographies à une date donnée,
 pas des références : vérifier les faits sur GitHub et Supabase.
