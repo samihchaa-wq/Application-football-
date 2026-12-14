@@ -817,7 +817,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final adminActions = isAdmin && AdminMatchOptionsButton.hasOptions(match)
         ? IconTheme(
             data: IconThemeData(color: cardBorder),
-            child: AdminMatchOptionsButton(match: match),
+            child: AdminMatchOptionsButton(
+              match: match,
+              icon: Icons.edit_outlined,
+            ),
           )
         : null;
     final canHaveGoalAlerts = !match.isInternal &&
@@ -883,8 +886,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
           ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
       semanticLabel: '${match.calendarTypeLabel}.',
-      dayActions: [if (bell != null) bell],
-      trailing: adminButton,
+      dayActions: [
+        if (bell != null) bell,
+        if (adminButton != null) adminButton,
+      ],
       actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
