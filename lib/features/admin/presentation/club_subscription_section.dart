@@ -26,7 +26,10 @@ class ClubSubscriptionSection extends ConsumerWidget {
               const Text('Impossible de charger l’abonnement pour le moment.'),
           data: (value) => value == null
               ? const SizedBox.shrink()
-              : _SubscriptionCard(subscription: value),
+              : SizedBox(
+                  width: double.infinity,
+                  child: _SubscriptionCard(subscription: value),
+                ),
         ),
         const SizedBox(height: 20),
         const ClubContractSection(),
