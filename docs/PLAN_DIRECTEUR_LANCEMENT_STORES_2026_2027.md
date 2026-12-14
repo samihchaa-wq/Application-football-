@@ -25,7 +25,7 @@ Ces décisions ont été données explicitement pour l'orientation du plan et so
 
 ## Audit d'écart et plan d'exécution — 14 novembre 2026
 
-**Rapport de référence :** [`AUDIT_ECART_V1_Q01_Q12_20261114.md`](AUDIT_ECART_V1_Q01_Q12_20261114.md).
+**Rapport de référence :** [`AUDIT_ECART_V1_Q01_Q12_20261114.md`](archives/AUDIT_ECART_V1_Q01_Q12_20261114.md).
 
 Ce rapport confronte **les 12 QCM** au **code réel de `main` (SHA `94ee5d81`)**, aux documents de recette, aux tests présents et à **Supabase commercial en lecture seule**. Il relève les acquis, les lacunes démontrées et les validations non effectuées, propose **T0–T9** dans un ordre tenant compte des dépendances, et attribue les responsabilités aux missions. **Il ne certifie aucune recette E2E**.
 
@@ -349,7 +349,7 @@ Une tâche n'est « terminée » que si le niveau exigé par son gate est attein
 
 ## 9. Références de traçabilité
 
-Sources internes : docs/HANDOFF.md, docs/CHANTIER.md, docs/qa_saison_20261113/, docs/M04_SECURITE_RESILIENCE_20261112.md, docs/PILOTE_CLUBS_UX.md, docs/JURIDIQUE_MISSION07.md, docs/COMMERCIAL_STRATEGIE_M06.md, docs/COMMERCIAL_LAUNCH_CHECKLIST.md, docs/M09_RESTORE_DRILL_LOCAL_20261113.md.
+Sources internes : docs/HANDOFF.md, docs/CHANTIER.md, docs/archives/qa_saison_20261113/, docs/archives/M04_SECURITE_RESILIENCE_20261112.md, docs/archives/PILOTE_CLUBS_UX.md, docs/JURIDIQUE_MISSION07.md, docs/COMMERCIAL_STRATEGIE_M06.md, docs/COMMERCIAL_LAUNCH_CHECKLIST.md, docs/archives/M09_RESTORE_DRILL_LOCAL_20261113.md.
 
 Textes officiels à revérifier avant publication :
 - Apple App Review : https://developer.apple.com/app-store/review/guidelines/

@@ -37,7 +37,7 @@ Identité constatée : Club Test A (nom court `CTA2`, couleurs `#7CB518` et `#FF
 - [01_grille_metier.md](01_grille_metier.md) : 164 fonctionnalités métier, 30 cycles de rencontre, statuts individualisés.
 - [02_serveur_badges_reglages.md](02_serveur_badges_reglages.md) : 257 signatures SQL publiques, 8 fonctions Edge, 67 badges A, modules, règles, notifications et 8 profils de permission.
 - [03_ecrans_routes.md](03_ecrans_routes.md) : 42 fichiers d'écran et 48 déclarations de routes.
-- [ui_lots/](ui_lots/) : repérage statique des widgets interactifs disponible par lots lorsqu'un fichier a été effectivement lu. **Ce repérage ne remplace pas le recensement des boutons réellement affichés**.
+- [ui_lots/](../../qa_saison_20261113/ui_lots) : repérage statique des widgets interactifs disponible par lots lorsqu'un fichier a été effectivement lu. **Ce repérage ne remplace pas le recensement des boutons réellement affichés**.
 
 **Méthode obligatoire pour chaque entrée :** `OK` si écran et résultat DB/serveur contrôlés, `KO` si anomalie reproduite et documentée, sinon `NON VÉRIFIÉ`. Les grilles initiales utilisent donc `NON VÉRIFIÉ` : aucune validation E2E ne peut être honnêtement revendiquée.
 
@@ -73,7 +73,7 @@ Identité constatée : Club Test A (nom court `CTA2`, couleurs `#7CB518` et `#FF
 - Statut : lacune de périmètre, **pas bug observé à l'écran**.
 
 **QA-G02 — Chemin de rapport de cloisonnement cité mais absent.**
-- Reproduction : demander le fichier `tests/cloisonnement/rapport.md` sur `main` → GitHub répond 404. Le dépôt contient des tests dans `test/` et `supabase/tests/`, et le document `docs/M04_TEST_HTTP_DEUX_CLUBS_20261113.md` décrit une campagne locale.
+- Reproduction : demander le fichier `tests/cloisonnement/rapport.md` sur `main` → GitHub répond 404. Le dépôt contient des tests dans `test/` et `supabase/tests/`, et le document `docs/archives/M04_TEST_HTTP_DEUX_CLUBS_20261113.md` décrit une campagne locale.
 - Attendu : pouvoir consulter le rapport de comptes fictifs à utiliser comme scénario.
 - Obtenu : fichier à ce chemin **introuvable** ; aucune identité ni aucun mot de passe copié dans ce rapport.
 - Capture : **aucune capture écran** (404 côté GitHub).
@@ -124,7 +124,7 @@ Aucune permission indue A/B ; aucun compte suspendu/archivé actif ; chaque modu
 
 ## 8. Journal des actions de cette mission
 
-- Consultation de `main`, `docs/AUDIT_FONCTIONNALITES_DETAILLE.md`, de la matrice 164, du routeur, des widgets et de la logique des règles/notifications.
+- Consultation de `main`, `docs/archives/AUDIT_FONCTIONNALITES_DETAILLE.md`, de la matrice 164, du routeur, des widgets et de la logique des règles/notifications.
 - Exécution de SELECT uniquement sur le projet Supabase commercial `jvxkhgdopslctpcjrhzw`.
 - Consultation du statut des fonctions Edge, de l'advisor sécurité, des workflows GitHub et des documents de tests HTTP existants.
 - Création d'une branche GitHub dédiée aux **seuls documents de recette** et préparation d'une PR non fusionnée.

@@ -24,11 +24,11 @@ Statut : **plan validé par QCM, audit pas commencé.**
 - Je te préviens seulement en cas de problème grave ; sinon, rapport final.
 - Lectures simples confiées à des assistants moins chers (éclaireur) ;
   l'analyse et les corrections restent à moi.
-- Anciens audits (docs/AUDIT_*) : je vérifie que leurs points sont vraiment
+- Anciens audits (docs/archives/AUDIT_*) : je vérifie que leurs points sont vraiment
   corrigés.
 - Chaque constat : gravité (bloquant / important / mineur), preuve, correctif.
   Rien n'est déclaré « OK » sans vérification.
-- Résultats dans `docs/AUDIT_COMPLET_20261125.md`.
+- Résultats dans `docs/archives/AUDIT_COMPLET_20261125.md`.
 
 ## Phases
 

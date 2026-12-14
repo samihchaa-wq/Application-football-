@@ -6,7 +6,7 @@ Rapport du 16 novembre 2026 (Europe/Paris). Départ : `5f404e70f70b4e99d754f7064
 
 **État : développé, recette Flutter et revue M03/M04 à obtenir ; non déployé.**
 
-Critères issus de M01 : F2-00/F2-09, parcours T01–T05 du cahier `docs/CAHIER_DES_CHARGES_FIL_02.md` (#25). Ce lot ne prétend pas valider intégralement ces scénarios serveur.
+Critères issus de M01 : F2-00/F2-09, parcours T01–T05 du cahier `docs/archives/CAHIER_DES_CHARGES_FIL_02.md` (#25). Ce lot ne prétend pas valider intégralement ces scénarios serveur.
 
 Défaut constaté par lecture du chemin exécuté : `/auth/register?code=ABCDEFGH` est redirigé vers `/auth/choose-club` quand `needsClub` est vrai ; le code est perdu. Après un démarrage à froid, la même perte se produit depuis `/auth/loading?redirect=...`.
 

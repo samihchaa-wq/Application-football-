@@ -8,10 +8,10 @@
 - **Tableau complet de référence — 164 unités métiers** avec sous-fonctions, classification, présence code/serveur, changements, risques, priorités, limites : [AUDIT_FONCTIONNALITES_DETAILLE.md](AUDIT_FONCTIONNALITES_DETAILLE.md).
 - **Audit des routes, interactions et paramètres — 41 entrées de navigation, 7 interrupteurs et 8 règles** : [AUDIT_ROUTES_ET_PARAMETRES.md](AUDIT_ROUTES_ET_PARAMETRES.md). Cette annexe précise les contrôles écran par écran à vérifier, sans prétendre que ces contrôles ont été exécutés.
 - **Cahier des charges du fil 02 — 30 tâches**, scénarios et critères d'acceptation : [CAHIER_DES_CHARGES_FIL_02.md](CAHIER_DES_CHARGES_FIL_02.md).
-- **Relais entre fils, décisions et état vérifié** : [HANDOFF.md](HANDOFF.md).
-- **Registre de pilotage du fil 00** : [CHANTIER.md](CHANTIER.md) (sur branche PR #29 tant que celle-ci n'est pas fusionnée).
-- **Détail des règles existantes** : [regles-metier.md](regles-metier.md) et [NOTIFICATIONS_V2.md](NOTIFICATIONS_V2.md).
-- **Tests requis sans être exécutés par cet audit** : [COMMERCIAL_LAUNCH_CHECKLIST.md](COMMERCIAL_LAUNCH_CHECKLIST.md), [business-security-matrix.md](business-security-matrix.md).
+- **Relais entre fils, décisions et état vérifié** : [HANDOFF.md](../HANDOFF.md).
+- **Registre de pilotage du fil 00** : [CHANTIER.md](../CHANTIER.md) (sur branche PR #29 tant que celle-ci n'est pas fusionnée).
+- **Détail des règles existantes** : [regles-metier.md](../regles-metier.md) et [NOTIFICATIONS_V2.md](../NOTIFICATIONS_V2.md).
+- **Tests requis sans être exécutés par cet audit** : [COMMERCIAL_LAUNCH_CHECKLIST.md](../COMMERCIAL_LAUNCH_CHECKLIST.md), [business-security-matrix.md](../business-security-matrix.md).
 
 **Les identifiants de référence sont A01 à Nxx du document détaillé.** Les tickets F2-00 à F2-29 du cahier des charges renvoient à ces identifiants. Pour éviter deux registres concurrents et des classifications contradictoires, ce fichier est désormais l'**index de lecture** et non un second tableau de 155 lignes.
 

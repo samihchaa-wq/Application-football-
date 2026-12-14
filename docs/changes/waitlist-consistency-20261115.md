@@ -1,7 +1,7 @@
 # Liste d'attente : corrections issues de l'audit du 15 novembre
 
 Correctif commercial de ATT-01, ATT-02 et ATT-03 du rapport
-`docs/AUDIT_AUTOMATISMES_20261115.md` (PR #137).
+`docs/archives/AUDIT_AUTOMATISMES_20261115.md` (PR #137).
 
 ## Résultat attendu
 

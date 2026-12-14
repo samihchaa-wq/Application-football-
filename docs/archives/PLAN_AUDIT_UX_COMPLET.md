@@ -7,7 +7,7 @@ Suite : rapport classé par gravité, validation, puis corrections.
 
 ## Ce qui existe déjà
 
-`docs/AUDIT_UX_UI_20261124.md` (hier) couvre : boutons, couleurs, textes, marges, icônes, bandeau de notifications.
+`docs/archives/AUDIT_UX_UI_20261124.md` (hier) couvre : boutons, couleurs, textes, marges, icônes, bandeau de notifications.
 Cet audit-ci **ne le refait pas**. Il couvre ce qui n'y est pas : adaptation aux tailles d'écran, états (chargement/vide/erreur), accessibilité, formulaires. Les points d'hier encore ouverts sont repris seulement s'ils recoupent un axe.
 
 ## Méthode
@@ -104,7 +104,7 @@ Formulaires à passer en revue : connexion, inscription, mot de passe, match, en
 
 ## Livrables
 
-1. `docs/AUDIT_UX_COMPLET_<date>.md` :
+1. `docs/archives/AUDIT_UX_COMPLET_<date>.md` :
    - les 10 constats les plus importants (langage simple, avec effet pour l'utilisateur) ;
    - un tableau par axe : règle, écrans touchés (nombre + liste), gravité, correction proposée, effort (petit/moyen/gros) ;
    - ce qui n'a pas pu être vérifié, et pourquoi.

@@ -1,7 +1,7 @@
 # Questions pour la propriétaire (Kyky, nuit du 22/11/2026)
 
 ## Q1. Direction visuelle de la refonte
-- Contexte : 3 maquettes (téléphone + ordinateur) dans `docs/maquettes/`. Aucun texte, module ni ordre ne change, seulement l'esthétique.
+- Contexte : 3 maquettes (téléphone + ordinateur) dans `docs/archives/maquettes/`. Aucun texte, module ni ordre ne change, seulement l'esthétique.
 - A : « Nuit » — sombre, rouge, titres condensés (proche de l'actuel, plus net).
 - B : « Pelouse » — clair crème, vert profond, titres à empattement (très différent, chaleureux).
 - C : « Ardoise » — sombre bleuté, bleu + vert, coins arrondis, ombres douces (moderne).
@@ -19,7 +19,7 @@
 - Reco : A.
 
 ## Q4. Textes légaux : infos à remplir par toi
-- Voir `docs/KYKY_A_TRAITER.md` (section légal). Je n'invente rien : identité éditeur, SIRET, adresse, e-mail, médiateur.
+- Voir `docs/archives/KYKY_A_TRAITER.md` (section légal). Je n'invente rien : identité éditeur, SIRET, adresse, e-mail, médiateur.
 - Rappel : seul un avocat peut valider ces textes.
 
 ## Q5. Remboursement total : que devient l'abonnement ?
