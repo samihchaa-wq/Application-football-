@@ -129,7 +129,10 @@ List<Widget> buildWrappedSlides({
           rank: wrapped.goalsRank,
           icon: Icons.sports_soccer_rounded,
           caption: switch (wrapped.goals) {
-            0 => 'Le premier arrive l’an prochain.',
+            0 => wrapped.goalsBefore > 0
+                ? 'Aucun cette année, mais ${wrapped.goalsBefore} '
+                    'au compteur avant.'
+                : 'Toujours à la recherche du premier.',
             1 => 'Un seul. Mais il comptait.',
             _ => wrapped.goalsRank == 1
                 ? 'Meilleur buteur (ex æquo si besoin).'
@@ -175,7 +178,10 @@ List<Widget> buildWrappedSlides({
           value: wrapped.longestStreak,
           rank: wrapped.streakRank,
           icon: Icons.local_fire_department_rounded,
-          caption: 'Matchs d’affilée. Pas une absence.',
+          caption: wrapped.presencePct == null
+              ? 'Matchs d’affilée.'
+              : 'Matchs d’affilée. ${wrapped.presencePct} % de présence '
+                  'sur l’année.',
         ),
       WrappedSlideKind.duo => _PersonSlide(
           skin: skin,
@@ -953,9 +959,6 @@ class _BadgesSlide extends ConsumerWidget {
   final SeasonWrapped wrapped;
   final bool preview;
 
-  /// Au-delà, la grille déborde de l'écran.
-  static const int _maxVignettes = 12;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final etatArmoire = ref.watch(myArmoireProvider);
@@ -1005,72 +1008,39 @@ class _BadgesSlide extends ConsumerWidget {
       );
     }
 
-    final montrees = vignettes.take(_maxVignettes).toList();
-    final restants = total - montrees.length - sansVignette.length;
+    // Tous les badges sont montrés. Plus il y en a, plus la grille a de
+    // colonnes ; si cela ne suffit pas, le tout est réduit pour tenir.
+    final colonnes = total <= 12 ? 4 : (total <= 20 ? 5 : 6);
 
     return _SlideFrame(
       skin: skin,
+      fill: true,
       top: _SlideLabel(text: 'Tes badges', skin: skin),
-      middle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // La grille occupe déjà la moitié de l'écran : le compte se lit
-          // plus petit que sur les écrans qui ne portent qu'un chiffre.
-          _GiantFigure(value: total, skin: skin, size: 84),
-          const SizedBox(height: 16),
-          WrappedReveal(
-            delay: const Duration(milliseconds: 900),
-            child: LayoutBuilder(
-              builder: (context, contraintes) {
-                // Quatre vignettes par ligne : douze badges tiennent en un écran.
-                const colonnes = 4;
-                const ecart = 12.0;
-                final largeur =
-                    (contraintes.maxWidth - (colonnes - 1) * ecart) / colonnes;
-                final embleme = largeur < 70 ? largeur : 70.0;
-                // Tous les emblèmes n'ont pas la même hauteur : un badge de
-                // palmarès porte des étoiles au-dessus du rectangle. On
-                // réserve la plus grande hauteur pour tout le monde, et on
-                // pose chaque emblème sur ce même socle : sinon les lignes de
-                // la grille se décalent les unes par rapport aux autres.
-                var hauteur = 0.0;
-                for (final badge in montrees) {
-                  final h = _hauteurEmbleme(badge) * embleme;
-                  if (h > hauteur) hauteur = h;
-                }
-                return Wrap(
-                  spacing: ecart,
-                  runSpacing: 8,
-                  children: [
-                    for (final badge in montrees)
-                      _BadgeTile(
-                        badge: badge,
-                        skin: skin,
-                        largeur: largeur,
-                        embleme: embleme,
-                        hauteurEmbleme: hauteur,
-                      ),
-                    for (final badge in sansVignette.take(_maxVignettes))
-                      _BadgeChip(badge: badge, skin: skin),
-                  ],
-                );
-              },
+      middle: LayoutBuilder(
+        builder: (context, boite) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: boite.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // La grille occupe déjà la moitié de l'écran : le compte se
+                // lit plus petit que sur les écrans qui ne portent qu'un
+                // chiffre.
+                _GiantFigure(value: total, skin: skin, size: 84),
+                const SizedBox(height: 16),
+                WrappedReveal(
+                  delay: const Duration(milliseconds: 900),
+                  child: _grille(
+                      vignettes, sansVignette, colonnes, boite.maxWidth),
+                ),
+                // La légende du bas ne doit pas coller à la dernière rangée.
+                const SizedBox(height: 20),
+              ],
             ),
           ),
-          if (restants > 0) ...[
-            const SizedBox(height: 14),
-            WrappedReveal(
-              delay: const Duration(milliseconds: 1100),
-              child: Text(
-                restants == 1 ? 'et un autre' : 'et $restants autres',
-                style: WrappedType.body(skin.muted, size: 24),
-              ),
-            ),
-          ],
-          // La légende du bas ne doit pas coller à la dernière rangée.
-          const SizedBox(height: 20),
-        ],
+        ),
       ),
       bottom: _Caption(
         text: total == 1
@@ -1080,6 +1050,40 @@ class _BadgesSlide extends ConsumerWidget {
         rank: null,
         delay: const Duration(milliseconds: 1500),
       ),
+    );
+  }
+
+  Widget _grille(
+    List<ArmoireBadge> montrees,
+    List<SeasonWrappedBadge> sansVignette,
+    int colonnes,
+    double largeurTotale,
+  ) {
+    const ecart = 12.0;
+    final largeur = (largeurTotale - (colonnes - 1) * ecart) / colonnes;
+    final embleme = largeur < 70 ? largeur : 70.0;
+    // Tous les emblèmes n'ont pas la même hauteur : un badge de palmarès
+    // porte des étoiles au-dessus du rectangle. On réserve la plus grande
+    // hauteur pour tout le monde, sinon les rangées se décalent.
+    var hauteur = 0.0;
+    for (final badge in montrees) {
+      final h = _hauteurEmbleme(badge) * embleme;
+      if (h > hauteur) hauteur = h;
+    }
+    return Wrap(
+      spacing: ecart,
+      runSpacing: 8,
+      children: [
+        for (final badge in montrees)
+          _BadgeTile(
+            badge: badge,
+            skin: skin,
+            largeur: largeur,
+            embleme: embleme,
+            hauteurEmbleme: hauteur,
+          ),
+        for (final badge in sansVignette) _BadgeChip(badge: badge, skin: skin),
+      ],
     );
   }
 }
