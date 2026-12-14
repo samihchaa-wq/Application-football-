@@ -197,7 +197,6 @@ class SeasonWrapped {
     this.longestStreak = 0,
     this.streakRank,
     this.clubMatches = 0,
-    this.presenceMatches = 0,
     this.goalsBefore = 0,
     this.duoName,
     this.duoPhoto,
@@ -259,7 +258,6 @@ class SeasonWrapped {
       longestStreak: asInt('longest_streak'),
       streakRank: asNullableInt('streak_rank'),
       clubMatches: asInt('club_matches'),
-      presenceMatches: asInt('presence_matches'),
       goalsBefore: asInt('goals_before'),
       duoName: json['duo_name']?.toString(),
       duoPhoto: json['duo_photo']?.toString(),
@@ -325,17 +323,13 @@ class SeasonWrapped {
   /// Matchs du club joués dans l'année (base du pourcentage de présence).
   final int clubMatches;
 
-  /// Matchs de l'année où le joueur était présent, lus en même temps que
-  /// [clubMatches].
-  final int presenceMatches;
-
   /// Buts marqués avant l'année.
   final int goalsBefore;
 
   /// Part des matchs du club où le joueur était présent, en pourcentage.
   int? get presencePct => clubMatches <= 0
       ? null
-      : (presenceMatches * 100 / clubMatches).round().clamp(0, 100);
+      : (matchesPlayed * 100 / clubMatches).round().clamp(0, 100);
 
   /// Le coéquipier avec qui les victoires sont les plus nombreuses.
   final String? duoName;

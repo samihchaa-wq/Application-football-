@@ -1,5 +1,6 @@
--- Récap : le pourcentage de présence compte les matchs joués au même moment
--- que les matchs du club (le total archivé du récap peut être plus ancien).
+-- Récap : le total des matchs du club (pour le pourcentage de présence) compte
+-- aussi l'archive du club, comme le calcul du récap. Sans elle, 20 matchs
+-- joués sur 12 donnaient 100 % à tort.
 
 create or replace function public.get_my_season_wrapped()
  returns jsonb
@@ -14,7 +15,6 @@ declare
   v_end timestamptz;
   v_club_matches integer;
   v_goals_before integer;
-  v_presence integer;
 begin
   if not public.is_active_profile() then
     raise exception 'Active profile required' using errcode = '42501';
@@ -28,31 +28,31 @@ begin
   v_start := make_timestamptz(v_year, 1, 1, 0, 0, 0, 'Europe/Paris');
   v_end := make_timestamptz(v_year + 1, 1, 1, 0, 0, 0, 'Europe/Paris');
 
-  -- Matchs du club joués dans l'année : sert au pourcentage de présence.
-  select count(*)::integer into v_club_matches
-  from public.matches match
-  where match.kickoff_at >= v_start
-    and match.kickoff_at < v_end
-    and match.status in ('termine', 'archive');
-
-  -- Matchs de cette année où le joueur était présent, comptés aujourd'hui
-  -- (même définition de « présent » que le récap) : le numérateur et le
-  -- dénominateur du pourcentage viennent ainsi de la même lecture.
-  select count(distinct match.id)::integer into v_presence
-  from public.matches match
-  join (
-    select match_id, season_player_id from public.match_attendance
-    union
-    select match_id, season_player_id from public.match_player_stats
-    union
-    select match_id, season_player_id from public.match_man_of_match
-  ) present on present.match_id = match.id
-  join public.season_players season_player
-    on season_player.id = present.season_player_id
-  where season_player.profile_id = private.uid()
-    and match.kickoff_at >= v_start
-    and match.kickoff_at < v_end
-    and match.status in ('termine', 'archive');
+  -- Matchs du club dans l'année, archive comprise (comme le calcul du récap) :
+  -- sert au pourcentage de présence. Hors matchs entre nous et hors matchs
+  -- déjà présents dans l'application le même jour.
+  select (
+    (select count(*)
+     from public.matches match
+     where match.kickoff_at >= v_start
+       and match.kickoff_at < v_end
+       and match.status in ('termine', 'archive'))
+    +
+    (select count(*)
+     from public.historical_match_scores history
+     where ((history.match_date + coalesce(history.match_time, time '12:00'))
+             at time zone 'Europe/Paris') >= v_start
+       and ((history.match_date + coalesce(history.match_time, time '12:00'))
+             at time zone 'Europe/Paris') < v_end
+       and coalesce(history.match_type, '') <> 'entre_nous'
+       and not exists (
+         select 1
+         from public.matches app_match
+         where app_match.status in ('termine', 'archive')
+           and (app_match.kickoff_at at time zone 'Europe/Paris')::date
+             = history.match_date
+       ))
+  )::integer into v_club_matches;
 
   -- Buts marqués avant l'année : un joueur à zéro cette année peut en avoir
   -- marqué les années précédentes.
@@ -68,7 +68,6 @@ begin
   select jsonb_build_object(
     'season_name', v_year::text,
     'club_matches', v_club_matches,
-    'presence_matches', v_presence,
     'goals_before', v_goals_before,
     'roster_size', wrapped.roster_size,
     'computed_at', wrapped.computed_at,
