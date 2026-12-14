@@ -232,6 +232,14 @@
         this.showStatus('Mise à jour de l’application…', false);
       }
       this._worker.postMessage({ type: 'SKIP_WAITING' });
+      // Si le nouveau programme ne prend pas la main (message resté sans
+      // effet, ancien service worker déjà remplacé), la pastille restait
+      // collée et il fallait quitter l'appli. On force alors le rechargement
+      // propre, comme le bouton Mise à jour.
+      setTimeout(function () {
+        if (updateNavigationInProgress) return;
+        hardReloadTo(pendingDeploymentVersion || asGrintaWebVersion);
+      }, 4000);
     },
 
     prepare: function (worker) {
@@ -311,11 +319,20 @@
 
   checkDeploymentVersion();
   setInterval(checkDeploymentVersion, deploymentCheckIntervalMs);
+  var hiddenSince = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       checkDeploymentVersion();
+      // Retour dans l'appli après un moment : une mise à jour restée en
+      // attente s'applique maintenant, sans avoir à quitter puis revenir.
+      if (hiddenSince && Date.now() - hiddenSince > 5000 &&
+          window.asGrintaUpdate.isReady()) {
+        window.asGrintaUpdate.applyNow();
+      }
+      hiddenSince = 0;
       return;
     }
+    hiddenSince = Date.now();
     if (applyPendingDeploymentWhenSafe()) return;
     window.asGrintaUpdate.activateWhenSafe();
   });
