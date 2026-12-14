@@ -13,9 +13,16 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 class AdminMatchOptionsButton extends ConsumerWidget {
-  const AdminMatchOptionsButton({required this.match, super.key});
+  const AdminMatchOptionsButton({
+    required this.match,
+    this.icon = Icons.more_vert,
+    super.key,
+  });
 
   final MatchModel match;
+
+  /// Icône du bouton (trois points par défaut, crayon dans la bulle de la date).
+  final IconData icon;
 
   /// Vrai s'il reste au moins une action possible sur ce match. Sinon le
   /// crayon n'est pas affiché : les cartes ne doivent alors pas lui réserver
@@ -24,16 +31,16 @@ class AdminMatchOptionsButton extends ConsumerWidget {
       _MatchAdminOptions.of(match, now ?? ServerClock.now()).any;
 
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => MatchFormPage(match: match)));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => MatchFormPage(match: match)));
     if (!context.mounted) return;
     ref.invalidate(matchDetailsProvider(match.id));
     await ref.read(matchesControllerProvider.notifier).load(allSeasons: true);
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed =
+        await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Annuler ce match\u00A0?'),
@@ -60,9 +67,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
         .read(matchesControllerProvider.notifier)
         .cancelMatch(match.id);
     ref.invalidate(matchDetailsProvider(match.id));
-    messenger.showSnackBar(
-      SnackBar(content: Text(failure ?? 'Match annulé.')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(failure ?? 'Match annulé.')));
   }
 
   /// Le contenu du message change selon l'état du match : pendant le Live et
@@ -89,7 +94,8 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     final warning = _deleteWarning(now);
     // Un match déjà joué emporte son score, ses stats et les classements :
     // un simple appui ne suffit pas, il faut taper le mot de confirmation.
-    final confirmed = await showDialog<bool>(
+    final confirmed =
+        await showDialog<bool>(
           context: context,
           builder: (dialogContext) => isPlayedMatch(match, now: now)
               ? StrongDeleteMatchDialog(warning: warning)
@@ -139,7 +145,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
       tooltip: 'Options du match',
       iconSize: 26,
       padding: const EdgeInsets.all(10),
-      icon: const Icon(Icons.more_vert),
+      icon: Icon(icon),
       onSelected: (value) async {
         switch (value) {
           case 'edit':
@@ -216,7 +222,8 @@ class _MatchAdminOptions {
       // après le verrou de modification) : le serveur refuse ensuite.
       canCancel: !match.isCancelled && !match.isFinished && !match.isArchived,
       canDelete: canDeleteMatch(match, now: now),
-      canEnterStats: !match.isInternal &&
+      canEnterStats:
+          !match.isInternal &&
           !match.isArchived &&
           phase == MatchDisplayPhase.awaitingValidation,
     );
@@ -276,9 +283,7 @@ class _StrongDeleteMatchDialogState extends State<StrongDeleteMatchDialog> {
         children: [
           Text(widget.warning),
           const SizedBox(height: 16),
-          const Text(
-            'Pour confirmer, tape $kStrongDeleteConfirmationWord.',
-          ),
+          const Text('Pour confirmer, tape $kStrongDeleteConfirmationWord.'),
           const SizedBox(height: 8),
           TextField(
             controller: _controller,
