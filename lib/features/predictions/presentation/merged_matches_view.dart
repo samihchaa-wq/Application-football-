@@ -363,8 +363,13 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
     // calendrier vide s'affichent tout de suite.
-    final nothingToPlace = state.error != null ||
-        (!state.isLoading && dataComplete && entries.isEmpty);
+    // Un club neuf n'a aucun match : `dataComplete` ne sera jamais vrai, mais
+    // le message « Aucun match » doit quand même apparaître.
+    final sourcesSettled = !state.isLoading &&
+        (eventsAsync.hasValue || eventsAsync.hasError) &&
+        (historyAsync.hasValue || historyAsync.hasError);
+    final nothingToPlace =
+        state.error != null || (sourcesSettled && entries.isEmpty);
     final hideUntilPositioned = !_revealed && !nothingToPlace;
 
     return Stack(
