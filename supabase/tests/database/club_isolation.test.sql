@@ -517,7 +517,10 @@ select is(
         -- Annulation d'un match (LG1) : lit seulement si le Live d'UN match a
         -- démarré ; appelé par cancel_match et le garde du match (déjà
         -- cloisonnés), sans droit pour un compte connecté.
-        'private.match_live_started(uuid)'
+        'private.match_live_started(uuid)',
+        -- Contrôle d'adresse d'image : lit la liste fixe des hôtes autorisés
+        -- (aucune donnée de club), sans droit pour un compte connecté.
+        'private.is_app_storage_url(text,text)'
       )
   ),
   '',
