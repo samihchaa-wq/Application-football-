@@ -495,6 +495,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/predictions', redirect: (_, __) => '/matches'),
+      GoRoute(path: '/calendrier', redirect: (_, __) => '/matches'),
       GoRoute(
         path: '/predictions/leaderboard',
         redirect: (_, __) => '/stats?section=rankings',
