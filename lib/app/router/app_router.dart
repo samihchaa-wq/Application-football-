@@ -510,9 +510,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/auth/sign-in',
-        builder: (_, state) => AuthSignInPage(
-          managerAccess: state.uri.queryParameters['redirect'] == '/control',
-        ),
+        builder: (_, __) => const AuthSignInPage(),
       ),
       GoRoute(
         path: '/control',

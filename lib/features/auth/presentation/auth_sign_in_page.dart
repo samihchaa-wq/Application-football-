@@ -9,9 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class AuthSignInPage extends ConsumerStatefulWidget {
-  const AuthSignInPage({super.key, this.managerAccess = false});
-
-  final bool managerAccess;
+  const AuthSignInPage({super.key});
 
   @override
   ConsumerState<AuthSignInPage> createState() => _AuthSignInPageState();
@@ -58,9 +56,7 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
     final error = authState.error;
 
     return PfAuthSurface(
-      subtitle: widget.managerAccess
-          ? 'Accès réservé au gestionnaire Petit Filet.'
-          : 'L’application de gestion sportive de ton équipe.',
+      subtitle: 'L’application de gestion sportive de ton équipe.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -141,24 +137,10 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
             ]),
           ),
           const SizedBox(height: 12),
-          if (!widget.managerAccess)
-            OutlinedButton(
-              onPressed: authState.isLoading
-                  ? null
-                  : () => context.go('/auth/register'),
-              child: const Text('Créer mon compte'),
-            ),
-          TextButton(
-            onPressed: authState.isLoading
-                ? null
-                : () => context.go(
-                      widget.managerAccess
-                          ? '/auth/sign-in'
-                          : '/auth/sign-in?redirect=%2Fcontrol',
-                    ),
-            child: Text(
-              widget.managerAccess ? 'Connexion équipe' : 'Espace gestionnaire',
-            ),
+          OutlinedButton(
+            onPressed:
+                authState.isLoading ? null : () => context.go('/auth/register'),
+            child: const Text('Créer mon compte'),
           ),
         ],
       ),
