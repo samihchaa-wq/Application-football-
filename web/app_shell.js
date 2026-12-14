@@ -198,11 +198,19 @@
       }
 
       indicator.textContent = message;
+      var self = this;
       if (autoHide) {
-        var self = this;
         this._indicatorTimer = setTimeout(function () {
           self.hideStatus();
         }, 4500);
+      } else {
+        // Garde-fou : si la page ne s'est toujours pas rechargée après 20 s,
+        // la pastille ne reste pas collée à l'écran et un nouvel essai
+        // redevient possible.
+        this._indicatorTimer = setTimeout(function () {
+          self._activationRequested = false;
+          self.hideStatus();
+        }, 20000);
       }
     },
 
@@ -224,6 +232,14 @@
         this.showStatus('Mise à jour de l’application…', false);
       }
       this._worker.postMessage({ type: 'SKIP_WAITING' });
+      // Si le nouveau programme ne prend pas la main (message resté sans
+      // effet, ancien service worker déjà remplacé), la pastille restait
+      // collée et il fallait quitter l'appli. On force alors le rechargement
+      // propre, comme le bouton Mise à jour.
+      setTimeout(function () {
+        if (updateNavigationInProgress) return;
+        hardReloadTo(pendingDeploymentVersion || asGrintaWebVersion);
+      }, 4000);
     },
 
     prepare: function (worker) {
@@ -303,11 +319,20 @@
 
   checkDeploymentVersion();
   setInterval(checkDeploymentVersion, deploymentCheckIntervalMs);
+  var hiddenSince = 0;
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       checkDeploymentVersion();
+      // Retour dans l'appli après un moment : une mise à jour restée en
+      // attente s'applique maintenant, sans avoir à quitter puis revenir.
+      if (hiddenSince && Date.now() - hiddenSince > 5000 &&
+          window.asGrintaUpdate.isReady()) {
+        window.asGrintaUpdate.applyNow();
+      }
+      hiddenSince = 0;
       return;
     }
+    hiddenSince = Date.now();
     if (applyPendingDeploymentWhenSafe()) return;
     window.asGrintaUpdate.activateWhenSafe();
   });
@@ -697,6 +722,9 @@
   window.addEventListener('flutter-first-frame', function () {
     flutterFirstFrameSeen = true;
     dismissSplash();
+    // La pastille « Mise à jour… » affichée pendant le logo ne doit pas
+    // rester sur l'écran de l'appli.
+    if (!updateNavigationInProgress) window.asGrintaUpdate.hideStatus();
     // Laisse d'abord passer les polices et images demandées juste après
     // le premier affichage.
     setTimeout(keepBootFilesForOffline, 5000);
