@@ -386,12 +386,12 @@ class _GiantFigure extends StatelessWidget {
       curve: Curves.easeOutBack,
       builder: (context, scale, child) => Transform.scale(
         scale: scale,
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.center,
         child: child,
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.center,
         child: countUp
             ? WrappedCountUp(
                 value: value,
@@ -831,7 +831,7 @@ class _ResponsivenessSlide extends StatelessWidget {
           // Un délai en deux nombres se lit en deux temps.
           : FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.center,
               child: WrappedDelayCountUp(
                 hours: delay.figure,
                 minutes: minutes,
