@@ -54,6 +54,16 @@ class _SeasonCard extends ConsumerWidget {
                     color: AppTheme.success,
                   ),
             ),
+            if (seasonEndNotice(openSeason, DateTime.now())
+                case final notice?) ...[
+              const SizedBox(height: 8),
+              Text(
+                notice.text,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: notice.urgent ? AppTheme.warning : null,
+                    ),
+              ),
+            ],
             const SizedBox(height: 16),
             Align(
               alignment: Alignment.centerLeft,

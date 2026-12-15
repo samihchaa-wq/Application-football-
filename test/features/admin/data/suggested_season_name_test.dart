@@ -47,4 +47,36 @@ void main() {
     );
     expect(suggestedNewSeasonName(const [], DateTime(2027, 7, 1)), '2027-2028');
   });
+
+  group('seasonEndNotice', () {
+    final season = _season('2026-2027');
+
+    test('loin de la fin : date prévue, pas urgent', () {
+      final notice = seasonEndNotice(season, DateTime(2026, 12, 15))!;
+      expect(notice.urgent, isFalse);
+      expect(notice.text, contains('30 juin 2027'));
+    });
+
+    test('à moins de 15 jours : rappel urgent', () {
+      final notice = seasonEndNotice(season, DateTime(2027, 6, 20))!;
+      expect(notice.urgent, isTrue);
+      expect(notice.text, contains('10 jours'));
+    });
+
+    test('le dernier jour', () {
+      final notice = seasonEndNotice(season, DateTime(2027, 6, 30))!;
+      expect(notice.urgent, isTrue);
+      expect(notice.text, contains('aujourd’hui'));
+    });
+
+    test('après le 30 juin : terminée', () {
+      final notice = seasonEndNotice(season, DateTime(2027, 7, 1))!;
+      expect(notice.urgent, isTrue);
+      expect(notice.text, contains('terminée'));
+    });
+
+    test('nom hors format : rien', () {
+      expect(seasonEndNotice(_season('Saison test'), DateTime(2027, 1, 1)), isNull);
+    });
+  });
 }

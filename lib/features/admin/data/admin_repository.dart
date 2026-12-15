@@ -63,6 +63,55 @@ class AdminSeasonItem {
   final String id;
   final String name;
   final String status;
+
+  /// Dernier jour de la saison : le 30 juin de la seconde année du nom
+  /// (« 2026-2027 » finit le 30/06/2027). Null si le nom est hors format.
+  DateTime? get endsOn {
+    final match = RegExp(r'^(\d{4})-(\d{4})$').firstMatch(name.trim());
+    if (match == null) return null;
+    return DateTime(int.parse(match.group(2)!), 6, 30);
+  }
+}
+
+/// Phrase de fin de saison montrée à l'admin, et si elle demande d'agir
+/// bientôt. La saison se finit toute seule le 1er juillet ; l'admin peut la
+/// finir avant.
+({String text, bool urgent})? seasonEndNotice(
+  AdminSeasonItem season,
+  DateTime now,
+) {
+  final end = season.endsOn;
+  if (end == null) return null;
+  const months = [
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
+    'août', 'septembre', 'octobre', 'novembre', 'décembre',
+  ];
+  final endText = '${end.day} ${months[end.month - 1]} ${end.year}';
+  final today = DateTime(now.year, now.month, now.day);
+  final days = end.difference(today).inDays;
+  if (days < 0) {
+    return (
+      text: 'La saison est terminée depuis le $endText. Elle va être finie '
+          'automatiquement.',
+      urgent: true,
+    );
+  }
+  if (days <= 14) {
+    return (
+      text: days == 0
+          ? 'Dernier jour de la saison aujourd’hui ($endText). Finis-la '
+              'quand tu veux, sinon elle se termine toute seule demain.'
+          : 'Fin de saison dans $days jour${days > 1 ? 's' : ''} ($endText). '
+              'Finis-la quand tu veux, sinon elle se termine toute seule '
+              'le lendemain.',
+      urgent: true,
+    );
+  }
+  return (
+    text: 'Fin prévue le $endText. Elle se termine toute seule le jour '
+        'suivant si tu ne la finis pas avant.',
+    urgent: false,
+  );
 }
 
 /// Nom proposé pour la prochaine saison : la saison de football en cours
