@@ -48,8 +48,8 @@ set local role authenticated;
 
 select is(
   (public.admin_get_history_entry_context() ->> 'last_allowed_date')::date,
-  current_setting('test.cutoff')::date - 1,
-  'le formulaire connaît le dernier jour autorisé : la veille de la première saison suivie'
+  current_date,
+  'le formulaire connaît le dernier jour autorisé : aujourd’hui'
 );
 
 -- Match 1 : victoire 2-0, Bruno doublé et homme du match, Alice dans les
@@ -132,9 +132,9 @@ select pg_temp.as_profile('f5910000-0000-0000-0000-000000000001');
 set local role authenticated;
 select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0))$$, current_date + 1),
   '22023', null, 'un match à venir est refusé');
-select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0))$$,
-  current_setting('test.cutoff')),
-  '22023', null, 'un match d’une saison suivie dans l’application est refusé');
+select lives_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0))$$,
+  current_setting('test.cutoff')::date + 5),
+  'un match déjà joué depuis le début de la saison en cours est accepté');
 select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0,
   jsonb_build_object('scorers', jsonb_build_array(jsonb_build_object('name', 'Bruno Buteur', 'goals', 2)))))$$,
   current_setting('test.cutoff')::date - 10),
@@ -169,6 +169,20 @@ select is(
 select is(
   (select count(*)::int from public.historical_player_statistics where player_name = 'Alice Gardienne'),
   0, 'un joueur sans match d’archive n’a plus de ligne');
+
+-- Un jour où le club a déjà un match au calendrier est refusé (pas de double compte).
+insert into public.matches (season_id, match_date, match_time, location, planned_duration_minutes, status, club_id)
+select (select id from public.seasons order by name limit 1),
+       current_setting('test.cutoff')::date + 20, '20:00', 'domicile', 90, 'a_venir',
+       (select club_id from public.profiles where id = 'f5910000-0000-0000-0000-000000000001');
+
+select pg_temp.as_profile('f5910000-0000-0000-0000-000000000001');
+set local role authenticated;
+select throws_ok(format($$select public.admin_add_historical_match(pg_temp.match(%L::date, 1, 0))$$,
+  current_setting('test.cutoff')::date + 20),
+  '22023', 'Un match est déjà prévu ce jour-là pour ton club. Un seul match par jour est possible pour le moment.',
+  'un match passé le jour d’un match du calendrier est refusé');
+reset role;
 
 select * from finish();
 rollback;

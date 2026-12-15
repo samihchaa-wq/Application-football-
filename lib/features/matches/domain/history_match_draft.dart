@@ -86,8 +86,7 @@ class HistoryEntryContext {
     );
   }
 
-  /// Dernier jour qu'on peut saisir : la veille de la première saison
-  /// suivie dans l'application.
+  /// Dernier jour qu'on peut saisir : aujourd'hui (le serveur décide).
   final DateTime lastAllowedDate;
   final List<HistoryPlayer> players;
   final List<String> opponents;
