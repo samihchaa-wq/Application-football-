@@ -76,7 +76,8 @@ void main() {
     });
 
     test('nom hors format : rien', () {
-      expect(seasonEndNotice(_season('Saison test'), DateTime(2027, 1, 1)), isNull);
+      expect(seasonEndNotice(_season('Saison test'), DateTime(2027, 1, 1)),
+          isNull);
     });
   });
 }

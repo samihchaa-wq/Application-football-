@@ -83,8 +83,18 @@ class AdminSeasonItem {
   final end = season.endsOn;
   if (end == null) return null;
   const months = [
-    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
-    'août', 'septembre', 'octobre', 'novembre', 'décembre',
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
   ];
   final endText = '${end.day} ${months[end.month - 1]} ${end.year}';
   final today = DateTime(now.year, now.month, now.day);

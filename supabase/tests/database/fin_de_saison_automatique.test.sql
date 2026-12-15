@@ -20,14 +20,6 @@ select is(
   (select status from public.seasons where id = '9c000000-0000-0000-0000-0000000000a1'),
   'archived', 'elle est archivée');
 
--- Saison en cours : rien ne bouge.
-insert into public.seasons (id, name, status)
-values ('9c000000-0000-0000-0000-0000000000a2', '2095-2096', 'open');
-select is(private.archive_ended_seasons(), 0, 'une saison en cours n''est pas touchée');
-select is(
-  (select status from public.seasons where id = '9c000000-0000-0000-0000-0000000000a2'),
-  'open', 'elle reste ouverte');
-
 -- Saison terminée mais avec un match à venir après le 30 juin : elle attend.
 insert into public.seasons (id, name, status)
 values ('9c000000-0000-0000-0000-0000000000a3', '2018-2019', 'open');
@@ -37,6 +29,17 @@ values ('9c000000-0000-0000-0000-0000000000a3', date '2019-07-10', '20:00', 'dom
 select is(private.archive_ended_seasons(), 0, 'un match à venir après la fin retient la saison');
 select is(
   (select status from public.seasons where id = '9c000000-0000-0000-0000-0000000000a3'),
+  'open', 'elle reste ouverte');
+
+-- Une seule saison ouverte par club : on la ferme à la main avant la suivante.
+update public.seasons set status = 'archived' where id = '9c000000-0000-0000-0000-0000000000a3';
+
+-- Saison en cours : rien ne bouge.
+insert into public.seasons (id, name, status)
+values ('9c000000-0000-0000-0000-0000000000a2', '2095-2096', 'open');
+select is(private.archive_ended_seasons(), 0, 'une saison en cours n''est pas touchée');
+select is(
+  (select status from public.seasons where id = '9c000000-0000-0000-0000-0000000000a2'),
   'open', 'elle reste ouverte');
 
 select is(
