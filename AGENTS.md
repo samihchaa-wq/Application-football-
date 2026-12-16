@@ -41,8 +41,10 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 
 ## Fusions, CI et mise en ligne
 - Budget GitHub Actions à 0 (06/12) : limiter la CI, ne rien relancer pour rien.
-- Fusionner une PR seulement avec l'accord de Samih. Tests verts, migrations
-  dans l'ordre. Chaque fusion sur `main` met en ligne (workflow
+- **Jamais de fusion automatique** (16/12) : même tests verts, fusionner une PR
+  seulement après le « oui » de Samih. Tests verts, migrations dans l'ordre.
+  Une fois qu'il a dit oui, la publication automatique applique les migrations
+  en prod sans nouvelle demande. Chaque fusion sur `main` met en ligne (workflow
   `auto_release_commercial`) : **ne jamais fusionner pendant qu'une publication
   tourne** (elle s'annule), attendre sa fin.
 - Un seul compte Claude ne voit pas l'autre : relire l'état réel du dépôt et de
@@ -53,12 +55,14 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   AS Grinta n'a pas de traitement à part dans le code (sauf la copie
   temporaire de l'ancienne appli, jusqu'à la bascule).
 - Prix unique : 79 € par club et par an. Pas de parrainage (retiré le 13/12).
-- Pas de club de démo en production (10/12) : « FC Démo » effacé ; les bancs de
+- Pas de club de démo en production (10/12, confirmé 16/12) : « FC Démo » et
+  « Demo 10 » à supprimer, reset nocturne de démo à désactiver ; les bancs de
   test locaux gardent `club_demo.sql`.
 - Connexion par **e-mail OU identifiant (pseudo)** (PR 521). Les nouveaux
   comptes se créent par e-mail ; AS Grinta garde ses pseudos.
-- Bascule AS Grinta → Petit Filet prévue **samedi 19/12/2026** (voir
-  `docs/` et la checklist de bascule).
+- Bascule AS Grinta → Petit Filet prévue **samedi 19/12/2026**, date que Samih
+  peut encore changer : demander avant d'agir. Juste après la bascule, la copie
+  automatique de l'ancienne appli est coupée (16/12).
 
 ## Matchs, pronostics
 - **Un seul match par jour et par club** (TA8) : voulu, ne pas lever. Un match
@@ -90,9 +94,11 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - Photo du joueur si elle existe, initiales sinon, partout.
 - Onze type : au moins un tiers des matchs de l'année, gardien d'office,
   meilleurs taux de victoire, dispositif choisi parmi les classiques.
-- Un récap déjà calculé ne se refait que si un match change (à relancer).
+- Si un match change après le calcul, le récap se recalcule **automatiquement**
+  (16/12). Vérifier que c'est bien le cas dans le code avant de le supposer.
 
-## Cérémonie « Ballon d'or » (codée, en prod depuis le 12/12)
+## Cérémonie « Ballon d'or » (codée, en prod depuis le 12/12 ; à garder, 16/12)
+- Vote de fin d'année où chaque joueur élit le meilleur de chaque catégorie.
 - Désactivée par défaut, aucune catégorie par défaut : l'admin les crée.
 - Vote secret, 1 vote par catégorie, pas de vote pour soi, nominés sans stats.
 - Un badge par catégorie, remis quand le gagnant a vu sa révélation.
