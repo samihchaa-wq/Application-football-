@@ -208,6 +208,7 @@ class SeasonWrapped {
     this.fanName,
     this.fanPhoto,
     this.fanCount,
+    this.voteMatches,
     this.xi,
   });
 
@@ -269,6 +270,7 @@ class SeasonWrapped {
       fanName: json['fan_name']?.toString(),
       fanPhoto: json['fan_photo']?.toString(),
       fanCount: asNullableInt('fan_count'),
+      voteMatches: asNullableInt('vote_matches'),
       xi: WrappedXi.tryParse(json['xi']),
     );
   }
@@ -347,6 +349,10 @@ class SeasonWrapped {
   final String? fanName;
   final String? fanPhoto;
   final int? fanCount;
+
+  /// Matchs de l'année qui ont eu des votes Homme du match (les votes ne
+  /// couvrent que les matchs joués dans l'application). Calculé par club.
+  final int? voteMatches;
 
   /// Le onze type de l'année du club (identique pour tous), s'il existe.
   final WrappedXi? xi;
@@ -602,7 +608,10 @@ final mySeasonWrappedProvider = FutureProvider<SeasonWrapped?>((ref) async {
 ///
 /// Aucune donnée réelle n'existe tant qu'une saison n'a pas été jouée dans
 /// l'application. Ces chiffres n'ont donc qu'un rôle : montrer le rendu.
-SeasonWrapped demoSeasonWrapped(String seasonName) {
+SeasonWrapped demoSeasonWrapped(
+  String seasonName, {
+  Map<String, dynamic> overrides = const {},
+}) {
   return SeasonWrapped.fromJson({
     'season_name': seasonName,
     'roster_size': 19,
@@ -733,6 +742,7 @@ SeasonWrapped demoSeasonWrapped(String seasonName) {
       {'code': 'motm__first', 'name': 'Homme du match', 'emoji': '⭐'},
       {'code': 'season_top_scorer', 'name': 'Meilleur buteur', 'emoji': '🥇'},
     ],
+    ...overrides,
   });
 }
 
@@ -749,3 +759,17 @@ final wrappedPlayerNameProvider = Provider<String?>((ref) {
 final wrappedPlayerPhotoProvider = Provider<String?>((ref) {
   return ref.watch(authControllerProvider).profile?.photoUrl;
 });
+
+/// En cas d'égalité, le récap garde tous les ex æquo : noms joints par
+/// « , » et « et » (« Flo C., Hakim B. et Luka M. »).
+List<String> splitTiedNames(String? joined) => (joined ?? '')
+    .split(RegExp(r', | et '))
+    .map((n) => n.trim())
+    .where((n) => n.isNotEmpty)
+    .toList();
+
+/// Photos des ex æquo : séparées par « | », une par nom (vide si aucune).
+List<String?> splitTiedPhotos(String? joined) => (joined ?? '')
+    .split('|')
+    .map((p) => p.trim().isEmpty ? null : p.trim())
+    .toList();
