@@ -459,6 +459,45 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('dashboard shows the health panel with a green verdict',
+      (tester) async {
+    final withHealth = PlatformSnapshot(
+      fetchedAt: _now,
+      teams: _rich.teams,
+      totals: _rich.totals,
+      health: PlatformHealth(
+        checkedAt: _now,
+        failedJobs: 0,
+        failedPush: 0,
+        sentPush: 3,
+        databaseBytes: 63 * 1048576,
+        storageBytes: 126 * 1048576,
+        lastBackupAt: _now.subtract(const Duration(hours: 2)),
+      ),
+    );
+    await open(tester, width: 1280, fetch: () async => withHealth);
+    expect(find.text('Vert · tout va bien'), findsOneWidget);
+    expect(find.text('63 Mo'), findsOneWidget);
+    expect(find.text('126 Mo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('health turns red when the last backup is too old',
+      (tester) async {
+    final old = PlatformSnapshot(
+      fetchedAt: _now,
+      teams: _rich.teams,
+      health: PlatformHealth(
+        checkedAt: _now,
+        lastBackupAt: _now.subtract(const Duration(hours: 50)),
+      ),
+    );
+    await open(tester, width: 1280, fetch: () async => old);
+    expect(find.text('Rouge · à regarder'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('dashboard keeps only what to handle, no monitoring figures',
       (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);
