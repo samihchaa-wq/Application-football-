@@ -5,6 +5,8 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:petit_filet/features/platform/data/platform_repository.dart';
+import 'package:petit_filet/features/platform/data/platform_services_repository.dart';
+import 'package:petit_filet/features/platform/domain/platform_services.dart';
 import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:petit_filet/features/platform/presentation/platform_control_page.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +99,7 @@ void main() {
     _Controller? controller,
     double textScale = 1,
     _FakeBilling? fake,
+    Future<PlatformServices> Function()? services,
   }) async {
     final billing = fake ?? _FakeBilling();
     tester.view.physicalSize = Size(width, 1000);
@@ -111,6 +114,10 @@ void main() {
           ),
           platformSnapshotProvider.overrideWith(
             (ref) => (fetch ?? () async => _snapshot)(),
+          ),
+          platformServicesProvider.overrideWith(
+            (ref) => (services ??
+                () async => throw StateError('services indisponibles'))(),
           ),
           platformBillingRepositoryProvider.overrideWithValue(
             billing.repository,
@@ -288,7 +295,9 @@ void main() {
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.point_of_sale_outlined));
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cockpit-more-cash')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('platform-cash')), findsOneWidget);
     expect(find.text('79\u00a0€'), findsWidgets);
@@ -313,7 +322,9 @@ void main() {
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cockpit-more-settings')));
     await tester.pumpAndSettle();
     expect(find.text('Supervision technique'.toUpperCase()), findsNothing);
 
@@ -571,6 +582,92 @@ void main() {
     expect(find.textContaining('1 an et 1 mois'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+  PlatformServices fakeServices() => PlatformServices(
+        fetchedAt: DateTime.utc(2026, 12, 16, 12),
+        reports: {
+          'brevo': const ServiceReport(
+            status: ServiceStatus.ok,
+            data: {
+              'sent_today': 12,
+              'daily_limit': 300,
+              'sent_14d': 21,
+              'delivered_14d': 7,
+              'hard_bounces_14d': 14,
+            },
+          ),
+          'site': const ServiceReport(
+            status: ServiceStatus.ok,
+            data: {'http_status': 200, 'latency_ms': 120},
+          ),
+          'cloudflare': const ServiceReport(
+            status: ServiceStatus.ok,
+            data: {
+              'zone_status': 'active',
+              'certificate_expires_at': '2027-02-16T13:31:04Z',
+              'dmarc_policy': 'none',
+              'dmarc_checked': true,
+            },
+          ),
+          'domain': const ServiceReport(
+            status: ServiceStatus.ok,
+            data: {'expires_at': '2027-11-18T11:43:30Z'},
+          ),
+          'stripe': const ServiceReport(
+            status: ServiceStatus.ok,
+            data: {'live': false, 'failed_payments': 0, 'pending_cents': 7352},
+          ),
+          'github': const ServiceReport(
+            status: ServiceStatus.notConfigured,
+            message: 'GitHub : clé non configurée',
+          ),
+          'gmail': const ServiceReport(
+            status: ServiceStatus.notConfigured,
+            message: 'Gmail : pas encore relié',
+          ),
+        },
+      );
+
+  testWidgets('home tiles show real service values and say what is not linked',
+      (tester) async {
+    await open(tester, services: () async => fakeServices());
+    expect(find.text('12 / 300'), findsOneWidget);
+    expect(find.text('En ligne'), findsOneWidget);
+    expect(find.text('Test'), findsOneWidget);
+    // GitHub n'a pas de clé : la tuile le dit, sans inventer de valeur.
+    expect(find.text('Non relié'), findsOneWidget);
+  });
+
+  testWidgets('unreachable services show Indisponible, never sample values',
+      (tester) async {
+    await open(tester);
+    expect(find.text('Indisponible'), findsWidgets);
+    expect(find.text('12 / 300'), findsNothing);
+  });
+
+  testWidgets('services tab opens a service detail and goes back',
+      (tester) async {
+    await open(tester, services: () async => fakeServices());
+    await tester.tap(find.byIcon(Icons.widgets_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cockpit-service-mail')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rebonds durs (14 j)'), findsOneWidget);
+    expect(find.text('14'), findsWidgets);
+    await tester.tap(find.byKey(const Key('cockpit-back')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cockpit-service-mail')), findsOneWidget);
+  });
+
+  testWidgets('risks tab lists expiry dates and warns about DMARC',
+      (tester) async {
+    await open(tester, services: () async => fakeServices());
+    await tester.tap(find.byIcon(Icons.warning_amber_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Certificat du site'), findsOneWidget);
+    expect(find.textContaining('16/02/2027'), findsOneWidget);
+    expect(find.textContaining('18/11/2027'), findsOneWidget);
+    expect(find.text('none'), findsOneWidget);
   });
 }
 

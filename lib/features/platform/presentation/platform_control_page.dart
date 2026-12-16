@@ -7,6 +7,9 @@ import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dar
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:petit_filet/features/platform/data/platform_repository.dart';
+import 'package:petit_filet/features/platform/data/platform_services_repository.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
+import 'package:petit_filet/features/platform/domain/platform_services.dart';
 import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:petit_filet/features/platform/presentation/platform_alerts_panel.dart';
 import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
@@ -15,17 +18,19 @@ import 'package:petit_filet/features/platform/presentation/platform_settings_sec
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-const _sections = ['À faire', 'Clubs', 'Caisse', 'Réglages'];
-const _shortSections = ['À faire', 'Clubs', 'Caisse', 'Réglages'];
+const _sections = ['Accueil', 'Services', 'Clubs', 'Risques', 'Plus'];
+const _shortSections = _sections;
 const _icons = [
-  Icons.checklist_rtl_outlined,
+  Icons.space_dashboard_outlined,
+  Icons.widgets_outlined,
   Icons.groups_outlined,
-  Icons.point_of_sale_outlined,
-  Icons.settings_outlined,
+  Icons.warning_amber_outlined,
+  Icons.more_horiz,
 ];
-const _clubsSection = 1;
-const _cashSection = 2;
-const _settingsSection = 3;
+const _servicesSection = 1;
+const _clubsSection = 2;
+const _risksSection = 3;
+const _moreSection = 4;
 
 /// Separate from the team shell: never changes team, role or JWT metadata.
 class PlatformControlPage extends ConsumerStatefulWidget {
@@ -40,6 +45,10 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     with WidgetsBindingObserver {
   int _section = 0;
   String? _selectedTeamId;
+  String? _serviceId;
+
+  /// Page ouverte depuis « Plus » : `cash` ou `settings`.
+  String? _morePage;
   PlatformClubFilter _filter = PlatformClubFilter.all;
   PlatformClubSort _sort = PlatformClubSort.nextDue;
   final _search = TextEditingController();
@@ -56,7 +65,10 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
   void _startRefresh() {
     _refresh?.cancel();
     _refresh = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted && !_obscured) ref.invalidate(platformSnapshotProvider);
+      if (mounted && !_obscured) {
+        ref.invalidate(platformSnapshotProvider);
+        ref.invalidate(platformServicesProvider);
+      }
     });
   }
 
@@ -67,6 +79,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     if (!mounted) return;
     _refresh?.cancel();
     ref.invalidate(platformSnapshotProvider);
+    ref.invalidate(platformServicesProvider);
     setState(() => _obscured = obscured);
     if (!obscured) _startRefresh();
   }
@@ -82,6 +95,22 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
   void _navigate(int index) => setState(() {
         _section = index;
         _selectedTeamId = null;
+        _serviceId = null;
+        _morePage = null;
+      });
+
+  void _openService(String id) => setState(() {
+        _section = _servicesSection;
+        _selectedTeamId = null;
+        _morePage = null;
+        _serviceId = id;
+      });
+
+  void _openMore(String page) => setState(() {
+        _section = _moreSection;
+        _selectedTeamId = null;
+        _serviceId = null;
+        _morePage = page;
       });
 
   void _openClubs(PlatformClubFilter filter, {PlatformClubSort? sort}) =>
@@ -151,6 +180,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   icon: const Icon(Icons.refresh),
                   onPressed: () {
                     ref.invalidate(platformSnapshotProvider);
+                    ref.invalidate(platformServicesProvider);
                     ref.invalidate(platformAlertsProvider);
                     ref.invalidate(platformLedgerProvider);
                   },
@@ -252,6 +282,20 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
   Widget _content(PlatformSnapshot snapshot) {
     final selected =
         snapshot.teams.where((team) => team.id == _selectedTeamId).firstOrNull;
+    final services = ref.watch(platformServicesProvider);
+    final String title;
+    if (selected != null) {
+      title = selected.name;
+    } else if (_section == _servicesSection && _serviceId != null) {
+      title = cockpitServiceTitle(_serviceId!);
+    } else if (_section == _moreSection && _morePage != null) {
+      title = _morePage == 'cash' ? 'Caisse' : 'Réglages';
+    } else {
+      title = _sections[_section];
+    }
+    final canGoBack = selected == null &&
+        ((_section == _servicesSection && _serviceId != null) ||
+            (_section == _moreSection && _morePage != null));
     return SingleChildScrollView(
       key: const Key('platform-content'),
       padding: const EdgeInsets.all(20),
@@ -268,7 +312,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 runSpacing: 8,
                 children: [
                   Text(
-                    selected == null ? _sections[_section] : selected.name,
+                    title,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   // La liste des clubs ne fait que lire ; on agit depuis la
@@ -284,15 +328,42 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 'Données chargées le ${_date(snapshot.fetchedAt)} · heure de cet appareil',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (canGoBack)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('cockpit-back'),
+                    onPressed: () => setState(() {
+                      _serviceId = null;
+                      _morePage = null;
+                    }),
+                    icon: const Icon(Icons.arrow_back, size: 18),
+                    label: const Text('Retour'),
+                  ),
+                ),
               const SizedBox(height: 24),
               if (selected != null)
                 _teamDetail(selected, snapshot.fetchedAt)
               else
                 switch (_section) {
-                  0 => _dashboard(snapshot),
+                  0 => _dashboard(snapshot, services),
+                  _servicesSection => _serviceId == null
+                      ? ServicesHub(
+                          snapshot: snapshot,
+                          services: services,
+                          onOpen: _openService,
+                        )
+                      : ServiceDetail(
+                          id: _serviceId!,
+                          snapshot: snapshot,
+                          services: services,
+                        ),
                   _clubsSection => _clubs(snapshot),
-                  _cashSection => PlatformCashSection(onOpenClub: _openClub),
-                  _ => const PlatformSettingsSection(),
+                  _risksSection => RisksView(
+                      snapshot: snapshot,
+                      services: services,
+                    ),
+                  _ => _more(),
                 },
               const SizedBox(height: 24),
               const Text(
@@ -311,7 +382,43 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
   // Tableau de bord
   // -------------------------------------------------------------------------
 
-  Widget _dashboard(PlatformSnapshot snapshot) {
+  Widget _more() => switch (_morePage) {
+        'cash' => PlatformCashSection(onOpenClub: _openClub),
+        'settings' => const PlatformSettingsSection(),
+        _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  key: const Key('cockpit-more-cash'),
+                  leading: const Icon(Icons.point_of_sale_outlined),
+                  title: const Text('Caisse'),
+                  subtitle: const Text('Registre, avoirs, remboursements'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openMore('cash'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  key: const Key('cockpit-more-settings'),
+                  leading: const Icon(Icons.settings_outlined),
+                  title: const Text('Réglages'),
+                  subtitle: const Text('Offre, tarif, Stripe'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openMore('settings'),
+                ),
+              ),
+            ],
+          ),
+      };
+
+  Widget _dashboard(
+    PlatformSnapshot snapshot,
+    AsyncValue<PlatformServices> services,
+  ) {
     final totals = snapshot.totals;
     final now = snapshot.fetchedAt;
     final due = snapshot.dueWithin(now, const Duration(days: 30));
@@ -325,11 +432,19 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        CockpitHomeTiles(
+          snapshot: snapshot,
+          services: services,
+          onOpenService: _openService,
+        ),
+        const SizedBox(height: 16),
+        CockpitGauges(snapshot: snapshot, services: services),
+        const SizedBox(height: 24),
         _health(snapshot),
         const SizedBox(height: 24),
         PlatformAlertsPanel(
-          onOpenCash: () => _navigate(_cashSection),
-          onOpenSettings: () => _navigate(_settingsSection),
+          onOpenCash: () => _openMore('cash'),
+          onOpenSettings: () => _openMore('settings'),
           onOpenClub: _openClub,
         ),
         const SizedBox(height: 24),
