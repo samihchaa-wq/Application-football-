@@ -162,6 +162,24 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('match pas encore joué : validation grisée avec explication', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _repository(_report(kickoffOffset: const Duration(days: 2))),
+    );
+
+    expect(
+      find.byKey(const ValueKey('match-report-not-played-yet')),
+      findsOneWidget,
+    );
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Valider le compte rendu'),
+    );
+    expect(button.onPressed, isNull);
+  });
+
   testWidgets('la validation envoie effectif et faits du match ensemble', (
     tester,
   ) async {
@@ -289,13 +307,13 @@ MatchSportReport _report({
   bool isHome = true,
   List<MatchGoalAction> goalActions = const [],
   int starters = 0,
+  Duration kickoffOffset = const Duration(hours: -3),
 }) {
   return MatchSportReport.fromRpc({
     'match_id': 'match-1',
     'opponent_name': 'Nantes',
     'is_home': isHome,
-    'kickoff_at':
-        DateTime.now().subtract(const Duration(hours: 3)).toIso8601String(),
+    'kickoff_at': DateTime.now().add(kickoffOffset).toIso8601String(),
     'match_status': 'termine',
     'is_validated': isCorrection,
     'version': isCorrection ? 1 : 0,
