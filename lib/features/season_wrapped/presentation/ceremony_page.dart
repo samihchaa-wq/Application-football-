@@ -565,6 +565,13 @@ class _Summary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final closes = ceremony.closesAt;
+    // Le compteur du serveur date de l'ouverture de l'écran : si cette
+    // personne vient de voter pour la première fois, elle en fait partie.
+    final alreadyVoted = [
+      for (final c in categories) c.myVote,
+    ].any((v) => v != null);
+    final votedNow = choices.values.any((v) => v != null);
+    final voters = ceremony.voters + (!alreadyVoted && votedNow ? 1 : 0);
     return Column(
       children: [
         Text(
@@ -580,7 +587,7 @@ class _Summary extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '${ceremony.voters} votant${ceremony.voters > 1 ? 's' : ''} '
+          '$voters votant${voters > 1 ? 's' : ''} '
           'sur ${ceremony.electorate}',
           style: WrappedType.label(_kCream.withValues(alpha: .7), size: 13),
         ),
