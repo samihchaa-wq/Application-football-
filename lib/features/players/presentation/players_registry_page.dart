@@ -590,6 +590,23 @@ Future<void> _showPlayerDialog(
                       try {
                         final repo = ref.read(rosterRepositoryProvider);
                         if (existing == null) {
+                          // Même prénom déjà dans l'effectif : on prévient au
+                          // lieu de créer un doublon sans le dire.
+                          final typed = firstName.text.trim().toLowerCase();
+                          final roster =
+                              await ref.read(rosterProvider(seasonId).future);
+                          final clash = roster.any((player) =>
+                              player.firstName.trim().toLowerCase() == typed);
+                          if (typed.isNotEmpty && clash) {
+                            setState(() {
+                              saving = false;
+                              error = 'Un joueur « ${firstName.text.trim()} » '
+                                  'existe déjà. Ajoute une initiale pour les '
+                                  'distinguer (par exemple '
+                                  '« ${firstName.text.trim()} M. »).';
+                            });
+                            return;
+                          }
                           await repo.addPlayer(
                             seasonId: seasonId,
                             firstName: firstName.text,

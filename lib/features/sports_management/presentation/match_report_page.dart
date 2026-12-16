@@ -164,6 +164,16 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   bool get _editable => _report?.isEditable ?? false;
 
+  /// Match pas encore joué : le serveur refuse la validation avant le coup
+  /// d'envoi tant que le Live n'est pas terminé. On le dit avant la saisie.
+  bool get _notPlayedYet {
+    final report = _report;
+    if (report == null || report.isCorrection || report.liveFinished) {
+      return false;
+    }
+    return DateTime.now().isBefore(report.finalization.kickoffAt);
+  }
+
   List<MatchCompositionEntry> get _squad =>
       _lineup == null ? const [] : squadEntries(_lineup!);
 
@@ -777,8 +787,19 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                     ),
                     const SizedBox(height: 8),
                   ],
+                  if (_notPlayedYet) ...[
+                    Text(
+                      'Le match n’a pas encore eu lieu : démarre-le puis '
+                      'termine-le dans le Live pour valider le compte rendu.',
+                      key: const ValueKey('match-report-not-played-yet'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   FilledButton.icon(
-                    onPressed: _editable && !_saving ? _submit : null,
+                    onPressed: _editable && !_saving && !_notPlayedYet
+                        ? _submit
+                        : null,
                     icon: _saving
                         ? const SizedBox(
                             width: 18,
