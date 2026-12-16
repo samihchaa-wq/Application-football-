@@ -17,6 +17,107 @@
 > historique : il sert de référence fonctionnelle **à vérifier**, pas de
 > preuve d'un déploiement commercial ni d'autorisation d'accéder à l'original.
 
+# Règles de Samih (propriétaire) — à lire en premier, valables pour TOUS les agents
+
+Ces règles viennent des décisions de Samih. Elles passent avant toute
+supposition. Elles ont été écrites le 16/12/2026 depuis la mémoire du projet ;
+chaque règle est datée. **Au moindre doute sur une règle (ou si le code la
+contredit), ne pas deviner : poser la question à Samih** (groupée, courte, en
+français, sans jargon, avec une réponse proposée), puis noter la réponse ici.
+
+## Façon de travailler avec Samih
+- Il n'est pas développeur. Français, très concis (style « caveman » : voir
+  `CLAUDE.md` et `.claude/skills/caveman/SKILL.md`), réponse d'abord, problème
+  et effet pour l'utilisateur avant la solution, pas de jargon.
+- Dire clairement ce qui est vérifié, ce qui ne l'est pas, et ce qui reste à
+  faire (par lui ou par l'agent).
+- **Aperçu visuel avant toute fusion** (11/12) : captures avant/après de chaque
+  changement visible, un commit par changement visuel. Il vote ensuite
+  (garder l'original / correctif / autre).
+- **Référence produit = l'ancienne appli AS Grinta** : en cas de doute sur un
+  comportement, comparer à elle (lecture seule, jamais d'écriture).
+- Une seule vérité par fait : ne pas dupliquer ces règles ailleurs ; corriger
+  ce fichier si une règle change.
+
+## Fusions, CI et mise en ligne
+- Budget GitHub Actions à 0 (06/12) : limiter la CI, ne rien relancer pour rien.
+- **Jamais de fusion automatique** (16/12) : même tests verts, fusionner une PR
+  seulement après le « oui » de Samih. Tests verts, migrations dans l'ordre.
+  Une fois qu'il a dit oui, la publication automatique applique les migrations
+  en prod sans nouvelle demande. Chaque fusion sur `main` met en ligne (workflow
+  `auto_release_commercial`) : **ne jamais fusionner pendant qu'une publication
+  tourne** (elle s'annule), attendre sa fin.
+- Un seul compte Claude ne voit pas l'autre : relire l'état réel du dépôt et de
+  la prod avant tout travail, ne pas se fier à un résumé.
+
+## Règles commerciales et de club
+- **Aucune règle propre à un club.** Toute règle est commune à tous les clubs ;
+  AS Grinta n'a pas de traitement à part dans le code (sauf la copie
+  temporaire de l'ancienne appli, jusqu'à la bascule).
+- Prix unique : 79 € par club et par an. Pas de parrainage (retiré le 13/12).
+- Pas de club de démo en production (10/12, confirmé 16/12) : « FC Démo » et
+  « Demo 10 » à supprimer, reset nocturne de démo à désactiver ; les bancs de
+  test locaux gardent `club_demo.sql`.
+- Connexion par **e-mail OU identifiant (pseudo)** (PR 521). Les nouveaux
+  comptes se créent par e-mail ; AS Grinta garde ses pseudos.
+- Bascule AS Grinta → Petit Filet prévue **samedi 19/12/2026**, date que Samih
+  peut encore changer : demander avant d'agir. Juste après la bascule, la copie
+  automatique de l'ancienne appli est coupée (16/12).
+
+## Matchs, pronostics
+- **Un seul match par jour et par club** (TA8) : voulu, ne pas lever. Un match
+  annulé n'occupe plus la date.
+- Points de prono en **×100** = barème AS Grinta, voulu. Ne pas signaler comme
+  régression.
+- Cotes de prono : plafond d'environ 11, gardé tel quel (12/12). Ne pas
+  réaligner sur l'ancien plafond (~25).
+- Le coach est visible dans la liste d'attente des deux côtés mais n'est pas
+  un joueur de rotation.
+- Tout admin peut piloter le Live (voulu).
+
+## Saisons et bilans
+- Saison de football : 1er juillet → 30 juin. Elle se termine toute seule après
+  sa date de fin (validé 14/12) ; l'admin peut la finir avant.
+- Saison archivée = **lecture seule** (licences, dépenses incluses) ; les
+  matchs jamais validés sont clôturés (annulés) à l'archivage.
+- Bilan de saison visible **30 jours** après l'ouverture de la saison suivante.
+- Dépenses de licence propres à chaque saison (27/11).
+- Badges « Analyste » (plus de scores exacts, min 2) et « Cerveau » (meilleur
+  taux de bons résultats, min 5 pronos) doivent rester atteignables.
+
+## Récap de l'année
+- Récap = **année civile** (1er janvier → 31 décembre), pas la saison. Il compte
+  tous les matchs (appli + archive historique) sauf les « Match entre nous ».
+- Égalités : tous les ex æquo sont gardés, noms joints par « et », phrase
+  accordée au pluriel.
+- Visible 30 jours ; votes de l'année révélés, passes et pronos cachés avant 2027.
+- Photo du joueur si elle existe, initiales sinon, partout.
+- Onze type : au moins un tiers des matchs de l'année, gardien d'office,
+  meilleurs taux de victoire, dispositif choisi parmi les classiques.
+- Si un match change après le calcul, le récap se recalcule **automatiquement**
+  (16/12). Vérifier que c'est bien le cas dans le code avant de le supposer.
+
+## Cérémonie « Ballon d'or » (codée, en prod depuis le 12/12 ; à garder, 16/12)
+- Vote de fin d'année où chaque joueur élit le meilleur de chaque catégorie.
+- Désactivée par défaut, aucune catégorie par défaut : l'admin les crée.
+- Vote secret, 1 vote par catégorie, pas de vote pour soi, nominés sans stats.
+- Un badge par catégorie, remis quand le gagnant a vu sa révélation.
+
+## Interface
+- Sur ordinateur : **même mise en page qu'en mobile, agrandie
+  proportionnellement**. Pas de deux colonnes.
+- Ne pas retirer de fonction sans accord ; l'ancienne interface d'admin
+  d'AS Grinta est la référence.
+
+## Données et sécurité
+- Aucune écriture sur la base, les secrets ou les comptes d'AS Grinta
+  d'origine ni sur Carte soirée.
+- Un compte sans connexion pendant 2 ans est effacé ; un club suspendu pour
+  impayé est effacé après 3 ans (avec avertissement).
+- Date de naissance supprimée : aucun usage.
+
+---
+
 # Application football — instructions obligatoires pour les agents
 
 ## Source de vérité (version commerciale)
