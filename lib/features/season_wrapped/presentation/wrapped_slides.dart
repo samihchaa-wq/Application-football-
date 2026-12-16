@@ -185,15 +185,21 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.duo => _PersonSlide(
           skin: skin,
-          label: 'Ton duo gagnant',
+          label: splitTiedNames(wrapped.duoName).length > 1
+              ? 'Tes duos gagnants'
+              : 'Ton duo gagnant',
           name: wrapped.duoName ?? '',
           photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
           meInGoal: wrapped.playsInGoal,
           mine: playerName,
-          caption: '${wrapped.duoWins ?? 0} victoires en '
-              '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
-              'fait gagner.',
+          caption: splitTiedNames(wrapped.duoName).length > 1
+              ? 'Chacun : ${wrapped.duoWins ?? 0} victoires en '
+                  '${wrapped.duoMatches ?? 0} matchs ensemble. Les tandems '
+                  'qui font gagner.'
+              : '${wrapped.duoWins ?? 0} victoires en '
+                  '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
+                  'fait gagner.',
         ),
       WrappedSlideKind.predictions => _FigureSlide(
           skin: skin,
@@ -207,19 +213,31 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.votedFor => _PersonSlide(
           skin: skin,
-          label: 'Ton Homme du match',
+          label: splitTiedNames(wrapped.votedName).length > 1
+              ? 'Tes Hommes du match'
+              : 'Ton Homme du match',
           name: wrapped.votedName ?? '',
           photo: wrapped.votedPhoto,
-          caption: 'Celui pour qui tu as le plus voté : '
-              '${wrapped.votedCount ?? 0} fois.',
+          caption: splitTiedNames(wrapped.votedName).length > 1
+              ? 'Ceux pour qui tu as le plus voté : '
+                  '${wrapped.votedCount ?? 0} fois chacun'
+                  '${_voteScope(wrapped.voteMatches)}.'
+              : 'Celui pour qui tu as le plus voté : '
+                  '${wrapped.votedCount ?? 0} fois'
+                  '${_voteScope(wrapped.voteMatches)}.',
         ),
       WrappedSlideKind.fan => _PersonSlide(
           skin: skin,
-          label: 'Ton premier supporter',
+          label: splitTiedNames(wrapped.fanName).length > 1
+              ? 'Tes premiers supporters'
+              : 'Ton premier supporter',
           name: wrapped.fanName ?? '',
           photo: wrapped.fanPhoto,
-          caption: 'Il a voté ${wrapped.fanCount ?? 0} fois pour toi. '
-              'Un vrai.',
+          caption: splitTiedNames(wrapped.fanName).length > 1
+              ? 'Chacun a voté ${wrapped.fanCount ?? 0} fois pour toi'
+                  '${_voteScope(wrapped.voteMatches)}. Des vrais.'
+              : 'Il a voté ${wrapped.fanCount ?? 0} fois pour toi'
+                  '${_voteScope(wrapped.voteMatches)}. Un vrai.',
         ),
       WrappedSlideKind.badges =>
         _BadgesSlide(skin: skin, wrapped: wrapped, preview: preview),
@@ -611,6 +629,15 @@ class _WinRateSlide extends StatelessWidget {
 
 /// Un coéquipier mis en vedette : sa photo (la tienne à côté pour le duo),
 /// son nom en grand.
+/// Les bulletins n'existent que pour les matchs joués dans l'application :
+/// la phrase dit sur combien de matchs porte le chiffre.
+String _voteScope(int? matches) {
+  if (matches == null || matches <= 0) return '';
+  return matches == 1
+      ? ', sur le seul match avec vote'
+      : ', sur les $matches matchs avec vote';
+}
+
 class _PersonSlide extends StatelessWidget {
   const _PersonSlide({
     required this.skin,
@@ -638,6 +665,13 @@ class _PersonSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tiedNames = splitTiedNames(name);
+    final tied = tiedNames.length > 1;
+    final tiedPhotos = splitTiedPhotos(photo);
+    final groupSize = tiedNames.length + (WrappedPhoto.shows(mine) ? 1 : 0);
+    // Tous les ex æquo tiennent sur une ligne.
+    final tiedPhotoSize =
+        groupSize <= 2 ? 112.0 : (groupSize == 3 ? 98.0 : 72.0);
     return _SlideFrame(
       skin: skin,
       top: _SlideLabel(text: label, skin: skin),
@@ -645,7 +679,33 @@ class _PersonSlide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
+          if (tied) ...[
+            WrappedReveal(
+              delay: const Duration(milliseconds: 150),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  if (WrappedPhoto.shows(mine))
+                    WrappedPhoto(
+                      name: mine ?? '',
+                      photoUrl: mePhoto,
+                      isGoalkeeper: meInGoal,
+                      skin: skin,
+                      size: tiedPhotoSize,
+                    ),
+                  for (var i = 0; i < tiedNames.length; i++)
+                    WrappedPhoto(
+                      name: tiedNames[i],
+                      photoUrl: i < tiedPhotos.length ? tiedPhotos[i] : null,
+                      skin: skin,
+                      size: tiedPhotoSize,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+          ] else if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
             WrappedReveal(
               delay: const Duration(milliseconds: 150),
               child: WrappedPhoto.shows(mine) && WrappedPhoto.shows(name)
@@ -676,8 +736,13 @@ class _PersonSlide extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                name.toUpperCase(),
-                style: WrappedType.figure(skin.figure, size: 120)
+                tied
+                    ? name
+                        .toUpperCase()
+                        .replaceAll(', ', '\n')
+                        .replaceAll(' ET ', '\nET ')
+                    : name.toUpperCase(),
+                style: WrappedType.figure(skin.figure, size: tied ? 84 : 120)
                     .copyWith(letterSpacing: -1, height: .95),
               ),
             ),
