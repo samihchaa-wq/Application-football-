@@ -360,11 +360,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                 key: const ValueKey('stats-columns-legend'),
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Text(
-                  narrow
-                      ? '${_playerColumnsLegend(showsAssists: true)}\n'
-                          'Fais glisser le tableau vers la gauche pour voir '
-                          'toutes les colonnes (G, N, P).'
-                      : _playerColumnsLegend(showsAssists: true),
+                  _playerColumnsLegend(showsAssists: true),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppTheme.textSecondary,
                       ),
