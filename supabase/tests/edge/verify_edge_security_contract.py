@@ -58,6 +58,7 @@ def main() -> int:
         "stripe-checkout": True,
         "stripe-webhook": False,
         "stripe-refund": True,
+        "platform-services": True,
         # Copie temporaire AS Grinta, appelée par la tâche planifiée avec un
         # jeton (x-sync-token) : voir docs/COPIE_AS_GRINTA.md.
         "sync-as-grinta": False,
@@ -116,11 +117,25 @@ def main() -> int:
         "stripe-refund doit vérifier l’éditeur et le montant avant Stripe",
     )
 
+    services = function_file("platform-services", "handler.ts")
+    require(
+        "SUPABASE_SERVICE_ROLE_KEY" not in services
+        and "global: { headers: { Authorization: authHeader } }" in services,
+        "platform-services doit agir au nom de l’éditeur, jamais avec la clé de service",
+    )
+    require_in_order(
+        services,
+        'client.rpc("platform_health")',
+        'getEnv("BREVO_API_KEY")',
+        "platform-services doit vérifier l’éditeur avant tout appel à un service tiers",
+    )
+
     # Les fonctions appelées depuis le navigateur n'acceptent que les sites
     # autorisés (supabase/functions/_shared/cors.ts), jamais `*`.
     for slug in (
         "register-account", "account-email", "claim-club",
         "manage-user", "stripe-checkout", "stripe-refund",
+        "platform-services",
     ):
         require(
             "withCors(" in source(slug)
