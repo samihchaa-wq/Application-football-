@@ -355,6 +355,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                         isCurrentUser: currentProfileId != null &&
                             players[index].profileId == currentProfileId,
                         showsAssists: true,
+                        shaded: index.isOdd,
                       ),
                   ],
                 ),
@@ -485,6 +486,7 @@ StickyTableRow _playersRow(
   required PlayerStatistics player,
   required bool isCurrentUser,
   required bool showsAssists,
+  bool shaded = false,
 }) {
   final valueStyle = pfTableCellTextStyle(context);
 
@@ -555,6 +557,14 @@ StickyTableRow _playersRow(
       decoration: BoxDecoration(color: accent.withValues(alpha: .14)),
       child: scrollable,
     );
+  }
+
+  // Une ligne sur deux est légèrement plus claire : on suit un joueur d'un
+  // bout à l'autre du tableau sans se tromper de ligne.
+  if (shaded && !isCurrentUser) {
+    const shade = BoxDecoration(color: Color(0x14FFFFFF));
+    pinned = DecoratedBox(decoration: shade, child: pinned);
+    scrollable = DecoratedBox(decoration: shade, child: scrollable);
   }
 
   // Nœud d'accessibilité à part pour la cellule du nom : sans lui, le nom
