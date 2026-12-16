@@ -127,6 +127,8 @@ class PlatformHealth {
     this.failedPush,
     this.sentPush,
     this.databaseBytes,
+    this.storageBytes,
+    this.lastBackupAt,
   });
 
   factory PlatformHealth.fromJson(Map<String, dynamic> json) {
@@ -140,6 +142,8 @@ class PlatformHealth {
       failedPush: measuredCount(json['push_failed_last_hour']),
       sentPush: measuredCount(json['push_sent_last_hour']),
       databaseBytes: measuredCount(json['database_bytes']),
+      storageBytes: measuredCount(json['storage_bytes']),
+      lastBackupAt: measuredDate(json['last_backup_at']),
     );
   }
 
@@ -148,6 +152,8 @@ class PlatformHealth {
   final int? failedPush;
   final int? sentPush;
   final int? databaseBytes;
+  final int? storageBytes;
+  final DateTime? lastBackupAt;
 }
 
 /// Chiffres globaux calculés par le serveur. Chaque valeur absente reste

@@ -325,6 +325,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _health(snapshot),
+        const SizedBox(height: 24),
         PlatformAlertsPanel(
           onOpenCash: () => _navigate(_cashSection),
           onOpenSettings: () => _navigate(_settingsSection),
@@ -388,6 +390,59 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
         ]),
       ],
     );
+  }
+
+  // Santé de l'appli (lecture seule, gestionnaire plateforme uniquement).
+  Widget _health(PlatformSnapshot snapshot) {
+    final health = snapshot.health;
+    final totals = snapshot.totals;
+    if (health == null) {
+      return _panel('Santé', const [
+        ListTile(
+          key: Key('platform-health-unavailable'),
+          leading: Icon(Icons.error_outline, color: AppTheme.error),
+          title: Text('Santé non mesurée'),
+          subtitle: Text('Les mesures n’ont pas pu être lues. Réessaie.'),
+        ),
+      ]);
+    }
+    final backupAge = health.lastBackupAt == null
+        ? null
+        : snapshot.fetchedAt.difference(health.lastBackupAt!);
+    final failed = (health.failedJobs ?? 0) + (health.failedPush ?? 0);
+    // Rouge : sauvegarde absente ou de plus de 36 h. Orange : un échec dans
+    // l'heure, ou sauvegarde de plus de 30 h.
+    final red = backupAge == null || backupAge > const Duration(hours: 36);
+    final orange = failed > 0 || backupAge! > const Duration(hours: 30);
+    final (verdictColor, verdictLabel) = red
+        ? (AppTheme.error, 'Rouge · à regarder')
+        : orange
+            ? (AppTheme.warning, 'Orange · à surveiller')
+            : (AppTheme.success, 'Vert · tout va bien');
+    return _panel('Santé', [
+      ListTile(
+        key: const Key('platform-health-verdict'),
+        leading: Icon(Icons.circle, color: verdictColor),
+        title: Text(verdictLabel),
+        subtitle: Text('Mesuré le ${_date(health.checkedAt)}'),
+      ),
+      _detail('Tâches en échec (1 h)', _count(health.failedJobs)),
+      _detail('Notifications en échec (1 h)', _count(health.failedPush)),
+      _detail('Notifications envoyées (1 h)', _count(health.sentPush)),
+      _detail(
+        'Dernière sauvegarde',
+        health.lastBackupAt == null
+            ? 'Aucune trouvée'
+            : _date(health.lastBackupAt),
+      ),
+      _detail('Base de données', _megabytes(health.databaseBytes)),
+      _detail('Stockage fichiers', _megabytes(health.storageBytes)),
+      _detail('Clubs', _count(totals.clubs)),
+      _detail('Comptes', _count(totals.members)),
+      _detail('Effectif total', _count(totals.players)),
+      _detail('Visites aujourd’hui', _count(totals.visitsToday)),
+      _detail('Personnes sur 7 jours', _count(totals.people7d)),
+    ]);
   }
 
   Widget _actionTile({
@@ -848,6 +903,8 @@ Color _dueColor(int? days) {
   return AppTheme.textFaint;
 }
 
+String _megabytes(int? bytes) =>
+    bytes == null ? 'Non mesuré' : '${(bytes / 1048576).round()} Mo';
 String _count(int? value) => value == null ? 'Non mesuré' : '$value';
 String _euros(int? cents) => cents == null ? 'Non mesuré' : formatEuros(cents);
 String _rate(double? value) => value == null
