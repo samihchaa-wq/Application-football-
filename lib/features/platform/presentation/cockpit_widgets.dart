@@ -95,7 +95,6 @@ class CockpitTile extends StatelessWidget {
                   value,
                   style: const TextStyle(
                     fontSize: 24,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -201,7 +200,6 @@ class CockpitRow extends StatelessWidget {
               child: Text(
                 value,
                 textAlign: TextAlign.end,
-                style: const TextStyle(fontWeight: FontWeight.w500),
               ),
             ),
           ],
@@ -238,7 +236,6 @@ class RingGauge extends StatelessWidget {
                   center,
                   style: const TextStyle(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
