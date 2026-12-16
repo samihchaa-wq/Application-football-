@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/count_up.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -397,6 +398,15 @@ class _NextMatchBubble extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final liveNow =
         match.phase(now: ServerClock.now()) == MatchDisplayPhase.live;
+    // Direct en cours : le score du direct remplace le « — » de la carte.
+    final liveSession = liveNow && !match.isInternal
+        ? ref.watch(matchLiveStateProvider(match.id)).valueOrNull?.session
+        : null;
+    final liveScoreText = liveSession != null && liveSession.sessionExists
+        ? (match.isHome
+            ? '${liveSession.scoreOwn} – ${liveSession.scoreAdverse}'
+            : '${liveSession.scoreAdverse} – ${liveSession.scoreOwn}')
+        : null;
     final board = liveNow
         ? null
         : ref.watch(matchAvailabilityBoardProvider(match.id)).valueOrNull;
@@ -440,6 +450,14 @@ class _NextMatchBubble extends ConsumerWidget {
     // « Joueurs X/N » n'a de sens qu'une fois les convocations parties.
     final showPlayerCount =
         board != null && board.convocationState == 'published';
+    // Joueur sur liste d'attente : son « Présent » vert ne doit pas laisser
+    // croire qu'il est convoqué.
+    final myParticipantId = serverAvailability?.participantId;
+    final iAmWaitlisted = showPlayerCount &&
+        myParticipantId != null &&
+        board.players.any(
+          (p) => p.participantId == myParticipantId && p.isWaitlisted,
+        );
     final address = match.address?.trim();
     final hasAddress = address != null && address.isNotEmpty;
 
@@ -489,9 +507,11 @@ class _NextMatchBubble extends ConsumerWidget {
                     right: match.isHome
                         ? (match.opponentName ?? 'Adversaire')
                         : ClubIdentity.name,
-                    center: const FixtureScore(
-                      text: '—',
-                      color: AppTheme.textSecondary,
+                    center: FixtureScore(
+                      text: liveScoreText ?? '—',
+                      color: liveScoreText != null
+                          ? AppTheme.textPrimary
+                          : AppTheme.textSecondary,
                       fontSize: 17,
                     ),
                   ),
@@ -524,6 +544,30 @@ class _NextMatchBubble extends ConsumerWidget {
               child: MatchAvailabilitySelector(
                 matchId: match.id,
                 embeddedOnDark: true,
+              ),
+            ),
+          if (iAmWaitlisted)
+            _Compartment(
+              border: border,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.hourglass_top_rounded,
+                    size: 18,
+                    color: Colors.orangeAccent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Liste d’attente : tu n’es pas encore convoqué. '
+                      'Tu seras prévenu si une place se libère.',
+                      key: const Key('home-waitlist-notice'),
+                      style: text.bodyMedium?.copyWith(
+                        color: Colors.orangeAccent,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (showPlayerCount || predictionOpen)

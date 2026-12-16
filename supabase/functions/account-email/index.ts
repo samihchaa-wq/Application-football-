@@ -494,6 +494,24 @@ Deno.serve(withCors(async (req: Request) => {
       // le même « identifiants incorrects ».
       const loginEmail = normalizeEmail(body.email);
       if (!isValidEmail(loginEmail)) return jsonResponse({ email: null });
+      // Limite d'essais : sans elle, cette recherche permettait de tester des
+      // adresses une à une. Au-delà, 429 ; l'appli retombe alors sur
+      // « identifiants incorrects ».
+      const { data: lookupAllowed, error: lookupLimitError } = await admin.rpc(
+        "consume_login_lookup_limit",
+        {
+          p_origin_hash: await sha256Hex(`login:${requestOrigin(req)}`),
+          p_email_hash: await sha256Hex(`login:${loginEmail}`),
+        },
+      );
+      if (lookupLimitError) throw lookupLimitError;
+      if (lookupAllowed !== true) {
+        return jsonResponse(
+          { error: "Trop de tentatives. Réessaie plus tard." },
+          429,
+          { "Retry-After": "3600" },
+        );
+      }
       // Comptes actifs ET en attente : un joueur qui vient de s'inscrire doit
       // arriver sur l'écran d'attente, pas sur « Connexion impossible ».
       const { data: found, error: lookupError } = await admin.rpc(
