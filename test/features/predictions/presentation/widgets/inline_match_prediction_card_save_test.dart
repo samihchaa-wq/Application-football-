@@ -59,7 +59,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Pronostic fermé : match terminé.'), findsOneWidget);
+    expect(find.text('Le match est terminé.'), findsOneWidget);
     expect(find.textContaining('Live'), findsNothing);
   });
 
@@ -73,7 +73,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Pronostic fermé : match annulé.'), findsOneWidget);
+    expect(find.text('Le match est annulé.'), findsOneWidget);
   });
 }
 
