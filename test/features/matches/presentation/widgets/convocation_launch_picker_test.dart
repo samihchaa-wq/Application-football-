@@ -30,7 +30,7 @@ void main() {
     await pump(tester, DateTime(2026, 11, 28, 21));
 
     expect(
-      find.textContaining('22/11/2026 à 12:00, c’est déjà passé'),
+      find.textContaining('déjà passé (22/11/2026 à 12:00)'),
       findsOneWidget,
     );
     expect(
