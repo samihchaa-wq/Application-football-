@@ -56,18 +56,26 @@ List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
     if (on(WrappedStatOption.results)) WrappedSlideKind.results,
     if (on(WrappedStatOption.winRate)) WrappedSlideKind.winRate,
     if (on(WrappedStatOption.goals)) WrappedSlideKind.goals,
-    if (fullYear && wrapped.assists > 0) WrappedSlideKind.assists,
+    if (fullYear && wrapped.assists > 0 && on(WrappedStatOption.assists))
+      WrappedSlideKind.assists,
     if (on(WrappedStatOption.motm)) WrappedSlideKind.motm,
     if (on(WrappedStatOption.cleanSheets)) WrappedSlideKind.cleanSheets,
     if (on(WrappedStatOption.position)) WrappedSlideKind.position,
     if (on(WrappedStatOption.responsiveness)) WrappedSlideKind.responsiveness,
-    if (wrapped.longestStreak >= 3) WrappedSlideKind.streak,
-    if (wrapped.duoName != null) WrappedSlideKind.duo,
-    if (fullYear && wrapped.predPlayed >= 3) WrappedSlideKind.predictions,
-    if (wrapped.votedName != null) WrappedSlideKind.votedFor,
-    if (wrapped.fanName != null) WrappedSlideKind.fan,
+    if (wrapped.longestStreak >= 3 && on(WrappedStatOption.streak))
+      WrappedSlideKind.streak,
+    if (wrapped.duoName != null && on(WrappedStatOption.duo))
+      WrappedSlideKind.duo,
+    if (fullYear &&
+        wrapped.predPlayed >= 3 &&
+        on(WrappedStatOption.predictions))
+      WrappedSlideKind.predictions,
+    if (wrapped.votedName != null && on(WrappedStatOption.votedFor))
+      WrappedSlideKind.votedFor,
+    if (wrapped.fanName != null && on(WrappedStatOption.fan))
+      WrappedSlideKind.fan,
     if (on(WrappedStatOption.badges)) WrappedSlideKind.badges,
-    if (wrapped.xi != null) WrappedSlideKind.xi,
+    if (wrapped.xi != null && on(WrappedStatOption.xi)) WrappedSlideKind.xi,
     WrappedSlideKind.closing,
   ];
 }
