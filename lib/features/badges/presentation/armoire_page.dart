@@ -102,7 +102,7 @@ class ArmoirePage extends ConsumerWidget {
                       child: PfEmptyState(
                         icon: Icons.emoji_events_outlined,
                         title: 'Ta collection est vide',
-                        message: 'Aucun badge pour l’instant.',
+                        message: 'Joue des matchs pour en décrocher.',
                       ),
                     ),
                   if (unlocked.isNotEmpty) ...[
