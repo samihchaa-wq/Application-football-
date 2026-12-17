@@ -61,6 +61,16 @@ TextStyle pfTableRankTextStyle(BuildContext context, {Color? color}) {
   );
 }
 
+/// Nombre maximal de caractères d'un nom pris en compte pour la largeur de la
+/// colonne « Joueur » : au-delà, le nom est coupé avec « … ».
+const pfTableMaxNameChars = 14;
+
+String _clipName(String name, int maxChars) {
+  final chars = name.characters;
+  if (chars.length <= maxChars) return name;
+  return '${chars.take(maxChars - 1)}…';
+}
+
 /// Calcule la largeur minimale de la colonne figée pour garder le nom le plus
 /// large entièrement visible, avec son éventuel élément placé à droite.
 ///
@@ -74,6 +84,7 @@ double pfTablePinnedWidthForNames(
   Iterable<String> names, {
   double trailingWidth = 0,
   double trailingGap = 0,
+  int maxNameChars = pfTableMaxNameChars,
 }) {
   assert(trailingWidth >= 0);
   assert(trailingGap >= 0);
@@ -95,7 +106,7 @@ double pfTablePinnedWidthForNames(
 
   for (final name in names) {
     final painter = TextPainter(
-      text: TextSpan(text: name, style: style),
+      text: TextSpan(text: _clipName(name, maxNameChars), style: style),
       maxLines: 1,
       textDirection: textDirection,
       textScaler: textScaler,
