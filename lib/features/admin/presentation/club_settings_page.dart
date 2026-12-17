@@ -869,7 +869,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         'Quelles stats apparaissent au bilan de fin de saison\u00A0?',
         _ruleInfo(rule),
       ),
-      subtitle: Text('$count statistiques sur 9 sélectionnées'),
+      subtitle: Text(
+        '$count statistiques sur ${WrappedStatOption.values.length} '
+        'sélectionnées',
+      ),
       trailing: const Icon(Icons.tune_outlined),
       onTap: _ruleLocked(rule) ? null : () => _chooseWrappedStats(rule),
     );
