@@ -65,9 +65,9 @@ convocation et la liste d’attente sont devenues essentielles.
 ## Écran Notifications
 
 L’écran s’ouvre depuis la cloche placée à côté du trophée, dans l’en-tête du
-Calendrier et des Statistiques (il ne figure plus dans la roue dentée). Il a
-deux onglets : « Historique », ouvert par défaut, et « Paramètres »
-(`/notifications?onglet=parametres`), décrit ci-dessous.
+Calendrier et des Statistiques (il ne figure plus dans la roue dentée). Elle
+montre l’historique (`/notifications`). Les réglages sont dans
+Paramètres → Notifications (`/notification-settings`), décrits ci-dessous.
 
 - La cloche de l’encadré « Notifications essentielles » abonne ou désabonne
   **cet appareil**. Désabonné, l’appareil ne reçoit plus rien, pas même les
