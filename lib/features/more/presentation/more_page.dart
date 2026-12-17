@@ -112,19 +112,11 @@ class MorePage extends ConsumerWidget {
                     onTap: () => context.push('/admin/history'),
                   ),
                   _SettingsTile(
-                    title: 'Équipes adverses',
+                    title: 'Équipes et stades',
                     onTap: () => _openTeamsStadiums(
                       context,
                       ref,
                       '/admin/stadiums',
-                    ),
-                  ),
-                  _SettingsTile(
-                    title: 'Stades du club',
-                    onTap: () => _openTeamsStadiums(
-                      context,
-                      ref,
-                      '/admin/stadiums?onglet=stades',
                     ),
                   ),
                   _SettingsTile(
@@ -186,7 +178,7 @@ class MorePage extends ConsumerWidget {
   }
 }
 
-/// Ouvre Équipes adverses ou Stades du club, puis rafraîchit les cartes de
+/// Ouvre Équipes et stades, puis rafraîchit les cartes de
 /// matchs au retour (un adversaire ou un stade a pu changer).
 Future<void> _openTeamsStadiums(
   BuildContext context,

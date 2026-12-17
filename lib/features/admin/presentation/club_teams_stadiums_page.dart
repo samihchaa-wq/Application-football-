@@ -41,7 +41,7 @@ class _ClubTeamsStadiumsPageState extends State<ClubTeamsStadiumsPage> {
               ),
               ButtonSegment(
                 value: TeamsStadiumsTab.venues,
-                label: Text('Stades du club'),
+                label: Text('Stades'),
               ),
             ],
             selected: {_tab},
