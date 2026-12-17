@@ -308,6 +308,14 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('settings offer the two-factor setup', (tester) async {
+    await open(tester, width: 1280);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('platform-two-factor')), findsOneWidget);
+    expect(find.text('Double authentification'), findsOneWidget);
+  });
+
   testWidgets('settings change the offer and warn about published terms', (
     tester,
   ) async {

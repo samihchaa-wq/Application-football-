@@ -7,7 +7,7 @@ import 'package:petit_filet/features/auth/data/mfa_repository.dart';
 import 'package:qr/qr.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Double authentification d'un administrateur : activer ou désactiver.
+/// Double authentification du compte gestionnaire : activer ou désactiver.
 ///
 /// Proposée, pas obligatoire (audit du 26/11/2026, point 39). Une fois
 /// activée, le code est demandé avant les actions sensibles sur les comptes.

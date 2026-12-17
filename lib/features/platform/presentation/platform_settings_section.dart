@@ -6,6 +6,7 @@ import 'package:petit_filet/features/platform/data/platform_billing_repository.d
 import 'package:petit_filet/features/platform/domain/platform_billing.dart';
 import 'package:petit_filet/features/platform/domain/platform_cash.dart';
 import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
+import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,6 +25,22 @@ class PlatformSettingsSection extends StatelessWidget {
           const PlatformSellerCard(),
           const SizedBox(height: 16),
           const _StripeCard(),
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('platform-two-factor'),
+              leading: const Icon(Icons.shield_outlined),
+              title: const Text('Double authentification'),
+              subtitle: const Text('Code à 6 chiffres à la connexion'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TwoFactorPage(),
+                ),
+              ),
+            ),
+          ),
         ],
       );
 }
