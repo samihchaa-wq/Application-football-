@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  _widthCapTests();
   testWidgets(
     'la colonne figée reste en place quand les colonnes de stats défilent',
     (tester) async {
@@ -108,4 +109,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('table-scroll-hint')), findsNothing);
   });
+}
+
+void _widthCapTests() {
+  testWidgets('largeur de la colonne Joueur plafonnée à 14 caractères', (
+    tester,
+  ) async {
+    late double longWidth;
+    late double cappedWidth;
+    late double shortWidth;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            longWidth = pfTablePinnedWidthForNames(
+              context,
+              ['Alexandre-Jean-Baptiste Montgolfier'],
+            );
+            cappedWidth = pfTablePinnedWidthForNames(
+              context,
+              ['Alexandre-Jean-Baptiste Montgolfier'],
+              maxNameChars: 14,
+            );
+            shortWidth = pfTablePinnedWidthForNames(context, ['Milan', 'Zo']);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(longWidth, cappedWidth);
+    expect(
+      longWidth,
+      equals(
+        (await _width(tester, 'Alexandre-Jea…')),
+      ),
+    );
+    expect(shortWidth, lessThan(longWidth));
+  });
+}
+
+Future<double> _width(WidgetTester tester, String text) async {
+  late double width;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Builder(
+        builder: (context) {
+          width = pfTablePinnedWidthForNames(context, [text]);
+          return const SizedBox();
+        },
+      ),
+    ),
+  );
+  return width;
 }
