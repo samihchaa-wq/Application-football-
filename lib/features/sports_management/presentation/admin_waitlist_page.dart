@@ -274,7 +274,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
             child: LayoutBuilder(
               builder: (context, constraints) {
                 // La colonne « Joueur » prend la largeur du nom le plus long
-                // (borné à pfTableMaxNameChars caractères).
+                // (plafond fixé dans sticky_header_table.dart).
                 final pinnedWidth = math.max(
                   pfTablePinnedWidthForNames(
                     context,
