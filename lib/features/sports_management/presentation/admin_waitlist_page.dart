@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -271,8 +273,15 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final pinnedWidth =
-                    (constraints.maxWidth * .34).clamp(112.0, 150.0).toDouble();
+                // La colonne « Joueur » prend la largeur du nom le plus long
+                // (borné à pfTableMaxNameChars caractères).
+                final pinnedWidth = math.max(
+                  pfTablePinnedWidthForNames(
+                    context,
+                    _entries.map((entry) => entry.displayName),
+                  ),
+                  88.0,
+                );
                 return StickyHeaderTableCard(
                   key: const ValueKey('waitlist-table'),
                   onRefresh: _load,
@@ -304,7 +313,7 @@ class _WaitlistPinnedHeader extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Text(
-        'Joueurs',
+        'Joueur',
         textAlign: TextAlign.center,
         style: pfTableHeaderTextStyle(context),
       ),
@@ -325,13 +334,13 @@ class _WaitlistScrollableHeader extends StatelessWidget {
       children: [
         _WaitlistHeaderCell(
           flex: 16,
-          label: 'Saison\nprécédente',
+          label: 'Présences\nsaison passée',
           style: style,
           borderColor: borderColor,
         ),
         _WaitlistHeaderCell(
           flex: 18,
-          label: 'Tour cette\nsaison',
+          label: 'Fois en attente\ncette saison',
           style: style,
           borderColor: borderColor,
           drawRightBorder: false,

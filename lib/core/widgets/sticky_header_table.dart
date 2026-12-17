@@ -13,6 +13,11 @@ const pfTablePinnedWidth = 216.0;
 const pfTableHeaderFontSize = 11.5;
 const pfTableCellFontSize = 13.5;
 const pfTableRankFontSize = 12.5;
+
+/// Longueur maximale (en caractères) d'un nom dans la colonne « Joueur » :
+/// la colonne s'ajuste au nom le plus long, mais pas au-delà. Un nom plus
+/// long est coupé par « … ».
+const pfTableMaxNameChars = 20;
 const pfTablePinnedHeaderPadding = EdgeInsets.fromLTRB(6, 12, 4, 12);
 const pfTableScrollableHeaderPadding = EdgeInsets.fromLTRB(8, 12, 16, 12);
 
@@ -74,6 +79,7 @@ double pfTablePinnedWidthForNames(
   Iterable<String> names, {
   double trailingWidth = 0,
   double trailingGap = 0,
+  int maxChars = pfTableMaxNameChars,
 }) {
   assert(trailingWidth >= 0);
   assert(trailingGap >= 0);
@@ -94,8 +100,9 @@ double pfTablePinnedWidthForNames(
   var widestName = 0.0;
 
   for (final name in names) {
+    final shown = name.length > maxChars ? name.substring(0, maxChars) : name;
     final painter = TextPainter(
-      text: TextSpan(text: name, style: style),
+      text: TextSpan(text: shown, style: style),
       maxLines: 1,
       textDirection: textDirection,
       textScaler: textScaler,

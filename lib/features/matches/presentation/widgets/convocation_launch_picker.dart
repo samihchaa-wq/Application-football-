@@ -82,10 +82,9 @@ class ConvocationLaunchPicker extends StatelessWidget {
         Text(
           switch (mode) {
             ConvocationLaunchMode.automatic => automaticAlreadyPassed
-                ? 'J-${ClubRules.featuresOpenDays} tombait le '
-                    '${_formatDateTime(automaticAt)}, c’est déjà passé : '
-                    'les disponibilités s’ouvrent tout de suite. '
-                    'Pour les ouvrir plus tard, touche « Choisir ».'
+                ? 'J-${ClubRules.featuresOpenDays} est déjà passé '
+                    '(${_formatDateTime(automaticAt)}) : les disponibilités '
+                    's’ouvrent tout de suite. Autre date : touche « Choisir ».'
                 : 'Ouverture le ${_formatDateTime(automaticAt)}',
             ConvocationLaunchMode.now => 'Ouverture dès l’enregistrement',
             ConvocationLaunchMode.custom => customAt == null
