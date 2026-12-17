@@ -87,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer').last);
     await tester.pumpAndSettle();
-    expect(repository.values['wrapped_stats_mask'], 503);
-    expect(ClubRules.wrappedStatsMask, 503);
+    expect(repository.values['wrapped_stats_mask'], 65527);
+    expect(ClubRules.wrappedStatsMask, 65527);
   });
 }
