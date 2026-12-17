@@ -7,6 +7,7 @@ import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dar
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:petit_filet/features/platform/data/platform_repository.dart';
+import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
 import 'package:petit_filet/features/platform/data/platform_services_repository.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
 import 'package:petit_filet/features/platform/domain/platform_services.dart';
@@ -397,6 +398,22 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   subtitle: const Text('Registre, avoirs, remboursements'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _openMore('cash'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Card(
+                margin: EdgeInsets.zero,
+                child: ListTile(
+                  key: const Key('cockpit-more-2fa'),
+                  leading: const Icon(Icons.shield_outlined),
+                  title: const Text('Double authentification'),
+                  subtitle: const Text('Code à 6 chiffres à la connexion'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TwoFactorPage(),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),

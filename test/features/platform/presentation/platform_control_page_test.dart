@@ -659,6 +659,15 @@ void main() {
     expect(find.byKey(const Key('cockpit-service-mail')), findsOneWidget);
   });
 
+  testWidgets('more tab offers the two-factor setup to the operator',
+      (tester) async {
+    await open(tester);
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    expect(find.text('Double authentification'), findsOneWidget);
+    expect(find.byKey(const Key('cockpit-more-2fa')), findsOneWidget);
+  });
+
   testWidgets('risks tab lists expiry dates and warns about DMARC',
       (tester) async {
     await open(tester, services: () async => fakeServices());
