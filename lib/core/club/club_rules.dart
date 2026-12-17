@@ -23,6 +23,7 @@ abstract final class ClubRules {
   static const String predictionPointsWinnerKey = 'prediction_points_winner';
   static const String oddsModeKey = 'odds_mode';
   static const String livePilotModeKey = 'live_pilot_mode';
+  static const String notifyLiveGoalsKey = 'notify_live_goals';
   static const String motmSelfVoteKey = 'motm_self_vote';
   static const String wrappedMusicKey = 'wrapped_music';
   static const String showCrestInFixturesKey = 'show_crest_in_fixtures';
@@ -104,6 +105,7 @@ abstract final class ClubRules {
     predictionPointsWinnerKey: 10,
     oddsModeKey: 0,
     livePilotModeKey: 1,
+    notifyLiveGoalsKey: 1,
     motmSelfVoteKey: 0,
     wrappedMusicKey: 1,
     showCrestInFixturesKey: 1,
@@ -195,6 +197,16 @@ abstract final class ClubRules {
 
   /// Vrai quand le pilotage est ouvert à une liste choisie par le club.
   static bool get livePilotListMode => _get(livePilotModeKey) == 3;
+
+  /// Vrai quand le club envoie encore des alertes de but : le mode live est
+  /// actif, l'interrupteur « Notification : buts en direct » est allumé et au
+  /// moins un des deux types de but (marqué, encaissé) est notifié. Sinon la
+  /// cloche d'alerte de but ne servirait à rien.
+  static bool get liveGoalAlertsAvailable =>
+      liveEnabled &&
+      _get(notifyLiveGoalsKey) == 1 &&
+      (enabled(ClubFeature.notifyLiveGoalUs) ||
+          enabled(ClubFeature.notifyLiveGoalThem));
 
   /// Vrai quand un joueur peut voter pour lui-même à l'Homme du match.
   static bool get motmSelfVoteAllowed => _get(motmSelfVoteKey) == 1;

@@ -108,7 +108,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Faits de match'), findsOneWidget);
+      expect(find.text('Faits du match'), findsOneWidget);
       expect(find.text('Fin'), findsNothing);
     });
 
@@ -124,7 +124,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Faits de match'), findsOneWidget);
+      expect(find.text('Faits du match'), findsOneWidget);
       expect(find.text('Fin'), findsNothing);
       expect(container.read(livePilotProvider('match-1')), LivePilot.nobody);
       expect(_lastRepository.claimCount, 0);

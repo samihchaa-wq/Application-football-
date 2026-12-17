@@ -145,4 +145,20 @@ void main() {
     // Les petites valeurs gardent un pas de 1.
     expect(step('features_open_days', 6, true, 1, 21), 7);
   });
+
+  test('alertes de but : la cloche suit le mode live et les notifications', () {
+    expect(ClubRules.liveGoalAlertsAvailable, isTrue);
+
+    ClubRules.set({ClubRules.notifyLiveGoalsKey: 0});
+    expect(ClubRules.liveGoalAlertsAvailable, isFalse);
+
+    ClubRules.set({'notify_live_goal_us': 0, 'notify_live_goal_them': 0});
+    expect(ClubRules.liveGoalAlertsAvailable, isFalse);
+
+    ClubRules.set({'notify_live_goal_us': 0});
+    expect(ClubRules.liveGoalAlertsAvailable, isTrue);
+
+    ClubRules.setLiveEnabled(false);
+    expect(ClubRules.liveGoalAlertsAvailable, isFalse);
+  });
 }

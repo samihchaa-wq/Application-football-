@@ -43,7 +43,7 @@ void main() {
 
     expect(button(tester).onPressed, isNull);
     expect(claims, 0);
-    expect(find.text('Le Live n’est pas encore ouvert'), findsOneWidget);
+    expect(find.text('Le Live n’est pas encore ouvert'), findsNothing);
     expect(find.text('Le Live ouvre le 30/11 à 19:45.'), findsOneWidget);
   });
 

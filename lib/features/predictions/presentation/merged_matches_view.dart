@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 
@@ -828,7 +829,8 @@ class _UpcomingMatchCard extends ConsumerWidget {
             ),
           )
         : null;
-    final canHaveGoalAlerts = !match.isInternal &&
+    final canHaveGoalAlerts = ClubRules.liveGoalAlertsAvailable &&
+        !match.isInternal &&
         !match.isCancelled &&
         !match.isFinished &&
         !match.isLiveSessionFinished;
