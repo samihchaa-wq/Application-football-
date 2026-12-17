@@ -50,7 +50,7 @@ void main() {
       expect(repository.scoreOperationIds, isEmpty);
       expect(
         container.read(matchLiveActionMessageProvider('match-1')),
-        contains('gardée'),
+        isNull, // l'encadré « Pas de réseau » du Live le dit déjà
       );
 
       await notifier.heartbeatPilot();
@@ -250,7 +250,7 @@ void main() {
       expect(container.read(provider).value?.session.scoreOwn, 3);
       expect(
         container.read(matchLiveActionMessageProvider('match-1')),
-        contains('rechargé'),
+        contains('mis à jour'),
       );
     },
   );
