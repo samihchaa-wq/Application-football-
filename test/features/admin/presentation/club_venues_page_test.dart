@@ -70,7 +70,7 @@ void main() {
   testWidgets('supprimer demande confirmation puis retire le stade',
       (tester) async {
     final repo = await _pump(tester);
-    await tester.tap(find.byTooltip('Supprimer').first);
+    await tester.tap(find.byTooltip('Supprimer').last);
     await tester.pumpAndSettle();
     expect(find.text('Supprimer ce stade ?'), findsOneWidget);
     await tester.tap(find.text('Supprimer').last);

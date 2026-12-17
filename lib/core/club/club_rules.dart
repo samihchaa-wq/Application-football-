@@ -107,7 +107,7 @@ abstract final class ClubRules {
     motmSelfVoteKey: 0,
     wrappedMusicKey: 1,
     showCrestInFixturesKey: 1,
-    wrappedStatsMaskKey: 511,
+    wrappedStatsMaskKey: 65535,
     yearWrappedOpenNowKey: 0,
     yearCeremonyEnabledKey: 0,
     yearCeremonyDaysKey: 7,

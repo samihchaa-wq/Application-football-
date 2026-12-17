@@ -63,8 +63,8 @@ class _MatchLiveNotificationBellState
         SnackBar(
           content: Text(
             enable
-                ? 'Alertes de buts activées pour ce match.'
-                : 'Alertes de buts désactivées pour ce match.',
+                ? 'Alertes du direct activées pour ce match.'
+                : 'Alertes du direct désactivées pour ce match.',
           ),
         ),
       );
@@ -89,8 +89,8 @@ class _MatchLiveNotificationBellState
       busy: _busy,
       onPressed: _toggle,
       label: subscribed
-          ? 'Désactiver les alertes de buts'
-          : 'Activer les alertes de buts',
+          ? 'Désactiver les alertes du direct'
+          : 'Activer les alertes du direct',
     );
   }
 }

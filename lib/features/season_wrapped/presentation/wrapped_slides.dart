@@ -56,18 +56,26 @@ List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
     if (on(WrappedStatOption.results)) WrappedSlideKind.results,
     if (on(WrappedStatOption.winRate)) WrappedSlideKind.winRate,
     if (on(WrappedStatOption.goals)) WrappedSlideKind.goals,
-    if (fullYear && wrapped.assists > 0) WrappedSlideKind.assists,
+    if (fullYear && wrapped.assists > 0 && on(WrappedStatOption.assists))
+      WrappedSlideKind.assists,
     if (on(WrappedStatOption.motm)) WrappedSlideKind.motm,
     if (on(WrappedStatOption.cleanSheets)) WrappedSlideKind.cleanSheets,
     if (on(WrappedStatOption.position)) WrappedSlideKind.position,
     if (on(WrappedStatOption.responsiveness)) WrappedSlideKind.responsiveness,
-    if (wrapped.longestStreak >= 3) WrappedSlideKind.streak,
-    if (wrapped.duoName != null) WrappedSlideKind.duo,
-    if (fullYear && wrapped.predPlayed >= 3) WrappedSlideKind.predictions,
-    if (wrapped.votedName != null) WrappedSlideKind.votedFor,
-    if (wrapped.fanName != null) WrappedSlideKind.fan,
+    if (wrapped.longestStreak >= 3 && on(WrappedStatOption.streak))
+      WrappedSlideKind.streak,
+    if (wrapped.duoName != null && on(WrappedStatOption.duo))
+      WrappedSlideKind.duo,
+    if (fullYear &&
+        wrapped.predPlayed >= 3 &&
+        on(WrappedStatOption.predictions))
+      WrappedSlideKind.predictions,
+    if (wrapped.votedName != null && on(WrappedStatOption.votedFor))
+      WrappedSlideKind.votedFor,
+    if (wrapped.fanName != null && on(WrappedStatOption.fan))
+      WrappedSlideKind.fan,
     if (on(WrappedStatOption.badges)) WrappedSlideKind.badges,
-    if (wrapped.xi != null) WrappedSlideKind.xi,
+    if (wrapped.xi != null && on(WrappedStatOption.xi)) WrappedSlideKind.xi,
     WrappedSlideKind.closing,
   ];
 }
@@ -109,7 +117,7 @@ List<Widget> buildWrappedSlides({
               ? 'Une feuille de match à ton nom.'
               : wrapped.matchesPlayedRank == 1
                   ? 'Le plus présent du groupe. Respect.'
-                  : 'Présent sur ${wrapped.matchesPlayed} matchs cette année.',
+                  : 'Autant de feuilles de match à ton nom.',
         ),
       WrappedSlideKind.results => _FigureSlide(
           skin: skin,
@@ -618,7 +626,7 @@ class _WinRateSlide extends StatelessWidget {
       top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
       middle: _GiantFigure(value: winPct.round(), skin: skin, suffix: ' %'),
       bottom: _Caption(
-        text: '${winPct.round()} % de victoires quand tu joues.',
+        text: 'De victoires quand tu joues.',
         skin: skin,
         rank: wrapped.winPctRank,
         outOf: wrapped.winPctPool,
@@ -879,7 +887,7 @@ class _ResponsivenessSlide extends StatelessWidget {
         bottom: _Caption(
           text: 'Les disponibilités ouvrent '
               '${wrappedOpenDelayLabel(ClubRules.featuresOpenDays)} '
-              'avant chaque match. L’an prochain, tu y es.',
+              'avant chaque match. Réponds vite pour figurer ici.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -1065,7 +1073,7 @@ class _BadgesSlide extends ConsumerWidget {
         ),
         bottom: _Caption(
           text: 'Ils se décrochent en jouant, en marquant, en gardant ta cage '
-              'inviolée. L’an prochain, tu y es.',
+              'inviolée.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),

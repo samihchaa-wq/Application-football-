@@ -241,8 +241,8 @@ class _InlineMatchPredictionCardState
                           'à ${ClubRules.featuresOpenHour} h, heure de Paris.'
                       : _closedReason(item.status) ??
                           (ClubRules.liveEnabled
-                              ? 'Pronostic fermé : le Live est désormais ouvert.'
-                              : 'Pronostic fermé.'),
+                              ? 'Le Live est désormais ouvert.'
+                              : 'Les pronostics ne sont plus modifiables.'),
                   style: const TextStyle(
                     color: AppTheme.textSecondary,
                     fontSize: 12,
@@ -301,8 +301,8 @@ class _InlineMatchPredictionCardState
 /// Raison affichée quand le pronostic est fermé parce que le match n'aura
 /// plus lieu ou est fini : « le Live est ouvert » serait faux.
 String? _closedReason(String status) => switch (status) {
-      'termine' || 'archive' => 'Pronostic fermé : match terminé.',
-      'annule' => 'Pronostic fermé : match annulé.',
+      'termine' || 'archive' => 'Le match est terminé.',
+      'annule' => 'Le match est annulé.',
       _ => null,
     };
 

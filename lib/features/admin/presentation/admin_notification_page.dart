@@ -145,7 +145,11 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
             for (final profile in data.profiles)
               if (profile.status == 'active') profile,
           ]..sort(
-              (a, b) => compareNames(a.displayName, b.displayName),
+              // Même nom que celui affiché dans la liste.
+              (a, b) => compareNames(
+                a.fullName.isEmpty ? a.displayName : a.fullName,
+                b.fullName.isEmpty ? b.displayName : b.fullName,
+              ),
             );
           final query = _search.toLowerCase();
           final shown = query.isEmpty

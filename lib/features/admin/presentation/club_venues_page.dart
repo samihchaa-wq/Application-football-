@@ -130,10 +130,9 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
   @override
   Widget build(BuildContext context) {
     final shown = _venues.where((v) => v.matches(_query)).toList();
+    shown.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : PfAppBar(title: const Text('Stades du club')),
+      appBar: widget.embedded ? null : PfAppBar(title: const Text('Stades')),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('venues-add'),
         onPressed: _saving ? null : () => _edit(),
