@@ -109,7 +109,7 @@ List<Widget> buildWrappedSlides({
               ? 'Une feuille de match à ton nom.'
               : wrapped.matchesPlayedRank == 1
                   ? 'Le plus présent du groupe. Respect.'
-                  : 'Présent sur ${wrapped.matchesPlayed} matchs cette année.',
+                  : 'Autant de feuilles de match à ton nom.',
         ),
       WrappedSlideKind.results => _FigureSlide(
           skin: skin,
@@ -618,7 +618,7 @@ class _WinRateSlide extends StatelessWidget {
       top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
       middle: _GiantFigure(value: winPct.round(), skin: skin, suffix: ' %'),
       bottom: _Caption(
-        text: '${winPct.round()} % de victoires quand tu joues.',
+        text: 'De victoires quand tu joues.',
         skin: skin,
         rank: wrapped.winPctRank,
         outOf: wrapped.winPctPool,
@@ -879,7 +879,7 @@ class _ResponsivenessSlide extends StatelessWidget {
         bottom: _Caption(
           text: 'Les disponibilités ouvrent '
               '${wrappedOpenDelayLabel(ClubRules.featuresOpenDays)} '
-              'avant chaque match. L’an prochain, tu y es.',
+              'avant chaque match. Réponds vite pour figurer ici.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -1065,7 +1065,7 @@ class _BadgesSlide extends ConsumerWidget {
         ),
         bottom: _Caption(
           text: 'Ils se décrochent en jouant, en marquant, en gardant ta cage '
-              'inviolée. L’an prochain, tu y es.',
+              'inviolée.',
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
