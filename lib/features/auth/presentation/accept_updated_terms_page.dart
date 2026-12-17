@@ -93,6 +93,9 @@ class _AcceptUpdatedTermsPageState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final canAccept = !_busy && _age != null && _accepted;
+    // Première connexion : aucune version n'a encore été acceptée.
+    final firstTime =
+        ref.watch(authControllerProvider).profile?.termsVersion == null;
 
     return Scaffold(
       body: SafeArea(
@@ -108,16 +111,22 @@ class _AcceptUpdatedTermsPageState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Les conditions ont changé',
+                        firstTime
+                            ? 'Avant de commencer'
+                            : 'Les conditions ont changé',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Les conditions d’utilisation ou la politique de '
-                        'confidentialité ont été mises à jour. Pour continuer '
-                        'à utiliser l’application, lis-les et accepte la '
-                        'nouvelle version.',
+                      Text(
+                        firstTime
+                            ? 'Pour utiliser l’application, lis les '
+                                'conditions d’utilisation et la politique de '
+                                'confidentialité, puis accepte-les.'
+                            : 'Les conditions d’utilisation ou la politique '
+                                'de confidentialité ont été mises à jour. '
+                                'Pour continuer à utiliser l’application, '
+                                'lis-les et accepte la nouvelle version.',
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 4),

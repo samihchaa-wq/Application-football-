@@ -49,6 +49,22 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
+  testWidgets('ajout d’un prénom déjà présent : prévenu, rien d’ajouté', (
+    tester,
+  ) async {
+    final repo = _FakeRoster(players: [_player('p1', 'Alex')]);
+    await _pump(tester, repo);
+    await tester.tap(find.text('Ajouter un joueur sans compte'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), ' alex ');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+
+    expect(repo.added, isEmpty);
+    expect(find.textContaining('existe déjà'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
   testWidgets('ajout refusé : l’erreur reste dans la fenêtre, rien d’ajouté', (
     tester,
   ) async {

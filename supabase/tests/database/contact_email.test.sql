@@ -162,5 +162,29 @@ select is(
 );
 reset role;
 
+-- Connexion par e-mail (SE1) : 20 recherches par heure et par adresse, 120 par
+-- réseau, réservé à la clé de service.
+select ok(
+  not has_function_privilege('authenticated', 'public.consume_login_lookup_limit(text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.consume_login_lookup_limit(text,text)', 'EXECUTE'),
+  'la limite de connexion n''est pas appelable par un compte ordinaire'
+);
+select is(
+  (select count(*) from generate_series(1, 20) g
+    where public.consume_login_lookup_limit(repeat('7', 64), repeat('8', 64))),
+  20::bigint, 'vingt recherches pour la même adresse passent'
+);
+select is(public.consume_login_lookup_limit(repeat('7', 64), repeat('8', 64)), false,
+  'la vingt et unième pour la même adresse est refusée');
+select is(
+  (select count(*) from generate_series(1, 99) g
+    where public.consume_login_lookup_limit(repeat('7', 64), lpad(to_hex(g + 9000), 64, '0'))),
+  99::bigint, 'un réseau passe 120 recherches au total (20 + 99 + 1 à venir)'
+);
+select is(public.consume_login_lookup_limit(repeat('7', 64), repeat('9', 64)), true,
+  'la 120e recherche du réseau passe');
+select is(public.consume_login_lookup_limit(repeat('7', 64), repeat('a', 64)), false,
+  'la 121e recherche du réseau est refusée');
+
 select * from finish();
 rollback;

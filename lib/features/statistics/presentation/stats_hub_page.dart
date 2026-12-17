@@ -308,7 +308,10 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         // davantage ; le reste se découvre en glissant (flèche au bord).
         final screenWidth = MediaQuery.sizeOf(context).width;
         final narrow = screenWidth < 600;
-        final columnWidth = narrow ? 48.0 : _playerColumnWidth;
+        // Téléphone : les 8 colonnes (J B PD CS HDM G N P) doivent tenir sans
+        // défilement ; le nom se coupe plutôt que de pousser des colonnes hors
+        // écran.
+        final columnWidth = narrow ? 31.0 : _playerColumnWidth;
         final fullPinnedWidth = pfTablePinnedWidthForNames(
           context,
           players.map(
@@ -318,7 +321,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           trailingGap: nameWithBadgesGap,
         );
         final pinnedWidth = narrow
-            ? math.min(fullPinnedWidth, screenWidth * 0.4)
+            ? math.min(fullPinnedWidth, screenWidth * 0.3)
             : fullPinnedWidth;
 
         return Padding(
@@ -352,6 +355,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                         isCurrentUser: currentProfileId != null &&
                             players[index].profileId == currentProfileId,
                         showsAssists: true,
+                        shaded: index.isOdd,
                       ),
                   ],
                 ),
@@ -430,7 +434,12 @@ class _PlayersScrollableHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = pfTableHeaderTextStyle(context);
+    // Téléphone : colonnes serrées, on resserre aussi les lettres pour que
+    // « HDM » ne soit pas coupé.
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final style = narrow
+        ? pfTableHeaderTextStyle(context).copyWith(letterSpacing: 0)
+        : pfTableHeaderTextStyle(context);
 
     Widget valueCell(String label, _PlayerStatCol column, String fullName) {
       return SortableHeaderCell(
@@ -477,6 +486,7 @@ StickyTableRow _playersRow(
   required PlayerStatistics player,
   required bool isCurrentUser,
   required bool showsAssists,
+  bool shaded = false,
 }) {
   final valueStyle = pfTableCellTextStyle(context);
 
@@ -547,6 +557,14 @@ StickyTableRow _playersRow(
       decoration: BoxDecoration(color: accent.withValues(alpha: .14)),
       child: scrollable,
     );
+  }
+
+  // Une ligne sur deux est légèrement plus claire : on suit un joueur d'un
+  // bout à l'autre du tableau sans se tromper de ligne.
+  if (shaded && !isCurrentUser) {
+    const shade = BoxDecoration(color: Color(0x14FFFFFF));
+    pinned = DecoratedBox(decoration: shade, child: pinned);
+    scrollable = DecoratedBox(decoration: shade, child: scrollable);
   }
 
   // Nœud d'accessibilité à part pour la cellule du nom : sans lui, le nom
