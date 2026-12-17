@@ -28,14 +28,18 @@ void main() {
           'Ton premier supporter',
           'Onze type',
         ]));
-    // Un réglage du club masque les statistiques de base, jamais les extras.
-    expect(wrapped.ficheStatsForMask(8).map((stat) => stat.label),
-        contains('Buts'));
+    // Un réglage du club masque aussi série, duo, votes et onze type.
+    final only = wrapped.ficheStatsForMask(8).map((stat) => stat.label);
+    expect(only, contains('Buts'));
+    expect(only, isNot(contains('Plus longue série')));
+    expect(only, isNot(contains('Duo gagnant')));
+    expect(only, isNot(contains('Onze type')));
   });
 
   test('le réglage buts garde uniquement la page et le partage concernés', () {
     const mask = 8;
-    expect(wrappedSlideSkins(wrapped, mask), hasLength(8));
+    // Ouverture, buts, clôture : tout le reste est masqué.
+    expect(wrappedSlideSkins(wrapped, mask), hasLength(3));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label), ['Buts']);
     final sheets = wrapped.sheetsForMask(mask);
     expect(sheets, hasLength(1));
@@ -45,7 +49,7 @@ void main() {
 
   test('postes et polyvalence restent groupés dans un choix unique', () {
     const mask = 64;
-    expect(wrappedSlideSkins(wrapped, mask), hasLength(8));
+    expect(wrappedSlideSkins(wrapped, mask), hasLength(3));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label),
         ['Poste le plus joué', 'Polyvalence']);
   });
@@ -59,6 +63,21 @@ void main() {
           .any((stat) => stat.label == 'Badges décrochés'),
       isFalse,
     );
+  });
+
+  test('série, duo, votes, supporter et onze type se masquent un par un', () {
+    for (final entry in {
+      WrappedStatOption.streak: WrappedSlideKind.streak,
+      WrappedStatOption.duo: WrappedSlideKind.duo,
+      WrappedStatOption.votedFor: WrappedSlideKind.votedFor,
+      WrappedStatOption.fan: WrappedSlideKind.fan,
+      WrappedStatOption.xi: WrappedSlideKind.xi,
+    }.entries) {
+      final mask = WrappedStatOption.allMask ^ entry.key.bit;
+      expect(wrappedSlidePlan(wrapped, WrappedStatOption.allMask),
+          contains(entry.value));
+      expect(wrappedSlidePlan(wrapped, mask), isNot(contains(entry.value)));
+    }
   });
 
   test('passes et pronostics restent masqués tant que l’année est incomplète',
