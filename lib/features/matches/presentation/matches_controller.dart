@@ -149,7 +149,9 @@ class MatchesController extends StateNotifier<MatchesState> {
           state = state.copyWith(
             matches: localMatches,
             includesAllSeasons: true,
-            isLoading: false,
+            // Le chargement continue : sans les saisons, l'écran ne peut pas
+            // encore s'afficher et doit montrer l'indicateur, pas du vide.
+            isLoading: true,
             clearError: true,
           );
         }

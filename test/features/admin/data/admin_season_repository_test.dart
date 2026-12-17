@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 /// sont refusés avant tout appel au serveur, et une réponse inattendue du
 /// serveur n'est jamais prise pour un succès.
 void main() {
+  seasonArchiveBlockerTests();
   late HttpServer server;
   late List<(String, Object?)> calls;
   late Object? rpcResult;
@@ -115,5 +116,39 @@ void main() {
         );
       }
     });
+  });
+}
+
+void seasonArchiveBlockerTests() {
+  final now = DateTime.utc(2026, 12, 17, 12);
+  test('bloque si un match n’est pas terminé', () {
+    expect(
+      seasonArchiveBlocker([
+        {'status': 'a_venir', 'result_validated_at': null},
+      ], now),
+      contains('1 match'),
+    );
+  });
+  test('bloque 24 h après une validation', () {
+    expect(
+      seasonArchiveBlocker([
+        {
+          'status': 'termine',
+          'result_validated_at': '2026-12-17T02:00:00Z',
+        },
+      ], now),
+      isNotNull,
+    );
+  });
+  test('autorise sinon', () {
+    expect(
+      seasonArchiveBlocker([
+        {
+          'status': 'termine',
+          'result_validated_at': '2026-12-15T02:00:00Z',
+        },
+      ], now),
+      isNull,
+    );
   });
 }

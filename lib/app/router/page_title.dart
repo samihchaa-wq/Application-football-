@@ -72,7 +72,7 @@ String? _pageLabel(String path) {
     case 'pronos' || 'predictions':
       return 'Pronostics';
     case 'wrapped':
-      return 'Bilan de la saison';
+      return 'Bilan de l’année';
     case 'waitlist':
       return 'Liste d’attente';
   }

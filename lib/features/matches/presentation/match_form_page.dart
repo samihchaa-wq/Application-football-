@@ -802,7 +802,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Sélectionne un adversaire pour calculer les cotes.',
+                'Choisis un adversaire pour calculer les cotes.',
               ),
             ),
           );
@@ -900,7 +900,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         final oddsLoss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (oddsWin == null || oddsDraw == null || oddsLoss == null) {
           throw StateError(
-            'Sélectionne un adversaire pour calculer les cotes.',
+            'Choisis un adversaire pour calculer les cotes.',
           );
         }
         final sportsEnabled = ref.read(sportsManagementEnabledProvider);

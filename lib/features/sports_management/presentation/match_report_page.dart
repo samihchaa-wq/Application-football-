@@ -2,6 +2,7 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/network/confirmed_write.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -465,10 +466,8 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 children: [
                   Text(
                     '${report.finalization.isHome ? '${ClubIdentity.name} $_scoreOwn – $_scoreAdverse $_opponentName' : '$_opponentName $_scoreAdverse – $_scoreOwn ${ClubIdentity.name}'} · '
-                    '${lineup.entriesFor(MatchCompositionZone.field).length} '
-                    'titulaires · '
-                    '${lineup.entriesFor(MatchCompositionZone.bench).length} '
-                    'remplaçants.',
+                    '${AppFormats.counted(lineup.entriesFor(MatchCompositionZone.field).length, 'titulaire')} · '
+                    '${AppFormats.counted(lineup.entriesFor(MatchCompositionZone.bench).length, 'remplaçant')}.',
                   ),
                   if (unattributed > 0) ...[
                     const SizedBox(height: 10),
