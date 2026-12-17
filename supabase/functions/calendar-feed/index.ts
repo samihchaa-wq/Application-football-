@@ -200,7 +200,9 @@ Deno.serve(async (req: Request) => {
     // La clé de service voit tous les clubs : le flux est borné ici au club
     // de l'abonné.
     .eq("club_id", subscription.club_id)
-    .eq("seasons.status", "open")
+    // Les 12 derniers mois, quelle que soit la saison : à l'archivage de la
+    // saison (1er juillet), les matchs ne disparaissent plus des agendas.
+    .gte("kickoff_at", new Date(Date.now() - 365 * 86_400_000).toISOString())
     .order("kickoff_at", { ascending: true });
 
   if (matchesResult.error) {

@@ -394,6 +394,22 @@ void main() {
       expect(repository.seasonStatusChanges, [('s-2', 'archived')]);
     });
 
+    testWidgets('match pas terminé : bouton grisé avec la raison',
+        (tester) async {
+      repository.seasons = open;
+      repository.seasonMatchStates = [
+        {'status': 'a_venir', 'result_validated_at': null},
+      ];
+      await pumpAdmin(tester, home: const AdminSeasonPage());
+
+      final button = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Finir la saison'),
+      );
+      expect(button.onPressed, isNull);
+      expect(
+          find.byKey(const ValueKey('season-archive-blocker')), findsOneWidget);
+    });
+
     testWidgets('annuler la confirmation laisse la saison ouverte',
         (tester) async {
       repository.seasons = open;
@@ -467,6 +483,13 @@ class _FakeAdminRepository implements AdminRepository {
   final deletedAccounts = <String>[];
   final seasonStatusChanges = <(String, String)>[];
   bool failSeasonChange = false;
+  List<Map<String, dynamic>> seasonMatchStates = const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchSeasonMatchStates(
+    String seasonId,
+  ) async =>
+      seasonMatchStates;
 
   @override
   Future<void> setSeasonStatus(String seasonId, String status) async {

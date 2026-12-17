@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
@@ -319,7 +320,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
     if (_step == 0) {
       body = _Intro(
         title: 'LA CÉRÉMONIE ${ceremony.year}',
-        subtitle: '${_cats.length} trophées. '
+        subtitle: '${AppFormats.counted(_cats.length, 'trophée')}. '
             'Un joueur par catégorie. '
             'Ton vote reste secret.',
         closes: ceremony.closesAt,

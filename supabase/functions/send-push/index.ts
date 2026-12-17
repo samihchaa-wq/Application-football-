@@ -188,7 +188,7 @@ async function sendFixedPayloadToProfiles(
         success: true,
         status_code: outcome.statusCode ?? 201,
         error_message: null,
-        attempts: outcome.attempts,
+        attempts: Math.max(1, outcome.attempts),
       });
       return;
     }
@@ -204,7 +204,7 @@ async function sendFixedPayloadToProfiles(
       success: false,
       status_code: outcome.statusCode,
       error_message: failure,
-      attempts: outcome.attempts,
+      attempts: Math.max(1, outcome.attempts),
     });
     console.error("send-push targeted delivery failure", {
       kind: log.kind,
@@ -453,7 +453,7 @@ Deno.serve(async (req: Request) => {
             success: true,
             status_code: outcome.statusCode ?? 201,
             error_message: null,
-            attempts: outcome.attempts,
+            attempts: Math.max(1, outcome.attempts),
           });
           return;
         }
@@ -471,7 +471,7 @@ Deno.serve(async (req: Request) => {
           success: false,
           status_code: outcome.statusCode,
           error_message: message,
-          attempts: outcome.attempts,
+          attempts: Math.max(1, outcome.attempts),
         });
         console.error("send-push live delivery failure", {
           profileId: sub.profile_id ?? null,
@@ -739,7 +739,7 @@ Deno.serve(async (req: Request) => {
           success: true,
           status_code: outcome.statusCode ?? 201,
           error_message: null,
-          attempts: outcome.attempts,
+          attempts: Math.max(1, outcome.attempts),
         });
         return;
       }
@@ -757,7 +757,7 @@ Deno.serve(async (req: Request) => {
         success: false,
         status_code: outcome.statusCode,
         error_message: message,
-        attempts: outcome.attempts,
+        attempts: Math.max(1, outcome.attempts),
       });
       console.error("send-push delivery failure", {
         profileId: sub.profile_id ?? null,

@@ -391,6 +391,20 @@ class AdminRepository {
     }
   }
 
+  /// Lignes (statut, date de validation) des matchs d'une saison, pour savoir
+  /// si on peut la finir.
+  Future<List<Map<String, dynamic>>> fetchSeasonMatchStates(
+    String seasonId,
+  ) async {
+    final rows = await _client
+        .from('matches')
+        .select('status, result_validated_at')
+        .eq('season_id', seasonId);
+    return [
+      for (final row in rows as List) Map<String, dynamic>.from(row as Map),
+    ];
+  }
+
   /// Envoie une notification écrite par l'admin aux destinataires choisis.
   /// Renvoie le nombre de destinataires réellement retenus par le serveur.
   Future<int> sendCustomNotification({
@@ -418,4 +432,45 @@ final adminDashboardProvider = FutureProvider<AdminDashboardData>((ref) async {
     AppLogger.error('admin.dashboard.load', error, stackTrace);
     rethrow;
   }
+});
+
+/// Raison pour laquelle une saison ne peut pas être finie maintenant, ou null
+/// si c'est possible. Même règle que la base : aucun match en attente et
+/// aucun compte rendu validé depuis moins de 24 h. La base reste juge.
+String? seasonArchiveBlocker(
+  List<Map<String, dynamic>> matches,
+  DateTime now,
+) {
+  const finished = {'termine', 'archive', 'annule'};
+  final pending =
+      matches.where((m) => !finished.contains(m['status']?.toString())).length;
+  if (pending > 0) {
+    return pending == 1
+        ? 'Impossible pour l’instant : 1 match n’est pas terminé.'
+        : 'Impossible pour l’instant : $pending matchs ne sont pas terminés.';
+  }
+  DateTime? lastValidated;
+  for (final m in matches) {
+    if (m['status']?.toString() != 'termine') continue;
+    final at = DateTime.tryParse(m['result_validated_at']?.toString() ?? '');
+    if (at != null && (lastValidated == null || at.isAfter(lastValidated))) {
+      lastValidated = at;
+    }
+  }
+  if (lastValidated != null) {
+    final opensAt = lastValidated.add(const Duration(hours: 24));
+    if (opensAt.isAfter(now)) {
+      return 'Impossible pour l’instant : un match vient d’être validé. '
+          'Les corrections restent ouvertes 24 h après la validation.';
+    }
+  }
+  return null;
+}
+
+/// Raison qui bloque « Finir la saison » (null = possible ou inconnu).
+final seasonArchiveBlockerProvider =
+    FutureProvider.family<String?, String>((ref, seasonId) async {
+  final rows =
+      await ref.watch(adminRepositoryProvider).fetchSeasonMatchStates(seasonId);
+  return seasonArchiveBlocker(rows, DateTime.now());
 });

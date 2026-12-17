@@ -74,6 +74,7 @@ function harness() {
           return this;
         },
         eq(key, value) { filters.push([key, value]); return this; },
+        gte() { return this; },
         async maybeSingle() { return { data: result()[0] ?? null, error: state.subscriptionError }; },
         async order() { return { data: result(), error: state.matchError }; },
       };

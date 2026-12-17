@@ -37,6 +37,10 @@ class _SeasonCard extends ConsumerWidget {
         ),
       );
     }
+    // En cas d'échec de lecture, le bouton reste actif : la base refuse
+    // de toute façon ce qui n'est pas permis.
+    final blocker =
+        ref.watch(seasonArchiveBlockerProvider(openSeason.id)).value;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -71,20 +75,33 @@ class _SeasonCard extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 ),
-                onPressed: () => _changeStatus(
-                  context,
-                  ref,
-                  openSeason,
-                  'archived',
-                  title: 'Finir la saison\u00A0?',
-                  message: 'La saison « ${openSeason.name} » sera archivée '
-                      'immédiatement et le classement final figé. '
-                      'C’est définitif. Tu pourras ensuite créer une '
-                      'nouvelle saison.',
-                ),
+                onPressed: blocker != null
+                    ? null
+                    : () => _changeStatus(
+                          context,
+                          ref,
+                          openSeason,
+                          'archived',
+                          title: 'Finir la saison\u00A0?',
+                          message:
+                              'La saison « ${openSeason.name} » sera archivée '
+                              'immédiatement et le classement final figé. '
+                              'C’est définitif. Tu pourras ensuite créer une '
+                              'nouvelle saison.',
+                        ),
                 child: const Text('Finir la saison'),
               ),
             ),
+            if (blocker != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                blocker,
+                key: const ValueKey('season-archive-blocker'),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: AppTheme.warning,
+                    ),
+              ),
+            ],
           ],
         ),
       ),
