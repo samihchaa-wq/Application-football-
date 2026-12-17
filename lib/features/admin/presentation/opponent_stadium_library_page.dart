@@ -63,8 +63,10 @@ class _OpponentStadiumLibraryPageState
 
   List<OpponentStadium> get _filteredItems {
     final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) return _items;
-    return _items.where((item) {
+    final sorted = [..._items]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (query.isEmpty) return sorted;
+    return sorted.where((item) {
       return item.name.toLowerCase().contains(query) ||
           (item.stadiumName?.toLowerCase().contains(query) ?? false) ||
           (item.address?.toLowerCase().contains(query) ?? false);
