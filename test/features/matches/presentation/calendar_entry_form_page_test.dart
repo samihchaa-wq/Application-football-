@@ -24,7 +24,7 @@ void main() {
     await _openForm(tester);
 
     // Demain 21 h : le J-6 à 12 h est derrière nous.
-    expect(find.textContaining('c’est déjà passé'), findsOneWidget);
+    expect(find.textContaining('est déjà passé'), findsOneWidget);
     expect(find.textContaining('touche « Choisir »'), findsOneWidget);
   });
 

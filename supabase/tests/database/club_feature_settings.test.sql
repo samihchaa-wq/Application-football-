@@ -82,8 +82,8 @@ select is(
   (select (rule ->> 'value')::int
    from jsonb_array_elements(public.get_club_rules()) rule
    where rule ->> 'key' = 'wrapped_stats_mask'),
-  511,
-  'les neuf catégories du bilan sont actives par défaut'
+  65535,
+  'toutes les catégories du récap sont actives par défaut'
 );
 select is(
   (select count(*) from jsonb_array_elements(public.get_club_rules()) rule

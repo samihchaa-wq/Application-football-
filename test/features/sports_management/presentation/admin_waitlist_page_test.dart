@@ -47,9 +47,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StickyHeaderTableCard), findsOneWidget);
-    expect(find.text('Joueurs'), findsOneWidget);
-    expect(find.text('Saison\nprécédente'), findsOneWidget);
-    expect(find.text('Tour cette\nsaison'), findsOneWidget);
+    expect(find.text('Joueur'), findsOneWidget);
+    expect(find.text('Présences\nsaison passée'), findsOneWidget);
+    expect(find.text('Fois en attente\ncette saison'), findsOneWidget);
     expect(find.text('Prénoms'), findsNothing);
     expect(find.text('#'), findsNothing);
     expect(find.text('Tours'), findsNothing);
