@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
@@ -28,7 +31,8 @@ import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.da
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 
 class FakeAuth extends StateNotifier<AuthState> implements AuthController {
-  FakeAuth() : super(const AuthState(isLoading: false));
+  FakeAuth([AuthState? state])
+      : super(state ?? const AuthState(isLoading: false));
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
@@ -117,6 +121,7 @@ Future<void> pumpHome(
   String? matchesError,
   Fake? fake,
   bool predictionSaved = false,
+  Future<PlayerCardDetails> Function()? formDetails,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -135,7 +140,27 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        authControllerProvider.overrideWith((ref) => FakeAuth()),
+        authControllerProvider.overrideWith(
+          (ref) => FakeAuth(
+            formDetails == null
+                ? null
+                : const AuthState(
+                    isLoading: false,
+                    isAuthenticated: true,
+                    profile: AuthProfile(
+                      id: 'me-id',
+                      firstName: 'Moi',
+                      lastName: '',
+                      role: AuthRole.pronostiqueur,
+                      isGoalkeeper: false,
+                      isActive: true,
+                      mustChangePassword: false,
+                    ),
+                  ),
+          ),
+        ),
+        if (formDetails != null)
+          playerCardDetailsProvider.overrideWith((ref, key) => formDetails()),
         statisticsPeriodProvider.overrideWith(
           (ref, period) async => StatisticsPeriodData(
               period: period, label: 'Saison', players: const []),
@@ -474,6 +499,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('FORME ACTUELLE'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'forme actuelle : pas de « Aucun match joué » pendant le chargement',
+      (tester) async {
+    final never = Completer<PlayerCardDetails>();
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
+      formDetails: () => never.future,
+    );
+    expect(find.text('Chargement…'), findsWidgets);
+    expect(find.text('Aucun match joué pour le moment.'), findsNothing);
+  });
+
+  testWidgets('forme actuelle : « Aucun match joué » une fois la réponse vide',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
+      formDetails: () async => const PlayerCardDetails(
+        firstName: 'Moi',
+        photoUrl: null,
+        profileId: 'me-id',
+        recentMatches: [],
+      ),
+    );
+    expect(find.text('Aucun match joué pour le moment.'), findsOneWidget);
   });
 
   testWidgets('bulle du bas : le module choisi est retrouvé', (tester) async {

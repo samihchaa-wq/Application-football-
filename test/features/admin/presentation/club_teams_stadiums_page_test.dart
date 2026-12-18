@@ -49,11 +49,11 @@ void main() {
     await _pump(tester);
     expect(find.text('Équipes et stades'), findsOneWidget);
     expect(find.text('Équipes adverses'), findsOneWidget);
-    expect(find.text('Stades du club'), findsOneWidget);
+    expect(find.text('Stades'), findsOneWidget);
     expect(find.text('FC Sud'), findsOneWidget);
     expect(find.text('Stade des Aigles'), findsNothing);
 
-    await tester.tap(find.text('Stades du club'));
+    await tester.tap(find.text('Stades'));
     await tester.pumpAndSettle();
     expect(find.text('Stade des Aigles'), findsOneWidget);
     expect(find.text('FC Sud'), findsNothing);

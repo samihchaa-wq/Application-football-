@@ -489,7 +489,7 @@ class SeasonWrapped {
     final me = xi?.players.where((p) => p.isMe).firstOrNull;
     return [
       ...statsForMask(mask),
-      if (longestStreak > 0)
+      if (longestStreak > 0 && WrappedStatOption.streak.enabledIn(mask))
         SeasonWrappedStat(
           label: 'Plus longue série',
           shortLabel: 'Plus longue série',
@@ -498,25 +498,25 @@ class SeasonWrapped {
               : '$longestStreak matchs',
           rank: streakRank,
         ),
-      if (duoName != null)
+      if (duoName != null && WrappedStatOption.duo.enabledIn(mask))
         SeasonWrappedStat(
           label: 'Duo gagnant',
           shortLabel: 'Duo gagnant',
           value: duoName!,
         ),
-      if (votedName != null)
+      if (votedName != null && WrappedStatOption.votedFor.enabledIn(mask))
         SeasonWrappedStat(
           label: 'Ton Homme du match',
           shortLabel: 'Ton Homme du match',
           value: votedName!,
         ),
-      if (fanName != null)
+      if (fanName != null && WrappedStatOption.fan.enabledIn(mask))
         SeasonWrappedStat(
           label: 'Ton premier supporter',
           shortLabel: 'Ton 1er supporter',
           value: fanName!,
         ),
-      if (me != null)
+      if (me != null && WrappedStatOption.xi.enabledIn(mask))
         SeasonWrappedStat(
           label: 'Onze type',
           shortLabel: 'Onze type',

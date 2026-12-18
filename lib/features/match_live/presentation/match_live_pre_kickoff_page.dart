@@ -399,6 +399,13 @@ class _MatchLivePreKickoffPageState
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Démarrer le match\u00A0?'),
+        content: lineup.entriesFor(MatchCompositionZone.field).length == 1
+            ? const Text(
+                'Il n’y a qu’un seul titulaire sur le terrain. '
+                'Démarrer quand même ?',
+                key: ValueKey('live-start-one-starter-warning'),
+              )
+            : null,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),

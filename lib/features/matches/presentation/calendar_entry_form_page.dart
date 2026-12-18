@@ -1030,7 +1030,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         final loss = _oddsLoss ?? (ClubRules.oddsDisabled ? 1.0 : null);
         if (win == null || draw == null || loss == null) {
           throw StateError(
-            'Sélectionne un adversaire pour calculer les cotes.',
+            'Choisis un adversaire pour calculer les cotes.',
           );
         }
         final currentSportsEnabled = ref.read(sportsManagementEnabledProvider);

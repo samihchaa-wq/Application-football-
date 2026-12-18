@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
@@ -311,7 +309,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         // Téléphone : les 8 colonnes (J B PD CS HDM G N P) doivent tenir sans
         // défilement ; le nom se coupe plutôt que de pousser des colonnes hors
         // écran.
-        final columnWidth = narrow ? 31.0 : _playerColumnWidth;
+        final columnWidth = narrow ? 38.0 : _playerColumnWidth;
         final fullPinnedWidth = pfTablePinnedWidthForNames(
           context,
           players.map(
@@ -320,9 +318,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           trailingWidth: _playerBadgeSize,
           trailingGap: nameWithBadgesGap,
         );
-        final pinnedWidth = narrow
-            ? math.min(fullPinnedWidth, screenWidth * 0.3)
-            : fullPinnedWidth;
+        final pinnedWidth = fullPinnedWidth;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -388,7 +384,7 @@ class _PlayersPinnedHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.center,
         child: Text(
           'Joueur',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(

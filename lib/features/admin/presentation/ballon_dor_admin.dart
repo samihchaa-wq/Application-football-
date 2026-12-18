@@ -199,8 +199,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(ceremonyRepositoryProvider).adminClose();
-      _say('Vote clôturé.');
+      final closed = await ref.read(ceremonyRepositoryProvider).adminClose();
+      _say(
+          closed ? 'Vote clôturé.' : 'Aucun vote n’est ouvert pour le moment.');
     } catch (_) {
       _say('Impossible de clôturer le vote.');
     }

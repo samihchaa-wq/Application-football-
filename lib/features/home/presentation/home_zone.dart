@@ -304,6 +304,14 @@ class _FormBody extends ConsumerWidget {
         isGoalkeeper: false,
       )),
     );
+    // « Aucun match joué » ne s'affiche qu'une fois la réponse reçue : pendant
+    // le chargement ou en cas d'erreur, le dire serait faux.
+    if (details.isLoading && !details.hasValue) {
+      return const _Empty('Chargement…');
+    }
+    if (details.hasError && !details.hasValue) {
+      return const _Empty('Impossible de charger ta forme.');
+    }
     final games = details.valueOrNull?.recentMatches.take(5).toList() ??
         const <PlayerMatchLine>[];
     if (games.isEmpty) return const _Empty('Aucun match joué pour le moment.');

@@ -490,34 +490,12 @@ void main() {
     expect(tester.widget<Text>(find.text('37')).textAlign, TextAlign.center);
   });
 
-  testWidgets('le classement Prono affiche un podium dès trois joueurs',
+  testWidgets('le classement Prono n’a pas de podium (comme AS Grinta)',
       (tester) async {
     leaderboard = [
       _predictor('Karim', pronos: 10, bons: 6, exacts: 2, points: 2.47),
       _predictor('Lina', pronos: 10, bons: 5, exacts: 1, points: 1.9),
       _predictor('Marc', pronos: 10, bons: 4, exacts: 1, points: 1.2),
-      _predictor('Nora', pronos: 10, bons: 1, exacts: 0, points: .3),
-    ];
-
-    await pumpStats(tester, section: 'rankings', size: const Size(375, 780));
-
-    expect(tester.takeException(), isNull);
-    final podium = find.byKey(const ValueKey('leaderboard-podium'));
-    expect(podium, findsOneWidget);
-    expect(
-      find.descendant(of: podium, matching: find.text('Karim')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: podium, matching: find.text('Nora')),
-      findsNothing,
-    );
-  });
-
-  testWidgets('pas de podium avec moins de trois joueurs', (tester) async {
-    leaderboard = [
-      _predictor('Karim', pronos: 10, bons: 6, exacts: 2, points: 2.47),
-      _predictor('Lina', pronos: 10, bons: 5, exacts: 1, points: 1.9),
     ];
 
     await pumpStats(tester, section: 'rankings');
