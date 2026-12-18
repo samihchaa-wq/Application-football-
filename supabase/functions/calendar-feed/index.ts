@@ -103,7 +103,7 @@ function eventLines(row: Record<string, unknown>): string {
 // L'adresse publique de l'app commerciale (PUBLIC_APP_URL) fait foi ; jamais
 // le site d'AS Grinta, qui recevrait sinon le lien privé d'agenda du joueur.
 const PUBLIC_APP_URL = (Deno.env.get("PUBLIC_APP_URL")?.trim() ||
-  "https://samihchaa-wq.github.io/Application-football-/").replace(/\/*$/, "/");
+  "https://app.petitfilet.fr/").replace(/\/*$/, "/");
 const SUBSCRIBE_PAGE_URL = `${PUBLIC_APP_URL}abonnement-calendrier.html`;
 
 function isBrowserNavigation(req: Request): boolean {
