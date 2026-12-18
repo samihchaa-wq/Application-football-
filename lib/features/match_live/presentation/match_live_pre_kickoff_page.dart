@@ -13,7 +13,6 @@ import 'package:petit_filet/features/sports_management/domain/match_squad_editin
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_notice_snack_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,7 +112,7 @@ class _MatchLivePreKickoffPageState
       if (_opening) {
         return const Center(
           child: PfLoader.page(
-            message: 'Préparation du Tableau Blanc…',
+            message: 'Préparation du Live…',
             semanticLabel: 'Ouverture de l’espace de suivi en direct',
           ),
         );
@@ -134,7 +133,7 @@ class _MatchLivePreKickoffPageState
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            'Le Tableau Blanc n’a pas pu être préparé. '
+            'Le Live n’a pas pu être préparé. '
             '${humanizeError(error)}\nRéférence : $reference',
             textAlign: TextAlign.center,
           ),
@@ -286,12 +285,7 @@ class _MatchLivePreKickoffPageState
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        liveNoticeSnackBar(
-          'Impossible de retirer ce joueur. L’état Live a été '
-          'resynchronisé.',
-        ),
-      );
+      // Le message « Action non confirmée » du Live suffit.
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -319,12 +313,7 @@ class _MatchLivePreKickoffPageState
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        liveNoticeSnackBar(
-          'Impossible de changer le dispositif. L’état Live a été '
-          'resynchronisé.',
-        ),
-      );
+      // Le message « Action non confirmée » du Live suffit.
     } finally {
       if (mounted) setState(() => _savingFormation = false);
     }

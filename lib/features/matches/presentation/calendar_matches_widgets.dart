@@ -536,7 +536,8 @@ class MonthlyMatchCard extends ConsumerWidget {
       _ => border,
     };
 
-    final canHaveGoalAlerts = !match.isInternal &&
+    final canHaveGoalAlerts = ClubRules.liveGoalAlertsAvailable &&
+        !match.isInternal &&
         !match.isCancelled &&
         !match.isFinished &&
         !match.isLiveSessionFinished;

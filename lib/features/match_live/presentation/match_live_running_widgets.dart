@@ -866,7 +866,7 @@ class _MatchLiveSpectatorViewState
           expanded: _journalExpanded,
           canEdit: false,
           plain: true,
-          title: 'Faits de match',
+          title: 'Faits du match',
           emptyText: 'Aucun but pour le moment.',
           onExpandedChanged: (value) =>
               setState(() => _journalExpanded = value),

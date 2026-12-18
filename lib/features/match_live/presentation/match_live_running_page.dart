@@ -102,8 +102,8 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     if (bundle.session.state == MatchLiveState.finished) {
       if (!canEdit) {
         return const _Message(
-          message: 'Le match est terminé. En attente de la publication du '
-              'compte rendu par le coach.',
+          message: 'Le match est terminé. Le compte rendu apparaîtra ici une '
+              'fois validé.',
         );
       }
       // Le Tableau Blanc est toujours posé dans une page qui défile déjà :
@@ -627,10 +627,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
       _showMessage(context, '${removed.displayName} retiré du match.');
     } catch (_) {
       if (!mounted) return;
-      _showMessage(
-        context,
-        'Impossible de retirer ce joueur. L’état Live a été resynchronisé.',
-      );
+      // Le message « Action non confirmée » du Live suffit.
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -847,10 +844,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
       _showMessage(context, 'Dispositif $nextCode appliqué.');
     } catch (_) {
       if (!mounted) return;
-      _showMessage(
-        context,
-        'Impossible de changer le dispositif. L’état Live a été resynchronisé.',
-      );
+      // Le message « Action non confirmée » du Live suffit.
     } finally {
       if (mounted) setState(() => _savingFormation = false);
     }

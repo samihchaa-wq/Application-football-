@@ -55,8 +55,8 @@ class MatchLiveTab extends ConsumerWidget {
     return stateAsync.when(
       loading: () => const Center(
         child: PfLoader.page(
-          message: 'Le Tableau Blanc se prépare…',
-          semanticLabel: 'Chargement du Tableau Blanc',
+          message: 'Le Live se prépare…',
+          semanticLabel: 'Chargement du Live',
         ),
       ),
       error: (error, _) => Center(
@@ -109,10 +109,9 @@ class MatchLiveTab extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     child: PfStatusBanner(
                       title: 'Tu ne peux pas lancer le Live',
-                      message: 'Désigne le coach dans Effectif (fiche du '
-                          'membre, bouton Coach), ou change « Live : qui le '
-                          'pilote » dans Réglages du club, rubrique Mode '
-                          'live.',
+                      message: 'Désigne le coach dans Effectif, ou change '
+                          '« Live : qui le pilote » dans Réglages du club, '
+                          'rubrique « Live : outils du coach ».',
                       compact: true,
                       action: TextButton(
                         onPressed: () => context.go('/effectif'),
@@ -140,7 +139,7 @@ class MatchLiveTab extends ConsumerWidget {
               exception: error,
               stack: stackTrace,
               library: 'match_live',
-              context: ErrorDescription('construction du Tableau Blanc'),
+              context: ErrorDescription('construction du Live'),
             ),
           );
           return const Center(
@@ -270,6 +269,7 @@ class _CoachLiveViewState extends ConsumerState<_CoachLiveView>
           bundle,
           _SomeoneElsePilots(
             matchId: matchId,
+            pilotName: bundle.session.pilotFirstName,
             onTookOver: () => _wantsPilot = true,
           ),
         ),
@@ -387,20 +387,15 @@ class _PilotPlaceAvailableState extends State<PilotPlaceAvailable> {
       padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
       child: Column(
         children: [
-          Text(
-            tooEarly
-                ? 'Le Live n’est pas encore ouvert'
-                : 'Personne ne pilote le Live',
-            textAlign: TextAlign.center,
-          ),
-          if (tooEarly && opensAt != null) ...[
-            const SizedBox(height: 8),
+          if (tooEarly && opensAt != null)
             Text(
               matchLiveOpensLabel(opensAt, now: _now()),
               key: const ValueKey('live-pilot-opens-at'),
               textAlign: TextAlign.center,
-            ),
-          ],
+            )
+          else
+            const Text('Personne ne pilote le Live',
+                textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton(
             key: const ValueKey('live-pilot-button'),
@@ -415,9 +410,14 @@ class _PilotPlaceAvailableState extends State<PilotPlaceAvailable> {
 
 /// Onglet « Piloter » alors qu'un autre téléphone pilote.
 class _SomeoneElsePilots extends ConsumerWidget {
-  const _SomeoneElsePilots({required this.matchId, required this.onTookOver});
+  const _SomeoneElsePilots({
+    required this.matchId,
+    required this.onTookOver,
+    this.pilotName,
+  });
 
   final String matchId;
+  final String? pilotName;
   final VoidCallback onTookOver;
 
   @override
@@ -427,7 +427,9 @@ class _SomeoneElsePilots extends ConsumerWidget {
       child: Column(
         children: [
           Text(
-            'Quelqu’un d’autre pilote déjà le Live',
+            pilotName == null
+                ? 'Quelqu’un d’autre pilote déjà le Live'
+                : '$pilotName pilote déjà le Live',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
@@ -594,11 +596,18 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
       matchLiveRealtimeDegradedProvider(matchId),
     );
 
-    final pilotName = ref.watch(
-      matchLiveStateProvider(matchId).select(
-        (state) => state.valueOrNull?.session.pilotFirstName,
-      ),
-    );
+    // Le nom du pilote n'est utile qu'à qui suit le direct sans pouvoir le
+    // piloter : le pilote se connaît, et celui qui pourrait piloter le lit
+    // déjà dans « X pilote déjà le Live ».
+    final canPilot =
+        ref.watch(isMatchLiveCoachProvider(matchId)).valueOrNull ?? false;
+    final pilotName = canPilot
+        ? null
+        : ref.watch(
+            matchLiveStateProvider(matchId).select(
+              (state) => state.valueOrNull?.session.pilotFirstName,
+            ),
+          );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -650,11 +659,11 @@ class _ConnectionLostNotice extends ConsumerWidget {
           final left = matchLivePilotLockLifetime.inSeconds -
               DateTime.now().difference(lostSince).inSeconds;
           final place = left > 0
-              ? 'ta place de pilote expire dans $left s'
-              : 'ta place de pilote a expiré, elle sera reprise au retour du '
+              ? 'tu restes pilote encore $left s'
+              : 'tu n’es plus pilote, tu reprends la main au retour du '
                   'réseau si personne ne l’a prise';
-          text = 'Connexion perdue : $place.'
-              '${pending > 0 ? ' $pending saisie(s) en attente.' : ''}';
+          text = 'Pas de réseau : $place.'
+              '${pending > 0 ? ' $pending saisie(s) gardée(s), envoyée(s) au retour du réseau.' : ''}';
         } else {
           text = '$pending saisie(s) en cours d’envoi.';
         }
@@ -697,7 +706,7 @@ class _RealtimeFallbackNotice extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       label:
-          'Connexion temps réel interrompue. Synchronisation de secours active.',
+          'Connexion instable : le direct se met à jour toutes les 30 secondes.',
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.errorContainer,
@@ -711,7 +720,7 @@ class _RealtimeFallbackNotice extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Temps réel interrompu. Synchronisation de secours active.',
+                  'Connexion instable : le direct se met à jour toutes les 30 secondes.',
                   style: TextStyle(color: colors.onErrorContainer),
                 ),
               ),

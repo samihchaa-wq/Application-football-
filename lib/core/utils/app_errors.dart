@@ -186,7 +186,7 @@ String _fromMessage(String raw) {
     'target account not found': 'Ce compte est introuvable.',
     'only upcoming or finished matches': 'Ce match ne peut plus être modifié.',
     'cannot be finalized before kickoff':
-        'Démarre puis termine le match dans le Tableau Blanc avant de le valider.',
+        'Démarre puis termine le match dans le Live avant de le valider.',
     'end the match before exporting':
         'Termine le match avant d’exporter le compte rendu.',
     'already been exported': 'Ce match a déjà été exporté.',
@@ -209,9 +209,9 @@ String _fromMessage(String raw) {
         'Il doit rester au moins un modérateur actif.',
     'moderator role required': 'Action réservée au modérateur.',
     'live tracking is only available for upcoming matches':
-        'Le Tableau Blanc n’est disponible que pour les prochains matchs.',
+        'Le Live n’est disponible que pour les prochains matchs.',
     'no published composition to start from':
-        'Publie d’abord la composition du match pour ouvrir le Tableau Blanc.',
+        'Publie d’abord la composition du match pour ouvrir le Live.',
     'player is not waiting for an availability response':
         'Ce joueur n’attend pas de réponse de disponibilité pour ce match.',
     'season squad': 'Ce joueur ne fait pas partie de l’effectif de la saison.',

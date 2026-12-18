@@ -291,9 +291,10 @@ class MatchLiveStateController
       }
 
       ref.read(matchLiveActionMessageProvider(arg).notifier).state = resynced
-          ? 'Action non confirmée. L’état réel du serveur a été rechargé.'
-          : 'Action non confirmée. Impossible de relire le serveur : vérifie '
-              'le Live avant de continuer.';
+          ? 'Action non confirmée. L’écran vient d’être mis à jour : '
+              'réessaie.'
+          : 'Action non confirmée, et le Live n’a pas pu être relu : '
+              'vérifie l’écran avant de continuer.';
       Error.throwWithStackTrace(error, stackTrace);
     }
   }
@@ -479,8 +480,7 @@ class MatchLiveStateController
               'match_live.pending_score_rejected', error, stackTrace);
           _pendingScores.removeAt(0);
           ref.read(matchLiveActionMessageProvider(arg).notifier).state =
-              'Une saisie faite hors connexion a été refusée par le serveur. '
-              'Vérifie le score.';
+              'Une saisie faite sans réseau a été refusée. Vérifie le score.';
         } catch (error, stackTrace) {
           AppLogger.error('match_live.pending_score_retry', error, stackTrace);
           break;
@@ -584,9 +584,8 @@ class MatchLiveStateController
         ),
       );
       _syncPendingCount();
-      ref.read(matchLiveActionMessageProvider(arg).notifier).state =
-          'Pas de réseau : ta saisie est gardée et sera envoyée dès que la '
-          'connexion revient.';
+      // Pas de message en plus : l'encadré « Pas de réseau » du Live compte
+      // déjà les saisies gardées.
       _scheduleReconnectProbe();
     }
 

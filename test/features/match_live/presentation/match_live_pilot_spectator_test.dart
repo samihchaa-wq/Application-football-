@@ -108,7 +108,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Faits de match'), findsOneWidget);
+      expect(find.text('Faits du match'), findsOneWidget);
       expect(find.text('Fin'), findsNothing);
     });
 
@@ -124,7 +124,7 @@ void main() {
 
       expect(find.text('Spectateur'), findsNothing);
       expect(find.text('Piloter'), findsNothing);
-      expect(find.text('Faits de match'), findsOneWidget);
+      expect(find.text('Faits du match'), findsOneWidget);
       expect(find.text('Fin'), findsNothing);
       expect(container.read(livePilotProvider('match-1')), LivePilot.nobody);
       expect(_lastRepository.claimCount, 0);
@@ -339,7 +339,7 @@ void main() {
 
         await _pump(tester, state: 'not_started', coach: false, admin: true);
         expect(find.text(hint), findsOneWidget);
-        expect(find.textContaining('Mode live'), findsOneWidget);
+        expect(find.textContaining('outils du coach'), findsOneWidget);
 
         // Un joueur n'a rien à régler : pas de message.
         await _pump(tester, state: 'not_started', coach: false);
