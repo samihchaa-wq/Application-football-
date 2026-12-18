@@ -309,7 +309,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         // Téléphone : les 8 colonnes (J B PD CS HDM G N P) doivent tenir sans
         // défilement ; le nom se coupe plutôt que de pousser des colonnes hors
         // écran.
-        final columnWidth = narrow ? 31.0 : _playerColumnWidth;
+        final columnWidth = narrow ? 38.0 : _playerColumnWidth;
         final fullPinnedWidth = pfTablePinnedWidthForNames(
           context,
           players.map(
