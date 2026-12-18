@@ -35,7 +35,7 @@ import { refreshMatchWeather } from "./weather_refresh.ts";
 
 // Sujet VAPID propre au service commercial (jamais AS Grinta).
 const VAPID_SUBJECT = Deno.env.get("PUBLIC_APP_URL")?.trim() ||
-  "https://samihchaa-wq.github.io/Application-football-/";
+  "https://app.petitfilet.fr/";
 
 type SubscriptionRow = {
   profile_id?: string;
