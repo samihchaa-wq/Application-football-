@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           for wf in scheduled_keepalive.yml production_watch.yml production_backup.yml \
-                    commercial_restore_drill.yml load_test.yml demo_nightly_reset.yml; do
+                    commercial_restore_drill.yml load_test.yml; do
             gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/enable" \
               && echo "Réactivé : $wf"
           done

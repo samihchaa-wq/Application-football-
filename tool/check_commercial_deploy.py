@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED_PUBLIC_URL = "https://samihchaa-wq.github.io/Application-football-/"
+EXPECTED_PUBLIC_URL = "https://app.petitfilet.fr/"
 PERSONAL_PROJECT_REFS = {
     "ovzijmqrnsgcmryinkfa",  # AS Grinta : production privée
     "yqfewxadpyulgxehhpcu",  # Carte soirée : production privée
@@ -110,7 +110,7 @@ def check(config: object, custom_public_url: str | None = None) -> list[str]:
         elif public_url != custom_public_url:
             errors.append("PUBLIC_APP_URL doit être l'adresse définitive configurée.")
     elif public_url != EXPECTED_PUBLIC_URL:
-        errors.append("PUBLIC_APP_URL doit cibler Application-football-, pas AS Grinta.")
+        errors.append("PUBLIC_APP_URL doit cibler app.petitfilet.fr, pas AS Grinta.")
 
     domain = config.get("USERNAME_DOMAIN")
     if not isinstance(domain, str) or not domain.strip() or "A-REMPLACER" in domain:
