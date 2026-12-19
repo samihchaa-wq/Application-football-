@@ -151,7 +151,7 @@ class _SeasonRecapSettingsCardState
               if (openNow != null)
                 PfSwitchTile(
                   key: const ValueKey('club-rule-year_wrapped_open_now'),
-                  label: 'Ouvrir le récap dès maintenant',
+                  label: 'Récap de l’année ouvert',
                   hint: openNow.description,
                   value: openNow.value == 1,
                   onChanged: _pending.contains(openNow.key)
