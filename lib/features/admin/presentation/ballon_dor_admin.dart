@@ -493,17 +493,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     trailing: const Icon(Icons.flag_outlined),
                     onTap: _close,
                   ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+                const Divider(height: 32),
                 Text(
                   'Catégories et nominés',
                   style: Theme.of(context).textTheme.titleLarge,
