@@ -50,7 +50,7 @@ const String _editorName = 'Samih Chaa, entrepreneur individuel (EI), '
 const String _editorShortName = 'Samih Chaa';
 const String _editorAddress =
     'Bâtiment C, appartement C103, 19 avenue de Montauban, 31150 Bruguières';
-const String _editorEmail = 'samihchaa@hotmail.com';
+const String _editorEmail = 'contact@petitfilet.fr';
 
 /// Adresse de contact de l'appli (support), déjà affichée aux clubs.
 const String _contactEmail = 'contact@petitfilet.fr';
