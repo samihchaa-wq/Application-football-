@@ -58,6 +58,7 @@ class _FakeBadgeAdminRepository implements BadgeAdminRepository {
   Future<void> replaceBadgeImage({
     required String badgeCode,
     required Uint8List bytes,
+    bool isPng = false,
   }) =>
       throw UnimplementedError();
 
