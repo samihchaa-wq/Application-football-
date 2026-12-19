@@ -197,9 +197,6 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
                     if (badge.description.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(badge.description),
-                    ] else if (badge.kind == 'custom') ...[
-                      const SizedBox(height: 4),
-                      const Text('Custom'),
                     ],
                   ],
                 ),

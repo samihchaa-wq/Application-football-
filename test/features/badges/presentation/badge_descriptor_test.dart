@@ -30,4 +30,16 @@ void main() {
     expect(cerveau.label, 'LE CERVEAU');
     expect(cerveau.period, 'SAISON');
   });
+
+  test('badge du Ballon d’or : nom de la catégorie et année en dessous', () {
+    final descriptor = badgeDescriptorFor(
+      code: 'ballondor_meilleur_joueur',
+      category: 'faits_de_jeu',
+      name: 'Trophée Yashin',
+    );
+
+    expect(descriptor.label, 'TROPHÉE YASHIN');
+    expect(descriptor.period, '${DateTime.now().year}');
+    expect(descriptor.compactTitle, isTrue);
+  });
 }

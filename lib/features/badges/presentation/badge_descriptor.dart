@@ -22,6 +22,15 @@ BadgeDescriptor badgeDescriptorFor({
   String? name,
 }) {
   final customName = name?.trim();
+  if (code?.startsWith('ballondor_') == true &&
+      customName?.isNotEmpty == true) {
+    // Badge du Ballon d'or : nom de la catégorie, année en dessous.
+    return BadgeDescriptor(
+      customName!.toUpperCase(),
+      '${DateTime.now().year}',
+      true,
+    );
+  }
   if (code?.startsWith('custom_') == true && customName?.isNotEmpty == true) {
     // Le nom d'un badge mystère est saisi librement : il est écrit en
     // majuscules sur le socle, comme tous les autres critères.
