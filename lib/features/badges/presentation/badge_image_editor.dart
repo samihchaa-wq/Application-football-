@@ -10,6 +10,7 @@ import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_picker.dart';
 import 'package:flutter/material.dart';
@@ -90,6 +91,8 @@ class _BadgeImageEditorButtonState
         context,
         badgeColor: badgeColor,
         initialBytes: initialBytes,
+        // Ballon d'or : image transparente (PNG) pour garder le ciel étoilé.
+        transparentBackground: isBallonDorBadgeColor(widget.badge.color),
       );
     } finally {
       if (mounted && edited == null) setState(() => _busy = false);
@@ -101,6 +104,7 @@ class _BadgeImageEditorButtonState
       await repository.replaceBadgeImage(
         badgeCode: widget.badge.code,
         bytes: edited,
+        isPng: isBallonDorBadgeColor(widget.badge.color),
       );
 
       ref.invalidate(badgeCatalogProvider);
