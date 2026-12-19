@@ -56,7 +56,7 @@ begin
     select season_player.id as sp_id, season_player.profile_id,
            season_player.first_name, season_player.last_name,
            season_player.joined_at,
-           coalesce(profile.photo_url, season_player.photo_url)
+           coalesce(profile.photo_url, season_player.photo_url) as photo_url
     from public.season_players season_player
     join public.profiles profile on profile.id = season_player.profile_id
     where coalesce(profile.is_test_account, false) = false
