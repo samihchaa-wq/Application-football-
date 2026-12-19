@@ -22,6 +22,9 @@ class _FakeMusic extends WrappedMusic {
   Future<void> resume() async => resumes += 1;
 
   @override
+  Future<void> ensurePlaying() async {}
+
+  @override
   Future<void> dispose() async {}
 }
 

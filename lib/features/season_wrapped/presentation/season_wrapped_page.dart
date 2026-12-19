@@ -274,7 +274,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     _startSegment();
     // Le navigateur peut refuser un son lancé sans appui : chaque appui
     // sur une diapositive retente le démarrage tant que rien ne joue.
-    if (!_muted && ClubRules.wrappedMusicEnabled) _music.resume();
+    if (!_muted && ClubRules.wrappedMusicEnabled) _music.ensurePlaying();
   }
 
   void _pause() {

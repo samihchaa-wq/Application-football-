@@ -77,6 +77,12 @@ class WrappedMusic {
     }
   }
 
+  /// Retente le démarrage si le navigateur l'a refusé ; sans effet sinon.
+  Future<void> ensurePlaying() async {
+    if (_started) return;
+    await start();
+  }
+
   Future<void> pause() async {
     if (!_started || _paused) return;
     _paused = true;
