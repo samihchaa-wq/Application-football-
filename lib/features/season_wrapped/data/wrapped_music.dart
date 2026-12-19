@@ -34,6 +34,7 @@ class WrappedMusic {
   // lecteur audio.
   late final AudioPlayer _player = AudioPlayer();
   bool _started = false;
+  bool _starting = false;
   bool _paused = false;
 
   /// `true` quand le joueur a coupé le son la dernière fois.
@@ -59,16 +60,27 @@ class WrappedMusic {
   /// Démarre la boucle. Un échec — piste absente, navigateur récalcitrant,
   /// téléphone en silencieux — ne doit jamais empêcher le bilan de s'ouvrir.
   Future<void> start() async {
-    if (_started) return;
-    _started = true;
+    if (_started || _starting) return;
+    _starting = true;
     try {
       await _player.setReleaseMode(ReleaseMode.loop);
       await _player.setVolume(.55);
       await _player.play(AssetSource(assetFor(ClubIdentity.name)));
       _paused = false;
+      // Démarré seulement après succès : un refus du navigateur laisse
+      // la possibilité de réessayer à l'appui suivant.
+      _started = true;
     } catch (error) {
       debugPrint('Musique du bilan indisponible : $error');
+    } finally {
+      _starting = false;
     }
+  }
+
+  /// Retente le démarrage si le navigateur l'a refusé ; sans effet sinon.
+  Future<void> ensurePlaying() async {
+    if (_started) return;
+    await start();
   }
 
   Future<void> pause() async {
