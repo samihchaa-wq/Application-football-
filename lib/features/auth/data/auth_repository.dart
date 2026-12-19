@@ -263,7 +263,13 @@ class AuthRepository {
     final passwordError = PasswordPolicy.validate(password);
     if (passwordError != null) throw ArgumentError(passwordError);
 
-    await _client.auth.updateUser(UserAttributes(password: password));
+    try {
+      await _client.auth.updateUser(UserAttributes(password: password));
+    } on AuthException catch (error) {
+      // Mot de passe déjà enregistré (nouvel essai après un échec de
+      // finalisation) : on termine quand même le changement.
+      if (error.code != 'same_password') rethrow;
+    }
 
     final profile = await fetchProfile();
     if (profile?.mustChangePassword == true) {
