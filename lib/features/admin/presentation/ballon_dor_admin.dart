@@ -327,8 +327,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           final name = label.trim();
           final text = hint.trim();
           final changed = existingBadge != null &&
-              (existingBadge.name != name ||
-                  existingBadge.description != text);
+              (existingBadge.name != name || existingBadge.description != text);
           if (newImage != null || changed) {
             final badgeRepository = ref.read(badgeAdminRepositoryProvider);
             final code = await badgeRepository.upsertBallonDorBadge(
