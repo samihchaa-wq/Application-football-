@@ -121,8 +121,9 @@ class BadgeAdminRepository {
   Future<void> replaceBadgeImage({
     required String badgeCode,
     required Uint8List bytes,
+    bool isPng = false,
   }) async {
-    final imageUrl = await uploadBadgeImage(bytes, 'jpg');
+    final imageUrl = await uploadBadgeImage(bytes, isPng ? 'png' : 'jpg');
     await _client.rpc('staff_update_badge_image', params: {
       'p_badge_code': badgeCode,
       'p_image_url': imageUrl,
