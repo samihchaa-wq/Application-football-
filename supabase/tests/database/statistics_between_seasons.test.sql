@@ -134,6 +134,9 @@ insert into public.year_wrapped(club_id,year,profile_id,
 select id,extract(year from now() at time zone 'Europe/Paris')::integer,
   'fa010000-0000-0000-0000-00000000000a',1,1,1,0,0,2,0,0,1
 from interseason_clubs where label='a';
+-- Le récap ne s'ouvre plus tout seul : l'admin du club A l'ouvre.
+insert into private.club_rules(club_id,key,value)
+select id,'year_wrapped_open_now',1 from interseason_clubs where label='a';
 select ok((select revision from public.shared_data_change_signals
   where club_id=(select id from interseason_clubs where label='a') and key='global')
   > (select revision from signal_before),'le calcul du bilan réveille les clients');
@@ -158,22 +161,20 @@ select is(public.get_season_wrapped_state()->>'available','true',
   'juste après l’ouverture de la suivante, la vidéo reste visible (30 jours)');
 reset role;
 set local session_replication_role = replica;
-update public.matches
-set result_validated_at = now() - interval '31 days',
-    updated_at = now() - interval '31 days'
-where id = 'fa040000-0000-0000-0000-00000000000a';
-set local session_replication_role = origin;
+-- Interrupteur admin : désactivé = fermé, activé = ouvert.
+update private.club_rules set value=0
+where key='year_wrapped_open_now'
+  and club_id=(select id from interseason_clubs where label='a');
 set local role authenticated;
 select is(public.get_season_wrapped_state()->>'available','false',
-  '31 jours après son ouverture, le récap se cache');
+  'l’interrupteur désactivé ferme le récap');
 reset role;
-
--- Interrupteur admin : « ouvrir dès maintenant » rouvre le récap de l'année.
-insert into private.club_rules(club_id,key,value)
-select id,'year_wrapped_open_now',1 from interseason_clubs where label='a';
+update private.club_rules set value=1
+where key='year_wrapped_open_now'
+  and club_id=(select id from interseason_clubs where label='a');
 set local role authenticated;
 select is(public.get_season_wrapped_state()->>'available','true',
-  'l’interrupteur « ouvrir dès maintenant » rend le récap visible');
+  'l’interrupteur activé rouvre le récap');
 reset role;
 delete from private.club_rules where key='year_wrapped_open_now';
 

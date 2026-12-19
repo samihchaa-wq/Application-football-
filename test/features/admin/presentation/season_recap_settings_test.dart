@@ -65,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('l’interrupteur ouvre le récap dès maintenant', (tester) async {
+  testWidgets('l’interrupteur ouvre le récap', (tester) async {
     await pump(tester);
     final finder =
         find.byKey(const ValueKey('club-rule-year_wrapped_open_now'));
