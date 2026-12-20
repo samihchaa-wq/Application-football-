@@ -10,14 +10,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// suivante : passé ce délai, la base cesse de servir le bilan et `available`
 /// repasse à faux.
 class SeasonWrappedState {
-  const SeasonWrappedState({
-    required this.available,
-    this.seasonName,
-  });
+  const SeasonWrappedState({required this.available, this.seasonName});
 
-  const SeasonWrappedState.unavailable()
-      : available = false,
-        seasonName = null;
+  const SeasonWrappedState.unavailable() : available = false, seasonName = null;
 
   factory SeasonWrappedState.fromJson(Map<String, dynamic> json) {
     return SeasonWrappedState(
@@ -99,10 +94,7 @@ class SeasonWrappedPosition {
 
 /// Une feuille du bilan : plusieurs critères qui se partagent en une image.
 class SeasonWrappedSheet {
-  const SeasonWrappedSheet({
-    required this.title,
-    required this.stats,
-  });
+  const SeasonWrappedSheet({required this.title, required this.stats});
 
   final String title;
   final List<SeasonWrappedStat> stats;
@@ -411,8 +403,9 @@ class SeasonWrapped {
           SeasonWrappedStat(
             label: 'Polyvalence',
             option: WrappedStatOption.position,
-            value:
-                versatility <= 1 ? '$versatility poste' : '$versatility postes',
+            value: versatility <= 1
+                ? '$versatility poste'
+                : '$versatility postes',
             rank: versatilityRank,
           ),
         ],
@@ -455,33 +448,33 @@ class SeasonWrapped {
   /// sont pas classés : un joueur qui débute en décroche mécaniquement plus
   /// qu'un ancien, le comparatif n'aurait pas de sens.
   List<SeasonWrappedStat> get stats => [
-        for (final sheet in sheets) ...sheet.stats,
-        SeasonWrappedStat(
-          label: 'Badges décrochés',
-          option: WrappedStatOption.badges,
-          shortLabel: 'Badges',
-          value: '$badgeCount',
-        ),
-      ];
+    for (final sheet in sheets) ...sheet.stats,
+    SeasonWrappedStat(
+      label: 'Badges décrochés',
+      option: WrappedStatOption.badges,
+      shortLabel: 'Badges',
+      value: '$badgeCount',
+    ),
+  ];
 
   /// Ne change ni les chiffres calculés, ni le bilan historique : seule la
   /// présentation est filtrée par les préférences du club.
   List<SeasonWrappedSheet> sheetsForMask(int mask) => [
-        for (final sheet in sheets)
-          if (sheet.stats.any((s) => s.option?.enabledIn(mask) ?? true))
-            SeasonWrappedSheet(
-              title: sheet.title,
-              stats: [
-                for (final stat in sheet.stats)
-                  if (stat.option?.enabledIn(mask) ?? true) stat,
-              ],
-            ),
-      ];
+    for (final sheet in sheets)
+      if (sheet.stats.any((s) => s.option?.enabledIn(mask) ?? true))
+        SeasonWrappedSheet(
+          title: sheet.title,
+          stats: [
+            for (final stat in sheet.stats)
+              if (stat.option?.enabledIn(mask) ?? true) stat,
+          ],
+        ),
+  ];
 
   List<SeasonWrappedStat> statsForMask(int mask) => [
-        for (final stat in stats)
-          if (stat.option?.enabledIn(mask) ?? true) stat,
-      ];
+    for (final stat in stats)
+      if (stat.option?.enabledIn(mask) ?? true) stat,
+  ];
 
   /// La fiche finale reprend TOUTES les statistiques des écrans : celles du
   /// bilan, puis la série, le duo, les votes et la place dans le onze type.
@@ -586,17 +579,59 @@ class SeasonWrappedRepository {
     } catch (_) {
       // Le onze type est un bonus : son absence n'empêche pas le récap.
     }
+    try {
+      await _client.rpc('record_year_wrapped_open');
+    } catch (_) {
+      // Le suivi des ouvertures ne doit jamais bloquer le récap.
+    }
     return SeasonWrapped.fromJson(json);
+  }
+
+  Future<List<WrappedOpenEntry>> fetchOpens() async {
+    final response = await _client.rpc('admin_get_year_wrapped_opens');
+    if (response is! Map) return const [];
+    final players = response['players'];
+    if (players is! List) return const [];
+    return [
+      for (final item in players)
+        if (item is Map)
+          WrappedOpenEntry.fromJson(Map<String, dynamic>.from(item)),
+    ];
   }
 }
 
-final seasonWrappedRepositoryProvider =
-    Provider<SeasonWrappedRepository>((ref) {
+/// Un joueur et le moment où il a ouvert son récap (nul s'il ne l'a pas fait).
+class WrappedOpenEntry {
+  const WrappedOpenEntry({required this.name, this.firstOpenedAt});
+
+  factory WrappedOpenEntry.fromJson(Map<String, dynamic> json) {
+    return WrappedOpenEntry(
+      name: json['name']?.toString() ?? '',
+      firstOpenedAt: DateTime.tryParse(
+        json['first_opened_at']?.toString() ?? '',
+      )?.toLocal(),
+    );
+  }
+
+  final String name;
+  final DateTime? firstOpenedAt;
+}
+
+final wrappedOpensProvider = FutureProvider.autoDispose<List<WrappedOpenEntry>>(
+  (ref) {
+    return ref.watch(seasonWrappedRepositoryProvider).fetchOpens();
+  },
+);
+
+final seasonWrappedRepositoryProvider = Provider<SeasonWrappedRepository>((
+  ref,
+) {
   return SeasonWrappedRepository(ref.watch(supabaseClientProvider));
 });
 
-final seasonWrappedStateProvider =
-    FutureProvider<SeasonWrappedState>((ref) async {
+final seasonWrappedStateProvider = FutureProvider<SeasonWrappedState>((
+  ref,
+) async {
   return ref.watch(seasonWrappedRepositoryProvider).fetchState();
 });
 
@@ -660,21 +695,21 @@ SeasonWrapped demoSeasonWrapped(
           'name': 'Hugo P.',
           'matches': 18,
           'wins': 11,
-          'win_pct': 61.11
+          'win_pct': 61.11,
         },
         {
           'family': 'Arrière latéral',
           'name': 'Sami T.',
           'matches': 9,
           'wins': 6,
-          'win_pct': 66.67
+          'win_pct': 66.67,
         },
         {
           'family': 'Défenseur central',
           'name': 'Karim B.',
           'matches': 15,
           'wins': 10,
-          'win_pct': 66.67
+          'win_pct': 66.67,
         },
         {
           'family': 'Défenseur central',
@@ -682,56 +717,56 @@ SeasonWrapped demoSeasonWrapped(
           'matches': 12,
           'wins': 8,
           'win_pct': 66.67,
-          'is_me': true
+          'is_me': true,
         },
         {
           'family': 'Arrière latéral',
           'name': 'Noah R.',
           'matches': 8,
           'wins': 5,
-          'win_pct': 62.5
+          'win_pct': 62.5,
         },
         {
           'family': 'Milieu défensif',
           'name': 'Yanis M.',
           'matches': 14,
           'wins': 10,
-          'win_pct': 71.43
+          'win_pct': 71.43,
         },
         {
           'family': 'Milieu',
           'name': 'Lucas D.',
           'matches': 10,
           'wins': 7,
-          'win_pct': 70.0
+          'win_pct': 70.0,
         },
         {
           'family': 'Milieu',
           'name': 'Tom G.',
           'matches': 7,
           'wins': 5,
-          'win_pct': 71.43
+          'win_pct': 71.43,
         },
         {
           'family': 'Ailier',
           'name': 'Adam K.',
           'matches': 8,
           'wins': 6,
-          'win_pct': 75.0
+          'win_pct': 75.0,
         },
         {
           'family': 'Attaquant',
           'name': 'Léo V.',
           'matches': 13,
           'wins': 10,
-          'win_pct': 76.92
+          'win_pct': 76.92,
         },
         {
           'family': 'Ailier',
           'name': 'Enzo F.',
           'matches': 7,
           'wins': 5,
-          'win_pct': 71.43
+          'win_pct': 71.43,
         },
       ],
     },

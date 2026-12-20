@@ -4,6 +4,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
+import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 
 /// Les réglages du récap de l'année, regroupés dans l'écran Saison :
@@ -38,10 +39,12 @@ class _SeasonRecapSettingsCardState
     try {
       final rules = await ref.read(clubRepositoryProvider).fetchRules();
       if (!mounted) return;
-      setState(() => _rules = {
-            for (final rule in rules)
-              if (_keys.contains(rule.key)) rule.key: rule,
-          });
+      setState(
+        () => _rules = {
+          for (final rule in rules)
+            if (_keys.contains(rule.key)) rule.key: rule,
+        },
+      );
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -50,20 +53,24 @@ class _SeasonRecapSettingsCardState
   Future<void> _set(ClubRule rule, int value) async {
     setState(() => _pending.add(rule.key));
     try {
-      final rules =
-          await ref.read(clubRepositoryProvider).setRule(rule.key, value);
+      final rules = await ref
+          .read(clubRepositoryProvider)
+          .setRule(rule.key, value);
       if (!mounted) return;
-      setState(() => _rules = {
-            for (final item in rules)
-              if (_keys.contains(item.key)) item.key: item,
-          });
+      setState(
+        () => _rules = {
+          for (final item in rules)
+            if (_keys.contains(item.key)) item.key: item,
+        },
+      );
       applyClubRules(rules);
       refreshClubConfiguration(ref.invalidate);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('La règle n’a pas pu être enregistrée.')),
+            content: Text('La règle n’a pas pu être enregistrée.'),
+          ),
         );
       }
     } finally {
@@ -182,10 +189,53 @@ class _SeasonRecapSettingsCardState
                       ? null
                       : () => _chooseStats(stats),
                 ),
+              const _WrappedOpensList(),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// Qui a ouvert son récap, et quand.
+class _WrappedOpensList extends ConsumerWidget {
+  const _WrappedOpensList();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final opens = ref.watch(wrappedOpensProvider);
+    return opens.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (entries) {
+        if (entries.isEmpty) return const SizedBox.shrink();
+        final done = entries.where((e) => e.firstOpenedAt != null).length;
+        return ExpansionTile(
+          key: const ValueKey('wrapped-opens'),
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Ouvertures du récap'),
+          subtitle: Text('$done sur ${entries.length} ont ouvert le leur'),
+          children: [
+            for (final entry in entries)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(entry.name),
+                trailing: Text(
+                  entry.firstOpenedAt == null
+                      ? 'Pas encore'
+                      : '${_two(entry.firstOpenedAt!.day)}/'
+                            '${_two(entry.firstOpenedAt!.month)} '
+                            '${_two(entry.firstOpenedAt!.hour)}h'
+                            '${_two(entry.firstOpenedAt!.minute)}',
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
