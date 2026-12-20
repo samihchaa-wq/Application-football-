@@ -23,6 +23,11 @@ create policy club_isolation on public.year_wrapped_opens
 create policy club_scope_access on public.year_wrapped_opens
   for all to club_scope using (true) with check (true);
 
+create policy active_authenticated_profile_only on public.year_wrapped_opens
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
+
 create or replace function public.record_year_wrapped_open()
  returns void
  language plpgsql
