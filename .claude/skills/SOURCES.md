@@ -16,6 +16,7 @@
 | email-template-write, email-template-check | github.com/getbrevo/brevo-skills | 88db934 | MIT |
 | ponytail | github.com/DietrichGebert/ponytail | main (2026-11-24) | MIT |
 | product-marketing, copywriting, launch, social, emails (Marketing Skills, sans evals) | github.com/coreyhaines31/marketingskills | 90606af | MIT |
+| humanizer | github.com/blader/humanizer (SKILL.md + LICENSE seuls) | 772ddef | MIT |
 
 Copies figées : pas de mise à jour automatique. Relire avant de mettre à jour.
 
@@ -26,3 +27,4 @@ Copies figées : pas de mise à jour automatique. Relire avant de mettre à jour
 - web-design-guidelines : section « Ce projet » pour traduire les règles HTML en Flutter.
 
 - state-management-riverpod, release-and-store-shipping, forms-and-input, ui-states-and-feedback : encadré « Ce projet » (Riverpod 2.6, publication web actuelle).
+- humanizer : écrit pour l'anglais ; pour les textes français de l'appli et des e-mails, n'appliquer que les règles transposables (tirets, formules creuses, triades forcées).
