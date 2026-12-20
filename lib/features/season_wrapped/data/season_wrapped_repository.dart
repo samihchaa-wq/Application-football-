@@ -12,7 +12,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class SeasonWrappedState {
   const SeasonWrappedState({required this.available, this.seasonName});
 
-  const SeasonWrappedState.unavailable() : available = false, seasonName = null;
+  const SeasonWrappedState.unavailable()
+      : available = false,
+        seasonName = null;
 
   factory SeasonWrappedState.fromJson(Map<String, dynamic> json) {
     return SeasonWrappedState(
@@ -403,9 +405,8 @@ class SeasonWrapped {
           SeasonWrappedStat(
             label: 'Polyvalence',
             option: WrappedStatOption.position,
-            value: versatility <= 1
-                ? '$versatility poste'
-                : '$versatility postes',
+            value:
+                versatility <= 1 ? '$versatility poste' : '$versatility postes',
             rank: versatilityRank,
           ),
         ],
@@ -448,33 +449,33 @@ class SeasonWrapped {
   /// sont pas classés : un joueur qui débute en décroche mécaniquement plus
   /// qu'un ancien, le comparatif n'aurait pas de sens.
   List<SeasonWrappedStat> get stats => [
-    for (final sheet in sheets) ...sheet.stats,
-    SeasonWrappedStat(
-      label: 'Badges décrochés',
-      option: WrappedStatOption.badges,
-      shortLabel: 'Badges',
-      value: '$badgeCount',
-    ),
-  ];
+        for (final sheet in sheets) ...sheet.stats,
+        SeasonWrappedStat(
+          label: 'Badges décrochés',
+          option: WrappedStatOption.badges,
+          shortLabel: 'Badges',
+          value: '$badgeCount',
+        ),
+      ];
 
   /// Ne change ni les chiffres calculés, ni le bilan historique : seule la
   /// présentation est filtrée par les préférences du club.
   List<SeasonWrappedSheet> sheetsForMask(int mask) => [
-    for (final sheet in sheets)
-      if (sheet.stats.any((s) => s.option?.enabledIn(mask) ?? true))
-        SeasonWrappedSheet(
-          title: sheet.title,
-          stats: [
-            for (final stat in sheet.stats)
-              if (stat.option?.enabledIn(mask) ?? true) stat,
-          ],
-        ),
-  ];
+        for (final sheet in sheets)
+          if (sheet.stats.any((s) => s.option?.enabledIn(mask) ?? true))
+            SeasonWrappedSheet(
+              title: sheet.title,
+              stats: [
+                for (final stat in sheet.stats)
+                  if (stat.option?.enabledIn(mask) ?? true) stat,
+              ],
+            ),
+      ];
 
   List<SeasonWrappedStat> statsForMask(int mask) => [
-    for (final stat in stats)
-      if (stat.option?.enabledIn(mask) ?? true) stat,
-  ];
+        for (final stat in stats)
+          if (stat.option?.enabledIn(mask) ?? true) stat,
+      ];
 
   /// La fiche finale reprend TOUTES les statistiques des écrans : celles du
   /// bilan, puis la série, le duo, les votes et la place dans le onze type.

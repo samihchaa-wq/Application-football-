@@ -53,9 +53,8 @@ class _SeasonRecapSettingsCardState
   Future<void> _set(ClubRule rule, int value) async {
     setState(() => _pending.add(rule.key));
     try {
-      final rules = await ref
-          .read(clubRepositoryProvider)
-          .setRule(rule.key, value);
+      final rules =
+          await ref.read(clubRepositoryProvider).setRule(rule.key, value);
       if (!mounted) return;
       setState(
         () => _rules = {
@@ -228,9 +227,9 @@ class _WrappedOpensList extends ConsumerWidget {
                   entry.firstOpenedAt == null
                       ? 'Pas encore'
                       : '${_two(entry.firstOpenedAt!.day)}/'
-                            '${_two(entry.firstOpenedAt!.month)} '
-                            '${_two(entry.firstOpenedAt!.hour)}h'
-                            '${_two(entry.firstOpenedAt!.minute)}',
+                          '${_two(entry.firstOpenedAt!.month)} '
+                          '${_two(entry.firstOpenedAt!.hour)}h'
+                          '${_two(entry.firstOpenedAt!.minute)}',
                 ),
               ),
           ],
