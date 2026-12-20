@@ -17,6 +17,8 @@
 | ponytail | github.com/DietrichGebert/ponytail | main (2026-11-24) | MIT |
 | product-marketing, copywriting, launch, social, emails (Marketing Skills, sans evals) | github.com/coreyhaines31/marketingskills | 90606af | MIT |
 | humanizer | github.com/blader/humanizer (SKILL.md + LICENSE seuls) | 772ddef | MIT |
+| frontend-design | github.com/anthropics/skills (SKILL.md + LICENSE seuls) | c82f95b | Apache-2.0 |
+| taste-copywriting (partie rédaction de Taste seule, sans scripts) | github.com/Leonxlnx/taste-skill | bada7b7 | MIT |
 
 Copies figées : pas de mise à jour automatique. Relire avant de mettre à jour.
 
