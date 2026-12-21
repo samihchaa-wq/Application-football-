@@ -201,7 +201,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     try {
       final closed = await ref.read(ceremonyRepositoryProvider).adminClose();
       _say(
-          closed ? 'Vote clôturé.' : 'Aucun vote n’est ouvert pour le moment.');
+        closed ? 'Vote clôturé.' : 'Aucun vote n’est ouvert pour le moment.',
+      );
     } catch (_) {
       _say('Impossible de clôturer le vote.');
     }
@@ -313,7 +314,10 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final repository = ref.read(ceremonyRepositoryProvider);
     try {
       if (action == 'delete') {
-        await repository.adminDeleteCategory(category!.key);
+        final votes = await repository.adminCategoryVoteCount(category!.key);
+        if (!mounted) return;
+        if (!await _confirmDelete(category.label, votes)) return;
+        await repository.adminDeleteCategory(category.key);
       } else {
         await repository.adminSaveCategory(
           key: category?.key,
@@ -348,6 +352,36 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     } catch (_) {
       _say('Enregistrement impossible. Vérifie le nom.');
     }
+  }
+
+  Future<bool> _confirmDelete(String label, int votes) async {
+    final lost = votes == 0
+        ? 'Aucun vote n’a été donné dans cette catégorie.'
+        : votes == 1
+            ? '1 vote donné dans cette catégorie sera perdu.'
+            : '$votes votes donnés dans cette catégorie seront perdus.';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Supprimer « $label » ?'),
+        content: Text(
+          '$lost Les nominés de la catégorie seront aussi '
+          'supprimés. Cette action est définitive.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            key: const ValueKey('ceremony-confirm-delete'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Future<void> _move(CeremonyCategorySetup category, int delta) async {
@@ -421,10 +455,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     );
     if (result == null) return;
     try {
-      await repository.adminSetNominees(
-        category.key,
-        chosen.toList(),
-      );
+      await repository.adminSetNominees(category.key, chosen.toList());
       _say('Nominés enregistrés.');
     } catch (_) {
       _say('Enregistrement impossible.');
