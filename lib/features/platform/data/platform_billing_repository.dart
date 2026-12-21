@@ -28,6 +28,14 @@ class GrantedPeriod {
   final bool trialExtension;
 }
 
+class PendingCardRefund extends UserFacingError {
+  PendingCardRefund()
+      : super(
+          'Ne le relance pas. Vérifie son état dans Stripe. '
+          'Aucun accès n’a été retiré par cette demande.',
+        );
+}
+
 /// Résultat d'un remboursement : numéro d'avoir s'il a pu être émis.
 class RecordedRefund {
   const RecordedRefund({
@@ -173,7 +181,14 @@ class PlatformBillingRepository {
       'reason': _clean(reason) ?? '',
       'request_id': requestId ?? newRequestId(),
     }).timeout(const Duration(seconds: 30));
-    if (result is! Map || result['refunded'] != true) {
+    if (result is Map &&
+        (result['stripe_status'] == 'pending' ||
+            result['stripe_status'] == 'requires_action')) {
+      throw PendingCardRefund();
+    }
+    if (result is! Map ||
+        result['refunded'] != true ||
+        result['stripe_status'] != 'succeeded') {
       throw UserFacingError('Stripe n’a pas confirmé le remboursement.');
     }
     final recorded = result['result'];

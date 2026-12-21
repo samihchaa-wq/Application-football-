@@ -16,11 +16,20 @@
 Il n'y a plus de parrainage ni d'année offerte (retiré le 13/12/2026) : un seul
 prix, celui du club (79 € par an par défaut).
 
-Remboursements : depuis la fiche d'un club dans le Gestionnaire
-(« Rembourser »). Une carte est remboursée par la fonction `stripe-refund`
-(au nom de l'éditeur) ; un remboursement fait dans le tableau de bord Stripe
-est aussi enregistré (événement `refund.created`). Chaque remboursement crée
-un avoir numéroté AV-AAAA-NNNN dès que la facture du paiement est émise.
+Depuis la fiche du club, « Rembourser » appelle `stripe-refund`. Le serveur
+et le gestionnaire attendent un statut Stripe `succeeded`. Un remboursement
+en attente ou nécessitant une action ne crée aucun avoir et ne doit pas être
+relancé. Vérifier son état dans Stripe. Les événements `refund.created` et
+`refund.updated` prennent le relais en cas de confirmation différée ou de
+remboursement depuis le tableau de bord Stripe. La base déduplique par
+identifiant de remboursement. Un remboursement confirmé émet l’avoir dès
+que la facture existe. Le remboursement intégral du paiement qui porte
+l’échéance active retire l’année correspondante.
+
+Activer aussi `refund.failed` pour voir les échecs tardifs dans le journal.
+Rapprocher tout échec avec la fiche Stripe, l’avoir et l’échéance du club.
+Un échec reçu après un succès déjà comptabilisé exige une vérification
+humaine. Aucun avoir historique n’est annulé automatiquement.
 
 Contestations : l'événement `charge.dispute.*` crée une alerte dans
 « À faire ». La réponse se fait dans le tableau de bord Stripe ; l'éditeur
@@ -45,7 +54,7 @@ lien du reçu (visibles dans la Caisse et la fiche club).
    - événements : `checkout.session.completed`,
      `checkout.session.async_payment_succeeded`,
      `checkout.session.async_payment_failed`, `refund.created`,
-     `refund.updated`, `charge.dispute.created`, `charge.dispute.updated`,
+     `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.updated`,
      `charge.dispute.closed`.
 5. Tester en mode test (carte `4242 4242 4242 4242`), puis passer en clés live
    (nouveau point de terminaison live, nouveau `whsec_…`).
