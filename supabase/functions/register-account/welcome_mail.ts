@@ -60,7 +60,7 @@ export function welcomeMail(input: WelcomeMailInput): {
       "Ensuite, pour que ça prenne avec l’équipe, 3 étapes suffisent :",
       "1. Invite tes joueurs : envoie le lien d’invitation dans le groupe WhatsApp du club.",
       "2. Crée le prochain match : date, lieu, adversaire. Chacun répond présent ou absent.",
-      "3. Le jour du match, lance le direct : buts, passes et cartons arrivent chez tout le monde.",
+      "3. Le jour du match, lance le direct : le score, les buteurs et les passeurs s’affichent chez tout le monde.",
       "",
       price,
       "",
