@@ -523,6 +523,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/auth/register',
         builder: (_, state) => AuthRegisterPage(
           initialInviteCode: state.uri.queryParameters['code'],
+          startInCreateMode: state.uri.queryParameters['mode'] == 'create',
         ),
       ),
       GoRoute(
