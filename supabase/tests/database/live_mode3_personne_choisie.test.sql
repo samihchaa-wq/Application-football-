@@ -5,8 +5,8 @@ set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
 insert into auth.users(id,email,raw_user_meta_data) values
-('5c100000-0000-0000-0000-000000000001','m3-coach@example.invalid','{"first_name":"Coach","last_name":"M3"}'::jsonb),
-('5c100000-0000-0000-0000-000000000002','m3-joueur@example.invalid','{"first_name":"Joueur","last_name":"M3"}'::jsonb);
+('5c100000-0000-0000-0000-000000000001','m3-coach@example.invalid','{"first_name":"Coach","last_name":"Choisie"}'::jsonb),
+('5c100000-0000-0000-0000-000000000002','m3-joueur@example.invalid','{"first_name":"Joueur","last_name":"Choisie"}'::jsonb);
 
 update public.profiles
 set role = 'pronostiqueur', status = 'active', updated_at = now()
@@ -19,7 +19,7 @@ where key = 'sports_management';
 insert into public.seasons(id,name,status)
 values ('5c200000-0000-0000-0000-000000000001','2108-2109','open');
 insert into public.season_players(id,season_id,first_name,last_name,is_goalkeeper,is_active,is_coach,profile_id)
-values ('5c700000-0000-0000-0000-000000000001','5c200000-0000-0000-0000-000000000001','Coach','M3',false,true,true,'5c100000-0000-0000-0000-000000000001');
+values ('5c700000-0000-0000-0000-000000000001','5c200000-0000-0000-0000-000000000001','Coach','Choisie',false,true,true,'5c100000-0000-0000-0000-000000000001');
 insert into public.matches(id,season_id,match_date,match_time,location,planned_duration_minutes,status,match_type,created_by)
 values ('5c300000-0000-0000-0000-000000000001','5c200000-0000-0000-0000-000000000001',current_date + 1,'20:00'::time,'domicile',90,'a_venir','amical','5c100000-0000-0000-0000-000000000001');
 insert into public.match_live_sessions(match_id,state,planned_duration_minutes,half,elapsed_seconds,running_since,updated_by)
