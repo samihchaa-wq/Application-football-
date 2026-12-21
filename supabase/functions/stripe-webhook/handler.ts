@@ -15,6 +15,7 @@ import type {
   createClient,
   SupabaseClient,
 } from "jsr:@supabase/supabase-js@2.95.0";
+import { refundState } from "../_shared/refund_status.ts";
 import { verifyStripeSignature } from "./signature.ts";
 
 export interface StripeWebhookDependencies {
@@ -68,7 +69,7 @@ const CHECKOUT = new Set([
   "checkout.session.async_payment_succeeded",
 ]);
 const CHECKOUT_FAILED = new Set(["checkout.session.async_payment_failed"]);
-const REFUND = new Set(["refund.created", "refund.updated"]);
+const REFUND = new Set(["refund.created", "refund.updated", "refund.failed"]);
 const DISPUTE = new Set([
   "charge.dispute.created",
   "charge.dispute.updated",
@@ -134,7 +135,7 @@ export function createStripeWebhookHandler({
       : CHECKOUT_FAILED.has(type)
       ? await handleCheckoutFailed(admin, object as CheckoutSession)
       : REFUND.has(type)
-      ? await handleRefund(admin, object as StripeRefund)
+      ? await handleRefund(admin, type, object as StripeRefund)
       : await handleDispute(admin, object as StripeDispute);
 
     if (outcome.error) {
@@ -287,14 +288,25 @@ async function handleCheckoutFailed(
 
 async function handleRefund(
   admin: SupabaseClient,
+  type: string,
   refund: StripeRefund | undefined,
 ): Promise<{ status: number; body: unknown; error?: string }> {
-  // Un remboursement échoué ou annulé ne compte pas.
-  if (
-    !refund?.id || !refund.payment_intent || !Number.isInteger(refund.amount) ||
-    refund.status === "failed" || refund.status === "canceled"
-  ) {
+  const state = refundState(refund?.status);
+  if (state === "waiting" && type !== "refund.failed") {
     return { status: 200, body: { received: true, ignored: true } };
+  }
+  if (
+    type === "refund.failed" || state !== "confirmed" ||
+    !refund?.id || !refund.payment_intent || !Number.isInteger(refund.amount) ||
+    (refund.amount ?? 0) <= 0
+  ) {
+    // Conserver un signal dans le journal du gestionnaire pour rapprochement,
+    // sans demander à Stripe de renvoyer en boucle un refus définitif.
+    return {
+      status: 200,
+      body: { received: true, ignored: true },
+      error: "Remboursement non confirmé ou invalide. Vérifier le paiement dans Stripe.",
+    };
   }
   const { data, error } = await admin.rpc("stripe_record_refund", {
     p_payment_intent_id: refund.payment_intent,

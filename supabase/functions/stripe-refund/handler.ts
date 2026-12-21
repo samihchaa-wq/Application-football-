@@ -5,7 +5,8 @@
 // éditeur et que le montant est remboursable (platform_prepare_card_refund).
 // Stripe rembourse, puis la base enregistre le remboursement et son avoir
 // (platform_record_refund). Si cette dernière étape échoue, l'événement
-// refund.created de Stripe l'enregistre quand même (stripe-webhook).
+// refund.created ou refund.updated confirmé prend le relais (stripe-webhook).
+import { refundState } from "../_shared/refund_status.ts";
 import type { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import {
   readBoundedJson,
@@ -147,6 +148,22 @@ export function createStripeRefundHandler({
         { error: "Stripe a refusé le remboursement." },
         502,
       );
+    }
+
+    const state = refundState(refund.status);
+    if (state !== "confirmed") {
+      const result = {
+        refunded: false,
+        recorded: false,
+        stripe_status: refund.status ?? null,
+      };
+      if (state === "waiting") return jsonResponse(result, 202);
+      return jsonResponse({
+        ...result,
+        error: state === "rejected"
+          ? "Le remboursement a échoué ou a été annulé sur Stripe."
+          : "Statut de remboursement inconnu. Vérifie Stripe avant tout nouvel essai.",
+      }, 502);
     }
 
     const recorded = await caller.rpc("platform_record_refund", {

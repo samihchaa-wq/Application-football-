@@ -150,3 +150,18 @@ Deno.test("un montant de 0 ou négatif est refusé sans appel", async () => {
     assertEquals(events, []);
   }
 });
+
+for (const status of ["pending", "requires_action", "failed", "canceled", "unknown", undefined]) {
+  Deno.test(`Stripe renvoie un identifiant mais le remboursement est ${status} : aucun avoir`, async () => {
+    const { handler, events } = fixture({
+      stripe: { status: 200, body: { id: "re_1", status } },
+    });
+    const response = await handler(request());
+    assertEquals(events.length, 2);
+    assertEquals(response.status, ["pending", "requires_action"].includes(status ?? "") ? 202 : 502);
+    const result = await response.json();
+    assertEquals(result.refunded, false);
+    assertEquals(result.recorded, false);
+    assertEquals(result.stripe_status, status ?? null);
+  });
+}

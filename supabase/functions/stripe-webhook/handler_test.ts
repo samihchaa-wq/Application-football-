@@ -300,3 +300,53 @@ Deno.test("une signature tronquée ou allongée est refusée", async () => {
     true,
   );
 });
+
+for (const type of ["refund.created", "refund.updated"]) {
+  for (const status of ["pending", "requires_action", "failed", "canceled", "unknown", undefined]) {
+    Deno.test(`${type} ${status} : journal seulement, aucun effet sur le paiement`, async () => {
+      const { handler, calls } = fixture();
+      const response = await handler(await signedRequest({
+        id: "evt_wait", type,
+        data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status } },
+      }));
+      assertEquals(response.status, 200);
+      assertEquals((await response.json()).ignored, true);
+      assertEquals(calls.map((call) => (call as { name: string }).name), ["stripe_log_event"]);
+    });
+  }
+}
+
+Deno.test("remboursement en attente puis confirmé : seul le succès déclenche l’enregistrement", async () => {
+  const { handler, calls } = fixture();
+  for (const [type, status] of [["refund.created", "pending"], ["refund.updated", "succeeded"]]) {
+    const response = await handler(await signedRequest({
+      id: "evt_" + status, type,
+      data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status } },
+    }));
+    assertEquals(response.status, 200);
+  }
+  assertEquals(calls.map((call) => (call as { name: string }).name),
+    ["stripe_log_event", "stripe_record_refund", "stripe_log_event"]);
+});
+
+Deno.test("échec de la base après confirmation : demander une nouvelle livraison à Stripe", async () => {
+  const { handler } = fixture({ message: "indisponible" });
+  const response = await handler(await signedRequest({
+    id: "evt_retry", type: "refund.updated",
+    data: { object: { id: "re_1", amount: 1200, payment_intent: "pi_1", status: "succeeded" } },
+  }));
+  assertEquals(response.status, 500);
+});
+
+Deno.test("refund.failed reste visible au gestionnaire sans modifier la comptabilité", async () => {
+  const { handler, calls } = fixture();
+  const response = await handler(await signedRequest({
+    id: "evt_failed", type: "refund.failed",
+    data: { object: { id: "re_1", amount: 7900, payment_intent: "pi_1", status: "failed" } },
+  }));
+  assertEquals(response.status, 200);
+  assertEquals(calls.length, 1);
+  const event = calls[0] as { name: string; args: { p_ok: boolean } };
+  assertEquals(event.name, "stripe_log_event");
+  assertEquals(event.args.p_ok, false);
+});
