@@ -18,9 +18,9 @@ import { checkCaptcha } from "./captcha.ts";
 import { welcomeMail } from "./welcome_mail.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
+import { validatePassword } from "./password_policy.ts";
 import {
   isWeakPasswordError,
-  validatePassword,
   WEAK_PASSWORD_MESSAGE,
 } from "./password_policy.ts";
 import { withCors } from "../_shared/cors.ts";
