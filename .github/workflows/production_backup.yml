@@ -69,6 +69,7 @@ jobs:
           version: 2.111.0
 
       - name: Export commercial PostgreSQL and all Storage bytes and encrypt
+        id: encrypted
         shell: bash
         run: |
           set -euo pipefail
@@ -190,39 +191,23 @@ jobs:
           fi
           enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
           coffre="$RUNNER_TEMP/petit-filet-coffre-${GITHUB_RUN_ID}.json.enc"
-          files=("$enc" "$enc.sha256")
-          if [ -s "$coffre" ]; then files+=("$coffre" "$coffre.sha256"); else echo "::warning::Copie du coffre absente : seule l'archive principale est déposée."; fi
-          for f in "${files[@]}"; do
-            name="backups/$(basename "$f")"
-            curl -fsS -m 300 -X POST "$base/object/sauvegardes/$name" \
-              -H "Authorization: Bearer $key" -H "apikey: $key" \
-              -H "Content-Type: application/octet-stream" --data-binary "@$f" > /dev/null
-            size="$(curl -fsS -m 300 -H "Authorization: Bearer $key" -H "apikey: $key" \
-              "$base/object/authenticated/sauvegardes/$name" | wc -c)"
-            test "$size" -eq "$(stat -c %s "$f")" || { echo '::error::Taille copiée différente.'; exit 1; }
-          done
-          # Rétention : 7 quotidiennes + 4 hebdomadaires + 3 mensuelles (la plus
-          # récente est toujours gardée). Le script décide, ce bloc supprime
-          # l'archive, son empreinte et la copie du coffre de secrets du même run.
-          curl -fsS -m 60 -X POST "$base/object/list/sauvegardes" \
-            -H "Authorization: Bearer $key" -H "apikey: $key" -H "Content-Type: application/json" \
-            -d '{"prefix":"backups","limit":1000,"sortBy":{"column":"created_at","order":"desc"}}' \
-            | jq -r '.[]|select(.name|endswith(".tar.gz.gpg"))|"\(.name) \(.created_at)"' \
-            | python3 tool/qa/backup_retention.py > "$RUNNER_TEMP/old.txt"
-          while IFS= read -r n; do
-            id="${n#petit-filet-commercial-}"; id="${id%.tar.gz.gpg}"
-            for x in "$n" "$n.sha256" "petit-filet-coffre-$id.json.enc" "petit-filet-coffre-$id.json.enc.sha256"; do
-              curl -fsS -m 60 -X DELETE "$base/object/sauvegardes/backups/$x" \
-                -H "Authorization: Bearer $key" -H "apikey: $key" > /dev/null || true
-            done
-          done < "$RUNNER_TEMP/old.txt"
-          echo "Sauvegarde chiffrée copiée dans le coffre privé et relue (taille conforme)."
+          args=("$enc")
+          if [ -s "$coffre" ] && [ -s "$coffre.sha256" ]; then
+            args+=("$coffre")
+          else
+            echo "::warning::Copie du coffre absente. Seule l'archive principale est déposée."
+          fi
+          PF_VAULT_KEY="$key" python3 tool/qa/backup_vault.py upload "${args[@]}"
+          echo "Archive déposée et relue dans le coffre privé."
 
       # Copie HORS Supabase : si le projet Supabase est perdu, les archives
       # chiffrées existent encore ailleurs. Stockage compatible S3 (Cloudflare R2,
       # Backblaze B2...). Les fichiers sont déjà chiffrés (AES256) avant l'envoi.
       # Sans les 4 secrets OFFSITE_S3_*, l'étape est ignorée avec un avertissement.
       - name: Copy encrypted archives to external storage (off Supabase)
+        # Tenter aussi la copie externe si le dépôt privé a échoué.
+        # Ne jamais envoyer une archive dont la vérification locale a échoué.
+        if: ${{ !cancelled() && steps.encrypted.outcome == 'success' }}
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.OFFSITE_S3_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.OFFSITE_S3_SECRET }}
@@ -234,20 +219,24 @@ jobs:
           set -euo pipefail
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] \
              || [ -z "$OFFSITE_S3_ENDPOINT" ] || [ -z "$OFFSITE_S3_BUCKET" ]; then
-            echo "::warning::Stockage externe non configuré (secrets OFFSITE_S3_*) : la sauvegarde reste uniquement dans Supabase."
+            echo "::warning::Stockage externe non configuré (secrets OFFSITE_S3_*) : aucune copie externe effectuée."
             exit 0
           fi
           echo "::add-mask::$OFFSITE_S3_ENDPOINT"
           s3() { aws --endpoint-url "$OFFSITE_S3_ENDPOINT" s3 "$@"; }
           enc="$RUNNER_TEMP/petit-filet-commercial-${GITHUB_RUN_ID}.tar.gz.gpg"
           coffre="$RUNNER_TEMP/petit-filet-coffre-${GITHUB_RUN_ID}.json.enc"
-          for f in "$enc" "$enc.sha256" "$coffre" "$coffre.sha256"; do
-            [ -s "$f" ] || continue
+          files=("$enc.sha256")
+          if [ -s "$coffre" ] && [ -s "$coffre.sha256" ]; then
+            files+=("$coffre" "$coffre.sha256")
+          fi
+          files+=("$enc")
+          for f in "${files[@]}"; do
             name="$(basename "$f")"
-            s3 cp --only-show-errors "$f" "s3://$OFFSITE_S3_BUCKET/backups/$name"
-            # Relecture : la copie distante doit avoir exactement la même taille.
-            remote="$(s3 ls "s3://$OFFSITE_S3_BUCKET/backups/$name" | awk '{print $3}')"
-            test "$remote" = "$(stat -c %s "$f")" || { echo '::error::Copie externe : taille différente.'; exit 1; }
+            dest="s3://$OFFSITE_S3_BUCKET/backups/$name"
+            s3 cp --only-show-errors "$f" "$dest"
+            remote="$(s3 cp --only-show-errors "$dest" - | sha256sum | cut -d' ' -f1)"
+            test "$remote" = "$(sha256sum "$f" | cut -d' ' -f1)" || { echo '::error::Copie externe incohérente.'; exit 1; }
           done
           # Même rétention que le coffre Supabase (7 + 4 + 3, voir
           # tool/qa/backup_retention.py).
@@ -262,4 +251,4 @@ jobs:
                   s3 rm --only-show-errors "s3://$OFFSITE_S3_BUCKET/backups/$x" || true
                 done
               done
-          echo "Archives chiffrées copiées hors Supabase et relues (taille conforme)."
+          echo "Archives chiffrées copiées hors Supabase et relues (empreintes conformes)."
