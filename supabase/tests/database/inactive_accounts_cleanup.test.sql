@@ -154,5 +154,33 @@ update public.clubs set status = 'active' where id = (select id from test_club);
 select is(pg_temp.plan_for('1a000000-0000-0000-0000-000000000002'), 'notify',
   'LG5 : le club réactivé redevient concerné');
 
+
+-- Club orphelin : le seul membre d'un club à l'abonnement payé en cours n'est
+-- ni prévenu ni supprimé ; sans abonnement payé, il est traité normalement
+-- (et son club vide est effacé par la fonction serveur).
+create temporary table test_solo_club on commit drop as
+select (public.create_club('Club Seul Payé', 'SOLOP', null, null, null, null)).id;
+
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data, created_at, last_sign_in_at)
+values ('1b000000-0000-0000-0000-000000000001', 'solo-paye@example.invalid',
+  '{"first_name":"Solo","last_name":"Paye"}',
+  jsonb_build_object('club_id', (select id from test_solo_club)),
+  now() - interval '6 years', now() - interval '4 years');
+update public.profiles set status = 'active' where id = '1b000000-0000-0000-0000-000000000001';
+
+select is(pg_temp.plan_for('1b000000-0000-0000-0000-000000000001'), 'notify',
+  'seul membre, abonnement non payé : traité comme les autres');
+
+update public.club_subscriptions
+set status = 'active', current_period_end = now() + interval '200 days'
+where club_id = (select id from test_solo_club);
+select is(pg_temp.plan_for('1b000000-0000-0000-0000-000000000001'), 'rien',
+  'seul membre d''un club à l''abonnement payé en cours : ni avertissement ni suppression');
+
+update public.club_subscriptions set current_period_end = now() - interval '1 day'
+where club_id = (select id from test_solo_club);
+select is(pg_temp.plan_for('1b000000-0000-0000-0000-000000000001'), 'notify',
+  'période payée terminée : le compte redevient concerné');
+
 select * from finish();
 rollback;
