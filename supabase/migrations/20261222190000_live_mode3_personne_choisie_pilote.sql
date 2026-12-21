@@ -20,6 +20,8 @@ as $$
       or private.is_match_live_pilot_coach(p_match_id);
 $$;
 revoke all on function private.is_match_live_actor(uuid) from public, anon, authenticated;
+-- Même propriétaire que les autres contrôles du Live : soumise aux règles de club.
+alter function private.is_match_live_actor(uuid) owner to club_scope;
 
 do $$
 declare
