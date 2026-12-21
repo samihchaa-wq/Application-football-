@@ -66,7 +66,9 @@ select isnt(
   (select contact_email_confirmed_at from public.profiles where id = '1f000000-0000-0000-0000-000000000001'),
   null, 'la date de confirmation est enregistrée'
 );
-select is(public.confirm_contact_email(repeat('a', 64)), false, 'un lien ne sert qu’une fois');
+select is(public.confirm_contact_email(repeat('a', 64)), true, 'le même lien rejoué tout de suite répond confirmé (appli rechargée)');
+update private.email_confirmations set used_at = now() - interval '11 minutes' where token_hash = repeat('a', 64);
+select is(public.confirm_contact_email(repeat('a', 64)), false, 'un lien déjà utilisé depuis plus de 10 minutes est refusé');
 
 -- Récupération
 select is(
