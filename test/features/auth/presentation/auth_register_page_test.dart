@@ -17,6 +17,7 @@ void main() {
     String? code,
     Size size = const Size(900, 2200),
     String captchaSiteKey = '',
+    bool createMode = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -28,6 +29,7 @@ void main() {
           home: AuthRegisterPage(
             initialInviteCode: code,
             captchaSiteKey: captchaSiteKey,
+            startInCreateMode: createMode,
           ),
         ),
       ),
@@ -131,6 +133,23 @@ void main() {
     expect(find.text('karimb'), findsOneWidget);
     expect(find.textContaining('en attente'), findsOneWidget);
     expect(find.textContaining('FC Tests'), findsOneWidget);
+  });
+
+  testWidgets('le lien « Créer mon club » ouvre l’onglet Créer un club', (
+    tester,
+  ) async {
+    await pumpPage(tester, createMode: true);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('register-invite-code')), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Créer mon club'), findsOneWidget);
+  });
+
+  testWidgets('un code d’invitation l’emporte sur le lien de création', (
+    tester,
+  ) async {
+    await pumpPage(tester, code: 'abcd-efgh', createMode: true);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('register-invite-code')), findsOneWidget);
   });
 
   testWidgets('créer un club demande son nom et annonce le rôle d’admin', (
