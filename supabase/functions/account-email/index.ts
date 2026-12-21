@@ -489,11 +489,18 @@ Deno.serve(withCors(async (req: Request) => {
     }
 
     if (action === "resolve-login") {
-      // Connexion avec l'adresse e-mail : renvoie l'adresse interne du compte.
-      // Adresse inconnue : null, et l'appli tente alors l'adresse saisie, d'où
-      // le même « identifiants incorrects ».
+      // Connexion avec l'adresse e-mail : renvoie l'adresse interne du compte,
+      // seulement si le mot de passe saisi est le bon (sinon n'importe qui
+      // apprendrait qu'une adresse a un compte et son identifiant).
+      // Adresse inconnue ou mauvais mot de passe : null, et l'appli tente alors
+      // l'adresse saisie, d'où le même « identifiants incorrects ».
       const loginEmail = normalizeEmail(body.email);
-      if (!isValidEmail(loginEmail)) return jsonResponse({ email: null });
+      const loginPassword = typeof body.password === "string"
+        ? body.password
+        : "";
+      if (!isValidEmail(loginEmail) || loginPassword === "") {
+        return jsonResponse({ email: null });
+      }
       // Limite d'essais : sans elle, cette recherche permettait de tester des
       // adresses une à une. Au-delà, 429 ; l'appli retombe alors sur
       // « identifiants incorrects ».
@@ -515,12 +522,11 @@ Deno.serve(withCors(async (req: Request) => {
       // Comptes actifs ET en attente : un joueur qui vient de s'inscrire doit
       // arriver sur l'écran d'attente, pas sur « Connexion impossible ».
       const { data: found, error: lookupError } = await admin.rpc(
-        "profile_for_login_email",
-        { p_email: loginEmail },
+        "resolve_login_with_password",
+        { p_email: loginEmail, p_password: loginPassword },
       );
       if (lookupError) throw lookupError;
-      const account = Array.isArray(found) ? found[0] : null;
-      return jsonResponse({ email: account?.auth_email ?? null });
+      return jsonResponse({ email: typeof found === "string" ? found : null });
     }
 
     // request-reset
