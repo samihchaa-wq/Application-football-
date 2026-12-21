@@ -5,8 +5,10 @@ import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.d
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  _pendingScoreTests();
   test(
     'réseau coupé : le pilote est prévenu, sa saisie attend puis part au retour',
     () async {
@@ -299,6 +301,113 @@ MatchLiveStateBundle _bundle({required int score}) {
     'lineup_revision': 1,
     'events': const [],
     'substitute_counts': const <String, int>{},
+  });
+}
+
+Future<
+    ({
+      ProviderContainer container,
+      _ControlledMatchLiveRepository repository,
+      MatchLiveStateController notifier,
+    })> _liveForPendingTests({List<Object> scoreErrors = const []}) async {
+  final repository = _ControlledMatchLiveRepository(
+    _bundle(score: 0),
+    scoreMutationErrors: scoreErrors,
+  );
+  final container = ProviderContainer(
+    overrides: [matchLiveRepositoryProvider.overrideWithValue(repository)],
+  );
+  addTearDown(container.dispose);
+  addTearDown(repository.dispose);
+  final provider = matchLiveStateProvider('match-1');
+  addTearDown(
+    container.listen(provider, (_, __) {}, fireImmediately: true).close,
+  );
+  for (final p in [
+    matchLiveConnectionLostSinceProvider('match-1'),
+    matchLivePendingScoreCountProvider('match-1'),
+    matchLiveActionMessageProvider('match-1'),
+  ]) {
+    addTearDown(container.listen(p, (_, __) {}, fireImmediately: true).close);
+  }
+  await container.read(provider.future);
+  await _waitUntil(() => repository.pendingFetches.length == 1);
+  repository.pendingFetches.removeAt(0).complete(_bundle(score: 0));
+  await _flush();
+  return (
+    container: container,
+    repository: repository,
+    notifier: container.read(provider.notifier),
+  );
+}
+
+void _pendingScoreTests() {
+  test(
+    'réponse perdue : la saisie est gardée et on ne dit pas de la refaire',
+    () async {
+      final live = await _liveForPendingTests(
+        scoreErrors: [TimeoutException('a'), TimeoutException('b')],
+      );
+      await live.notifier.adjustScore(team: 'us', delta: 1);
+
+      expect(
+        live.container.read(matchLivePendingScoreCountProvider('match-1')),
+        1,
+      );
+      final message =
+          live.container.read(matchLiveActionMessageProvider('match-1'));
+      expect(message, contains('Ne la refais pas'));
+      expect(message, isNot(contains('réessaie')));
+    },
+  );
+
+  test('panne passagère du serveur : la saisie gardée n’est pas supprimée',
+      () async {
+    final live = await _liveForPendingTests(
+      scoreErrors: [PostgrestException(message: 'bad gateway', code: '502')],
+    );
+    live.repository.heartbeatErrors.add(TimeoutException('coupure'));
+    await live.notifier.heartbeatPilot();
+    await live.notifier.adjustScore(team: 'us', delta: 1);
+    expect(
+      live.container.read(matchLivePendingScoreCountProvider('match-1')),
+      1,
+    );
+
+    await live.notifier.heartbeatPilot();
+    await _flush();
+    // Première tentative : panne 502, la saisie reste en attente.
+    expect(
+      live.container.read(matchLivePendingScoreCountProvider('match-1')),
+      1,
+    );
+    await live.notifier.heartbeatPilot();
+    await _flush();
+    expect(
+      live.container.read(matchLivePendingScoreCountProvider('match-1')),
+      0,
+    );
+    expect(live.repository.scoreOperationIds.toSet(), hasLength(1));
+  });
+
+  test('refus définitif du serveur : la saisie gardée est abandonnée',
+      () async {
+    final live = await _liveForPendingTests(
+      scoreErrors: [PostgrestException(message: 'refusé', code: '42501')],
+    );
+    live.repository.heartbeatErrors.add(TimeoutException('coupure'));
+    await live.notifier.heartbeatPilot();
+    await live.notifier.adjustScore(team: 'us', delta: 1);
+    await live.notifier.heartbeatPilot();
+    await _flush();
+    expect(
+      live.container.read(matchLivePendingScoreCountProvider('match-1')),
+      0,
+    );
+    expect(
+      live.container.read(matchLiveActionMessageProvider('match-1')),
+      contains('refusée'),
+    );
   });
 }
 
