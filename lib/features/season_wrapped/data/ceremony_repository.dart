@@ -175,7 +175,7 @@ class CeremonyResult {
 
   List<CeremonyPodiumEntry> get winners => [
         for (final entry in podium)
-          if (entry.rank == 1) entry
+          if (entry.rank == 1) entry,
       ];
 }
 
@@ -338,6 +338,15 @@ class CeremonyRepository {
     );
   }
 
+  /// Nombre de votes déjà donnés dans la catégorie (le détail reste secret).
+  Future<int> adminCategoryVoteCount(String key) async {
+    final response = await _client.rpc(
+      'admin_count_year_ceremony_category_votes',
+      params: {'p_key': key},
+    );
+    return (response as num?)?.toInt() ?? 0;
+  }
+
   Future<void> adminDeleteCategory(String key) async {
     await _client.rpc(
       'admin_delete_year_ceremony_category',
@@ -351,8 +360,9 @@ class CeremonyRepository {
     return {
       for (final item in (response as List? ?? const []))
         if (item is Map)
-          item['key'].toString():
-              CeremonyBadge.fromJson(Map<String, dynamic>.from(item)),
+          item['key'].toString(): CeremonyBadge.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
     };
   }
 
