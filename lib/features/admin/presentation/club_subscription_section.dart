@@ -106,6 +106,18 @@ class _SubscriptionCard extends StatelessWidget {
         _ => null,
       };
 
+  /// Dates et règles de l'essai (alignées sur les CGV, articles 2, 4 et 5).
+  String? get _trialNote {
+    final end = subscription.trialEndsAt;
+    final inTrial = subscription.state == ClubSubscriptionState.trial ||
+        subscription.state == ClubSubscriptionState.trialEnding;
+    if (!inTrial || end == null) return null;
+    return 'L’essai se termine le ${_day(end)}. Payé avant cette date, '
+        'l’abonnement dure 12 mois à partir de la fin de l’essai. '
+        'Tu reçois un rappel par e-mail 10 jours avant l’échéance, puis '
+        'l’accès reste ouvert 7 jours de plus avant suspension.';
+  }
+
   /// Paiement proposé pendant l'essai, à l'échéance ou en cas d'impayé ;
   /// pas pour un abonnement déjà payé et loin de son échéance.
   bool get _canPay => switch (subscription.state) {
@@ -171,10 +183,14 @@ class _SubscriptionCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text('Payé jusqu’au ${_day(periodEnd)}'),
               ],
-              if (advice != null) ...[
+              if (_trialNote != null) ...[
                 const SizedBox(height: 8),
-                Text(advice),
+                Text(
+                  _trialNote!,
+                  key: const Key('club-subscription-trial-note'),
+                ),
               ],
+              if (advice != null) ...[const SizedBox(height: 8), Text(advice)],
               if (_canPay) ...[
                 const SizedBox(height: 12),
                 CardPaymentButton(amountCents: subscription.yearlyAmountCents),
