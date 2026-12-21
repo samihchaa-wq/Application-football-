@@ -26,8 +26,10 @@ Deno.test("l'e-mail d'accueil contient le lien, l'essai, le prix et les 3 étape
   assertStringIncludes(mail.text, "jusqu’au 20 janvier 2027");
   assertStringIncludes(mail.text, base.confirmLink);
   assertStringIncludes(mail.text, "79 € par an pour tout le club");
-  assertStringIncludes(mail.text, "1. Invite tes joueurs");
-  assertStringIncludes(mail.text, "3. Le jour du match");
+  assertStringIncludes(mail.text, "1. Ouvre la saison");
+  assertStringIncludes(mail.text, "2. Crée le prochain match");
+  assertStringIncludes(mail.text, "3. Invite tes joueurs");
+  assert(!mail.text.includes("carton"));
   assertStringIncludes(mail.text, "Écris à contact@petitfilet.fr.");
   assertStringIncludes(mail.text, "\nhttps://app.petitfilet.fr\n");
 });

@@ -80,6 +80,34 @@ void main() {
     expect(find.text('calendrier'), findsOneWidget);
   });
 
+  testWidgets('page relancée avec le même lien : une seule demande au serveur',
+      (tester) async {
+    final emails = _FakeEmailRepository(result: true);
+    final container = ProviderContainer(
+      overrides: [
+        accountEmailRepositoryProvider.overrideWithValue(emails),
+        authControllerProvider
+            .overrideWith((ref) => _FixedAuthController(true)),
+      ],
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: ConfirmEmailPage(key: ValueKey(i), token: 'bon'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Adresse confirmée'), findsOneWidget);
+    }
+    expect(emails.calls, ['bon']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    container.dispose();
+  });
+
   testWidgets('panne réseau : message, puis nouvel essai qui réussit',
       (tester) async {
     final emails = _FakeEmailRepository(failFirst: true, result: true);
