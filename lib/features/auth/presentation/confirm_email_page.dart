@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
@@ -5,6 +7,13 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+/// Confirmations déjà lancées pendant cette session, par jeton. Le lien ne
+/// sert qu'une fois : si la page se relance (même jeton, quelques secondes
+/// plus tard), elle reprend la réponse de la première demande au lieu d'en
+/// refaire une, qui afficherait « lien déjà utilisé » après un succès.
+final confirmEmailAttemptsProvider =
+    Provider<Map<String, Future<bool>>>((ref) => {});
 
 /// Page ouverte par le lien reçu par e-mail : elle confirme l'adresse. Elle
 /// fonctionne connecté ou non, depuis n'importe quel appareil : le lien porte
@@ -37,8 +46,17 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
     }
     setState(() => _state = _ConfirmState.checking);
     try {
-      final confirmed =
-          await ref.read(accountEmailRepositoryProvider).confirm(token);
+      final attempts = ref.read(confirmEmailAttemptsProvider);
+      final attempt = attempts[token] ??=
+          ref.read(accountEmailRepositoryProvider).confirm(token);
+      final bool confirmed;
+      try {
+        confirmed = await attempt;
+      } catch (_) {
+        // Une panne ne doit pas bloquer le nouvel essai : on l'oublie.
+        attempts.remove(token);
+        rethrow;
+      }
       if (!mounted) return;
       if (confirmed) {
         // Le profil affiché dans l'application doit montrer l'adresse
