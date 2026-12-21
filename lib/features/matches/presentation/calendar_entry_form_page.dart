@@ -799,7 +799,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   }
 
   Future<void> _createOpponent() async {
-    final controller = TextEditingController();
+    // Reprend le nom déjà tapé dans le champ de recherche.
+    final controller = TextEditingController(
+      text: _opponentTextController?.text.trim() ?? '',
+    );
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(

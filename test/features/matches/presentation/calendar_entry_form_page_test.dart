@@ -53,6 +53,26 @@ void main() {
     expect(find.text('Stade de l’adversaire'), findsNothing);
   });
 
+  testWidgets('le « + » reprend le nom d’adversaire déjà tapé', (tester) async {
+    await _openForm(tester);
+
+    final field = find.widgetWithText(TextFormField, 'Adversaire');
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'FC Test');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Ajouter un adversaire'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nouvel adversaire'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('FC Test'),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('un match entre nous n’a ni adversaire ni case d’adresse',
       (tester) async {
     await _openForm(tester);

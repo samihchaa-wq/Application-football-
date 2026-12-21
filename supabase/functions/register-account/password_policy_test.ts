@@ -1,4 +1,4 @@
-import { validatePassword } from "./password_policy.ts";
+import { isWeakPasswordError, validatePassword } from "./password_policy.ts";
 
 function assertEquals<T>(actual: T, expected: T): void {
   if (!Object.is(actual, expected)) {
@@ -51,4 +51,11 @@ Deno.test("refuse un mot de passe sans chiffre", () => {
 
 Deno.test("les lettres accentuées restent autorisées", () => {
   assertEquals(validatePassword("ÉlèveDuFoot2026"), null);
+});
+
+Deno.test("reconnaît un mot de passe refusé car déjà fuité", () => {
+  assertEquals(isWeakPasswordError({ code: "weak_password" }), true);
+  assertEquals(isWeakPasswordError({ name: "AuthWeakPasswordError" }), true);
+  assertEquals(isWeakPasswordError(new Error("autre panne")), false);
+  assertEquals(isWeakPasswordError(null), false);
 });
