@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Petit Filet : l'appli de ton club de foot amateur</title>
+<meta name="description" content="Présences, compo, match en direct et stats pour ton club de foot amateur. 79 € par an pour tout le club, 30 jours d'essai gratuit.">
+<meta property="og:title" content="Petit Filet : tout ton club, une seule appli">
+<meta property="og:description" content="Présences, compo, match en direct et stats. 79 € par an pour tout le club, 30 jours d'essai gratuit.">
+<meta property="og:image" content="https://app.petitfilet.fr/og-image.png">
+<link rel="icon" href="/favicon.png"><style>
+@font-face{font-family:Osw;src:url(/assets/assets/fonts/Oswald-Bold.ttf);font-weight:700}@font-face{font-family:Osw;src:url(/assets/assets/fonts/Oswald-Medium.ttf);font-weight:500}
+:root{--bg:#0B0F14;--s:#141A22;--s2:#1F2733;--navy:#10215a;--line:#3b63d6;--red:#D71932;--red2:#FF4A5E;--t2:#C3CBD4;--t3:#93A0AD;--ok:#34C98A}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:#F2F4F7;font:16px/1.5 Roboto,system-ui,sans-serif}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.O{font-family:Osw;text-transform:uppercase;font-weight:700;letter-spacing:.2px}
+nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0}nav img{height:48px}
+nav .r{display:flex;gap:26px;align-items:center}nav a{color:var(--t2);text-decoration:none;font-size:15px}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(#e2344b,var(--red));color:#fff!important;padding:14px 26px;border-radius:999px;font-weight:600;text-decoration:none;box-shadow:0 8px 24px #d7193255}
+.btn.s{padding:11px 20px;box-shadow:none}
+.out{border:1px solid #ffffff38;color:#fff!important;padding:10px 18px;border-radius:999px;font-weight:500}nav .r{gap:12px}nav .r a.hide:not(.out){margin:0 8px}
+.hero{position:relative;background:var(--navy);border:1px solid var(--line);border-radius:36px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;min-height:620px}
+.pitch{position:absolute;inset:0;opacity:.13;pointer-events:none}
+.hl{position:relative;padding:70px 10px 60px 56px;display:flex;flex-direction:column;justify-content:center}
+.kick{display:inline-flex;align-self:flex-start;gap:8px;align-items:center;background:#ffffff14;border:1px solid #ffffff22;padding:6px 14px;border-radius:999px;font-size:14px;color:var(--t2);margin-bottom:22px}
+.kick i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #34c98a33}
+h1{font-size:66px;line-height:1}h1 em{font-style:normal;color:var(--red2)}
+.hl p{font-size:19px;color:var(--t2);margin:24px 0 32px;max-width:28em}.hl p b{color:#fff}
+.join{margin-top:22px;color:var(--t2);text-decoration:none;font-size:15px}.join b{color:#fff}.cta{display:flex;gap:22px;align-items:center}.cta small{color:var(--t3);font-size:14px;line-height:1.3}
+.hr{position:relative}
+.ph{position:absolute;width:268px;border-radius:38px;background:#05070a;padding:10px;box-shadow:0 40px 90px #000c,0 0 0 1px #ffffff1a}
+.ph img{width:100%;display:block;border-radius:29px}
+.ph:before{content:"";position:absolute;top:18px;left:50%;transform:translateX(-50%);width:78px;height:22px;background:#05070a;border-radius:20px;z-index:2}
+.p1{left:28px;top:60px;transform:rotate(-5deg)}.p2{left:258px;top:110px;transform:rotate(4deg);z-index:2}
+.chip{position:absolute;z-index:3;background:#fff;color:#0B0F14;border-radius:16px;padding:10px 14px;font-size:14px;font-weight:500;box-shadow:0 16px 40px #0008;display:flex;gap:10px;align-items:center;white-space:nowrap}
+.chip b{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:#fff;font-size:15px}
+.c1{left:-6px;top:420px}.c1 b{background:var(--ok)}.c2{left:330px;top:40px}.c2 b{background:var(--red)}.c3{left:300px;top:540px}.c3 b{background:#FFB020}
+.band{margin-top:20px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--s);border-radius:28px;padding:28px 8px}
+.band div{text-align:center;border-left:1px solid var(--s2)}.band div:first-child{border:0}
+.band b{display:block;font-family:Osw;font-size:40px;line-height:1.1}.band b span{color:var(--red2)}.band small{color:var(--t3);font-size:14px}
+h2{font-size:56px;line-height:1;text-align:center;margin:96px 0 14px}h2 em{font-style:normal;color:var(--red2)}
+.lead{text-align:center;color:var(--t2);font-size:18px;margin-bottom:40px}
+.week{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative}
+.day{background:var(--s);border:1px solid #232c38;border-radius:26px;overflow:hidden;display:flex;flex-direction:column}
+.day .h{padding:22px 22px 14px}.day .d{font-family:Osw;font-size:15px;color:var(--red2);letter-spacing:1.5px;text-transform:uppercase}
+.day h3{font-family:Osw;text-transform:uppercase;font-size:26px;line-height:1.05;margin:6px 0 8px}.day p{color:var(--t2);font-size:14.5px}
+.day .im{margin-top:auto;padding:0 14px 14px}.day .im div{border-radius:16px;overflow:hidden;height:250px;background:#0B0F14}.day .im img{width:100%;height:auto;display:block}
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:96px}
+.wc{border-radius:28px;padding:34px 30px;min-height:290px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.wc .ic{font-size:30px;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:#ffffff1f;margin-bottom:auto}
+.wc h3{font-family:Osw;text-transform:uppercase;font-size:34px;line-height:1;margin:26px 0 10px}.wc p{color:#e9edf2;font-size:15px;margin-bottom:22px}
+.wc a{align-self:flex-start;background:#fff;color:#0B0F14;text-decoration:none;font-weight:600;font-size:14px;padding:10px 20px;border-radius:999px}
+.w1{background:var(--navy);border:1px solid var(--line)}.w2{background:linear-gradient(160deg,#e2344b,#8f0f22)}.w3{background:var(--s2);border:1px solid #2e3947}
+.price{margin:96px 0 30px;position:relative;overflow:hidden;background:var(--navy);border:1px solid var(--line);border-radius:36px;padding:60px 64px;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+.price .big{font-family:Osw;font-size:150px;line-height:.9}.price .big small{font-size:28px;color:var(--t2);font-weight:500}
+.price ul{list-style:none;padding:0;margin:0 0 30px;font-size:17px}.price li{padding:7px 0;border-bottom:1px solid #ffffff14}.price li:before{content:"✓";color:var(--ok);font-weight:700;margin-right:12px}
+footer a{color:inherit;text-decoration:none}footer{display:flex;gap:24px;color:var(--t3);font-size:13px;padding:18px 0 40px;align-items:center}footer img{height:30px;margin-right:auto}
+@media(max-width:860px){nav .r .hide{display:none}nav img{height:38px}.out,.btn.s{padding:9px 14px;font-size:14px}.hero{grid-template-columns:1fr}.hr{height:560px}.hl{padding:44px 26px 0}h1{font-size:46px}.cta{flex-direction:column;align-items:flex-start;gap:12px}.hl p{font-size:17px}.chip{display:none}.ph{width:200px;border-radius:30px;padding:8px}.ph img{border-radius:23px}.p1{left:8px;top:40px}.p2{left:auto;right:8px;top:90px}.hr{height:520px}.kick{font-size:12px}.p1{left:10px}.p2{left:150px}.c2{left:170px}.c3{left:120px}.c1{left:6px}.band{grid-template-columns:1fr 1fr;row-gap:20px}.band div:nth-child(3){border:0}h2{font-size:40px}.week,.who{grid-template-columns:1fr}.price{grid-template-columns:1fr;padding:34px}.price .big{font-size:100px}}
+</style></head><body><div class="w">
+<nav><a href="/decouvrir/"><img src="/petit_filet_logo.webp" alt="Petit Filet"></a><div class="r"><a class="hide" href="#semaine">L'appli</a><a class="hide" href="#prix">Tarif</a><a class="out" href="/">Se connecter</a><a class="out hide" href="/#/auth/register">Rejoindre mon club</a><a class="btn s" href="/#/auth/register">Créer mon club</a></div></nav>
+<section class="hero">
+<svg class="pitch" viewBox="0 0 1240 620" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" stroke-width="3"><rect x="30" y="30" width="1180" height="560"/><line x1="620" y1="30" x2="620" y2="590"/><circle cx="620" cy="310" r="95"/><rect x="30" y="160" width="170" height="300"/><rect x="1040" y="160" width="170" height="300"/><rect x="30" y="235" width="60" height="150"/><rect x="1150" y="235" width="60" height="150"/></svg>
+<div class="hl">
+<span class="kick"><i></i>Pour les clubs de foot amateur</span>
+<h1 class="O">Tout ton club.<br><em>Une seule appli.</em></h1>
+<p>Chaque joueur répond <b>Présent</b> ou <b>Absent</b> sur son téléphone, tu fais ta compo, et tout le club suit le match <b>en direct</b>.</p>
+<div class="cta"><a class="btn" href="/#/auth/register">Créer mon club gratuitement</a><small>30 jours d'essai<br>sans carte bancaire</small></div>
+<a class="join" href="/#/auth/register">Ton club est déjà sur Petit Filet ? <b>Rejoins-le →</b></a>
+</div>
+<div class="hr">
+<div class="ph p1"><img src="img/accueil-ph.webp" alt="" loading="lazy"></div>
+<div class="ph p2"><img src="img/live-ph.webp" alt="" loading="lazy"></div>
+<div class="chip c1"><b>✓</b>Lucas sera là dimanche</div>
+<div class="chip c2"><b>⚽</b>But de Théo · 2 – 1 · 67'</div>
+<div class="chip c3"><b>12</b>joueurs sur 14 ont répondu</div>
+</div></section>
+<section class="band"><div><b>79 €</b><small>par an pour tout le club</small></div><div><b>0 €</b><small>de plus par joueur</small></div><div><b>30 <span>jours</span></b><small>d'essai gratuit</small></div><div><b>16<span>/</span>21</b><small>joueurs actifs chaque semaine*</small></div></section>
+<h2 class="O" id="semaine">Une semaine de club,<br><em>sans prise de tête</em></h2>
+<p class="lead">Du premier « présent » au classement des buteurs, tout se passe dans l'appli.</p>
+<section class="week">
+<div class="day"><div class="h"><div class="d">Mercredi</div><h3>Tout le monde répond</h3><p>Présent ou absent en un geste. Tu vois tout de suite qui manque.</p></div><div class="im"><div><img src="img/crop-presences.webp" alt="" loading="lazy"></div></div></div>
+<div class="day"><div class="h"><div class="d">Samedi</div><h3>La compo est prête</h3><p>Tu places tes joueurs sur le terrain, l'équipe la voit avant le match.</p></div><div class="im"><div><img src="img/crop-compo.webp" alt="" loading="lazy"></div></div></div>
+<div class="day"><div class="h"><div class="d">Dimanche</div><h3>Le match en direct</h3><p>Score, buteurs, changements : ceux qui sont à la maison suivent en temps réel.</p></div><div class="im"><div><img src="img/crop-score.webp" alt="" loading="lazy"></div></div></div>
+<div class="day"><div class="h"><div class="d">Lundi</div><h3>Les stats tombent</h3><p>Buts, passes, homme du match : le classement se met à jour tout seul.</p></div><div class="im"><div><img src="img/crop-stats.webp" alt="" loading="lazy"></div></div></div>
+</section>
+<section class="who">
+<div class="wc w1"><div class="ic">🏟️</div><h3>Je gère le club</h3><p>Saisons, effectif, matchs et abonnement, au même endroit. Rien à installer.</p><a href="/#/auth/register">Créer mon club</a></div>
+<div class="wc w2"><div class="ic">📋</div><h3>Je coache</h3><p>Présences, compo et score en direct depuis le bord du terrain.</p><a href="/#/auth/register">Essayer 30 jours</a></div>
+<div class="wc w3"><div class="ic">⚽</div><h3>Je joue</h3><p>Je réponds, je vote pour l'homme du match, je pronostique, je suis mes stats.</p><a href="/#/auth/register">Rejoindre mon club</a></div>
+</section>
+<section class="price" id="prix"><div><div class="O" style="color:var(--red2);font-size:22px;letter-spacing:1px">Un seul prix, pas par joueur</div><div class="big">79 € <small>/ an</small></div></div>
+<div><ul><li>Tout le club, tous les joueurs, sans limite</li><li>30 jours d'essai, sans carte bancaire</li><li>Sur le navigateur du téléphone, rien à télécharger</li><li>Paiement par carte, directement dans l'appli</li></ul><a class="btn" href="/#/auth/register">Créer mon club gratuitement</a></div></section>
+<footer><img src="/petit_filet_logo.webp" alt=""><a href="/#/legal/mentions">Mentions légales</a><a href="/#/legal/cgv">CGV</a><a href="/#/legal/confidentialite">Confidentialité</a><span>* dans le premier club équipé</span></footer>
+</div></body></html>
