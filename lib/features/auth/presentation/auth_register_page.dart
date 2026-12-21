@@ -28,6 +28,7 @@ class AuthRegisterPage extends ConsumerStatefulWidget {
   const AuthRegisterPage({
     super.key,
     this.initialInviteCode,
+    this.startInCreateMode = false,
     this.captchaSiteKey = AppConfig.turnstileSiteKey,
   });
 
@@ -36,6 +37,10 @@ class AuthRegisterPage extends ConsumerStatefulWidget {
 
   /// Code d'invitation reçu par le lien partagé, déjà rempli à l'ouverture.
   final String? initialInviteCode;
+
+  /// Ouvre directement l'onglet « Créer un club » (lien « Créer mon club »
+  /// de la page de présentation). Ignoré si un code d'invitation est fourni.
+  final bool startInCreateMode;
 
   @override
   ConsumerState<AuthRegisterPage> createState() => _AuthRegisterPageState();
@@ -78,6 +83,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     final code = widget.initialInviteCode;
     if (code != null && code.trim().isNotEmpty) {
       _inviteCodeController.text = normalizeInviteCode(code);
+    } else if (widget.startInCreateMode) {
+      _mode = RegisterMode.create;
     }
   }
 

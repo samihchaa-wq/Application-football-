@@ -15,10 +15,34 @@ import {
   sha256Hex,
 } from "./account_email.ts";
 import { checkCaptcha } from "./captcha.ts";
+import { welcomeMail } from "./welcome_mail.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
 import { validatePassword } from "./password_policy.ts";
 import { withCors } from "../_shared/cors.ts";
+
+/** Fin d'essai et prix du club ; vides si l'abonnement n'est pas lisible. */
+async function readClubOffer(
+  admin: ReturnType<typeof createClient>,
+  clubId: string,
+): Promise<{ trialEndsAt: Date | null; priceCents: number | null }> {
+  try {
+    const { data } = await admin
+      .from("club_subscriptions")
+      .select("trial_ends_at, base_price_cents")
+      .eq("club_id", clubId)
+      .maybeSingle();
+    const row = data as
+      | { trial_ends_at?: string | null; base_price_cents?: number | null }
+      | null;
+    return {
+      trialEndsAt: row?.trial_ends_at ? new Date(row.trial_ends_at) : null,
+      priceCents: row?.base_price_cents ?? null,
+    };
+  } catch {
+    return { trialEndsAt: null, priceCents: null };
+  }
+}
 
 const USERNAME_DOMAIN = Deno.env.get("USERNAME_DOMAIN")?.trim() ||
   "comptes.club-app.local";
@@ -396,9 +420,20 @@ Deno.serve(withCors(async (req: Request) => {
         );
         if (emailError) throw emailError;
         if (shouldSend === true && mail && publicAppUrl) {
-          const message = confirmationMail(
-            confirmationLink(publicAppUrl, token),
-          );
+          const link = confirmationLink(publicAppUrl, token);
+          // Créateur d'un club : un seul e-mail d'accueil qui contient aussi
+          // le lien de confirmation (fin d'essai, prix, premières étapes).
+          const message = mode === "create"
+            ? welcomeMail({
+              firstName,
+              clubName: club.name,
+              ...(await readClubOffer(admin, club.id)),
+              confirmLink: link,
+              contactEmail: Deno.env.get("SUPPORT_EMAIL")?.trim() ||
+                mail.fromEmail,
+              appUrl: publicAppUrl,
+            })
+            : confirmationMail(link);
           await sendMail(mail, contactEmail, message.subject, message.text);
           emailConfirmationSent = true;
         }
