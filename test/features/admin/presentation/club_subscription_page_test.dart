@@ -51,6 +51,41 @@ void main() {
     expect(find.text('50 Mo utilisés sur 200 Mo.'), findsOneWidget);
   });
 
+  testWidgets('pendant l’essai, la date de fin et les délais sont affichés', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubSubscriptionProvider.overrideWith(
+            (ref) async => ClubSubscription(
+              state: ClubSubscriptionState.trial,
+              trialEndsAt: DateTime.utc(2027, 1, 20, 12),
+              trialDaysLeft: 30,
+              currentPeriodEnd: null,
+              billablePlayers: 1,
+              basePriceCents: 7900,
+              yearlyAmountCents: 7900,
+            ),
+          ),
+          clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubStorageUsageProvider.overrideWith((ref) async => null),
+        ],
+        child: const MaterialApp(home: ClubSubscriptionPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final note = tester.widget<Text>(
+      find.byKey(const Key('club-subscription-trial-note')),
+    );
+    expect(note.data, contains('20/01/2027'));
+    expect(note.data, contains('12 mois'));
+    expect(note.data, contains('7 jours'));
+  });
+
   testWidgets('retour de Stripe : le message de remerciement s’affiche', (
     tester,
   ) async {
