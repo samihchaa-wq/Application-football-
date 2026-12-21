@@ -18,7 +18,11 @@ import { checkCaptcha } from "./captcha.ts";
 import { welcomeMail } from "./welcome_mail.ts";
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
-import { validatePassword } from "./password_policy.ts";
+import {
+  isWeakPasswordError,
+  validatePassword,
+  WEAK_PASSWORD_MESSAGE,
+} from "./password_policy.ts";
 import { withCors } from "../_shared/cors.ts";
 
 /** Fin d'essai et prix du club ; vides si l'abonnement n'est pas lisible. */
@@ -470,6 +474,9 @@ Deno.serve(withCors(async (req: Request) => {
       }
     }
 
+    if (isWeakPasswordError(error)) {
+      return jsonResponse({ error: WEAK_PASSWORD_MESSAGE }, 400);
+    }
     return jsonResponse(
       { error: "La création du compte a échoué. Réessaie plus tard." },
       400,

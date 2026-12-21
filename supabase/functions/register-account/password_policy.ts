@@ -27,3 +27,14 @@ export function validatePassword(password: string): string | null {
   }
   return null;
 }
+
+export const WEAK_PASSWORD_MESSAGE =
+  "Ce mot de passe est déjà apparu dans des fuites de données. Choisis-en un autre, que tu n'utilises nulle part ailleurs.";
+
+// Supabase Auth refuse les mots de passe connus dans des fuites
+// (code « weak_password », raison « pwned »).
+export function isWeakPasswordError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const e = error as { code?: unknown; name?: unknown };
+  return e.code === "weak_password" || e.name === "AuthWeakPasswordError";
+}
