@@ -867,6 +867,22 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   final _requestId = newRequestId();
   // PAY-08 : le retrait de l'accès se décide à chaque remboursement.
   bool _removeAccess = false;
+  PendingCardRefund? _pending;
+
+  Future<RecordedRefund> _requestCard(int cents) async {
+    try {
+      return await widget.repository.refundCard(
+        paymentId: widget.payment.id!,
+        amountCents: cents,
+        reason: _reason.text,
+        requestId: _requestId,
+      );
+    } on PendingCardRefund catch (pending) {
+      // run() reconstruit le dialogue. Ne proposer ni second envoi ni suspension.
+      _pending = pending;
+      rethrow;
+    }
+  }
 
   @override
   void dispose() {
@@ -888,12 +904,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
     }
     run(() async {
       final refund = _method == 'carte'
-          ? await widget.repository.refundCard(
-              paymentId: widget.payment.id!,
-              amountCents: cents,
-              reason: _reason.text,
-              requestId: _requestId,
-            )
+          ? await _requestCard(cents)
           : await widget.repository.recordManualRefund(
               paymentId: widget.payment.id!,
               amountCents: cents,
@@ -914,73 +925,89 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => dialog(
-        title: 'Rembourser · ${widget.team.name}',
-        saveKey: const Key('platform-refund-save'),
-        saveLabel: _method == 'carte' ? 'Rembourser la carte' : 'Enregistrer',
-        onSave: _save,
-        children: [
-          Text(
-            'Paiement de ${formatEuros(widget.payment.amountCents)} '
-            '(${widget.payment.methodLabel}) du '
-            '${platformDay(widget.payment.receivedOn)}.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('platform-refund-amount'),
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Montant à rembourser',
-              suffixText: '€',
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            key: const Key('platform-refund-method'),
-            initialValue: _method,
-            decoration: const InputDecoration(labelText: 'Comment'),
-            items: [
-              if (widget.payment.refundableByCard)
-                const DropdownMenuItem(
-                  value: 'carte',
-                  child: Text('Sur la carte, par Stripe'),
-                ),
-              for (final entry in platformPaymentMethods.entries)
-                DropdownMenuItem(
-                  value: entry.key,
-                  child: Text('${entry.value} (déjà fait de ton côté)'),
-                ),
-            ],
-            onChanged: (value) => setState(() => _method = value ?? _method),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('platform-refund-reason'),
-            controller: _reason,
-            maxLength: 300,
-            decoration: const InputDecoration(labelText: 'Motif'),
-          ),
-          CheckboxListTile(
-            key: const Key('platform-refund-remove-access'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _removeAccess,
-            onChanged: saving
-                ? null
-                : (value) => setState(() => _removeAccess = value ?? false),
-            title: const Text('Retirer aussi l’accès du club'),
-            subtitle: const Text(
-              'Le club est suspendu tout de suite. Un nouveau paiement le '
-              'rouvre. Décoché : le club garde son année payée.',
-            ),
-          ),
-          const Text(
-            'Un avoir est émis pour la facture du paiement.',
-            style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+  Widget build(BuildContext context) {
+    final pending = _pending;
+    if (pending != null) {
+      return AlertDialog(
+        title: const Text('Remboursement en attente'),
+        content: Text(pending.message),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Fermer'),
           ),
         ],
       );
+    }
+    return dialog(
+      title: 'Rembourser · ${widget.team.name}',
+      saveKey: const Key('platform-refund-save'),
+      saveLabel: _method == 'carte' ? 'Rembourser la carte' : 'Enregistrer',
+      onSave: _save,
+      children: [
+        Text(
+          'Paiement de ${formatEuros(widget.payment.amountCents)} '
+          '(${widget.payment.methodLabel}) du '
+          '${platformDay(widget.payment.receivedOn)}.',
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('platform-refund-amount'),
+          controller: _amount,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Montant à rembourser',
+            suffixText: '€',
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          key: const Key('platform-refund-method'),
+          initialValue: _method,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Comment'),
+          items: [
+            if (widget.payment.refundableByCard)
+              const DropdownMenuItem(
+                value: 'carte',
+                child: Text('Sur la carte, par Stripe'),
+              ),
+            for (final entry in platformPaymentMethods.entries)
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text('${entry.value} (déjà fait de ton côté)'),
+              ),
+          ],
+          onChanged: (value) => setState(() => _method = value ?? _method),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('platform-refund-reason'),
+          controller: _reason,
+          maxLength: 300,
+          decoration: const InputDecoration(labelText: 'Motif'),
+        ),
+        CheckboxListTile(
+          key: const Key('platform-refund-remove-access'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _removeAccess,
+          onChanged: saving
+              ? null
+              : (value) => setState(() => _removeAccess = value ?? false),
+          title: const Text('Retirer aussi l’accès du club'),
+          subtitle: const Text(
+            'Suspendre le club dès confirmation. Même sans suspension, '
+            'rembourser intégralement l’année en cours retire cette année.',
+          ),
+        ),
+        const Text(
+          'Un avoir est émis pour la facture du paiement.',
+          style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+        ),
+      ],
+    );
+  }
 }
 
 class _TermsDialog extends StatefulWidget {
