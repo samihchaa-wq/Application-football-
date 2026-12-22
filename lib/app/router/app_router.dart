@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/app/router/auth_redirect.dart';
 import 'package:petit_filet/app/router/deferred_route_page.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
@@ -177,13 +178,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: '/matches',
                 // `?match=<id>` ouvre le calendrier sur la carte de ce match :
                 // c'est là que se répond la disponibilité.
-                pageBuilder: (_, state) => NoTransitionPage(
-                  key: const ValueKey<String>('matches-root'),
-                  child: PronosHubPage(
-                    initialCategory: 'matches',
-                    focusMatchId: state.uri.queryParameters['match'],
-                  ),
-                ),
+                pageBuilder: (_, state) {
+                  final focusMatchId = state.uri.queryParameters['match'];
+                  return NoTransitionPage(
+                    key: const ValueKey<String>('matches-root'),
+                    // Arriver sur la carte du match depuis « Match annulé »
+                    // ou « Match reporté » les marque lues.
+                    child: NotificationSeenMarker(
+                      matchId: focusMatchId,
+                      kinds: focusMatchId == null
+                          ? const []
+                          : const ['match_cancelled', 'match_rescheduled_date'],
+                      child: PronosHubPage(
+                        initialCategory: 'matches',
+                        focusMatchId: focusMatchId,
+                      ),
+                    ),
+                  );
+                },
               ),
               GoRoute(
                 path: '/matches/:matchId',

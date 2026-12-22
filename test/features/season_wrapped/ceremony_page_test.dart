@@ -80,6 +80,48 @@ void main() {
     expect(find.text('TU AS VOTÉ !'), findsOneWidget);
   });
 
+  testWidgets('relecture de l’état : le vote en cours ne repart pas de zéro', (
+    tester,
+  ) async {
+    final state = CeremonyState.fromJson({
+      'enabled': true,
+      'year': 2026,
+      'phase': 'voting',
+      'can_vote': true,
+      'categories': [_cat('ballon_dor', 'Ballon d’or')],
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ceremonyStateProvider.overrideWith((ref) async => state),
+          ceremonyRepositoryProvider.overrideWithValue(_FakeRepo()),
+        ],
+        child: const MaterialApp(home: SeasonCeremonyPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('VOTER'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bruno'));
+    await tester.pump();
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SeasonCeremonyPage)),
+    );
+    container.invalidate(ceremonyStateProvider);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('VOTER'), findsNothing);
+    expect(find.text('VALIDER'), findsOneWidget);
+    // Le choix (Bruno) est gardé : « VALIDER » reste actif.
+    final valider = find.ancestor(
+      of: find.text('VALIDER'),
+      matching: find.byType(InkWell),
+    );
+    expect(tester.widget<InkWell>(valider.first).onTap, isNotNull);
+  });
+
   testWidgets('cérémonie fermée : message', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

@@ -43,6 +43,10 @@ class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
       backgroundColor: _kInk,
       body: SafeArea(
         child: state.when(
+          // Relecture de l'état (retour dans l'appli, toutes les 5 min) : on
+          // garde l'écran en place au lieu de repartir du début.
+          skipLoadingOnReload: true,
+          skipLoadingOnRefresh: true,
           loading: () => const Center(
             child: CircularProgressIndicator(color: _kGold),
           ),
@@ -367,7 +371,12 @@ class _Intro extends StatelessWidget {
     final closing = closes;
     return Column(
       children: [
-        const Spacer(),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
         const Text('🏆', style: TextStyle(fontSize: 72)),
         const SizedBox(height: 16),
         Text(
@@ -389,7 +398,11 @@ class _Intro extends StatelessWidget {
             style: WrappedType.label(_kCream.withValues(alpha: .7), size: 14),
           ),
         ],
-        const Spacer(),
+                ],
+              ),
+            ),
+          ),
+        ),
         if (button != null) button!,
       ],
     );
@@ -492,6 +505,14 @@ class _VoteStep extends StatelessWidget {
             style: WrappedType.label(_kCream.withValues(alpha: .75), size: 14),
           ),
         ],
+        if (category.candidates.any((c) => c.isMe)) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Tu es nominé : tu ne peux pas voter pour toi.',
+            textAlign: TextAlign.center,
+            style: WrappedType.label(_kGold.withValues(alpha: .9), size: 13),
+          ),
+        ],
         const SizedBox(height: 12),
         Expanded(
           child: category.candidates.isEmpty
@@ -505,7 +526,12 @@ class _VoteStep extends StatelessWidget {
                   builder: (context, box) {
                     // Trois par ligne ; les nominés sont centrés, en hauteur
                     // dans l'espace libre et en largeur sur la dernière ligne.
-                    final tileWidth = (box.maxWidth - 16) / 3;
+                    // Largeur plafonnée et réduite sur un écran bas : photo ET
+                    // nom restent visibles au-dessus du bouton.
+                    final byHeight = (box.maxHeight - 64) / .9;
+                    final tileWidth = ((box.maxWidth - 16) / 3)
+                        .clamp(0.0, 150.0)
+                        .clamp(0.0, byHeight < 84 ? 84.0 : byHeight);
                     return Center(
                       child: SingleChildScrollView(
                         child: Wrap(
@@ -694,6 +720,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
   Widget build(BuildContext context) {
     final results = ref.watch(ceremonyResultsProvider);
     return results.when(
+      skipLoadingOnReload: true,
       loading: () =>
           const Center(child: CircularProgressIndicator(color: _kGold)),
       error: (_, __) => const _Message('Résultats indisponibles.'),
@@ -831,7 +858,13 @@ class _Reveal extends StatelessWidget {
           textAlign: TextAlign.center,
           style: WrappedType.title(_kGold, size: 30),
         ),
-        const Spacer(),
+        // Défilement : à égalité, plusieurs gagnants + badge dépassent l'écran.
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
         if (!revealed)
           GestureDetector(
             onTap: onReveal,
@@ -914,7 +947,11 @@ class _Reveal extends StatelessWidget {
               ],
             ),
           ),
-        const Spacer(),
+                ],
+              ),
+            ),
+          ),
+        ),
         _GoldButton(
           label: revealed ? buttonLabel : 'DÉVOILER',
           onPressed: revealed ? onNext : onReveal,
