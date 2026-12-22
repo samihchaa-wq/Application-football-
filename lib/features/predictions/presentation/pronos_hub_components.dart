@@ -297,11 +297,16 @@ class _MessageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Défile si le texte agrandi dépasse un petit écran.
     return Card(
-      child: PfEmptyState(
-        icon: Icons.scoreboard_outlined,
-        title: title,
-        message: message,
+      child: Center(
+        child: SingleChildScrollView(
+          child: PfEmptyState(
+            icon: Icons.scoreboard_outlined,
+            title: title,
+            message: message,
+          ),
+        ),
       ),
     );
   }

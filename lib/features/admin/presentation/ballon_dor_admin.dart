@@ -118,9 +118,12 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     days > rule.min ? () => setLocal(() => days--) : null,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
-              Text(
-                '$days jour${days > 1 ? 's' : ''}',
-                style: Theme.of(context).textTheme.titleLarge,
+              Flexible(
+                child: Text(
+                  '$days jour${days > 1 ? 's' : ''}',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               IconButton(
                 tooltip: 'Plus',
@@ -284,19 +287,22 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (category != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        if (category != null)
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, 'delete'),
+                            child: const Text('Supprimer'),
+                          ),
                         TextButton(
-                          onPressed: () => Navigator.pop(context, 'delete'),
-                          child: const Text('Supprimer'),
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Annuler'),
                         ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Annuler'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(context, 'save'),

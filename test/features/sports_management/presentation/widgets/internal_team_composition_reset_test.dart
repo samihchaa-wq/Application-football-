@@ -57,6 +57,45 @@ void main() {
   );
 
   testWidgets(
+      'petit téléphone, texte au maximum : un prénom reste dans sa case',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          internalMatchCompositionRepositoryProvider.overrideWithValue(
+            _FakeInternalMatchCompositionRepository(),
+          ),
+          playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: InternalTeamCompositionView(
+                matchId: _matchId,
+                editable: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Un débordement ferait échouer le test ; le prénom reste à l'écran.
+    expect(tester.getRect(find.text('Charlie')).right, lessThan(320));
+  });
+
+  testWidgets(
     'Réinitialiser remet les deux équipes dans Non affectés et sauvegarde',
     (tester) async {
       final repository = _FakeInternalMatchCompositionRepository();

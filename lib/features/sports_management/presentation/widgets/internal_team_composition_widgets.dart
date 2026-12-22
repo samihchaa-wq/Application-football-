@@ -308,10 +308,12 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                               child: KitJersey(kit: option.kit),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              option == unavailableJersey
-                                  ? '${option.label} · échanger'
-                                  : option.label,
+                            Flexible(
+                              child: Text(
+                                option == unavailableJersey
+                                    ? '${option.label} · échanger'
+                                    : option.label,
+                              ),
                             ),
                           ],
                         ),
@@ -649,10 +651,12 @@ class _JerseyTarget extends StatelessWidget {
                             child: KitJersey(kit: option.kit),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            option == unavailableJersey
-                                ? '${option.label} · échanger'
-                                : option.label,
+                          Flexible(
+                            child: Text(
+                              option == unavailableJersey
+                                  ? '${option.label} · échanger'
+                                  : option.label,
+                            ),
                           ),
                         ],
                       ),
@@ -844,7 +848,13 @@ class _PlayerChip extends StatelessWidget {
             size: 28,
           ),
           const SizedBox(width: 8),
-          Text(entry.displayName),
+          // Deux colonnes sur un téléphone : un prénom long sortait du cadre.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(entry.displayName),
+            ),
+          ),
         ],
       ),
     );

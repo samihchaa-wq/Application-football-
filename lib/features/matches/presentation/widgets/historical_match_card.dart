@@ -16,7 +16,10 @@ class HistoricalMatchCard extends StatelessWidget {
   final HistoricalMatchResult match;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => row(context);
+
+  /// La ligne elle-même : le calendrier en lit la hauteur sans l'afficher.
+  CalendarCompactRow row(BuildContext context) {
     final cleanAddress = match.address?.trim();
     final hasAddress = cleanAddress != null && cleanAddress.isNotEmpty;
 

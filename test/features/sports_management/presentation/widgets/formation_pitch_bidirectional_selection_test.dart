@@ -39,12 +39,13 @@ Widget _harness({
     MatchCompositionEntry entry,
     FootballFormationSlot slot,
   ) onDroppedOnSlot,
+  double width = 360,
 }) {
   return MaterialApp(
     home: Scaffold(
       body: Center(
         child: SizedBox(
-          width: 360,
+          width: width,
           child: FormationPitchEditor(
             slots: const [_slot],
             entries: [starter],
@@ -99,6 +100,34 @@ void main() {
     expect(movedEntry?.participantId, substitute.participantId);
     expect(targetSlot?.label, _slot.label);
     expect(FormationPitchTapSelection.hasSelection, isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('petit terrain : le cadre de sélection ne déplace pas la photo',
+      (tester) async {
+    await tester.pumpWidget(
+      _harness(
+        starter: _entry(
+          id: 'starter',
+          name: 'Titulaire',
+          zone: MatchCompositionZone.field,
+          x: .5,
+          y: .5,
+        ),
+        onDroppedOnSlot: (_, __) {},
+        width: 230,
+      ),
+    );
+    final photo = find.byType(PlayerAvatar);
+    final before = tester.getRect(photo);
+
+    await tester.tap(photo);
+    await tester.pumpAndSettle();
+
+    expect(FormationPitchTapSelection.hasSelection, isTrue);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(photo), before);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

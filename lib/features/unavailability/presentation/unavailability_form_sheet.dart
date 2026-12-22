@@ -199,9 +199,11 @@ class _UnavailabilityFormSheetState
                     child: const Text('Fermer'),
                   ),
                   const SizedBox(width: AppSpacing.microGap),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+                  Flexible(
+                    child: FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
+                    ),
                   ),
                 ],
               ),

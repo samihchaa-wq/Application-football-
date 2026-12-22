@@ -64,6 +64,39 @@ void main() {
     );
   });
 
+  testWidgets('petit téléphone, texte au maximum : rien ne sort du cadre',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(
+            (ref) => _SignedInAuthController(repository),
+          ),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: const ProfilePage(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final label = find.text('Enregistrer les modifications');
+    await tester.scrollUntilVisible(
+      label,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(tester.getRect(label).right, lessThan(320));
+  });
+
   testWidgets('enregistre les noms nettoyés et confirme l’enregistrement',
       (tester) async {
     await pumpProfile(tester);

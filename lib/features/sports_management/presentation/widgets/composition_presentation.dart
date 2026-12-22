@@ -489,6 +489,7 @@ class _CompositionPresentationPageState
                 pitchRect: _pitchRect,
                 pitchLayoutWidth: _pitchLayoutWidth,
                 safeArea: MediaQuery.paddingOf(context),
+                textScaler: MediaQuery.textScalerOf(context),
               );
               return Stack(
                 key: _rootKey,

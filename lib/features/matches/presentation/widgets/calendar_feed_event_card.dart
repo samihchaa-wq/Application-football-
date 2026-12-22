@@ -36,10 +36,15 @@ class CalendarFeedEventCard extends ConsumerWidget {
       await ref.read(clubEventsProvider.future);
     }
 
+    return row(onEdit: edit);
+  }
+
+  /// La ligne elle-même : le calendrier en lit la hauteur sans l'afficher.
+  CalendarCompactRow row({VoidCallback? onEdit}) {
     final editButton = isAdmin
         ? IconButton(
             tooltip: 'Modifier l’événement',
-            onPressed: edit,
+            onPressed: onEdit,
             color: CalendarCardPalette.eventBorder,
             icon: const Icon(Icons.edit_outlined),
           )

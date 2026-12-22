@@ -18,6 +18,7 @@ import 'package:petit_filet/features/predictions/presentation/merged_matches_vie
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -35,6 +36,8 @@ void main() {
     // reste donc en haut ; les autres sont espacés d'une semaine.
     Duration lastPlayedAgo = const Duration(days: 1),
     bool admin = false,
+    double textScale = 1,
+    String? pastAddress,
   }) async {
     await tester.binding.setSurfaceSize(const Size(420, 860));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -45,6 +48,7 @@ void main() {
           'past-$i',
           now.subtract(lastPlayedAgo + Duration(days: 7 * (i - 1))),
           finished: true,
+          address: pastAddress,
         ),
       for (var i = 1; i <= upcomingMatches; i++)
         _match('next-$i', now.add(Duration(days: 7 * i)), finished: false),
@@ -81,6 +85,11 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: Scaffold(body: MergedMatchesView(focusMatchId: focusMatchId)),
         ),
       ),
@@ -638,6 +647,66 @@ void main() {
     await disposeCalendar(tester);
   });
 
+  // Les vieilles cartes, remplacées par des blancs trop bas, obligeaient la
+  // liste à se recaler plus de dix fois d'un coup : elle restait vide.
+  for (final (label, scale, address) in [
+    ('texte agrandi', 1.6, null),
+    ('texte agrandi et adresses', 1.6, 'Stade Jean-Bouin, 32130 Samatan'),
+    ('adresses', 1.1, 'Stade Jean-Bouin, 32130 Samatan'),
+  ]) {
+    testWidgets('sauter au début de l’historique ne vide pas la liste : $label',
+        (tester) async {
+      await pumpCalendar(
+        tester,
+        pastMatches: 350,
+        upcomingMatches: 4,
+        textScale: scale,
+        pastAddress: address,
+      );
+      expect(find.text('Clubpast1'), findsOneWidget);
+      final view = tester.getRect(find.byType(CustomScrollView));
+      final position =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 40));
+      for (final target in [1200.0, 500.0, 2500.0, 0.0, 9000.0, 8000.0]) {
+        position.jumpTo(target);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'saut à $target');
+        final visible = find
+            .textContaining(RegExp(r'^Clubpast\d+$'))
+            .evaluate()
+            .map((element) => tester.getRect(find.byWidget(element.widget)))
+            .where((rect) => rect.bottom > view.top && rect.top < view.bottom);
+        expect(visible, isNotEmpty, reason: 'saut à $target');
+        // Pas de recalage : la liste reste où on l'a mise.
+        expect(position.pixels, closeTo(target, 60), reason: 'saut à $target');
+      }
+
+      await disposeCalendar(tester);
+    });
+  }
+
+  testWidgets(
+      'juste après l’ouverture, défiler au clavier ou par un clic dans la '
+      'barre n’est pas annulé', (tester) async {
+    await pumpCalendar(tester, pastMatches: 100, upcomingMatches: 4);
+    final position =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final opened = position.pixels;
+    // Ce que font la touche « page précédente » et le clic dans la barre.
+    unawaited(
+      position.moveTo(
+        opened - 600,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeInOut,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(position.pixels, closeTo(opened - 600, 1));
+
+    await disposeCalendar(tester);
+  });
+
   testWidgets('un club qui n’a que des matchs passés s’ouvre sur le dernier',
       (tester) async {
     await pumpCalendar(
@@ -757,6 +826,40 @@ void main() {
 
     await disposeCalendar(tester);
   });
+
+  // En dernier : la police chargée ici reste pour la suite du fichier.
+  testWidgets('une police chargée après l’ouverture refait les hauteurs',
+      (tester) async {
+    await pumpCalendar(
+      tester,
+      pastMatches: 6,
+      upcomingMatches: 0,
+      pastAddress:
+          'Complexe sportif de la Ramée, terrain synthétique, Tournefeuille',
+    );
+    final card = tester.renderObject<RenderBox>(
+      find.byType(CalendarCompactRow).last,
+    );
+    final before = card.size.height;
+
+    await tester.runAsync(
+      () => (FontLoader('Roboto')
+            ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf')))
+          .load(),
+    );
+    await tester.pump();
+
+    expect(card.size.height, lessThan(before));
+    expect(
+      card.size.height,
+      moreOrLessEquals(
+        card.getMinIntrinsicHeight(card.size.width),
+        epsilon: .01,
+      ),
+    );
+
+    await disposeCalendar(tester);
+  });
 }
 
 MatchModel _match(
@@ -764,6 +867,7 @@ MatchModel _match(
   DateTime kickoffAt, {
   required bool finished,
   bool cancelled = false,
+  String? address,
 }) =>
     MatchModel(
       id: id,
@@ -784,6 +888,7 @@ MatchModel _match(
       // Le calendrier n'affiche que le premier mot du nom de l'adversaire.
       opponentName: 'Club${id.replaceAll('-', '')}',
       seasonName: '2026-2027',
+      address: address,
     );
 
 class _StaticMatchesController extends MatchesController {

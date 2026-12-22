@@ -147,9 +147,12 @@ class _MatchRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    if (type != null) ...[
+                    if (type != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,
@@ -168,8 +171,6 @@ class _MatchRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                    ],
                     Text(
                       match.isHome ? 'Domicile' : 'Extérieur',
                       style: const TextStyle(

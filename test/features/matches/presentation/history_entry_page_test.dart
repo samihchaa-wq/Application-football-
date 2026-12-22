@@ -30,9 +30,13 @@ void main() {
 
   setUp(() => repository = _FakeHistoryRepository());
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+    double textScale = 1,
+  }) async {
     // Écran de téléphone.
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -40,11 +44,37 @@ void main() {
         overrides: [
           historyEntryRepositoryProvider.overrideWithValue(repository),
         ],
-        child: const MaterialApp(home: HistoryEntryPage()),
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: const HistoryEntryPage(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('petit téléphone, texte agrandi : le score reste dans son cadre',
+      (tester) async {
+    await pumpPage(tester, size: const Size(320, 568), textScale: 1.6);
+    final score = find.byKey(const Key('history-score-for'));
+    await reveal(tester, score);
+
+    expect(tester.takeException(), isNull);
+    final add = find.descendant(
+      of: score,
+      matching: find.byTooltip('Ajouter'),
+    );
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: score, matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('sans adversaire, rien n’est envoyé', (tester) async {
     await pumpPage(tester);

@@ -66,28 +66,22 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
   /// de se placer sur le bon match, au lieu de montrer le haut de la liste
   /// puis de défiler sous les yeux.
   bool _revealed = false;
-
-  /// Vrai pendant un placement qui part de loin (ouverture, retour depuis le
-  /// fond de l'historique). Se placer sur le bon match oblige à mesurer tout
-  /// ce qui est au-dessus : les vieux matchs sont alors de simples blancs.
-  /// Construire leurs 350 cartes figeait l'écran plusieurs secondes sur un
-  /// téléphone ; les vraies se construisent en remontant.
-  bool _blankOldCards = true;
   Timer? _revealFallback;
 
   void _reveal() {
-    if (!mounted || (_revealed && !_blankOldCards)) return;
-    setState(() {
-      _revealed = true;
-      _blankOldCards = false;
-    });
+    if (_revealed || !mounted) return;
+    setState(() => _revealed = true);
   }
 
-  // Filet de sécurité : la liste s'affiche quoi qu'il arrive.
-  void _armRevealFallback() {
-    _revealFallback?.cancel();
-    _revealFallback = Timer(const Duration(seconds: 3), _reveal);
-  }
+  /// Liste qui contient la carte visée, et place de la carte dans cette liste.
+  final GlobalKey _focusListKey = GlobalKey();
+  double _focusOffsetInList = 0;
+
+  CalendarRowHeights? _rowHeights;
+
+  /// Une police chargée après coup (un émoji dans une adresse) peut faire
+  /// passer un texte à la ligne : les hauteurs sont à refaire.
+  void _remeasureRows() => setState(() => _rowHeights = null);
 
   bool _userScrollInterrupted = false;
 
@@ -114,21 +108,33 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _focusMatchKey.currentContext;
       if (!mounted || _userHasScrolled || ctx == null || !ctx.mounted) return;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-        duration: Duration.zero,
-      );
+      _showFocusCard(ctx);
     });
     return false;
   }
 
+  /// Vrai pendant un placement fait par l'application.
+  bool _placing = false;
+
+  void _place(VoidCallback move) {
+    _placing = true;
+    move();
+    _placing = false;
+  }
+
+  void _showFocusCard(BuildContext card) => _place(
+        () => Scrollable.ensureVisible(
+          card,
+          alignment: 0,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+          duration: Duration.zero,
+        ),
+      );
+
   bool _handleScrollNotification(ScrollNotification notification) {
-    // Doigt, molette ou pavé tactile : seul un geste de la personne donne un
-    // sens de défilement, jamais un placement fait par l'application.
-    if (notification is UserScrollNotification &&
-        notification.direction != ScrollDirection.idle) {
+    // Doigt, molette, clavier ou clic dans la barre de défilement : tout ce
+    // qui n'est pas un placement fait par l'application vient de la personne.
+    if (!_placing && notification is ScrollUpdateNotification) {
       _userScrollInterrupted = true;
       _userHasScrolled = true;
     }
@@ -144,11 +150,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     Future.microtask(
       () => ref.read(matchesControllerProvider.notifier).load(allSeasons: true),
     );
-    _armRevealFallback();
+    PaintingBinding.instance.systemFonts.addListener(_remeasureRows);
+    // Filet de sécurité : la liste s'affiche quoi qu'il arrive.
+    _revealFallback = Timer(const Duration(seconds: 3), _reveal);
   }
 
   @override
   void dispose() {
+    PaintingBinding.instance.systemFonts.removeListener(_remeasureRows);
     _revealFallback?.cancel();
     if (_scrollController.hasClients) {
       _persistedMergedMatchesScrollOffset = _scrollController.offset;
@@ -176,13 +185,11 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
 
   void _focusRelevantMatch({
     required String? focusKey,
-    required int? focusIndex,
-    required int totalEntries,
     required bool cardIsReady,
     required String requestToken,
     required int dataVersion,
   }) {
-    if (focusKey == null || focusIndex == null || !cardIsReady) return;
+    if (focusKey == null || !cardIsReady) return;
 
     // Des matchs ajoutés au-dessus (historique relu depuis le serveur, par
     // exemple) décalent la liste : on se recale sur la même carte, sauf si la
@@ -196,24 +203,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     _lastFocusSignature = signature;
     _positioningFocusKey = focusKey;
     _userScrollInterrupted = false;
-    if (_focusMatchKey.currentContext == null) {
-      _blankOldCards = true;
-      _armRevealFallback();
-    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _positionRelevantMatch(
-        signature,
-        focusIndex: focusIndex,
-        totalEntries: totalEntries,
-      );
+      _positionRelevantMatch(signature);
     });
   }
 
   Future<void> _positionRelevantMatch(
     String signature, {
-    required int focusIndex,
-    required int totalEntries,
     int attempt = 0,
   }) async {
     // Un positionnement plus récent a pris le relais (par exemple quand les
@@ -225,17 +222,19 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
       return;
     }
 
-    // Le saut approximatif ne sert qu'à faire construire une carte encore
-    // hors de portée. Quand elle est déjà là, il faisait dépasser le bon match
-    // avant de revenir dessus.
+    // Le saut ne sert qu'à faire construire une carte encore hors de portée.
+    // Quand elle est déjà là, il faisait dépasser le bon match avant de
+    // revenir dessus.
+    final list = _focusListKey.currentContext?.findRenderObject();
     if (_focusMatchKey.currentContext == null &&
         _scrollController.hasClients &&
-        totalEntries > 0) {
+        list is RenderSliver) {
       final position = _scrollController.position;
-      final estimated = position.maxScrollExtent * (focusIndex / totalEntries);
-      if ((position.pixels - estimated).abs() > 200) {
-        position.jumpTo(estimated.clamp(0.0, position.maxScrollExtent));
-      }
+      final target =
+          list.constraints.precedingScrollExtent + _focusOffsetInList;
+      _place(
+        () => position.jumpTo(target.clamp(0.0, position.maxScrollExtent)),
+      );
     }
 
     final targetContext = _focusMatchKey.currentContext;
@@ -248,12 +247,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
       await Future<void>.delayed(const Duration(milliseconds: 60));
       if (!mounted || _lastFocusSignature != signature) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _positionRelevantMatch(
-          signature,
-          focusIndex: focusIndex,
-          totalEntries: totalEntries,
-          attempt: attempt + 1,
-        );
+        _positionRelevantMatch(signature, attempt: attempt + 1);
       });
       return;
     }
@@ -270,12 +264,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
       }
       final ctx = _focusMatchKey.currentContext;
       if (ctx == null || !ctx.mounted) return;
-      await Scrollable.ensureVisible(
-        ctx,
-        alignment: 0,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
-        duration: Duration.zero,
-      );
+      _showFocusCard(ctx);
       await Future<void>.delayed(const Duration(milliseconds: 60));
     }
     // Placée et stable : la liste peut apparaître.
@@ -379,18 +368,12 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
 
     _focusRelevantMatch(
       focusKey: focusKey,
-      focusIndex: focusIndex,
-      totalEntries: entries.length,
       cardIsReady: focusCardIsReady,
       requestToken: '$focusRequest',
       dataVersion: entries.length,
     );
 
     const cacheExtent = 1800.0;
-
-    final blankUntil = _blankOldCards && focusIndex != null
-        ? focusIndex - _builtAboveFocus
-        : 0;
 
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
@@ -423,6 +406,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                     // fait défiler même pointée sur les côtés.
                     final inset = ((constraints.maxWidth - _feedMaxWidth) / 2)
                         .clamp(0.0, double.infinity);
+                    final cardWidth = constraints.maxWidth -
+                        2 * (inset + AppSpacing.screenGutter);
+                    if (_rowHeights?.width != cardWidth ||
+                        _rowHeights?.textScaler !=
+                            MediaQuery.textScalerOf(context)) {
+                      _rowHeights =
+                          CalendarRowHeights(context, width: cardWidth);
+                    }
                     return CustomScrollView(
                       controller: _scrollController,
                       scrollCacheExtent: const ScrollCacheExtent.pixels(
@@ -502,14 +493,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                     ),
                                   ),
                                 )
-                              else
+                              // Une liste encore cachée et incomplète serait
+                              // construite pour rien.
+                              else if (_revealed || dataComplete)
                                 ..._buildFeedSlivers(
+                                  context,
                                   sections: feedSections,
                                   focusKey: focusKey,
-                                  focusMatchKey: _focusMatchKey,
-                                  blankUntil: blankUntil,
                                   isAdmin: isAdmin,
-                                  now: now,
                                 ),
                               const SliverToBoxAdapter(
                                 child: SizedBox(height: 40),
@@ -530,6 +521,141 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
           const Positioned.fill(child: IgnorePointer(child: SizedBox.expand())),
       ],
     );
+  }
+
+  /// Regroupe les sections d'une même phase (« Terminés », « À venir ») dans un
+  /// bloc de défilement.
+  ///
+  /// Un en-tête collant reste épinglé au bloc qui le contient : celui de la
+  /// phase précédente se fait pousser hors de l'écran par le suivant au lieu de
+  /// s'empiler avec lui et de rogner le haut des cartes.
+  List<Widget> _buildFeedSlivers(
+    BuildContext context, {
+    required List<_FeedSection> sections,
+    required String? focusKey,
+    required bool isAdmin,
+  }) {
+    final slivers = <Widget>[];
+    var group = <Widget>[];
+
+    void closeGroup() {
+      if (group.isEmpty) return;
+      slivers.add(SliverMainAxisGroup(slivers: group));
+      group = <Widget>[];
+    }
+
+    for (var index = 0; index < sections.length; index += 1) {
+      final section = sections[index];
+      final next = index + 1 < sections.length ? sections[index + 1] : null;
+      if (section.showPhaseTitle) closeGroup();
+      group.addAll(
+        _buildFeedSectionSlivers(
+          context,
+          section: section,
+          isFirstSection: index == 0,
+          endsGroup: next == null || next.showPhaseTitle,
+          focusKey: focusKey,
+          isAdmin: isAdmin,
+        ),
+      );
+    }
+    closeGroup();
+
+    return slivers;
+  }
+
+  List<Widget> _buildFeedSectionSlivers(
+    BuildContext context, {
+    required _FeedSection section,
+    required bool isFirstSection,
+    required bool endsGroup,
+    required String? focusKey,
+    required bool isAdmin,
+  }) {
+    final title = section.showPhaseTitle && section.titleVisible
+        ? section.titleFor(isAdmin: isAdmin)
+        : null;
+    final entries = section.entries;
+
+    double gapAfter(int index) => endsGroup && index == entries.length - 1
+        ? 0
+        : CalendarCardSpacing.betweenRows;
+
+    // Un rendez-vous passé a une hauteur connue d'avance : le calendrier va
+    // droit au bon match et ne construit que les cartes à l'écran, même avec
+    // des centaines d'anciens matchs au-dessus.
+    final heights = section.kind == _FeedSectionKind.finished
+        ? [
+            for (var index = 0; index < entries.length; index += 1)
+              gapAfter(index) +
+                  _rowHeights!.of(_pastRow(context, entries[index], isAdmin)),
+          ]
+        : null;
+
+    Widget buildEntry(BuildContext context, int index) {
+      final entry = entries[index];
+      final isFocusCard = focusKey != null && _entryKey(entry) == focusKey;
+      return Padding(
+        key: isFocusCard ? _focusMatchKey : null,
+        padding: EdgeInsets.only(bottom: gapAfter(index)),
+        // Tant que la liste est cachée, le temps de se placer, la hauteur
+        // suffit : les cartes se construisent une seule fois, à l'affichage.
+        child: heights == null || _revealed
+            ? _buildEntryCard(entry, isAdmin)
+            : null,
+      );
+    }
+
+    final focusIndex =
+        entries.indexWhere((entry) => _entryKey(entry) == focusKey);
+    if (focusIndex >= 0) {
+      _focusOffsetInList = 0;
+      for (var index = 0; index < focusIndex; index += 1) {
+        _focusOffsetInList += heights?[index] ?? _upcomingCardHeight;
+      }
+    }
+
+    return [
+      // L'espace qui sépare deux phases appartient à la phase suivante. Laissé
+      // sous la dernière carte « Terminés », il gardait l'en-tête « Terminés »
+      // épinglé au-dessus de « À venir » alors qu'il n'y avait plus rien
+      // dessous : un bloc garde son en-tête tant qu'une partie de lui, même
+      // vide, reste à l'écran.
+      if (title != null && !isFirstSection)
+        const SliverToBoxAdapter(
+          child: SizedBox(height: CalendarCardSpacing.betweenCards),
+        ),
+      // La clé de focus ne doit jamais être posée sur cet en-tête épinglé :
+      // `Scrollable.ensureVisible` ne sait pas viser un en-tête collé et part
+      // alors jusqu'en bas de la liste, ce qui laisse la carte visée coupée
+      // sous les en-têtes. Elle reste donc toujours sur la carte elle-même.
+      if (title != null)
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _FeedSectionHeaderDelegate(title: title),
+        ),
+      if (title != null)
+        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.microGap)),
+      if (section.showSeasonTitle)
+        SliverToBoxAdapter(
+          child: _SeasonDivider(seasonName: section.seasonName),
+        ),
+      SliverPadding(
+        key: focusIndex >= 0 ? _focusListKey : null,
+        padding:
+            const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
+        sliver: heights == null
+            ? SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: buildEntry,
+              )
+            : SliverVariedExtentList(
+                delegate: _KnownHeightsDelegate(buildEntry, heights),
+                itemExtentBuilder: (index, _) =>
+                    index < heights.length ? heights[index] : null,
+              ),
+      ),
+    ];
   }
 }
 
@@ -573,124 +699,25 @@ String _entryKey(_FeedEntry entry) {
   return 'unknown';
 }
 
-/// Regroupe les sections d'une même phase (« Terminés », « À venir ») dans un
-/// bloc de défilement.
-///
-/// Un en-tête collant reste épinglé au bloc qui le contient : celui de la
-/// phase précédente se fait pousser hors de l'écran par le suivant au lieu de
-/// s'empiler avec lui et de rogner le haut des cartes.
 /// Largeur maximale des cartes du calendrier sur grand écran.
 const double _feedMaxWidth = 760;
 
-/// Vraies cartes gardées au-dessus du match mis en avant pendant le
-/// placement : plus haut que ce que la liste garde construit hors de l'écran.
-const int _builtAboveFocus = 40;
+/// Liste dont chaque hauteur est connue d'avance : la barre de défilement est
+/// juste, et rien n'est construit pour savoir où se trouve un match.
+class _KnownHeightsDelegate extends SliverChildBuilderDelegate {
+  _KnownHeightsDelegate(super.builder, this.heights)
+      : super(childCount: heights.length);
 
-/// Hauteur d'un blanc : celle d'une carte de match passé.
-const double _blankCardHeight = 92;
+  final List<double> heights;
 
-List<Widget> _buildFeedSlivers({
-  required List<_FeedSection> sections,
-  required String? focusKey,
-  required GlobalKey focusMatchKey,
-  required int blankUntil,
-  required bool isAdmin,
-  required DateTime now,
-}) {
-  final slivers = <Widget>[];
-  var group = <Widget>[];
-  var firstEntryIndex = 0;
-
-  void closeGroup() {
-    if (group.isEmpty) return;
-    slivers.add(SliverMainAxisGroup(slivers: group));
-    group = <Widget>[];
-  }
-
-  for (var index = 0; index < sections.length; index += 1) {
-    final section = sections[index];
-    final next = index + 1 < sections.length ? sections[index + 1] : null;
-    if (section.showPhaseTitle) closeGroup();
-    group.addAll(
-      _buildFeedSectionSlivers(
-        section: section,
-        isFirstSection: index == 0,
-        endsGroup: next == null || next.showPhaseTitle,
-        focusKey: focusKey,
-        focusMatchKey: focusMatchKey,
-        blankCount: blankUntil - firstEntryIndex,
-        isAdmin: isAdmin,
-        now: now,
-      ),
-    );
-    firstEntryIndex += section.entries.length;
-  }
-  closeGroup();
-
-  return slivers;
-}
-
-List<Widget> _buildFeedSectionSlivers({
-  required _FeedSection section,
-  required bool isFirstSection,
-  required bool endsGroup,
-  required String? focusKey,
-  required GlobalKey focusMatchKey,
-  required int blankCount,
-  required bool isAdmin,
-  required DateTime now,
-}) {
-  final title = section.showPhaseTitle && section.titleVisible
-      ? section.titleFor(isAdmin: isAdmin)
-      : null;
-
-  return [
-    // L'espace qui sépare deux phases appartient à la phase suivante. Laissé
-    // sous la dernière carte « Terminés », il gardait l'en-tête « Terminés »
-    // épinglé au-dessus de « À venir » alors qu'il n'y avait plus rien
-    // dessous : un bloc garde son en-tête tant qu'une partie de lui, même
-    // vide, reste à l'écran.
-    if (title != null && !isFirstSection)
-      const SliverToBoxAdapter(
-        child: SizedBox(height: CalendarCardSpacing.betweenCards),
-      ),
-    // La clé de focus ne doit jamais être posée sur cet en-tête épinglé :
-    // `Scrollable.ensureVisible` ne sait pas viser un en-tête collé et part
-    // alors jusqu'en bas de la liste, ce qui laisse la carte visée coupée sous
-    // les en-têtes. Elle reste donc toujours sur la carte elle-même.
-    if (title != null)
-      SliverPersistentHeader(
-        pinned: true,
-        delegate: _FeedSectionHeaderDelegate(title: title),
-      ),
-    if (title != null)
-      const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.microGap)),
-    if (section.showSeasonTitle)
-      SliverToBoxAdapter(child: _SeasonDivider(seasonName: section.seasonName)),
-    SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate((context, index) {
-          // La dernière carte d'une saison est toujours vraie : la liste la
-          // garde pour connaître la hauteur de ce qui est déjà passé.
-          if (index < blankCount && index < section.entries.length - 1) {
-            return const SizedBox(height: _blankCardHeight);
-          }
-          final entry = section.entries[index];
-          final isFocusCard = focusKey != null && _entryKey(entry) == focusKey;
-          final isLastCard = endsGroup && index == section.entries.length - 1;
-
-          return Padding(
-            key: isFocusCard ? focusMatchKey : null,
-            padding: EdgeInsets.only(
-              bottom: isLastCard ? 0 : CalendarCardSpacing.betweenRows,
-            ),
-            child: _buildEntryCard(entry, isAdmin, now),
-          );
-        }, childCount: section.entries.length),
-      ),
-    ),
-  ];
+  @override
+  double estimateMaxScrollOffset(
+    int firstIndex,
+    int lastIndex,
+    double leadingScrollOffset,
+    double trailingScrollOffset,
+  ) =>
+      heights.fold(0, (total, height) => total + height);
 }
 
 class _SeasonDivider extends StatelessWidget {
@@ -784,7 +811,24 @@ class _FeedSectionHeaderDelegate extends SliverPersistentHeaderDelegate {
       oldDelegate.title != title;
 }
 
-Widget _buildEntryCard(_FeedEntry entry, bool isAdmin, DateTime now) {
+/// Hauteur approchée d'une carte à venir, pour aller chercher un match plus
+/// loin dans la liste.
+const double _upcomingCardHeight = 160;
+
+/// Ligne d'un rendez-vous passé, la même que celle affichée.
+CalendarCompactRow _pastRow(
+  BuildContext context,
+  _FeedEntry entry,
+  bool isAdmin,
+) =>
+    switch (_buildEntryCard(entry, isAdmin)) {
+      final MatchHistoryCard card => card.row(context),
+      final HistoricalMatchCard card => card.row(context),
+      final CalendarFeedEventCard card => card.row(),
+      final card => throw StateError('Rendez-vous non passé : $card'),
+    };
+
+Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
   switch (entry.kind) {
     case _FeedKind.upcomingMatch:
       return _UpcomingMatchCard(match: entry.match!, isAdmin: isAdmin);

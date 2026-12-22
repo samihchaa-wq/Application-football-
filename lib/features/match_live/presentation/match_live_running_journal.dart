@@ -254,10 +254,12 @@ class _JournalEventRow extends StatelessWidget {
                   children: [
                     const Icon(Icons.person_search_outlined),
                     const SizedBox(width: AppSpacing.contentGap),
-                    Text(
-                      event.needsScorer
-                          ? 'Choisir le buteur'
-                          : 'Corriger le buteur',
+                    Flexible(
+                      child: Text(
+                        event.needsScorer
+                            ? 'Choisir le buteur'
+                            : 'Corriger le buteur',
+                      ),
                     ),
                   ],
                 ),
@@ -271,10 +273,12 @@ class _JournalEventRow extends StatelessWidget {
                   children: [
                     const Icon(Icons.emoji_events_outlined),
                     const SizedBox(width: AppSpacing.contentGap),
-                    Text(
-                      event.assistName == null
-                          ? 'Ajouter la passe décisive'
-                          : 'Corriger la passe décisive',
+                    Flexible(
+                      child: Text(
+                        event.assistName == null
+                            ? 'Ajouter la passe décisive'
+                            : 'Corriger la passe décisive',
+                      ),
                     ),
                   ],
                 ),

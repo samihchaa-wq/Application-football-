@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
@@ -93,29 +95,89 @@ class CalendarCompactRow extends StatelessWidget {
         fontWeight: calendarFixtureScoreWeight,
       );
 
+  static const double _dayWidth = 78;
+  static const double _bubbleGap = 10;
+  static const double _minHeight = 72;
+  static const double _teamLine = 14 * 1.15;
+  static const double _borderWidth = 1.2;
+  static const double _dayActionSize = 34;
+  static const double _bandTrailingSize = 22;
+
+  static const _weekdayStyle = TextStyle(
+    fontFamily: AppTheme.displayFont,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    letterSpacing: 1.2,
+    height: 1.1,
+    color: AppTheme.textPrimary,
+  );
+
+  static const _dateStyle = TextStyle(
+    fontFamily: AppTheme.displayFont,
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 1.1,
+    color: AppTheme.textPrimary,
+  );
+
+  static const _scoreStyle = TextStyle(
+    fontFamily: AppTheme.displayFont,
+    fontSize: 22,
+    fontWeight: FontWeight.w400,
+    height: 1.1,
+    color: AppTheme.textPrimary,
+  );
+
+  static TextStyle? _timeStyle(TextTheme text) => text.labelMedium?.copyWith(
+        color: AppTheme.textSecondary,
+        fontSize: 13,
+        height: 1.1,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextStyle? _titleStyle(TextTheme text) => text.bodyLarge?.copyWith(
+        color: AppTheme.textPrimary,
+        fontSize: 16,
+        height: 1.2,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextStyle? _noteStyle(TextTheme text) => text.labelMedium?.copyWith(
+        color: AppTheme.textPrimary,
+        fontSize: 12,
+        height: 1.2,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextStyle? _eventNoteStyle(TextTheme text) =>
+      text.labelMedium?.copyWith(
+        color: AppTheme.textSecondary,
+        fontSize: 12.5,
+        height: 1.25,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextStyle? _addressStyle(TextTheme text) => text.labelMedium?.copyWith(
+        color: AppTheme.textSecondary,
+        fontSize: 12.5,
+        height: 1.25,
+        fontWeight: FontWeight.w400,
+      );
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final cleanAddress = address?.trim();
     final hasAddress = cleanAddress != null && cleanAddress.isNotEmpty;
-    final addressText = hasAddress
-        ? Text(
-            cleanAddress,
-            style: text.labelMedium?.copyWith(
-              color: AppTheme.textSecondary,
-              fontSize: 12.5,
-              height: 1.25,
-              fontWeight: FontWeight.w400,
-            ),
-          )
-        : null;
+    final addressText =
+        hasAddress ? Text(cleanAddress, style: _addressStyle(text)) : null;
 
     // Pas de CalendarTeamName ici : il mesure sa largeur dans un
     // LayoutBuilder, que l'IntrinsicHeight de la ligne ne sait pas calculer.
     // Chaque nom est coupé en 2 lignes équilibrées au plus, puis rétréci si
     // besoin pour tenir sans « … ». La place de 2 lignes est toujours
     // réservée : toutes les cartes ont la même hauteur, quel que soit le nom.
-    final teamLineHeight = MediaQuery.textScalerOf(context).scale(14 * 1.15);
+    final teamLineHeight = MediaQuery.textScalerOf(context).scale(_teamLine);
     Widget team(String name) => SizedBox(
           height: teamLineHeight * 2,
           child: Center(
@@ -155,14 +217,14 @@ class CalendarCompactRow extends StatelessWidget {
     final isFixture = homeName != null && awayName != null;
 
     final dayBubble = Container(
-      width: 78,
+      width: _dayWidth,
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
       decoration: ShapeDecoration(
         color: Color.alphaBlend(Colors.black.withValues(alpha: .28), surface),
         shape: PfCardBorder(
           radius: AppTheme.radiusSm,
           borderColor: border,
-          borderWidth: 1.2,
+          borderWidth: _borderWidth,
           flat: true,
         ),
       ),
@@ -176,14 +238,7 @@ class CalendarCompactRow extends StatelessWidget {
                   Text(
                     '${AppFormats.weekdayShort(when).toUpperCase()}.',
                     maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: AppTheme.displayFont,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: 1.2,
-                      height: 1.1,
-                      color: AppTheme.textPrimary,
-                    ),
+                    style: _weekdayStyle,
                   ),
                   const SizedBox(height: 2),
                   FittedBox(
@@ -191,13 +246,7 @@ class CalendarCompactRow extends StatelessWidget {
                     child: Text(
                       AppFormats.calendarDayNumeric(when),
                       maxLines: 1,
-                      style: const TextStyle(
-                        fontFamily: AppTheme.displayFont,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                        height: 1.1,
-                        color: AppTheme.textPrimary,
-                      ),
+                      style: _dateStyle,
                     ),
                   ),
                   if (showTime) ...[
@@ -205,12 +254,7 @@ class CalendarCompactRow extends StatelessWidget {
                     Text(
                       AppFormats.hourMinute(when.toClub()),
                       maxLines: 1,
-                      style: text.labelMedium?.copyWith(
-                        color: AppTheme.textSecondary,
-                        fontSize: 13,
-                        height: 1.1,
-                        fontWeight: FontWeight.w400,
-                      ),
+                      style: _timeStyle(text),
                     ),
                   ],
                 ],
@@ -227,7 +271,7 @@ class CalendarCompactRow extends StatelessWidget {
                 children: [
                   for (final action in dayActions!)
                     SizedBox.square(
-                      dimension: 34,
+                      dimension: _dayActionSize,
                       child: FittedBox(
                         child: SizedBox.square(dimension: 40, child: action),
                       ),
@@ -268,11 +312,7 @@ class CalendarCompactRow extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: text.bodyLarge?.copyWith(
-                      color: AppTheme.textPrimary,
-                      fontSize: 16,
-                      height: 1.2,
-                      fontWeight: FontWeight.w400,
+                    style: _titleStyle(text)?.copyWith(
                       decoration:
                           strikeTitle ? TextDecoration.lineThrough : null,
                     ),
@@ -282,13 +322,7 @@ class CalendarCompactRow extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   score!,
-                  style: TextStyle(
-                    fontFamily: AppTheme.displayFont,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w400,
-                    height: 1.1,
-                    color: scoreColor ?? AppTheme.textPrimary,
-                  ),
+                  style: _scoreStyle.copyWith(color: scoreColor),
                 ),
               ],
               if (trailing != null && !isFixture) ...[
@@ -306,12 +340,7 @@ class CalendarCompactRow extends StatelessWidget {
                 child: Text(
                   note!,
                   textAlign: TextAlign.center,
-                  style: text.labelMedium?.copyWith(
-                    color: noteColor ?? AppTheme.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.25,
-                    fontWeight: FontWeight.w400,
-                  ),
+                  style: _eventNoteStyle(text)?.copyWith(color: noteColor),
                 ),
               ),
             ),
@@ -337,7 +366,8 @@ class CalendarCompactRow extends StatelessWidget {
                 Colors.black.withValues(alpha: .2),
                 surface,
               ),
-              border: Border(top: BorderSide(color: border, width: 1.2)),
+              border:
+                  Border(top: BorderSide(color: border, width: _borderWidth)),
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -350,12 +380,7 @@ class CalendarCompactRow extends StatelessWidget {
                     child: Text(
                       note!,
                       textAlign: TextAlign.center,
-                      style: text.labelMedium?.copyWith(
-                        color: noteColor ?? AppTheme.textPrimary,
-                        fontSize: 12,
-                        height: 1.2,
-                        fontWeight: FontWeight.w400,
-                      ),
+                      style: _noteStyle(text)?.copyWith(color: noteColor),
                     ),
                   ),
                 if (trailing != null)
@@ -363,7 +388,7 @@ class CalendarCompactRow extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: SizedBox.square(
-                      dimension: 22,
+                      dimension: _bandTrailingSize,
                       child: FittedBox(child: trailing!),
                     ),
                   ),
@@ -382,7 +407,8 @@ class CalendarCompactRow extends StatelessWidget {
                 Colors.black.withValues(alpha: .34),
                 surface,
               ),
-              border: Border(top: BorderSide(color: border, width: 1.2)),
+              border:
+                  Border(top: BorderSide(color: border, width: _borderWidth)),
             ),
             child: InkWell(
               onTap: onAddressTap ?? onTap,
@@ -400,7 +426,7 @@ class CalendarCompactRow extends StatelessWidget {
       shape: PfCardBorder(
         radius: AppTheme.radiusSm,
         borderColor: border,
-        borderWidth: 1.2,
+        borderWidth: _borderWidth,
         flat: true,
       ),
       clipBehavior: Clip.antiAlias,
@@ -415,13 +441,13 @@ class CalendarCompactRow extends StatelessWidget {
     );
 
     final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 72),
+      constraints: const BoxConstraints(minHeight: _minHeight),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             dayBubble,
-            const SizedBox(width: 10),
+            const SizedBox(width: _bubbleGap),
             Expanded(child: matchBubble),
           ],
         ),
@@ -430,6 +456,132 @@ class CalendarCompactRow extends StatelessWidget {
     final label = semanticLabel;
     if (label == null) return row;
     return Semantics(label: label, child: row);
+  }
+}
+
+/// Hauteur des lignes d'archive, sans les afficher : le calendrier range ainsi
+/// des centaines d'anciens matchs sans construire ceux qu'on ne voit pas.
+///
+/// Vaut pour une largeur et une taille de texte. À tenir à jour avec
+/// [CalendarCompactRow.build] : un test compare les deux.
+class CalendarRowHeights {
+  CalendarRowHeights(BuildContext context, {required this.width})
+      : textScaler = MediaQuery.textScalerOf(context),
+        _direction = Directionality.of(context),
+        _text = Theme.of(context).textTheme;
+
+  final double width;
+  final TextScaler textScaler;
+  final TextDirection _direction;
+  final TextTheme _text;
+
+  /// Textes déjà mesurés : les mêmes adresses et mentions reviennent souvent.
+  final _measured = <(String, double, double), double>{};
+
+  late final _note = CalendarCompactRow._noteStyle(_text);
+  late final _eventNote = CalendarCompactRow._eventNoteStyle(_text);
+  late final _title = CalendarCompactRow._titleStyle(_text);
+  late final _address = CalendarCompactRow._addressStyle(_text);
+  late final _teams = textScaler.scale(CalendarCompactRow._teamLine) * 2;
+  late final _time =
+      2 + _sizeOf('0', CalendarCompactRow._timeStyle(_text)).height;
+  late final _day = 12 +
+      2 * CalendarCompactRow._borderWidth +
+      _sizeOf('0', CalendarCompactRow._weekdayStyle).height +
+      2 +
+      _sizeOf('0', CalendarCompactRow._dateStyle).height;
+
+  Size _sizeOf(
+    String value,
+    TextStyle? style, {
+    double maxWidth = double.infinity,
+    int? lines,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: _text.bodyMedium?.merge(style) ?? style,
+      ),
+      textDirection: _direction,
+      textScaler: textScaler,
+      maxLines: lines,
+      ellipsis: lines == null ? null : '…',
+    )..layout(maxWidth: math.max(0, maxWidth));
+    final size = painter.size;
+    painter.dispose();
+    return size;
+  }
+
+  double _measure(
+    String value,
+    TextStyle? style, {
+    required double maxWidth,
+    int? lines,
+  }) =>
+      _measured.putIfAbsent(
+        (value, style?.fontSize ?? 0, maxWidth),
+        () => _sizeOf(value, style, maxWidth: maxWidth, lines: lines).height,
+      );
+
+  double of(CalendarCompactRow row) {
+    // Présent / Absent n'existe que sur un match à venir.
+    assert(row.actions == null);
+    const band = CalendarCompactRow._borderWidth;
+    final bubble =
+        width - CalendarCompactRow._dayWidth - CalendarCompactRow._bubbleGap;
+    // Seul bouton prévu : le crayon de l'administrateur, 40 px.
+    final hasTrailing = row.trailing != null;
+    final note = row.note;
+    final score = row.score;
+
+    var match = 24.0;
+    if (row.homeName != null && row.awayName != null) {
+      match += _teams;
+      final noteHeight = note == null
+          ? 0.0
+          : _measure(
+              note,
+              _note,
+              maxWidth: bubble - 16 - (hasTrailing ? 48 : 0),
+            );
+      if (hasTrailing) {
+        match +=
+            band + math.max(CalendarCompactRow._bandTrailingSize, noteHeight);
+      } else if (note != null) {
+        match += band + 8 + noteHeight;
+      }
+    } else {
+      final scoreSize = score == null
+          ? Size.zero
+          : _sizeOf(score, CalendarCompactRow._scoreStyle);
+      match += [
+        _measure(
+          row.title,
+          _title,
+          maxWidth: bubble -
+              20 -
+              (score == null ? 0 : 8 + scoreSize.width) -
+              (hasTrailing ? 46 : 0),
+          lines: 2,
+        ),
+        scoreSize.height,
+        if (hasTrailing) 40.0,
+      ].reduce(math.max);
+      if (note != null) {
+        match += 3 + _measure(note, _eventNote, maxWidth: bubble - 20);
+      }
+    }
+    final address = row.address?.trim() ?? '';
+    if (address.isNotEmpty) {
+      match += band + 16 + _measure(address, _address, maxWidth: bubble - 24);
+    }
+
+    final day = _day +
+        (row.showTime ? _time : 0) +
+        (row.dayActions?.isNotEmpty == true
+            ? CalendarCompactRow._dayActionSize
+            : 0);
+    return math.max(CalendarCompactRow._minHeight, math.max(day, match));
   }
 }
 

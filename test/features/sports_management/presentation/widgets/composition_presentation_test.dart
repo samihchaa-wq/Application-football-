@@ -83,14 +83,21 @@ Future<void> _pumpPage(
   WidgetTester tester,
   CompositionPresentationData data, {
   bool preview = true,
+  Size size = const Size(390, 844),
+  double textScale = 1,
 }) {
   tester.view
-    ..physicalSize = const Size(390, 844)
+    ..physicalSize = size
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   return tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: CompositionPresentationPage(
         data: data,
         background: _plainBackground,
@@ -129,41 +136,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('un nom de club long ne passe pas sous le bouton « Passer »', (
-    tester,
-  ) async {
-    ClubIdentity.set(
-      name: 'Étoile Sportive de Lombez-Samatan',
-      shortName: 'ESLS',
-    );
-    addTearDown(ClubIdentity.reset);
-    // Vraies polices : celle des tests dessine chaque lettre en carré.
-    for (final family in ['Oswald', 'Roboto']) {
-      await (FontLoader(family)
-            ..addFont(rootBundle.load('assets/fonts/$family-Regular.ttf')))
-          .load();
-    }
-    await _pumpPage(tester, _data(coach: false));
-    await tester.pump();
-    await tester.pump();
-    await _playUntil(tester, 3.4);
-
-    final skip = tester.getRect(
-      find
-          .ancestor(of: find.text('Passer'), matching: find.byType(Material))
-          .first,
-    );
-    for (final label in ['ÉTOILE SPORTIVE DE LOMBEZ-SAMATAN', '4-2-1-3']) {
-      // La page d'arrivée, derrière, écrit aussi le dispositif : celui de la
-      // vidéo est le dernier posé.
-      expect(
-        tester.getRect(find.text(label).last).overlaps(skip.inflate(2)),
-        isFalse,
-        reason: label,
+  for (final (size, textScale) in const [
+    (Size(390, 844), 1.0),
+    (Size(320, 568), 1.6),
+  ]) {
+    testWidgets(
+        'un nom de club long ne passe pas sous le bouton « Passer » '
+        '(${size.width.toInt()} px, texte ×$textScale)', (tester) async {
+      ClubIdentity.set(
+        name: 'Étoile Sportive de Lombez-Samatan',
+        shortName: 'ESLS',
       );
-    }
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
+      addTearDown(ClubIdentity.reset);
+      // Vraies polices : celle des tests dessine chaque lettre en carré.
+      for (final family in ['Oswald', 'Roboto']) {
+        await (FontLoader(family)
+              ..addFont(rootBundle.load('assets/fonts/$family-Regular.ttf')))
+            .load();
+      }
+      await _pumpPage(
+        tester,
+        _data(coach: false),
+        size: size,
+        textScale: textScale,
+      );
+      await tester.pump();
+      await tester.pump();
+      await _playUntil(tester, 3.4);
+      // Les prénoms tiennent sous les photos.
+      expect(tester.takeException(), isNull);
+
+      final skip = tester.getRect(
+        find
+            .ancestor(of: find.text('Passer'), matching: find.byType(Material))
+            .first,
+      );
+      for (final label in ['ÉTOILE SPORTIVE DE LOMBEZ-SAMATAN', '4-2-1-3']) {
+        // La page d'arrivée, derrière, écrit aussi le dispositif : celui de la
+        // vidéo est le dernier posé.
+        expect(
+          tester.getRect(find.text(label).last).overlaps(skip.inflate(2)),
+          isFalse,
+          reason: label,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
 
   testWidgets('la vidéo enchaîne accroche, lignes, puis l’écran Composition', (
     tester,

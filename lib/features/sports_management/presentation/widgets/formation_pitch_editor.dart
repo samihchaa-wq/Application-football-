@@ -737,6 +737,9 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
         border: Border.all(
           color: highlighted ? formationSelectionColor : Colors.transparent,
           width: highlighted ? 2.5 : 0,
+          // Autour de la case, pas dedans : la photo et le prénom ne bougent
+          // pas quand on touche le joueur.
+          strokeAlign: BorderSide.strokeAlignOutside,
         ),
         boxShadow: highlighted
             ? [

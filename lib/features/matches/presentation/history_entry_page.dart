@@ -769,7 +769,13 @@ class _Stepper extends StatelessWidget {
               tooltip: 'Retirer',
               onPressed: value <= 0 ? null : () => onChanged(value - 1),
             ),
-            Text('$value', style: theme.textTheme.headlineSmall),
+            // Petit téléphone : le score rétrécit, les boutons restent entiers.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('$value', style: theme.textTheme.headlineSmall),
+              ),
+            ),
             IconButton.outlined(
               icon: const Icon(Icons.add),
               tooltip: 'Ajouter',

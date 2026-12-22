@@ -213,8 +213,9 @@ void main() {
       required Map<StatisticsPeriod, List<PlayerStatistics>> players,
       required PlayerCardDetails details,
       Future<List<PlayerSeasonStats>> Function()? seasons,
+      double width = 420,
     }) async {
-      await tester.binding.setSurfaceSize(const Size(420, 2000));
+      await tester.binding.setSurfaceSize(Size(width, 2000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         ProviderScope(
@@ -318,6 +319,26 @@ void main() {
       expect(find.text('👑'), findsOneWidget);
       // Joueur sans compte : pas de module Badges.
       expect(find.text('BADGES'), findsNothing);
+    });
+
+    testWidgets('petit téléphone : le type et le lieu d’un match tiennent',
+        (tester) async {
+      await pumpPage(
+        tester,
+        width: 320,
+        players: const {},
+        details: PlayerCardDetails(
+          firstName: 'Karim',
+          photoUrl: null,
+          profileId: null,
+          recentMatches: [
+            _match('FC Les Lilas', 4, 1, isHome: false),
+          ],
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Extérieur'), findsOneWidget);
     });
 
     testWidgets('toucher un match ouvre sa fiche, le retour ramène ici',

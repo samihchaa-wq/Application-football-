@@ -729,11 +729,16 @@ class _PendingSubstitutionsState extends State<_PendingSubstitutions> {
                         ),
                         const SizedBox(width: 8)
                       ],
-                      Text(
-                        pending.length == 1
-                            ? 'Valider'
-                            : 'Valider (${pending.length})',
-                      )
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            pending.length == 1
+                                ? 'Valider'
+                                : 'Valider (${pending.length})',
+                          ),
+                        ),
+                      ),
                     ]),
                   ),
                 ),

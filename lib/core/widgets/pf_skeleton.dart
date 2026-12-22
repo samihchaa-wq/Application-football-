@@ -66,20 +66,25 @@ class _SkeletonBlocks extends StatelessWidget {
   Widget build(BuildContext context) {
     final color =
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.08);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < itemCount; i++) ...[
-          if (i > 0) SizedBox(height: spacing),
-          Container(
-            height: itemHeight,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(radius),
+    // Coupé en bas d'un petit écran au lieu de déborder.
+    return SingleChildScrollView(
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < itemCount; i++) ...[
+            if (i > 0) SizedBox(height: spacing),
+            Container(
+              height: itemHeight,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(radius),
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

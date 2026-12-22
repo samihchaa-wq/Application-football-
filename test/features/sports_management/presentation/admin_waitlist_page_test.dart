@@ -101,6 +101,40 @@ void main() {
     expect(name.didExceedMaxLines, isFalse);
   });
 
+  testWidgets('petit téléphone, texte au maximum : le « + » reste accessible', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _FakeSportWaitlistRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sportWaitlistRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: const AdminWaitlistPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Les colonnes trop étroites glissent sur le côté, comme les statistiques.
+    final increment = find.byKey(const ValueKey('waitlist-increment-bruno'));
+    await tester.ensureVisible(increment);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(increment).right, lessThanOrEqualTo(320));
+    await tester.tap(increment);
+    await tester.pumpAndSettle();
+    expect(repository.lastDelta, 1);
+  });
+
   testWidgets('players cannot be dragged to another place in the list', (
     tester,
   ) async {

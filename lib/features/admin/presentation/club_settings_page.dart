@@ -1600,16 +1600,16 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             ),
             const SizedBox(height: 8),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                SelectableText(
-                  club.inviteCode,
-                  key: const Key('club-settings-invite-code'),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    letterSpacing: 2,
-                  ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SelectableText(
+                club.inviteCode,
+                key: const Key('club-settings-invite-code'),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  letterSpacing: 2,
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 4),
             InviteCodeValidity(

@@ -547,8 +547,31 @@ class CompositionPlayerTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          PitchPlayerName(label: label),
+          CompositionTileName(label),
         ],
+      ),
+    );
+  }
+}
+
+/// Prénom sous la photo. Texte agrandi : il reste dans la case du joueur, sinon
+/// il passe sous la suite et se fait couper en bas du terrain.
+class CompositionTileName extends StatelessWidget {
+  const CompositionTileName(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxHeight: CompositionPitch.markerHeight -
+            CompositionPlayerTile.photoSize -
+            14,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: PitchPlayerName(label: label),
       ),
     );
   }
