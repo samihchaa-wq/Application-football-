@@ -346,9 +346,9 @@ select is(
 
 reset role;
 
--- Un admin passe le joueur « Gardien » dans l'effectif de la saison : la vue
--- en fait une seconde ligne Carrière, à part de l'archive. Chaque fiche doit
--- retomber sur sa propre ligne, sans additionner l'autre.
+-- Un admin passe le joueur « Gardien » dans l'effectif de la saison : son poste
+-- vaut aussi pour ses anciens matchs. Il garde une seule ligne Carrière et une
+-- seule fiche, qui réunissent l'archive et l'application.
 update public.season_players
 set is_goalkeeper = true
 where id = 'f4000000-0000-0000-0000-000000000001';
@@ -360,35 +360,44 @@ select set_config(
 );
 set local role authenticated;
 
--- Les deux lignes portent le même compte : la fiche ouverte par le compte
--- affiche la plus fournie en matchs, ici celle de l'archive.
 select is(
-  pg_temp.season_totals(
-    'Evolution Testeur', false, 'f2000000-0000-0000-0000-000000000001'
+  (
+    select count(*)::integer
+    from public.v_statistics_players v
+    where v.period_key = 'all_time'
+      and v.player_name = 'Evolution Testeur'
   ),
-  pg_temp.career_line(false),
-  'par le compte, la fiche suit la ligne la plus fournie, sans l’autre poste'
+  1,
+  'un joueur passé gardien garde une seule ligne Carrière'
 );
 
 select is(
-  pg_temp.season_totals('Evolution Testeur', false, null),
-  pg_temp.career_line(false),
-  'par le nom et le poste de champ, la fiche suit l’archive seule'
+  pg_temp.career_line(true),
+  '4/2/1/1/8/4',
+  'cette ligne additionne l’archive et l’application, sans perte ni doublon'
+);
+
+select is(
+  pg_temp.season_totals(
+    'Evolution Testeur', true, 'f2000000-0000-0000-0000-000000000001'
+  ),
+  pg_temp.career_line(true),
+  'par le compte, la fiche retombe sur cette ligne'
 );
 
 select is(
   pg_temp.season_totals('Evolution Testeur', true, null),
   pg_temp.career_line(true),
-  'par le nom et le poste de gardien, la fiche suit l’effectif seul'
+  'par le nom et le poste, la fiche est la même'
 );
 
 select is(
   (
     select array_agg(s.season_name order by s.season_name)
-    from public.get_player_season_statistics('Evolution Testeur', false, null) s
+    from public.get_player_season_statistics('Evolution Testeur', true, null) s
   ),
-  array['2095-2096', '2096-2097', '2097-2098'],
-  'la saison jouée à l’autre poste n’apparaît pas sur la ligne de champ'
+  array['2095-2096', '2096-2097', '2097-2098', '2098-2099'],
+  'la fiche du gardien garde les saisons jouées avant'
 );
 
 reset role;

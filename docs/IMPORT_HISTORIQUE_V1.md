@@ -61,3 +61,5 @@
 - Aucun import réel en production sans validation spécifique.
 
 **Saisons déjà suivies (décision 3B) :** l'import doit accepter les anciens matchs datés avant aujourd'hui même si la saison existe déjà. Détecter les matchs déjà présents dans le calendrier moderne et l'archive du club avant insertion, et éviter tout double comptage statistique. Tant que les vues de statistiques toutes périodes et les tests de non-régression ne sont pas validés, ne pas fusionner/déployer.
+
+Un match importé compte dans la saison de sa date, y compris la saison en cours : « Actuelle », « Précédente », « Toutes », fiche du joueur, badges et titres de fin de saison donnent les mêmes chiffres. Contrôlé par `supabase/tests/database/matchs_passes_dans_la_saison.test.sql`.

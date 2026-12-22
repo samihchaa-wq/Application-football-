@@ -318,6 +318,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                   style: theme.textTheme.bodySmall,
                 ),
               ],
+              const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('history-open-import'),
                 onPressed: () => Navigator.of(context).push(

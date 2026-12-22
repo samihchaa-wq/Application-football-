@@ -131,6 +131,12 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 - Les passes décisives sont suivies depuis leur mise en service : les saisons
   importées et les matchs validés avant restent à zéro, sans reconstitution.
 - Saison actuelle, saison précédente et historique toutes saisons.
+- Un match passé, ajouté à la main ou par fichier, compte dans la saison de sa
+  date : statistiques, badges et titres. Un club arrivé en cours de saison
+  retrouve donc ses matchs déjà joués dans « Actuelle ».
+- Une personne inscrite après l’import retrouve ses anciens matchs si son
+  prénom et son nom sont les mêmes que dans le fichier, et si elle est seule à
+  les porter dans l’effectif.
 - Badges automatiques et manuels.
 - Photos de profil, de joueur et d’invité.
 
