@@ -257,7 +257,7 @@ final matchDetailedInfoProvider = FutureProvider.family<MatchInfo, String>((
         MatchEncounter(
           ownScore: (map['grinta_score'] as num?)?.toInt() ?? 0,
           opponentScore: (map['opponent_score'] as num?)?.toInt() ?? 0,
-          date: DateTime.tryParse('${map['encounter_date'] ?? ''}')?.toClub(),
+          date: ClubTime.tryParseDay(map['encounter_date']),
           id: _clean(map['encounter_id']),
           isHistorical: map['is_historical'] == true,
           ownIsHome: map['is_home'] as bool?,

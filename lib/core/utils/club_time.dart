@@ -63,6 +63,13 @@ class ClubTime {
     return parsed == null ? null : of(parsed);
   }
 
+  /// Lit un jour sans heure (« 2026-12-20 ») : minuit au club. Le lire à
+  /// l'heure du téléphone affichait la veille à l'est de Paris (La Réunion).
+  static tz.TZDateTime? tryParseDay(Object? value) {
+    final parsed = value == null ? null : DateTime.tryParse('$value');
+    return parsed == null ? null : fromWallClock(parsed);
+  }
+
   /// Maintenant, à l'heure du club.
   static tz.TZDateTime now() => tz.TZDateTime.from(ServerClock.now(), location);
 

@@ -215,8 +215,7 @@ class MatchDetailsRepository {
         .map((row) => Map<String, dynamic>.from(row as Map))
         .map(
           (row) => HeadToHeadMatch(
-            date:
-                DateTime.tryParse('${row['encounter_date']}') ?? DateTime(1970),
+            date: ClubTime.tryParseDay(row['encounter_date']) ?? DateTime(1970),
             scoreOwn: (row['grinta_score'] as num?)?.toInt(),
             scoreOpponent: (row['opponent_score'] as num?)?.toInt(),
             id: row['encounter_id']?.toString(),
