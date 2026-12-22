@@ -53,7 +53,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text('Voter $name ?'),
+        title: Text('Voter pour $name\u00A0?'),
         content: const Text('Ton vote est définitif.'),
         actions: [
           TextButton(

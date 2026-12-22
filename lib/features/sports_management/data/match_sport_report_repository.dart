@@ -16,8 +16,10 @@ abstract interface class MatchSportReportRepository {
   /// Envoie le compte rendu complet. Le serveur en dérive les statistiques et
   /// valide (ou corrige) le match en une seule opération.
   ///
-  /// [knownVersion] est la version affichée avant l'envoi. Elle sert à
-  /// reconnaître notre propre écriture si l'accusé de réception se perd :
+  /// [knownVersion] est la version affichée avant l'envoi. Le serveur refuse
+  /// l'envoi (code PT409) si une autre a été validée entre-temps. Elle sert
+  /// aussi à reconnaître notre propre écriture si l'accusé de réception se
+  /// perd :
   /// seule une version strictement supérieure prouve qu'elle a abouti. Sans
   /// elle, une relecture ne distinguerait pas l'état d'avant de l'état
   /// d'après. Lève [WriteOutcomeUnknown] quand l'issue reste indéterminée ;
@@ -103,6 +105,8 @@ class SupabaseMatchSportReportRepository implements MatchSportReportRepository {
               for (final goal in goalActions) goal.toRpcJson(),
             ],
             'p_reason': _clean(reason),
+            // Refus (PT409) si quelqu'un d'autre a validé entre-temps.
+            'p_known_version': knownVersion,
           },
         );
         return MatchSportReport.fromRpc(response);

@@ -76,7 +76,7 @@ class _LiveHeaderBar extends ConsumerWidget {
           filled: false,
         ),
       MatchLiveState.halftime => (
-          tooltip: 'Reprendre la 2e mi-temps',
+          tooltip: 'Reprendre la 2ᵉ mi-temps',
           icon: Icons.play_arrow_outlined,
           callback: onResumeSecondHalf as VoidCallback?,
           filled: true,

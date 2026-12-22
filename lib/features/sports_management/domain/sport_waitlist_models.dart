@@ -282,13 +282,7 @@ class ConvocationPlayer {
 
   /// Le même nom, sans le suffixe « (Invité) » : sur une puce étroite, la
   /// grille n'a pas la place de l'afficher et l'icône marque déjà l'invité.
-  String get shortName {
-    const suffix = ' (Invité)';
-    final name = displayName;
-    return name.endsWith(suffix)
-        ? name.substring(0, name.length - suffix.length)
-        : name;
-  }
+  String get shortName => withoutGuestMention(displayName);
 
   bool get isAvailable => availabilityStatus == 'available';
   bool get isAbsent => availabilityStatus == 'absent';

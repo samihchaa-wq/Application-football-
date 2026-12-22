@@ -101,6 +101,7 @@ class MatchInfo {
     this.jerseyNote,
     this.availabilityOpensAt,
     this.isCancelled = false,
+    this.isFinished = false,
   });
 
   final DateTime? kickoffAt;
@@ -116,6 +117,9 @@ class MatchInfo {
 
   /// Un match annulé n'a plus de fiche : elle renvoie au calendrier.
   final bool isCancelled;
+
+  /// Compte rendu validé : le résultat est sur la page du match.
+  final bool isFinished;
 
   DateTime? get effectiveMeetingAt => kickoffAt == null
       ? null
@@ -159,6 +163,7 @@ MatchInfo _infoFromCore(
     jerseyNote: core.jerseyNote,
     availabilityOpensAt: core.availabilityOpensAt,
     isCancelled: core.isCancelled,
+    isFinished: core.isFinished,
   );
 }
 

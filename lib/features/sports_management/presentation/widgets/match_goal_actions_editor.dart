@@ -64,18 +64,25 @@ class MatchGoalActionsEditor extends StatelessWidget {
         ReorderableListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: editable,
+          // Poignée posée dans la carte : celle de Flutter, sur ordinateur,
+          // recouvrait la flèche du buteur.
+          buildDefaultDragHandles: false,
           itemCount: goalActions.length,
           onReorderItem: onReorder,
           itemBuilder: (context, index) {
             final goal = goalActions[index];
-            return _GoalActionCard(
+            return ReorderableDelayedDragStartListener(
               key: ValueKey(goal.localKey),
-              goal: goal,
-              squad: squad,
-              opponentName: opponentName,
-              editable: editable,
-              onChanged: onChanged,
+              index: index,
+              enabled: editable,
+              child: _GoalActionCard(
+                goal: goal,
+                dragIndex: editable && goalActions.length > 1 ? index : null,
+                squad: squad,
+                opponentName: opponentName,
+                editable: editable,
+                onChanged: onChanged,
+              ),
             );
           },
         ),
@@ -86,8 +93,8 @@ class MatchGoalActionsEditor extends StatelessWidget {
 
 class _GoalActionCard extends StatelessWidget {
   const _GoalActionCard({
-    super.key,
     required this.goal,
+    required this.dragIndex,
     required this.squad,
     required this.opponentName,
     required this.editable,
@@ -95,6 +102,9 @@ class _GoalActionCard extends StatelessWidget {
   });
 
   final MatchGoalAction goal;
+
+  /// Position du but dans la liste quand il peut être déplacé, sinon nul.
+  final int? dragIndex;
   final List<MatchCompositionEntry> squad;
   final String opponentName;
   final bool editable;
@@ -140,7 +150,24 @@ class _GoalActionCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.sports_soccer_outlined, size: 19, color: sideColor),
+                if (dragIndex case final int index)
+                  ReorderableDragStartListener(
+                    index: index,
+                    child: Tooltip(
+                      message: 'Déplacer ce but',
+                      child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.drag_handle,
+                          size: 22,
+                          color: sideColor,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Icon(Icons.sports_soccer_outlined,
+                      size: 19, color: sideColor),
               ],
             ),
             const SizedBox(height: 6),

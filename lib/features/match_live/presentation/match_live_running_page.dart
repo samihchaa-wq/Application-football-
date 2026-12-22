@@ -483,8 +483,8 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                       ),
                     MatchLiveState.halftime => _MatchModeAction(
                         icon: Icons.play_arrow_outlined,
-                        label: '2e mi-temps',
-                        tooltip: 'Reprendre la 2e mi-temps',
+                        label: 'Reprise',
+                        tooltip: 'Reprendre la 2ᵉ mi-temps',
                         onPressed: () =>
                             controller.setClockState('resume_second_half'),
                       ),
@@ -513,7 +513,11 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                 if (canEdit)
                   _MatchModeAction(
                     icon: Icons.grid_view_outlined,
-                    label: formationForCode(lineup.formationCode).code,
+                    // « 4-3-3 offensif » ne tient pas : illisible sur téléphone.
+                    label: formationForCode(lineup.formationCode)
+                        .code
+                        .split(' ')
+                        .first,
                     tooltip: 'Changer de dispositif',
                     onPressed: setupControlsDisabled ||
                             !ClubRules.enabled(ClubFeature.liveFormationChanges)

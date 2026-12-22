@@ -9,7 +9,9 @@ import 'package:petit_filet/features/match_live/presentation/match_live_pilot.da
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -170,6 +172,62 @@ void main() {
       expect(_lastRepository.claimCount, 1);
       expect(pilot(), LivePilot.me);
       expect(find.text('Démarrer le match'), findsOneWidget);
+    });
+
+    testWidgets(
+        'compte rendu validé : le joueur resté sur le Live arrive au résultat',
+        (tester) async {
+      Future<void> open({required bool canEdit}) async {
+        final router = GoRouter(
+          initialLocation: '/live',
+          routes: [
+            GoRoute(
+              path: '/live',
+              builder: (_, __) => const Scaffold(
+                body: SingleChildScrollView(
+                  child: MatchLiveTab(matchId: 'match-1'),
+                ),
+              ),
+            ),
+            GoRoute(
+              path: '/matches/:id',
+              builder: (_, state) =>
+                  Text('résultat ${state.pathParameters['id']}'),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              matchLiveRepositoryProvider.overrideWithValue(
+                _StubRepository(state: 'finished', otherPilot: false),
+              ),
+              isMatchCoachOrAdminProvider
+                  .overrideWith((ref, _) async => canEdit),
+              isMatchLiveCoachProvider.overrideWith((ref, _) async => canEdit),
+              matchInfoProvider.overrideWith(
+                (ref, _) async => const MatchInfo(
+                  kickoffAt: null,
+                  address: null,
+                  lastEncounters: [],
+                  isFinished: true,
+                ),
+              ),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await _settle(tester);
+      }
+
+      await open(canEdit: false);
+      expect(find.text('résultat match-1'), findsOneWidget);
+
+      // Le coach garde le compte rendu, qu'il peut encore corriger.
+      await open(canEdit: true);
+      expect(find.text('résultat match-1'), findsNothing);
     });
 
     _liveTest('démarrer le match : le coach garde la place de pilote', (

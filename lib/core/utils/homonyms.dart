@@ -1,5 +1,12 @@
 import 'package:petit_filet/core/utils/name_validation.dart';
 
+final RegExp _guestMention = RegExp(r'\s*\(invité\)\s*$', caseSensitive: false);
+
+/// « Max Dupont (Invité) » → « Max Dupont ». Sous une photo du terrain, la
+/// mention réduisait tout le nom jusqu'à le rendre illisible.
+String withoutGuestMention(String name) =>
+    name.replaceFirst(_guestMention, '').trim();
+
 /// Noms courts d'une même liste. Chacun garde son nom affiché, sauf ceux qui
 /// partagent le même : ils reçoivent l'initiale de leur nom de famille,
 /// allongée tant qu'elle ne suffit pas (« Karim B. », sinon « Karim Ba. » et

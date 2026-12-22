@@ -107,7 +107,7 @@ void main() {
     await pumpSheet(tester, _vote());
     await tester.tap(find.text('Ami'));
     await tester.pumpAndSettle();
-    expect(find.text('Voter Ami\u00A0?'), findsOneWidget);
+    expect(find.text('Voter pour Ami\u00A0?'), findsOneWidget);
 
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();

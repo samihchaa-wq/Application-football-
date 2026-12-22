@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
@@ -44,7 +45,7 @@ class MatchLineupPage extends ConsumerWidget {
     // antérieur à l'annulation mène au calendrier, sur sa carte qui
     // l'annonce.
     if (matchInfo?.isCancelled ?? false) {
-      return _CancelledMatchRedirect(matchId: matchId);
+      return Scaffold(body: RouteRedirect('/matches?match=$matchId'));
     }
     final tooFarAway = isMatchTooFarAway(
       matchInfo?.kickoffAt,
@@ -241,30 +242,6 @@ class MatchLineupPage extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Ouvre le calendrier sur la carte du match annulé, à la place de sa fiche.
-class _CancelledMatchRedirect extends StatefulWidget {
-  const _CancelledMatchRedirect({required this.matchId});
-
-  final String matchId;
-
-  @override
-  State<_CancelledMatchRedirect> createState() =>
-      _CancelledMatchRedirectState();
-}
-
-class _CancelledMatchRedirectState extends State<_CancelledMatchRedirect> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.go('/matches?match=${widget.matchId}');
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const Scaffold();
 }
 
 class _MatchInfoOnlyPage extends ConsumerWidget {

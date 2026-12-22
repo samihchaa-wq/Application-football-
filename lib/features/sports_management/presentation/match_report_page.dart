@@ -18,6 +18,8 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/matc
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
     show CancelledMatchBanner;
@@ -556,8 +558,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         );
       }
     } catch (error) {
+      // PT409 : quelqu'un d'autre a validé pendant la saisie. Rien n'a été
+      // écrasé, on montre sa version, qui se corrige comme les autres.
+      final replaced = error is PostgrestException && error.code == 'PT409';
+      if (replaced) await _load();
       if (mounted) {
-        final message = humanizeError(error);
+        final message = replaced
+            ? 'Ce compte rendu vient d’être validé par quelqu’un d’autre\u00A0: '
+                'voici sa version. Tes changements n’ont pas été enregistrés.'
+            : humanizeError(error);
         setState(() => _submitError = message);
         _showMessage(message);
       }
@@ -666,6 +675,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   @override
   Widget build(BuildContext context) {
+    // Validé par quelqu'un d'autre pendant que l'écran est ouvert : sa version
+    // s'affiche. Une saisie commencée n'est jamais remplacée sans le dire,
+    // c'est la validation qui l'annonce.
+    ref.listen(matchInfoProvider(widget.matchId), (_, next) {
+      final validated = next.valueOrNull?.isFinished ?? false;
+      final waiting = !_loading && !_saving && !_edited;
+      if (validated && waiting && _report?.isCorrection == false) _load();
+    });
+
     if (_loading) return const Center(child: PfProgressIndicator());
     if (_error != null && _report == null) {
       return Center(

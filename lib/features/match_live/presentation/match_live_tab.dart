@@ -12,6 +12,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
@@ -71,6 +72,16 @@ class MatchLiveTab extends ConsumerWidget {
         final isCoach = isCoachAsync.valueOrNull ?? false;
 
         try {
+          // Compte rendu validé : le résultat, les buts et le vote sont sur la
+          // page du match. Un joueur resté ici gardait « Le compte rendu
+          // apparaîtra ici une fois validé », même des jours plus tard.
+          final validated =
+              ref.watch(matchInfoProvider(matchId)).valueOrNull?.isFinished ??
+                  false;
+          if (validated && canEditAsync.valueOrNull == false) {
+            return RouteRedirect('/matches/$matchId');
+          }
+
           // Live jamais lancé et match commencé depuis plus de 2 h : plus de
           // direct à suivre. Admin / coach : saisie du compte rendu ; les
           // autres : message d'absence d'information.
