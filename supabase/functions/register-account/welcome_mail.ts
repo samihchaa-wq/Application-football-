@@ -4,6 +4,8 @@
 
 export interface WelcomeMailInput {
   firstName: string;
+  /** Identifiant de connexion, à garder : l'e-mail seul ne marche qu'une fois confirmé. */
+  username?: string;
   clubName: string;
   /** Fin de l'essai gratuit ; absente si l'abonnement n'a pas pu être lu. */
   trialEndsAt?: Date | null;
@@ -54,6 +56,9 @@ export function welcomeMail(input: WelcomeMailInput): {
       "",
       `${input.clubName} est créé. ${trial}`,
       "",
+      ...(input.username
+        ? [`Ton identifiant pour te connecter : ${input.username}`, ""]
+        : []),
       "D’abord, confirme ton adresse e-mail (lien valable 24 heures) :",
       input.confirmLink,
       "",

@@ -171,6 +171,28 @@ export function confirmationMail(link: string): { subject: string; text: string 
   };
 }
 
+/** Adresse déjà confirmée sur un compte : on l'écrit à son propriétaire (jamais
+ *  à l'écran de la personne qui s'inscrit, pour ne pas révéler qui a un compte). */
+export function emailAlreadyUsedMail(
+  username: string,
+  appUrl?: string,
+): { subject: string; text: string } {
+  const base = (appUrl ?? "").trim().replace(/\/+$/, "");
+  return {
+    subject: "Cette adresse a déjà un compte Petit Filet",
+    text: [
+      "Bonjour,",
+      "",
+      "Quelqu’un vient d’utiliser cette adresse e-mail pour créer un compte, mais elle est déjà liée à un compte Petit Filet.",
+      `Ton identifiant : ${username}`,
+      "",
+      `Pour te connecter, utilise cet identifiant${base ? ` sur ${base}` : ""}. Mot de passe perdu : « Mot de passe oublié » sur l’écran de connexion.`,
+      "",
+      "Si tu n’es pas à l’origine de cette demande, ignore simplement ce message : rien n’a changé sur ton compte.",
+    ].join("\n"),
+  };
+}
+
 export function recoveryMail(link: string): { subject: string; text: string } {
   return {
     subject: "Retrouve l’accès à ton compte",

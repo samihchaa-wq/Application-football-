@@ -7,6 +7,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.95.0";
 import {
   confirmationLink,
   confirmationMail,
+  emailAlreadyUsedMail,
   isValidEmail,
   normalizeEmail,
   randomToken,
@@ -24,6 +25,7 @@ import {
   WEAK_PASSWORD_MESSAGE,
 } from "./password_policy.ts";
 import { withCors } from "../_shared/cors.ts";
+import { inviteCodeFailureMessage } from "../_shared/invite_code.ts";
 
 /** Fin d'essai et prix du club ; vides si l'abonnement n'est pas lisible. */
 async function readClubOffer(
@@ -308,10 +310,12 @@ Deno.serve(withCors(async (req: Request) => {
       if (lookupError) throw lookupError;
       const match = Array.isArray(found) ? found[0] : null;
       if (!match) {
-        return jsonResponse(
-          { error: "Code d’invitation inconnu. Vérifie-le avec ton club." },
-          404,
+        // Expiré, épuisé ou club fermé : on le dit, au lieu de « inconnu ».
+        const { data: reason } = await admin.rpc(
+          "invite_code_failure_reason",
+          { p_code: inviteCode },
         );
+        return jsonResponse({ error: inviteCodeFailureMessage(reason) }, 404);
       }
       club = { id: match.id, name: match.name };
     }
@@ -430,6 +434,7 @@ Deno.serve(withCors(async (req: Request) => {
           const message = mode === "create"
             ? welcomeMail({
               firstName,
+              username,
               clubName: club.name,
               ...(await readClubOffer(admin, club.id)),
               confirmLink: link,
@@ -440,6 +445,19 @@ Deno.serve(withCors(async (req: Request) => {
             : confirmationMail(link);
           await sendMail(mail, contactEmail, message.subject, message.text);
           emailConfirmationSent = true;
+        } else if (shouldSend === false && mail) {
+          // Adresse déjà confirmée sur un autre compte : on écrit à son
+          // propriétaire avec son identifiant. La réponse à l'écran reste
+          // identique, pour ne pas révéler qui a un compte.
+          const { data: ownerUsername } = await admin.rpc(
+            "username_for_confirmed_email",
+            { p_email: contactEmail },
+          );
+          if (typeof ownerUsername === "string" && ownerUsername) {
+            const taken = emailAlreadyUsedMail(ownerUsername, publicAppUrl);
+            await sendMail(mail, contactEmail, taken.subject, taken.text);
+            emailConfirmationSent = true;
+          }
         }
       } catch (emailFailure) {
         console.error("register-account confirmation mail failure", emailFailure);

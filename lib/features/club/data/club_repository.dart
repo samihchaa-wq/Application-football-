@@ -67,6 +67,13 @@ class Club {
   /// Lien d'inscription à partager : il ouvre la page d'inscription avec le
   /// code du club déjà rempli.
   String get inviteLink => buildInviteLink(inviteCode);
+
+  /// Vrai quand la date de fin du code est passée : le lien ne permet alors
+  /// plus à personne de s'inscrire.
+  bool inviteCodeIsExpired([DateTime? now]) {
+    final end = inviteCodeExpiresAt;
+    return end != null && !end.isAfter(now ?? DateTime.now());
+  }
 }
 
 String buildInviteLink(String inviteCode, {String? publicAppUrl}) {
