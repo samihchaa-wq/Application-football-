@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
+
 /// Un joueur convoqué pour un « match entre nous ».
 ///
 /// [teamNo] = 1 ou 2 une fois l'équipe choisie, null tant qu'il reste dans la
@@ -197,15 +199,9 @@ class InternalMatchComposition {
       team1FormationCode: _clean(json['team1_formation']),
       team2FormationCode: _clean(json['team2_formation']),
       notificationSent: json['notification_sent'] == true,
-      entries: entriesRaw is List
-          ? entriesRaw
-              .map(
-                (e) => InternalCompositionEntry.fromJson(
-                  Map<String, dynamic>.from(e as Map),
-                ),
-              )
-              .toList()
-          : const [],
+      entries: withHomonymInitials(entriesRaw)
+          .map(InternalCompositionEntry.fromJson)
+          .toList(),
     );
   }
 }

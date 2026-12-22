@@ -103,7 +103,7 @@ String humanizeError(Object? error) {
         return 'Action impossible : cet élément est encore utilisé ailleurs.';
       case 'PGRST116':
         return 'Ce contenu est introuvable ou a été supprimé.';
-      case '40001':
+      case 'PT409':
         return 'Un autre administrateur a modifié cet écran entre-temps. '
             'Recharge la page avant d’enregistrer.';
     }

@@ -139,7 +139,7 @@ select throws_ok(
     timestamptz '2026-01-01 00:00:00+00',
     null, 'Écrasement interdit', false, 'championnat', null
   )$$,
-  '40001',
+  'PT409',
   'une édition normale basée sur une ancienne version est refusée'
 );
 
@@ -168,7 +168,7 @@ select throws_ok(
     date '2097-09-06', '18:00'::time, 'Écrasement interne interdit',
     timestamptz '2026-01-02 00:00:00+00'
   )$$,
-  '40001',
+  'PT409',
   'une édition entre nous basée sur une ancienne version est refusée'
 );
 

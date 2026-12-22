@@ -1,0 +1,170 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
+import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
+
+/// Deux Hugo dans la même équipe : sans rien de plus, on attribue le but, la
+/// passe ou le vote au mauvais joueur. L'initiale du nom les départage, et
+/// n'apparaît que dans ce cas.
+void main() {
+  Map<String, dynamic> entry(String id, String name, String? initial) => {
+        'participant_id': id,
+        'display_name': name,
+        'last_initial': initial,
+        'zone': 'field',
+      };
+
+  final lineup = {
+    'match_id': 'm',
+    'entries': [
+      entry('p1', 'Hugo', 'M'),
+      entry('p2', 'hugo ', 'D'),
+      entry('p3', 'Lucas', 'B'),
+    ],
+  };
+
+  group('withHomonymInitials', () {
+    List<String> names(List<Map<String, dynamic>> rows) => [
+          for (final row in withHomonymInitials(rows))
+            row['display_name'].toString(),
+        ];
+
+    test("n'ajoute l'initiale qu'aux homonymes", () {
+      expect(
+        names([
+          {'display_name': 'Hugo', 'last_initial': 'M'},
+          {'display_name': 'Hugo', 'last_name': 'durand'},
+          {'display_name': 'Lucas', 'last_initial': 'B'},
+        ]),
+        ['Hugo M.', 'Hugo D.', 'Lucas'],
+      );
+    });
+
+    test('ignore la casse et les accents', () {
+      expect(
+        names([
+          {'display_name': 'Léo', 'last_initial': 'P'},
+          {'display_name': 'leo', 'last_initial': 'R'},
+        ]),
+        ['Léo P.', 'leo R.'],
+      );
+    });
+
+    test('garde le nom tel quel quand le nom de famille est inconnu', () {
+      expect(
+        names([
+          {'display_name': 'Hugo'},
+          {'display_name': 'Hugo', 'last_initial': 'M'},
+        ]),
+        ['Hugo', 'Hugo M.'],
+      );
+    });
+
+    test('ne touche ni aux lignes sans nom ni à la source', () {
+      final source = [
+        {'display_name': 'Hugo', 'last_initial': 'M'},
+        {'display_name': 'Hugo', 'last_initial': 'D'},
+        <String, dynamic>{'last_name': 'Durand'},
+      ];
+      withHomonymInitials(source);
+      expect(source.first['display_name'], 'Hugo');
+      expect(withHomonymInitials(source).last, {'last_name': 'Durand'});
+      expect(withHomonymInitials(null), isEmpty);
+    });
+  });
+
+  test('la composition distingue les deux Hugo', () {
+    expect(
+      MatchComposition.tryFromRpc(lineup)!.entries.map((e) => e.displayName),
+      ['Hugo M.', 'Hugo D.', 'Lucas'],
+    );
+  });
+
+  test('le Live les distingue aussi dans son journal', () {
+    final bundle = MatchLiveStateBundle.fromRpc({
+      'lineup': lineup,
+      'events': [
+        {
+          'id': 'e1',
+          'event_type': 'goal_us',
+          'scorer_participant_id': 'p2',
+          'scorer_name': 'Hugo',
+          'assist_participant_id': 'p1',
+          'assist_name': 'Hugo',
+        },
+        {
+          'id': 'e2',
+          'event_type': 'substitution',
+          'player_in_participant_id': 'p1',
+          'player_in_name': 'Hugo',
+          'player_out_participant_id': 'parti',
+          'player_out_name': 'Karim',
+        },
+      ],
+    });
+    expect(bundle.events.first.scorerName, 'Hugo D.');
+    expect(bundle.events.first.assistName, 'Hugo M.');
+    expect(bundle.events.last.playerInName, 'Hugo M.');
+    expect(bundle.events.last.playerOutName, 'Karim');
+  });
+
+  test("les disponibilités et l'effectif les distinguent", () {
+    final players = [
+      {
+        'participant_id': 'p1',
+        'season_player_id': 's1',
+        'first_name': 'Hugo',
+        'last_name': 'Martin',
+        'display_name': 'Hugo',
+        'status': 'available',
+      },
+      {
+        'participant_id': 'p2',
+        'season_player_id': 's2',
+        'first_name': 'Hugo',
+        'last_name': 'Durand',
+        'display_name': 'Hugo',
+        'status': 'available',
+      },
+    ];
+    final board = MatchAvailabilityBoard.fromRpc({
+      'match_id': 'm',
+      'kickoff_at': '2026-12-22T19:00:00Z',
+      'availability_opens_at': '2026-12-15T19:00:00Z',
+      'players': players,
+    });
+    expect(board.players.map((p) => p.displayName), ['Hugo M.', 'Hugo D.']);
+
+    final convocations = MatchConvocations.fromRpc({
+      'match_id': 'm',
+      'season_id': 's',
+      'kickoff_at': '2026-12-22T19:00:00Z',
+      'players': players,
+    });
+    expect(
+      convocations.players.map((p) => p.shortName),
+      ['Hugo M.', 'Hugo D.'],
+    );
+
+    final waitlist = SportWaitlist.fromRpc({
+      'season_id': 's',
+      'entries': players,
+    });
+    expect(waitlist.entries.map((e) => e.displayName), ['Hugo M.', 'Hugo D.']);
+  });
+
+  test("l'ajout d'un joueur pendant le Live les distingue", () {
+    final options = MatchLiveAddPlayerOptions.fromRpc({
+      'match_id': 'm',
+      'roster': [
+        {'season_player_id': 's1', 'display_name': 'Hugo', 'last_initial': 'M'},
+        {'season_player_id': 's2', 'display_name': 'Hugo', 'last_initial': 'D'},
+      ],
+      'guests': const <Object>[],
+    });
+    expect(options.roster.map((o) => o.displayName), ['Hugo M.', 'Hugo D.']);
+  });
+}

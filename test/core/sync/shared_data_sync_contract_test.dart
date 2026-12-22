@@ -31,6 +31,7 @@ void main() {
         'teamStatisticsPeriodProvider',
         'leaderboardProvider',
         'periodLeaderboardProvider',
+        'playerCardDetailsProvider',
         'seasonWrappedStateProvider',
         'mySeasonWrappedProvider',
         'adminDashboardProvider',

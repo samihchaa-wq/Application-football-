@@ -19,8 +19,10 @@ import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
+import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -122,6 +124,7 @@ Future<void> pumpHome(
   Fake? fake,
   bool predictionSaved = false,
   Future<PlayerCardDetails> Function()? formDetails,
+  bool admin = false,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -140,6 +143,15 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        isAdminViewProvider.overrideWithValue(admin),
+        clubStartProgressProvider.overrideWith(
+          (ref, hasMatches) async => ClubStartProgress(
+            hasLogo: false,
+            hasOpenSeason: false,
+            hasMatches: hasMatches,
+            activeMembers: 1,
+          ),
+        ),
         authControllerProvider.overrideWith(
           (ref) => FakeAuth(
             formDetails == null
@@ -368,6 +380,30 @@ void main() {
   testWidgets('aucun match : message simple', (tester) async {
     await pumpHome(tester, []);
     expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+    expect(find.text('Bien démarrer'), findsNothing);
+  });
+
+  testWidgets('nouvel admin sans match : le guide de départ dès l’accueil',
+      (tester) async {
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(320, 568), 2.0),
+    ]) {
+      await pumpHome(tester, [], admin: true, size: size, scale: scale);
+      expect(find.text('Bien démarrer'), findsOneWidget);
+      expect(find.text('Créer la saison'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('admin avec un match : l’accueil habituel, sans le guide',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 1, 'TOAC Foot', 'termine')],
+      admin: true,
+    );
+    expect(find.text('Bien démarrer'), findsNothing);
   });
 
   testWidgets('réseau coupé : on le dit et on peut réessayer', (tester) async {

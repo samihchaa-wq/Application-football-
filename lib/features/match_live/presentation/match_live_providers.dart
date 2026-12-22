@@ -33,7 +33,7 @@ bool matchLiveIsTransientServerError(PostgrestException error) {
   return code.startsWith('08') ||
       code.startsWith('53') ||
       code.startsWith('57') ||
-      code == '40001' ||
+      code == 'PT503' ||
       code == '40P01' ||
       const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003'}.contains(code);
 }

@@ -39,7 +39,7 @@ final clubStartProgressProvider =
   );
 });
 
-/// Carte « Bien démarrer » du Calendrier, pour l'administrateur d'un club
+/// Carte « Bien démarrer » de l'accueil et du Calendrier, pour l'administrateur d'un club
 /// qui n'a pas encore de saison, de match ou de joueurs inscrits.
 class ClubStartGuide extends ConsumerWidget {
   const ClubStartGuide({

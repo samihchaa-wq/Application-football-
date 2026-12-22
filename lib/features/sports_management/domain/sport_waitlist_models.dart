@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 
 enum ConvocationStatus {
   notApplicable,
@@ -132,11 +133,9 @@ class SportWaitlist {
     return SportWaitlist(
       seasonId: json['season_id'].toString(),
       seasonName: (json['season_name'] ?? '').toString(),
-      entries: entriesRaw is List
-          ? entriesRaw
-              .map((row) => SportWaitlistEntry.fromJson(_map(row)))
-              .toList()
-          : const [],
+      entries: withHomonymInitials(entriesRaw)
+          .map(SportWaitlistEntry.fromJson)
+          .toList(),
       coaches: json['coaches'] is List
           ? (json['coaches'] as List)
               .map((row) => SportWaitlistCoach.fromJson(_map(row)))
@@ -366,11 +365,9 @@ class MatchConvocations {
       availableCount: (json['available_count'] as num?)?.toInt() ?? 0,
       convokedCount: (json['convoked_count'] as num?)?.toInt() ?? 0,
       notConvokedCount: (json['not_convoked_count'] as num?)?.toInt() ?? 0,
-      players: playersRaw is List
-          ? playersRaw
-              .map((row) => ConvocationPlayer.fromJson(_map(row)))
-              .toList()
-          : const [],
+      players: withHomonymInitials(playersRaw)
+          .map(ConvocationPlayer.fromJson)
+          .toList(),
     );
   }
 

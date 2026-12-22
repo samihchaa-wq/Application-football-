@@ -179,7 +179,6 @@ class _GoldButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
       child: Material(
         color: enabled ? _kGold : _kGold.withValues(alpha: .22),
         borderRadius: BorderRadius.circular(14),
@@ -320,6 +319,9 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
       );
     }
     final last = _cats.length + 1;
+    // Une catégorie supprimée par l'admin pendant le vote (l'état est relu
+    // toutes les 5 minutes) ne doit pas laisser une étape qui n'existe plus.
+    if (_step > last) _step = last;
     final Widget body;
     if (_step == 0) {
       body = _Intro(
@@ -452,7 +454,6 @@ class _VoteStep extends StatelessWidget {
     final tile = Semantics(
       button: true,
       selected: selected,
-      label: c.name,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: c.isMe ? null : () => onPick(c.id),

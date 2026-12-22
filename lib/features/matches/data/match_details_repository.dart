@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HeadToHeadMatch {
@@ -324,14 +325,12 @@ class MatchDetailsRepository {
       };
       final snapshot = publication?['snapshot'];
       if (snapshot is Map && snapshot['entries'] is List) {
-        startingLineup = (snapshot['entries'] as List)
-            .whereType<Map>()
-            .map((raw) => Map<String, dynamic>.from(raw))
+        startingLineup = withHomonymInitials(snapshot['entries'])
             .where(
-              (entry) =>
-                  entry['zone']?.toString() == 'field' ||
-                  entry['zone']?.toString() == 'bench',
-            )
+          (entry) =>
+              entry['zone']?.toString() == 'field' ||
+              entry['zone']?.toString() == 'bench',
+        )
             .map((entry) {
           final seasonPlayerId = entry['season_player_id']?.toString();
           final stat =

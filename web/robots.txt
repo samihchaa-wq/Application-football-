@@ -4,3 +4,5 @@ User-agent: *
 Allow: /
 Disallow: /abonnement-calendrier.html
 Disallow: /test-video.html
+
+Sitemap: https://app.petitfilet.fr/sitemap.xml

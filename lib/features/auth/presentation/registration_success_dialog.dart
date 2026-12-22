@@ -80,8 +80,9 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
             const SizedBox(height: 12),
             const Text(
               'Un e-mail vient d’être envoyé à ton adresse : ouvre-le. S’il '
-              'te donne un identifiant, c’est que cette adresse avait déjà '
-              'un compte : connecte-toi avec lui.',
+              'te donne un identifiant différent de celui-ci, c’est que '
+              'cette adresse avait déjà un compte : connecte-toi avec cet '
+              'autre identifiant.',
             ),
           ],
         ],

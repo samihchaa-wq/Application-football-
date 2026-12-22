@@ -491,7 +491,7 @@ select throws_ok(
     current_setting('test.composition_match'),
     current_setting('test.composition_version')::integer - 1
   ),
-  '40001',
+  'PT409',
   null,
   'une version périmée est refusée par le contrôle de concurrence'
 );

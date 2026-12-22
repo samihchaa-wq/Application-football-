@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/features/match_live/domain/live_guest_display_name.dart';
 
 class MatchLiveAddPlayerOption {
@@ -53,7 +54,7 @@ class MatchLiveAddPlayerOptions {
     return MatchLiveAddPlayerOptions(
       matchId: (json['match_id'] ?? '').toString(),
       sessionState: (json['session_state'] ?? '').toString(),
-      roster: _options(json['roster']),
+      roster: _options(withHomonymInitials(json['roster'])),
       guests: _options(json['guests']),
     );
   }

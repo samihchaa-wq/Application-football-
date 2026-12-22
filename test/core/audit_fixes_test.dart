@@ -119,11 +119,11 @@ void main() {
       );
     });
 
-    test('signale un conflit de concurrence sur le code 40001', () {
+    test('signale un conflit de concurrence sur le code PT409', () {
       final message = humanizeError(
         const PostgrestException(
           message: 'Un autre administrateur a modifié cette composition.',
-          code: '40001',
+          code: 'PT409',
         ),
       );
 

@@ -139,6 +139,10 @@ jobs:
         shell: bash
         run: python3 supabase/tests/concurrency/test_waitlist_concurrency.py
 
+      - name: Test a whole team answering at the same moment
+        shell: bash
+        run: python3 supabase/tests/concurrency/test_availability_concurrency.py
+
       - name: Run every pgTAP business and RLS test
         shell: bash
         run: |

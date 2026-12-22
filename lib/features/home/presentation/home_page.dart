@@ -16,12 +16,15 @@ import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
@@ -49,6 +52,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
   }
 
+  Future<void> _createFirstMatch() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const CalendarEntryFormPage()),
+    );
+    if (!mounted || created != true) return;
+    await ref
+        .read(matchesControllerProvider.notifier)
+        .load(allSeasons: true, forceRefresh: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
@@ -72,6 +85,12 @@ class _HomePageState extends ConsumerState<HomePage> {
           phase == MatchDisplayPhase.live;
     }).toList()
       ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
+    // Un club tout neuf : l'administrateur arrive ici, pas au Calendrier. Il
+    // doit y trouver par quoi commencer, pas une page vide.
+    final showsStartGuide = ref.watch(isAdminViewProvider) &&
+        state.matches.isEmpty &&
+        !state.isLoading &&
+        state.error == null;
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
 
     return Scaffold(
@@ -117,6 +136,13 @@ class _HomePageState extends ConsumerState<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _Spaced(child: HomeLastNotification()),
+              if (showsStartGuide)
+                _Spaced(
+                  child: ClubStartGuide(
+                    hasMatches: false,
+                    onCreateMatch: _createFirstMatch,
+                  ),
+                ),
               if (placeholder != null) placeholder,
               if (lastMatch != null) lastMatch,
               if (nextMatch != null) nextMatch,
@@ -125,7 +151,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ],
           );
           final scale = MediaQuery.textScalerOf(context).scale(1);
-          if (scale > 1.15) {
+          if (scale > 1.15 || showsStartGuide) {
             return SingleChildScrollView(child: content);
           }
           return _FitHeightFullWidth(

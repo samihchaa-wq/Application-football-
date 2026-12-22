@@ -49,6 +49,9 @@ void main() {
     expect(copied, 'joueurtest');
     expect(find.text('Identifiant copié.'), findsOneWidget);
     expect(find.textContaining('Paramètres → Effectif'), findsOneWidget);
+    // Le créateur d'un club reçoit toujours son identifiant par e-mail : seul
+    // un identifiant différent signale un ancien compte.
+    expect(find.textContaining('identifiant différent'), findsOneWidget);
   });
 
   testWidgets('refus du presse-papiers conserve la copie manuelle',

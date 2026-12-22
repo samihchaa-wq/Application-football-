@@ -15,6 +15,7 @@ import 'package:petit_filet/features/matches/data/match_details_repository.dart'
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
@@ -283,6 +284,8 @@ class SharedDataRefreshCoordinator {
       ..invalidate(myFeaturedCodesProvider)
       ..invalidate(featuredBadgesProvider)
       ..invalidate(statisticsBadgeEmblemsProvider)
+      // « Forme actuelle » sur l'accueil et fiche joueur ouverte.
+      ..invalidate(playerCardDetailsProvider)
       ..invalidate(hasUnseenBadgeProvider)
       ..invalidate(unreadNotificationCountProvider);
   }

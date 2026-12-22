@@ -677,7 +677,6 @@ class _ConnectionLostNotice extends ConsumerWidget {
         }
         return Semantics(
           liveRegion: true,
-          label: text,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: colors.errorContainer,
@@ -713,8 +712,6 @@ class _RealtimeFallbackNotice extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       liveRegion: true,
-      label:
-          'Connexion instable : le direct se met à jour toutes les 30 secondes.',
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.errorContainer,

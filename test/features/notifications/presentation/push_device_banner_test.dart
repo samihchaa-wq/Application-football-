@@ -1,6 +1,8 @@
+import 'package:petit_filet/app/app.dart';
 import 'package:petit_filet/core/push/home_screen_install.dart';
 import 'package:petit_filet/features/notifications/presentation/push_device_banner.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +102,54 @@ void main() {
         find.text('Notifications activées sur cet appareil.'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'survoler la flèche à la souris, bandeau posé au-dessus des écrans, ne '
+    'casse pas l’affichage',
+    (tester) async {
+      // Comme dans l'application : le bandeau est dans le constructeur de
+      // MaterialApp, hors du navigateur. Une bulle d'aide n'a pas de calque où
+      // s'afficher à cet endroit et tout le bandeau devenait une page
+      // d'erreur (incidents des 13, 18 et 22/12/2026, sur ordinateur).
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pushSubscriptionsRepositoryProvider
+                .overrideWithValue(_FakePushSubscriptions()),
+            pushDeviceAlertProvider
+                .overrideWith((ref) async => PushDeviceAlert.blocked),
+          ],
+          child: MaterialApp(
+            home: const Scaffold(body: Text('Accueil')),
+            builder: (context, child) => Column(
+              children: [
+                const PushDeviceBanner(),
+                ScreensBelowBanners(child: child!),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final toggle = find.byKey(const Key('push-banner-toggle'));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(toggle));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Notifications bloquées'), findsOneWidget);
+      expect(find.text('Accueil'), findsOneWidget);
+
+      // Le rôle du bouton reste annoncé aux lecteurs d'écran.
+      expect(find.bySemanticsLabel('Plus de détails'), findsOneWidget);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Replier'), findsOneWidget);
     },
   );
 

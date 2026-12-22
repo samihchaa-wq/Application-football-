@@ -112,10 +112,14 @@ class _PushDeviceBannerState extends ConsumerState<PushDeviceBanner> {
     );
     final toggle = IconButton(
       key: const Key('push-banner-toggle'),
-      tooltip: _expanded ? 'Replier' : 'Plus de détails',
+      // Pas d'infobulle : posé au-dessus des écrans, le bandeau n'a pas de
+      // calque où l'afficher, et la survoler à la souris cassait l'affichage.
       visualDensity: VisualDensity.compact,
       onPressed: () => setState(() => _expanded = !_expanded),
-      icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+      icon: Icon(
+        _expanded ? Icons.expand_less : Icons.expand_more,
+        semanticLabel: _expanded ? 'Replier' : 'Plus de détails',
+      ),
     );
 
     return Material(

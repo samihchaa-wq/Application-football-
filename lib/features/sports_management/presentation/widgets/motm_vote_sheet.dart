@@ -47,12 +47,12 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
   bool _isSubmitting = false;
   String? _error;
 
-  Future<void> _cast(SportMotmVote vote, SportMotmCandidate candidate) async {
+  Future<void> _cast(SportMotmCandidate candidate, String name) async {
     if (_isSubmitting) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Voter ${candidate.displayName} ?'),
+        title: Text('Voter $name ?'),
         content: const Text('Ton vote est définitif.'),
         actions: [
           TextButton(
@@ -225,7 +225,10 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
             candidate: c,
             entry: entries[c.participantId],
             enabled: !_isSubmitting,
-            onTap: () => _cast(vote, c),
+            onTap: () => _cast(
+              c,
+              entries[c.participantId]?.displayName ?? c.displayName,
+            ),
             trailing: _Exploit(candidate: c),
           ),
         if (_error != null)

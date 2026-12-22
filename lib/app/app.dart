@@ -237,7 +237,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                               )
                             : const SizedBox.shrink(),
                       ),
-                    Expanded(
+                    ScreensBelowBanners(
                       // Quand le nom du club arrive ou change, les écrans déjà
                       // affichés sont redessinés avec le bon nom.
                       child: ListenableBuilder(
@@ -265,4 +265,25 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
       },
     );
   }
+}
+
+/// Zone des écrans, sous les bandeaux de l'application.
+///
+/// Un écran efface, pour les lecteurs d'écran, tout ce qui est dessiné avant
+/// lui dans la même zone. Sans la frontière posée ici, les bandeaux
+/// (« Connexion perdue », « Notifications bloquées »…) n'étaient jamais
+/// annoncés et leurs boutons restaient inatteignables.
+class ScreensBelowBanners extends StatelessWidget {
+  const ScreensBelowBanners({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: child,
+        ),
+      );
 }
