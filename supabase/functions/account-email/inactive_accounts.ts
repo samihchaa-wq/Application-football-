@@ -66,6 +66,40 @@ export function parseInactiveAccount(
   };
 }
 
+export type InactiveDeletionPlan =
+  | "delete"
+  | "delete_and_erase_club"
+  | "keep_last_admin"
+  | "keep_paid_club";
+
+/**
+ * Que faire d'un compte arrivé au bout du délai ?
+ * - dernier administrateur d'un club qui a d'autres membres : on le garde ;
+ * - seul membre d'un club à l'abonnement payé en cours : on le garde (sinon
+ *   le club resterait payé et sans personne) ;
+ * - seul membre d'un club sans abonnement payé : on supprime le compte ET le
+ *   club vide, comme la suppression demandée par le membre (delete-self).
+ */
+export function planInactiveDeletion(input: {
+  isActiveAdmin: boolean;
+  activeAdminCount: number;
+  otherMembers: number;
+  subscriptionStatus: string | null;
+  paidUntil: string | null;
+  now: Date;
+}): InactiveDeletionPlan {
+  if (
+    input.isActiveAdmin && input.activeAdminCount <= 1 && input.otherMembers > 0
+  ) {
+    return "keep_last_admin";
+  }
+  if (input.otherMembers > 0) return "delete";
+  const paidUntil = Date.parse(input.paidUntil ?? "");
+  const paid = ["active", "past_due"].includes(input.subscriptionStatus ?? "") &&
+    Number.isFinite(paidUntil) && paidUntil > input.now.getTime();
+  return paid ? "keep_paid_club" : "delete_and_erase_club";
+}
+
 export async function runInactiveAccounts(
   accounts: InactiveAccount[],
   deps: InactiveAccountsDeps,
