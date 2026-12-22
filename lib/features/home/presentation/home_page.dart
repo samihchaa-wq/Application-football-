@@ -20,6 +20,7 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
+import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
@@ -139,6 +140,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const _Spaced(child: HomeLastNotification()),
+              const HomeSubscriptionNotice(),
               if (showsStartGuide)
                 _Spaced(
                   child: ClubStartGuide(

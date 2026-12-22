@@ -105,8 +105,8 @@ class PlatformTeam {
   }
 
   String get statusLabel => switch (status) {
-        'active' => 'Active',
-        'suspended' => 'Suspendue',
+        'active' => 'Ouvert',
+        'suspended' => 'Suspendu',
         _ => 'État inconnu',
       };
 

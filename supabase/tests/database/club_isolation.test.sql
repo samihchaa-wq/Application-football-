@@ -481,6 +481,8 @@ select is(
         'private.guard_last_club_admin()',
         'private.create_invoice_for_payment()',
         'private.discard_pending_invoice_of_payment()',
+        -- Émet la facture en attente du club dont l'adresse vient d'être renseignée.
+        'private.issue_invoices_when_address_known()',
         'private.is_platform_operator()',
         -- Trigger interne sans argument : émet uniquement une révision pour
         -- la ligne déjà autorisée, y compris lors d'une opération éditeur.

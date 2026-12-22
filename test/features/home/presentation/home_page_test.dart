@@ -14,9 +14,11 @@ import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
+import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
@@ -125,6 +127,7 @@ Future<void> pumpHome(
   bool predictionSaved = false,
   Future<PlayerCardDetails> Function()? formDetails,
   bool admin = false,
+  ClubSubscription? subscription,
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -144,6 +147,7 @@ Future<void> pumpHome(
     ProviderScope(
       overrides: [
         isAdminViewProvider.overrideWithValue(admin),
+        clubSubscriptionProvider.overrideWith((ref) async => subscription),
         clubStartProgressProvider.overrideWith(
           (ref, hasMatches) async => ClubStartProgress(
             hasLogo: false,
@@ -562,7 +566,7 @@ void main() {
       formDetails: () => never.future,
     );
     expect(find.text('Chargement…'), findsWidgets);
-    expect(find.text('Aucun match joué pour le moment.'), findsNothing);
+    expect(find.text('Tu n’as joué aucun match pour le moment.'), findsNothing);
   });
 
   testWidgets('forme actuelle : « Aucun match joué » une fois la réponse vide',
@@ -577,7 +581,74 @@ void main() {
         recentMatches: [],
       ),
     );
-    expect(find.text('Aucun match joué pour le moment.'), findsOneWidget);
+    expect(
+        find.text('Tu n’as joué aucun match pour le moment.'), findsOneWidget);
+  });
+
+  group('rappel d’abonnement', () {
+    ClubSubscription sub(
+      ClubSubscriptionState state, {
+      int days = 0,
+      DateTime? end,
+      DateTime? suspension,
+    }) =>
+        ClubSubscription(
+          state: state,
+          trialEndsAt: null,
+          trialDaysLeft: days,
+          currentPeriodEnd: end,
+          billablePlayers: 0,
+          basePriceCents: 7900,
+          yearlyAmountCents: 7900,
+          suspensionOn: suspension,
+        );
+    final matches = [m('1', past, true, 2, 0, 'FC Booster', 'termine')];
+    const notice = Key('home-subscription-notice');
+
+    test('un message seulement quand il faut agir', () {
+      final today = DateTime.utc(2026, 12, 22, 12);
+      final suspension = DateTime.utc(2026, 12, 28, 12);
+      String? message(ClubSubscription value) =>
+          HomeSubscriptionNotice.messageFor(value, today);
+
+      expect(message(sub(ClubSubscriptionState.trial, days: 20)), isNull);
+      expect(message(sub(ClubSubscriptionState.canceled)), isNull);
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.add(const Duration(days: 40)))),
+        isNull,
+      );
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.add(const Duration(days: 5)))),
+        'L’abonnement se termine le 27/12/2026.',
+      );
+      expect(message(sub(ClubSubscriptionState.trialEnding, days: 3)),
+          'Essai gratuit : encore 3 jours.');
+      expect(message(sub(ClubSubscriptionState.trialEnding, days: 1)),
+          'Dernier jour d’essai gratuit.');
+      expect(
+        message(sub(ClubSubscriptionState.toPay, suspension: suspension)),
+        'L’essai gratuit est terminé. Sans paiement, l’accès du club sera '
+        'suspendu à partir du 28/12/2026.',
+      );
+      expect(
+        message(sub(ClubSubscriptionState.pastDue, suspension: suspension)),
+        startsWith('Un paiement reste à régulariser. Sans paiement'),
+      );
+    });
+
+    testWidgets('l’administrateur le voit, pas le joueur', (tester) async {
+      await pumpHome(tester, matches,
+          admin: true, subscription: sub(ClubSubscriptionState.toPay));
+      expect(find.byKey(notice), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, matches,
+          subscription: sub(ClubSubscriptionState.toPay));
+      expect(find.byKey(notice), findsNothing);
+    });
   });
 
   testWidgets('bulle du bas : le module choisi est retrouvé', (tester) async {

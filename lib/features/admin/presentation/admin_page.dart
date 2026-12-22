@@ -253,21 +253,24 @@ class _UsersAdminSection extends ConsumerWidget {
                 rosterPlayer: rosterByProfileId[profile.id],
               ),
             ),
-            if (playersWithoutAccount.isNotEmpty && effectif != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Dans l’effectif, sans compte',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              ...playersWithoutAccount.map(
-                (player) => _RosterOnlyCard(
-                  player: player,
-                  name: playerNames[player.id]!,
-                  effectif: effectif,
-                ),
-              ),
-            ],
+            if (effectif != null)
+              for (final (title, isActive) in const [
+                ('Dans l’effectif, sans compte', true),
+                ('Hors effectif, sans compte', false),
+              ])
+                if (playersWithoutAccount
+                    .any((p) => p.isActive == isActive)) ...[
+                  const SizedBox(height: 8),
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  for (final player in playersWithoutAccount)
+                    if (player.isActive == isActive)
+                      _RosterOnlyCard(
+                        player: player,
+                        name: playerNames[player.id]!,
+                        effectif: effectif,
+                      ),
+                ],
           ],
         ],
       ),
@@ -352,7 +355,6 @@ class _RosterOnlyCard extends StatelessWidget {
             if (player.isCoach) 'Coach',
             if (player.isGoalkeeper) 'Gardien',
             'Aucun compte lié',
-            if (!player.isActive) 'Hors effectif',
           ].join(' · '),
         ),
         trailing: RosterPlayerMenu(

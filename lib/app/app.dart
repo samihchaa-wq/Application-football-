@@ -15,6 +15,8 @@ import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/club/presentation/club_access_sync.dart';
 import 'package:petit_filet/features/club/presentation/club_configuration_status_banner.dart';
 import 'package:petit_filet/features/club/presentation/club_identity_sync.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
@@ -125,6 +127,9 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     // websocket iOS, même après une courte absence.
     refreshClubConfiguration(ref.invalidate);
     ref.invalidate(featureFlagsControllerProvider);
+    // Le club a pu être suspendu, ou rouvert, pendant l'absence : sans cette
+    // relecture un joueur restait sur « Accès suspendu » après le paiement.
+    ref.invalidate(myClubAccessProvider);
     // La cloche peut avoir reçu des notifications pendant l'absence.
     ref.invalidate(unreadNotificationCountProvider);
     // Le joueur revient peut-être des réglages du téléphone.
@@ -149,6 +154,8 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     // Idem pour les règles horaires du club.
     ref.watch(clubRulesSyncProvider);
     ref.watch(clubLiveModeSyncProvider);
+    // Relit tout quand un club suspendu rouvre.
+    ref.watch(clubAccessSyncProvider);
 
     ref.listen<bool>(
       authControllerProvider.select((state) => state.isAuthenticated),
@@ -165,6 +172,11 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     final isAuthenticated = ref.watch(
       authControllerProvider.select((state) => state.isAuthenticated),
     );
+    // Club suspendu : son écran d'explication suffit. Le serveur ne donne plus
+    // les réglages du club, et « Réessayer » n'y changerait rien.
+    final showsClubBanners = isAuthenticated &&
+        isOnline &&
+        ref.watch(myClubAccessProvider).valueOrNull?.suspended != true;
     final baseTheme = AppTheme.light;
 
     return MaterialApp.router(
@@ -223,9 +235,8 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                     PageTitleSync(router: router),
                     // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
                     // diraient la même chose en trois fois et mangent l'écran.
-                    if (isAuthenticated && isOnline)
-                      const ClubConfigurationStatusBanner(),
-                    if (isAuthenticated && isOnline)
+                    if (showsClubBanners) const ClubConfigurationStatusBanner(),
+                    if (showsClubBanners)
                       ListenableBuilder(
                         listenable: router.routerDelegate,
                         builder: (context, _) => pushBannerAllowedOn(

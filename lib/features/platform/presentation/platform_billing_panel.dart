@@ -865,7 +865,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   late String _method = widget.payment.refundableByCard ? 'carte' : 'virement';
   // Même identifiant pour chaque nouvel essai : Stripe ne rembourse qu'une
   // fois même après un double appui.
-  final _requestId = newRequestId();
+  var _requestId = newRequestId();
   // PAY-08 : le retrait de l'accès se décide à chaque remboursement.
   bool _removeAccess = false;
   PendingCardRefund? _pending;
@@ -881,6 +881,11 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
     } on PendingCardRefund catch (pending) {
       // run() reconstruit le dialogue. Ne proposer ni second envoi ni suspension.
       _pending = pending;
+      rethrow;
+    } on RejectedCardRefund {
+      // Refus définitif : rien n'est parti. Avec le même identifiant, Stripe
+      // redonnerait ce refus à chaque nouvel essai.
+      _requestId = newRequestId();
       rethrow;
     }
   }
@@ -1080,7 +1085,8 @@ class _TermsDialogState extends _ActionDialogState<_TermsDialog> {
             maxLength: 2000,
             maxLines: 4,
             decoration: const InputDecoration(
-              labelText: 'Note interne (visible par toi seul)',
+              labelText: 'Note interne',
+              helperText: 'Visible par toi seul',
             ),
           ),
         ],

@@ -62,7 +62,12 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // L'abonnement déjà à jour, « dans quelques instants » serait faux.
+    final upToDate = ref.watch(clubSubscriptionProvider.select(
+      (state) => state.valueOrNull?.state == ClubSubscriptionState.active,
+    ));
     final banner = switch (widget.paymentReturn) {
+      PaymentReturn.paid when upToDate => 'Merci ! Ton paiement est reçu.',
       PaymentReturn.paid =>
         'Merci ! Paiement reçu par Stripe. L’abonnement se met à jour dans '
             'quelques instants.',

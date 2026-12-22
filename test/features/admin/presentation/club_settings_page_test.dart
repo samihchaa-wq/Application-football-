@@ -28,6 +28,7 @@ void main() {
   Future<void> pumpPage(
     WidgetTester tester, {
     Size size = const Size(900, 3000),
+    String? opened,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -59,7 +60,7 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(home: ClubSettingsPage()),
+        child: MaterialApp(home: ClubSettingsPage(openSection: opened)),
       ),
     );
     await tester.pumpAndSettle();
@@ -92,6 +93,13 @@ void main() {
     await openSection(tester, 'identity');
     expect(find.byKey(const Key('club-settings-name')), findsOneWidget);
     expect(find.byKey(const ValueKey('club-kits-entry')), findsOneWidget);
+  });
+
+  testWidgets('depuis la facture, les coordonnées sont déjà ouvertes',
+      (tester) async {
+    await pumpPage(tester, opened: 'contact');
+    expect(find.byKey(const Key('club-contact-address')), findsOneWidget);
+    expect(find.byKey(const Key('club-settings-name')), findsNothing);
   });
 
   testWidgets('la page montre le nom, le code et les fonctionnalités', (

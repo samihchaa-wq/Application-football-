@@ -54,8 +54,8 @@ void main() {
     final account = StateProvider<String?>((ref) => 'compte-suspendu');
     late final ProviderContainer container;
     final fake = _FakeAccessRepository({
-      'compte-suspendu': 'suspended',
-      'compte-ouvert': 'active',
+      'compte-suspendu': const ClubAccess(suspended: true, unpaid: true),
+      'compte-ouvert': const ClubAccess(),
     }, () => container.read(account));
     container = ProviderContainer(
       overrides: [
@@ -65,21 +65,32 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(await container.read(myClubAccessProvider.future), 'suspended');
+    expect(
+        (await container.read(myClubAccessProvider.future)).suspended, isTrue);
     container.read(account.notifier).state = 'compte-ouvert';
-    expect(await container.read(myClubAccessProvider.future), 'active');
+    expect(
+        (await container.read(myClubAccessProvider.future)).suspended, isFalse);
+  });
+
+  test('un club fermé à la main n’est pas présenté comme impayé', () {
+    ClubAccess read(Map<String, dynamic> json) => ClubAccess.fromJson(json);
+    expect(read({'status': 'active', 'reason': null}).suspended, isFalse);
+    final unpaid = read({'status': 'suspended', 'reason': 'unpaid'});
+    expect((unpaid.suspended, unpaid.unpaid), (true, true));
+    final closed = read({'status': 'suspended', 'reason': null});
+    expect((closed.suspended, closed.unpaid), (true, false));
   });
 }
 
 class _FakeAccessRepository implements ClubSubscriptionRepository {
   _FakeAccessRepository(this._byAccount, this._current);
 
-  final Map<String, String> _byAccount;
+  final Map<String, ClubAccess> _byAccount;
   final String? Function() _current;
 
   @override
-  Future<String> fetchMyClubAccess() async =>
-      _byAccount[_current()] ?? 'unknown';
+  Future<ClubAccess> fetchMyClubAccess() async =>
+      _byAccount[_current()] ?? const ClubAccess();
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

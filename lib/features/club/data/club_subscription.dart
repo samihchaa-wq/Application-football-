@@ -46,6 +46,7 @@ class ClubSubscription {
     required this.basePriceCents,
     required this.yearlyAmountCents,
     this.suspensionOn,
+    this.invoiceNeedsAddress = false,
   });
 
   factory ClubSubscription.fromJson(Map<String, dynamic> json) {
@@ -61,6 +62,7 @@ class ClubSubscription {
       basePriceCents: number(json['base_price_cents']),
       yearlyAmountCents: number(json['yearly_amount_cents']),
       suspensionOn: date(json['suspension_on']),
+      invoiceNeedsAddress: json['invoice_needs_address'] == true,
     );
   }
 
@@ -76,11 +78,31 @@ class ClubSubscription {
   /// de l'essai ou de l'année payée. Null si rien n'est dû.
   final DateTime? suspensionOn;
 
+  /// Un paiement est enregistré, mais sa facture attend l'adresse du club.
+  final bool invoiceNeedsAddress;
+
   /// Abonnement payé qui arrive à échéance dans moins de 30 jours.
   bool renewalDueBy(DateTime now) =>
       state == ClubSubscriptionState.active &&
       currentPeriodEnd != null &&
       currentPeriodEnd!.difference(now).inDays < 30;
+}
+
+/// L'accès du club à l'appli, vu par chacun de ses membres.
+class ClubAccess {
+  const ClubAccess({this.suspended = false, this.unpaid = false});
+
+  factory ClubAccess.fromJson(Map<String, dynamic> json) => ClubAccess(
+        suspended: json['status'] == 'suspended',
+        unpaid: json['reason'] == 'unpaid',
+      );
+
+  /// Accès fermé : un écran d'explication remplace l'appli.
+  final bool suspended;
+
+  /// Fermé faute de paiement : payer rouvre le club. Faux quand l'éditeur l'a
+  /// fermé à la main : un paiement n'y changerait rien.
+  final bool unpaid;
 }
 
 /// Espace de fichiers occupé par le club et son quota.
@@ -113,6 +135,13 @@ String formatEuros(int cents) {
   return rest == 0
       ? '$grouped €'
       : '$grouped,${rest.toString().padLeft(2, '0')} €';
+}
+
+/// Date d'échéance : « 21/01/2027 ».
+String formatDay(DateTime date) {
+  final local = date.toClub();
+  return '${local.day.toString().padLeft(2, '0')}/'
+      '${local.month.toString().padLeft(2, '0')}/${local.year}';
 }
 
 /// Taille de fichiers lisible : « 12 Mo », « 1,5 Go ».
@@ -167,14 +196,12 @@ class ClubSubscriptionRepository {
     return url;
   }
 
-  /// État du club du compte connecté : 'active', 'suspended'…
-  /// Lisible même quand le club est suspendu.
-  Future<String> fetchMyClubAccess() async {
+  /// État du club du compte connecté, lisible même quand il est suspendu.
+  Future<ClubAccess> fetchMyClubAccess() async {
     final result = await _client.rpc('get_my_club_access');
-    if (result is Map && result['status'] is String) {
-      return result['status'] as String;
-    }
-    return 'unknown';
+    return result is Map
+        ? ClubAccess.fromJson(Map<String, dynamic>.from(result))
+        : const ClubAccess();
   }
 }
 
@@ -197,7 +224,7 @@ final clubStorageUsageProvider =
 /// comme ouvert : un souci réseau ne doit jamais afficher l'écran de club
 /// suspendu par erreur. L'état est relu à chaque changement de compte :
 /// sinon « Accès suspendu » resterait collé au compte suivant du même appareil.
-final myClubAccessProvider = FutureProvider<String>((ref) {
+final myClubAccessProvider = FutureProvider<ClubAccess>((ref) {
   ref.watch(clubSessionIdentityProvider);
   return ref.watch(clubSubscriptionRepositoryProvider).fetchMyClubAccess();
 });

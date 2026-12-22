@@ -367,9 +367,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/club',
-                builder: (_, __) => DeferredRoutePage(
+                builder: (_, state) => DeferredRoutePage(
                   load: club_settings.loadLibrary,
-                  builder: (_) => club_settings.ClubSettingsPage(),
+                  builder: (_) => club_settings.ClubSettingsPage(
+                    openSection: state.uri.queryParameters['rubrique'],
+                  ),
                 ),
               ),
               GoRoute(

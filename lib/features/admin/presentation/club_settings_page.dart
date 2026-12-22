@@ -24,7 +24,11 @@ import 'package:go_router/go_router.dart';
 /// Réglages du club, réservés à ses administrateurs : nom, invitation des
 /// joueurs, fonctionnalités à activer ou non.
 class ClubSettingsPage extends ConsumerStatefulWidget {
-  const ClubSettingsPage({super.key});
+  const ClubSettingsPage({super.key, this.openSection});
+
+  /// Rubrique ouverte à l'arrivée (clé de [_ClubSettingsPageState._sectionTitles]),
+  /// quand un autre écran envoie ici pour un réglage précis.
+  final String? openSection;
 
   @override
   ConsumerState<ClubSettingsPage> createState() => _ClubSettingsPageState();
@@ -644,9 +648,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Widget _section(
     String key,
     String title,
-    List<Widget> children, {
-    bool expanded = false,
-  }) {
+    List<Widget> children,
+  ) {
     if (!_sectionMatches(key, title)) return const SizedBox.shrink();
     final query = _normalizedSearch(_settingsSearch);
     return Card(
@@ -656,7 +659,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         // Le changement de recherche réouvre les sections filtrées.
         key: ValueKey(
             query.isEmpty ? 'club-section-$key' : 'club-section-$key-$query'),
-        initiallyExpanded: expanded || query.isNotEmpty,
+        initiallyExpanded: key == widget.openSection || query.isNotEmpty,
         // Pas d'icône à gauche : le titre dit déjà de quoi il s'agit.
         title: Text(title),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -1333,90 +1336,85 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             padding: EdgeInsets.all(20),
             child: Text('Aucun réglage trouvé.'),
           ),
-        _section(
-            'identity',
-            'Identité et maillots',
-            [
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      key: const Key('club-settings-name'),
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Nom du club',
-                      ),
-                    ),
+        _section('identity', 'Identité et maillots', [
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  key: const Key('club-settings-name'),
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Nom du club',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      key: const Key('club-settings-short-name'),
-                      controller: _shortNameController,
-                      textInputAction: TextInputAction.done,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
-                        labelText: 'Nom court',
-                        helperText: '2 à 12 lettres',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _labelWithInfo(
-                'logo',
-                'Écusson du club',
-                'Écusson affiché dans l’application. Image JPEG, PNG ou WebP, de préférence carrée.',
-              ),
-              const SizedBox(height: 8),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Image(image: ClubIdentity.crestImage, width: 56, height: 56),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.tonal(
-                          key: const Key('club-logo-pick'),
-                          onPressed: _savingLogo ? null : _pickLogo,
-                          child:
-                              Text(_savingLogo ? 'Envoi…' : 'Choisir un logo'),
-                        ),
-                        if (club.logoPath != null)
-                          OutlinedButton(
-                            key: const Key('club-logo-remove'),
-                            onPressed: _savingLogo ? null : _removeLogo,
-                            child: const Text('Retirer'),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              ListTile(
-                key: const ValueKey('club-kits-entry'),
-                contentPadding: EdgeInsets.zero,
-                title: _labelWithInfo(
-                  'kits',
-                  'Maillots du club',
-                  'Choisis les tenues des joueurs et des gardiens. Elles sont '
-                      'utilisées dans les compositions et les matchs.',
                 ),
-                trailing: const Icon(Icons.chevron_right_outlined),
-                onTap: () => context.push('/admin/club/maillots'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  key: const Key('club-settings-short-name'),
+                  controller: _shortNameController,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Nom court',
+                    helperText: '2 à 12 lettres',
+                  ),
+                ),
               ),
             ],
-            expanded: false),
+          ),
+          const SizedBox(height: 12),
+          _labelWithInfo(
+            'logo',
+            'Écusson du club',
+            'Écusson affiché dans l’application. Image JPEG, PNG ou WebP, de préférence carrée.',
+          ),
+          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Image(image: ClubIdentity.crestImage, width: 56, height: 56),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonal(
+                      key: const Key('club-logo-pick'),
+                      onPressed: _savingLogo ? null : _pickLogo,
+                      child: Text(_savingLogo ? 'Envoi…' : 'Choisir un logo'),
+                    ),
+                    if (club.logoPath != null)
+                      OutlinedButton(
+                        key: const Key('club-logo-remove'),
+                        onPressed: _savingLogo ? null : _removeLogo,
+                        child: const Text('Retirer'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          ListTile(
+            key: const ValueKey('club-kits-entry'),
+            contentPadding: EdgeInsets.zero,
+            title: _labelWithInfo(
+              'kits',
+              'Maillots du club',
+              'Choisis les tenues des joueurs et des gardiens. Elles sont '
+                  'utilisées dans les compositions et les matchs.',
+            ),
+            trailing: const Icon(Icons.chevron_right_outlined),
+            onTap: () => context.push('/admin/club/maillots'),
+          ),
+        ]),
         _section(
           'contact',
           'Coordonnées du club',

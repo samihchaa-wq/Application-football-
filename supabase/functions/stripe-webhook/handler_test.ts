@@ -146,9 +146,33 @@ Deno.test("un remboursement Stripe est enregistré", async () => {
       p_payment_intent_id: "pi_1",
       p_refund_id: "re_1",
       p_amount_cents: 1000,
-      p_reason: "requested_by_customer",
+      p_reason: "Demande du client",
     },
   });
+});
+
+Deno.test("confirmé plus tard, un remboursement garde le motif saisi", async () => {
+  const { handler, calls } = fixture();
+  await handler(
+    await signedRequest({
+      id: "evt_2b",
+      type: "refund.updated",
+      data: {
+        object: {
+          id: "re_1b",
+          amount: 1000,
+          payment_intent: "pi_1",
+          reason: "requested_by_customer",
+          status: "succeeded",
+          metadata: { reason: "Geste commercial" },
+        },
+      },
+    }),
+  );
+  assertEquals(
+    (calls[0] as { args: { p_reason: string } }).args.p_reason,
+    "Geste commercial",
+  );
 });
 
 Deno.test("un remboursement échoué est ignoré", async () => {

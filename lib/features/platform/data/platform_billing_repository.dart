@@ -36,6 +36,11 @@ class PendingCardRefund extends UserFacingError {
         );
 }
 
+/// Refus définitif de Stripe : rien n'a été remboursé, on peut recommencer.
+class RejectedCardRefund extends UserFacingError {
+  RejectedCardRefund(super.message);
+}
+
 /// Résultat d'un remboursement : numéro d'avoir s'il a pu être émis.
 class RecordedRefund {
   const RecordedRefund({
@@ -175,12 +180,25 @@ class PlatformBillingRepository {
     if (invoke == null) {
       throw UserFacingError('Le remboursement par carte est indisponible.');
     }
-    final result = await invoke('stripe-refund', {
-      'payment_id': paymentId,
-      'amount_cents': amountCents,
-      'reason': _clean(reason) ?? '',
-      'request_id': requestId ?? newRequestId(),
-    }).timeout(const Duration(seconds: 30));
+    final Object? result;
+    try {
+      result = await invoke('stripe-refund', {
+        'payment_id': paymentId,
+        'amount_cents': amountCents,
+        'reason': _clean(reason) ?? '',
+        'request_id': requestId ?? newRequestId(),
+      }).timeout(const Duration(seconds: 30));
+    } on FunctionsHttpException catch (error) {
+      final shown = functionHttpError(
+        error,
+        fallback: 'Le remboursement n’a pas pu être fait.',
+      );
+      final details = error.details;
+      final status = details is Map ? details['stripe_status'] : null;
+      throw status == 'failed' || status == 'canceled'
+          ? RejectedCardRefund(shown.message)
+          : shown;
+    }
     if (result is Map &&
         (result['stripe_status'] == 'pending' ||
             result['stripe_status'] == 'requires_action')) {
@@ -302,17 +320,8 @@ final platformBillingRepositoryProvider =
   final client = ref.watch(supabaseClientProvider);
   return PlatformBillingRepository(
     (name, params) async => await client.rpc(name, params: params),
-    invoke: (name, body) async {
-      try {
-        final response = await client.functions.invoke(name, body: body);
-        return response.data;
-      } on FunctionsHttpException catch (error) {
-        throw functionHttpError(
-          error,
-          fallback: 'Le remboursement n’a pas pu être fait.',
-        );
-      }
-    },
+    invoke: (name, body) async =>
+        (await client.functions.invoke(name, body: body)).data,
   );
 });
 

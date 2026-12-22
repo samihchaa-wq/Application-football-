@@ -272,7 +272,7 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     // Club suspendu par l'éditeur : un écran d'explication remplace l'appli.
-    if (ref.watch(myClubAccessProvider).valueOrNull == 'suspended') {
+    if (ref.watch(myClubAccessProvider).valueOrNull?.suspended ?? false) {
       return const ClubSuspendedPage();
     }
 

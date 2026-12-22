@@ -4,9 +4,11 @@ import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/club_invoices_list.dart';
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 Invoice invoice({
   String id = 'inv-1',
@@ -43,6 +45,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          clubSubscriptionProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => [invoice()]),
         ],
         child: MaterialApp(
@@ -63,13 +66,64 @@ void main() {
   testWidgets('sans facture, le club voit une explication', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [clubInvoicesProvider.overrideWith((ref) async => [])],
+        overrides: [
+          clubSubscriptionProvider.overrideWith((ref) async => null),
+          clubInvoicesProvider.overrideWith((ref) async => []),
+        ],
         child: const MaterialApp(home: Scaffold(body: ClubInvoicesList())),
       ),
     );
     await tester.pumpAndSettle();
     expect(
         find.textContaining('Aucune facture pour l’instant'), findsOneWidget);
+  });
+
+  testWidgets('payé sans adresse : on la demande, puis la facture arrive',
+      (tester) async {
+    var addressKnown = false;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: ClubInvoicesList()),
+        ),
+        GoRoute(
+          path: '/admin/club',
+          builder: (_, __) => const Scaffold(body: Text('Réglages du club')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubSubscriptionProvider.overrideWith(
+            (ref) async => ClubSubscription.fromJson({
+              'state': 'active',
+              'invoice_needs_address': !addressKnown,
+            }),
+          ),
+          clubInvoicesProvider.overrideWith(
+            (ref) async => addressKnown ? [invoice()] : [],
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('il manque l’adresse postale du club'),
+        findsOneWidget);
+    expect(find.textContaining('Aucune facture'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('club-invoice-add-address')));
+    await tester.pumpAndSettle();
+    expect(find.text('Réglages du club'), findsOneWidget);
+
+    addressKnown = true;
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('club-invoice-add-address')), findsNothing);
+    expect(find.text('PF-2027-0001 · 79,00 €'), findsOneWidget);
   });
 
   testWidgets(

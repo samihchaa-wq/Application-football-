@@ -107,6 +107,37 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
+  testWidgets('abonnement déjà à jour : on ne fait plus attendre', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubSubscriptionProvider.overrideWith(
+            (ref) async => const ClubSubscription(
+              state: ClubSubscriptionState.active,
+              trialEndsAt: null,
+              trialDaysLeft: 0,
+              currentPeriodEnd: null,
+              billablePlayers: 24,
+              basePriceCents: 7900,
+              yearlyAmountCents: 7900,
+            ),
+          ),
+          clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubStorageUsageProvider.overrideWith((ref) async => null),
+        ],
+        child: const MaterialApp(
+          home: ClubSubscriptionPage(paymentReturn: PaymentReturn.paid),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Merci ! Ton paiement est reçu.'), findsOneWidget);
+    expect(find.textContaining('quelques instants'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   test('lit le retour de la page de paiement', () {
     expect(paymentReturnFrom('merci'), PaymentReturn.paid);
     expect(paymentReturnFrom('annule'), PaymentReturn.canceled);

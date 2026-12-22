@@ -318,7 +318,18 @@ class PlatformAlert {
         'sync_failed' => 'Copie AS Grinta en échec',
         'anonymization_failed' => 'Joueur à anonymiser à la main',
         'email_quota' => 'Quota d’e-mails du jour',
+        'task_failed' => 'Tâche automatique en échec',
         _ => 'Alerte de paiement',
+      };
+
+  /// Ce que l'éditeur doit faire : seules ces alertes se règlent chez Stripe.
+  String get nextStep => switch (kind) {
+        'dispute' ||
+        'refund_unmatched' ||
+        'payment_failed' =>
+          'À traiter dans le tableau de bord Stripe, puis marque-la comme '
+              'traitée.',
+        _ => 'Marque-la comme traitée une fois le problème réglé.',
       };
 }
 

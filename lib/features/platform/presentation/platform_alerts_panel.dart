@@ -88,7 +88,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
           subtitle: Text(
             '${alert.message}'
             '${alert.amountCents == null ? '' : ' Montant : ${formatEuros(alert.amountCents!)}.'}'
-            '\nÀ traiter dans le tableau de bord Stripe, puis marque-la comme traitée.',
+            '\n${alert.nextStep}',
           ),
           isThreeLine: true,
           trailing: TextButton(
@@ -176,7 +176,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
             title: const Text('Marquer cette alerte comme traitée\u00A0?'),
             content: const Text(
               'Elle disparaîtra de la liste. À faire une fois le problème '
-              'réglé dans le tableau de bord Stripe.',
+              'réglé.',
             ),
             actions: [
               TextButton(

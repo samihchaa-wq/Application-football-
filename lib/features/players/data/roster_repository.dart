@@ -57,6 +57,14 @@ class RosterPlayer {
 
   String get fullName => '$firstName $lastName'.trim();
 
+  /// Fiche d'un compte supprimé : elle reste en base pour les matchs joués,
+  /// mais il n'y a plus rien à en faire dans l'effectif.
+  bool get isDeletedAccount =>
+      !isActive &&
+      linkedProfileId == null &&
+      RegExp(r'^ancien joueur( \d+)?$', caseSensitive: false)
+          .hasMatch(fullName);
+
   String? get linkedProfileLabel {
     final name = linkedProfileName?.trim() ?? '';
     if (name.isNotEmpty) return name;
@@ -145,32 +153,35 @@ class RosterRepository {
         photo_url
       )
     ''').eq('season_id', seasonId);
-    final players = (rows as List).map((row) {
-      final map = Map<String, dynamic>.from(row);
-      final profileRaw = map['profiles'];
-      final profile =
-          profileRaw is Map ? Map<String, dynamic>.from(profileRaw) : null;
-      final profilePhoto = profile?['photo_url']?.toString();
-      final seasonPhoto = map['photo_url']?.toString();
-      final photo = (profilePhoto != null && profilePhoto.trim().isNotEmpty)
-          ? profilePhoto
-          : (seasonPhoto != null && seasonPhoto.trim().isNotEmpty)
-              ? seasonPhoto
-              : null;
-      return RosterPlayer(
-        id: map['id'].toString(),
-        firstName: (map['first_name'] ?? '').toString(),
-        lastName: (map['last_name'] ?? '').toString(),
-        isGoalkeeper: map['is_goalkeeper'] == true,
-        isCoach: map['is_coach'] == true,
-        isActive: map['is_active'] != false,
-        linkedProfileId: map['profile_id']?.toString(),
-        linkedProfileName: profile?['first_name']?.toString(),
-        linkedProfileUsername: null,
-        linkedProfileSurnom: profile?['surnom']?.toString(),
-        photoUrl: photo,
-      );
-    }).toList();
+    final players = (rows as List)
+        .map((row) {
+          final map = Map<String, dynamic>.from(row);
+          final profileRaw = map['profiles'];
+          final profile =
+              profileRaw is Map ? Map<String, dynamic>.from(profileRaw) : null;
+          final profilePhoto = profile?['photo_url']?.toString();
+          final seasonPhoto = map['photo_url']?.toString();
+          final photo = (profilePhoto != null && profilePhoto.trim().isNotEmpty)
+              ? profilePhoto
+              : (seasonPhoto != null && seasonPhoto.trim().isNotEmpty)
+                  ? seasonPhoto
+                  : null;
+          return RosterPlayer(
+            id: map['id'].toString(),
+            firstName: (map['first_name'] ?? '').toString(),
+            lastName: (map['last_name'] ?? '').toString(),
+            isGoalkeeper: map['is_goalkeeper'] == true,
+            isCoach: map['is_coach'] == true,
+            isActive: map['is_active'] != false,
+            linkedProfileId: map['profile_id']?.toString(),
+            linkedProfileName: profile?['first_name']?.toString(),
+            linkedProfileUsername: null,
+            linkedProfileSurnom: profile?['surnom']?.toString(),
+            photoUrl: photo,
+          );
+        })
+        .where((player) => !player.isDeletedAccount)
+        .toList();
     players.sort(
       (a, b) => compareNames(a.displayName, b.displayName),
     );

@@ -323,6 +323,40 @@ void main() {
     });
   });
 
+  testWidgets('un joueur retiré de l’effectif a sa propre rubrique',
+      (tester) async {
+    RosterPlayer fiche(String name, {required bool isActive}) => RosterPlayer(
+          id: name,
+          firstName: name,
+          lastName: '',
+          isGoalkeeper: false,
+          isCoach: false,
+          isActive: isActive,
+          linkedProfileId: null,
+          linkedProfileName: null,
+          linkedProfileUsername: null,
+        );
+    roster
+      ..seasonId = 's-1'
+      ..players = [
+        fiche('Nino', isActive: false),
+        fiche('Paul', isActive: true),
+      ];
+
+    await pumpAdmin(tester);
+
+    final tops = [
+      for (final text in [
+        'Dans l’effectif, sans compte',
+        'Paul',
+        'Hors effectif, sans compte',
+        'Nino',
+      ])
+        tester.getTopLeft(find.text(text)).dy,
+    ];
+    expect(tops, [...tops]..sort());
+  });
+
   testWidgets('une action refusée par le serveur est signalée', (tester) async {
     repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
     repository.failStatusChange = true;

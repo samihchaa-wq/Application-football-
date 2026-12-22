@@ -181,7 +181,7 @@ void main() {
       await tester.tap(find.text('Équipe Beta'));
       await tester.pumpAndSettle();
       expect(find.text('Fiche club'), findsOneWidget);
-      expect(find.text('Suspendue'), findsOneWidget);
+      expect(find.text('Suspendu'), findsOneWidget);
       expect(find.text('Fin de l’année payée'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -774,7 +774,8 @@ class _FakeBilling {
               'kind': 'dispute',
               'club_name': 'Équipe Beta',
               'amount_cents': 7900,
-              'message': 'Contestation de carte (fraudulent) : needs_response.',
+              'message':
+                  'Contestation de carte (paiement non reconnu) : perdue.',
             },
         ],
         'stripe': {'events_7d': 3, 'failures_7d': 0},

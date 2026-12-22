@@ -3,8 +3,10 @@ import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Factures du club, téléchargeables par ses administrateurs.
 class ClubInvoicesList extends ConsumerWidget {
@@ -15,6 +17,9 @@ class ClubInvoicesList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final invoices = ref.watch(clubInvoicesProvider);
+    final needsAddress = ref.watch(clubSubscriptionProvider.select(
+      (state) => state.valueOrNull?.invoiceNeedsAddress ?? false,
+    ));
     return PfBubble(
       key: const Key('club-invoices'),
       surface: CalendarCardPalette.matchSurface('championnat'),
@@ -24,15 +29,30 @@ class ClubInvoicesList extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (needsAddress) ...[
+            const Text(
+              'Ton paiement est enregistré. Pour créer la facture, il manque '
+              'l’adresse postale du club.',
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('club-invoice-add-address'),
+              onPressed: () => _addAddress(context, ref),
+              child: const Text('Ajouter l’adresse'),
+            ),
+            const SizedBox(height: 12),
+          ],
           invoices.when(
             loading: () => const LinearProgressIndicator(),
             error: (_, __) => const Text(
                 'Impossible de charger les factures pour le moment.'),
             data: (list) => list.isEmpty
-                ? const Text(
-                    'Aucune facture pour l’instant. Une facture est créée à '
-                    'chaque paiement de l’abonnement.',
-                  )
+                ? needsAddress
+                    ? const SizedBox.shrink()
+                    : const Text(
+                        'Aucune facture pour l’instant. Une facture est créée '
+                        'à chaque paiement de l’abonnement.',
+                      )
                 : Column(
                     children: [
                       for (final invoice in list)
@@ -60,6 +80,15 @@ class ClubInvoicesList extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  /// La facture est créée par le serveur dès que l'adresse est enregistrée.
+  Future<void> _addAddress(BuildContext context, WidgetRef ref) async {
+    await context.push('/admin/club?rubrique=contact');
+    if (!context.mounted) return;
+    ref
+      ..invalidate(clubSubscriptionProvider)
+      ..invalidate(clubInvoicesProvider);
   }
 
   Future<void> _download(BuildContext context, Invoice invoice) async {
