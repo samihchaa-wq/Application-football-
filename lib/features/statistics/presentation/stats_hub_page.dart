@@ -296,9 +296,14 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
 
         // Rang sportif sur la colonne triee. Trie par nom, ou sans tri, la
         // colonne redevient une simple position dans la liste.
-        final ranks = sort == null || sort == _PlayerStatCol.name
-            ? [for (var index = 0; index < players.length; index++) index + 1]
-            : competitionRanks(players, (player) => _value(sort, player));
+        final ranks = playersTableRanks(
+          players,
+          sortByName: sort == _PlayerStatCol.name,
+          sortValue: sort == null || sort == _PlayerStatCol.name
+              ? null
+              : (player) => _value(sort, player),
+        );
+        final assistsTracked = statisticsShowsAssistsColumn(data);
 
         // Petit écran (375 px) : la colonne des noms prenait 216 px et ne
         // laissait voir que 2 colonnes de chiffres sur 8. On la borne (le nom
@@ -351,6 +356,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                         isCurrentUser: currentProfileId != null &&
                             players[index].profileId == currentProfileId,
                         showsAssists: true,
+                        assistsTracked: assistsTracked,
                         shaded: index.isOdd,
                       ),
                   ],
@@ -476,26 +482,55 @@ class _PlayersScrollableHeader extends StatelessWidget {
   }
 }
 
+/// Rang affiché devant chaque joueur du tableau (`null` = pas de rang, « – »).
+///
+/// - Tri par nom : pas de classement, simple position dans la liste.
+/// - Tri sur une colonne ([sortValue]) : rang sportif, mais une valeur à zéro
+///   n'est pas classée (sinon tout le monde serait « 1er » quand personne n'a
+///   de passe décisive).
+/// - Sans tri : l'ordre par défaut est « matchs joués » ; deux joueurs à
+///   égalité de matchs partagent le même rang.
+List<int?> playersTableRanks(
+  List<PlayerStatistics> sorted, {
+  bool sortByName = false,
+  num Function(PlayerStatistics player)? sortValue,
+}) {
+  if (sortByName) {
+    return [for (var index = 0; index < sorted.length; index++) index + 1];
+  }
+  if (sortValue == null) {
+    return competitionRanks(sorted, (player) => player.matchesPlayed ?? 0);
+  }
+  final ranks = competitionRanks(sorted, sortValue);
+  return [
+    for (var index = 0; index < sorted.length; index++)
+      sortValue(sorted[index]) > 0 ? ranks[index] : null,
+  ];
+}
+
 StickyTableRow _playersRow(
   BuildContext context, {
-  required int rank,
+  required int? rank,
   required PlayerStatistics player,
   required bool isCurrentUser,
   required bool showsAssists,
+  bool assistsTracked = true,
   bool shaded = false,
 }) {
   final valueStyle = pfTableCellTextStyle(context);
 
   // Chaque chiffre est annoncé avec le nom de sa colonne et du joueur :
   // un lecteur d'écran lisait « 8, 12, 6, 3… » sans dire de quoi ni de qui.
-  Widget value(int number, String column) {
+  Widget value(int number, String column, {bool untracked = false}) {
+    final text = untracked ? '–' : '$number';
     return Expanded(
       flex: _playerValueFlex,
       child: Semantics(
         container: true,
-        label: '${capitalizePersonName(player.playerName)}, $column : $number',
+        label:
+            '${capitalizePersonName(player.playerName)}, $column : ${untracked ? 'non suivi' : number}',
         excludeSemantics: true,
-        child: Text('$number', textAlign: TextAlign.center, style: valueStyle),
+        child: Text(text, textAlign: TextAlign.center, style: valueStyle),
       ),
     );
   }
@@ -530,7 +565,12 @@ StickyTableRow _playersRow(
       children: [
         value(player.matchesPlayed ?? 0, _playerColumnNames['J']!),
         value(player.goals, _playerColumnNames['B']!),
-        if (showsAssists) value(player.assists, _playerColumnNames['PD']!),
+        if (showsAssists)
+          value(
+            player.assists,
+            _playerColumnNames['PD']!,
+            untracked: !assistsTracked,
+          ),
         value(player.teamCleanSheets, _playerColumnNames['CS']!),
         value(player.hdm ?? 0, _playerColumnNames['HDM']!),
         value(player.wins ?? 0, _playerColumnNames['G']!),

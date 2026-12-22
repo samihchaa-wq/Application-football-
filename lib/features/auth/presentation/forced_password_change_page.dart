@@ -35,15 +35,15 @@ class _ForcedPasswordChangePageState
 
     final tokenHash = uri.queryParameters['token_hash'];
     if (tokenHash == null || tokenHash.isEmpty) {
-      // Compatibilité avec les anciens liens Supabase implicites : après leur
-      // redirection, Supabase Flutter a déjà créé la session depuis le fragment
-      // `access_token`. Sans session, la route recovery seule ne donne aucun
-      // droit de modifier un mot de passe.
-      if (Supabase.instance.client.auth.currentSession != null) return true;
+      // Sans jeton, aucun droit de changer le mot de passe : une session déjà
+      // ouverte (téléphone prêté) ne suffit pas, sinon on contournerait la
+      // demande de l'ancien mot de passe du Profil. Les liens envoyés par
+      // l'appli portent toujours un jeton.
       setState(() {
         _recoveryError =
             'Ce lien de réinitialisation est incomplet ou n’est plus valide. '
-            'Demande un nouveau lien à un administrateur.';
+            'Refais la demande avec « Mot de passe oublié » sur l’écran de '
+            'connexion.';
       });
       return false;
     }
