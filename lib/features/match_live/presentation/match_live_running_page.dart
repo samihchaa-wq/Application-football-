@@ -1015,6 +1015,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(liveEventSummary(event)),
         actions: [
@@ -1059,6 +1060,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Mi-temps\u00A0?'),
         actions: [
           TextButton(
@@ -1095,6 +1097,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Fin du match\u00A0?'),
         // Le titre seul ne disait pas ce que l'appui déclenche.
         content: const Text(
@@ -1141,6 +1144,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Recommencer le match\u00A0?'),
         content: const Text(
           'Le chrono revient à zéro, et les buts et changements de ce '

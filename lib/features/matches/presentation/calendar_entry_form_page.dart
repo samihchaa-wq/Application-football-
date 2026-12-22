@@ -850,6 +850,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Nouvel adversaire'),
         content: TextField(
           controller: controller,
@@ -879,6 +880,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
+              scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
                 'Une équipe nommée « $trimmedName » existe déjà. '
@@ -1140,6 +1142,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Supprimer cet événement\u00A0?'),
             content: const Text('Cette action est irréversible.'),
             actions: [

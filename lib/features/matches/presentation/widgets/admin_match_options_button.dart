@@ -42,6 +42,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Annuler ce match\u00A0?'),
             content: const Text(
               'Il reste visible dans le calendrier, marqué annulé.',
@@ -98,6 +99,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           builder: (dialogContext) => isPlayedMatch(match, now: now)
               ? StrongDeleteMatchDialog(warning: warning)
               : AlertDialog(
+                  scrollable: true,
                   title: const Text('Supprimer ce match\u00A0?'),
                   content: Text(warning),
                   actions: [
@@ -273,6 +275,7 @@ class _StrongDeleteMatchDialogState extends State<StrongDeleteMatchDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Supprimer ce match joué\u00A0?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

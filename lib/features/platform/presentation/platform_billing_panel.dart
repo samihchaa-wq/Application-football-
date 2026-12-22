@@ -287,6 +287,7 @@ class _SubscriptionCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(
             suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?'),
         content: Text(
@@ -929,6 +930,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
     final pending = _pending;
     if (pending != null) {
       return AlertDialog(
+        scrollable: true,
         title: const Text('Remboursement en attente'),
         content: Text(pending.message),
         actions: [

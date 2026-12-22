@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/features/auth/data/mfa_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/forced_password_change_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -16,7 +17,11 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 void main() {
   late _SpyController controller;
 
-  Future<void> pumpPage(WidgetTester tester, {String initial = '/'}) async {
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    String initial = '/',
+    MfaRepository? mfa,
+  }) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -34,7 +39,10 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authControllerProvider.overrideWith((ref) => controller)],
+        overrides: [
+          authControllerProvider.overrideWith((ref) => controller),
+          if (mfa != null) mfaRepositoryProvider.overrideWithValue(mfa),
+        ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -107,6 +115,29 @@ void main() {
     );
   });
 
+  testWidgets('compte protégé par un code : il est demandé avant d’enregistrer',
+      (tester) async {
+    final mfa = _FakeMfa();
+    await pumpPage(tester, mfa: mfa);
+    await submit(tester, 'BonMotDePasse1', 'BonMotDePasse1');
+    expect(find.text('Code de sécurité'), findsOneWidget);
+    expect(controller.updates, isEmpty);
+
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(controller.updates, isEmpty);
+
+    await submit(tester, 'BonMotDePasse1', 'BonMotDePasse1');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Code à 6 chiffres'),
+      '123456',
+    );
+    await tester.tap(find.text('Valider'));
+    await tester.pumpAndSettle();
+    expect(mfa.codes, ['123456']);
+    expect(controller.updates, ['BonMotDePasse1']);
+  });
+
   testWidgets('une erreur du serveur est affichée à l’écran', (tester) async {
     await pumpPage(tester);
     controller.fail = true;
@@ -115,6 +146,19 @@ void main() {
     expect(find.text('Échec simulé'), findsOneWidget);
     expect(find.text('Nouveau mot de passe enregistré.'), findsNothing);
   });
+}
+
+class _FakeMfa implements MfaRepository {
+  final codes = <String>[];
+
+  @override
+  bool needsCodeForSensitiveAction() => true;
+
+  @override
+  Future<void> verifyCode(String code) async => codes.add(code);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _SpyController extends AuthController {

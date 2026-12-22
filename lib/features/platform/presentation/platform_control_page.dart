@@ -407,7 +407,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   key: const Key('cockpit-more-2fa'),
                   leading: const Icon(Icons.shield_outlined),
                   title: const Text('Double authentification'),
-                  subtitle: const Text('Code à 6 chiffres à la connexion'),
+                  subtitle:
+                      const Text('Code demandé avant les actions sensibles'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -545,7 +546,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     // Rouge : sauvegarde absente ou de plus de 36 h. Orange : un échec dans
     // l'heure, ou sauvegarde de plus de 30 h.
     final red = backupAge == null || backupAge > const Duration(hours: 36);
-    final orange = failed > 0 || backupAge! > const Duration(hours: 30);
+    final orange = failed > 0 ||
+        (backupAge != null && backupAge > const Duration(hours: 30));
     final (verdictColor, verdictLabel) = red
         ? (AppTheme.error, 'Rouge · à regarder')
         : orange

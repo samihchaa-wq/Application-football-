@@ -64,6 +64,7 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        scrollable: true,
         title: const Text('Valider ce membre'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -164,33 +165,11 @@ Future<void> _resetPassword(
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Lien de réinitialisation'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Envoie ce lien à ${profile.displayName} :'),
-            const SizedBox(height: 12),
-            SelectableText(link),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: link));
-              if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext)
-                    .showSnackBar(const SnackBar(content: Text('Lien copié.')));
-              }
-            },
-            child: const Text('Copier'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Fermer'),
-          ),
-        ],
+      builder: (_) => CopyLinkDialog(
+        title: 'Lien de réinitialisation',
+        message: 'Envoie vite ce lien à ${profile.displayName} : il expire au '
+            'bout d’une heure et ne sert qu’une fois.',
+        link: link,
       ),
     );
   } catch (error) {
@@ -229,6 +208,7 @@ Future<_HistoricalChoice?> _pickHistorical(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        scrollable: true,
         title: const Text('Historique du club'),
         content: SizedBox(
           width: 430,
@@ -279,6 +259,7 @@ Future<bool> _confirm(
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Text(message),
           actions: [

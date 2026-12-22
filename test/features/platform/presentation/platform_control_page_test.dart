@@ -519,6 +519,20 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('aucune sauvegarde trouvée : alerte rouge, pas de plantage',
+      (tester) async {
+    final none = PlatformSnapshot(
+      fetchedAt: _now,
+      teams: _rich.teams,
+      health: PlatformHealth(checkedAt: _now),
+    );
+    await open(tester, width: 1280, fetch: () async => none);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Rouge · à regarder'), findsOneWidget);
+    expect(find.text('Aucune trouvée'), findsWidgets);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('dashboard keeps only what to handle, no monitoring figures',
       (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);

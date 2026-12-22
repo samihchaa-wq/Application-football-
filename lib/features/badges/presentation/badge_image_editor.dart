@@ -351,6 +351,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     final bytes = _bytes;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.initialBytes == null ? 'Image du badge' : 'Recadrer'),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       content: Column(

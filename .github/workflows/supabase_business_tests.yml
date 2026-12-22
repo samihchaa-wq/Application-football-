@@ -99,6 +99,8 @@ jobs:
             supabase/functions/account-email/club_purge_warning_test.ts \
             supabase/functions/account-email/inactive_accounts_test.ts \
             supabase/functions/account-email/platform_alert_test.ts \
+            supabase/functions/account-email/email_change_warning_test.ts \
+            supabase/functions/account-email/account_email_delivery_test.ts \
             supabase/functions/sync-as-grinta/logic_test.ts \
             supabase/functions/sync-as-grinta/handler_test.ts \
             supabase/functions/calendar-feed/fold_test.ts

@@ -753,6 +753,7 @@ class _CompositionPresentationPageState
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Vidéo du stade'),
         content: SelectableText(status.replaceAll(' · ', '\n')),
         actions: [

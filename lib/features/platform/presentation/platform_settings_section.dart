@@ -32,7 +32,7 @@ class PlatformSettingsSection extends StatelessWidget {
               key: const Key('platform-two-factor'),
               leading: const Icon(Icons.shield_outlined),
               title: const Text('Double authentification'),
-              subtitle: const Text('Code à 6 chiffres à la connexion'),
+              subtitle: const Text('Code demandé avant les actions sensibles'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(

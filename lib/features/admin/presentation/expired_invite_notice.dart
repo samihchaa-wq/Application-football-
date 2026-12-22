@@ -7,6 +7,7 @@ Future<void> showExpiredInviteNotice(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text('Ce lien ne marche plus'),
       content: const Text(
         'Le code d’invitation a expiré : personne ne peut s’inscrire avec '

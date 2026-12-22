@@ -529,6 +529,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Décerner « ${widget.badge.name} » ?'),
         content: Text(
           '${person.name} recevra ce badge. Une fois décerné, il ne pourra '

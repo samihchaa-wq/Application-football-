@@ -137,6 +137,7 @@ class _VenueFormDialogState extends State<VenueFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title:
           Text(widget.initial == null ? 'Nouveau stade' : 'Modifier le stade'),
       content: Form(

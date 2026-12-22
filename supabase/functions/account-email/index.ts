@@ -2,7 +2,8 @@
 // e-mail quand on a perdu son mot de passe.
 //
 // Cinq actions :
-// - request-confirmation (compte connecté) : envoie un lien de confirmation ;
+// - request-confirmation (compte connecté, mot de passe actuel exigé) : envoie
+//   un lien de confirmation, et prévient l'adresse remplacée ;
 // - confirm (sans compte) : valide le lien reçu ;
 // - request-reset (sans compte) : envoie, à l'adresse confirmée d'un compte, un
 //   lien pour choisir un nouveau mot de passe ;
@@ -44,6 +45,7 @@ import {
   subscriptionReminderMail,
 } from "./subscription_reminder.ts";
 import { clubPurgeWarningMail, parseClubPurgeWarning } from "./club_purge_warning.ts";
+import { emailChangeWarningMail } from "./email_change_warning.ts";
 import { parsePlatformAlert, platformAlertMail } from "./platform_alert.ts";
 import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
 import { withCors } from "../_shared/cors.ts";
@@ -463,6 +465,56 @@ Deno.serve(withCors(async (req: Request) => {
         return jsonResponse({ error: "Adresse e-mail invalide." }, 400);
       }
 
+      const { data: account, error: accountError } = await admin
+        .from("profiles")
+        .select("contact_email,pending_contact_email")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (accountError) throw accountError;
+
+      // L'adresse d'un compte permet de le reprendre par « Mot de passe
+      // oublié » : une session laissée ouverte ne suffit pas pour la choisir,
+      // il faut le mot de passe actuel. Seul le renvoi du lien vers l'adresse
+      // déjà en attente en est dispensé.
+      if (email !== account?.pending_contact_email) {
+        const password = typeof body.password === "string" ? body.password : "";
+        if (password === "") {
+          // Seule une version de l'appli chargée avant ce changement n'envoie
+          // pas le mot de passe.
+          return jsonResponse(
+            {
+              error:
+                "Recharge l’appli, puis saisis ton mot de passe actuel pour changer d’adresse.",
+            },
+            403,
+          );
+        }
+        // Mêmes plafonds que la connexion : 20 essais par heure et par compte.
+        const { data: tryAllowed, error: tryError } = await admin.rpc(
+          "consume_login_lookup_limit",
+          {
+            p_origin_hash: await sha256Hex(`email-change:${requestOrigin(req)}`),
+            p_email_hash: await sha256Hex(`email-change:${userData.user.id}`),
+          },
+        );
+        if (tryError) throw tryError;
+        if (tryAllowed !== true) {
+          return jsonResponse(
+            { error: "Trop de tentatives. Réessaie plus tard." },
+            429,
+            { "Retry-After": "3600" },
+          );
+        }
+        const { data: passwordOk, error: passwordError } = await admin.rpc(
+          "account_password_matches",
+          { p_profile_id: userData.user.id, p_password: password },
+        );
+        if (passwordError) throw passwordError;
+        if (passwordOk !== true) {
+          return jsonResponse({ error: "Mot de passe actuel incorrect." }, 403);
+        }
+      }
+
       const { data: allowed, error: limitError } = await admin.rpc(
         "consume_email_rate_limit",
         {
@@ -487,10 +539,11 @@ Deno.serve(withCors(async (req: Request) => {
         : { data: false, error: null };
       if (accountLimitError) throw accountLimitError;
       if (allowed !== true || accountAllowed !== true) {
+        // Une demande toutes les 3 minutes par adresse et par compte.
         return jsonResponse(
-          { error: "Trop de demandes. Réessaie plus tard." },
+          { error: "Un lien vient déjà d’être demandé. Attends 3 minutes, puis réessaie." },
           429,
-          { "Retry-After": "3600" },
+          { "Retry-After": "180" },
         );
       }
 
@@ -509,6 +562,24 @@ Deno.serve(withCors(async (req: Request) => {
           confirmationLink(publicAppUrl, token),
         );
         await sendMail(mail, email, message.subject, message.text);
+        // Prévenir l'adresse remplacée ne doit pas bloquer un vrai changement.
+        if (account?.contact_email) {
+          const warning = emailChangeWarningMail(
+            email,
+            Deno.env.get("SUPPORT_EMAIL")?.trim() || mail.fromEmail,
+            publicAppUrl,
+          );
+          try {
+            await sendMail(
+              mail,
+              account.contact_email,
+              warning.subject,
+              warning.text,
+            );
+          } catch (error) {
+            console.error("account-email change warning failure", error);
+          }
+        }
       }
       // Même réponse que l'adresse soit libre ou déjà prise.
       return jsonResponse({ sent: true });
@@ -569,10 +640,12 @@ Deno.serve(withCors(async (req: Request) => {
     );
     if (limitError) throw limitError;
     if (allowed !== true) {
+      // Une demande toutes les 3 minutes par adresse, qu'elle ait un compte ou
+      // non : ce message ne révèle rien.
       return jsonResponse(
-        { error: "Trop de demandes. Réessaie plus tard." },
+        { error: "Un lien vient déjà d’être demandé. Attends 3 minutes, puis réessaie." },
         429,
-        { "Retry-After": "3600" },
+        { "Retry-After": "180" },
       );
     }
 

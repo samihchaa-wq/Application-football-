@@ -79,6 +79,7 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: Text('Retirer ${chosen.displayName} ?'),
       actions: [
         TextButton(

@@ -172,6 +172,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Marquer cette alerte comme traitée\u00A0?'),
             content: const Text(
               'Elle disparaîtra de la liste. À faire une fois le problème '

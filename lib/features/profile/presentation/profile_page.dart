@@ -11,6 +11,7 @@ import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/profile/presentation/my_data_section.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -498,6 +499,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         String? validationError;
         return StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
+            scrollable: true,
             title: const Text('Changer le mot de passe'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
@@ -595,6 +597,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         await ref.read(authControllerProvider.notifier).changePassword(
               currentPassword: result.current,
               newPassword: result.next,
+              confirmTwoFactor: () =>
+                  confirmTwoFactorForSensitiveAction(this.context, ref),
             );
     if (!mounted) return;
     // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
@@ -655,9 +659,18 @@ class ContactEmailDialog extends ConsumerStatefulWidget {
 
 class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   late final TextEditingController _controller;
+  final _passwordController = TextEditingController();
   bool _sending = false;
   bool _sent = false;
   String? _error;
+  String? _passwordError;
+
+  String get _email => _controller.text.trim().toLowerCase();
+
+  /// Une session laissée ouverte ne suffit pas pour choisir l'adresse qui
+  /// permet de reprendre le compte. Renvoyer le lien à l'adresse déjà en
+  /// attente ne demande rien.
+  bool get _needsPassword => _email != widget.pendingEmail?.toLowerCase();
 
   @override
   void initState() {
@@ -670,31 +683,54 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   @override
   void dispose() {
     _controller.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
-    final email = _controller.text.trim();
+    final email = _email;
+    final needsPassword = _needsPassword;
+    String? error;
     if (!looksLikeEmail(email)) {
-      setState(() => _error = 'Saisis une adresse e-mail valide.');
+      error = 'Saisis une adresse e-mail valide.';
+    } else if (email == widget.confirmedEmail?.toLowerCase()) {
+      error = 'C’est déjà l’adresse de ton compte.';
+    }
+    final passwordError = needsPassword && _passwordController.text.isEmpty
+        ? 'Saisis ton mot de passe actuel.'
+        : null;
+    if (error != null || passwordError != null) {
+      setState(() {
+        _error = error;
+        _passwordError = error == null ? passwordError : null;
+      });
       return;
     }
     setState(() {
       _sending = true;
       _error = null;
+      _passwordError = null;
     });
     try {
-      await ref.read(accountEmailRepositoryProvider).requestConfirmation(email);
+      await ref.read(accountEmailRepositoryProvider).requestConfirmation(
+            email,
+            currentPassword: needsPassword ? _passwordController.text : null,
+          );
       if (mounted) setState(() => _sent = true);
     } catch (error) {
       if (mounted) {
         // Les StateError de ce dépôt portent déjà un message en français ;
         // toute autre erreur (réseau, serveur) passe par la traduction au lieu
         // d'afficher son texte technique.
-        setState(
-          () => _error =
-              error is StateError ? error.message : humanizeError(error),
-        );
+        final message =
+            error is StateError ? error.message : humanizeError(error);
+        setState(() {
+          if (needsPassword) {
+            _passwordError = message;
+          } else {
+            _error = message;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -705,11 +741,13 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   Widget build(BuildContext context) {
     final confirmed = widget.confirmedEmail;
     return AlertDialog(
+      scrollable: true,
       title: const Text('Adresse e-mail'),
       content: _sent
           ? const Text(
               'Un lien de confirmation vient d’être envoyé. Ouvre-le pour '
-              'valider ton adresse : elle ne sera utilisable qu’ensuite.',
+              'valider ton adresse : elle ne sera utilisable qu’ensuite.\n\n'
+              'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -728,12 +766,31 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                 TextField(
                   controller: _controller,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: _needsPassword ? TextInputAction.next : null,
                   decoration: InputDecoration(
                     labelText: 'Adresse e-mail',
                     errorText: _error,
+                    errorMaxLines: 3,
                   ),
-                  onSubmitted: (_) => _send(),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: _needsPassword ? null : (_) => _send(),
                 ),
+                if (_needsPassword) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('contact-email-password'),
+                    controller: _passwordController,
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: 'Mot de passe actuel',
+                      errorText: _passwordError,
+                      errorMaxLines: 3,
+                    ),
+                    onSubmitted: (_) => _send(),
+                  ),
+                ],
               ],
             ),
       actions: [

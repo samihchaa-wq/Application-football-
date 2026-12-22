@@ -60,6 +60,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Envoyer la notification\u00A0?'),
             content: Text(
               '« $title »\n\n$body\n\n'

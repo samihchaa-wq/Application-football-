@@ -106,6 +106,76 @@ select is(
   'l’ancienne adresse ne retrouve plus le compte'
 );
 
+-- Le propriétaire, prévenu par l'ancienne adresse, change son mot de passe : le
+-- lien parti vers la nouvelle adresse ne vaut plus rien.
+update auth.users set encrypted_password = extensions.crypt('MotDePasse2026', extensions.gen_salt('bf', 4))
+where id = '1f000000-0000-0000-0000-000000000001';
+select is(
+  public.request_contact_email(
+    '1f000000-0000-0000-0000-000000000001', 'pirate@example.invalid', repeat('ab', 32)),
+  true, 'un remplacement est demandé'
+);
+update auth.users set encrypted_password = extensions.crypt('AutreMotDePasse2026', extensions.gen_salt('bf', 4))
+where id = '1f000000-0000-0000-0000-000000000001';
+select is(public.confirm_contact_email(repeat('ab', 32)), false,
+  'mot de passe changé depuis la demande : le lien de remplacement est refusé');
+select is(
+  (select row(contact_email, pending_contact_email)::text from public.profiles
+   where id = '1f000000-0000-0000-0000-000000000001'),
+  '(alice2@example.invalid,)',
+  'l’adresse confirmée reste en place et plus rien n’est en attente'
+);
+
+-- Première adresse d'un compte : changer de mot de passe avant d'ouvrir le lien
+-- ne gêne pas (personne d'autre à prévenir).
+select public.request_contact_email(
+  '1f000000-0000-0000-0000-000000000002', 'bruno-premier@example.invalid', repeat('cd', 32));
+update auth.users set encrypted_password = extensions.crypt('EncoreUnAutre2026', extensions.gen_salt('bf', 4))
+where id = '1f000000-0000-0000-0000-000000000002';
+select is(public.confirm_contact_email(repeat('cd', 32)), true,
+  'première adresse : le lien reste valable après un changement de mot de passe');
+update public.profiles set contact_email = null, contact_email_confirmed_at = null
+where id = '1f000000-0000-0000-0000-000000000002';
+
+-- Mot de passe actuel, exigé avant de changer d'adresse.
+select ok(
+  not has_function_privilege('authenticated', 'public.account_password_matches(uuid,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.account_password_matches(uuid,text)', 'EXECUTE')
+  and has_function_privilege('service_role', 'public.account_password_matches(uuid,text)', 'EXECUTE'),
+  'la vérification du mot de passe est réservée à la clé de service'
+);
+select is(
+  public.account_password_matches('1f000000-0000-0000-0000-000000000001', 'AutreMotDePasse2026'),
+  true, 'le bon mot de passe est reconnu'
+);
+select is(
+  public.account_password_matches('1f000000-0000-0000-0000-000000000001', 'MotDePasse2026'),
+  false, 'l’ancien mot de passe ne l’est plus'
+);
+select is(
+  public.account_password_matches('1f000000-0000-0000-0000-000000000001', ''),
+  false, 'un mot de passe vide est refusé'
+);
+select is(
+  public.account_password_matches('1f000000-0000-0000-0000-0000000000ff', 'AutreMotDePasse2026'),
+  false, 'un compte inconnu est refusé'
+);
+-- « Football2026Ok » chiffré par une autre bibliothèque (variante 2b).
+update auth.users set encrypted_password = '$2b$04$vnKvbPK6yZ4u7B82gcMx6.7Z.rJl.lT7aenEEfJ2jFMpsKFRHge4m'
+where id = '1f000000-0000-0000-0000-000000000001';
+select is(
+  public.account_password_matches('1f000000-0000-0000-0000-000000000001', 'Football2026Ok'),
+  true, 'un mot de passe chiffré en variante 2b est reconnu'
+);
+select is(
+  public.resolve_login_with_password('alice2@example.invalid', 'Football2026Ok'),
+  'alice-mail@example.invalid', 'et permet la connexion par e-mail'
+);
+select is(
+  public.resolve_login_with_password('alice2@example.invalid', 'Football2026Non'),
+  null, 'un mauvais mot de passe reste refusé'
+);
+
 -- Un lien expiré ne confirme rien.
 select public.request_contact_email(
   '1f000000-0000-0000-0000-000000000002', 'bruno@example.invalid', repeat('e', 64));

@@ -101,6 +101,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Supprimer ce stade ?'),
             content: Text(
               '« ${venue.name} » disparaît de la liste. Les matchs déjà '

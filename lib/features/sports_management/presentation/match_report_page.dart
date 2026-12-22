@@ -636,6 +636,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final leave = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Quitter sans valider\u00A0?'),
             content: const Text(
               'Le compte rendu n’est pas encore validé : ce que tu as saisi '

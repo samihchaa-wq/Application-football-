@@ -317,6 +317,8 @@ class AuthRepository {
     });
   }
 
+  /// `null` : le serveur répond, mais ce compte n'a pas de profil (compte sans
+  /// club, compte éditeur, ou compte supprimé depuis un autre appareil).
   Future<AuthProfile?> _fetchProfileFromServer({
     required bool retryAfterSignIn,
   }) async {
@@ -336,6 +338,9 @@ class AuthRepository {
         return AuthProfile.fromJson(Map<String, dynamic>.from(response as Map));
       } catch (error) {
         lastError = error;
+        // Sans club, il n'y aura jamais de profil : insister faisait durer la
+        // connexion 6 secondes pour rien.
+        if (_isMissingProfile(error) && currentUserHasNoClub) return null;
         if (!sessionRefreshed && _isExpiredToken(error)) {
           sessionRefreshed = true;
           try {
@@ -351,6 +356,7 @@ class AuthRepository {
         }
       }
     }
+    if (_isMissingProfile(lastError)) return null;
     throw lastError ?? StateError('Le profil n’a pas pu être chargé.');
   }
 
@@ -466,6 +472,10 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 /// Jeton d'accès expiré ou illisible : se corrige en renouvelant la session.
+/// Réponse de `get_my_profile` pour un compte connecté mais sans profil.
+bool _isMissingProfile(Object? error) =>
+    error is PostgrestException && error.message == 'Profile not found';
+
 bool _isExpiredToken(Object error) {
   if (error is PostgrestException) {
     return const {'PGRST301', 'PGRST302', 'PGRST303'}.contains(error.code);

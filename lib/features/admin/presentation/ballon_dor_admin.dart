@@ -107,6 +107,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
+          scrollable: true,
           title: const Text('Durée du vote'),
           content: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -151,6 +152,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
+          scrollable: true,
           title: const Text('Fin du vote et révélation'),
           content: DropdownButtonFormField<int>(
             initialValue: hour,
@@ -181,6 +183,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Clôturer le vote ?'),
         content: const Text(
           'Les votes sont figés et les joueurs reçoivent les résultats.',
@@ -363,6 +366,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text('Supprimer « $label » ?'),
         content: Text(
           '$lost Les nominés de la catégorie seront aussi '

@@ -607,6 +607,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Nouvel adversaire'),
         content: TextField(
           controller: controller,
@@ -636,6 +637,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
+              scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
                 'Une équipe nommée « $trimmedName » existe déjà. '

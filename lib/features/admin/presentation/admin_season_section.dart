@@ -119,6 +119,7 @@ class _SeasonCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: Text(title),
             content: Text(message),
             actions: [
@@ -209,6 +210,7 @@ class _NewSeasonDialogState extends State<_NewSeasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Nouvelle saison'),
       content: TextField(
         controller: _controller,

@@ -9,6 +9,7 @@ Future<void> showSeasonRequiredDialog(BuildContext context) async {
   final create = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       key: const Key('season-required-dialog'),
       title: const Text('Crée d’abord la saison'),
       content: const Text(

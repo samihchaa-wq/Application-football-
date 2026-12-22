@@ -423,6 +423,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Changer le code d’invitation\u00A0?'),
         content: const Text(
           'L’ancien code et l’ancien lien ne fonctionneront plus. Les joueurs '
@@ -1427,7 +1428,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Personne à contacter (président, secrétaire…)',
+                labelText: 'Personne à contacter',
               ),
             ),
             const SizedBox(height: 12),

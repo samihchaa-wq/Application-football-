@@ -21,11 +21,10 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
-import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 
 part 'admin_season_section.dart';
 part 'admin_profiles_section_v2.dart';

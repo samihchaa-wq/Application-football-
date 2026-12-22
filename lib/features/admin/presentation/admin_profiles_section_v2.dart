@@ -328,8 +328,11 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
       final confirmed = await _confirm(
         context,
         'Supprimer ce compte\u00A0?',
-        '${profile.displayName} sera supprimé définitivement. '
-            'Pour bloquer uniquement la connexion, utilise « Archiver ».',
+        '${profile.displayName} perd son compte et quitte l’effectif, '
+            'définitivement. Ses matchs et ses statistiques restent, sous le '
+            'nom «\u00A0Ancien joueur\u00A0».\n\n'
+            'Pour bloquer uniquement la connexion, utilise '
+            '«\u00A0Archiver\u00A0».',
       );
       if (!confirmed || !context.mounted) return;
       if (!await confirmTwoFactorForSensitiveAction(context, ref)) return;
@@ -499,6 +502,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                               final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
+                                      scrollable: true,
                                       title: Text(
                                         granting
                                             ? 'Donner les droits d’administrateur\u00A0?'

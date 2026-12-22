@@ -454,6 +454,7 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text('Supprimer la liaison\u00A0?'),
           content: Text(
             '${player.displayName} ne sera plus relié au compte '
@@ -485,6 +486,7 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
             final matches = typed.text.trim().toLowerCase() ==
                 player.firstName.trim().toLowerCase();
             return AlertDialog(
+              scrollable: true,
               title: Text('Supprimer ${player.displayName} ?'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -500,8 +502,7 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
                     controller: typed,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText:
-                          'Retape « ${player.firstName} » pour confirmer',
+                      labelText: 'Retape « ${player.firstName} »',
                     ),
                     onChanged: (_) => setState(() {}),
                   ),

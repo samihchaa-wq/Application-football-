@@ -291,6 +291,7 @@ class _CalendarSubscriptionTileState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Changer le lien du calendrier\u00A0?'),
         content: const Text(
           'L’ancien lien cessera de fonctionner. Il faudra t’abonner à '

@@ -89,6 +89,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
           title: Text('Supprimer « ${expense.label} » ?'),
           content: const Text(
               'Les paiements cochés pour cette dépense seront effacés.'),
@@ -340,6 +341,7 @@ class _LabelDialogState extends State<_LabelDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
         title: Text(widget.title),
         content: TextField(
           controller: _controller,

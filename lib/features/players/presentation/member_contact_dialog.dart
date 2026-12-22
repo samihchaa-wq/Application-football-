@@ -53,6 +53,7 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text('Coordonnées de ${widget.memberName}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

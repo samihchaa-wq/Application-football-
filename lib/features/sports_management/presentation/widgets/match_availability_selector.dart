@@ -195,6 +195,7 @@ class _MatchAvailabilitySelectorState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(
             'Passer de « $currentLabel » à « $targetLabel »\u00A0?',
           ),

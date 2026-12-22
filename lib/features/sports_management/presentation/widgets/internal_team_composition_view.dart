@@ -371,6 +371,7 @@ class _InternalTeamCompositionViewState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text('Mettre les compositions en ligne\u00A0?'),
           content: const Text(
             'Enregistrer les deux terrains enverra « Les compositions sont '
@@ -433,6 +434,7 @@ class _InternalTeamCompositionViewState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Réinitialiser les compositions\u00A0?'),
         content: const Text(
           'Tous les joueurs des deux équipes seront remis dans '

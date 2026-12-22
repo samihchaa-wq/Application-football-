@@ -516,9 +516,14 @@ class AuthController extends StateNotifier<AuthState> {
       _repository.suggestedNames;
 
   /// Changement depuis le profil : le mot de passe actuel est redemandé.
+  ///
+  /// [confirmTwoFactor] demande le code à 6 chiffres quand le compte en a un.
+  /// Il passe après le mot de passe actuel, dont la vérification ouvre une
+  /// session neuve, sans code ; le serveur refuserait alors le changement.
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
+    Future<bool> Function()? confirmTwoFactor,
   }) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
@@ -529,6 +534,10 @@ class AuthController extends StateNotifier<AuthState> {
         isSaving: false,
         error: currentPasswordErrorMessage(error),
       );
+      return false;
+    }
+    if (confirmTwoFactor != null && !await confirmTwoFactor()) {
+      state = state.copyWith(isSaving: false);
       return false;
     }
     return updatePassword(newPassword);

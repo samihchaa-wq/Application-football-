@@ -222,6 +222,7 @@ class _InvoiceList extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Émettre les factures prêtes\u00A0?'),
             content: const Text(
               'Chaque facture reçoit un numéro définitif. Cette action ne '
@@ -338,6 +339,7 @@ class _PendingTile extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Écarter cette facture\u00A0?'),
         content: const Text(
           'Le paiement reste noté, mais aucune facture ne sera émise pour lui. '

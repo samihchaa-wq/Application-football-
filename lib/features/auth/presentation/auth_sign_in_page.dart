@@ -224,6 +224,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Mot de passe oublié'),
       // Largeur bornée : sur un grand écran, le texte tenait sur une seule
       // ligne de plus d'un mètre.
@@ -232,7 +233,8 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
         child: _sent
             ? const Text(
                 'Si cette adresse est confirmée sur un compte, un lien vient '
-                'd’être envoyé. Il est valable peu de temps.',
+                'd’être envoyé. Il est valable une heure.\n\n'
+                'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,

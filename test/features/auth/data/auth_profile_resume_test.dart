@@ -15,6 +15,7 @@ void main() {
   var profileCalls = 0;
   var refreshCalls = 0;
   late int Function(int call) profileStatus;
+  var profileMissing = false;
 
   setUpAll(() async {
     WidgetsFlutterBinding.ensureInitialized();
@@ -37,7 +38,9 @@ void main() {
                 'is_goalkeeper': false,
                 'is_active': true,
               }
-            : {'code': 'PGRST301', 'message': 'JWT expired'};
+            : profileMissing
+                ? {'code': '42501', 'message': 'Profile not found'}
+                : {'code': 'PGRST301', 'message': 'JWT expired'};
       } else if (path == '/auth/v1/token') {
         refreshCalls += 1;
         body = _session();
@@ -66,6 +69,7 @@ void main() {
   setUp(() {
     profileCalls = 0;
     refreshCalls = 0;
+    profileMissing = false;
   });
 
   test('jeton expiré : la session est renouvelée puis le profil chargé',
@@ -89,9 +93,30 @@ void main() {
     expect(profile?.firstName, 'Karim');
     expect(profileCalls, 2);
   });
+
+  test('compte sans club : réponse immédiate, sans insister', () async {
+    profileMissing = true;
+    profileStatus = (_) => 403;
+    final repository = AuthRepository(supabase.Supabase.instance.client);
+
+    expect(await repository.fetchProfile(retryAfterSignIn: true), isNull);
+    expect(profileCalls, 1);
+  });
+
+  test('membre d’un club dont le compte a disparu : profil vide, pas d’erreur',
+      () async {
+    await supabase.Supabase.instance.client.auth
+        .recoverSession(jsonEncode(_session(clubId: 'club-1')));
+    profileMissing = true;
+    profileStatus = (_) => 403;
+    final repository = AuthRepository(supabase.Supabase.instance.client);
+
+    expect(await repository.fetchProfile(), isNull);
+    expect(profileCalls, 3);
+  });
 }
 
-Map<String, Object?> _session() {
+Map<String, Object?> _session({String? clubId}) {
   final expiresAt =
       DateTime.now().add(const Duration(days: 1)).millisecondsSinceEpoch ~/
           1000;
@@ -116,7 +141,7 @@ Map<String, Object?> _session() {
       'id': 'user-1',
       'aud': 'authenticated',
       'role': 'authenticated',
-      'app_metadata': <String, Object?>{},
+      'app_metadata': <String, Object?>{if (clubId != null) 'club_id': clubId},
       'user_metadata': <String, Object?>{},
       'created_at': '2026-01-01T00:00:00Z',
     },

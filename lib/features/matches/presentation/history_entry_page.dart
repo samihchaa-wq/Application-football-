@@ -101,6 +101,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text('Changer de dispositif\u00A0?'),
           content: const Text(
             'Les titulaires déjà placés seront retirés de la composition.',
@@ -148,6 +149,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Ancien joueur'),
         content: TextField(
           key: const Key('history-former-player-name'),

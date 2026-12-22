@@ -441,6 +441,7 @@ class _SomeoneElsePilots extends ConsumerWidget {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
+                    scrollable: true,
                     title: const Text('Prendre la main\u00A0?'),
                     actions: [
                       TextButton(

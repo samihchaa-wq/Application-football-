@@ -86,6 +86,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: const Text('Importer les matchs\u00A0?'),
         content: Text(
           'Importer ${batch.count} rencontres dans cette équipe ? '

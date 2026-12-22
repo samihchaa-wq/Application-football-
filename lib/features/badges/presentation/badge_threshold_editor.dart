@@ -99,6 +99,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text('Seuil de « ${widget.badge.name} »'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
