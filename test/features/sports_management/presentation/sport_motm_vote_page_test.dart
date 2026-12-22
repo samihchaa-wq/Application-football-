@@ -103,6 +103,22 @@ void main() {
     expect(find.text('Moi'), findsNothing);
   });
 
+  testWidgets('la liste suit l’ordre alphabétique', (tester) async {
+    await pumpSheet(
+      tester,
+      _vote(candidates: [
+        _candidate('a', 'Hugo Me.'),
+        _candidate('b', 'Zoé'),
+        _candidate('c', 'Hugo Ma.'),
+        _candidate('d', 'Éloi'),
+      ]),
+    );
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Éloi'), lessThan(top('Hugo Ma.')));
+    expect(top('Hugo Ma.'), lessThan(top('Hugo Me.')));
+    expect(top('Hugo Me.'), lessThan(top('Zoé')));
+  });
+
   testWidgets('annuler la confirmation n’envoie aucun vote', (tester) async {
     await pumpSheet(tester, _vote());
     await tester.tap(find.text('Ami'));

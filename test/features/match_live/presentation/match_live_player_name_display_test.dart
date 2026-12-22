@@ -158,6 +158,11 @@ void main() {
     final reference = await paintedScale('Philippe');
     expect(await paintedScale('Jean-Philippe'), closeTo(reference, .02));
     expect(await paintedScale('Abdel Philippe'), closeTo(reference, .02));
+    // Deux joueurs de même prénom : aussi lisibles que les autres.
+    expect(
+      await paintedScale('Hugo Ma.'),
+      greaterThanOrEqualTo(reference),
+    );
   });
 }
 

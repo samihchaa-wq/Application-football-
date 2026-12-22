@@ -7,10 +7,11 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:flutter/material.dart';
 
-/// Un prénom composé passe sur deux lignes : sur une seule, il était réduit
-/// jusqu'à devenir illisible dans la colonne du banc (« Jean-Philippe »).
+/// Un prénom composé ou suivi d'une initiale (« Jean-Philippe », « Hugo Ma. »)
+/// passe sur deux lignes : sur une seule, il était réduit jusqu'à devenir
+/// illisible dans la colonne du banc.
 @visibleForTesting
-String benchNameLines(String name) => name.length <= 10
+String benchNameLines(String name) => name.length <= 7
     ? name
     : name.replaceFirstMapped(
         RegExp('[- ]'),

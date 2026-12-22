@@ -5,6 +5,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -211,7 +212,10 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
     if (!vote.isEligibleVoter) {
       return const _Note('Seuls les présents votent. Toi, tu regardes.');
     }
-    final choosable = vote.candidates.where((c) => c.canChoose).toList();
+    String nameOf(SportMotmCandidate c) =>
+        entries[c.participantId]?.displayName ?? c.displayName;
+    final choosable = vote.candidates.where((c) => c.canChoose).toList()
+      ..sort((a, b) => compareNames(nameOf(a), nameOf(b)));
     if (choosable.isEmpty) return const _Note('Personne à qui donner ta voix.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,10 +230,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
             candidate: c,
             entry: entries[c.participantId],
             enabled: !_isSubmitting,
-            onTap: () => _cast(
-              c,
-              entries[c.participantId]?.displayName ?? c.displayName,
-            ),
+            onTap: () => _cast(c, nameOf(c)),
             trailing: _Exploit(candidate: c),
           ),
         if (_error != null)
