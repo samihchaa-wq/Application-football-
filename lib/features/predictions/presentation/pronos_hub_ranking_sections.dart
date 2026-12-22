@@ -23,11 +23,12 @@ class _GeneralRankingsSection extends ConsumerWidget {
         padding: EdgeInsets.all(16),
         child: PfSkeleton.rows(itemCount: 8),
       ),
-      error: (_, __) => const _MessageCard(
-        title: 'Classement indisponible',
-        icon: Icons.wifi_off_outlined,
-        message: 'Le classement des matchs n’a pas pu être chargé.',
-        tone: PfEmptyTone.alert,
+      error: (_, __) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.screenGutter),
+        child: PfInlineErrorRetry(
+          message: 'Le classement des matchs n’a pas pu être chargé.',
+          onRetry: () => ref.invalidate(provider),
+        ),
       ),
       data: (entries) => Padding(
         padding: const EdgeInsets.fromLTRB(

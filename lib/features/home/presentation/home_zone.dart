@@ -364,9 +364,10 @@ class _BadgesBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final armoire = ref.watch(myArmoireProvider);
     final recent =
-        ref.watch(myArmoireProvider).valueOrNull?.recent.take(4).toList() ??
-            const <ArmoireBadge>[];
+        armoire.valueOrNull?.recent.take(4).toList() ?? const <ArmoireBadge>[];
+    if (armoire.isLoading && recent.isEmpty) return const _Empty('Chargement…');
     if (recent.isEmpty) return const _Empty('Aucun badge pour le moment.');
     return InkWell(
       onTap: () => context.push('/armoire'),
@@ -408,6 +409,7 @@ class _StatsBody extends ConsumerWidget {
     for (final p in data.valueOrNull?.players ?? const <PlayerStatistics>[]) {
       if (me != null && p.profileId == me) mine = p;
     }
+    if (data.isLoading && mine == null) return const _Empty('Chargement…');
     if (mine == null) return const _Empty('Pas encore de stats cette saison.');
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,

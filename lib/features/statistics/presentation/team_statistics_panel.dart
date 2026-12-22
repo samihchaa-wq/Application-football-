@@ -38,6 +38,7 @@ class TeamStatisticsPanel extends ConsumerWidget {
       error: (error, _) => _ScrollableMessage(
         message: offline ? offlineText : humanizeError(error),
         onRefresh: refresh,
+        onRetry: offline ? null : refresh,
       ),
       data: (statistics) => RefreshIndicator(
         onRefresh: refresh,
@@ -1016,10 +1017,12 @@ class _ScrollableMessage extends StatelessWidget {
   const _ScrollableMessage({
     required this.message,
     required this.onRefresh,
+    this.onRetry,
   });
 
   final String message;
   final Future<void> Function() onRefresh;
+  final Future<void> Function()? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -1037,7 +1040,16 @@ class _ScrollableMessage extends StatelessWidget {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.cardPadding),
-              child: Text(message, textAlign: TextAlign.center),
+              child: Column(
+                children: [
+                  Text(message, textAlign: TextAlign.center),
+                  if (onRetry != null)
+                    TextButton(
+                      onPressed: () => onRetry!(),
+                      child: const Text('Réessayer'),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
