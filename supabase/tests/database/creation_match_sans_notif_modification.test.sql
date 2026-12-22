@@ -104,6 +104,36 @@ select is(
   'une vraie modification d''adresse prévient toujours'
 );
 
+-- Le joueur lit le nom du maillot choisi par le club, pas son code interne.
+update public.clubs
+set kits = '[{"slot":"france","label":"Rouge du dimanche","body":"#D62828","trim":"#FFFFFF"}]'::jsonb
+where id = (select club_id from public.matches where id = current_setting('test.creation_match')::uuid);
+update public.matches set jersey_note = 'france'
+where id = current_setting('test.creation_match')::uuid;
+update public.matches set jersey_note = 'orange'
+where id = current_setting('test.creation_match')::uuid;
+update public.matches set jersey_note = 'chasuble verte'
+where id = current_setting('test.creation_match')::uuid;
+update public.matches set jersey_note = null
+where id = current_setting('test.creation_match')::uuid;
+update public.matches set location = 'exterieur'
+where id = current_setting('test.creation_match')::uuid;
+
+select results_eq(
+  $$select body ->> 'message' from private.push_request_log
+    where body ->> 'log_kind' in ('match_jersey_changed', 'match_location_changed')
+    order by id$$,
+  $$select replace(message, 'JOUR', to_char((now() + interval '4 days') at time zone 'Europe/Paris', 'DD/MM'))
+    from (values
+      (1, 'Maillot pour le match du JOUR contre Adversaire création : Rouge du dimanche.'),
+      (2, 'Maillot pour le match du JOUR contre Adversaire création : Extérieur.'),
+      (3, 'Maillot pour le match du JOUR contre Adversaire création : chasuble verte.'),
+      (4, 'Plus de consigne de maillot pour le match du JOUR contre Adversaire création.'),
+      (5, 'Le match du JOUR contre Adversaire création se jouera à l’extérieur.')
+    ) as attendu(rang, message) order by rang$$,
+  'maillot et lieu modifiés : la notification dit le nom du maillot, sans majuscules parasites'
+);
+
 -- Match à plus de 7 jours : modifier ne prévient pas.
 update public.matches
 set match_date = ((now() + interval '10 days') at time zone 'Europe/Paris')::date,
