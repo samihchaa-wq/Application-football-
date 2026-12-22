@@ -341,6 +341,7 @@ class _InternalTeamCard extends StatelessWidget {
     required this.onDroppedOnSlot,
     required this.onRemoveFromField,
     required this.finishedBenchCounts,
+    this.savedFormationCode,
     this.controller,
   });
 
@@ -349,6 +350,10 @@ class _InternalTeamCard extends StatelessWidget {
   final JerseyOption jersey;
   final JerseyOption unavailableJersey;
   final List<InternalCompositionEntry> entries;
+
+  /// Dispositif mis en ligne, côté joueur. Absent pendant la préparation : il
+  /// suit alors le nombre de joueurs.
+  final String? savedFormationCode;
   final bool editable;
   final bool canReceiveSelected;
   final VoidCallback onAssignSelected;
@@ -386,7 +391,9 @@ class _InternalTeamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formation = internalDefaultFormationForPlayerCount(entries.length);
+    final formation = savedFormationCode == null
+        ? internalDefaultFormationForPlayerCount(entries.length)
+        : internalSavedFormation(savedFormationCode);
     final field = entries
         .where((entry) => entry.zone == 'field')
         .map(_classic)

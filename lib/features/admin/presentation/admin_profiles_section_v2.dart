@@ -1,7 +1,7 @@
 part of 'admin_page.dart';
 
 final _adminHistoricalPlayersProvider =
-    FutureProvider<List<AdminHistoricalPlayer>>((ref) {
+    FutureProvider.autoDispose<List<AdminHistoricalPlayer>>((ref) {
   return ref.watch(adminRepositoryProvider).fetchHistoricalPlayers();
 });
 

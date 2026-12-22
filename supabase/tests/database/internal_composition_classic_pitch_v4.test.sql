@@ -156,12 +156,12 @@ select ok(
 
 select ok(
   position(
-    'v_can_see_assignments := public.is_match_staff()' in pg_get_functiondef(
+    'v_can_see_assignments := public.is_match_staff() or v_online' in pg_get_functiondef(
       'public.get_internal_composition(uuid)'::regprocedure
     )
   ) > 0
   and position(
-    'private.internal_composition_visual_is_complete(p_match_id)' in pg_get_functiondef(
+    'private.internal_composition_is_online(p_match_id)' in pg_get_functiondef(
       'public.get_internal_composition(uuid)'::regprocedure
     )
   ) > 0,

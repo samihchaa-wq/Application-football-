@@ -279,7 +279,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                       controlAffinity: ListTileControlAffinity.leading,
                       title: Text(
                         e.label,
-                        semanticsLabel: '${e.label} de ${_playerName(player)}',
+                        semanticsLabel:
+                            '${e.label}\u00A0: ${_playerName(player)}',
                       ),
                       value: paid.hasPaidExpense(e.id, player.id),
                       onChanged: (value) => _run(

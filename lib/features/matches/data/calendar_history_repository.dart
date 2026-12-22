@@ -118,14 +118,6 @@ class CalendarHistoryRepository {
     }).toList(growable: false);
   }
 
-  Future<List<HistoricalMatchResult>> fetchSeason(String seasonName) async {
-    final response = await _client.rpc(
-      'get_historical_match_results',
-      params: {'p_season_name': seasonName},
-    );
-    return _parseRows(response);
-  }
-
   Future<List<HistoricalMatchResult>> fetchAll({bool forceRefresh = false}) {
     final now = DateTime.now();
     final cached = _allCache;

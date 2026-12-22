@@ -44,6 +44,14 @@ void main() {
         'publishedMatchCompositionProvider',
         'publishedSportMatchResultProvider',
         'sportMotmVoteProvider',
+        // Un événement déplacé ou un match passé ajouté se voit sans rouvrir
+        // l'application.
+        'clubEventsProvider',
+        'allHistoricalMatchesProvider',
+        'historicalMatchDetailProvider',
+        'matchGoalActionsProvider',
+        'internalMatchCompositionProvider',
+        'seasonArchiveBlockerProvider',
         // Un message de l'administrateur n'envoie qu'un signal « sports ».
         'unreadNotificationCountProvider',
       ]) {
@@ -91,7 +99,7 @@ void main() {
       expect(databaseContract, contains("'match_composition_publications'"));
       expect(
         databaseContract,
-        contains('les 26 tables partagées critiques déclenchent le signal'),
+        contains('les 28 tables partagées critiques déclenchent le signal'),
       );
     },
   );

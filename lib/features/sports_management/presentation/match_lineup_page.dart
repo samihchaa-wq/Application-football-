@@ -15,6 +15,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_info_tab
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -133,6 +134,7 @@ class MatchLineupPage extends ConsumerWidget {
                 ..invalidate(matchCoreProvider(matchId))
                 ..invalidate(upcomingMatchFixtureProvider(matchId))
                 ..invalidate(publishedMatchCompositionProvider(matchId))
+                ..invalidate(internalMatchCompositionProvider(matchId))
                 ..invalidate(matchAvailabilityBoardProvider(matchId))
                 ..invalidate(matchInfoProvider(matchId))
                 ..invalidate(inlineMatchPredictionProvider(matchId));
