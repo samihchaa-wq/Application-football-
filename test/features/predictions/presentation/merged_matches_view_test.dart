@@ -423,9 +423,8 @@ void main() {
       'à la molette aussi, remonter juste après l’ouverture ne ramène pas au '
       'match du jour', (tester) async {
     await pumpCalendar(tester, pastMatches: 60, upcomingMatches: 6);
-    final position = tester
-        .state<ScrollableState>(find.byType(Scrollable).first)
-        .position;
+    final position =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     final opened = position.pixels;
     final mouse = TestPointer(1, PointerDeviceKind.mouse);
     await tester.sendEventToBinding(mouse.hover(const Offset(210, 500)));
