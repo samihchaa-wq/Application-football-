@@ -331,19 +331,25 @@ class _WaitlistScrollableHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor = Theme.of(context).colorScheme.outlineVariant;
     final style = pfTableHeaderTextStyle(context).copyWith(height: 1.2);
+    // Grand texte : une ligne de plus plutôt que des mots coupés en deux.
+    final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _WaitlistHeaderCell(
           flex: 16,
-          label: 'Présences\nsaison passée',
+          label: bigText
+              ? 'Présences\nsaison\npassée'
+              : 'Présences\nsaison passée',
           style: style,
           borderColor: borderColor,
         ),
         _WaitlistHeaderCell(
           flex: 18,
-          label: 'Fois en attente\ncette saison',
+          label: bigText
+              ? 'Fois en\nattente\ncette\nsaison'
+              : 'Fois en attente\ncette saison',
           style: style,
           borderColor: borderColor,
           drawRightBorder: false,
@@ -381,7 +387,7 @@ class _WaitlistHeaderCell extends StatelessWidget {
               ? Border(right: BorderSide(color: borderColor))
               : null,
         ),
-        // Grand texte : l'en-tête rapetisse plutôt que de couper un mot.
+        // Le mot le plus long rapetisse au besoin, il n'est jamais coupé.
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(label, textAlign: TextAlign.center, style: style),

@@ -354,7 +354,7 @@ class _BadgeTile extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 7),
-            Text(
+            WordSafeText(
               'Mystère',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
