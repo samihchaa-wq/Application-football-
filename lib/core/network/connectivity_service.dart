@@ -62,13 +62,13 @@ class ConnectivityService {
     var failures = 0;
     var checking = false;
 
-    Future<void> check() async {
+    Future<void> check({bool withProbe = true}) async {
       if (checking || !controller.hasListener) return;
       checking = true;
       try {
         var online = await isOnline();
         if (online) {
-          if (await _probe()) {
+          if (!withProbe || await _probe()) {
             failures = 0;
           } else if (++failures < 2) {
             // Un seul échec : on garde l'état connu et on revérifie vite.
@@ -92,7 +92,9 @@ class ConnectivityService {
 
     controller = StreamController<bool>(
       onListen: () {
-        unawaited(check());
+        // Premier état sans appel réseau : le démarrage reste silencieux, la
+        // première vérification part à la fin du premier intervalle.
+        unawaited(check(withProbe: false));
         changes = watchOnlineStatus().listen((_) => unawaited(check()));
         if (_canProbe) {
           timer = Timer.periodic(interval, (_) => unawaited(check()));
