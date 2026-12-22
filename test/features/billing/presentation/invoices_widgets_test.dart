@@ -78,9 +78,8 @@ void main() {
         find.textContaining('Aucune facture pour l’instant'), findsOneWidget);
   });
 
-  testWidgets('payé sans adresse : on la demande, puis la facture arrive',
+  testWidgets('payé sans adresse : on la demande, sans « Aucune facture »',
       (tester) async {
-    var addressKnown = false;
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -89,7 +88,8 @@ void main() {
         ),
         GoRoute(
           path: '/admin/club',
-          builder: (_, __) => const Scaffold(body: Text('Réglages du club')),
+          builder: (_, state) =>
+              Scaffold(body: Text('Réglages ${state.uri.queryParameters}')),
         ),
       ],
     );
@@ -100,12 +100,10 @@ void main() {
           clubSubscriptionProvider.overrideWith(
             (ref) async => ClubSubscription.fromJson({
               'state': 'active',
-              'invoice_needs_address': !addressKnown,
+              'invoice_needs_address': true,
             }),
           ),
-          clubInvoicesProvider.overrideWith(
-            (ref) async => addressKnown ? [invoice()] : [],
-          ),
+          clubInvoicesProvider.overrideWith((ref) async => []),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
@@ -117,13 +115,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('club-invoice-add-address')));
     await tester.pumpAndSettle();
-    expect(find.text('Réglages du club'), findsOneWidget);
-
-    addressKnown = true;
-    router.pop();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('club-invoice-add-address')), findsNothing);
-    expect(find.text('PF-2027-0001 · 79,00 €'), findsOneWidget);
+    expect(find.text('Réglages {rubrique: contact}'), findsOneWidget);
   });
 
   testWidgets(

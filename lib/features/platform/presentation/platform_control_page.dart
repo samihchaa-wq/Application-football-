@@ -799,7 +799,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
           _StateLabel(team),
           Text(
             '${_count(team.players)} joueurs · ${_rate(team.visitsPerDay)} visites/jour · '
-            'depuis ${formatSeniority(team.createdAt, now)}',
+            'depuis ${formatSeniority(team.createdAt, now).toLowerCase()}',
           ),
           Text(
             team.nextDueAt == null

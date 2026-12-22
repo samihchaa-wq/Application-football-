@@ -37,7 +37,9 @@ class ClubInvoicesList extends ConsumerWidget {
             const SizedBox(height: 8),
             OutlinedButton(
               key: const Key('club-invoice-add-address'),
-              onPressed: () => _addAddress(context, ref),
+              // La facture est créée dès que l'adresse est enregistrée ; les
+              // réglages relisent alors ces listes.
+              onPressed: () => context.push('/admin/club?rubrique=contact'),
               child: const Text('Ajouter l’adresse'),
             ),
             const SizedBox(height: 12),
@@ -80,15 +82,6 @@ class ClubInvoicesList extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// La facture est créée par le serveur dès que l'adresse est enregistrée.
-  Future<void> _addAddress(BuildContext context, WidgetRef ref) async {
-    await context.push('/admin/club?rubrique=contact');
-    if (!context.mounted) return;
-    ref
-      ..invalidate(clubSubscriptionProvider)
-      ..invalidate(clubInvoicesProvider);
   }
 
   Future<void> _download(BuildContext context, Invoice invoice) async {

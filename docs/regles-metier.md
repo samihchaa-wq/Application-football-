@@ -22,6 +22,12 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 - Les comptes inactifs ne peuvent pas utiliser les fonctions métier protégées.
 - Les joueurs de l’effectif peuvent être liés à un compte.
 - Les invités de match n’ont pas besoin de compte permanent.
+- Un joueur s’affiche sous son surnom, sinon son prénom. Deux joueurs du même
+  nom dans une liste reçoivent le début de leur nom de famille, juste assez
+  long pour les distinguer : « Hugo M. » et « Hugo D. », ou « Karim Ba. » et
+  « Karim Be. ». Mêmes prénom et nom : seul un surnom les départage.
+- Un compte supprimé reste dans l’historique sous le nom « Ancien joueur ». Il
+  quitte l’effectif et les matchs à venir.
 
 ## Calendrier et historique
 
@@ -127,3 +133,16 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 - Saison actuelle, saison précédente et historique toutes saisons.
 - Badges automatiques et manuels.
 - Photos de profil, de joueur et d’invité.
+
+## Abonnement du club
+
+- Essai de 30 jours, puis paiement annuel (carte, virement ou chèque).
+- L’accueil prévient les administrateurs 7 jours avant la fin de l’essai et
+  10 jours avant la fin de l’année payée ; un e-mail part 10 jours avant, si
+  leur adresse est confirmée.
+- 7 jours après l’échéance, l’accès du club est suspendu. Les données restent,
+  et un paiement le rouvre aussitôt.
+- Un club suspendu à la main par l’éditeur n’est rouvert que par lui : l’appli
+  ne lui propose alors pas de payer.
+- La facture demande l’adresse postale du club. Sans elle, elle part dès que
+  l’administrateur l’ajoute.

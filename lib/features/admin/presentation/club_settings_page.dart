@@ -8,7 +8,9 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/club_number_field.dart';
+import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -325,6 +327,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           await ref.read(clubRepositoryProvider).updateContact(contact);
       if (!mounted) return false;
       _fillContact(saved);
+      // L'adresse postale débloque les factures qui l'attendaient.
+      ref
+        ..invalidate(clubSubscriptionProvider)
+        ..invalidate(clubInvoicesProvider);
       if (!quiet) _showMessage('Coordonnées du club enregistrées.');
       return true;
     } catch (_) {
