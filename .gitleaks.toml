@@ -21,6 +21,8 @@ paths = ['''^supabase/functions/sync-as-grinta/(index|handler)\.ts$''']
 
 [[allowlists]]
 description = "Faux mot de passe du test « changer de mot de passe » (aucun compte ne l'utilise)"
+# targetRules : sans lui, le chemin seul suffirait à ignorer tout le fichier.
+targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^test/features/auth/presentation/auth_controller_test\.dart$''']
 regexes = ['''^AncienMotDePasse1$''']
