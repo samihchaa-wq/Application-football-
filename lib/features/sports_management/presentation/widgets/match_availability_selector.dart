@@ -621,13 +621,15 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w400),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    availability.unavailabilityReason ?? '',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  if (availability.unavailabilityReason case final reason?) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      reason,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 6),
                   Text(
                     'Modifie ou annule ta période dans Paramètres.',

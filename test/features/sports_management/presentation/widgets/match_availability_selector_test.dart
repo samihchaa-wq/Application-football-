@@ -115,6 +115,33 @@ void main() {
         findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
   });
+
+  testWidgets('une indisponibilité sans raison explique la réponse fermée', (
+    tester,
+  ) async {
+    final repository = _FakeAvailabilityRepository()
+      ..closedBy = MatchAvailability.fromRpc({
+        'match_id': 'match-1',
+        'participant_id': 'participant-1',
+        'season_player_id': 'player-1',
+        'is_eligible': true,
+        'availability_status': 'absent',
+        'availability_state': 'open',
+        'availability_opens_at': '2026-07-20T08:00:00Z',
+        'kickoff_at':
+            DateTime.now().add(const Duration(days: 3)).toIso8601String(),
+        'can_respond': false,
+        'composition_state': 'none',
+        'unavailability_reason': null,
+        'unavailability_starts_on': '2026-07-24',
+        'unavailability_ends_on': '2026-07-28',
+      });
+    await tester.pumpWidget(_harness(repository));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Tu es déclaré indisponible'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Présent'), findsNothing);
+  });
 }
 
 Widget _harness(
@@ -140,6 +167,9 @@ class _FakeAvailabilityRepository implements MatchAvailabilityRepository {
   String? lastComment;
   int fetchCount = 0;
 
+  /// Réponse fermée par une indisponibilité déclarée, si renseignée.
+  MatchAvailability? closedBy;
+
   MatchAvailability _value({
     MatchAvailabilityStatus status = MatchAvailabilityStatus.noResponse,
     String? privateComment,
@@ -163,6 +193,7 @@ class _FakeAvailabilityRepository implements MatchAvailabilityRepository {
   @override
   Future<MatchAvailability> fetchMyAvailability(String matchId) async {
     fetchCount += 1;
+    if (closedBy case final closed?) return closed;
     return _value(
       status: lastStatus ?? MatchAvailabilityStatus.noResponse,
       privateComment: lastComment,
