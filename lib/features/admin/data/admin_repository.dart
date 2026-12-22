@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -96,12 +97,13 @@ class AdminSeasonItem {
     'novembre',
     'décembre',
   ];
-  final endText = '${end.day} ${months[end.month - 1]} ${end.year}';
+  final endText =
+      '${AppFormats.dayOfMonth(end.day)} ${months[end.month - 1]} ${end.year}';
   final today = DateTime(now.year, now.month, now.day);
   final days = end.difference(today).inDays;
   if (days < 0) {
     return (
-      text: 'La saison est terminée depuis le $endText. Elle va être finie '
+      text: 'La saison est finie depuis le $endText. Elle va être terminée '
           'automatiquement.',
       urgent: true,
     );

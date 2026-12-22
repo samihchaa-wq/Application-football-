@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:flutter/material.dart';
 
 /// Une période pendant laquelle un joueur s'est déclaré indisponible.
@@ -110,7 +111,7 @@ String formatUnavailabilityDay(DateTime day, {DateTime? today}) {
     'décembre',
   ];
   final reference = today ?? DateTime.now();
-  final label = '${day.day} ${months[day.month - 1]}';
+  final label = '${AppFormats.dayOfMonth(day.day)} ${months[day.month - 1]}';
   return day.year == reference.year ? label : '$label ${day.year}';
 }
 

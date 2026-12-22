@@ -187,7 +187,8 @@ void main() {
       expect(controller.state.profile, isNull);
       expect(
         controller.state.error,
-        'Connexion impossible. Vérifie ton identifiant et ton mot de passe.',
+        'Connexion impossible. Vérifie ton mot de passe. Une adresse e-mail ne '
+        'marche qu’une fois confirmée : sinon, utilise ton identifiant.',
       );
     });
 
@@ -297,7 +298,7 @@ void main() {
       expect(saved, isFalse);
       expect(
         controller.state.error,
-        'Le mot de passe n’a pas pu être modifié.',
+        'Le mot de passe n’a pas pu être modifié. Réessaie dans un instant.',
       );
       expect(incidents, hasLength(1));
       expect(incidents.single.operation, 'auth.update_password');

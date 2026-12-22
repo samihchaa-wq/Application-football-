@@ -85,8 +85,8 @@ class NotificationInboxButton extends ConsumerWidget {
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.all(4),
               constraints: BoxConstraints(
-                minWidth: compact ? 38 : 44,
-                minHeight: compact ? 38 : 44,
+                minWidth: 44,
+                minHeight: 44,
               ),
               style: IconButton.styleFrom(
                 foregroundColor: AppTheme.primaryBright,
