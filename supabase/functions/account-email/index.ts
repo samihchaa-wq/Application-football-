@@ -36,6 +36,7 @@ import {
   type InactiveAccount,
   inactiveAccountWarningMail,
   parseInactiveAccount,
+  planInactiveDeletion,
   runInactiveAccounts,
 } from "./inactive_accounts.ts";
 import {
@@ -178,9 +179,11 @@ async function deleteInactiveAccount(
   });
   const profileId = account.profileId;
 
-  // Le dernier administrateur d'un club qui a d'autres membres n'est pas
-  // supprimé : plus personne ne pourrait gérer le club. Il reste dans la
-  // liste et l'éditeur le voit dans les journaux.
+  // Dernier administrateur d'un club qui a d'autres membres, ou seul membre
+  // d'un club à l'abonnement payé en cours : le compte n'est pas supprimé
+  // (plus personne ne gérerait le club). Il reste dans la liste et l'éditeur
+  // le voit dans les journaux.
+  let eraseClub = false;
   if (account.clubId) {
     const { data: profile, error: profileError } = await scoped
       .from("profiles")
@@ -189,28 +192,41 @@ async function deleteInactiveAccount(
       .maybeSingle();
     if (profileError) throw profileError;
     if (!profile) return "deleted";
-    if (profile.role === "admin" && profile.status === "active") {
-      const { count: adminCount, error: adminError } = await scoped
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("role", "admin")
-        .eq("status", "active")
-        .eq("club_id", account.clubId);
-      if (adminError) throw adminError;
-      const { count: memberCount, error: memberError } = await scoped
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("club_id", account.clubId)
-        .neq("id", profileId);
-      if (memberError) throw memberError;
-      if ((adminCount ?? 0) <= 1 && (memberCount ?? 0) > 0) {
-        console.warn(
-          "inactive-accounts: dernier administrateur conservé",
-          account.clubId,
-        );
-        return "skipped";
-      }
+    const { count: adminCount, error: adminError } = await scoped
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin")
+      .eq("status", "active")
+      .eq("club_id", account.clubId);
+    if (adminError) throw adminError;
+    const { count: memberCount, error: memberError } = await scoped
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", account.clubId)
+      .neq("id", profileId);
+    if (memberError) throw memberError;
+    const { data: subscription, error: subscriptionError } = await scoped
+      .from("club_subscriptions")
+      .select("status, current_period_end")
+      .eq("club_id", account.clubId)
+      .maybeSingle();
+    if (subscriptionError) throw subscriptionError;
+    const plan = planInactiveDeletion({
+      isActiveAdmin: profile.role === "admin" && profile.status === "active",
+      activeAdminCount: adminCount ?? 0,
+      otherMembers: memberCount ?? 0,
+      subscriptionStatus: subscription?.status ?? null,
+      paidUntil: subscription?.current_period_end ?? null,
+      now: new Date(),
+    });
+    if (plan === "keep_last_admin" || plan === "keep_paid_club") {
+      console.warn(
+        `inactive-accounts: compte conservé (${plan})`,
+        account.clubId,
+      );
+      return "skipped";
     }
+    eraseClub = plan === "delete_and_erase_club";
   }
 
   const { error: prepareError } = await scoped.rpc(
@@ -234,6 +250,16 @@ async function deleteInactiveAccount(
     .delete()
     .eq("id", profileId);
   if (profileDeleteError) throw profileDeleteError;
+  if (eraseClub && account.clubId) {
+    const { error: eraseError } = await scoped.rpc("erase_empty_club", {
+      p_club_id: account.clubId,
+    });
+    // Le compte est déjà effacé : le club vide sera effacé à la main
+    // (docs/RGPD_EFFACEMENT_CLUB.md).
+    if (eraseError) {
+      console.error("inactive-accounts: club vide non effacé", eraseError.message);
+    }
+  }
   return "deleted";
 }
 

@@ -20,6 +20,24 @@ final Random _scoreOperationRandom = Random.secure();
 const Duration matchLiveFallbackPollInterval = Duration(seconds: 30);
 const Duration matchLivePilotHeartbeatInterval = Duration(seconds: 15);
 
+/// Vrai si le serveur a répondu par une panne passagère (surcharge, coupure
+/// côté serveur, conflit à rejouer) : la saisie doit alors être gardée et
+/// renvoyée, pas supprimée. Seul un refus définitif (droit perdu, match
+/// terminé, données invalides) justifie d'abandonner la saisie.
+bool matchLiveIsTransientServerError(PostgrestException error) {
+  final code = (error.code ?? '').trim();
+  if (code.isEmpty) return true;
+  if (RegExp(r'^\d{3}$').hasMatch(code)) {
+    return code.startsWith('5') || code == '408' || code == '429';
+  }
+  return code.startsWith('08') ||
+      code.startsWith('53') ||
+      code.startsWith('57') ||
+      code == '40001' ||
+      code == '40P01' ||
+      const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003'}.contains(code);
+}
+
 String _newScoreOperationId() {
   final bytes = List<int>.generate(
     16,
@@ -474,7 +492,15 @@ class MatchLiveStateController
           state = AsyncData(bundle);
           _pendingScores.removeAt(0);
         } on PostgrestException catch (error, stackTrace) {
-          // Le serveur refuse (place perdue, match terminé…) : inutile de
+          if (matchLiveIsTransientServerError(error)) {
+            // Panne passagère du serveur : la saisie reste en attente (même
+            // identifiant, le serveur ignore un doublon) et repart plus tard.
+            AppLogger.error(
+                'match_live.pending_score_retry', error, stackTrace);
+            _scheduleReconnectProbe();
+            break;
+          }
+          // Refus définitif (place perdue, match terminé…) : inutile de
           // réessayer, la saisie est abandonnée et on le dit.
           AppLogger.error(
               'match_live.pending_score_rejected', error, stackTrace);
@@ -611,12 +637,18 @@ class MatchLiveStateController
       }
     }, writeTimeout: attemptBudget)
         .catchError((Object error, StackTrace st) {
-      if (error is PostgrestException ||
+      if ((error is PostgrestException &&
+              !matchLiveIsTransientServerError(error)) ||
           error is AuthException ||
           error is StateError) {
         Error.throwWithStackTrace(error, st);
       }
       keepForLater();
+      // _mutate a écrit « réessaie » : faux ici, la saisie est gardée et sera
+      // envoyée. Un second appui compterait le but deux fois.
+      ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+          'Saisie gardée, elle sera envoyée dès que la connexion le permet. '
+          'Ne la refais pas.';
     });
   }
 
