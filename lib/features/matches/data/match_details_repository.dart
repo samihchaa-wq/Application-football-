@@ -212,8 +212,10 @@ class MatchDetailsRepository {
     final serverKickoff =
         DateTime.tryParse('${match['kickoff_at'] ?? ''}')?.toClub();
     final kickoffAt = serverKickoff ??
-        DateTime.tryParse('${match['match_date']}T${match['match_time']}') ??
-        DateTime(1970);
+        ClubTime.asClub(
+          DateTime.tryParse('${match['match_date']}T${match['match_time']}') ??
+              DateTime(1970),
+        );
     final oddsRaw = match['match_odds'];
     final odds = oddsRaw is List && oddsRaw.isNotEmpty
         ? Map<String, dynamic>.from(oddsRaw.first as Map)
