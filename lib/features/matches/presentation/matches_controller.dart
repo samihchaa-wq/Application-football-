@@ -126,8 +126,15 @@ class MatchesController extends StateNotifier<MatchesState> {
     required int generation,
   }) async {
     if (generation != _loadGeneration) return;
-    state = state.copyWith(isLoading: true, clearError: true);
-    var hasLocalFallback = false;
+    // Des matchs déjà à l'écran pour cette même demande : une relecture
+    // (tirer pour rafraîchir, après une annulation ou une suppression) se
+    // fait en silence. Ni cases grises, ni « Matchs indisponibles » si elle
+    // échoue (hors ligne) : la liste reste affichée.
+    final alreadyShown = state.matches.isNotEmpty &&
+        state.includesAllSeasons == allSeasons &&
+        (allSeasons || seasonId == state.selectedSeasonId);
+    state = state.copyWith(isLoading: !alreadyShown, clearError: true);
+    var hasLocalFallback = alreadyShown;
     try {
       if (!_ref.read(authControllerProvider).isAuthenticated) {
         if (generation != _loadGeneration) return;
@@ -141,7 +148,7 @@ class MatchesController extends StateNotifier<MatchesState> {
       // Sur le calendrier principal, on affiche d'abord le dernier état local
       // connu. La requête Supabase démarre ensuite et remplace ce snapshot dès
       // qu'elle répond. Un cache absent ne change pas le comportement actuel.
-      if (allSeasons) {
+      if (allSeasons && !alreadyShown) {
         final localMatches = await _localCache.read();
         if (generation != _loadGeneration) return;
         if (localMatches.isNotEmpty) {
@@ -347,7 +354,6 @@ class MatchesController extends StateNotifier<MatchesState> {
     if (!_canManageMatches) {
       return 'Seul le staff peut supprimer un match.';
     }
-    state = state.copyWith(isLoading: true, clearError: true);
     try {
       await _repository.deleteMatch(id);
       await load(
@@ -357,7 +363,6 @@ class MatchesController extends StateNotifier<MatchesState> {
       );
       return null;
     } catch (error) {
-      state = state.copyWith(isLoading: false);
       return humanizeError(error);
     }
   }
@@ -368,7 +373,6 @@ class MatchesController extends StateNotifier<MatchesState> {
     if (!_canManageMatches) {
       return 'Seul le staff peut annuler un match.';
     }
-    state = state.copyWith(isLoading: true, clearError: true);
     try {
       await _repository.cancelMatch(id);
       await load(
@@ -378,7 +382,6 @@ class MatchesController extends StateNotifier<MatchesState> {
       );
       return null;
     } catch (error) {
-      state = state.copyWith(isLoading: false);
       return humanizeError(error);
     }
   }
