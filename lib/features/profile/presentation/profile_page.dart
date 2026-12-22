@@ -490,127 +490,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _changePassword(BuildContext context) async {
-    final currentController = TextEditingController();
-    final passwordController = TextEditingController();
-    final confirmationController = TextEditingController();
-    final result = await showDialog<({String current, String next})>(
+    final changed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        String? validationError;
-        return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            scrollable: true,
-            title: const Text('Changer le mot de passe'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Un AutofillGroup dédié + un seul champ marqué
-                // "newPassword" : avec deux champs identiquement tagués,
-                // certains navigateurs (Safari en particulier) confondent
-                // les deux champs après la confirmation et le premier
-                // redevient impossible à retoucher (le clavier ne se
-                // réaffiche plus).
-                AutofillGroup(
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: currentController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: const InputDecoration(
-                          labelText: 'Mot de passe actuel',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: passwordController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.newPassword],
-                        decoration: const InputDecoration(
-                          labelText: 'Nouveau mot de passe',
-                          helperText: PasswordPolicy.helperText,
-                          helperMaxLines: 4,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: confirmationController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.newPassword],
-                        decoration: const InputDecoration(
-                          labelText: 'Confirmation',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (validationError != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    validationError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final password = passwordController.text;
-                  final policyError = PasswordPolicy.validate(password);
-                  final error = policyError ??
-                      (password != confirmationController.text
-                          ? 'Les deux mots de passe ne correspondent pas.'
-                          : (currentController.text.isEmpty
-                              ? 'Saisis ton mot de passe actuel.'
-                              : null));
-                  if (error != null) {
-                    setDialogState(() => validationError = error);
-                    return;
-                  }
-                  Navigator.pop(
-                    dialogContext,
-                    (current: currentController.text, next: password),
-                  );
-                },
-                child: const Text('Modifier'),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (_) => const ChangePasswordDialog(),
     );
-    currentController.dispose();
-    passwordController.dispose();
-    confirmationController.dispose();
-    if (result == null || !mounted) return;
-    final changed =
-        await ref.read(authControllerProvider.notifier).changePassword(
-              currentPassword: result.current,
-              newPassword: result.next,
-              confirmTwoFactor: () =>
-                  confirmTwoFactorForSensitiveAction(this.context, ref),
-            );
-    if (!mounted) return;
     // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
-    final error = ref.read(authControllerProvider).error;
-    ScaffoldMessenger.of(this.context).showSnackBar(
-      SnackBar(
-        content: Text(
-          changed
-              ? 'Mot de passe modifié.'
-              : (error ?? 'Mot de passe inchangé.'),
-        ),
-      ),
+    if (changed != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Mot de passe modifié.')),
     );
   }
 }
@@ -638,6 +525,144 @@ class _ProfileMetaChip extends StatelessWidget {
                   color: AppTheme.textSecondary,
                   fontWeight: FontWeight.w400,
                 ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Changer le mot de passe. Un refus (mot de passe actuel faux, règle non
+/// respectée, réseau coupé) s'affiche dans la fenêtre : la refermer obligeait
+/// à retaper les trois champs.
+class ChangePasswordDialog extends ConsumerStatefulWidget {
+  const ChangePasswordDialog({super.key});
+
+  @override
+  ConsumerState<ChangePasswordDialog> createState() =>
+      _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending) return;
+    final error = PasswordPolicy.validate(_next.text) ??
+        (_next.text != _confirmation.text
+            ? 'Les deux mots de passe ne correspondent pas.'
+            : _current.text.isEmpty
+                ? 'Saisis ton mot de passe actuel.'
+                : _current.text == _next.text
+                    ? 'Choisis un mot de passe différent de l’ancien.'
+                    : null);
+    setState(() {
+      _error = error;
+      _sending = error == null;
+    });
+    if (error != null) return;
+    final controller = ref.read(authControllerProvider.notifier);
+    final changed = await controller.changePassword(
+      currentPassword: _current.text,
+      newPassword: _next.text,
+      confirmTwoFactor: () => confirmTwoFactorForSensitiveAction(context, ref),
+    );
+    if (!mounted) return;
+    if (changed) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _sending = false;
+      _error =
+          ref.read(authControllerProvider).error ?? 'Mot de passe inchangé.';
+    });
+    controller.clearError();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_sending,
+      child: AlertDialog(
+        scrollable: true,
+        title: const Text('Changer le mot de passe'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Un AutofillGroup dédié + un seul champ marqué
+            // "newPassword" : avec deux champs identiquement tagués,
+            // certains navigateurs (Safari en particulier) confondent
+            // les deux champs après la confirmation et le premier
+            // redevient impossible à retoucher (le clavier ne se
+            // réaffiche plus).
+            AutofillGroup(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _current,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: const InputDecoration(
+                      labelText: 'Mot de passe actuel',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _next,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Nouveau mot de passe',
+                      helperText: PasswordPolicy.helperText,
+                      helperMaxLines: 4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmation,
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmation',
+                    ),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ],
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _sending ? null : () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: _sending ? null : _submit,
+            child: Text(_sending ? 'Modification…' : 'Modifier'),
           ),
         ],
       ),

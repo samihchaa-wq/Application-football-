@@ -189,10 +189,29 @@ void main() {
     expect(find.text('Saisis ton mot de passe actuel.'), findsOneWidget);
 
     // Tant que la saisie est refusée, rien n'est envoyé et la fenêtre reste
-    // ouverte. La fermeture n'est pas testée ici : l'écran libère ses champs
-    // avant la fin de l'animation de fermeture, ce que le mode test refuse.
+    // ouverte.
     expect(repository.updatedPasswords, isEmpty);
     expect(find.byType(AlertDialog), findsOneWidget);
+
+    // Refus du serveur : la fenêtre le dit et garde la saisie.
+    final current = find.widgetWithText(TextField, 'Mot de passe actuel');
+    repository.currentPassword = 'AncienMotDePasse1';
+    await tester.enterText(current, 'Faux');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Mot de passe actuel incorrect.'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(password).controller!.text,
+      'GrandePhrase2026',
+    );
+    expect(repository.updatedPasswords, isEmpty);
+
+    await tester.enterText(current, 'AncienMotDePasse1');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Mot de passe modifié.'), findsOneWidget);
+    expect(repository.updatedPasswords, ['GrandePhrase2026']);
   });
 }
 
@@ -230,7 +249,18 @@ class _FakeAuthRepository implements AuthRepository {
   final savedProfiles =
       <({String firstName, String lastName, String? surnom})>[];
   final updatedPasswords = <String>[];
+  String? currentPassword;
   bool failProfileUpdate = false;
+
+  @override
+  Future<void> verifyCurrentPassword(String password) async {
+    if (password != currentPassword) {
+      throw const supabase.AuthException(
+        'Invalid login credentials',
+        code: 'invalid_credentials',
+      );
+    }
+  }
 
   @override
   Stream<supabase.AuthState> get authStateChanges => _events.stream;

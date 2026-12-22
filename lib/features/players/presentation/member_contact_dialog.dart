@@ -69,7 +69,10 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text('Visibles par tous les membres du club dans l’Effectif.'),
+          const Text(
+            'Visible seulement par ce membre et par les administrateurs du '
+            'club.',
+          ),
         ],
       ),
       actions: [

@@ -520,6 +520,10 @@ class AuthController extends StateNotifier<AuthState> {
   /// [confirmTwoFactor] demande le code à 6 chiffres quand le compte en a un.
   /// Il passe après le mot de passe actuel, dont la vérification ouvre une
   /// session neuve, sans code ; le serveur refuserait alors le changement.
+  /// Erreur déjà dite ailleurs (fenêtre ouverte) : l'écran dessous n'a pas à
+  /// la répéter.
+  void clearError() => state = state.copyWith(clearError: true);
+
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -527,7 +531,9 @@ class AuthController extends StateNotifier<AuthState> {
   }) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repository.verifyCurrentPassword(currentPassword);
+      await _repository
+          .verifyCurrentPassword(currentPassword)
+          .timeout(_signInTimeout);
     } catch (error, stackTrace) {
       AppLogger.error('auth.verify_current_password', error, stackTrace);
       state = state.copyWith(
@@ -546,7 +552,7 @@ class AuthController extends StateNotifier<AuthState> {
   Future<bool> updatePassword(String password) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repository.updatePassword(password);
+      await _repository.updatePassword(password).timeout(_signInTimeout);
       await _refreshProfile();
       state = state.copyWith(isSaving: false);
       return true;
