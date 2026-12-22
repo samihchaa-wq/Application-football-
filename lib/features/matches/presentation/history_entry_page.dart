@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -800,5 +801,5 @@ String _formatDate(DateTime date) {
     'novembre',
     'décembre',
   ];
-  return '${days[date.weekday - 1]} ${date.day} ${months[date.month - 1]} ${date.year}';
+  return '${days[date.weekday - 1]} ${AppFormats.dayOfMonth(date.day)} ${months[date.month - 1]} ${date.year}';
 }
