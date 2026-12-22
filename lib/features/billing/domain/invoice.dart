@@ -198,42 +198,6 @@ String csvCell(String value) {
   return '"${safe.replaceAll('"', '""')}"';
 }
 
-/// Livre des recettes au format tableur (CSV, séparateur « ; » pour Excel
-/// en français) : une ligne par facture émise, dans l'ordre des numéros.
-String invoicesToCsv(Iterable<Invoice> invoices) {
-  final cell = csvCell;
-  final issued = invoices.where((invoice) => invoice.isIssued).toList()
-    ..sort((a, b) => a.number!.compareTo(b.number!));
-  final rows = <String>[
-    [
-      'Numéro',
-      'Date de facture',
-      'Date d’encaissement',
-      'Client',
-      'Désignation',
-      'Période du',
-      'Période au',
-      'Montant (€)',
-      'Mode de paiement',
-    ].map(cell).join(';'),
-    for (final invoice in issued)
-      [
-        invoice.number!,
-        formatInvoiceDay(invoice.issuedOn),
-        formatInvoiceDay(invoice.receivedOn),
-        invoice.buyerName ?? '',
-        invoice.description,
-        formatInvoiceDay(invoice.periodStart),
-        formatInvoiceDay(invoice.periodEnd),
-        '${invoice.amountCents ~/ 100},'
-            '${(invoice.amountCents % 100).toString().padLeft(2, '0')}',
-        invoice.paymentMethodLabel,
-      ].map(cell).join(';'),
-  ];
-  // Marque d'ordre des octets : Excel lit alors les accents correctement.
-  return '﻿${rows.join('\r\n')}\r\n';
-}
-
 DateTime? _day(Object? value) {
   if (value is! String || value.length < 10) return null;
   final parsed = DateTime.tryParse(value.substring(0, 10));

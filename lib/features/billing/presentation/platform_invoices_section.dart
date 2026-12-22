@@ -1,6 +1,7 @@
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
+import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -183,7 +184,7 @@ class _InvoiceList extends ConsumerWidget {
                         key: const Key('platform-invoices-export'),
                         onPressed: issued.isEmpty
                             ? null
-                            : () => _export(context, issued),
+                            : () => _export(context, ref, issued),
                         child: const Text('Livre des recettes (tableur)'),
                       ),
                     ],
@@ -257,10 +258,15 @@ class _InvoiceList extends ConsumerWidget {
     _refresh(ref);
   }
 
-  Future<void> _export(BuildContext context, List<Invoice> issued) async {
+  Future<void> _export(
+    BuildContext context,
+    WidgetRef ref,
+    List<Invoice> issued,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await downloadInvoicesCsv(issued, save: save);
+      final creditNotes = await ref.read(platformCreditNotesProvider.future);
+      await downloadReceiptsBook(issued, creditNotes, save: save);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('L’export n’a pas pu être préparé.')),

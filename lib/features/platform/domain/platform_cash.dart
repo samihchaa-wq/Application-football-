@@ -227,11 +227,7 @@ const _monthNames = [
 /// une ligne par mouvement, du plus ancien au plus récent, puis les totaux.
 String ledgerToCsv(PlatformLedger ledger) {
   final cell = csvCell;
-  String euros(int cents) {
-    final sign = cents < 0 ? '-' : '';
-    final value = cents.abs();
-    return '$sign${value ~/ 100},${(value % 100).toString().padLeft(2, '0')}';
-  }
+  const euros = _csvEuros;
 
   final rows = <String>[
     [
@@ -504,6 +500,78 @@ class CreditNote {
       invoicePaymentMethods[method] ?? invoicePaymentMethods['autre']!;
 
   String get fileName => 'avoir-${number ?? 'brouillon'}.pdf';
+}
+
+/// Montant pour un tableur français : « 79,00 », « -29,00 ».
+String _csvEuros(int cents) {
+  final value = cents.abs();
+  return '${cents < 0 ? '-' : ''}${value ~/ 100},'
+      '${(value % 100).toString().padLeft(2, '0')}';
+}
+
+/// Livre des recettes au format tableur (CSV, séparateur « ; » pour Excel en
+/// français) : les factures émises et, en négatif, les remboursements, dans
+/// l'ordre des dates. Sans eux, le total déclaré serait trop élevé.
+String receiptsBookToCsv(
+  Iterable<Invoice> invoices,
+  Iterable<CreditNote> creditNotes,
+) {
+  final lines = <({DateTime? date, String number, List<String> cells})>[
+    for (final invoice in invoices)
+      if (invoice.number case final number? when invoice.isIssued)
+        (
+          date: invoice.receivedOn,
+          number: number,
+          cells: [
+            number,
+            formatInvoiceDay(invoice.issuedOn),
+            formatInvoiceDay(invoice.receivedOn),
+            invoice.buyerName ?? '',
+            invoice.description,
+            formatInvoiceDay(invoice.periodStart),
+            formatInvoiceDay(invoice.periodEnd),
+            _csvEuros(invoice.amountCents),
+            invoice.paymentMethodLabel,
+          ],
+        ),
+    for (final note in creditNotes)
+      if (note.number case final number?)
+        (
+          date: note.refundedOn,
+          number: number,
+          cells: [
+            number,
+            formatInvoiceDay(note.issuedOn),
+            formatInvoiceDay(note.refundedOn),
+            note.buyerName ?? '',
+            'Remboursement de la facture ${note.invoiceNumber ?? ''}'.trim(),
+            '',
+            '',
+            _csvEuros(-note.amountCents),
+            note.methodLabel,
+          ],
+        ),
+  ]..sort((a, b) {
+      final byDate =
+          (a.date ?? DateTime(9999)).compareTo(b.date ?? DateTime(9999));
+      return byDate != 0 ? byDate : a.number.compareTo(b.number);
+    });
+  final rows = [
+    [
+      'Numéro',
+      'Date de facture ou d’avoir',
+      'Date d’encaissement ou de remboursement',
+      'Client',
+      'Désignation',
+      'Période du',
+      'Période au',
+      'Montant (€)',
+      'Mode de paiement',
+    ],
+    for (final line in lines) line.cells,
+  ].map((row) => row.map(csvCell).join(';'));
+  // Marque d'ordre des octets : Excel lit alors les accents correctement.
+  return '\u{FEFF}${rows.join('\r\n')}\r\n';
 }
 
 DateTime? _day(Object? value) {

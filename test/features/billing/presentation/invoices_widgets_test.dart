@@ -5,6 +5,7 @@ import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/club_invoices_list.dart';
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -152,6 +153,7 @@ void main() {
               invoice(),
             ],
           ),
+          platformCreditNotesProvider.overrideWith((ref) async => const []),
         ],
         child: MaterialApp(
           home: Scaffold(
@@ -184,5 +186,34 @@ void main() {
     await tester.tap(find.byKey(const Key('platform-invoices-export')));
     await tester.pumpAndSettle();
     expect(saved.files, ['livre-des-recettes.csv']);
+  });
+
+  testWidgets('livre des recettes : jamais sans les remboursements',
+      (tester) async {
+    final saved = _Saved();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          platformInvoicesProvider.overrideWith((ref) async => [invoice()]),
+          platformCreditNotesProvider
+              .overrideWith((ref) async => throw Exception('panne')),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: PlatformInvoicesSection(
+                save: saved.call,
+                showSeller: false,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('platform-invoices-export')));
+    await tester.pumpAndSettle();
+    expect(saved.files, isEmpty);
+    expect(find.text('L’export n’a pas pu être préparé.'), findsOneWidget);
   });
 }

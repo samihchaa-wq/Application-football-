@@ -57,19 +57,42 @@ void main() {
     expect(formatInvoiceAmount(0), '0,00 €');
   });
 
-  test('livre des recettes : factures émises seulement, dans l’ordre', () {
-    final csv = invoicesToCsv([
-      Invoice.fromJson(issuedRow(number: 'PF-2027-0002')),
-      Invoice.fromJson({...issuedRow(), 'status': 'pending', 'number': null}),
-      Invoice.fromJson(issuedRow()),
-    ]);
+  test('livre des recettes : factures émises et remboursements, par date', () {
+    CreditNote refund(String? number, String day) => CreditNote.fromJson({
+          'id': 'r1',
+          'number': number,
+          'issued_on': day,
+          'refunded_on': day,
+          'amount_cents': 2950,
+          'method': 'carte',
+          'invoice_number': 'PF-2027-0001',
+          'buyer_name': 'FC Test',
+        });
+    final csv = receiptsBookToCsv(
+      [
+        Invoice.fromJson({
+          ...issuedRow(number: 'PF-2027-0002'),
+          'received_on': '2027-03-01',
+        }),
+        Invoice.fromJson({...issuedRow(), 'status': 'pending', 'number': null}),
+        Invoice.fromJson(issuedRow()),
+      ],
+      // Pas de numéro d'avoir tant que la facture n'est pas émise.
+      [refund('AV-2027-0001', '2027-02-01'), refund(null, '2027-02-02')],
+    );
     final lines = csv.substring(1).trim().split('\r\n');
-    expect(csv.startsWith('﻿'), isTrue);
-    expect(lines, hasLength(3));
+    expect(csv.startsWith('\u{FEFF}'), isTrue);
+    expect(lines, hasLength(4));
     expect(lines[1], startsWith('"PF-2027-0001";"05/01/2027";"04/01/2027"'));
-    expect(lines[2], startsWith('"PF-2027-0002"'));
     expect(lines[1], contains('FC ""Test""'));
     expect(lines[1], endsWith('"79,00";"Virement"'));
+    expect(
+      lines[2],
+      '"AV-2027-0001";"01/02/2027";"01/02/2027";"FC Test";'
+      '"Remboursement de la facture PF-2027-0001";"";"";'
+      '"-29,50";"Carte bancaire"',
+    );
+    expect(lines[3], startsWith('"PF-2027-0002"'));
   });
 
   test('le PDF se construit pour une facture émise et un brouillon', () async {

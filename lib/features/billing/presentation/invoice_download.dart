@@ -34,11 +34,14 @@ Future<void> downloadInvoicePdf(
   await save(bytes, invoice.fileName, 'application/pdf');
 }
 
-Future<void> downloadInvoicesCsv(
-  List<Invoice> invoices, {
+Future<void> downloadReceiptsBook(
+  List<Invoice> invoices,
+  List<CreditNote> creditNotes, {
   FileSaver save = shareFile,
 }) async {
-  final bytes = Uint8List.fromList(utf8.encode(invoicesToCsv(invoices)));
+  final bytes = Uint8List.fromList(
+    utf8.encode(receiptsBookToCsv(invoices, creditNotes)),
+  );
   await save(bytes, 'livre-des-recettes.csv', 'text/csv');
 }
 

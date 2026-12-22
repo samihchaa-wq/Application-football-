@@ -69,10 +69,10 @@ void main() {
   });
 
   test('livre des recettes : CSV UTF-8, factures émises seulement', () async {
-    await downloadInvoicesCsv([
+    await downloadReceiptsBook([
       Invoice.fromJson(_row(number: 'PF-2027-0001')),
       Invoice.fromJson(_row(status: 'pending')),
-    ], save: save);
+    ], const [], save: save);
 
     expect(saved.single.name, 'livre-des-recettes.csv');
     expect(saved.single.mime, 'text/csv');
@@ -82,7 +82,7 @@ void main() {
   });
 
   test('livre des recettes vide : seulement la ligne d’en-tête', () async {
-    await downloadInvoicesCsv(const [], save: save);
+    await downloadReceiptsBook(const [], const [], save: save);
 
     final lines = utf8.decode(saved.single.bytes).trim().split('\r\n');
     expect(lines, hasLength(1));
