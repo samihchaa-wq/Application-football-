@@ -34,6 +34,7 @@ void main() {
           builder: (_, __) => const ForcedPasswordChangePage(),
         ),
         GoRoute(path: '/matches', builder: (_, __) => const SizedBox()),
+        GoRoute(path: '/accueil', builder: (_, __) => const Text('sortie')),
       ],
     );
     addTearDown(router.dispose);
@@ -60,6 +61,20 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
+
+  testWidgets('lien de réinitialisation : une sortie vers la connexion',
+      (tester) async {
+    await pumpPage(tester, initial: '/?recovery=1&token_hash=x');
+    await tester.tap(find.byType(TextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('sortie'), findsOneWidget);
+  });
+
+  testWidgets('mot de passe temporaire : pas de sortie sans le changer',
+      (tester) async {
+    await pumpPage(tester);
+    expect(find.byType(TextButton), findsNothing);
+  });
 
   testWidgets('un mot de passe trop court est refusé sans rien envoyer',
       (tester) async {

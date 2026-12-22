@@ -242,6 +242,20 @@ class _ForcedPasswordChangePageState
                           ),
                         ),
                       ],
+                      // Lien périmé : sans cette sortie, il fallait rouvrir
+                      // l'application pour en demander un autre.
+                      if (isRecovery) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed:
+                              isBusy ? null : () => context.go('/accueil'),
+                          child: Text(
+                            state.isAuthenticated
+                                ? 'Revenir à l’accueil'
+                                : 'Retour à la connexion',
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
