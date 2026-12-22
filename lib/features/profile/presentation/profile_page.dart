@@ -277,6 +277,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         textInputAction: TextInputAction.done,
                         decoration: InputDecoration(
                           labelText: 'Téléphone (optionnel)',
+                          helperText:
+                              'Visible seulement par les administrateurs du club.',
+                          helperMaxLines: 2,
                           errorText: _phoneError,
                           isDense: true,
                         ),

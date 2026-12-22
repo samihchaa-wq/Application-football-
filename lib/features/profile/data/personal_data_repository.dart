@@ -5,8 +5,8 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Téléphone du membre. Visible par les membres actifs de son club
-/// (Effectif).
+/// Téléphone du membre. Visible par lui-même et par les administrateurs de
+/// son club.
 class PrivateDetails {
   const PrivateDetails({this.phone});
 
