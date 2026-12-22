@@ -1,7 +1,9 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
@@ -13,9 +15,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Effectif de la saison en lecture seule, pour tous les membres : nom,
-/// photo et téléphone. Les admins le modifient depuis
-/// leur propre écran Effectif.
+/// Effectif de la saison en lecture seule, pour tous les membres : nom et
+/// photo. Le téléphone n'est montré qu'aux administrateurs (et à soi-même).
+/// Les admins modifient l'effectif depuis leur propre écran.
 class ClubRosterPage extends ConsumerWidget {
   const ClubRosterPage({super.key});
 
@@ -29,7 +31,10 @@ class ClubRosterPage extends ConsumerWidget {
           padding: EdgeInsets.all(16),
           child: PfSkeleton.rows(itemCount: 8),
         ),
-        error: (error, _) => Center(child: Text(humanizeError(error))),
+        error: (error, _) => PfErrorRetry(
+          message: humanizeError(error),
+          onRetry: () => ref.invalidate(openSeasonIdProvider),
+        ),
         data: (seasonId) => seasonId == null
             ? const Center(
                 child: PfEmptyState(
@@ -52,15 +57,20 @@ class _RosterList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rosterAsync = ref.watch(rosterProvider(seasonId));
     // Sans coordonnées (erreur réseau), la liste s'affiche quand même.
-    final contacts =
-        ref.watch(clubMemberContactsProvider).asData?.value ?? const {};
+    final contactsAsync = ref.watch(clubMemberContactsProvider);
+    final contacts = contactsAsync.asData?.value ?? const {};
+    final isAdmin = ref.watch(isAdminViewProvider);
+    final contactsFailed = contactsAsync.hasError;
 
     return rosterAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(16),
         child: PfSkeleton.rows(itemCount: 8),
       ),
-      error: (error, _) => Center(child: Text(humanizeError(error))),
+      error: (error, _) => PfErrorRetry(
+        message: humanizeError(error),
+        onRetry: () => ref.invalidate(rosterProvider(seasonId)),
+      ),
       data: (all) {
         final players = [
           for (final player in all)
@@ -93,7 +103,12 @@ class _RosterList extends ConsumerWidget {
               final details = player.linkedProfileId == null
                   ? null
                   : contacts[player.linkedProfileId];
-              return _PlayerTile(player: player, details: details);
+              return _PlayerTile(
+                player: player,
+                details: details,
+                isAdmin: isAdmin,
+                contactsFailed: contactsFailed,
+              );
             },
           ),
         );
@@ -103,10 +118,17 @@ class _RosterList extends ConsumerWidget {
 }
 
 class _PlayerTile extends StatelessWidget {
-  const _PlayerTile({required this.player, required this.details});
+  const _PlayerTile({
+    required this.player,
+    required this.details,
+    required this.isAdmin,
+    required this.contactsFailed,
+  });
 
   final RosterPlayer player;
   final PrivateDetails? details;
+  final bool isAdmin;
+  final bool contactsFailed;
 
   Future<void> _call(BuildContext context, String phone) async {
     final uri =
@@ -147,9 +169,13 @@ class _PlayerTile extends StatelessWidget {
           if (role.isNotEmpty)
             Text(role, style: TextStyle(color: AppTheme.textFaint)),
           if (phone != null) Text(phone),
-          if (phone == null)
+          // Un joueur ne voit pas le numéro des autres : on ne dit pas
+          // « pas de coordonnées », ce serait faux.
+          if (phone == null && (isAdmin || contactsFailed))
             Text(
-              'Pas de coordonnées',
+              contactsFailed
+                  ? 'Numéros indisponibles pour le moment'
+                  : 'Aucun numéro renseigné',
               style: TextStyle(color: AppTheme.textFaint),
             ),
         ],

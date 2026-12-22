@@ -16,12 +16,13 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 void main() {
   late _SpyController controller;
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(WidgetTester tester, {String initial = '/'}) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     controller = _SpyController(_FakeAuthRepository());
     final router = GoRouter(
+      initialLocation: initial,
       routes: [
         GoRoute(
           path: '/',
@@ -91,6 +92,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.updates, ['BonMotDePasse1']);
     expect(find.text('Nouveau mot de passe enregistré.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'lien « récupération » sans jeton : refusé même si une session est ouverte',
+      (tester) async {
+    await pumpPage(tester, initial: '/?recovery=1');
+    await submit(tester, 'BonMotDePasse1', 'BonMotDePasse1');
+    await tester.pumpAndSettle();
+    expect(controller.updates, isEmpty);
+    expect(
+      find.textContaining('incomplet ou n’est plus valide'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('une erreur du serveur est affichée à l’écran', (tester) async {

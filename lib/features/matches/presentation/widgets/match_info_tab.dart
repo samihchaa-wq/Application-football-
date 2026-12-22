@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
@@ -25,11 +26,9 @@ class MatchInfoTab extends ConsumerWidget {
     final infoAsync = ref.watch(matchDetailedInfoProvider(matchId));
     return infoAsync.when(
       loading: () => const Center(child: PfProgressIndicator()),
-      error: (_, __) => const Card(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.cardPadding),
-          child: Text('Infos du match indisponibles.'),
-        ),
+      error: (_, __) => PfInlineErrorRetry(
+        message: 'Infos du match indisponibles.',
+        onRetry: () => ref.invalidate(matchDetailedInfoProvider(matchId)),
       ),
       data: (info) {
         final encounters = info.lastEncounters.take(_encounterSlots).toList();

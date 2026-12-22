@@ -33,8 +33,9 @@ class HomeLastNotification extends ConsumerWidget {
 
   static String when(DateTime at, DateTime now) {
     final local = at.toClub();
-    final day = DateTime(local.year, local.month, local.day);
-    final today = DateTime(now.year, now.month, now.day);
+    // Jours comptés en UTC : pas de journée de 23 h au changement d'heure.
+    final day = DateTime.utc(local.year, local.month, local.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
     final diff = today.difference(day).inDays;
     final time = AppFormats.hourMinute(local);
     if (diff == 0) return 'Aujourd’hui · $time';

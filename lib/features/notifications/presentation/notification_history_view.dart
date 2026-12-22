@@ -79,7 +79,17 @@ class _NotificationHistoryViewState
       ref.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!mounted) return;
+      final hadEntries = _entries != null;
       setState(() => _error = error);
+      // Liste déjà affichée : l'échec de l'actualisation ne doit pas passer
+      // inaperçu.
+      if (hadEntries) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Actualisation impossible : ${humanizeError(error)}'),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -90,22 +100,43 @@ class _NotificationHistoryViewState
     if (entries == null) return;
     final index = entries.indexWhere((item) => item.id == entry.id);
     if (index < 0) return;
-    // La ligne quitte la liste tout de suite, sans attendre le serveur.
+    // La ligne quitte la liste tout de suite ; la suppression définitive
+    // n'a lieu qu'une fois le message « Annuler » disparu.
     setState(() => _entries = [...entries]..removeAt(index));
+    final repository = ref.read(notificationInboxRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    final reason = await messenger
+        .showSnackBar(
+          SnackBar(
+            content: const Text('Notification supprimée'),
+            duration: const Duration(seconds: 4),
+            persist: false,
+            action: SnackBarAction(label: 'Annuler', onPressed: () {}),
+          ),
+        )
+        .closed;
+    if (reason == SnackBarClosedReason.action) {
+      _putBack(entry, index);
+      return;
+    }
     try {
-      await ref.read(notificationInboxRepositoryProvider).delete(entry.id);
+      await repository.delete(entry.id);
       ref.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!mounted) return;
-      final current = _entries ?? [];
-      setState(() {
-        _restored[entry.id] = (_restored[entry.id] ?? 0) + 1;
-        _entries = [...current]..insert(index.clamp(0, current.length), entry);
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(humanizeError(error))),
-      );
+      _putBack(entry, index);
+      messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
     }
+  }
+
+  void _putBack(NotificationHistoryEntry entry, int index) {
+    if (!mounted) return;
+    final current = _entries ?? [];
+    setState(() {
+      _restored[entry.id] = (_restored[entry.id] ?? 0) + 1;
+      _entries = [...current]..insert(index.clamp(0, current.length), entry);
+    });
   }
 
   Future<void> _deleteAll() async {

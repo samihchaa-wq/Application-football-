@@ -3,6 +3,7 @@
 // Le club n'est jamais choisi par le client autrement que par un code valide.
 import { parseClubContractVersion, parseConsent } from "./consent.ts";
 import { isDuplicateError, reserveUsername } from "./username.ts";
+import { inviteCodeFailureMessage } from "../_shared/invite_code.ts";
 
 export interface ClaimClubDependencies {
   // Client base non typé : le schéma n'est pas généré (cf. audit D1). Le vrai
@@ -193,6 +194,7 @@ export function createClaimClubHandler(
 
   let userId: string | null = null;
   let clubAssigned = false;
+  let assignedClubId: string | null = null;
   let createdClubId: string | null = null;
   // deno-lint-ignore no-explicit-any
   let admin: any = null;
@@ -264,10 +266,12 @@ export function createClaimClubHandler(
       if (lookupError) throw lookupError;
       const match = Array.isArray(found) ? found[0] : null;
       if (!match) {
-        return jsonResponse(
-          { error: "Code d’invitation inconnu. Vérifie-le avec ton club." },
-          404,
+        // Expiré, épuisé ou club fermé : on le dit, au lieu de « inconnu ».
+        const { data: reason } = await admin.rpc(
+          "invite_code_failure_reason",
+          { p_code: inviteCode },
         );
+        return jsonResponse({ error: inviteCodeFailureMessage(reason) }, 404);
       }
       club = { id: match.id, name: match.name };
     }
@@ -283,6 +287,7 @@ export function createClaimClubHandler(
     );
     if (assignError) throw assignError;
     clubAssigned = true;
+    assignedClubId = club.id;
 
     const scoped = deps.createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -346,6 +351,17 @@ export function createClaimClubHandler(
   } catch (error) {
     console.error("claim-club failure", error);
 
+    // Le profil inachevé créé par le rattachement doit partir : sinon la
+    // personne resterait bloquée au 2e essai (« appartient déjà à un club »).
+    if (assignedClubId && userId && admin) {
+      const { error: profileCleanupError } = await admin.rpc(
+        "discard_unfinished_profile",
+        { p_user_id: userId, p_club_id: assignedClubId },
+      );
+      if (profileCleanupError) {
+        console.error("claim-club profile cleanup failure", profileCleanupError);
+      }
+    }
     if (createdClubId && admin) {
       const { error: clubCleanupError } = await admin.rpc(
         "discard_empty_club",

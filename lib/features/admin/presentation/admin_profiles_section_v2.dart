@@ -221,8 +221,14 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
         ref.invalidate(rosterProvider(currentEffectif.seasonId));
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Prénom de la fiche joueur enregistré.'),
+            SnackBar(
+              content: Text(
+                player.linkedProfileId != null && player.displayName != name
+                    ? 'Prénom de la fiche enregistré. Ce joueur a un compte : '
+                        'l’appli affiche « ${player.displayName} », le nom '
+                        'qu’il a choisi sur son compte.'
+                    : 'Prénom de la fiche joueur enregistré.',
+              ),
             ),
           );
         }

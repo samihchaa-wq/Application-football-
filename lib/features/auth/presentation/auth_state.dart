@@ -17,16 +17,105 @@ const _signInUnavailableMessage =
     'Connexion temporairement indisponible. Vérifie ta connexion et réessaie.';
 const _inactiveAccountMessage = 'Ce compte n’est pas actif.';
 
-String authSignInErrorMessage(Object error) {
+const _invalidCredentialsWithEmailMessage =
+    'Connexion impossible. Vérifie ton mot de passe. Une adresse e-mail ne '
+    'marche qu’une fois confirmée : sinon, utilise ton identifiant.';
+const _tooManyAttemptsMessage =
+    'Trop d’essais pour le moment. Attends quelques minutes puis réessaie.';
+const _emailNotConfirmedMessage =
+    'Cette adresse e-mail n’est pas encore confirmée. Ouvre le lien reçu par '
+    'e-mail, ou connecte-toi avec ton identifiant.';
+const _captchaFailedMessage =
+    'La vérification anti-robot a échoué. Recharge la page puis réessaie.';
+
+String authSignInErrorMessage(Object error, {bool usedEmail = false}) {
   if (error is supabase.AuthException) {
     final code = error.code?.toLowerCase();
     final message = error.message.toLowerCase();
     if (code == 'invalid_credentials' ||
         message.contains('invalid login credentials')) {
-      return _invalidCredentialsMessage;
+      return usedEmail
+          ? _invalidCredentialsWithEmailMessage
+          : _invalidCredentialsMessage;
+    }
+    if (error.statusCode == '429' ||
+        code == 'over_request_rate_limit' ||
+        code == 'over_email_send_rate_limit') {
+      return _tooManyAttemptsMessage;
+    }
+    if (code == 'email_not_confirmed' ||
+        message.contains('email not confirmed')) {
+      return _emailNotConfirmedMessage;
+    }
+    if (code == 'captcha_failed' || message.contains('captcha')) {
+      return _captchaFailedMessage;
     }
   }
   return _signInUnavailableMessage;
+}
+
+/// Raison d'un échec de changement de mot de passe, dite en clair : un mot de
+/// passe déjà apparu dans des fuites, une session perdue et une panne ne se
+/// règlent pas pareil.
+String passwordChangeErrorMessage(Object error) {
+  if (error is ArgumentError) {
+    return '${error.message}';
+  }
+  if (error is supabase.AuthException) {
+    final code = error.code?.toLowerCase();
+    final message = error.message.toLowerCase();
+    if (code == 'weak_password' ||
+        message.contains('pwned') ||
+        message.contains('data breach') ||
+        message.contains('known to be weak')) {
+      return 'Ce mot de passe est apparu dans des fuites de données. '
+          'Choisis-en un autre.';
+    }
+    if (code == 'same_password') {
+      return 'Choisis un mot de passe différent de l’ancien.';
+    }
+    if (code == 'insufficient_aal' ||
+        code == 'reauthentication_needed' ||
+        code == 'reauthentication_not_valid') {
+      return 'Ce compte est protégé par une double authentification : '
+          'le mot de passe ne peut pas être changé depuis l’appli. '
+          'Écris au support de Petit Filet.';
+    }
+    if (error.statusCode == '429' || code == 'over_request_rate_limit') {
+      return _tooManyAttemptsMessage;
+    }
+    if (code == 'session_not_found' ||
+        code == 'session_expired' ||
+        code == 'refresh_token_not_found' ||
+        error.statusCode == '401') {
+      return 'Ta session a expiré. Reconnecte-toi puis réessaie.';
+    }
+  }
+  if (error is TimeoutException) {
+    return 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.';
+  }
+  return 'Le mot de passe n’a pas pu être modifié. Réessaie dans un instant.';
+}
+
+/// Même chose pour la vérification de l'ancien mot de passe : seule une
+/// réponse « identifiants invalides » veut dire « mot de passe incorrect ».
+String currentPasswordErrorMessage(Object error) {
+  if (error is supabase.AuthException) {
+    final code = error.code?.toLowerCase();
+    final message = error.message.toLowerCase();
+    if (code == 'invalid_credentials' ||
+        message.contains('invalid login credentials')) {
+      return 'Mot de passe actuel incorrect.';
+    }
+    if (error.statusCode == '429' || code == 'over_request_rate_limit') {
+      return _tooManyAttemptsMessage;
+    }
+    if (error.message == 'Session introuvable.') {
+      return 'Ta session a expiré. Reconnecte-toi puis réessaie.';
+    }
+  }
+  return 'Impossible de vérifier ton mot de passe pour le moment. '
+      'Vérifie ta connexion et réessaie.';
 }
 
 /// Message affiché sur l'écran de connexion après la suppression du compte.
@@ -414,7 +503,10 @@ class AuthController extends StateNotifier<AuthState> {
         isAuthenticated: false,
         hasSession: _repository.hasSession,
         clearProfile: true,
-        error: authSignInErrorMessage(error),
+        error: authSignInErrorMessage(
+          error,
+          usedEmail: username.contains('@'),
+        ),
       );
     }
   }
@@ -435,7 +527,7 @@ class AuthController extends StateNotifier<AuthState> {
       AppLogger.error('auth.verify_current_password', error, stackTrace);
       state = state.copyWith(
         isSaving: false,
-        error: 'Mot de passe actuel incorrect.',
+        error: currentPasswordErrorMessage(error),
       );
       return false;
     }
@@ -453,7 +545,7 @@ class AuthController extends StateNotifier<AuthState> {
       AppLogger.error('auth.update_password', error, stackTrace);
       state = state.copyWith(
         isSaving: false,
-        error: 'Le mot de passe n’a pas pu être modifié.',
+        error: passwordChangeErrorMessage(error),
       );
       return false;
     }

@@ -17,6 +17,7 @@ import 'package:petit_filet/features/players/presentation/players_registry_page.
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
+import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -149,15 +150,18 @@ class _UsersAdminSection extends ConsumerWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (effectif != null)
-                OutlinedButton(
-                  onPressed: () => showRosterPlayerDialog(
-                    context,
-                    ref,
-                    seasonId: effectif.seasonId,
-                  ),
-                  child: const Text('Ajouter un joueur sans compte'),
-                ),
+              // Toujours affiché (grisé le temps du chargement) : sinon il
+              // apparaissait après 1 s et poussait l'autre bouton.
+              OutlinedButton(
+                onPressed: effectif == null
+                    ? null
+                    : () => showRosterPlayerDialog(
+                          context,
+                          ref,
+                          seasonId: effectif.seasonId,
+                        ),
+                child: const Text('Ajouter un joueur sans compte'),
+              ),
               OutlinedButton(
                 onPressed: () async {
                   // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
@@ -166,6 +170,12 @@ class _UsersAdminSection extends ConsumerWidget {
                   try {
                     final club =
                         await ref.read(clubRepositoryProvider).fetchMyClub();
+                    if (club.inviteCodeIsExpired()) {
+                      if (context.mounted) {
+                        await showExpiredInviteNotice(context);
+                      }
+                      return;
+                    }
                     link = club.inviteLink;
                   } catch (_) {
                     if (context.mounted) {

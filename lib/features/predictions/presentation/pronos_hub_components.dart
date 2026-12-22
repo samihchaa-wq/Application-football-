@@ -289,24 +289,19 @@ StickyTableRow _leaderboardRow(
 class _MessageCard extends StatelessWidget {
   const _MessageCard({
     required this.title,
-    this.icon = Icons.scoreboard_outlined,
     this.message,
-    this.tone = PfEmptyTone.neutral,
   });
 
   final String title;
-  final IconData icon;
   final String? message;
-  final PfEmptyTone tone;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: PfEmptyState(
-        icon: icon,
+        icon: Icons.scoreboard_outlined,
         title: title,
         message: message,
-        tone: tone,
       ),
     );
   }

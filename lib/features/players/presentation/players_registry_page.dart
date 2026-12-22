@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -29,7 +30,10 @@ class PlayersRegistryPage extends ConsumerWidget {
       appBar: PfAppBar(title: const Text('Joueurs de la saison')),
       body: seasonAsync.when(
         loading: () => const Center(child: PfProgressIndicator()),
-        error: (error, _) => Center(child: Text(humanizeError(error))),
+        error: (error, _) => PfErrorRetry(
+          message: humanizeError(error),
+          onRetry: () => ref.invalidate(openSeasonIdProvider),
+        ),
         data: (seasonId) {
           if (seasonId == null) {
             return const Center(
@@ -59,7 +63,10 @@ class _RosterList extends ConsumerWidget {
 
     return rosterAsync.when(
       loading: () => const Center(child: PfProgressIndicator()),
-      error: (error, _) => Center(child: Text(humanizeError(error))),
+      error: (error, _) => PfErrorRetry(
+        message: humanizeError(error),
+        onRetry: () => ref.invalidate(rosterProvider(seasonId)),
+      ),
       data: (players) => RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(rosterProvider(seasonId));
@@ -303,6 +310,10 @@ Future<void> _showProfileLinkDialog(
   final currentIsAvailable = profiles.any(
     (profile) => profile.id == player.linkedProfileId,
   );
+  // Compte relié devenu inactif : absent de la liste, il serait détaché sans
+  // prévenir. On le dit avant l'enregistrement.
+  final currentIsInactive =
+      player.linkedProfileId != null && !currentIsAvailable;
   var selectedProfileId =
       currentIsAvailable ? player.linkedProfileId ?? '' : '';
   var saving = false;
@@ -328,6 +339,15 @@ Future<void> _showProfileLinkDialog(
                 'compte est déjà relié à un autre joueur, la liaison sera '
                 'déplacée vers celui-ci.',
               ),
+              if (currentIsInactive) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Le compte actuellement relié n’est plus actif. Si tu '
+                  'enregistres, ${player.displayName} sera détaché de ce '
+                  'compte.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               if (profiles.isEmpty)
                 const Text('Aucun compte actif disponible.')
