@@ -104,21 +104,12 @@ select is(
   'une vraie modification d''adresse prévient toujours'
 );
 
--- Un match plus proche existe : modifier le match lointain ne prévient plus.
-insert into public.matches(
-  id, season_id, opponent_id, match_date, match_time, kickoff_at,
-  location, planned_duration_minutes, status, created_by
-) values (
-  'c9500000-0000-0000-0000-000000000001',
-  'c9200000-0000-0000-0000-000000000001',
-  'c9300000-0000-0000-0000-000000000001',
-  (now() at time zone 'Europe/Paris')::date + 1,
-  time '18:00',
-  (((now() at time zone 'Europe/Paris')::date + 1) + time '18:00')
-    at time zone 'Europe/Paris',
-  'domicile', 90, 'a_venir',
-  'c9100000-0000-0000-0000-000000000001'
-);
+-- Match à plus de 7 jours : modifier ne prévient pas.
+update public.matches
+set match_date = ((now() + interval '10 days') at time zone 'Europe/Paris')::date,
+    match_time = '20:00',
+    kickoff_at = (((now() + interval '10 days') at time zone 'Europe/Paris')::date + time '20:00') at time zone 'Europe/Paris'
+where id = current_setting('test.creation_match')::uuid;
 
 update public.matches
 set address = '12 rue lointaine, 31000 Toulouse'
@@ -129,7 +120,7 @@ select is(
    where body ->> 'kind' = 'custom'
      and body ->> 'log_kind' = 'match_address_changed'),
   1,
-  'modifier un match qui n''est pas le prochain ne prévient pas'
+  'modifier un match à plus de 7 jours ne prévient pas'
 );
 
 select * from finish();

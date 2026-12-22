@@ -1,11 +1,12 @@
--- Modification d'un match : on ne prévient que pour le prochain match du club.
+-- Modification d'un match : pas de notification si le match est dans plus de 7 jours.
 --
 -- Demande d'un membre d'AS Grinta (22/12/2026) : modifier une rencontre de
--- janvier envoyait une notification inutile un mois à l'avance. Désormais
--- adresse, maillot, rendez-vous et domicile/extérieur ne notifient que si le
--- match modifié est le premier match à venir de son club. Les reports et
--- annulations gardent leur propre notification (inchangée). Seule la fonction
--- est remplacée (déclencheur, droits et propriétaire inchangés).
+-- janvier envoyait une notification inutile un mois à l'avance. Adresse,
+-- maillot, rendez-vous et domicile/extérieur ne notifient donc que si le
+-- match a lieu dans les 7 jours. Tous les matchs de cette période préviennent
+-- (pas seulement le prochain). Les annulations et reports ne partent déjà que
+-- pendant la fenêtre d'ouverture du match (6 jours par défaut) : inchangés.
+-- Seule la fonction est remplacée (déclencheur, droits et propriétaire inchangés).
 
 create or replace function private.handle_match_detail_notification_change()
 returns trigger
@@ -42,17 +43,8 @@ begin
      or old.status is distinct from new.status then
     return new;
   end if;
-  -- Seul le prochain match du club prévient : si un autre match à venir du
-  -- même club commence avant celui-ci, on ne notifie pas.
-  if exists (
-    select 1
-    from public.matches other
-    where other.club_id = new.club_id
-      and other.id <> new.id
-      and other.status = 'a_venir'
-      and other.kickoff_at > now()
-      and other.kickoff_at < new.kickoff_at
-  ) then
+  -- Match à plus de 7 jours : trop tôt pour prévenir, aucune notification.
+  if new.kickoff_at > now() + interval '7 days' then
     return new;
   end if;
   if private.is_feature_enabled('notifications_paused') then
