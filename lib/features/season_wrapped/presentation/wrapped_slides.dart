@@ -47,7 +47,8 @@ const int kWrappedFullTrackingFromYear = 2027;
 /// Les écrans à afficher pour ce joueur. Les extras absents (aucune passe,
 /// pas assez de pronostics…) ne produisent pas d'écran vide.
 List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
-  bool on(WrappedStatOption option) => option.enabledIn(statsMask);
+  final known = wrapped.knownStats(statsMask);
+  bool on(WrappedStatOption option) => option.enabledIn(known);
   final fullYear =
       (int.tryParse(wrapped.seasonName) ?? 0) >= kWrappedFullTrackingFromYear;
   return [
@@ -188,7 +189,7 @@ List<Widget> buildWrappedSlides({
           icon: Icons.local_fire_department_rounded,
           caption: wrapped.presencePct == null
               ? 'Matchs d’affilée.'
-              : 'Matchs d’affilée. ${wrapped.presencePct} % de présence '
+              : 'Matchs d’affilée. ${wrapped.presencePct}\u00A0% de présence '
                   'sur l’année.',
         ),
       WrappedSlideKind.duo => _PersonSlide(
@@ -631,7 +632,8 @@ class _WinRateSlide extends StatelessWidget {
       skin: skin,
       watermark: Icons.trending_up_rounded,
       top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
-      middle: _GiantFigure(value: winPct.round(), skin: skin, suffix: ' %'),
+      middle:
+          _GiantFigure(value: winPct.round(), skin: skin, suffix: '\u00A0%'),
       bottom: _Caption(
         text: 'De victoires quand tu joues.',
         skin: skin,
@@ -1520,7 +1522,7 @@ class _XiPlayerCell extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      '${player.winPct.round()} %',
+                      '${player.winPct.round()}\u00A0%',
                       style: WrappedType.title(skin.badgeText, size: 15),
                     ),
                   ),
@@ -1544,7 +1546,7 @@ class _XiPlayerCell extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Text(
-                        '${player.winPct.round()} %',
+                        '${player.winPct.round()}\u00A0%',
                         style: WrappedType.title(skin.badgeText, size: 22),
                       ),
                     ),

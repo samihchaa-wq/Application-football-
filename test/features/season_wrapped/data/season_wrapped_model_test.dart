@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/wrapped_music.dart';
+import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +54,54 @@ void main() {
   // Le lecteur avale silencieusement une piste absente : sans ce test, un
   // fichier renomme couperait la musique sans que personne le remarque.
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('club qui n’a que des matchs passés : ni poste, ni délai de réponse',
+      () {
+    final wrapped = SeasonWrapped.fromJson({
+      ..._payload(topPosition: null, avgResponseHours: null),
+      'position_shares': <Object>[],
+      'app_matches': 0,
+      'lineups': 0,
+    });
+    final plan = wrappedSlidePlan(wrapped, WrappedStatOption.allMask);
+    expect(plan, isNot(contains(WrappedSlideKind.position)));
+    expect(plan, isNot(contains(WrappedSlideKind.responsiveness)));
+    expect(plan, contains(WrappedSlideKind.goals));
+    final fiche = wrapped
+        .ficheStatsForMask(WrappedStatOption.allMask)
+        .map((stat) => stat.label);
+    expect(fiche, isNot(contains('Poste le plus joué')));
+    expect(fiche, isNot(contains('Réactivité aux disponibilités')));
+
+    // Le club a des compositions et des matchs suivis : on dit au joueur
+    // qu'il n'a jamais débuté et n'a pas répondu.
+    final known = wrappedSlidePlan(
+      SeasonWrapped.fromJson({
+        ..._payload(topPosition: null, avgResponseHours: null),
+        'position_shares': <Object>[],
+        'app_matches': 3,
+        'lineups': 3,
+      }),
+      WrappedStatOption.allMask,
+    );
+    expect(known, contains(WrappedSlideKind.position));
+    expect(known, contains(WrappedSlideKind.responsiveness));
+  });
+
+  test('zéro n’est jamais « 1er »', () {
+    final wrapped = SeasonWrapped.fromJson({
+      ..._payload(),
+      'goals': 0,
+      'goals_rank': 1,
+      'clean_matches': 0,
+      'clean_matches_rank': 1,
+    });
+    expect(wrapped.goalsRank, isNull);
+    expect(wrapped.cleanMatchesRank, isNull);
+    // Un vrai premier le reste, un zéro classé derrière d'autres aussi.
+    expect(SeasonWrapped.fromJson(_payload()).goalsRank, 1);
+    expect(SeasonWrapped.fromJson(_payload()).motmRank, 8);
+  });
 
   test('la piste du bilan, si elle est fournie, reste légère', () {
     // La piste d'origine n'était pas libre de droits : elle a été retirée et

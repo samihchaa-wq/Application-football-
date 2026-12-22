@@ -160,7 +160,7 @@ void main() {
       (tester) async {
     await _montrer(tester, _wrapped(), WrappedSlideKind.streak,
         capture: 'serie');
-    expect(find.textContaining('85 % de présence'), findsOneWidget);
+    expect(find.textContaining('85\u00A0% de présence'), findsOneWidget);
     expect(find.textContaining('Pas une absence'), findsNothing);
   });
 

@@ -301,7 +301,7 @@ class _FormBody extends ConsumerWidget {
       authControllerProvider.select((state) => state.profile?.id),
     );
     if (me == null) {
-      return const _Empty('Tu n’as joué aucun match pour le moment.');
+      return const _Empty('Tes prochains résultats s’afficheront ici.');
     }
     final details = ref.watch(
       playerCardDetailsProvider((
@@ -321,7 +321,7 @@ class _FormBody extends ConsumerWidget {
     final games = details.valueOrNull?.recentMatches.take(5).toList() ??
         const <PlayerMatchLine>[];
     if (games.isEmpty) {
-      return const _Empty('Tu n’as joué aucun match pour le moment.');
+      return const _Empty('Tes prochains résultats s’afficheront ici.');
     }
     final text = Theme.of(context).textTheme;
     Color color(String r) => switch (r) {

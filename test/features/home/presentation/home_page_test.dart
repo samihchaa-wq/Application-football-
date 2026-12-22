@@ -20,6 +20,7 @@ import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -129,6 +130,7 @@ Future<void> pumpHome(
   bool admin = false,
   ClubSubscription? subscription,
   Set<ClubModule> modulesOff = const {},
+  List<HistoricalMatchResult> history = const [],
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -184,6 +186,8 @@ Future<void> pumpHome(
         ),
         matchesControllerProvider
             .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
+        allHistoricalMatchesProvider
+            .overrideWith((ref) => Stream.value(history)),
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
         clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
@@ -399,6 +403,50 @@ void main() {
     expect(find.text('Pas de match programmé'), findsOneWidget);
   });
 
+  group('matchs passés ajoutés par le club', () {
+    HistoricalMatchResult added(int daysAgo, int own, int opponent) =>
+        HistoricalMatchResult(
+          id: 'h$daysAgo',
+          date: now.subtract(Duration(days: daysAgo)),
+          opponentName: 'US Revel',
+          ownScore: own,
+          opponentScore: opponent,
+          isHome: true,
+          matchType: 'championnat',
+        );
+    Finder score(String text) =>
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == text);
+
+    testWidgets('club qui commence en cours de saison', (tester) async {
+      SharedPreferences.setMockInitialValues(
+        {'home_zone_block_anonyme': 'streak'},
+      );
+      await pumpHome(
+        tester,
+        const [],
+        history: [added(16, 0, 2), added(9, 3, 1), added(2, 2, 2)],
+        vote: vote('open'),
+      );
+      expect(find.text('Aucun match pour le moment.'), findsNothing);
+      expect(find.text('DERNIER MATCH'), findsOneWidget);
+      expect(score('2 – 2'), findsOneWidget);
+      // Pas de vote de l'Homme du match sur un match passé.
+      expect(find.text('Voter'), findsNothing);
+      expect(find.text('Pas de match programmé'), findsOneWidget);
+      expect(find.text('matchs sans défaite'), findsOneWidget);
+      expect(find.text('Pas de série en cours.'), findsNothing);
+    });
+
+    testWidgets('le plus récent des deux est le dernier', (tester) async {
+      final played = m('1', past, true, 4, 0, 'FC Booster', 'termine');
+      await pumpHome(tester, [played], history: [added(20, 1, 1)]);
+      expect(score('4 – 0'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, [played], history: [added(1, 1, 1)]);
+      expect(score('1 – 1'), findsOneWidget);
+    });
+  });
+
   testWidgets('aucun match : message simple', (tester) async {
     await pumpHome(tester, []);
     expect(find.text('Aucun match pour le moment.'), findsOneWidget);
@@ -584,7 +632,8 @@ void main() {
       formDetails: () => never.future,
     );
     expect(find.text('Chargement…'), findsWidgets);
-    expect(find.text('Tu n’as joué aucun match pour le moment.'), findsNothing);
+    expect(
+        find.text('Tes prochains résultats s’afficheront ici.'), findsNothing);
   });
 
   testWidgets('forme actuelle : « Aucun match joué » une fois la réponse vide',
@@ -599,8 +648,8 @@ void main() {
         recentMatches: [],
       ),
     );
-    expect(
-        find.text('Tu n’as joué aucun match pour le moment.'), findsOneWidget);
+    expect(find.text('Tes prochains résultats s’afficheront ici.'),
+        findsOneWidget);
   });
 
   group('rappel d’abonnement', () {

@@ -198,6 +198,8 @@ class SeasonWrapped {
     this.streakRank,
     this.clubMatches = 0,
     this.goalsBefore = 0,
+    this.hasAppMatches = true,
+    this.hasLineups = true,
     this.duoName,
     this.duoPhoto,
     this.duoMatches,
@@ -216,6 +218,11 @@ class SeasonWrapped {
     int asInt(String key) => (json[key] as num?)?.toInt() ?? 0;
     int? asNullableInt(String key) => (json[key] as num?)?.toInt();
     double? asNullableDouble(String key) => (json[key] as num?)?.toDouble();
+    // « 1er » avec zéro : personne n'en a, il n'y a pas de classement.
+    int? asRank(String key, String valueKey) {
+      final rank = asNullableInt(key);
+      return rank == 1 && (json[valueKey] as num? ?? 0) == 0 ? null : rank;
+    }
 
     return SeasonWrapped(
       seasonName: json['season_name']?.toString() ?? '',
@@ -226,19 +233,19 @@ class SeasonWrapped {
       draws: asInt('draws'),
       losses: asInt('losses'),
       winPct: asNullableDouble('win_pct'),
-      winPctRank: asNullableInt('win_pct_rank'),
+      winPctRank: asRank('win_pct_rank', 'win_pct'),
       winPctPool: asNullableInt('win_pct_pool'),
       avgResponseHours: asNullableDouble('avg_response_hours'),
       avgResponseRank: asNullableInt('avg_response_rank'),
       avgResponsePool: asNullableInt('avg_response_pool'),
       goals: asInt('goals'),
-      goalsRank: asNullableInt('goals_rank'),
+      goalsRank: asRank('goals_rank', 'goals'),
       motm: asInt('motm'),
-      motmRank: asNullableInt('motm_rank'),
+      motmRank: asRank('motm_rank', 'motm'),
       cleanMatches: asInt('clean_matches'),
-      cleanMatchesRank: asNullableInt('clean_matches_rank'),
+      cleanMatchesRank: asRank('clean_matches_rank', 'clean_matches'),
       versatility: asInt('versatility'),
-      versatilityRank: asNullableInt('versatility_rank'),
+      versatilityRank: asRank('versatility_rank', 'versatility'),
       topPosition: json['top_position']?.toString(),
       positionShares: [
         for (final entry in (json['position_shares'] as List? ?? const []))
@@ -252,14 +259,16 @@ class SeasonWrapped {
       ],
       badgeCount: asInt('badge_count'),
       assists: asInt('assists'),
-      assistsRank: asNullableInt('assists_rank'),
+      assistsRank: asRank('assists_rank', 'assists'),
       predPlayed: asInt('pred_played'),
       predGood: asInt('pred_good'),
       predExact: asInt('pred_exact'),
       longestStreak: asInt('longest_streak'),
-      streakRank: asNullableInt('streak_rank'),
+      streakRank: asRank('streak_rank', 'longest_streak'),
       clubMatches: asInt('club_matches'),
       goalsBefore: asInt('goals_before'),
+      hasAppMatches: json['app_matches'] != 0,
+      hasLineups: json['lineups'] != 0,
       duoName: json['duo_name']?.toString(),
       duoPhoto: json['duo_photo']?.toString(),
       duoMatches: asNullableInt('duo_matches'),
@@ -327,6 +336,21 @@ class SeasonWrapped {
 
   /// Buts marqués avant l'année.
   final int goalsBefore;
+
+  /// Faux quand le club n'a cette année que des matchs passés ajoutés après
+  /// coup : personne n'a pu y répondre présent.
+  final bool hasAppMatches;
+
+  /// Faux quand aucune composition du club n'est connue cette année : personne
+  /// n'a de poste, et dire « jamais aligné » serait faux.
+  final bool hasLineups;
+
+  /// Les critères choisis par le club, sans ceux dont il ne sait rien cette
+  /// année.
+  int knownStats(int mask) =>
+      mask &
+      ~(hasLineups ? 0 : WrappedStatOption.position.bit) &
+      ~(hasAppMatches ? 0 : WrappedStatOption.responsiveness.bit);
 
   /// Part des matchs du club où le joueur était présent, en pourcentage.
   int? get presencePct => clubMatches <= 0
@@ -468,19 +492,20 @@ class SeasonWrapped {
   /// présentation est filtrée par les préférences du club.
   List<SeasonWrappedSheet> sheetsForMask(int mask) => [
         for (final sheet in sheets)
-          if (sheet.stats.any((s) => s.option?.enabledIn(mask) ?? true))
+          if (sheet.stats
+              .any((s) => s.option?.enabledIn(knownStats(mask)) ?? true))
             SeasonWrappedSheet(
               title: sheet.title,
               stats: [
                 for (final stat in sheet.stats)
-                  if (stat.option?.enabledIn(mask) ?? true) stat,
+                  if (stat.option?.enabledIn(knownStats(mask)) ?? true) stat,
               ],
             ),
       ];
 
   List<SeasonWrappedStat> statsForMask(int mask) => [
         for (final stat in stats)
-          if (stat.option?.enabledIn(mask) ?? true) stat,
+          if (stat.option?.enabledIn(knownStats(mask)) ?? true) stat,
       ];
 
   /// La fiche finale reprend TOUTES les statistiques des écrans : celles du

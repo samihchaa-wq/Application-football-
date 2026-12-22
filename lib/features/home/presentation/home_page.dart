@@ -22,6 +22,7 @@ import 'package:petit_filet/features/feature_flags/presentation/feature_flags_co
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
@@ -71,7 +72,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       for (final m in state.matches)
         if (!m.isCancelled) m,
     ];
-    // « Dernier » : le plus récent déjà joué (même sans compte rendu validé).
+    // « Dernier » : le plus récent déjà joué (même sans compte rendu validé),
+    // matchs passés ajoutés par le club compris.
     // « Prochain » : le premier à venir, ou celui qui se joue en ce moment.
     final past = active.where((m) {
       final phase = m.phase(now: now);
@@ -79,6 +81,15 @@ class _HomePageState extends ConsumerState<HomePage> {
           phase == MatchDisplayPhase.awaitingValidation;
     }).toList()
       ..sort((a, b) => b.kickoffAt.compareTo(a.kickoffAt));
+    final historyState = ref.watch(allHistoricalMatchesProvider);
+    final history = [
+      for (final m
+          in historyState.valueOrNull ?? const <HistoricalMatchResult>[])
+        _fromHistory(m),
+    ]..sort((a, b) => b.kickoffAt.compareTo(a.kickoffAt));
+    final lastIsHistory = history.isNotEmpty &&
+        (past.isEmpty || history.first.kickoffAt.isAfter(past.first.kickoffAt));
+    final last = lastIsHistory ? history.first : past.firstOrNull;
     final next = active.where((m) {
       final phase = m.phase(now: now);
       return phase == MatchDisplayPhase.upcoming ||
@@ -108,20 +119,27 @@ class _HomePageState extends ConsumerState<HomePage> {
       // pour garder la lisibilité.
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final lastMatch = past.isNotEmpty
-              ? _Spaced(child: _LastMatchBubble(match: past.first))
+          final lastMatch = last != null
+              ? _Spaced(
+                  child:
+                      _LastMatchBubble(match: last, isHistory: lastIsHistory),
+                )
               : null;
           final nextMatch = next.isNotEmpty
               ? _Spaced(child: _NextMatchBubble(match: next.first))
-              : (past.isNotEmpty
+              : (last != null
                   ? const _Spaced(child: _NoNextMatchBubble())
                   : null);
-          final placeholder = state.isLoading && state.matches.isEmpty
+          final loading = last == null &&
+              active.isEmpty &&
+              ((state.isLoading && state.matches.isEmpty) ||
+                  historyState.isLoading);
+          final placeholder = loading
               ? const Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
                 )
-              : (past.isEmpty && next.isEmpty
+              : (last == null && next.isEmpty
                   ? (state.error != null
                       ? _LoadError(
                           message: state.error!,
@@ -153,7 +171,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               if (lastMatch != null) lastMatch,
               if (nextMatch != null) nextMatch,
               HomeZone(
-                matches: state.matches,
+                matches: [...state.matches, ...history],
                 badgesEnabled: badgesOn,
                 statsEnabled: statsOn,
               ),
@@ -298,9 +316,26 @@ Color _titleTint(Color border) => Color.lerp(border, Colors.white, .8)!;
 Color _border(MatchModel m) =>
     CalendarCardPalette.matchBorder(m.matchType, unknownAsFinished: true);
 
+/// Un match passé ajouté par le club, sous la même forme que les autres.
+MatchModel _fromHistory(HistoricalMatchResult match) => MatchModel(
+      id: match.id,
+      seasonId: '',
+      opponentId: '',
+      kickoffAt: match.date,
+      isHome: match.isHome,
+      plannedDurationMinutes: 90,
+      status: 'archive',
+      ownScore: match.ownScore,
+      opponentScore: match.opponentScore,
+      opponentName: match.opponentName,
+      matchType: match.matchType ?? '',
+      address: match.address,
+    );
+
 class _LastMatchBubble extends ConsumerWidget {
-  const _LastMatchBubble({required this.match});
+  const _LastMatchBubble({required this.match, required this.isHistory});
   final MatchModel match;
+  final bool isHistory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -322,10 +357,10 @@ class _LastMatchBubble extends ConsumerWidget {
             ? AppTheme.textPrimary
             : AppTheme.textSecondary)
         : MatchFixture.resultColor(own, opp);
-    // Vote coupé par le club : le serveur refuserait la voix.
-    final motmOn = ref.watch(
-      clubModuleEnabledProvider(ClubModule.manOfTheMatch),
-    );
+    // Vote coupé par le club : le serveur refuserait la voix. Un match passé
+    // ajouté par le club n'a pas de vote.
+    final motmOn = !isHistory &&
+        ref.watch(clubModuleEnabledProvider(ClubModule.manOfTheMatch));
     final vote =
         motmOn ? ref.watch(sportMotmVoteProvider(match.id)).valueOrNull : null;
     final canVote = vote != null &&
@@ -343,7 +378,9 @@ class _LastMatchBubble extends ConsumerWidget {
         match.kickoffAt,
         includeTime: false,
       ),
-      onTap: () => context.push('/matches/${match.id}'),
+      onTap: () => context.push(
+        isHistory ? '/matches/history/${match.id}' : '/matches/${match.id}',
+      ),
       padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
