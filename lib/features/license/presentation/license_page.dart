@@ -329,6 +329,7 @@ class _LabelDialog extends StatefulWidget {
 
 class _LabelDialogState extends State<_LabelDialog> {
   late final _controller = TextEditingController(text: widget.initial);
+  String? _error;
 
   @override
   void dispose() {
@@ -338,7 +339,11 @@ class _LabelDialogState extends State<_LabelDialog> {
 
   void _submit() {
     final text = _controller.text.trim();
-    if (text.length >= 2) Navigator.pop(context, text);
+    if (text.length < 2) {
+      setState(() => _error = 'Écris au moins 2 caractères.');
+      return;
+    }
+    Navigator.pop(context, text);
   }
 
   @override
@@ -349,9 +354,13 @@ class _LabelDialogState extends State<_LabelDialog> {
           controller: _controller,
           autofocus: true,
           maxLength: 60,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Nom de la dépense',
+            errorText: _error,
           ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
           onSubmitted: (_) => _submit(),
         ),
         actions: [

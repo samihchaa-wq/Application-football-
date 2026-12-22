@@ -993,7 +993,10 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
           key: const Key('platform-refund-reason'),
           controller: _reason,
           maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Motif'),
+          decoration: const InputDecoration(
+            labelText: 'Motif',
+            helperText: 'Écrit sur l’avoir : le club le lira.',
+          ),
         ),
         CheckboxListTile(
           key: const Key('platform-refund-remove-access'),

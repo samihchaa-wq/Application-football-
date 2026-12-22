@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
+import 'package:petit_filet/features/platform/domain/platform_cash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Factures : lecture par l'administrateur du club (règles d'accès de la
@@ -18,6 +19,17 @@ class InvoiceRepository {
   Future<List<Invoice>> clubInvoices() async {
     final rows = await selectClubInvoices().timeout(_timeout);
     return rows.map(Invoice.fromJson).toList();
+  }
+
+  /// Avoirs émis du club du compte connecté, le plus récent d'abord.
+  Future<List<CreditNote>> clubCreditNotes() async {
+    final result =
+        await rpc('get_my_club_credit_notes', const {}).timeout(_timeout);
+    if (result is! List) throw const FormatException('Invalid credit notes');
+    return result
+        .whereType<Map>()
+        .map((row) => CreditNote.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   Future<List<Invoice>> allInvoices() async {
@@ -96,6 +108,11 @@ final invoiceRepositoryProvider = Provider<InvoiceRepository>((ref) {
 
 final clubInvoicesProvider = FutureProvider.autoDispose<List<Invoice>>((ref) {
   return ref.watch(invoiceRepositoryProvider).clubInvoices();
+});
+
+final clubCreditNotesProvider =
+    FutureProvider.autoDispose<List<CreditNote>>((ref) {
+  return ref.watch(invoiceRepositoryProvider).clubCreditNotes();
 });
 
 final platformInvoicesProvider =

@@ -56,6 +56,7 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
     if (!mounted) return;
     ref.invalidate(clubSubscriptionProvider);
     ref.invalidate(clubInvoicesProvider);
+    ref.invalidate(clubCreditNotesProvider);
     ref.invalidate(myClubAccessProvider);
   }
 

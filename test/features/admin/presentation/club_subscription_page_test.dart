@@ -29,6 +29,7 @@ void main() {
             ),
           ),
           clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith(
             (ref) async => const ClubStorageUsage(
               usedBytes: 50 * 1024 * 1024,
@@ -72,6 +73,7 @@ void main() {
             ),
           ),
           clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith((ref) async => null),
         ],
         child: const MaterialApp(home: ClubSubscriptionPage()),
@@ -94,6 +96,7 @@ void main() {
         overrides: [
           clubSubscriptionProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith((ref) async => null),
         ],
         child: const MaterialApp(
@@ -125,6 +128,7 @@ void main() {
             ),
           ),
           clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith((ref) async => null),
         ],
         child: const MaterialApp(

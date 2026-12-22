@@ -257,6 +257,31 @@ void main() {
       expect(controller.state.profile, isNull);
     });
 
+    test('une coupure pendant le renouvellement de la session passe inaperçue',
+        () async {
+      final repository = _FakeAuthRepository(
+        fetchResults: [_activeProfile, null],
+        hasSession: true,
+      );
+      final controller = AuthController(repository);
+      addTearDown(controller.dispose);
+      await _flushAsync();
+
+      // Sans écoute des erreurs de ce flux, celle-ci ferait échouer le test :
+      // en production, elle remontait dans le journal comme une panne.
+      repository.failSessionRefresh();
+      await _flushAsync();
+
+      expect(controller.state.isAuthenticated, isTrue);
+      expect(controller.state.profile, same(_activeProfile));
+      expect(controller.state.error, isNull);
+
+      // Et la suite du flux est toujours écoutée.
+      repository.emit(supabase.AuthChangeEvent.signedOut);
+      await _flushAsync();
+      expect(controller.state.isAuthenticated, isFalse);
+    });
+
     test('un echec de deconnexion laisse une trace exploitable', () async {
       final incidents = <AppIncident>[];
       AppLogger.sink = incidents.add;
@@ -481,6 +506,11 @@ class _FakeAuthRepository implements AuthRepository {
   void emit(supabase.AuthChangeEvent event) {
     _authController.add(supabase.AuthState(event, null));
   }
+
+  /// Ce que fait le client quand le réseau manque au renouvellement.
+  void failSessionRefresh() => _authController.addError(
+        supabase.AuthRetryableFetchException(message: 'offline'),
+      );
 
   @override
   Stream<supabase.AuthState> get authStateChanges => _authController.stream;

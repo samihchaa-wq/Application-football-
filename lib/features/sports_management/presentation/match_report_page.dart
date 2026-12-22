@@ -724,9 +724,17 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
               fontSize: 15,
               fontWeight: FontWeight.w400,
             ),
-            tabs: const [
-              Tab(height: 42, text: 'Effectif'),
-              Tab(height: 42, text: 'Faits du match'),
+            tabs: [
+              // Petit écran ou texte agrandi : l'intitulé rétrécit au lieu
+              // d'être coupé au bord de l'onglet.
+              for (final label in const ['Effectif', 'Faits du match'])
+                Tab(
+                  height: 42,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label),
+                  ),
+                ),
             ],
           ),
           if (widget.embedded)

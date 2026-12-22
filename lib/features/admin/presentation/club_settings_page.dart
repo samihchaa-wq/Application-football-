@@ -330,7 +330,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       // L'adresse postale débloque les factures qui l'attendaient.
       ref
         ..invalidate(clubSubscriptionProvider)
-        ..invalidate(clubInvoicesProvider);
+        ..invalidate(clubInvoicesProvider)
+        ..invalidate(clubCreditNotesProvider);
       if (!quiet) _showMessage('Coordonnées du club enregistrées.');
       return true;
     } catch (_) {

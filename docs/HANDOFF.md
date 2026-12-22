@@ -4,7 +4,7 @@
 
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 
-- Fait : liste complète et numérotée des corrections dans la description de la PR #656. 20 migrations, toutes des ajouts (`20261223030000` à `20261223220000`).
+- Fait : liste complète et numérotée des corrections dans la description de la PR #656. 21 migrations, toutes des ajouts (`20261223030000` à `20261223230000`).
 - Décidé par Samih : « Démo 11 » est le club de démonstration (`clubs.is_demo`) ; la liste des corrections lui est donnée avant toute demande de publication ; les changements de design (audit fait par un autre assistant) s'ajoutent après la mise en ligne de ces corrections.
 - Règles à connaître pour la suite :
   - Colonne `date` (sans heure) : la lire avec `ClubTime.tryParseDay`, jamais `DateTime.parse` puis un format (veille affichée à l'est de Paris).

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Traduit une erreur en catégorie **stable** et non sensible.
@@ -33,6 +34,8 @@ String describeErrorForIncident(Object? error) {
     return _withCode('storage', error.statusCode);
   }
 
+  // Partie d'écran qui n'a pas pu s'afficher (info-bulle, disposition…).
+  if (error is FlutterError) return 'flutter';
   if (error is FormatException) return 'format';
   if (error is StateError) return 'state';
   if (error is ArgumentError) return 'argument';

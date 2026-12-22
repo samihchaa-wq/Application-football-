@@ -6,6 +6,7 @@ import 'package:petit_filet/features/billing/presentation/club_invoices_list.dar
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
+import 'package:petit_filet/features/platform/domain/platform_cash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,8 @@ void main() {
         overrides: [
           clubSubscriptionProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => [invoice()]),
+          clubCreditNotesProvider
+              .overrideWith((ref) async => const <CreditNote>[]),
         ],
         child: MaterialApp(
           home: Scaffold(body: ClubInvoicesList(save: saved.call)),
@@ -64,12 +67,88 @@ void main() {
     expect(saved.files, ['facture-PF-2027-0001.pdf']);
   });
 
+  testWidgets('un club remboursé trouve son avoir sous ses factures',
+      (tester) async {
+    final saved = _Saved();
+    final calls = <String>[];
+    final repository = InvoiceRepository(
+      rpc: (name, params) async {
+        calls.add(name);
+        return [
+          {
+            'id': 'av-1',
+            'number': 'AV-2027-0001',
+            'issued_on': '2027-02-01',
+            'refunded_on': '2027-02-01',
+            'amount_cents': 7900,
+            'method': 'carte',
+            'reason': 'Geste commercial',
+            'invoice_number': 'PF-2027-0001',
+            'buyer_name': 'Club Alpha',
+            'buyer_address': '2 place du Stade',
+            'seller': {'name': 'Vendeur EI', 'siret': '12345678900012'},
+          },
+        ];
+      },
+      selectClubInvoices: () async => const [],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          invoiceRepositoryProvider.overrideWithValue(repository),
+          clubSubscriptionProvider.overrideWith((ref) async => null),
+          clubInvoicesProvider.overrideWith((ref) async => [invoice()]),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: ClubInvoicesList(save: saved.call)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, ['get_my_club_credit_notes']);
+    expect(find.text('Avoir AV-2027-0001 · 79,00 €'), findsOneWidget);
+    expect(
+      find.text('Remboursement du 01/02/2027, facture PF-2027-0001'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Télécharger l’avoir'));
+    await tester.runAsync(() => Future<void>.delayed(
+          const Duration(milliseconds: 500),
+        ));
+    await tester.pumpAndSettle();
+    expect(saved.files, ['avoir-AV-2027-0001.pdf']);
+  });
+
+  testWidgets('avoirs injoignables : les factures restent lisibles',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubSubscriptionProvider.overrideWith((ref) async => null),
+          clubInvoicesProvider.overrideWith((ref) async => [invoice()]),
+          clubCreditNotesProvider.overrideWith(
+            (ref) async => throw StateError('coupure'),
+          ),
+        ],
+        child: const MaterialApp(home: Scaffold(body: ClubInvoicesList())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('PF-2027-0001 · 79,00 €'), findsOneWidget);
+    expect(
+      find.text('Impossible de charger les avoirs pour le moment.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('sans facture, le club voit une explication', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           clubSubscriptionProvider.overrideWith((ref) async => null),
           clubInvoicesProvider.overrideWith((ref) async => []),
+          clubCreditNotesProvider
+              .overrideWith((ref) async => const <CreditNote>[]),
         ],
         child: const MaterialApp(home: Scaffold(body: ClubInvoicesList())),
       ),
@@ -105,6 +184,8 @@ void main() {
             }),
           ),
           clubInvoicesProvider.overrideWith((ref) async => []),
+          clubCreditNotesProvider
+              .overrideWith((ref) async => const <CreditNote>[]),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),

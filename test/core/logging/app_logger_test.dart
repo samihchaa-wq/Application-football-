@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/logging/error_category.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -65,6 +66,9 @@ void main() {
       expect(describeErrorForIncident(ArgumentError('x')), 'argument');
       expect(describeErrorForIncident(TimeoutException('x')), 'timeout');
       expect(describeErrorForIncident(null), 'null');
+      // Une partie d'écran cassée arrivait en production sous un nom de
+      // classe compressé (« other:Ge »), indéchiffrable après coup.
+      expect(describeErrorForIncident(FlutterError('x')), 'flutter');
     });
 
     test('reconnaît la coupure réseau de chaque navigateur', () {

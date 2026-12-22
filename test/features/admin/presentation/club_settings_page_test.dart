@@ -58,6 +58,7 @@ void main() {
             invoiceReads++;
             return const [];
           }),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith(
             (ref) async => const ClubStorageUsage(
               usedBytes: 50 * 1024 * 1024,

@@ -339,6 +339,20 @@ void main() {
     expect(find.text('Corriger le compte rendu'), findsOneWidget);
   });
 
+  testWidgets('petit écran et texte agrandi : les onglets se lisent en entier',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, _repository(_report()));
+
+    final label = tester.getRect(find.text('Faits du match'));
+    expect(label.left, greaterThanOrEqualTo(160));
+    expect(label.right, lessThanOrEqualTo(320));
+  });
+
   testWidgets(
     'inséré dans une page qui défile, tout le compte rendu reste atteignable',
     (tester) async {

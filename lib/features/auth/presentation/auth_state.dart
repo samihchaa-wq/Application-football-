@@ -235,7 +235,12 @@ class AuthController extends StateNotifier<AuthState> {
       // temps que le profil devienne visible.
       final isFreshSignIn = event.event == supabase.AuthChangeEvent.signedIn;
       unawaited(_refreshProfile(retryAfterSignIn: isFreshSignIn));
-    });
+    },
+        // Un renouvellement de session raté pendant une coupure arrive ici
+        // comme une erreur. Le client réessaie seul et la session reste
+        // ouverte : sans cette écoute, elle remontait comme une panne de
+        // l'appli dans le journal d'incidents.
+        onError: (Object _) {});
     unawaited(_refreshProfile());
     unawaited(_restoreCachedProfile());
     _loadingFallback = Timer(const Duration(seconds: 15), () {

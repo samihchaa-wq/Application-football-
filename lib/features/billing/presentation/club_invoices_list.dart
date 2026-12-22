@@ -8,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Factures du club, téléchargeables par ses administrateurs.
+/// Factures et avoirs du club, téléchargeables par ses administrateurs.
 class ClubInvoicesList extends ConsumerWidget {
   const ClubInvoicesList({super.key, this.save = shareFile});
 
@@ -17,6 +17,7 @@ class ClubInvoicesList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final invoices = ref.watch(clubInvoicesProvider);
+    final creditNotes = ref.watch(clubCreditNotesProvider);
     final needsAddress = ref.watch(clubSubscriptionProvider.select(
       (state) => state.valueOrNull?.invoiceNeedsAddress ?? false,
     ));
@@ -73,25 +74,64 @@ class ClubInvoicesList extends ConsumerWidget {
                                 ValueKey('club-invoice-download-${invoice.id}'),
                             tooltip: 'Télécharger la facture',
                             icon: const Icon(Icons.download_outlined),
-                            onPressed: () => _download(context, invoice),
+                            onPressed: () => _download(
+                              context,
+                              () => downloadInvoicePdf(invoice, save: save),
+                              'La facture n’a pas pu être préparée.',
+                            ),
                           ),
                         ),
                     ],
                   ),
+          ),
+          // Remboursement : l'avoir est la pièce qui annule la facture. Le
+          // club le trouve ici, sans attendre qu'on le lui envoie.
+          creditNotes.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, __) =>
+                const Text('Impossible de charger les avoirs pour le moment.'),
+            data: (list) => Column(
+              children: [
+                for (final note in list)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Avoir ${note.number} · '
+                      '${formatInvoiceAmount(note.amountCents)}',
+                    ),
+                    subtitle: Text(
+                      'Remboursement du ${formatInvoiceDay(note.refundedOn)}, '
+                      'facture ${note.invoiceNumber}',
+                    ),
+                    trailing: IconButton(
+                      key: ValueKey('club-credit-note-download-${note.id}'),
+                      tooltip: 'Télécharger l’avoir',
+                      icon: const Icon(Icons.download_outlined),
+                      onPressed: () => _download(
+                        context,
+                        () => downloadCreditNotePdf(note, save: save),
+                        'L’avoir n’a pas pu être préparé.',
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _download(BuildContext context, Invoice invoice) async {
+  Future<void> _download(
+    BuildContext context,
+    Future<void> Function() download,
+    String failure,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await downloadInvoicePdf(invoice, save: save);
+      await download();
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('La facture n’a pas pu être préparée.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(failure)));
     }
   }
 }
