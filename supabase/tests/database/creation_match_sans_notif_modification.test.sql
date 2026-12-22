@@ -104,5 +104,24 @@ select is(
   'une vraie modification d''adresse prévient toujours'
 );
 
+-- Match à plus de 7 jours : modifier ne prévient pas.
+update public.matches
+set match_date = ((now() + interval '10 days') at time zone 'Europe/Paris')::date,
+    match_time = '20:00',
+    kickoff_at = (((now() + interval '10 days') at time zone 'Europe/Paris')::date + time '20:00') at time zone 'Europe/Paris'
+where id = current_setting('test.creation_match')::uuid;
+
+update public.matches
+set address = '12 rue lointaine, 31000 Toulouse'
+where id = current_setting('test.creation_match')::uuid;
+
+select is(
+  (select count(*)::int from private.push_request_log
+   where body ->> 'kind' = 'custom'
+     and body ->> 'log_kind' = 'match_address_changed'),
+  1,
+  'modifier un match à plus de 7 jours ne prévient pas'
+);
+
 select * from finish();
 rollback;
