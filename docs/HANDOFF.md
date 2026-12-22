@@ -1,6 +1,23 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 25 novembre 2026 (audit complet, voir plus bas ; sections datées du 17 au 25/11 ci-dessous).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 22 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+
+## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
+
+- Fait : liste complète et numérotée des corrections dans la description de la PR #656. 20 migrations, toutes des ajouts (`20261223030000` à `20261223220000`).
+- Décidé par Samih : « Démo 11 » est le club de démonstration (`clubs.is_demo`) ; la liste des corrections lui est donnée avant toute demande de publication ; les changements de design (audit fait par un autre assistant) s'ajoutent après la mise en ligne de ces corrections.
+- Règles à connaître pour la suite :
+  - Colonne `date` (sans heure) : la lire avec `ClubTime.tryParseDay`, jamais `DateTime.parse` puis un format (veille affichée à l'est de Paris).
+  - Lecture ratée : elle repart toute seule au retour du réseau (`FailedReadsObserver`, `connectivity_service.dart`), toujours un nombre borné de fois (`RequestBurstGuard`).
+  - Conflit entre deux personnes : code SQL `PT409`, jamais rejoué automatiquement.
+  - Page avec saisie : `confirmLeaving` / garde de sortie, y compris bouton Retour, notification touchée et nouvelle version.
+  - Écran qui annonce une notification : `NotificationSeenMarker` avec son type.
+  - Calendrier : les vieux matchs sont des blancs pendant le placement (`merged_matches_view.dart`) ; sans cela, 350 matchs figent le téléphone.
+  - Libellé qui peut déborder : `WordSafeText`, ou `FittedBox` dans un tableau à en-tête collant (`IntrinsicHeight`).
+- Vérifié sur l'application construite et une base locale : arrivée complète d'un club, compte, abonnement et facture (faux Stripe), import de 350 matchs, Live à trois téléphones, coupures, texte à 150 %, 320 px, tablette, ordinateur, lecteur d'écran, fuseau La Réunion, 200 ouvertures en 10 secondes.
+- Non vérifié : réception réelle d'une notification sur un téléphone, Safari / iPhone, vraie page de paiement Stripe.
+- Limites connues : tous les clubs à l'heure de Paris ; un seul match par jour et par club ; deux joueurs avec exactement le même prénom et le même nom sont fusionnés dans « Toutes » (donner un surnom).
+- Reste, côté Samih : vérifier que contact@petitfilet.fr reçoit bien, puis changer l'adresse des factures (poste de contrôle → Caisse) ; finir la vérification d'identité Stripe ; surveillance extérieure du site ; Brevo gratuit limité à 300 e-mails par jour.
 
 ## Fonctions exposées de la base (06/12/2026, branche claude/project-thread-m2ujkk)
 
