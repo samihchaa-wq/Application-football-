@@ -122,6 +122,45 @@ void main() {
 
     _expectNotTruncated(tester, _longName);
   });
+
+  testWidgets('en direct, un prénom composé reste lisible sur le banc', (
+    tester,
+  ) async {
+    final metrics = benchAndPitchMetrics(330);
+    for (final name in ['Jean-Philippe', 'Abdel Karim', 'Christopher']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: LiveBenchTile(
+                entry: _entry(name, null, null),
+                draggable: false,
+                metrics: metrics,
+                namesOnly: true,
+                timesBenched: 2,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text(benchNameLines(name)), findsOneWidget);
+      final text = find
+          .descendant(
+            of: find.text(benchNameLines(name)),
+            matching: find.byType(RichText),
+          )
+          .first;
+      final paragraph = tester.renderObject<RenderParagraph>(text);
+      // Taille réellement peinte, réduction comprise.
+      final scale = tester.getRect(text).width / paragraph.size.width;
+      expect(
+        metrics.nameFontSize * 1.15 * scale,
+        greaterThan(8),
+        reason: name,
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
 }
 
 /// Le prénom doit être rendu en entier. `didExceedMaxLines` est vrai dès que
