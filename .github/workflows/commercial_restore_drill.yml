@@ -85,6 +85,8 @@ jobs:
           key="$(jq -r .SUPABASE_ANON_KEY config/production.json)"
           auth_version="$(curl -fsS -m 20 -H "apikey: $key" "$url/auth/v1/health" | jq -r .version)"
           storage_version="$(curl -fsS -m 20 -H "apikey: $key" "$url/storage/v1/version" | tr -d '"[:space:]')"
+          # Supabase ajoute parfois un suffixe (ex. 1.112.1-node-26.15.1) : on garde x.y.z.
+          storage_version="$(printf '%s' "$storage_version" | grep -oE '^v?[0-9]+\.[0-9]+\.[0-9]+' || true)"
           [[ "$auth_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Version Auth illisible.'; exit 1; }
           [[ "$storage_version" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '::error::Version Storage illisible.'; exit 1; }
           [[ "$storage_version" == v* ]] || storage_version="v$storage_version"
