@@ -503,6 +503,9 @@ select is(
         -- Limite d'essais de la connexion par e-mail (SE1) : compteurs globaux par
         -- réseau et par adresse, service_role seulement.
         'consume_login_lookup_limit(text,text)',
+        -- Connexion par e-mail : rend l'identifiant seulement si le mot de passe
+        -- est le bon, service_role seulement.
+        'resolve_login_with_password(text,text)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
         'private.report_scheduled_task_failure(text,uuid,text,text)',
