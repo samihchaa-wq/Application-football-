@@ -12,6 +12,7 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/predictions/presentation/merged_matches_view.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -415,6 +416,24 @@ void main() {
       tester.getRect(scrollable).top,
     );
 
+    await disposeCalendar(tester);
+  });
+
+  testWidgets(
+      'à la molette aussi, remonter juste après l’ouverture ne ramène pas au '
+      'match du jour', (tester) async {
+    await pumpCalendar(tester, pastMatches: 60, upcomingMatches: 6);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    final opened = position.pixels;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(const Offset(210, 500)));
+    for (var i = 0; i < 3; i += 1) {
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -900)));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(position.pixels, lessThan(opened - 2000));
     await disposeCalendar(tester);
   });
 

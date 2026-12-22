@@ -1,5 +1,11 @@
 import 'dart:convert';
 
+/// Écrit à la française les dates du fichier : 2024-10-20 → 20/10/2024.
+String frenchDates(String text) => text.replaceAllMapped(
+      RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
+      (date) => '${date[3]}/${date[2]}/${date[1]}',
+    );
+
 /// Contrat JSON versionné, validé intégralement avant toute écriture.
 class HistoryImportBatch {
   const HistoryImportBatch(this.matches);

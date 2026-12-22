@@ -449,7 +449,14 @@ class _PinnedScrollableRowState extends State<_PinnedScrollableRow> {
               physics: const ClampingScrollPhysics(),
               child: SizedBox(
                 width: widget.contentWidth,
-                child: widget.scrollable,
+                // Une seule ligne : la hauteur se calcule sur la largeur
+                // visible, plus étroite, où « 352 » passait à la ligne et
+                // rendait la rangée plus haute que les autres.
+                child: DefaultTextStyle.merge(
+                  maxLines: 1,
+                  softWrap: false,
+                  child: widget.scrollable,
+                ),
               ),
             ),
           ),

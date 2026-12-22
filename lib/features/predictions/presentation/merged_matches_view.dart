@@ -109,8 +109,10 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollStartNotification &&
-        notification.dragDetails != null) {
+    // Doigt, molette ou pavé tactile : seul un geste de la personne donne un
+    // sens de défilement, jamais un placement fait par l'application.
+    if (notification is UserScrollNotification &&
+        notification.direction != ScrollDirection.idle) {
       _userScrollInterrupted = true;
       _userHasScrolled = true;
     }

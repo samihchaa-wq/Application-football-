@@ -99,6 +99,14 @@ void main() {
     });
   });
 
+  test('les dates du fichier s’affichent à la française', () {
+    expect(frenchDates('2024-10-20 — Exemple FC'), '20/10/2024 — Exemple FC');
+    expect(
+      frenchDates('Match déjà présent : 2024-10-20 contre FC 2000-12.'),
+      'Match déjà présent : 20/10/2024 contre FC 2000-12.',
+    );
+  });
+
   test('rejet d’un format inconnu ou fichier vide', () {
     expect(
       () => HistoryImportBatch.parse('{"version":2}', cutoff),
