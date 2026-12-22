@@ -99,6 +99,22 @@ List<Map<String, dynamic>> withHomonymInitials(Object? raw) {
   return rows;
 }
 
+/// Joueurs proposés à l'ajout pendant un match. Ceux que la feuille connaît y
+/// gardent le nom qu'elle leur donne ([sheetNames], par participant) : proposer
+/// « Hugo » quand « Hugo Ma. » et « Hugo Me. » jouent déjà ne dit pas lequel.
+List<Map<String, dynamic>> withSheetNames(
+  Object? raw,
+  Map<String, String> sheetNames,
+) {
+  final rows = withHomonymInitials(raw);
+  for (final row in rows) {
+    if (sheetNames[row['participant_id']?.toString()] case final String name) {
+      row['display_name'] = name;
+    }
+  }
+  return rows;
+}
+
 /// Nom à afficher pour chaque personne d'une même liste. Celles qui y portent
 /// le même nom affiché prennent [whenShared] : le nom complet, côté admin (qui
 /// relie un compte ou attribue un badge).

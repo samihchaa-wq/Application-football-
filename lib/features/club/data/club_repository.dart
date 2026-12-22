@@ -780,6 +780,23 @@ final clubModuleEnabledProvider = Provider.family<bool, ClubModule>((
   return modules.valueOrNull?.isEnabled(module) ?? false;
 });
 
+/// Même question pour choisir une page ou un onglet, avec une troisième
+/// réponse : `null`, pas encore de réponse du serveur pour ce compte.
+///
+/// À la connexion, Riverpod garde pendant la lecture la valeur d'avant, celle
+/// d'un appareil sans compte (« tout coupé »). La prendre pour celle du club
+/// renvoyait vers une autre page tout lien ouvert appli fermée : badge,
+/// pronostic, statistiques.
+final clubModuleStateProvider = Provider.family<bool?, ClubModule>((
+  ref,
+  module,
+) {
+  final modules = ref.watch(clubModulesProvider);
+  if (modules.isLoading && !modules.isRefreshing) return null;
+  if (modules.hasError) return null;
+  return modules.valueOrNull?.isEnabled(module);
+});
+
 /// Même invalidation après un signal distant, un retour au premier plan et
 /// une écriture locale. Les règles métiers restent autoritaires côté SQL.
 void refreshClubConfiguration(void Function(ProviderOrFamily) invalidate) {

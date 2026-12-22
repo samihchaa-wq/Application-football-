@@ -44,6 +44,8 @@ void main() {
         'publishedMatchCompositionProvider',
         'publishedSportMatchResultProvider',
         'sportMotmVoteProvider',
+        // Un message de l'administrateur n'envoie qu'un signal « sports ».
+        'unreadNotificationCountProvider',
       ]) {
         expect(
           sync,
@@ -89,7 +91,7 @@ void main() {
       expect(databaseContract, contains("'match_composition_publications'"));
       expect(
         databaseContract,
-        contains('les 25 tables partagées critiques déclenchent le signal'),
+        contains('les 26 tables partagées critiques déclenchent le signal'),
       );
     },
   );

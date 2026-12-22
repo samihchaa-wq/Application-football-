@@ -47,6 +47,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    _liveTest('un changement préparé fait venir « Valider » à l’écran',
+        (tester) async {
+      await _pump(tester, state: 'running');
+      // Écran d'un petit téléphone, barres du navigateur comprises.
+      tester.view.physicalSize = const Size(1125, 1500);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Remplaçant'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Titulaire 0'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Titulaire 0'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Changement en attente'), findsOneWidget);
+      expect(tester.getBottomLeft(find.text('Valider')).dy, lessThan(500));
+    });
+
     _liveTest('« Remise à 0 » est rangée sous « Plus » et demande confirmation',
         (tester) async {
       await _pump(tester, state: 'running');

@@ -17,17 +17,21 @@ Object? normalizeLiveLineupGuestNames(Object? raw) {
   if (raw is! Map) return raw;
 
   final lineup = Map<String, dynamic>.from(raw);
-  final entries = lineup['entries'];
-  if (entries is! List) return lineup;
+  if (lineup['entries'] is! List) return lineup;
+  lineup['entries'] = withGuestFirstNames(lineup['entries']);
+  return lineup;
+}
 
-  lineup['entries'] = [
-    for (final row in entries)
+/// Lignes de joueurs du serveur, chaque invité réduit à son prénom.
+Object? withGuestFirstNames(Object? rows) {
+  if (rows is! List) return rows;
+  return [
+    for (final row in rows)
       if (row is Map)
         _normalizeLiveLineupEntry(Map<String, dynamic>.from(row))
       else
         row,
   ];
-  return lineup;
 }
 
 Map<String, dynamic> _normalizeLiveLineupEntry(Map<String, dynamic> entry) {

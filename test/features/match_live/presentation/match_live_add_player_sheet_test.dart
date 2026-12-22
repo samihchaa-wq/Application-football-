@@ -149,8 +149,9 @@ class _FakeRepo implements MatchLiveRepository {
 
   @override
   Future<MatchLiveAddPlayerOptions> fetchAddPlayerOptions(
-    String matchId,
-  ) async {
+    String matchId, {
+    Map<String, String> sheetNames = const {},
+  }) async {
     if (failOptions) throw Exception('réseau coupé');
     return MatchLiveAddPlayerOptions.fromRpc({
       'match_id': matchId,

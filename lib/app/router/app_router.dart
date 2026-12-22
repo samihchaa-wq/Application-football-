@@ -118,14 +118,10 @@ Key _matchKey(GoRouterState state) =>
     ValueKey<String?>(state.pathParameters['matchId']);
 
 /// `null` tant que les modules du club chargent ; sinon le module « Badges »
-/// est-il actif ?
-bool? _badgesRoutingState(AsyncValue<ClubModules> modules) {
-  if (modules.isLoading && !modules.isRefreshing && !modules.hasValue) {
-    return null;
-  }
-  if (modules.hasError && !modules.hasValue) return false;
-  return modules.valueOrNull?.isEnabled(ClubModule.badges) ?? false;
-}
+/// est-il actif ? Réglages illisibles : non.
+bool? _badgesRoutingState(Ref ref) =>
+    ref.read(clubModuleStateProvider(ClubModule.badges)) ??
+    (ref.read(clubModulesProvider).hasError ? false : null);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier();
@@ -154,11 +150,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       uri: state.uri,
       matchedLocation: state.matchedLocation,
       sportsManagementEnabled: ref.read(sportsManagementRoutingStateProvider),
-      badgesEnabled: _badgesRoutingState(ref.read(clubModulesProvider)),
+      badgesEnabled: _badgesRoutingState(ref),
       // Réglages pas encore lus ou illisibles : la page s'affiche, et le
       // routeur repasse ici dès qu'ils arrivent.
       moduleEnabled: (module) =>
-          ref.read(clubModulesProvider).valueOrNull?.isEnabled(module) ?? true,
+          ref.read(clubModuleStateProvider(module)) ?? true,
     ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/accueil'),

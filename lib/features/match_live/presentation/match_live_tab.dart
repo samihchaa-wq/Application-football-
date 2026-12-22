@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 
 import 'dart:async';
@@ -663,13 +664,13 @@ class _ConnectionLostNotice extends ConsumerWidget {
           final left = matchLivePilotLockLifetime.inSeconds -
               DateTime.now().difference(lostSince).inSeconds;
           final place = left > 0
-              ? 'tu restes pilote encore $left s'
+              ? 'tu restes pilote encore $left\u00A0s'
               : 'tu n’es plus pilote, tu reprends la main au retour du '
                   'réseau si personne ne l’a prise';
           text = 'Pas de réseau : $place.'
-              '${pending > 0 ? ' $pending saisie(s) gardée(s), envoyée(s) au retour du réseau.' : ''}';
+              '${pending > 0 ? ' ${AppFormats.counted(pending, 'saisie gardée, envoyée', 'saisies gardées, envoyées')} au retour du réseau.' : ''}';
         } else if (pending > 0) {
-          text = '$pending saisie(s) en cours d’envoi.';
+          text = '${AppFormats.counted(pending, 'saisie')} en cours d’envoi.';
         } else {
           // Spectateur (ou pilote entre deux signes de vie) : la relecture du
           // direct échoue, le score affiché peut avoir du retard.

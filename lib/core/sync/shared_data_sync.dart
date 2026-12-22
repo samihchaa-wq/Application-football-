@@ -260,7 +260,8 @@ class SharedDataRefreshCoordinator {
       ..invalidate(matchAvailabilityBoardProvider)
       ..invalidate(publishedMatchCompositionProvider)
       ..invalidate(publishedSportMatchResultProvider)
-      ..invalidate(sportMotmVoteProvider);
+      ..invalidate(sportMotmVoteProvider)
+      ..invalidate(unreadNotificationCountProvider);
   }
 
   void _invalidateSharedCaches() {
@@ -286,8 +287,7 @@ class SharedDataRefreshCoordinator {
       ..invalidate(statisticsBadgeEmblemsProvider)
       // « Forme actuelle » sur l'accueil et fiche joueur ouverte.
       ..invalidate(playerCardDetailsProvider)
-      ..invalidate(hasUnseenBadgeProvider)
-      ..invalidate(unreadNotificationCountProvider);
+      ..invalidate(hasUnseenBadgeProvider);
   }
 }
 

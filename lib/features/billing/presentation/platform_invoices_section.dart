@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
@@ -248,7 +249,9 @@ class _InvoiceList extends ConsumerWidget {
     try {
       final count = await ref.read(invoiceRepositoryProvider).issuePending();
       messenger.showSnackBar(
-        SnackBar(content: Text('$count facture(s) émise(s).')),
+        SnackBar(
+            content: Text(
+                '${AppFormats.counted(count, 'facture émise', 'factures émises')}.')),
       );
     } catch (_) {
       messenger.showSnackBar(

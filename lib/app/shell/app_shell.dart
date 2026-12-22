@@ -307,11 +307,8 @@ class _AppShellState extends ConsumerState<AppShell>
         // Statistiques désactivées : seul leur onglet disparaît. La barre
         // reste le seul chemin de l'accueil vers le calendrier. Réglages pas
         // encore lus ou illisibles (hors ligne) : on garde tous les onglets.
-        final statsEnabled = ref
-                .watch(clubModulesProvider)
-                .valueOrNull
-                ?.isEnabled(ClubModule.statistics) ??
-            true;
+        final statsEnabled =
+            ref.watch(clubModuleStateProvider(ClubModule.statistics)) ?? true;
         // Téléphone couché (812 × 375) : la barre du bas et l'en-tête prenaient
         // presque toute la hauteur et plus aucune ligne de tableau ne tenait.
         // Peu de hauteur et assez de largeur : navigation sur le côté.

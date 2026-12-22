@@ -36,6 +36,7 @@ class MatchLiveSession {
     required this.lineupRevision,
     required this.pilotActive,
     required this.pilotIsMe,
+    this.pilotTurn = 0,
     this.pilotFirstName,
     this.runningSince,
     this.startedAt,
@@ -62,6 +63,7 @@ class MatchLiveSession {
       lineupRevision: (json['lineup_revision'] as num?)?.toInt() ?? 0,
       pilotActive: json['pilot_active'] == true,
       pilotIsMe: json['pilot_is_me'] == true,
+      pilotTurn: (json['pilot_turn'] as num?)?.toInt() ?? 0,
       pilotFirstName: _nameOrNull(json['pilot_first_name']),
     );
   }
@@ -88,6 +90,10 @@ class MatchLiveSession {
   /// Ce téléphone est le pilote actif. La session Auth elle-même n'est jamais
   /// exposée par le serveur.
   final bool pilotIsMe;
+
+  /// Augmente quand un autre téléphone prend la place de pilote, jamais quand
+  /// le même la reprend.
+  final int pilotTurn;
 
   /// Prénom du pilote actif, pour afficher « Pilote : Prénom ». Nul quand
   /// personne ne pilote.

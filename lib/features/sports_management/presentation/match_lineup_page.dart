@@ -79,11 +79,7 @@ class MatchLineupPage extends ConsumerWidget {
     // exact où le Live devient disponible.
     final liveTooEarly = isMatchLiveTooEarly(matchInfo?.kickoffAt);
     final predictionClosed = isMatchPredictionClosed(matchInfo?.kickoffAt) ||
-        !(ref
-                .watch(clubModulesProvider)
-                .valueOrNull
-                ?.isEnabled(ClubModule.predictions) ??
-            true);
+        !(ref.watch(clubModuleStateProvider(ClubModule.predictions)) ?? true);
 
     if (isAdmin) {
       final adminSection = section == 'prediction' && predictionClosed

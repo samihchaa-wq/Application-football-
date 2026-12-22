@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
@@ -132,12 +133,12 @@ class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
           (
             'Encaissé',
             formatEuros(totals.collectedCents),
-            '${totals.payments} paiement(s)'
+            AppFormats.counted(totals.payments, 'paiement')
           ),
           (
             'Remboursé',
             formatEuros(totals.refundedCents),
-            '${totals.refunds} remboursement(s)'
+            AppFormats.counted(totals.refunds, 'remboursement')
           ),
           (
             'Frais Stripe',
@@ -162,7 +163,8 @@ class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
               if (totals.gifts > 0)
                 Chip(
                   avatar: const Icon(Icons.card_giftcard_outlined, size: 16),
-                  label: Text('${totals.gifts} période(s) offerte(s)'),
+                  label: Text(AppFormats.counted(
+                      totals.gifts, 'période offerte', 'périodes offertes')),
                 ),
             ],
           ),

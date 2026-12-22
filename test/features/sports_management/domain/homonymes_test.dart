@@ -226,6 +226,41 @@ void main() {
     expect(options.roster.map((o) => o.displayName), ['Hugo M.', 'Hugo D.']);
   });
 
+  test('le joueur proposé à l’ajout porte le nom que lui donne la feuille', () {
+    final options = MatchLiveAddPlayerOptions.fromRpc({
+      'match_id': 'm',
+      'roster': [
+        {
+          'participant_id': 'p3',
+          'season_player_id': 's3',
+          'display_name': 'Hugo',
+          'last_name': 'Meyer',
+        },
+        {
+          'participant_id': 'p4',
+          'season_player_id': 's4',
+          'display_name': 'Léo',
+          'last_name': 'Petit',
+        },
+      ],
+      'guests': [
+        for (final (id, last) in const [('g1', 'Dupont'), ('g2', 'Durand')])
+          {
+            'guest_player_id': id,
+            'display_name': 'Max $last (Invité)',
+            'last_name': last,
+            'is_guest': true,
+          },
+      ],
+    }, sheetNames: const {
+      'p1': 'Hugo Ma.',
+      'p2': 'Hugo Mer.',
+      'p3': 'Hugo Mey.',
+    });
+    expect(options.roster.map((o) => o.displayName), ['Hugo Mey.', 'Léo']);
+    expect(options.guests.map((o) => o.displayName), ['Max Dup.', 'Max Dur.']);
+  });
+
   test('ancien match : deux « Hugo » sont proposés avec leur nom complet', () {
     final context = HistoryEntryContext.fromJson({
       'players': [

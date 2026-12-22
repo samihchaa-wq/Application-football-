@@ -7,7 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract interface class MatchLiveRepository {
   Future<MatchLiveStateBundle> fetchLiveState(String matchId);
-  Future<MatchLiveAddPlayerOptions> fetchAddPlayerOptions(String matchId);
+
+  /// [sheetNames] : noms de la feuille du Live, par participant.
+  Future<MatchLiveAddPlayerOptions> fetchAddPlayerOptions(
+    String matchId, {
+    Map<String, String> sheetNames = const {},
+  });
 
   /// Tente de prendre la place de pilote. Si un autre téléphone la tient
   /// encore, le snapshot renvoyé l'indique sans lui voler la main.
@@ -135,13 +140,14 @@ class SupabaseMatchLiveRepository implements MatchLiveRepository {
 
   @override
   Future<MatchLiveAddPlayerOptions> fetchAddPlayerOptions(
-    String matchId,
-  ) async {
+    String matchId, {
+    Map<String, String> sheetNames = const {},
+  }) async {
     final response = await _client.rpc(
       'get_match_live_add_player_options',
       params: {'p_match_id': matchId},
     );
-    return MatchLiveAddPlayerOptions.fromRpc(response);
+    return MatchLiveAddPlayerOptions.fromRpc(response, sheetNames: sheetNames);
   }
 
   @override

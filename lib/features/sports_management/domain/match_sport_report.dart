@@ -78,7 +78,7 @@ class MatchSportReport {
       liveFinished: json['live_finished'] == true,
       liveExported: json['live_exported'] == true,
       correctionClosesAt: _dateOrNull(json['correction_closes_at']),
-      addableRoster: withHomonymInitials(rosterRaw)
+      addableRoster: withSheetNames(rosterRaw, names)
           .map(MatchReportAddablePlayer.fromJson)
           .toList(),
       addableGuests: guestsRaw is List
