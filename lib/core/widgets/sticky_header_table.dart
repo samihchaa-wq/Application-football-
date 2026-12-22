@@ -135,7 +135,8 @@ double pfTablePinnedWidthForNames(
 class PfTableRankCell extends StatelessWidget {
   const PfTableRankCell({required this.rank, this.color, super.key});
 
-  final int rank;
+  /// `null` : pas de rang (valeur à zéro), affiché « – ».
+  final int? rank;
   final Color? color;
 
   @override
@@ -148,7 +149,7 @@ class PfTableRankCell extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerRight,
           child: Text(
-            '$rank',
+            '${rank ?? '–'}',
             maxLines: 1,
             textAlign: TextAlign.end,
             style: pfTableRankTextStyle(context, color: color),

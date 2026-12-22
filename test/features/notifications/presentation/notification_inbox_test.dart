@@ -329,9 +329,33 @@ void main() {
       await tester.tap(find.byTooltip('Supprimer cette notification').first);
       await tester.pumpAndSettle();
 
+      // Pendant le message « Annuler », rien n'est encore supprimé en base.
       expect(find.text('À supprimer'), findsNothing);
       expect(find.text('Garde'), findsOneWidget);
+      expect(inbox.deleted, isEmpty);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       expect(inbox.deleted, [1]);
+    });
+
+    testWidgets('« Annuler » remet la notification sans la supprimer', (
+      tester,
+    ) async {
+      final inbox = _FakeInbox([_entry(1, 'À garder')]);
+      await _pumpHistory(tester, inbox);
+
+      await tester.tap(find.byTooltip('Supprimer cette notification'));
+      await tester.pumpAndSettle();
+      expect(find.text('À garder'), findsNothing);
+
+      await tester.tap(find.text('Annuler'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      expect(find.text('À garder'), findsOneWidget);
+      expect(inbox.deleted, isEmpty);
     });
 
     testWidgets('un échec de suppression remet la ligne et le dit', (
@@ -341,6 +365,8 @@ void main() {
       await _pumpHistory(tester, inbox);
 
       await tester.tap(find.byTooltip('Supprimer cette notification'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
 
       expect(find.text('Reste là'), findsOneWidget);

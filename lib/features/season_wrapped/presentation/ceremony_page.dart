@@ -43,6 +43,10 @@ class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
       backgroundColor: _kInk,
       body: SafeArea(
         child: state.when(
+          // Relecture de l'état (retour dans l'appli, toutes les 5 min) : on
+          // garde l'écran en place au lieu de repartir du début.
+          skipLoadingOnReload: true,
+          skipLoadingOnRefresh: true,
           loading: () => const Center(
             child: CircularProgressIndicator(color: _kGold),
           ),
@@ -367,29 +371,39 @@ class _Intro extends StatelessWidget {
     final closing = closes;
     return Column(
       children: [
-        const Spacer(),
-        const Text('🏆', style: TextStyle(fontSize: 72)),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          textAlign: TextAlign.center,
-          style: WrappedType.title(_kGold, size: 38),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: WrappedType.label(_kCream, size: 17),
-        ),
-        if (closing != null) ...[
-          const SizedBox(height: 10),
-          Text(
-            'Vote ouvert jusqu’au ${_date(closing)}',
-            textAlign: TextAlign.center,
-            style: WrappedType.label(_kCream.withValues(alpha: .7), size: 14),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('🏆', style: TextStyle(fontSize: 72)),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: WrappedType.title(_kGold, size: 38),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    subtitle,
+                    textAlign: TextAlign.center,
+                    style: WrappedType.label(_kCream, size: 17),
+                  ),
+                  if (closing != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'Vote ouvert jusqu’au ${_date(closing)}',
+                      textAlign: TextAlign.center,
+                      style: WrappedType.label(_kCream.withValues(alpha: .7),
+                          size: 14),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-        ],
-        const Spacer(),
+        ),
         if (button != null) button!,
       ],
     );
@@ -411,7 +425,7 @@ String _date(DateTime d) {
     'novembre',
     'décembre',
   ];
-  return '${d.day} ${months[d.month - 1]}';
+  return '${AppFormats.dayOfMonth(d.day)} ${months[d.month - 1]}';
 }
 
 class _VoteStep extends StatelessWidget {
@@ -492,6 +506,14 @@ class _VoteStep extends StatelessWidget {
             style: WrappedType.label(_kCream.withValues(alpha: .75), size: 14),
           ),
         ],
+        if (category.candidates.any((c) => c.isMe)) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Tu es nominé : tu ne peux pas voter pour toi.',
+            textAlign: TextAlign.center,
+            style: WrappedType.label(_kGold.withValues(alpha: .9), size: 13),
+          ),
+        ],
         const SizedBox(height: 12),
         Expanded(
           child: category.candidates.isEmpty
@@ -505,7 +527,12 @@ class _VoteStep extends StatelessWidget {
                   builder: (context, box) {
                     // Trois par ligne ; les nominés sont centrés, en hauteur
                     // dans l'espace libre et en largeur sur la dernière ligne.
-                    final tileWidth = (box.maxWidth - 16) / 3;
+                    // Largeur plafonnée et réduite sur un écran bas : photo ET
+                    // nom restent visibles au-dessus du bouton.
+                    final byHeight = (box.maxHeight - 64) / .9;
+                    final tileWidth = ((box.maxWidth - 16) / 3)
+                        .clamp(0.0, 150.0)
+                        .clamp(0.0, byHeight < 84 ? 84.0 : byHeight);
                     return Center(
                       child: SingleChildScrollView(
                         child: Wrap(
@@ -576,7 +603,7 @@ class _Summary extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'TU AS VOTÉ !',
+          alreadyVoted || votedNow ? 'TU AS VOTÉ !' : 'AUCUN VOTE',
           style: WrappedType.title(_kGold, size: 38),
         ),
         const SizedBox(height: 6),
@@ -694,6 +721,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
   Widget build(BuildContext context) {
     final results = ref.watch(ceremonyResultsProvider);
     return results.when(
+      skipLoadingOnReload: true,
       loading: () =>
           const Center(child: CircularProgressIndicator(color: _kGold)),
       error: (_, __) => const _Message('Résultats indisponibles.'),
@@ -831,90 +859,102 @@ class _Reveal extends StatelessWidget {
           textAlign: TextAlign.center,
           style: WrappedType.title(_kGold, size: 30),
         ),
-        const Spacer(),
-        if (!revealed)
-          GestureDetector(
-            onTap: onReveal,
-            child: Column(
-              children: [
-                if (result.badge != null) ...[
-                  BadgeEmblem(
-                    emoji: '🏆',
-                    imageUrl: result.badge!.imageUrl,
-                    color: result.badge!.color,
-                    descriptor: BadgeDescriptor(
-                      result.badge!.name.toUpperCase(),
-                      '$year',
-                      true,
-                    ),
-                    size: 170,
-                  ),
-                  const SizedBox(height: 20),
-                ],
-                Text(
-                  'Le vainqueur est…',
-                  style: WrappedType.title(_kCream, size: 26),
-                ),
-              ],
-            ),
-          )
-        else if (winners.isEmpty)
-          Text(
-            'Aucun vote dans cette catégorie.',
-            textAlign: TextAlign.center,
-            style: WrappedType.label(_kCream, size: 16),
-          )
-        else
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: reduced ? 1 : 0, end: 1),
-            duration: const Duration(milliseconds: 700),
-            curve: Curves.easeOutBack,
-            builder: (context, t, child) => Opacity(
-              opacity: t.clamp(0, 1),
-              child: Transform.scale(scale: .7 + .3 * t, child: child),
-            ),
-            child: Column(
-              children: [
-                for (final w in winners) ...[
-                  _Portrait(
-                    candidate: w.candidate,
-                    size: 130,
-                    goalkeeper: goalkeeper,
-                    ring: true,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    w.candidate.name.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: WrappedType.title(_kGold, size: 34),
-                  ),
-                  Text(
-                    '${w.votes} vote${w.votes > 1 ? 's' : ''}',
-                    style: WrappedType.label(_kCream, size: 15),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (result.iWon && result.badge != null)
-                  _BadgeWon(
-                    category: result.key,
-                    badge: result.badge!,
-                    year: year,
-                  ),
-                for (final p in result.podium.where((e) => e.rank > 1))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      '${p.rank}. ${p.candidate.name} · ${p.votes}',
-                      style: WrappedType.label(
-                        _kCream.withValues(alpha: .8),
-                        size: 15,
+        // Défilement : à égalité, plusieurs gagnants + badge dépassent l'écran.
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!revealed)
+                    GestureDetector(
+                      onTap: onReveal,
+                      child: Column(
+                        children: [
+                          if (result.badge != null) ...[
+                            BadgeEmblem(
+                              emoji: '🏆',
+                              imageUrl: result.badge!.imageUrl,
+                              color: result.badge!.color,
+                              descriptor: BadgeDescriptor(
+                                result.badge!.name.toUpperCase(),
+                                '$year',
+                                true,
+                              ),
+                              size: 170,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+                          Text(
+                            'Le vainqueur est…',
+                            style: WrappedType.title(_kCream, size: 26),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (winners.isEmpty)
+                    Text(
+                      'Aucun vote dans cette catégorie.',
+                      textAlign: TextAlign.center,
+                      style: WrappedType.label(_kCream, size: 16),
+                    )
+                  else
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: reduced ? 1 : 0, end: 1),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutBack,
+                      builder: (context, t, child) => Opacity(
+                        opacity: t.clamp(0, 1),
+                        child:
+                            Transform.scale(scale: .7 + .3 * t, child: child),
+                      ),
+                      child: Column(
+                        children: [
+                          for (final w in winners) ...[
+                            _Portrait(
+                              candidate: w.candidate,
+                              size: 130,
+                              goalkeeper: goalkeeper,
+                              ring: true,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              w.candidate.name.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              style: WrappedType.title(_kGold, size: 34),
+                            ),
+                            Text(
+                              '${w.votes} vote${w.votes > 1 ? 's' : ''}',
+                              style: WrappedType.label(_kCream, size: 15),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                          if (result.iWon && result.badge != null)
+                            _BadgeWon(
+                              category: result.key,
+                              badge: result.badge!,
+                              year: year,
+                            ),
+                          for (final p
+                              in result.podium.where((e) => e.rank > 1))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                '${p.rank}. ${p.candidate.name} · ${p.votes}',
+                                style: WrappedType.label(
+                                  _kCream.withValues(alpha: .8),
+                                  size: 15,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        const Spacer(),
+        ),
         _GoldButton(
           label: revealed ? buttonLabel : 'DÉVOILER',
           onPressed: revealed ? onNext : onReveal,

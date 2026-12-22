@@ -41,3 +41,9 @@ Deno.test("sans date ni prix lisibles, l'e-mail reste juste", () => {
   assert(!mail.text.includes("null"));
   assert(!mail.text.includes("€"));
 });
+
+Deno.test("l'e-mail d'accueil rappelle l'identifiant de connexion", () => {
+  const mail = welcomeMail({ ...base, username: "karimd" });
+  assertStringIncludes(mail.text, "Ton identifiant pour te connecter : karimd");
+  assert(!welcomeMail({ ...base }).text.includes("identifiant pour"));
+});

@@ -310,6 +310,10 @@ Future<void> _showProfileLinkDialog(
   final currentIsAvailable = profiles.any(
     (profile) => profile.id == player.linkedProfileId,
   );
+  // Compte relié devenu inactif : absent de la liste, il serait détaché sans
+  // prévenir. On le dit avant l'enregistrement.
+  final currentIsInactive =
+      player.linkedProfileId != null && !currentIsAvailable;
   var selectedProfileId =
       currentIsAvailable ? player.linkedProfileId ?? '' : '';
   var saving = false;
@@ -335,6 +339,15 @@ Future<void> _showProfileLinkDialog(
                 'compte est déjà relié à un autre joueur, la liaison sera '
                 'déplacée vers celui-ci.',
               ),
+              if (currentIsInactive) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Le compte actuellement relié n’est plus actif. Si tu '
+                  'enregistres, ${player.displayName} sera détaché de ce '
+                  'compte.',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               if (profiles.isEmpty)
                 const Text('Aucun compte actif disponible.')

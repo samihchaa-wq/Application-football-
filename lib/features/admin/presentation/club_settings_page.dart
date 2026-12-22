@@ -14,6 +14,7 @@ import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:image_picker/image_picker.dart';
@@ -406,6 +407,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Future<void> _copyInviteLink() async {
     final club = _club;
     if (club == null) return;
+    if (club.inviteCodeIsExpired()) {
+      await showExpiredInviteNotice(context);
+      return;
+    }
     await copyLinkOrShow(
       context,
       link: club.inviteLink,
