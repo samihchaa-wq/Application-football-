@@ -1,4 +1,6 @@
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -47,4 +49,38 @@ void main() {
       0.25,
     );
   });
+
+  test('l’accès du club est relu quand un autre compte se connecte', () async {
+    final account = StateProvider<String?>((ref) => 'compte-suspendu');
+    late final ProviderContainer container;
+    final fake = _FakeAccessRepository({
+      'compte-suspendu': 'suspended',
+      'compte-ouvert': 'active',
+    }, () => container.read(account));
+    container = ProviderContainer(
+      overrides: [
+        clubSessionIdentityProvider.overrideWith((ref) => ref.watch(account)),
+        clubSubscriptionRepositoryProvider.overrideWithValue(fake),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(await container.read(myClubAccessProvider.future), 'suspended');
+    container.read(account.notifier).state = 'compte-ouvert';
+    expect(await container.read(myClubAccessProvider.future), 'active');
+  });
+}
+
+class _FakeAccessRepository implements ClubSubscriptionRepository {
+  _FakeAccessRepository(this._byAccount, this._current);
+
+  final Map<String, String> _byAccount;
+  final String? Function() _current;
+
+  @override
+  Future<String> fetchMyClubAccess() async =>
+      _byAccount[_current()] ?? 'unknown';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
