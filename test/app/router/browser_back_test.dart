@@ -15,6 +15,7 @@ void main() {
   const question = 'Quitter sans enregistrer\u00A0?';
   late GoRouter router;
   late int forwards;
+  late int backs;
   var dirty = false;
 
   Widget form() => UnsavedChangesGuard(
@@ -62,6 +63,7 @@ void main() {
   Future<void> pump(WidgetTester tester, {required bool unsaved}) async {
     dirty = unsaved;
     forwards = 0;
+    backs = 0;
     tester.view
       ..physicalSize = const Size(390, 844)
       ..devicePixelRatio = 1;
@@ -118,7 +120,11 @@ void main() {
         ),
       ],
     );
-    final observer = BrowserBackObserver(router, goForward: () => forwards++);
+    final observer = BrowserBackObserver(
+      router,
+      goForward: () => forwards++,
+      goBack: () => backs++,
+    );
     tester.binding.addObserver(observer);
     addTearDown(() {
       tester.binding.removeObserver(observer);
@@ -259,13 +265,65 @@ void main() {
       expect(find.text('formulaire'), findsNothing);
       expect(find.text('calendrier'), findsOneWidget);
     });
+  });
 
-    testWidgets('une adresse ouverte passe toujours', (tester) async {
+  group('adresse ouverte (notification du téléphone, lien)', () {
+    testWidgets('rien de saisi : ferme ce qui est ouvert et passe', (
+      tester,
+    ) async {
       await pump(tester, unsaved: false);
-      await tap(tester, 'nouvel événement');
+      for (final way in [
+        'nouvel événement',
+        'ouvrir le match',
+        'ouvrir une fenêtre',
+      ]) {
+        await tap(tester, way);
+        await browserGoes(tester, '/stats', link: true);
+        expect(find.text('stats'), findsOneWidget, reason: way);
+        expect(find.text('fenêtre'), findsNothing, reason: way);
+        await tap(tester, 'Calendrier');
+        expect(find.text('calendrier'), findsOneWidget, reason: way);
+      }
+      expect(forwards + backs, 0);
+    });
+
+    testWidgets('une saisie en cours : demande d’abord', (tester) async {
+      await pump(tester, unsaved: true);
+      for (final way in ['nouvel événement', 'ouvrir le match']) {
+        backs = 0;
+        await tap(tester, way);
+        await browserGoes(tester, '/stats', link: true);
+        expect(find.text(question), findsOneWidget, reason: way);
+        await tap(tester, 'Continuer la saisie');
+        expect(find.text('formulaire'), findsOneWidget, reason: way);
+        // Le navigateur revient sur la page affichée : ce n'est pas un retour.
+        expect(backs, 1, reason: way);
+        await browserGoes(tester, '/matches');
+        expect(find.text(question), findsNothing, reason: way);
+        expect(find.text('formulaire'), findsOneWidget, reason: way);
+
+        // Deux notifications de suite : une seule question, la dernière ouvre.
+        await browserGoes(tester, '/accueil', link: true);
+        await browserGoes(tester, '/stats', link: true);
+        expect(find.text(question), findsOneWidget, reason: way);
+        await tap(tester, 'Quitter');
+        expect(find.text('stats'), findsOneWidget, reason: way);
+        expect(backs, 1, reason: way);
+        await tap(tester, 'Calendrier');
+        expect(find.text('calendrier'), findsOneWidget, reason: way);
+      }
+    });
+
+    testWidgets('une saisie sous une autre page n’est pas oubliée', (
+      tester,
+    ) async {
+      await pump(tester, unsaved: true);
+      await tap(tester, 'ouvrir le match');
+      await tap(tester, 'lire un texte');
       await browserGoes(tester, '/stats', link: true);
-      expect(find.text('stats'), findsOneWidget);
-      expect(forwards, 0);
+      expect(find.text(question), findsOneWidget);
+      await tap(tester, 'Continuer la saisie');
+      expect(find.text('texte'), findsOneWidget);
     });
   });
 }

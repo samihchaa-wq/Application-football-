@@ -90,11 +90,16 @@
     setTimeout(once, 2000);
   }
 
+  // L'appli déjà ouverte ne se recharge qu'en arrière-plan, et jamais pendant
+  // un travail en cours : le pilote du Live qui verrouille son téléphone, ou
+  // un compte rendu commencé avant d'aller lire un message ailleurs.
+  function canReload() {
+    return !flutterFirstFrameSeen ||
+      (document.visibilityState !== 'visible' && !userIsBusy());
+  }
+
   function applyPendingDeploymentWhenSafe() {
-    if (!pendingDeploymentVersion) return false;
-    if (flutterFirstFrameSeen && document.visibilityState === 'visible') {
-      return false;
-    }
+    if (!pendingDeploymentVersion || !canReload()) return false;
     var freshVersion = pendingDeploymentVersion;
     pendingDeploymentVersion = '';
     return navigateToDeploymentVersion(freshVersion);
@@ -251,7 +256,7 @@
       // version prend la main immédiatement. Une app déjà utilisée reste en
       // place jusqu’à ce qu’elle passe en arrière-plan afin de ne pas couper
       // une saisie ou une action métier en cours.
-      if (!flutterFirstFrameSeen || document.visibilityState !== 'visible') {
+      if (canReload()) {
         this.activate();
         return;
       }
@@ -311,19 +316,26 @@
 
     activateWhenSafe: function () {
       if (!this._worker || this._activationRequested) return;
-      if (!flutterFirstFrameSeen || document.visibilityState !== 'visible') {
-        this.activate();
-      }
+      if (canReload()) this.activate();
     }
   };
 
   checkDeploymentVersion();
   setInterval(checkDeploymentVersion, deploymentCheckIntervalMs);
   var hiddenSince = 0;
+  // Une saisie pas encore enregistrée : l'appli répond elle-même
+  // (asGrintaUnsavedChanges, voir lib/app/router/browser_history_web.dart).
+  function hasUnsavedChanges() {
+    try {
+      return !!window.asGrintaUnsavedChanges && !!window.asGrintaUnsavedChanges();
+    } catch (_) {
+      return false;
+    }
+  }
   // Vrai quand recharger la page ferait perdre un travail en cours : le pilote
-  // du Live (asGrintaKeepOpen, posé par l'appli) ou une saisie au clavier.
+  // du Live (asGrintaKeepOpen, posé par l'appli) ou une saisie.
   function userIsBusy() {
-    if (window.asGrintaKeepOpen === true) return true;
+    if (window.asGrintaKeepOpen === true || hasUnsavedChanges()) return true;
     var el = document.activeElement;
     if (!el) return false;
     var tag = (el.tagName || '').toUpperCase();
@@ -349,6 +361,14 @@
   window.addEventListener('pagehide', function () {
     if (applyPendingDeploymentWhenSafe()) return;
     window.asGrintaUpdate.activateWhenSafe();
+  });
+  // Page rechargée ou onglet fermé pendant une saisie : le navigateur demande
+  // confirmation.
+  window.addEventListener('beforeunload', function (event) {
+    if (!updateNavigationInProgress && hasUnsavedChanges()) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
   });
 
   if ('serviceWorker' in navigator) {
@@ -397,6 +417,12 @@
         return;
       }
       if (refreshing || updateNavigationInProgress) return;
+      // Version installée depuis une autre fenêtre : elle attend ici la fin du
+      // travail en cours.
+      if (userIsBusy()) {
+        checkDeploymentVersion();
+        return;
+      }
       refreshing = true;
       window.location.reload();
     });
@@ -558,6 +584,10 @@
   var pushReceivedCallback = null;
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'ASG_UNSAVED_CHANGES') {
+        event.ports[0].postMessage(hasUnsavedChanges());
+        return;
+      }
       if (!event.data || event.data.type !== 'ASG_PUSH_RECEIVED') return;
       if (!pushReceivedCallback) return;
       try {

@@ -21,6 +21,7 @@ const sandbox = {
   URLSearchParams,
   Promise,
   setTimeout,
+  MessageChannel,
   console,
   caches: { open: async () => ({}), keys: async () => [] },
   fetch: async (url) => {
@@ -95,15 +96,27 @@ async function click(url) {
 
   // Appli ouverte sur une ancienne version : la page s'ouvre tout de suite,
   // puis se recharge sur la version en ligne.
+  let unsaved = false;
   const openWindow = {
     url: scope + '#/matches',
     focus: async () => { calls.push(['focus']); },
     navigate: async (url) => { calls.push(['navigate', url]); },
+    postMessage: (message, [port]) => {
+      if (message.type !== 'ASG_UNSAVED_CHANGES') return;
+      port.postMessage(unsaved);
+      port.close();
+    },
   };
   windows = [openWindow];
   deployed = 'newer';
   await click('matches/m1/lineup?section=composition');
   const outdated = calls.splice(0);
+  // Une saisie en cours : la page s'ouvre (l'application pose la question),
+  // mais rien n'est rechargé.
+  unsaved = true;
+  await click('matches/m1/vote');
+  const typing = calls.splice(0);
+  unsaved = false;
   // Déjà à jour : pas de rechargement.
   deployed = 'test';
   await click('matches/m1/vote');
@@ -111,7 +124,8 @@ async function click(url) {
   deployed = null;
 
   process.stdout.write(JSON.stringify({
-    targets, withoutWindow, withWindow, composition, outdated, upToDate,
+    targets, withoutWindow, withWindow, composition, outdated, typing,
+    upToDate,
   }));
 })().catch((error) => { console.error(error); process.exit(1); });
 ''';
@@ -166,6 +180,10 @@ void main() {
           '$home?_asg_release=newer'
               '#/matches/m1/lineup?section=composition&from=notification',
         ],
+      ]);
+      expect(output['typing'], [
+        ['navigate', '$home#/matches/m1/vote'],
+        ['focus'],
       ]);
       expect(output['upToDate'], [
         ['navigate', '$home#/matches/m1/vote'],

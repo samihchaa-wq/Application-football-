@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/app/router/browser_back.dart';
+import 'package:petit_filet/app/router/browser_history.dart';
 import 'package:petit_filet/app/router/auth_redirect.dart';
 import 'package:petit_filet/app/router/deferred_route_page.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
     deferred as club_kits;
@@ -595,6 +597,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
+  shareUnsavedChanges(anyUnsavedChanges);
   final backObserver = BrowserBackObserver(router);
   WidgetsBinding.instance.addObserver(backObserver);
   ref.onDispose(() => WidgetsBinding.instance.removeObserver(backObserver));

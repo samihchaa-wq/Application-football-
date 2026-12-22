@@ -47,6 +47,18 @@ Iterable<_UnsavedChangesGuardState> _unsaved(
 bool hasUnsavedChanges(NavigatorState? navigator) =>
     _unsaved(navigator, onTop: true).isNotEmpty;
 
+/// Une saisie est-elle en cours, ou en train de s'enregistrer, quelque part ?
+/// Recharger l'application la ferait perdre.
+bool anyUnsavedChanges() =>
+    _guards.any((guard) => guard.widget.saving || guard._hasChanges);
+
+/// Avant d'ouvrir une autre adresse à la place de toutes les pages ouvertes :
+/// vrai s'il n'y a rien à perdre, ou si la personne accepte de le perdre.
+Future<bool> confirmLeavingEverything() async {
+  final unsaved = _guards.where((guard) => guard._hasChanges).firstOrNull;
+  return unsaved == null || await unsaved.widget.confirm(unsaved.context);
+}
+
 /// Avant de changer d'onglet : vrai s'il n'y a rien à perdre dans les pages de
 /// [navigator], ou si la personne accepte de le perdre.
 ///
