@@ -12,11 +12,39 @@
 --     ajouter un seul match passé vidait « Précédente » ;
 --   * le même geste effaçait les buts et hommes du match des anciens matchs
 --     officiels sans score connu, et classait « gardien » un joueur de champ
---     qui avait dépanné une seule fois dans les buts.
+--     qui avait dépanné une seule fois dans les buts ;
+--   * un fichier tapé sans accents (« Theo ») ne se reliait pas au joueur
+--     de l'effectif (« Théo ») : deux lignes pour une seule personne.
 --
 -- Un match n'est jamais compté deux fois : l'ajout et l'import refusent déjà
 -- un match présent au calendrier de l'application. Aucune donnée n'est
 -- réécrite ici ; sans match passé dans une saison suivie, rien ne change.
+
+-- ---------------------------------------------------------------------------
+-- 0. Un même nom, à la casse, aux accents, aux tirets et aux apostrophes près
+-- ---------------------------------------------------------------------------
+-- Même règle dans l'application : nameKey() de lib/core/utils/name_compare.dart.
+create function private.fold_name(p_name text)
+returns text
+language sql
+immutable
+strict
+parallel safe
+set search_path to ''
+as $function$
+  select btrim(regexp_replace(
+    translate(
+      replace(replace(replace(
+        regexp_replace(normalize(lower(p_name), NFD), '[\u0300-\u036f]', '', 'g'),
+        'œ', 'oe'), 'æ', 'ae'), 'ß', 'ss'),
+      'đħıłøŧ’', 'dhilot'''),
+    '[\s\u00a0\u202f\u2010-\u2015-]+', ' ', 'g'));
+$function$;
+
+alter function private.fold_name(text) owner to club_scope;
+revoke all on function private.fold_name(text) from public, anon;
+-- Appelée par les vues de statistiques, avec les droits de la personne connectée.
+grant execute on function private.fold_name(text) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 1. Les matchs passés d'une saison, reliés à son effectif
@@ -65,7 +93,7 @@ set search_path to ''
 as $function$
   with line as (
     select player.player_id,
-      private.normalize_player_name(player.source_name) as name_key,
+      private.fold_name(player.source_name) as name_key,
       player.goals, player.is_motm,
       coalesce(player.is_goalkeeper, false) as in_goal,
       result.goals_for, result.goals_against
@@ -78,7 +106,7 @@ as $function$
       count(*) over (partition by named.name_key) as namesakes
     from public.season_players sp
     cross join lateral (
-      select private.normalize_player_name(
+      select private.fold_name(
         concat_ws(' ', sp.first_name, nullif(sp.last_name, ''))
       ) as name_key
     ) named
@@ -170,7 +198,9 @@ begin
     union all
     select 'previous', v_previous_season where v_previous_season is not null
   ),
-  identity as (
+  -- Calculé une seule fois : relu pour chaque présence, il rendait un gros
+  -- import (350 matchs, 125 joueurs) plus long que la limite de 8 secondes.
+  identity as materialized (
     select player.id as player_id,
       coalesce(
         (select nullif(btrim(concat_ws(' ', sp.first_name, nullif(sp.last_name, ''))), '')
@@ -232,10 +262,10 @@ begin
       -- Deux joueurs du même nom : le second est distingué, la ligne de
       -- statistiques exige un nom unique par période.
       case when row_number() over (
-        partition by scope, lower(btrim(player_name)) order by matches_played desc, player_id
+        partition by scope, private.fold_name(player_name) order by matches_played desc, player_id
       ) = 1 then player_name
       else player_name || ' (' || row_number() over (
-        partition by scope, lower(btrim(player_name)) order by matches_played desc, player_id
+        partition by scope, private.fold_name(player_name) order by matches_played desc, player_id
       ) || ')' end as unique_name
     from per_player
   )
@@ -472,10 +502,13 @@ with open_season AS (
         ), roster_position AS (
          -- Le poste de l'effectif fait foi : un gardien inscrit après l'import
          -- de ses anciens matchs reste une seule et même personne.
-         SELECT lower(btrim(asp.full_name)) AS name_key,
+         -- Son nom aussi, s'il est écrit autrement dans les anciens matchs.
+         SELECT private.fold_name(asp.full_name) AS name_key,
+            (array_agg(asp.full_name ORDER BY season.name DESC, asp.is_active DESC, asp.season_player_id))[1] AS full_name,
             bool_or(asp.is_goalkeeper) AS is_goalkeeper
            FROM app_season_player asp
-          GROUP BY (lower(btrim(asp.full_name)))
+             JOIN seasons season ON season.id = asp.season_id
+          GROUP BY (private.fold_name(asp.full_name))
          HAVING bool_or(asp.is_goalkeeper) = bool_and(asp.is_goalkeeper)
         ), shown_season_player AS (
          -- Saison affichée = matchs de l'application + matchs passés ajoutés.
@@ -556,7 +589,7 @@ with open_season AS (
             h.season_name AS period_label,
             h.display_rank,
             h.display_rank AS display_order,
-            h.player_name,
+            COALESCE(rp.full_name, h.player_name) AS player_name,
             COALESCE(rp.is_goalkeeper, h.is_goalkeeper) AS is_goalkeeper,
             h.matches_played,
             h.wins,
@@ -572,11 +605,12 @@ with open_season AS (
             NULL::text AS app_full_name
            FROM historical_player_statistics h
              CROSS JOIN prev_has_app ph
-             LEFT JOIN roster_position rp ON rp.name_key = lower(btrim(h.player_name))
+             LEFT JOIN roster_position rp ON rp.name_key = private.fold_name(h.player_name)
           WHERE h.scope = 'previous'::text AND NOT ph.has_app
         ), historical_all_time AS (
          SELECT h.player_id,
-            h.player_name,
+            private.fold_name(h.player_name) AS name_key,
+            COALESCE(rp.full_name, h.player_name) AS player_name,
             h.profile_id,
             COALESCE(rp.is_goalkeeper, h.is_goalkeeper) AS is_goalkeeper,
             h.matches_played,
@@ -588,10 +622,13 @@ with open_season AS (
             COALESCE(h.clean_sheets, 0) AS clean_sheets,
             COALESCE(h.team_clean_sheets, 0) AS team_clean_sheets
            FROM historical_player_statistics h
-             LEFT JOIN roster_position rp ON rp.name_key = lower(btrim(h.player_name))
+             LEFT JOIN roster_position rp ON rp.name_key = private.fold_name(h.player_name)
           WHERE h.scope = 'all_time'::text
         ), app_all AS (
-         SELECT app_season_player.full_name,
+         -- Un joueur réinscrit avec une autre orthographe reste une seule
+         -- personne ; la dernière saison donne le nom affiché.
+         SELECT private.fold_name(app_season_player.full_name) AS name_key,
+            (array_agg(app_season_player.full_name ORDER BY season.name DESC, app_season_player.is_active DESC, app_season_player.season_player_id))[1] AS full_name,
             app_season_player.is_goalkeeper,
             max(app_season_player.profile_id::text)::uuid AS profile_id,
             sum(app_season_player.matches_played)::integer AS matches_played,
@@ -604,10 +641,11 @@ with open_season AS (
             sum(app_season_player.clean_sheets)::integer AS clean_sheets,
             sum(app_season_player.team_clean_sheets)::integer AS team_clean_sheets
            FROM app_season_player
-          GROUP BY app_season_player.full_name, app_season_player.is_goalkeeper
+             JOIN seasons season ON season.id = app_season_player.season_id
+          GROUP BY (private.fold_name(app_season_player.full_name)), app_season_player.is_goalkeeper
          HAVING sum(app_season_player.matches_played) > 0
         ), all_time_combined AS (
-         SELECT COALESCE(history.player_name, app.full_name) AS player_name,
+         SELECT COALESCE(app.full_name, history.player_name) AS player_name,
             COALESCE(history.profile_id, app.profile_id) AS profile_id,
             COALESCE(history.is_goalkeeper, app.is_goalkeeper) AS is_goalkeeper,
             COALESCE(history.matches_played, 0) + COALESCE(app.matches_played, 0) AS matches_played,
@@ -622,7 +660,7 @@ with open_season AS (
             history.player_id AS archive_player_id,
             app.full_name AS app_full_name
            FROM historical_all_time history
-             FULL JOIN app_all app ON lower(btrim(history.player_name)) = lower(btrim(app.full_name)) AND history.is_goalkeeper = app.is_goalkeeper
+             FULL JOIN app_all app ON history.name_key = app.name_key AND history.is_goalkeeper = app.is_goalkeeper
         ), all_time_ranked AS (
          SELECT 'all_time'::text AS period_key,
             'Toutes saisons'::text AS period_label,
@@ -1464,9 +1502,9 @@ AS $function$
         h.profile_id = p_profile_id
         or (
           h.profile_id is null
-          and lower(btrim(h.player_name)) in (
-            select distinct lower(
-              btrim(concat_ws(' ', sp.first_name, nullif(sp.last_name, '')))
+          and private.fold_name(h.player_name) in (
+            select distinct private.fold_name(
+              concat_ws(' ', sp.first_name, nullif(sp.last_name, ''))
             )
             from public.season_players sp
             where sp.profile_id = p_profile_id

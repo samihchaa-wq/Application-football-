@@ -461,9 +461,9 @@ select throws_ok(
 
 reset role;
 
--- Un admin retape le nom avec d'autres majuscules dans un effectif : la vue
--- regroupe les effectifs sur le nom exact et en fait une autre ligne
--- Carrière. La fiche suit la sienne, sans additionner l'autre.
+-- Un admin retape le nom avec d'autres majuscules dans un effectif : c'est
+-- toujours la même personne, une seule ligne Carrière. La fiche additionne les
+-- mêmes lignes d'effectif qu'elle.
 insert into public.season_players(
   id, season_id, player_id, first_name, last_name,
   is_goalkeeper, is_active, position
@@ -500,8 +500,8 @@ select is(
       and lower(player_name) = 'evolution testeur'
       and not is_goalkeeper
   ),
-  2,
-  'la vue fait deux lignes Carrière pour deux saisies du nom'
+  1,
+  'deux saisies du même nom ne font qu’une ligne Carrière'
 );
 
 select is(
@@ -517,7 +517,7 @@ select is(
     order by v.matches_played desc, v.goals desc
     limit 1
   ),
-  'la fiche suit sa ligne, sans l’effectif saisi avec d’autres majuscules'
+  'la fiche suit sa ligne, effectif saisi avec d’autres majuscules compris'
 );
 
 reset role;

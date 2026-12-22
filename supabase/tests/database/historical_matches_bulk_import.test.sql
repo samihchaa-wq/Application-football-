@@ -194,5 +194,35 @@ select is(
   0, 'aucune archive n’a été créée en double du calendrier'
 );
 
+-- Même volume avec les joueurs : gros effectif, fichier tapé sans accents.
+-- L'API coupe une requête d'un membre à 8 secondes ; ce lot en demandait plus
+-- de 60. 200 matchs : large marge sur une machine lente.
+reset role;
+insert into public.season_players(season_id, first_name, last_name, is_goalkeeper, is_active, position)
+select (select id from public.seasons order by name limit 1),
+  'Éloï', 'Numéro-' || chr(65 + n / 26) || chr(65 + n % 26), n % 15 = 0, true, 1000 + n
+from generate_series(0, 124) n;
+select set_config('test.gros_fichier', (
+  select pg_temp.doc(jsonb_agg(
+    pg_temp.match(current_setting('test.bulk_date')::date - 900 - d, 'Charge FC', 3)
+    || jsonb_build_object('present', (
+      select jsonb_agg(jsonb_build_object('name',
+        'ELOI NUMERO ' || chr(65 + ((d * 3 + k) % 125) / 26) || chr(65 + ((d * 3 + k) % 125) % 26)))
+      from generate_series(0, 14) k))))::text
+  from generate_series(1, 200) d), true);
+select pg_temp.as_profile('ab910000-0000-0000-0000-000000000001');
+set local role authenticated;
+set local statement_timeout = '8s';
+select is(
+  (public.admin_import_historical_matches(current_setting('test.gros_fichier')::jsonb) ->> 'imported')::integer,
+  200, '200 matchs de 15 joueurs, sans accents, passent dans le temps permis'
+);
+set local statement_timeout = 0;
+reset role;
+select is(
+  (select count(*)::integer from public.players where private.fold_name(display_name) like 'eloi numero %'),
+  125, 'et retrouvent les 125 joueurs de l’effectif, sans en créer'
+);
+
 select * from finish();
 rollback;

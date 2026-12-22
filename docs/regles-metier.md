@@ -137,6 +137,10 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 - Une personne inscrite après l’import retrouve ses anciens matchs si son
   prénom et son nom sont les mêmes que dans le fichier, et si elle est seule à
   les porter dans l’effectif.
+- Majuscules, accents, tirets et apostrophes ne comptent pas : « THEO MARTIN »
+  dans un fichier est Théo Martin de l’effectif, et « Etoile Rouge » est
+  l’adversaire Étoile Rouge. Si plusieurs joueurs correspondent, rien n’est
+  deviné.
 - Badges automatiques et manuels.
 - Photos de profil, de joueur et d’invité.
 

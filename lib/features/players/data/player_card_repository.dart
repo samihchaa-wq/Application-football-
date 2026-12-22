@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -195,7 +196,7 @@ class PlayerCardRepository {
       profiles!season_players_profile_id_fkey(first_name, surnom, photo_url)
     ''');
 
-    final wantedName = _normalize(key.fullName);
+    final wantedName = nameKey(key.fullName);
     final all = [
       for (final raw in rows as List) Map<String, dynamic>.from(raw as Map),
     ];
@@ -204,7 +205,7 @@ class PlayerCardRepository {
       final profileId = row['profile_id']?.toString();
       if (key.profileId != null && profileId == key.profileId) return true;
       if (wantedName.isEmpty) return false;
-      final fullName = _normalize(
+      final fullName = nameKey(
         '${row['first_name'] ?? ''} ${row['last_name'] ?? ''}',
       );
       return fullName == wantedName &&
@@ -385,9 +386,6 @@ class PlayerCardRepository {
     }
     return null;
   }
-
-  static String _normalize(String value) =>
-      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 }
 
 final playerCardRepositoryProvider = Provider<PlayerCardRepository>((ref) {

@@ -100,12 +100,9 @@ enum PlayerStat {
 bool isPlayerOfCard(PlayerStatistics player, PlayerCardKey key) {
   if (key.profileId != null && player.profileId == key.profileId) return true;
   if (key.fullName.isEmpty) return false;
-  return _normalize(player.fullName) == _normalize(key.fullName) &&
+  return nameKey(player.fullName) == nameKey(key.fullName) &&
       player.isGoalkeeper == key.isGoalkeeper;
 }
-
-String _normalize(String value) =>
-    value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
 /// Adresse du classement d'une statistique, ouvert depuis la fiche de [key]
 /// (dont la ligne sera mise en évidence).

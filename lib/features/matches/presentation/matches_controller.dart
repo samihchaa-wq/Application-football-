@@ -2,6 +2,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/matches/data/calendar_matches_local_cache.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -14,8 +15,7 @@ List<Map<String, dynamic>> dedupeOpponentsByName(
   List<Map<String, dynamic>> opponents, {
   String keepId = '',
 }) {
-  String key(Map<String, dynamic> o) =>
-      o['name'].toString().toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+  String key(Map<String, dynamic> o) => nameKey(o['name'].toString());
   final keptByName = <String, Map<String, dynamic>>{};
   for (final o in opponents) {
     final k = key(o);

@@ -175,8 +175,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     children: [
                       Text('1. Préparer le fichier',
                           style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       OutlinedButton(
                         key: const Key('history-import-copy-prompt'),
                         onPressed: _copyPrompt,
@@ -185,6 +184,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     ],
                   ),
                 )),
+                const SizedBox(height: 12),
                 Card(
                     child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -193,18 +193,21 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     children: [
                       Text('2. Choisir le document JSON',
                           style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       OutlinedButton(
                         key: const Key('history-import-select'),
                         onPressed:
                             _entry == null || _importing ? null : _chooseFile,
                         child: const Text('Choisir le fichier'),
                       ),
-                      if (_fileName != null) Text(_fileName!),
+                      if (_fileName != null) ...[
+                        const SizedBox(height: 8),
+                        Text(_fileName!),
+                      ],
                     ],
                   ),
                 )),
+                const SizedBox(height: 12),
                 if (_error != null)
                   Text(_error!,
                       style: TextStyle(color: theme.colorScheme.error)),

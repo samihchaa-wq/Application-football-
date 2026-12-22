@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:petit_filet/core/utils/name_compare.dart';
+
 /// Écrit à la française les dates du fichier : 2024-10-20 → 20/10/2024.
 String frenchDates(String text) => text.replaceAllMapped(
       RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b'),
@@ -117,7 +119,7 @@ class HistoryImportBatch {
       if (goalsTotal > scored) {
         throw FormatException('Match $number : plus de buteurs que de buts.');
       }
-      final identity = '$date|${opponent.trim().toLowerCase()}';
+      final identity = '$date|${nameKey(opponent)}';
       final signature = '$scored|$conceded|$home|$kind';
       if (seen.containsKey(identity) && seen[identity] != signature) {
         throw FormatException('Match $number : doublon contradictoire.');
