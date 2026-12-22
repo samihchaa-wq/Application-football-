@@ -20,9 +20,12 @@ description = "Empreinte SHA-256 du jeton de la tâche planifiée (pas le jeton)
 paths = ['''^supabase/functions/sync-as-grinta/(index|handler)\.ts$''']
 
 [[allowlists]]
-description = "Faux mot de passe du test « changer de mot de passe » (aucun compte ne l'utilise)"
+description = "Faux mot de passe des tests « changer de mot de passe » (aucun compte ne l'utilise)"
 # targetRules : sans lui, le chemin seul suffirait à ignorer tout le fichier.
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''^test/features/auth/presentation/auth_controller_test\.dart$''']
+paths = [
+  '''^test/features/auth/presentation/auth_controller_test\.dart$''',
+  '''^test/features/profile/presentation/profile_page_test\.dart$''',
+]
 regexes = ['''^AncienMotDePasse1$''']
