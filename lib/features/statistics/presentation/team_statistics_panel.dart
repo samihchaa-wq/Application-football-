@@ -957,13 +957,14 @@ class _StreakTile extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    // « 1 matchs sans victoire » : accord au singulier. Une série de zéro
+    // « 1 matchs sans victoire » : accord au singulier (0 aussi). Une série de zéro
     // (« 0 défaite d'affilée ») est une bonne nouvelle : pas de rouge.
-    final label = streak.length == 1
+    final label = streak.length <= 1
         ? this
             .label
             .replaceFirst('matchs', 'match')
             .replaceFirst('défaites', 'défaite')
+            .replaceFirst('victoires', 'victoire')
         : this.label;
     final color =
         streak.length == 0 ? theme.colorScheme.onSurfaceVariant : this.color;

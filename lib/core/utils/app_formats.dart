@@ -18,6 +18,9 @@ class AppFormats {
     return '$day/$month/$year';
   }
 
+  /// Numéro du jour écrit à la française : « 1er » le premier, sinon « 12 ».
+  static String dayOfMonth(int day) => day == 1 ? '1er' : '$day';
+
   /// Retourne l'heure au format 21h00.
   static String time(DateTime dt) {
     final local = dt.toClub();
