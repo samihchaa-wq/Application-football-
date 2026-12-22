@@ -336,6 +336,9 @@ class _AppShellState extends ConsumerState<AppShell>
         return Focus(
           canRequestFocus: false,
           skipTraversal: true,
+          // Sans cela, une liste de suggestions qui s'ouvre réorganise la page
+          // des lecteurs d'écran, et le champ perd le clavier sur le web.
+          includeSemantics: false,
           onKeyEvent: _focusBridge.onKeyEvent,
           child: Scaffold(
             backgroundColor: AppTheme.background,

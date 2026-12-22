@@ -391,9 +391,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         focusNode: _opponentFocus,
         optionsBuilder: (value) {
           final query = value.text.trim().toLowerCase();
-          // La liste s'ouvre dès l'appui, comme pour un match à venir. Ouverte
-          // à la première lettre, elle coupait la frappe d'une personne qui
-          // utilise un lecteur d'écran sur le web.
+          // La liste s'ouvre dès l'appui, comme pour un match à venir.
           if (query.isEmpty) return entryContext.opponents.take(8);
           return entryContext.opponents
               .where((name) => name.toLowerCase().contains(query))
