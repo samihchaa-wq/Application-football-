@@ -520,18 +520,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ponctuel, ouvert depuis le calendrier pendant l'intersaison.
       GoRoute(
         path: '/wrapped',
-        builder: (context, state) => DeferredRoutePage(
-          load: season_wrapped.loadLibrary,
-          builder: (_) => season_wrapped.SeasonWrappedPage(
-            preview: state.uri.queryParameters['apercu'] == '1',
-          ),
-        ),
+        builder: (context, state) {
+          final preview = state.uri.queryParameters['apercu'] == '1';
+          return DeferredRoutePage(
+            load: season_wrapped.loadLibrary,
+            builder: (_) => NotificationSeenMarker(
+              kinds: preview ? const [] : const ['year_wrapped'],
+              child: season_wrapped.SeasonWrappedPage(preview: preview),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/wrapped/ceremony',
         builder: (context, state) => DeferredRoutePage(
           load: ceremony_page.loadLibrary,
-          builder: (_) => ceremony_page.SeasonCeremonyPage(),
+          builder: (_) => NotificationSeenMarker(
+            kinds: const ['year_ceremony'],
+            child: ceremony_page.SeasonCeremonyPage(),
+          ),
         ),
       ),
       GoRoute(path: '/predictions', redirect: (_, __) => '/matches'),

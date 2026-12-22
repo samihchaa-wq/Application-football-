@@ -161,7 +161,8 @@ devient lue :
 Arriver sur l’écran qu’annonce une notification, par la notification ou par
 un autre chemin, la marque aussi lue : onglet Info (horaire, adresse, maillot,
 rendez-vous, domicile/extérieur), Compo, Effectif (convocation), Live, Prono,
-vote Homme du match, Armoire à badges.
+vote Homme du match, Armoire à badges, Effectif de l’admin (nouveau compte en
+attente), récap de l’année, cérémonie.
 
 Toucher la notification sur le téléphone ne suffit pas à la marquer lue.
 

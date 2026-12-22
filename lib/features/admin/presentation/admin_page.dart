@@ -12,6 +12,7 @@ import 'package:petit_filet/features/admin/presentation/season_recap_settings.da
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/players/presentation/member_contact_dialog.dart';
@@ -214,18 +215,25 @@ class _UsersAdminSection extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          _SegmentedBar<_UsersSection>(
-            selected: selected,
-            onSelected: onSelected,
-            items: [
-              (_UsersSection.validated, 'Validés'),
-              (
-                _UsersSection.pending,
-                groups.pending.isEmpty
-                    ? 'En attente'
-                    : 'En attente (${groups.pending.length})',
-              ),
-            ],
+          // « Nouveau compte en attente » devient lu ici, et de nouveau à
+          // chaque inscription reçue ou traitée pendant que la page est
+          // ouverte (d'où la clé).
+          NotificationSeenMarker(
+            key: ValueKey('pending-signups-${groups.pending.length}'),
+            kinds: const ['admin_pending_signup'],
+            child: _SegmentedBar<_UsersSection>(
+              selected: selected,
+              onSelected: onSelected,
+              items: [
+                (_UsersSection.validated, 'Validés'),
+                (
+                  _UsersSection.pending,
+                  groups.pending.isEmpty
+                      ? 'En attente'
+                      : 'En attente (${groups.pending.length})',
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           if (selected == _UsersSection.validated && rosterState != null)

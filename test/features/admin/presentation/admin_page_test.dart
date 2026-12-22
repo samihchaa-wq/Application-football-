@@ -6,6 +6,7 @@ import 'package:petit_filet/features/admin/presentation/admin_page.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
@@ -21,8 +22,10 @@ void main() {
   late _FakeAdminRepository repository;
   late _FakeRosterRepository roster;
   late _FakeMemberContacts contacts;
+  late _FakeInbox inbox;
 
   setUp(() {
+    inbox = _FakeInbox();
     repository = _FakeAdminRepository();
     roster = _FakeRosterRepository();
     contacts = _FakeMemberContacts();
@@ -44,6 +47,7 @@ void main() {
           clubRepositoryProvider.overrideWithValue(_FakeClubRepository()),
           rosterRepositoryProvider.overrideWithValue(roster),
           memberContactsRepositoryProvider.overrideWithValue(contacts),
+          notificationInboxRepositoryProvider.overrideWithValue(inbox),
         ],
         child: MaterialApp(home: home),
       ),
@@ -77,6 +81,25 @@ void main() {
     expect(find.text('Karim'), findsOneWidget);
     expect(find.text('Samih'), findsOneWidget);
     expect(find.text('Maxime'), findsNothing);
+  });
+
+  testWidgets(
+      '« Nouveau compte en attente » devient lu ici, et à chaque compte',
+      (tester) async {
+    repository.profiles = [_profile('p-2', 'Maxime', status: 'pending')];
+    await pumpAdmin(tester);
+    expect(inbox.marked, [
+      ['admin_pending_signup'],
+    ]);
+
+    // Compte validé (ou autre inscription reçue) pendant que la page est
+    // ouverte : la notification arrivée entre-temps est lue elle aussi.
+    repository.profiles = [_profile('p-2', 'Maxime', status: 'active')];
+    ProviderScope.containerOf(tester.element(find.byType(AdminPage)))
+        .invalidate(adminDashboardProvider);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(inbox.marked, hasLength(2));
   });
 
   testWidgets('sans inscription en attente, l’écran s’ouvre sur les validés',
@@ -558,6 +581,22 @@ class _FakeRosterRepository implements RosterRepository {
 
   @override
   Future<List<RosterPlayer>> fetchRoster(String seasonId) async => players;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeInbox implements NotificationInboxRepository {
+  final marked = <List<String>>[];
+
+  @override
+  Future<int> markReadFor(List<String> kinds, {String? matchId}) async {
+    marked.add(kinds);
+    return 1;
+  }
+
+  @override
+  Future<int> unreadCount() async => 0;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
