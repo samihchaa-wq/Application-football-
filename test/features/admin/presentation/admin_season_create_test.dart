@@ -71,6 +71,49 @@ void main() {
     expect(find.text('effectif'), findsOneWidget);
   });
 
+  testWidgets('ouverte depuis un ajout en cours, elle y ramène',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    Object? answer;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, __) => Scaffold(
+            body: TextButton(
+              onPressed: () async => answer = await context.push('/season'),
+              child: const Text('formulaire'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/season',
+          builder: (_, __) => const AdminSeasonPage(resumesEntry: true),
+        ),
+        GoRoute(path: '/players', builder: (_, __) => const Text('effectif')),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [adminRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.tap(find.text('formulaire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Créer une saison'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.pumpAndSettle();
+
+    expect(answer, true);
+    expect(find.text('formulaire'), findsOneWidget);
+    expect(find.text('effectif'), findsNothing);
+    expect(find.textContaining('Tu peux terminer ton ajout'), findsOneWidget);
+  });
+
   testWidgets('refus du serveur : message affiché, pas de redirection',
       (tester) async {
     repository.failCreate = true;

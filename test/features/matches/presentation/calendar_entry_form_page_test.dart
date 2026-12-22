@@ -14,6 +14,7 @@ import 'package:petit_filet/features/matches/presentation/matches_controller.dar
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -176,6 +177,40 @@ void main() {
   });
 
   testWidgets(
+      'sans saison, la saison créée en route ne fait pas perdre la saisie',
+      (tester) async {
+    final created = _RecordingCreation();
+    final controller = await _openForm(tester, created: created, season: false);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Adversaire'),
+      'FC Test',
+    );
+    await tester.tap(_submitButton);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ta saisie est gardée'), findsOneWidget);
+
+    // Refus : rien ne bouge.
+    await tester.tap(find.text('Plus tard'));
+    await tester.pumpAndSettle();
+    expect(controller.loads, 0);
+
+    await tester.tap(_submitButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('season-required-create')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('saison retour=1'));
+    await tester.pumpAndSettle();
+
+    // De retour sur le formulaire rempli : un seul appui suffit.
+    expect(controller.loads, 1);
+    expect(find.text('FC Test'), findsWidgets);
+    await tester.tap(_submitButton);
+    await tester.pumpAndSettle();
+    expect(created.opponentIds, ['o1']);
+    expect(created.seasonIds, ['s1']);
+  });
+
+  testWidgets(
       'un nom tapé reprend l’équipe connue, mais n’en crée pas une qui lui '
       'ressemble', (tester) async {
     final created = _RecordingCreation();
@@ -235,6 +270,7 @@ final _submitButton = find.descendant(
 
 class _RecordingCreation implements ScheduledMatchCreationRepository {
   final opponentIds = <String>[];
+  final seasonIds = <String>[];
 
   @override
   Future<String> createMatch({
@@ -255,6 +291,7 @@ class _RecordingCreation implements ScheduledMatchCreationRepository {
     String? jerseyNote,
   }) async {
     opponentIds.add(opponentId);
+    seasonIds.add(seasonId);
     return 'match-1';
   }
 
@@ -294,6 +331,7 @@ Future<_StaticMatchesController> _openForm(
     {'id': 'o1', 'name': 'FC Test', 'address': ''},
   ],
   ScheduledMatchCreationRepository? created,
+  bool season = true,
 }) async {
   // Seule assertion tolérée (comme dans match_form_page_test) : la case
   // « Garder cette adresse » est posée sur un fond coloré, ce que Flutter
@@ -312,24 +350,44 @@ Future<_StaticMatchesController> _openForm(
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final navigatorKey = GlobalKey<NavigatorState>();
   late _StaticMatchesController controller;
+  final router = GoRouter(
+    navigatorKey: navigatorKey,
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const Scaffold(body: Text('Calendrier')),
+      ),
+      GoRoute(
+        path: '/admin/season',
+        builder: (context, state) => Scaffold(
+          body: TextButton(
+            onPressed: () => context.pop(true),
+            child: Text('saison ${state.uri.query}'),
+          ),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authControllerProvider.overrideWith((ref) => _SignedInController()),
         matchesRepositoryProvider.overrideWithValue(_FakeMatchesRepository()),
         matchesControllerProvider.overrideWith(
-          (ref) =>
-              controller = _StaticMatchesController(ref, matches, opponents),
+          (ref) => controller = _StaticMatchesController(
+            ref,
+            matches,
+            opponents,
+            season: season,
+          ),
         ),
         if (created != null)
           scheduledMatchCreationRepositoryProvider.overrideWithValue(created),
         featureFlagsControllerProvider.overrideWith(_PendingFlags.new),
         sportsManagementEnabledProvider.overrideWithValue(false),
       ],
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        home: const Scaffold(body: Text('Calendrier')),
-      ),
+      child: MaterialApp.router(routerConfig: router),
     ),
   );
   unawaited(
@@ -345,21 +403,25 @@ class _StaticMatchesController extends MatchesController {
   _StaticMatchesController(
     Ref ref,
     List<MatchModel> matches,
-    List<Map<String, dynamic>> opponents,
-  ) : super(_FakeMatchesRepository(), ref) {
+    List<Map<String, dynamic>> opponents, {
+    bool season = true,
+  }) : super(_FakeMatchesRepository(), ref) {
     state = MatchesState(
       isLoading: false,
       matches: matches,
-      seasons: const [
-        {'id': 's1', 'name': '2026-2027', 'status': 'open'},
-        {'id': 's0', 'name': '2025-2026', 'status': 'closed'},
-      ],
+      seasons: [if (season) _open, _closed],
       opponents: opponents,
       selectedSeasonId: 's1',
     );
   }
 
+  static const _open = {'id': 's1', 'name': '2026-2027', 'status': 'open'};
+  static const _closed = {'id': 's0', 'name': '2025-2026', 'status': 'closed'};
+
   final addedOpponents = <String>[];
+
+  /// Relectures forcées (une saison vient d'être créée).
+  int loads = 0;
 
   @override
   Future<({String? id, String? error})> createOpponent(String name) async {
@@ -372,7 +434,11 @@ class _StaticMatchesController extends MatchesController {
     String? seasonId,
     bool allSeasons = false,
     bool forceRefresh = false,
-  }) async {}
+  }) async {
+    if (!forceRefresh) return;
+    loads++;
+    state = state.copyWith(seasons: const [_open, _closed]);
+  }
 }
 
 class _FakeMatchesRepository implements MatchesRepository {

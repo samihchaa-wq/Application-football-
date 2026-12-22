@@ -4,10 +4,12 @@ class _SeasonCard extends ConsumerWidget {
   const _SeasonCard({
     required this.dashboard,
     required this.onSeasonCreated,
+    this.resumesEntry = false,
   });
 
   final AdminDashboardData dashboard;
   final VoidCallback onSeasonCreated;
+  final bool resumesEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -168,8 +170,8 @@ class _SeasonCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Saison «\u00A0${name.trim()}\u00A0» ouverte. Ajoute maintenant ton '
-              'effectif.',
+              'Saison «\u00A0${name.trim()}\u00A0» ouverte. '
+              '${resumesEntry ? 'Tu peux terminer ton ajout.' : 'Ajoute maintenant ton effectif.'}',
             ),
           ),
         );

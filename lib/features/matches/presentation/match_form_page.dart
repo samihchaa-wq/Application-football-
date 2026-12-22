@@ -750,7 +750,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   Future<void> _submit() async {
     if (_seasonId.isEmpty) {
-      await showSeasonRequiredDialog(context);
+      final created = await showSeasonRequiredDialog(context);
+      if (created && mounted) {
+        await ref
+            .read(matchesControllerProvider.notifier)
+            .load(allSeasons: true, forceRefresh: true);
+      }
       return;
     }
     if (!validateAndRevealFirstError(_formKey.currentState!)) {

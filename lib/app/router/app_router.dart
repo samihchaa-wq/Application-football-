@@ -330,9 +330,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/season',
-                builder: (_, __) => DeferredRoutePage(
+                builder: (_, state) => DeferredRoutePage(
                   load: admin_administration.loadLibrary,
-                  builder: (_) => admin_administration.AdminSeasonPage(),
+                  builder: (_) => admin_administration.AdminSeasonPage(
+                    resumesEntry: state.uri.queryParameters['retour'] == '1',
+                  ),
                 ),
               ),
               GoRoute(

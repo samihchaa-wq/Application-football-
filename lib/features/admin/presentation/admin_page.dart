@@ -282,7 +282,11 @@ class _UsersAdminSection extends ConsumerWidget {
 /// L'administration principale reste visuellement identique à l'administration d'origine.
 /// On préserve ici la création/clôture de saison nécessaire au multiclub.
 class AdminSeasonPage extends ConsumerWidget {
-  const AdminSeasonPage({super.key});
+  const AdminSeasonPage({super.key, this.resumesEntry = false});
+
+  /// Page ouverte depuis un ajout en cours (match, événement) : la saison
+  /// créée, on revient au formulaire au lieu de partir vers l'effectif.
+  final bool resumesEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -304,7 +308,10 @@ class AdminSeasonPage extends ConsumerWidget {
           children: [
             _SeasonCard(
               dashboard: dashboard,
-              onSeasonCreated: () => context.go('/players'),
+              resumesEntry: resumesEntry,
+              onSeasonCreated: () => resumesEntry && context.canPop()
+                  ? context.pop(true)
+                  : context.go('/players'),
             ),
             const SizedBox(height: 16),
             const SeasonRecapSettingsCard(),

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// Un club neuf n'a pas encore de saison : un match ne peut pas être
+/// Un club neuf n'a pas encore de saison : ni match ni événement ne peut être
 /// enregistré. Un message de quelques secondes se perdait ; cette fenêtre
 /// reste jusqu'à un choix et mène directement à la création de la saison.
-Future<void> showSeasonRequiredDialog(BuildContext context) async {
+///
+/// Vrai si la saison vient d'être créée : le formulaire, resté derrière avec sa
+/// saisie, peut continuer.
+Future<bool> showSeasonRequiredDialog(BuildContext context) async {
   final router = GoRouter.of(context);
   final create = await showDialog<bool>(
     context: context,
@@ -13,8 +16,8 @@ Future<void> showSeasonRequiredDialog(BuildContext context) async {
       key: const Key('season-required-dialog'),
       title: const Text('Crée d’abord la saison'),
       content: const Text(
-        'Un match appartient à une saison. Crée-la une seule fois, puis '
-        'reviens ajouter ton match.',
+        'Tout le calendrier est rangé par saison. Crée-la, puis reviens ici : '
+        'ta saisie est gardée.',
       ),
       actions: [
         TextButton(
@@ -29,7 +32,6 @@ Future<void> showSeasonRequiredDialog(BuildContext context) async {
       ],
     ),
   );
-  if (create == true) {
-    await router.push('/admin/season');
-  }
+  if (create != true) return false;
+  return await router.push<bool>('/admin/season?retour=1') ?? false;
 }
