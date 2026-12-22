@@ -126,8 +126,8 @@ void main() {
   testWidgets('en direct, un prénom composé reste lisible sur le banc', (
     tester,
   ) async {
-    final metrics = benchAndPitchMetrics(330);
-    for (final name in ['Jean-Philippe', 'Abdel Karim', 'Christopher']) {
+    /// Taille à laquelle le prénom est réellement peint, réduction comprise.
+    Future<double> paintedScale(String name) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -135,7 +135,7 @@ void main() {
               child: LiveBenchTile(
                 entry: _entry(name, null, null),
                 draggable: false,
-                metrics: metrics,
+                metrics: benchAndPitchMetrics(330),
                 namesOnly: true,
                 timesBenched: 2,
               ),
@@ -143,23 +143,21 @@ void main() {
           ),
         ),
       );
-      expect(find.text(benchNameLines(name)), findsOneWidget);
       final text = find
           .descendant(
             of: find.text(benchNameLines(name)),
             matching: find.byType(RichText),
           )
           .first;
-      final paragraph = tester.renderObject<RenderParagraph>(text);
-      // Taille réellement peinte, réduction comprise.
-      final scale = tester.getRect(text).width / paragraph.size.width;
-      expect(
-        metrics.nameFontSize * 1.15 * scale,
-        greaterThan(8),
-        reason: name,
-      );
-      expect(tester.takeException(), isNull);
+      return tester.getRect(text).width /
+          tester.renderObject<RenderParagraph>(text).size.width;
     }
+
+    // Sur une ligne, « Jean-Philippe » était réduit deux fois plus que
+    // « Philippe » : il est maintenant peint à la même taille.
+    final reference = await paintedScale('Philippe');
+    expect(await paintedScale('Jean-Philippe'), closeTo(reference, .02));
+    expect(await paintedScale('Abdel Philippe'), closeTo(reference, .02));
   });
 }
 

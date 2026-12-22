@@ -149,18 +149,16 @@ class LiveBenchTile extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              benchNameLines(entry.displayName),
-              semanticsLabel: entry.displayName,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: metrics.nameFontSize * 1.15,
-                fontWeight: FontWeight.w400,
-                height: 1.15,
-              ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            benchNameLines(entry.displayName),
+            semanticsLabel: entry.displayName,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: metrics.nameFontSize * 1.15,
+              fontWeight: FontWeight.w400,
+              height: 1.15,
             ),
           ),
         ),
@@ -202,10 +200,14 @@ class LiveBenchTile extends StatelessWidget {
             hoverColor: Colors.transparent,
             child: outlined,
           );
-    Widget sized(Widget child) => SizedBox(
+    // Même place qu'un titulaire ; un peu plus haute pour un prénom sur deux
+    // lignes suivi de son repère.
+    Widget sized(Widget child) => Container(
           width: metrics.width,
-          height: metrics.avatarSize + 2 + metrics.nameHeight,
-          child: Center(child: child),
+          constraints: BoxConstraints(
+            minHeight: metrics.avatarSize + 2 + metrics.nameHeight,
+          ),
+          child: Center(heightFactor: 1, child: child),
         );
     final selectable = sized(
       FormationPitchTapSelectionHighlight(entry: entry, child: tappable),
