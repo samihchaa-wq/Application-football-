@@ -320,13 +320,23 @@
   checkDeploymentVersion();
   setInterval(checkDeploymentVersion, deploymentCheckIntervalMs);
   var hiddenSince = 0;
+  // Vrai quand recharger la page ferait perdre un travail en cours : le pilote
+  // du Live (asGrintaKeepOpen, posé par l'appli) ou une saisie au clavier.
+  function userIsBusy() {
+    if (window.asGrintaKeepOpen === true) return true;
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = (el.tagName || '').toUpperCase();
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' ||
+      el.isContentEditable === true;
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       checkDeploymentVersion();
       // Retour dans l'appli après un moment : une mise à jour restée en
       // attente s'applique maintenant, sans avoir à quitter puis revenir.
       if (hiddenSince && Date.now() - hiddenSince > 5000 &&
-          window.asGrintaUpdate.isReady()) {
+          !userIsBusy() && window.asGrintaUpdate.isReady()) {
         window.asGrintaUpdate.applyNow();
       }
       hiddenSince = 0;

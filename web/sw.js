@@ -139,17 +139,37 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const NAVIGATION_NETWORK_TIMEOUT_MS = 6000;
+
 async function cachedNavigationFallback(cache) {
   return (await cache.match('index.html')) || (await cache.match('./'));
 }
 
-async function networkFirst(request, cache) {
+// `timeoutMs` : sans réponse du réseau au bout de ce délai (wifi sans
+// internet, tunnel), on sert la copie gardée au lieu d'attendre le délai du
+// navigateur. Réservé à la page d'accueil : les autres fichiers doivent rester
+// de la même version entre eux.
+async function networkFirst(request, cache, timeoutMs) {
+  const fetching = fetch(request, { cache: 'no-store' }).then(
+    async (response) => {
+      if (response && response.ok) {
+        await cache.put(request, response.clone());
+      }
+      return response;
+    },
+  );
+  fetching.catch(() => {});
   try {
-    const response = await fetch(request, { cache: 'no-store' });
-    if (response && response.ok) {
-      await cache.put(request, response.clone());
+    if (!timeoutMs) return await fetching;
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    });
+    try {
+      return await Promise.race([fetching, timeout]);
+    } finally {
+      clearTimeout(timer);
     }
-    return response;
   } catch (error) {
     const cached = await cache.match(request);
     if (cached) return cached;
@@ -201,7 +221,11 @@ self.addEventListener('fetch', (event) => {
 
       if (request.mode === 'navigate') {
         try {
-          const response = await networkFirst(request, cache);
+          const response = await networkFirst(
+            request,
+            cache,
+            NAVIGATION_NETWORK_TIMEOUT_MS,
+          );
           if (response && response.ok) return response;
         } catch (_) {}
         const index = await cachedNavigationFallback(cache);

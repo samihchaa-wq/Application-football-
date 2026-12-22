@@ -649,7 +649,10 @@ class _ConnectionLostNotice extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lostSince = ref.watch(matchLiveConnectionLostSinceProvider(matchId));
     final pending = ref.watch(matchLivePendingScoreCountProvider(matchId));
-    if (lostSince == null && pending == 0) return const SizedBox.shrink();
+    final staleSince = ref.watch(matchLiveStaleSinceProvider(matchId));
+    if (lostSince == null && pending == 0 && staleSince == null) {
+      return const SizedBox.shrink();
+    }
     final colors = Theme.of(context).colorScheme;
     return StreamBuilder<int>(
       stream: Stream<int>.periodic(const Duration(seconds: 1), (i) => i),
@@ -664,8 +667,13 @@ class _ConnectionLostNotice extends ConsumerWidget {
                   'réseau si personne ne l’a prise';
           text = 'Pas de réseau : $place.'
               '${pending > 0 ? ' $pending saisie(s) gardée(s), envoyée(s) au retour du réseau.' : ''}';
-        } else {
+        } else if (pending > 0) {
           text = '$pending saisie(s) en cours d’envoi.';
+        } else {
+          // Spectateur (ou pilote entre deux signes de vie) : la relecture du
+          // direct échoue, le score affiché peut avoir du retard.
+          text = 'Pas de réseau : le score affiché n’est peut-être plus à '
+              'jour. Il se mettra à jour au retour du réseau.';
         }
         return Semantics(
           liveRegion: true,

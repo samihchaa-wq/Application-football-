@@ -191,6 +191,11 @@ final matchLiveActionMessageProvider =
 final matchLiveRealtimeDegradedProvider =
     StateProvider.autoDispose.family<bool, String>((ref, matchId) => false);
 
+/// Depuis quand la relecture du Live échoue (réseau coupé). Sert à prévenir
+/// celui qui suit le direct : le score affiché n'est peut-être plus à jour.
+final matchLiveStaleSinceProvider =
+    StateProvider.autoDispose.family<DateTime?, String>((ref, matchId) => null);
+
 final matchLiveStateProvider = AsyncNotifierProvider.autoDispose
     .family<MatchLiveStateController, MatchLiveStateBundle, String>(
   MatchLiveStateController.new,
@@ -252,10 +257,15 @@ class MatchLiveStateController
     final generation = ++_stateGeneration;
     final repository = ref.read(matchLiveRepositoryProvider);
     try {
-      final bundle = await repository.fetchLiveState(arg);
+      final bundle = await repository
+          .fetchLiveState(arg)
+          .timeout(ref.read(matchLiveReadTimeoutProvider));
+      ref.read(matchLiveStaleSinceProvider(arg).notifier).state = null;
       if (generation != _stateGeneration) return;
       state = AsyncData(bundle);
     } catch (error, stackTrace) {
+      final stale = ref.read(matchLiveStaleSinceProvider(arg).notifier);
+      stale.state ??= DateTime.now();
       if (generation != _stateGeneration) return;
       // Une relecture périodique ratée ne doit pas effacer l'écran de
       // pilotage en plein match : on garde les dernières données, la
@@ -558,12 +568,28 @@ class MatchLiveStateController
     );
   }
 
+  /// Vrai tant qu'une action du chrono (Pause, Mi-temps, Fin…) attend la
+  /// réponse du serveur : un double appui la lançait deux fois.
+  bool _clockInFlight = false;
+
+  Future<void> _guardedClock(Future<void> Function() action) async {
+    if (_clockInFlight) return;
+    _clockInFlight = true;
+    try {
+      await action();
+    } finally {
+      _clockInFlight = false;
+    }
+  }
+
   Future<void> setClockState(String action, {String? reason}) {
-    return _mutate(
-      (repository) => repository.setClockState(
-        matchId: arg,
-        action: action,
-        reason: reason,
+    return _guardedClock(
+      () => _mutate(
+        (repository) => repository.setClockState(
+          matchId: arg,
+          action: action,
+          reason: reason,
+        ),
       ),
     );
   }
@@ -577,7 +603,12 @@ class MatchLiveStateController
     required int delta,
     String? scorerParticipantId,
   }) async {
-    if (_scoreInFlight) return;
+    if (_scoreInFlight) {
+      ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+          'Saisie en cours d’envoi : attends une seconde avant d’appuyer '
+          'de nouveau.';
+      return;
+    }
     _scoreInFlight = true;
     try {
       await _adjustScore(
@@ -706,8 +737,10 @@ class MatchLiveStateController
   }
 
   Future<void> endMatch({String? reason}) {
-    return _mutate(
-      (repository) => repository.endMatch(matchId: arg, reason: reason),
+    return _guardedClock(
+      () => _mutate(
+        (repository) => repository.endMatch(matchId: arg, reason: reason),
+      ),
     );
   }
 

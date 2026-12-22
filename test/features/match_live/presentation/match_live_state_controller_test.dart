@@ -390,6 +390,52 @@ void _pendingScoreTests() {
     expect(live.repository.scoreOperationIds.toSet(), hasLength(1));
   });
 
+  test('second appui sur « + » pendant l’envoi : message, pas de 2e but',
+      () async {
+    final live = await _liveForPendingTests();
+    final first = live.notifier.adjustScore(team: 'us', delta: 1);
+    await live.notifier.adjustScore(team: 'us', delta: 1);
+    await first;
+    expect(
+      live.container.read(matchLiveActionMessageProvider('match-1')),
+      contains('en cours d’envoi'),
+    );
+    expect(live.repository.scoreOperationIds, hasLength(1));
+  });
+
+  test('double appui sur Fin : une seule requête part', () async {
+    final live = await _liveForPendingTests();
+    live.repository.hangOnEndMatch = true;
+    final first = live.notifier.endMatch();
+    await live.notifier.endMatch();
+    expect(live.repository.endMatchCalls, 1);
+    first.ignore();
+  });
+
+  test('relecture ratée : avertissement, puis effacé au retour du réseau',
+      () async {
+    final live = await _liveForPendingTests();
+    final stale = matchLiveStaleSinceProvider('match-1');
+    addTearDown(
+      live.container.listen(stale, (_, __) {}, fireImmediately: true).close,
+    );
+    expect(live.container.read(stale), isNull);
+
+    live.repository.emitChange();
+    await _waitUntil(() => live.repository.pendingFetches.length == 1);
+    live.repository.pendingFetches
+        .removeAt(0)
+        .completeError(TimeoutException('coupure'));
+    await _flush();
+    expect(live.container.read(stale), isNotNull);
+
+    live.repository.emitChange();
+    await _waitUntil(() => live.repository.pendingFetches.length == 1);
+    live.repository.pendingFetches.removeAt(0).complete(_bundle(score: 0));
+    await _flush();
+    expect(live.container.read(stale), isNull);
+  });
+
   test('refus définitif du serveur : la saisie gardée est abandonnée',
       () async {
     final live = await _liveForPendingTests(
