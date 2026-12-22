@@ -381,7 +381,11 @@ class _WaitlistHeaderCell extends StatelessWidget {
               ? Border(right: BorderSide(color: borderColor))
               : null,
         ),
-        child: Text(label, textAlign: TextAlign.center, style: style),
+        // Grand texte : l'en-tête rapetisse plutôt que de couper un mot.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, textAlign: TextAlign.center, style: style),
+        ),
       ),
     );
   }

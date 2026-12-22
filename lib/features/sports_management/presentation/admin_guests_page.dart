@@ -388,6 +388,8 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
         children: [
           DropdownButtonFormField<String>(
             initialValue: _selectedMatchId,
+            // Sans cela, un adversaire au nom long sortait du cadre.
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Match',
               border: OutlineInputBorder(),
@@ -397,7 +399,9 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                 DropdownMenuItem(
                   value: match.id,
                   child: Text(
-                    '${match.title} · ${_formatDate(match.kickoffAt)}',
+                    '${_formatDate(match.kickoffAt)} · ${match.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
             ],

@@ -5,6 +5,7 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -244,7 +245,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                                               ..addAll(
                                                   profiles.map((p) => p.id));
                                           }),
-                                  child: const Text('Tout le monde'),
+                                  child: const WordSafeText('Tout le monde'),
                                 )),
                             const SizedBox(width: 8),
                             Expanded(
@@ -267,7 +268,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                                                     .map((p) => p.id),
                                               );
                                           }),
-                                  child: const Text('Admins'),
+                                  child: const WordSafeText('Admins'),
                                 )),
                             const SizedBox(width: 8),
                             Expanded(
@@ -281,7 +282,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                                   onPressed: _sending || _recipients.isEmpty
                                       ? null
                                       : () => setState(_recipients.clear),
-                                  child: const Text('Aucun'),
+                                  child: const WordSafeText('Aucun'),
                                 )),
                           ],
                         ),
