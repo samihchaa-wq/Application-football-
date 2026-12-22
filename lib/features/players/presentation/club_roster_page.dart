@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -29,7 +30,10 @@ class ClubRosterPage extends ConsumerWidget {
           padding: EdgeInsets.all(16),
           child: PfSkeleton.rows(itemCount: 8),
         ),
-        error: (error, _) => Center(child: Text(humanizeError(error))),
+        error: (error, _) => PfErrorRetry(
+          message: humanizeError(error),
+          onRetry: () => ref.invalidate(openSeasonIdProvider),
+        ),
         data: (seasonId) => seasonId == null
             ? const Center(
                 child: PfEmptyState(
@@ -60,7 +64,10 @@ class _RosterList extends ConsumerWidget {
         padding: EdgeInsets.all(16),
         child: PfSkeleton.rows(itemCount: 8),
       ),
-      error: (error, _) => Center(child: Text(humanizeError(error))),
+      error: (error, _) => PfErrorRetry(
+        message: humanizeError(error),
+        onRetry: () => ref.invalidate(rosterProvider(seasonId)),
+      ),
       data: (all) {
         final players = [
           for (final player in all)

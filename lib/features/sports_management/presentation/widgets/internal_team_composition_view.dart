@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
@@ -572,11 +573,10 @@ class _InternalTeamCompositionViewState
 
     return async.when(
       loading: () => const Center(child: PfProgressIndicator()),
-      error: (_, __) => const Card(
-        child: Padding(
-          padding: EdgeInsets.all(18),
-          child: Text('Composition indisponible.'),
-        ),
+      error: (_, __) => PfInlineErrorRetry(
+        message: 'Composition indisponible.',
+        onRetry: () =>
+            ref.invalidate(internalMatchCompositionProvider(widget.matchId)),
       ),
       data: (composition) {
         if (composition == null) {
