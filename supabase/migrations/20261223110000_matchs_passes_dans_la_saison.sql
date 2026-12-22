@@ -1640,3 +1640,11 @@ begin
   return season_id;
 end;
 $function$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Les téléphones ouverts relisent les statistiques après un ajout, un
+--    import ou une suppression : un seul signal par calcul des archives
+-- ---------------------------------------------------------------------------
+create trigger trg_shared_data_change
+after insert on public.historical_player_statistics
+for each statement execute function private.signal_shared_data_change();
