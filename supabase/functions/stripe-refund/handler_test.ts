@@ -157,7 +157,9 @@ for (const status of ["pending", "requires_action", "failed", "canceled", "unkno
       stripe: { status: 200, body: { id: "re_1", status } },
     });
     const response = await handler(request());
-    assertEquals(events.length, 2);
+    const waiting = ["pending", "requires_action"].includes(status ?? "");
+    // En attente : le remboursement est aussi noté en base (alerte après 48 h).
+    assertEquals(events.length, waiting ? 3 : 2);
     assertEquals(response.status, ["pending", "requires_action"].includes(status ?? "") ? 202 : 502);
     const result = await response.json();
     assertEquals(result.refunded, false);

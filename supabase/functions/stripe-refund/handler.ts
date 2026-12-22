@@ -157,7 +157,18 @@ export function createStripeRefundHandler({
         recorded: false,
         stripe_status: refund.status ?? null,
       };
-      if (state === "waiting") return jsonResponse(result, 202);
+      if (state === "waiting") {
+        // Gardé en base : une alerte part si Stripe ne le confirme pas sous 48 h.
+        const noted = await caller.rpc("platform_note_pending_refund", {
+          p_payment_id: paymentId,
+          p_stripe_refund_id: refund.id,
+          p_amount_cents: amount,
+        });
+        if (noted.error) {
+          console.error("stripe-refund: attente non notée", noted.error);
+        }
+        return jsonResponse(result, 202);
+      }
       return jsonResponse({
         ...result,
         error: state === "rejected"
