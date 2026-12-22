@@ -440,6 +440,7 @@ select is(
         'platform_save_billing_settings(integer,integer)',
         'platform_set_club_terms(uuid,integer,text)',
         'platform_set_club_access(uuid,boolean)',
+        'platform_note_pending_refund(uuid,text,integer)',
         'platform_ledger(date,date)',
         'platform_list_credit_notes()',
         'stripe_log_event(text,text,boolean,boolean,text)',
