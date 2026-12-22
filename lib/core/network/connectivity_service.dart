@@ -12,6 +12,10 @@ const Duration reachabilityProbeTimeout = Duration(seconds: 4);
 /// Pause entre deux vérifications tant que l'appli est ouverte.
 const Duration reachabilityProbeInterval = Duration(seconds: 20);
 
+/// Pause plus courte après un essai raté ou pendant une coupure : l'alerte
+/// « Connexion perdue » ne traîne pas une fois le réseau revenu.
+const Duration reachabilityRecheckInterval = Duration(seconds: 4);
+
 /// Vérifie qu'internet répond vraiment : n'importe quelle réponse du serveur
 /// (même un refus) prouve que le réseau passe.
 Future<bool> probeServerReachable() async {
@@ -62,7 +66,9 @@ class ConnectivityService {
   }) {
     late final StreamController<bool> controller;
     StreamSubscription<bool>? changes;
-    Timer? timer;
+    // Une seule vérification en attente à la fois : deux minuteries en
+    // parallèle multiplieraient les demandes au serveur.
+    Timer? next;
     bool? last;
     var failures = 0;
     var checking = false;
@@ -70,6 +76,7 @@ class ConnectivityService {
     Future<void> check({bool withProbe = true}) async {
       if (checking || !controller.hasListener) return;
       checking = true;
+      next?.cancel();
       try {
         var online = await isOnline();
         if (online) {
@@ -78,7 +85,6 @@ class ConnectivityService {
           } else if (++failures < 2) {
             // Un seul échec : on garde l'état connu et on revérifie vite.
             online = last ?? true;
-            Timer(const Duration(seconds: 3), () => unawaited(check()));
           } else {
             online = false;
           }
@@ -92,6 +98,15 @@ class ConnectivityService {
         }
       } finally {
         checking = false;
+        if (_canProbe && controller.hasListener) {
+          final soon = failures > 0 || last == false;
+          next = Timer(
+            soon && interval > reachabilityRecheckInterval
+                ? reachabilityRecheckInterval
+                : interval,
+            () => unawaited(check()),
+          );
+        }
       }
     }
 
@@ -114,13 +129,10 @@ class ConnectivityService {
         // première vérification part à la fin du premier intervalle.
         unawaited(check(withProbe: false));
         changes = watchOnlineStatus().listen((_) => unawaited(check()));
-        if (_canProbe) {
-          timer = Timer.periodic(interval, (_) => unawaited(check()));
-        }
       },
       onCancel: () async {
         if (_recheck == recheckNow) _recheck = null;
-        timer?.cancel();
+        next?.cancel();
         await changes?.cancel();
       },
     );

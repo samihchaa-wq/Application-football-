@@ -42,6 +42,43 @@ void main() {
     expect(values.last, isTrue);
   });
 
+  testWidgets('coupure : revérifiée toutes les 4 s, jamais en parallèle',
+      (tester) async {
+    var reachable = true;
+    var probes = 0;
+    final connectivity = _FakeConnectivity([ConnectivityResult.wifi]);
+    final service = ConnectivityService(
+      connectivity,
+      probe: () async {
+        probes++;
+        return reachable;
+      },
+    );
+    final values = <bool>[];
+    final sub = service.watchReachability().listen(values.add);
+    await tester.pump(const Duration(seconds: 60));
+    // En ligne : une vérification toutes les 20 s.
+    expect(probes, inInclusiveRange(2, 3));
+
+    reachable = false;
+    // Des signaux du téléphone pendant la coupure ne lancent pas une seconde
+    // série de vérifications.
+    connectivity.changes
+      ..add([ConnectivityResult.mobile])
+      ..add([ConnectivityResult.wifi]);
+    await tester.pump(const Duration(seconds: 5));
+    expect(values.last, isFalse);
+    probes = 0;
+    await tester.pump(const Duration(minutes: 2));
+    expect(probes, lessThanOrEqualTo(30));
+
+    reachable = true;
+    await tester.pump(const Duration(seconds: 5));
+    expect(values.last, isTrue);
+    unawaited(sub.cancel());
+    await tester.pump();
+  });
+
   test('« Réessayer » : hors ligne tant qu’internet ne répond pas', () async {
     var reachable = false;
     final service = ConnectivityService(
