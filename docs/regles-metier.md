@@ -49,11 +49,37 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 - **T-15** : les pronostics ferment, Effectif/Composition sont gelés et le Live peut être ouvert.
 - **Live** : chronomètre, événements, buts (avec leur passeur décisif), remplacements et gestion de la composition réelle.
 - Un joueur ou invité ajouté tardivement pendant le Live arrive directement sur le banc.
+- Une seule personne pilote le Live à la fois. Un but saisi sans réseau par un
+  pilote remplacé entre-temps n’est pas ajouté une seconde fois : l’appli le lui
+  dit et affiche le score du nouveau pilote.
 - La validation du récapitulatif Live finalise le match avant son passage normal en match passé.
+- Le compte rendu se valide une personne à la fois : la seconde est prévenue et
+  relit la version enregistrée avant de la modifier, elle ne l’écrase pas.
 - Les « Faits du match » de la fiche viennent du compte rendu validé, pas de la
   saisie en direct : un Live mal rempli se corrige dans le compte rendu,
   pendant la fenêtre de correction, et la fiche suit aussitôt.
-- Le vote Homme du match ouvre après cette validation et ferme **24 h après le coup d’envoi**.
+- Le vote Homme du match ouvre après cette validation et ferme **24 h plus
+  tard** (durée réglable par le club).
+
+### Compositions
+
+- Pendant qu’un administrateur compose, l’écran suit les réponses des joueurs :
+  un désistement libère le poste, une réponse tardive ajoute le joueur au banc.
+- Si un autre administrateur a enregistré entre-temps, l’appli demande laquelle
+  des deux versions garder ; rien n’est remplacé en silence.
+- **Match entre nous** : « Sur papier » reste invisible des joueurs, « Sur
+  terrain » met les équipes en ligne. Elles y restent si un joueur se retire ou
+  répond après coup : il est annoncé « pas encore placé ».
+
+### Saisie en cours
+
+- Un formulaire commencé n’est jamais perdu sans question : flèche de retour,
+  bouton Retour du téléphone, onglets, notification touchée, page fermée.
+- Le bouton Retour du téléphone ferme d’abord la fenêtre ouverte, puis la page.
+- Une nouvelle version de l’appli attend la fin de la saisie, et la fin du Live
+  pour son pilote.
+- Matchs, événements, matchs passés, équipes et cloche se mettent à jour sur les
+  téléphones déjà ouverts, sans relancer l’appli.
 
 ## Pronostics
 
@@ -89,8 +115,8 @@ effet qu’après application autorisée de la nouvelle migration**.
 ### Indisponibilité déclarée
 
 Depuis Paramètres, chaque joueur déclare lui-même les périodes où il ne sera pas
-là, avec une raison en texte libre. Les bornes sont des dates pleines, incluses,
-lues en Europe/Paris.
+là, avec une raison facultative en texte libre. Les bornes sont des dates
+pleines, incluses, lues en Europe/Paris.
 
 - Un match dont le coup d’envoi tombe dans la période pose automatiquement le
   joueur **absent** : il sort de l’effectif convocable, et les notifications qui
@@ -147,6 +173,20 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
   deviné.
 - Badges automatiques et manuels.
 - Photos de profil, de joueur et d’invité.
+- L’accueil (dernier match, série en cours) tient compte des matchs passés
+  ajoutés par le club.
+
+### Récap de l’année et cérémonie
+
+- Le récap porte sur l’année civile : matchs de l’appli et matchs passés, hors
+  « match entre nous ». Un club qui n’a que des matchs passés a aussi son récap.
+- Il est recalculé quand un de ces matchs, un Homme du match, un badge ou le
+  lien d’un joueur avec ses anciens matchs change.
+- Le délai de réponse part du moment où le joueur a pu répondre : ouverture des
+  disponibilités, ou arrivée du joueur si elle est plus tardive.
+- Un écran sans donnée n’est pas montré (poste sans aucune composition,
+  réactivité sans match dans l’appli), et zéro ne donne jamais un rang.
+- Un joueur relié à ses matchs pendant le vote de la cérémonie peut voter.
 
 ## Abonnement du club
 
