@@ -18,3 +18,9 @@ regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
 [[allowlists]]
 description = "Empreinte SHA-256 du jeton de la tâche planifiée (pas le jeton) de la copie AS Grinta (handler.ts : ancien emplacement, encore dans l'historique)"
 paths = ['''^supabase/functions/sync-as-grinta/(index|handler)\.ts$''']
+
+[[allowlists]]
+description = "Faux mot de passe du test « changer de mot de passe » (aucun compte ne l'utilise)"
+condition = "AND"
+paths = ['''^test/features/auth/presentation/auth_controller_test\.dart$''']
+regexes = ['''^AncienMotDePasse1$''']
