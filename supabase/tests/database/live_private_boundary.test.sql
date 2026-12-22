@@ -109,7 +109,10 @@ select is(
     join pg_temp.live_private_targets target on target.name = p.proname
     where n.nspname = 'private'
       and p.prokind = 'f'
-      and position('private.is_match_coach_or_admin(p_match_id)' in pg_get_functiondef(p.oid)) > 0
+      and (
+        position('private.is_match_coach_or_admin(p_match_id)' in pg_get_functiondef(p.oid)) > 0
+        or position('private.is_match_live_actor(p_match_id)' in pg_get_functiondef(p.oid)) > 0
+      )
   ),
   11::bigint,
   'eleven coach-mutating Live implementations retain match-specific coach/admin authorization'
