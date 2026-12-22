@@ -287,8 +287,7 @@ List<PlatformTeam> filterPlatformTeams(
       .where(
         (team) =>
             (status == null || team.status == status) &&
-            (normalized.isEmpty ||
-                team.name.toLowerCase().contains(normalized)),
+            (normalized.isEmpty || nameContains(team.name, normalized)),
       )
       .toList()
     ..sort((a, b) => compareNames(a.name, b.name));
@@ -357,8 +356,7 @@ List<PlatformTeam> selectPlatformClubs(
       .where(
         (team) =>
             keep(team) &&
-            (normalized.isEmpty ||
-                team.name.toLowerCase().contains(normalized)),
+            (normalized.isEmpty || nameContains(team.name, normalized)),
       )
       .toList();
   selected.sort((a, b) {

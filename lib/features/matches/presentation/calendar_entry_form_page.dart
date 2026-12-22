@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'package:petit_filet/core/widgets/pf_form_validation.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -256,7 +257,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         : state.seasons;
     final opponents = [
       ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
-    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    ]..sort((a, b) => compareNames('${a['name']}', '${b['name']}'));
 
     if (_seasonId.isEmpty && seasons.isNotEmpty) {
       _seasonId = seasons.first['id'].toString();
@@ -635,9 +636,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         ranked.sort((a, b) {
           final byScore = a.key.compareTo(b.key);
           if (byScore != 0) return byScore;
-          return a.value['name'].toString().compareTo(
-                b.value['name'].toString(),
-              );
+          return compareNames('${a.value['name']}', '${b.value['name']}');
         });
         return ranked.take(8).map((entry) => entry.value);
       },

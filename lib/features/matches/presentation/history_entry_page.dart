@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -390,11 +391,11 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         textEditingController: _opponentController,
         focusNode: _opponentFocus,
         optionsBuilder: (value) {
-          final query = value.text.trim().toLowerCase();
+          final query = value.text.trim();
           // La liste s'ouvre dès l'appui, comme pour un match à venir.
           if (query.isEmpty) return entryContext.opponents.take(8);
           return entryContext.opponents
-              .where((name) => name.toLowerCase().contains(query))
+              .where((name) => nameContains(name, query))
               .take(8);
         },
         fieldViewBuilder: (context, controller, focusNode, onSubmit) {

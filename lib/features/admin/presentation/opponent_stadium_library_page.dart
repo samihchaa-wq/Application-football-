@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -62,15 +63,14 @@ class _OpponentStadiumLibraryPageState
   }
 
   List<OpponentStadium> get _filteredItems {
-    final query = _searchController.text.trim().toLowerCase();
-    final sorted = [..._items]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    if (query.isEmpty) return sorted;
-    return sorted.where((item) {
-      return item.name.toLowerCase().contains(query) ||
-          (item.stadiumName?.toLowerCase().contains(query) ?? false) ||
-          (item.address?.toLowerCase().contains(query) ?? false);
-    }).toList(growable: false);
+    final query = _searchController.text;
+    return [
+      for (final item in _items)
+        if (nameContains(item.name, query) ||
+            nameContains(item.stadiumName ?? '', query) ||
+            nameContains(item.address ?? '', query))
+          item,
+    ]..sort((a, b) => compareNames(a.name, b.name));
   }
 
   Future<void> _openEditor([OpponentStadium? item]) async {

@@ -152,14 +152,14 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                 b.fullName.isEmpty ? b.displayName : b.fullName,
               ),
             );
-          final query = _search.toLowerCase();
-          final shown = query.isEmpty
+          final shown = _search.isEmpty
               ? profiles
               : [
                   for (final profile in profiles)
-                    if ('${profile.fullName} ${profile.displayName}'
-                        .toLowerCase()
-                        .contains(query))
+                    if (nameContains(
+                      '${profile.fullName} ${profile.displayName}',
+                      _search,
+                    ))
                       profile,
                 ];
 

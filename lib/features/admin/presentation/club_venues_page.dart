@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,7 +132,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
   @override
   Widget build(BuildContext context) {
     final shown = _venues.where((v) => v.matches(_query)).toList();
-    shown.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    shown.sort((a, b) => compareNames(a.name, b.name));
     return Scaffold(
       appBar: widget.embedded ? null : PfAppBar(title: const Text('Stades')),
       floatingActionButton: FloatingActionButton.extended(

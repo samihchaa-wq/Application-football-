@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/equal_height_column.dart';
@@ -636,7 +637,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
               prefixIcon: const Icon(Icons.search),
               labelText: 'Rechercher',
             ),
-            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            onChanged: (v) => setState(() => _query = v.trim()),
           ),
           const SizedBox(height: 8),
           if (_loading || _error != null)
@@ -662,7 +663,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
                   final filtered = _query.isEmpty
                       ? candidates
                       : candidates
-                          .where((p) => p.name.toLowerCase().contains(_query))
+                          .where((p) => nameContains(p.name, _query))
                           .toList();
                   return ListView(
                     shrinkWrap: true,

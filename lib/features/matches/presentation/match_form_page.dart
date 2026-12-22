@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'dart:async';
@@ -325,7 +326,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         .toList(growable: false);
     final opponents = [
       ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
-    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    ]..sort((a, b) => compareNames('${a['name']}', '${b['name']}'));
 
     if (_seasonId.isEmpty && openSeasons.isNotEmpty) {
       _seasonId = openSeasons.first['id'].toString();
