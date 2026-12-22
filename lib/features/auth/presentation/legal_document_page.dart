@@ -65,8 +65,12 @@ class LegalDocumentPage extends ConsumerWidget {
                         for (final other in legalDocuments)
                           if (other.slug != document.slug)
                             TextButton(
-                              onPressed: () =>
-                                  context.go('/legal/${other.slug}'),
+                              // Ouvert depuis l'inscription : `go` fermait
+                              // le formulaire, tout était à ressaisir.
+                              onPressed: () => context.canPop()
+                                  ? context
+                                      .pushReplacement('/legal/${other.slug}')
+                                  : context.go('/legal/${other.slug}'),
                               child: Text(other.title),
                             ),
                       ],

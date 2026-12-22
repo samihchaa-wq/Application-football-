@@ -84,7 +84,7 @@ String buildInviteLink(String inviteCode, {String? publicAppUrl}) {
   return '$normalizedBase#/auth/register?code=$inviteCode';
 }
 
-/// Format d'un code d'invitation : 8 lettres ou chiffres, sans 0, 1, I ni O.
+/// Format d'un code d'invitation : 8 à 12 lettres ou chiffres, sans 0, 1, I ni O.
 /// Coordonnées du club, saisies par ses administrateurs et visibles par ses
 /// membres. Tous les champs sont facultatifs.
 class ClubContact {

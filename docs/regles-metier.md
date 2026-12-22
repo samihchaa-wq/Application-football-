@@ -18,6 +18,10 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
   dès qu’il se dit présent, hors quota de convoqués, mais jamais dans la
   composition d’équipe, jamais dans la liste d’attente, et jamais dans les
   « Statistiques Joueurs » — il reste présent dans les « Statistiques Pronos ».
+  Désigné coach alors qu’il a déjà répondu, il change tout de suite de statut
+  sur les matchs à venir : sa place revient à la liste d’attente et il quitte la
+  composition publiée. Redevenu joueur, il reprend un tour normal : la limite de
+  l’effectif n’est jamais dépassée.
 - Les anciennes valeurs `moderateur` sont converties en `admin` ; les anciens clients restent tolérés pendant la transition.
 - Les comptes inactifs ne peuvent pas utiliser les fonctions métier protégées.
 - Les joueurs de l’effectif peuvent être liés à un compte.

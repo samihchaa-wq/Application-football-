@@ -1,9 +1,13 @@
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
+import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
+import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _password = 'MotDePasse2026';
 
@@ -80,6 +84,77 @@ void main() {
       find.byKey(const Key('register-invite-code')),
     );
     expect(field.controller!.text, 'ABCDEFGH');
+  });
+
+  testWidgets(
+      'un lien touché pendant l’inscription remplit le code et garde '
+      'la saisie', (tester) async {
+    await pumpPage(tester, createMode: true);
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+
+    await pumpPage(tester, code: 'abcd-efgh');
+
+    final code = tester.widget<TextField>(
+      find.byKey(const Key('register-invite-code')),
+    );
+    expect(code.controller!.text, 'ABCDEFGH');
+    expect(find.text('Karim'), findsOneWidget);
+  });
+
+  testWidgets('lire deux textes légaux ne fait pas perdre l’inscription', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/auth/register',
+      routes: [
+        GoRoute(
+          path: '/auth/register',
+          builder: (_, __) => const AuthRegisterPage(captchaSiteKey: ''),
+        ),
+        GoRoute(
+          path: '/legal/:slug',
+          builder: (_, state) {
+            final slug = state.pathParameters['slug']!;
+            return LegalDocumentPage(key: ValueKey(slug), slug: slug);
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubRepositoryProvider.overrideWithValue(repository),
+          offerTermsProvider.overrideWith((ref) async => const OfferTerms()),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    router.push('/legal/cgu');
+    await tester.pumpAndSettle();
+    final other = find.widgetWithText(
+      TextButton,
+      legalDocumentBySlug('confidentialite')!.title,
+    );
+    await tester.scrollUntilVisible(
+      other,
+      1500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(legalDocumentBySlug('confidentialite')!.title),
+      findsWidgets,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Karim'), findsOneWidget);
   });
 
   testWidgets('sans clé anti-robot, l’inscription part sans jeton', (

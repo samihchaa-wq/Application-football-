@@ -80,9 +80,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   @override
   void initState() {
     super.initState();
+    _applyInviteLink();
+  }
+
+  @override
+  void didUpdateWidget(covariant AuthRegisterPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Lien d'invitation touché alors que l'inscription est déjà ouverte :
+    // le code se remplit, le reste de la saisie est gardé.
+    if (widget.initialInviteCode != oldWidget.initialInviteCode ||
+        widget.startInCreateMode != oldWidget.startInCreateMode) {
+      _applyInviteLink();
+    }
+  }
+
+  void _applyInviteLink() {
     final code = widget.initialInviteCode;
     if (code != null && code.trim().isNotEmpty) {
       _inviteCodeController.text = normalizeInviteCode(code);
+      _mode = RegisterMode.join;
+      _formError = null;
     } else if (widget.startInCreateMode) {
       _mode = RegisterMode.create;
     }
@@ -121,7 +138,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
     if (_mode == RegisterMode.join && !inviteCodePattern.hasMatch(inviteCode)) {
       _showError(
-        'Saisis le code d’invitation de ton club : 8 lettres ou chiffres.',
+        'Saisis le code d’invitation de ton club : 8 à 12 lettres ou chiffres.',
       );
       return;
     }

@@ -111,6 +111,12 @@ Page<void> _browserSafeMatchPage({
   return MaterialPage<void>(key: state.pageKey, child: child);
 }
 
+/// Un écran neuf par match. Une notification touchée alors qu'un autre match
+/// était ouvert réutilisait l'écran en place : il gardait l'ancien match, son
+/// effectif et son compte rendu sous l'adresse du nouveau.
+Key _matchKey(GoRouterState state) =>
+    ValueKey<String?>(state.pathParameters['matchId']);
+
 /// `null` tant que les modules du club chargent ; sinon le module « Badges »
 /// est-il actif ?
 bool? _badgesRoutingState(AsyncValue<ClubModules> modules) {
@@ -206,6 +212,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _browserSafeMatchPage(
                   state: state,
                   child: MatchDetailsPage(
+                    key: _matchKey(state),
                     matchId: state.pathParameters['matchId'] ?? '',
                   ),
                 ),
@@ -215,6 +222,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => _browserSafeMatchPage(
                   state: state,
                   child: HistoricalMatchDetailPage(
+                    key: _matchKey(state),
                     matchId: state.pathParameters['matchId'] ?? '',
                     initialMatch: state.extra is HistoricalMatchResult
                         ? state.extra as HistoricalMatchResult
@@ -233,6 +241,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/matches/:matchId/lineup',
                 builder: (context, state) => DeferredRoutePage(
+                  key: _matchKey(state),
                   load: match_lineup.loadLibrary,
                   builder: (_) => match_lineup.MatchLineupPage(
                     matchId: state.pathParameters['matchId'] ?? '',
@@ -244,6 +253,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // Le vote est une feuille ouverte par le bas sur la fiche du
                 // match ; cette adresse sert aux liens de notification.
                 builder: (context, state) => MatchDetailsPage(
+                  key: _matchKey(state),
                   matchId: state.pathParameters['matchId'] ?? '',
                   openMotmVote: true,
                 ),
@@ -251,6 +261,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/matches/:matchId/finalize',
                 builder: (context, state) => DeferredRoutePage(
+                  key: _matchKey(state),
                   load: match_report.loadLibrary,
                   builder: (_) => match_report.MatchReportPage(
                     matchId: state.pathParameters['matchId'] ?? '',
@@ -260,12 +271,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/matches/:matchId/prediction',
                 builder: (context, state) => UpcomingMatchPredictionPage(
+                  key: _matchKey(state),
                   matchId: state.pathParameters['matchId'] ?? '',
                 ),
               ),
               GoRoute(
                 path: '/matches/:matchId/composition',
                 builder: (context, state) => DeferredRoutePage(
+                  key: _matchKey(state),
                   load: squad_plan.loadLibrary,
                   builder: (_) => squad_plan.AdminSquadPlanPage(
                     initialMatchId: state.pathParameters['matchId'],
@@ -276,6 +289,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/matches/:matchId/guests',
                 builder: (context, state) => DeferredRoutePage(
+                  key: _matchKey(state),
                   load: admin_guests.loadLibrary,
                   builder: (_) => admin_guests.AdminGuestsPage(
                     initialMatchId: state.pathParameters['matchId'],
@@ -462,9 +476,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'joueur',
-                    builder: (context, state) => PlayerCardPage(
-                      playerKey: playerCardKeyFromUri(state.uri),
-                    ),
+                    // Fiche neuve pour chaque joueur : ouverte depuis un
+                    // classement, elle gardait la position et les choix de
+                    // la fiche précédente.
+                    builder: (context, state) {
+                      final playerKey = playerCardKeyFromUri(state.uri);
+                      return PlayerCardPage(
+                        key: ValueKey(playerKey),
+                        playerKey: playerKey,
+                      );
+                    },
                     routes: [
                       GoRoute(
                         path: 'classement',
@@ -552,13 +573,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/auth/confirm-email',
-        builder: (_, state) =>
-            ConfirmEmailPage(token: state.uri.queryParameters['token']),
+        builder: (_, state) {
+          final token = state.uri.queryParameters['token'];
+          // Un nouveau lien relance la confirmation, même page déjà ouverte.
+          return ConfirmEmailPage(key: ValueKey(token), token: token);
+        },
       ),
       GoRoute(
         path: '/legal/:slug',
-        builder: (_, state) =>
-            LegalDocumentPage(slug: state.pathParameters['slug'] ?? ''),
+        builder: (_, state) {
+          final slug = state.pathParameters['slug'] ?? '';
+          // Chaque texte s'ouvre en haut de page.
+          return LegalDocumentPage(key: ValueKey(slug), slug: slug);
+        },
       ),
       GoRoute(
         path: '/auth/new-password',
