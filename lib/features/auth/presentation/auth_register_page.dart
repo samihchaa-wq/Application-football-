@@ -194,7 +194,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
     if (_captchaEnabled && _captchaToken == null) {
       _showError(
-        'Vérification anti-robot en cours : réessaie dans un instant.',
+        'La vérification anti-robot n’est pas terminée. Attends quelques '
+        'secondes ; si ça ne passe pas, recharge la page (et désactive ton '
+        'bloqueur de publicités).',
       );
       return;
     }
