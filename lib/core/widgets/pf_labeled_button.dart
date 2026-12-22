@@ -41,7 +41,7 @@ class PfLabeledButton extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: SizedBox(
-            height: 38,
+            height: 44,
             child: Padding(
               padding: const EdgeInsets.only(left: 8, right: 10),
               child: ExcludeSemantics(
