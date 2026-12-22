@@ -36,6 +36,7 @@ import {
   type InactiveAccount,
   inactiveAccountWarningMail,
   parseInactiveAccount,
+  planInactiveDeletion,
   runInactiveAccounts,
 } from "./inactive_accounts.ts";
 import {
@@ -178,9 +179,11 @@ async function deleteInactiveAccount(
   });
   const profileId = account.profileId;
 
-  // Le dernier administrateur d'un club qui a d'autres membres n'est pas
-  // supprimé : plus personne ne pourrait gérer le club. Il reste dans la
-  // liste et l'éditeur le voit dans les journaux.
+  // Dernier administrateur d'un club qui a d'autres membres, ou seul membre
+  // d'un club à l'abonnement payé en cours : le compte n'est pas supprimé
+  // (plus personne ne gérerait le club). Il reste dans la liste et l'éditeur
+  // le voit dans les journaux.
+  let eraseClub = false;
   if (account.clubId) {
     const { data: profile, error: profileError } = await scoped
       .from("profiles")
@@ -189,28 +192,41 @@ async function deleteInactiveAccount(
       .maybeSingle();
     if (profileError) throw profileError;
     if (!profile) return "deleted";
-    if (profile.role === "admin" && profile.status === "active") {
-      const { count: adminCount, error: adminError } = await scoped
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("role", "admin")
-        .eq("status", "active")
-        .eq("club_id", account.clubId);
-      if (adminError) throw adminError;
-      const { count: memberCount, error: memberError } = await scoped
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("club_id", account.clubId)
-        .neq("id", profileId);
-      if (memberError) throw memberError;
-      if ((adminCount ?? 0) <= 1 && (memberCount ?? 0) > 0) {
-        console.warn(
-          "inactive-accounts: dernier administrateur conservé",
-          account.clubId,
-        );
-        return "skipped";
-      }
+    const { count: adminCount, error: adminError } = await scoped
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "admin")
+      .eq("status", "active")
+      .eq("club_id", account.clubId);
+    if (adminError) throw adminError;
+    const { count: memberCount, error: memberError } = await scoped
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", account.clubId)
+      .neq("id", profileId);
+    if (memberError) throw memberError;
+    const { data: subscription, error: subscriptionError } = await scoped
+      .from("club_subscriptions")
+      .select("status, current_period_end")
+      .eq("club_id", account.clubId)
+      .maybeSingle();
+    if (subscriptionError) throw subscriptionError;
+    const plan = planInactiveDeletion({
+      isActiveAdmin: profile.role === "admin" && profile.status === "active",
+      activeAdminCount: adminCount ?? 0,
+      otherMembers: memberCount ?? 0,
+      subscriptionStatus: subscription?.status ?? null,
+      paidUntil: subscription?.current_period_end ?? null,
+      now: new Date(),
+    });
+    if (plan === "keep_last_admin" || plan === "keep_paid_club") {
+      console.warn(
+        `inactive-accounts: compte conservé (${plan})`,
+        account.clubId,
+      );
+      return "skipped";
     }
+    eraseClub = plan === "delete_and_erase_club";
   }
 
   const { error: prepareError } = await scoped.rpc(
@@ -234,6 +250,16 @@ async function deleteInactiveAccount(
     .delete()
     .eq("id", profileId);
   if (profileDeleteError) throw profileDeleteError;
+  if (eraseClub && account.clubId) {
+    const { error: eraseError } = await scoped.rpc("erase_empty_club", {
+      p_club_id: account.clubId,
+    });
+    // Le compte est déjà effacé : le club vide sera effacé à la main
+    // (docs/RGPD_EFFACEMENT_CLUB.md).
+    if (eraseError) {
+      console.error("inactive-accounts: club vide non effacé", eraseError.message);
+    }
+  }
   return "deleted";
 }
 
@@ -489,11 +515,18 @@ Deno.serve(withCors(async (req: Request) => {
     }
 
     if (action === "resolve-login") {
-      // Connexion avec l'adresse e-mail : renvoie l'adresse interne du compte.
-      // Adresse inconnue : null, et l'appli tente alors l'adresse saisie, d'où
-      // le même « identifiants incorrects ».
+      // Connexion avec l'adresse e-mail : renvoie l'adresse interne du compte,
+      // seulement si le mot de passe saisi est le bon (sinon n'importe qui
+      // apprendrait qu'une adresse a un compte et son identifiant).
+      // Adresse inconnue ou mauvais mot de passe : null, et l'appli tente alors
+      // l'adresse saisie, d'où le même « identifiants incorrects ».
       const loginEmail = normalizeEmail(body.email);
-      if (!isValidEmail(loginEmail)) return jsonResponse({ email: null });
+      const loginPassword = typeof body.password === "string"
+        ? body.password
+        : "";
+      if (!isValidEmail(loginEmail) || loginPassword === "") {
+        return jsonResponse({ email: null });
+      }
       // Limite d'essais : sans elle, cette recherche permettait de tester des
       // adresses une à une. Au-delà, 429 ; l'appli retombe alors sur
       // « identifiants incorrects ».
@@ -515,12 +548,11 @@ Deno.serve(withCors(async (req: Request) => {
       // Comptes actifs ET en attente : un joueur qui vient de s'inscrire doit
       // arriver sur l'écran d'attente, pas sur « Connexion impossible ».
       const { data: found, error: lookupError } = await admin.rpc(
-        "profile_for_login_email",
-        { p_email: loginEmail },
+        "resolve_login_with_password",
+        { p_email: loginEmail, p_password: loginPassword },
       );
       if (lookupError) throw lookupError;
-      const account = Array.isArray(found) ? found[0] : null;
-      return jsonResponse({ email: account?.auth_email ?? null });
+      return jsonResponse({ email: typeof found === "string" ? found : null });
     }
 
     // request-reset

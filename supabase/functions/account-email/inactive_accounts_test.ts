@@ -8,6 +8,7 @@ import {
   type InactiveAccountsDeps,
   inactiveAccountWarningMail,
   parseInactiveAccount,
+  planInactiveDeletion,
   runInactiveAccounts,
 } from "./inactive_accounts.ts";
 
@@ -147,4 +148,67 @@ Deno.test("l'e-mail donne la date de suppression et le moyen de garder le compte
   assertStringIncludes(mail.text, "te connecter avant cette date");
   assertStringIncludes(mail.text, "https://app.example/");
   assertStringIncludes(mail.text, "contact@example.fr");
+});
+
+const planBase = {
+  isActiveAdmin: true,
+  activeAdminCount: 1,
+  otherMembers: 0,
+  subscriptionStatus: null as string | null,
+  paidUntil: null as string | null,
+  now: new Date("2026-12-22T00:00:00Z"),
+};
+
+Deno.test("seul membre d'un club à l'abonnement payé en cours : conservé", () => {
+  assertEquals(
+    planInactiveDeletion({
+      ...planBase,
+      subscriptionStatus: "active",
+      paidUntil: "2027-03-01T00:00:00Z",
+    }),
+    "keep_paid_club",
+  );
+  assertEquals(
+    planInactiveDeletion({
+      ...planBase,
+      subscriptionStatus: "past_due",
+      paidUntil: "2027-03-01T00:00:00Z",
+    }),
+    "keep_paid_club",
+  );
+});
+
+Deno.test("seul membre sans abonnement payé en cours : compte et club vide effacés", () => {
+  assertEquals(planInactiveDeletion(planBase), "delete_and_erase_club");
+  assertEquals(
+    planInactiveDeletion({
+      ...planBase,
+      subscriptionStatus: "trialing",
+      paidUntil: "2027-03-01T00:00:00Z",
+    }),
+    "delete_and_erase_club",
+  );
+  assertEquals(
+    planInactiveDeletion({
+      ...planBase,
+      subscriptionStatus: "active",
+      paidUntil: "2026-12-01T00:00:00Z",
+    }),
+    "delete_and_erase_club",
+  );
+});
+
+Deno.test("dernier administrateur d'un club avec d'autres membres : conservé", () => {
+  assertEquals(
+    planInactiveDeletion({ ...planBase, otherMembers: 4 }),
+    "keep_last_admin",
+  );
+  assertEquals(
+    planInactiveDeletion({ ...planBase, otherMembers: 4, activeAdminCount: 2 }),
+    "delete",
+  );
+  assertEquals(
+    planInactiveDeletion({ ...planBase, otherMembers: 4, isActiveAdmin: false }),
+    "delete",
+  );
 });
