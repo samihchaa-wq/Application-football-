@@ -157,6 +157,13 @@ class _Frame {
   /// la barre d'état, quelle que soit la part de la scène rognée en haut.
   double get bugTop => (safeArea.top + 29 - stage.origin.dy) / stage.scale - 13;
 
+  /// Largeur du bandeau du club, arrêtée avant le bouton « Passer » : un nom
+  /// long passait dessous, et le dispositif avec lui.
+  double get bugMaxWidth =>
+      (stage.screen.width - safeArea.right - 94 - stage.origin.dx) /
+          stage.scale -
+      18;
+
   /// Ligne des remplaçants et du coach : en bas de l'image, sans jamais
   /// passer sous le bord de l'écran.
   double get stripY => math.min(

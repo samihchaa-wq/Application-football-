@@ -49,7 +49,7 @@ class LegalDocumentPage extends ConsumerWidget {
                       const SizedBox(height: 12),
                     ],
                     Text(
-                      'Version du ${legalVersionOf(document)}',
+                      'Version du ${legalVersionDate(legalVersionOf(document))}',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),

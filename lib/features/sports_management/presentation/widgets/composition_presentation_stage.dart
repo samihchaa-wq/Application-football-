@@ -229,8 +229,19 @@ class _StageLayer extends StatelessWidget {
         ..add(
           Positioned(
             left: 18 - 14 * (1 - _sstep(2.5, 3.0, t)),
-            top: frame.bugTop,
-            child: Opacity(opacity: bug, child: _bug()),
+            // Centré sur le bouton « Passer », même avec un nom sur deux
+            // lignes.
+            top: frame.bugTop + 14,
+            child: FractionalTranslation(
+              translation: const Offset(0, -.5),
+              child: Opacity(
+                opacity: bug,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: frame.bugMaxWidth),
+                  child: _bug(),
+                ),
+              ),
+            ),
           ),
         );
     }
@@ -377,36 +388,40 @@ class _StageLayer extends StatelessWidget {
       children: [
         Image(image: ClubIdentity.crestImage, width: 22),
         const SizedBox(width: 8),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ClubIdentity.name.toUpperCase(),
-              style: TextStyle(
-                fontFamily: 'Oswald',
-                fontWeight: FontWeight.w400,
-                fontSize: 13,
-                height: 1,
-                letterSpacing: 2,
-                color: Colors.white,
-                shadows: shadow,
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ClubIdentity.name.toUpperCase(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Oswald',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 13,
+                  height: 1,
+                  letterSpacing: 2,
+                  color: Colors.white,
+                  shadows: shadow,
+                ),
               ),
-            ),
-            SizedBox(height: 3),
-            Text(
-              'LE ONZE DE DÉPART',
-              style: TextStyle(
-                fontFamily: 'Oswald',
-                fontWeight: FontWeight.w400,
-                fontSize: 12,
-                height: 1,
-                letterSpacing: 2.4,
-                color: AppTheme.accent,
-                shadows: shadow,
+              SizedBox(height: 3),
+              Text(
+                'LE ONZE DE DÉPART',
+                style: TextStyle(
+                  fontFamily: 'Oswald',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 12,
+                  height: 1,
+                  letterSpacing: 2.4,
+                  color: AppTheme.accent,
+                  shadows: shadow,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (data.formationCode != null) ...[
           const SizedBox(width: 8),

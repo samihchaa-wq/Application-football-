@@ -46,6 +46,10 @@ void main() {
     }
   });
 
+  test('la date de version s’écrit à la française', () {
+    expect(legalVersionDate('2026-12-13'), '13/12/2026');
+  });
+
   test('les textes destinés aux clubs affichent la version du contrat', () {
     expect(legalVersionOf(clubSalesTerms), clubContractVersion);
     expect(legalVersionOf(clubDataProcessingAgreement), clubContractVersion);

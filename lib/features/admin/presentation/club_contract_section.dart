@@ -94,7 +94,8 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
               if (upToDate) {
                 return Text(
                   'Conditions d’abonnement et accord sur les données : '
-                  'version du ${value.acceptedVersion} acceptée.',
+                  'version du ${legalVersionDate(value.acceptedVersion!)} '
+                  'acceptée.',
                   key: const Key('club-contract-accepted'),
                 );
               }
@@ -106,7 +107,8 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                         ? 'Aucune acceptation des conditions d’abonnement n’est '
                             'enregistrée pour ce club.'
                         : 'Les conditions d’abonnement ont changé depuis ton '
-                            'acceptation (version ${value.acceptedVersion}).',
+                            'acceptation (version du '
+                            '${legalVersionDate(value.acceptedVersion!)}).',
                     key: const Key('club-contract-to-accept'),
                   ),
                   CheckboxListTile(

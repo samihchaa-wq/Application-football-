@@ -131,7 +131,7 @@ class _AcceptUpdatedTermsPageState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Version du $legalVersion',
+                        'Version du ${legalVersionDate(legalVersion)}',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall,
                       ),

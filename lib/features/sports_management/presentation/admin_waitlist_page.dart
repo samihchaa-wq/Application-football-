@@ -279,6 +279,9 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
                   pfTablePinnedWidthForNames(
                     context,
                     _entries.map((entry) => entry.displayName),
+                    // Filet vertical : sans son pixel, le nom le plus long
+                    // était toujours coupé.
+                    trailingWidth: 1,
                   ),
                   88.0,
                 );

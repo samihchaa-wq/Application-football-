@@ -7,6 +7,7 @@ import 'package:petit_filet/features/sports_management/domain/availability_remin
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_waitlist_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,6 +63,42 @@ void main() {
       find.byType(StickyHeaderTableCard),
     );
     expect(table.rows, hasLength(2));
+  });
+
+  testWidgets('le nom le plus long s’affiche en entier', (tester) async {
+    SportWaitlistEntry entry(String name, int position) => SportWaitlistEntry(
+          seasonPlayerId: name,
+          firstName: name,
+          lastName: '',
+          position: position,
+          previousSeasonAttendanceCount: 0,
+          previousSeasonMatchCount: 0,
+          currentSeasonWaitlistCount: 0,
+          source: 'previous_season_attendance',
+        );
+    final repository = _FakeSportWaitlistRepository()
+      .._currentWaitlist = SportWaitlist(
+        seasonId: 'season',
+        seasonName: '2026-2027',
+        entries: [entry('Jean-Philippe', 1), entry('Léo', 2)],
+      );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sportWaitlistRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(home: AdminWaitlistPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final name = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.text('Jean-Philippe'),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(name.didExceedMaxLines, isFalse);
   });
 
   testWidgets('players cannot be dragged to another place in the list', (
