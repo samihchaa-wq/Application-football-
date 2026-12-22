@@ -279,8 +279,8 @@ select is(
   'un match lointain avancé dans les 7 jours prévient'
 );
 
-select pg_temp.mark();
 select pg_temp.move_match('e8500000-0000-0000-0000-000000000002', 21, time '18:00');
+select pg_temp.mark();
 select pg_temp.move_match('e8500000-0000-0000-0000-000000000002', 25, time '18:00');
 
 select is(
