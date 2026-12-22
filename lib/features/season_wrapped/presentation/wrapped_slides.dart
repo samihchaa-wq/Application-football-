@@ -143,7 +143,7 @@ List<Widget> buildWrappedSlides({
                 : 'Toujours à la recherche du premier.',
             1 => 'Un seul. Mais il comptait.',
             _ => wrapped.goalsRank == 1
-                ? 'Meilleur buteur (ex æquo si besoin).'
+                ? 'Meilleur buteur de l’équipe.'
                 : 'Autant de fois où tu as fait lever le banc.',
           },
         ),
@@ -202,11 +202,17 @@ List<Widget> buildWrappedSlides({
           meInGoal: wrapped.playsInGoal,
           mine: playerName,
           caption: splitTiedNames(wrapped.duoName).length > 1
-              ? 'Chacun : ${wrapped.duoWins ?? 0} victoires en '
-                  '${wrapped.duoMatches ?? 0} matchs ensemble. Les tandems '
+              ? 'Chacun : ${wrapped.duoWins ?? 0} '
+                  'victoire${(wrapped.duoWins ?? 0) > 1 ? 's' : ''} en '
+                  '${wrapped.duoMatches ?? 0} '
+                  'match${(wrapped.duoMatches ?? 0) > 1 ? 's' : ''} '
+                  'ensemble. Les tandems '
                   'qui font gagner.'
-              : '${wrapped.duoWins ?? 0} victoires en '
-                  '${wrapped.duoMatches ?? 0} matchs ensemble. Le tandem qui '
+              : '${wrapped.duoWins ?? 0} '
+                  'victoire${(wrapped.duoWins ?? 0) > 1 ? 's' : ''} en '
+                  '${wrapped.duoMatches ?? 0} '
+                  'match${(wrapped.duoMatches ?? 0) > 1 ? 's' : ''} '
+                  'ensemble. Le tandem qui '
                   'fait gagner.',
         ),
       WrappedSlideKind.predictions => _FigureSlide(
@@ -217,7 +223,8 @@ List<Widget> buildWrappedSlides({
           icon: Icons.psychology_rounded,
           caption: 'Sur ${wrapped.predPlayed}, dont ${wrapped.predExact} '
               'score${wrapped.predExact > 1 ? 's' : ''} exact'
-              '${wrapped.predExact > 1 ? 's' : ''}. Tu lis le jeu.',
+              '${wrapped.predExact > 1 ? 's' : ''}.'
+              '${wrapped.predGood > 0 ? ' Tu lis le jeu.' : ''}',
         ),
       WrappedSlideKind.votedFor => _PersonSlide(
           skin: skin,

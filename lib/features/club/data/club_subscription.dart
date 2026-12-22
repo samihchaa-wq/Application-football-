@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -194,7 +195,9 @@ final clubStorageUsageProvider =
 
 /// État du club du compte connecté. En cas d'erreur, le club est considéré
 /// comme ouvert : un souci réseau ne doit jamais afficher l'écran de club
-/// suspendu par erreur.
+/// suspendu par erreur. L'état est relu à chaque changement de compte :
+/// sinon « Accès suspendu » resterait collé au compte suivant du même appareil.
 final myClubAccessProvider = FutureProvider<String>((ref) {
+  ref.watch(clubSessionIdentityProvider);
   return ref.watch(clubSubscriptionRepositoryProvider).fetchMyClubAccess();
 });

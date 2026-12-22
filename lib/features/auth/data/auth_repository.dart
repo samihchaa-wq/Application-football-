@@ -145,7 +145,7 @@ class AuthRepository {
     final normalized = username.trim().toLowerCase();
     final String email;
     if (normalized.contains('@')) {
-      email = await _resolveLoginEmail(normalized);
+      email = await _resolveLoginEmail(normalized, password);
     } else {
       email = '$normalized@${AppConfig.usernameDomain}';
     }
@@ -159,17 +159,28 @@ class AuthRepository {
   }
 
   /// Adresse e-mail confirmée d'un compte -> adresse interne de connexion.
-  /// Inconnue ou service injoignable : on garde l'adresse saisie (l'échec
-  /// sera « identifiants incorrects », comme pour un mauvais mot de passe).
-  Future<String> _resolveLoginEmail(String email) async {
+  /// Le serveur ne la rend que si le mot de passe est le bon. Sinon, ou service
+  /// injoignable : on garde l'adresse saisie (l'échec sera « identifiants
+  /// incorrects », comme pour un mauvais mot de passe).
+  Future<String> _resolveLoginEmail(String email, String password) async {
     try {
       final response = await _client.functions.invoke(
         'account-email',
-        body: {'action': 'resolve-login', 'email': email},
+        body: {'action': 'resolve-login', 'email': email, 'password': password},
       );
       final data = response.data;
       final resolved = data is Map ? data['email'] as String? : null;
       if (resolved != null && resolved.isNotEmpty) return resolved;
+    } on FunctionsHttpException catch (error) {
+      // Trop de recherches d'adresse : on le dit, au lieu de retenter avec
+      // l'adresse brute qui échouerait en « identifiants incorrects ».
+      if (error.status == 429) {
+        throw const AuthException(
+          'Too many requests',
+          statusCode: '429',
+          code: 'over_request_rate_limit',
+        );
+      }
     } catch (_) {}
     return email;
   }

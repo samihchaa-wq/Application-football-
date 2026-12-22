@@ -150,15 +150,18 @@ class _UsersAdminSection extends ConsumerWidget {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (effectif != null)
-                OutlinedButton(
-                  onPressed: () => showRosterPlayerDialog(
-                    context,
-                    ref,
-                    seasonId: effectif.seasonId,
-                  ),
-                  child: const Text('Ajouter un joueur sans compte'),
-                ),
+              // Toujours affiché (grisé le temps du chargement) : sinon il
+              // apparaissait après 1 s et poussait l'autre bouton.
+              OutlinedButton(
+                onPressed: effectif == null
+                    ? null
+                    : () => showRosterPlayerDialog(
+                          context,
+                          ref,
+                          seasonId: effectif.seasonId,
+                        ),
+                child: const Text('Ajouter un joueur sans compte'),
+              ),
               OutlinedButton(
                 onPressed: () async {
                   // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
