@@ -258,7 +258,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
           emailConfirmationSent: registration.emailConfirmationSent,
         ),
       );
-      if (mounted) context.go('/auth/sign-in');
+      // L'identifiant tout juste donné est déjà rempli à la connexion.
+      if (mounted) context.go('/auth/sign-in', extra: username);
     } on StateError catch (error) {
       _showError(error.message);
     } on ArgumentError catch (error) {

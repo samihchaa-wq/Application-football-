@@ -557,7 +557,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/auth/sign-in',
-        builder: (_, __) => const AuthSignInPage(),
+        builder: (_, state) => AuthSignInPage(
+          initialIdentifier: switch (state.extra) {
+            final String identifier => identifier,
+            _ => null,
+          },
+        ),
       ),
       GoRoute(
         path: '/control',

@@ -9,14 +9,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class AuthSignInPage extends ConsumerStatefulWidget {
-  const AuthSignInPage({super.key});
+  const AuthSignInPage({super.key, this.initialIdentifier});
+
+  /// Identifiant déjà connu (compte qui vient d'être créé).
+  final String? initialIdentifier;
 
   @override
   ConsumerState<AuthSignInPage> createState() => _AuthSignInPageState();
 }
 
 class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
-  final _usernameController = TextEditingController();
+  late final _usernameController =
+      TextEditingController(text: widget.initialIdentifier);
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 

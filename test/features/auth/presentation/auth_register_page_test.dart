@@ -170,6 +170,45 @@ void main() {
     expect(find.text('Karim'), findsOneWidget);
   });
 
+  testWidgets('compte créé : l’identifiant est transmis à la connexion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/auth/register',
+      routes: [
+        GoRoute(
+          path: '/auth/register',
+          builder: (_, __) => const AuthRegisterPage(
+            initialInviteCode: 'ABCDEFGH',
+            captchaSiteKey: '',
+          ),
+        ),
+        GoRoute(
+          path: '/auth/sign-in',
+          builder: (_, state) => Text('connexion ${state.extra}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [clubRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await fillIdentity(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compris'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('connexion karimb'), findsOneWidget);
+  });
+
   testWidgets('sans clé anti-robot, l’inscription part sans jeton', (
     tester,
   ) async {
