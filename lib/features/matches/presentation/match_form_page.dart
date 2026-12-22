@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'dart:async';
 
@@ -528,6 +529,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   mode: _launchMode,
                   customAt: _customLaunchAt,
                   enabled: !busy,
+                  opensPredictions: ref.watch(
+                    clubModuleEnabledProvider(ClubModule.predictions),
+                  ),
                   onModeChanged: (mode) => setState(() {
                     _launchMode = mode;
                     _launchScheduleChanged = true;

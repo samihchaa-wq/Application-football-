@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/storage/image_mime.dart';
@@ -31,6 +32,7 @@ class BadgeAdminRepository {
   Future<List<AdminPerson>> fetchActiveProfiles() async {
     final res = await _client.rpc('staff_list_profiles');
     final people = <AdminPerson>[];
+    final fullNames = <String, String>{};
     for (final r in (res as List? ?? const [])) {
       final m = Map<String, dynamic>.from(r as Map);
       if ((m['status'] ?? 'active').toString() != 'active') continue;
@@ -39,6 +41,8 @@ class BadgeAdminRepository {
       final name = surnom.isNotEmpty
           ? surnom
           : (first.isNotEmpty ? first : 'Compte sans nom');
+      fullNames[m['id'].toString()] =
+          '$first ${(m['last_name'] ?? '').toString().trim()}'.trim();
       people.add(
         AdminPerson(
           id: m['id'].toString(),
@@ -47,8 +51,21 @@ class BadgeAdminRepository {
         ),
       );
     }
-    people.sort((a, b) => compareNames(a.name, b.name));
-    return people;
+    // Deux « Hugo » : le nom complet, pour ne pas récompenser le mauvais.
+    final names = distinctNamesById(
+      people,
+      id: (person) => person.id,
+      name: (person) => person.name,
+      whenShared: (person) => fullNames[person.id] ?? '',
+    );
+    return [
+      for (final person in people)
+        AdminPerson(
+          id: person.id,
+          name: names[person.id]!,
+          isGoalkeeper: person.isGoalkeeper,
+        ),
+    ]..sort((a, b) => compareNames(a.name, b.name));
   }
 
   /// Les profils qui possèdent déjà ce badge.

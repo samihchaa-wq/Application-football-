@@ -134,6 +134,9 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
     return Scaffold(
       appBar: widget.embedded ? null : PfAppBar(title: const Text('Stades')),
       floatingActionButton: FloatingActionButton.extended(
+        // Deux boutons « Ajouter » coexistent dans les onglets : sans cela,
+        // leur transition d'écran porte le même nom.
+        heroTag: null,
         key: const Key('venues-add'),
         onPressed: _saving ? null : () => _edit(),
         label: const Text('Ajouter'),

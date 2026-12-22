@@ -15,6 +15,7 @@ class ConvocationLaunchPicker extends StatelessWidget {
     required this.onModeChanged,
     required this.onCustomAtChanged,
     this.enabled = true,
+    this.opensPredictions = true,
     this.now,
   });
 
@@ -24,6 +25,10 @@ class ConvocationLaunchPicker extends StatelessWidget {
   final ValueChanged<ConvocationLaunchMode> onModeChanged;
   final ValueChanged<DateTime> onCustomAtChanged;
   final bool enabled;
+
+  /// Faux pour un match sans pronostics (match entre nous, ou pronostics
+  /// désactivés par le club).
+  final bool opensPredictions;
 
   /// Heure de référence, injectable pour les tests.
   final DateTime? now;
@@ -101,7 +106,9 @@ class ConvocationLaunchPicker extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'Cette date ouvre aussi la composition et les pronostics.',
+          opensPredictions
+              ? 'Cette date ouvre aussi la composition et les pronostics.'
+              : 'Cette date ouvre aussi la composition.',
           key: const Key('convocation-launch-also-opens'),
           style: Theme.of(context).textTheme.bodySmall,
         ),

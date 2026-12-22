@@ -23,6 +23,9 @@ class MatchAvailabilityBoardCard extends ConsumerWidget {
   final String matchId;
   final double bottomSpacing;
   final bool compact;
+
+  /// Garde la liste une fois la composition publiée, pendant le match et
+  /// après : l'onglet « Effectif » d'un joueur était vide dès le coup d'envoi.
   final bool showAfterComposition;
 
   @override
@@ -46,9 +49,8 @@ class MatchAvailabilityBoardCard extends ConsumerWidget {
       ),
       data: (board) {
         final now = DateTime.now();
-        final visible = board != null &&
-            (board.isVisibleAt(now) ||
-                (showAfterComposition && now.isBefore(board.kickoffAt)));
+        final visible =
+            board != null && (showAfterComposition || board.isVisibleAt(now));
         if (!visible) return const SizedBox.shrink();
         return Padding(
           padding: EdgeInsets.only(bottom: bottomSpacing),

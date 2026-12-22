@@ -74,9 +74,17 @@ class _MemberValue extends StatelessWidget {
 }
 
 class _ProfileCard extends ConsumerStatefulWidget {
-  const _ProfileCard({required this.profile, this.effectif, this.rosterPlayer});
+  const _ProfileCard({
+    required this.profile,
+    required this.name,
+    this.effectif,
+    this.rosterPlayer,
+  });
 
   final AdminProfileItem profile;
+
+  /// Nom affiché dans la liste : complet pour deux homonymes.
+  final String name;
 
   /// Null tant que l'effectif charge, ou s'il n'y a pas de saison ouverte.
   final _EffectifContext? effectif;
@@ -736,7 +744,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                       size: 40,
                     ),
               title: Text(
-                profile.displayName,
+                widget.name,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               // La ligne repliée ne montre que le portrait et le nom.

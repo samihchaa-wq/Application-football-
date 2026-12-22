@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
@@ -156,7 +157,7 @@ class SupabaseGuestPlayersRepository implements GuestPlayersRepository {
     // l'envoi, sinon elle pèse cinq fois son utilité à chaque chargement.
     final image = validateImageUpload(bytes, fileExt: fileExt);
     // Redimensionnement chargé à la demande (voir avatar_image_codec.dart).
-    await avatar_codec.loadLibrary();
+    await loadDeferredCode(avatar_codec.loadLibrary);
     final prepared = avatar_codec.downscaleAvatar(bytes);
     final extension = prepared.reencoded ? 'jpg' : image.extension;
     final contentType =

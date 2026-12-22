@@ -174,6 +174,9 @@ class AdminSportMatch {
   final String matchType;
 
   bool get isInternal => matchType == 'entre_nous';
+
+  /// Un match entre nous n'a pas d'adversaire.
+  String get title => isInternal ? 'Match entre nous' : opponentName;
 }
 
 class ConvocationPlayer {

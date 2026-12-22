@@ -187,7 +187,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
         // pour ne pas casser les mises en page denses.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
         return DesktopZoom(
-          child: MediaQuery(
+          builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(
                 (systemScale * 1.10).clamp(1.10, 1.60),
@@ -229,7 +229,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                       ListenableBuilder(
                         listenable: router.routerDelegate,
                         builder: (context, _) => pushBannerAllowedOn(
-                          router.routerDelegate.currentConfiguration.uri.path,
+                          currentRoutePath(router),
                         )
                             ? PushDeviceBanner(
                                 navigatorContext: () => router

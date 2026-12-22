@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -131,6 +133,13 @@ class _UsersAdminSection extends ConsumerWidget {
             .where((player) => player.linkedProfileId == null)
             .toList()
         : const <RosterPlayer>[];
+    final memberNames = distinctNamesById(
+      profiles,
+      id: (profile) => profile.id,
+      name: (profile) => profile.displayName,
+      whenShared: (profile) => profile.fullName,
+    );
+    final playerNames = rosterNames(playersWithoutAccount);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -239,6 +248,7 @@ class _UsersAdminSection extends ConsumerWidget {
             ...profiles.map(
               (profile) => _ProfileCard(
                 profile: profile,
+                name: memberNames[profile.id]!,
                 effectif: effectif,
                 rosterPlayer: rosterByProfileId[profile.id],
               ),
@@ -253,6 +263,7 @@ class _UsersAdminSection extends ConsumerWidget {
               ...playersWithoutAccount.map(
                 (player) => _RosterOnlyCard(
                   player: player,
+                  name: playerNames[player.id]!,
                   effectif: effectif,
                 ),
               ),
@@ -313,9 +324,14 @@ class _EffectifContext {
 
 /// Fiche de l'effectif qui n'est reliée à aucun compte.
 class _RosterOnlyCard extends StatelessWidget {
-  const _RosterOnlyCard({required this.player, required this.effectif});
+  const _RosterOnlyCard({
+    required this.player,
+    required this.name,
+    required this.effectif,
+  });
 
   final RosterPlayer player;
+  final String name;
   final _EffectifContext effectif;
 
   @override
@@ -330,7 +346,7 @@ class _RosterOnlyCard extends StatelessWidget {
           isGoalkeeper: player.isGoalkeeper,
           size: 40,
         ),
-        title: Text(player.displayName),
+        title: Text(name),
         subtitle: Text(
           [
             if (player.isCoach) 'Coach',

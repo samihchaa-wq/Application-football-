@@ -1,4 +1,6 @@
 import 'package:petit_filet/core/logging/app_logger.dart';
+import 'package:petit_filet/core/push/push_client.dart';
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/incident_error_view.dart';
 import 'package:flutter/material.dart';
@@ -12,12 +14,15 @@ import 'package:flutter/material.dart';
 /// kilo-octets), puis gardés pour la session.
 ///
 /// Pendant le chargement, rien n'est affiché, comme pour toutes les attentes
-/// de l'application (voir [PfLoader]). En cas d'échec (hors ligne), une
-/// erreur avec « Réessayer » remplace l'écran.
+/// de l'application (voir [PfLoader]). En cas d'échec, soit une nouvelle
+/// version a été publiée depuis l'ouverture de l'application (les morceaux de
+/// l'ancienne ne sont plus sur le serveur) : elle s'installe aussitôt ; soit
+/// l'appareil est hors ligne : une erreur avec « Réessayer » remplace l'écran.
 class DeferredRoutePage extends StatefulWidget {
   const DeferredRoutePage({
     required this.load,
     required this.builder,
+    this.applyUpdate = appUpdateApplyNow,
     super.key,
   });
 
@@ -27,18 +32,25 @@ class DeferredRoutePage extends StatefulWidget {
   /// Construit l'écran une fois son code chargé.
   final WidgetBuilder builder;
 
+  /// Installe la nouvelle version s'il y en a une (« applying » : la page va
+  /// se recharger). Remplaçable dans les tests.
+  final Future<String> Function() applyUpdate;
+
   @override
   State<DeferredRoutePage> createState() => _DeferredRoutePageState();
 }
 
 class _DeferredRoutePageState extends State<DeferredRoutePage> {
-  late Future<void> _loading = widget.load();
+  late Future<void> _loading = _load();
   String? _incidentReference;
+
+  Future<void> _load() =>
+      loadDeferredCode(widget.load, applyUpdate: widget.applyUpdate);
 
   void _retry() {
     setState(() {
       _incidentReference = null;
-      _loading = widget.load();
+      _loading = _load();
     });
   }
 

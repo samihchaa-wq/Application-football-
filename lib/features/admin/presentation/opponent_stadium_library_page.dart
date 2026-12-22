@@ -165,6 +165,9 @@ class _OpponentStadiumLibraryPageState
           ? null
           : PfAppBar(title: const Text('Équipes & stades')),
       floatingActionButton: FloatingActionButton.extended(
+        // Deux boutons « Ajouter » coexistent dans les onglets : sans cela,
+        // leur transition d'écran porte le même nom.
+        heroTag: null,
         onPressed: _saving ? null : () => _openEditor(),
         label: const Text('Ajouter'),
       ),

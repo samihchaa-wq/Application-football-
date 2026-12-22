@@ -396,7 +396,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                 DropdownMenuItem(
                   value: match.id,
                   child: Text(
-                    '${match.opponentName} · ${_formatDate(match.kickoffAt)}',
+                    '${match.title} · ${_formatDate(match.kickoffAt)}',
                   ),
                 ),
             ],

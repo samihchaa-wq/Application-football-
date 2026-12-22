@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:petit_filet/app/router/page_title.dart';
 
 void main() {
@@ -22,5 +24,46 @@ void main() {
     expect(pageTitleForPath('/'), 'Petit Filet');
     expect(pageTitleForPath('/zzz'), 'Petit Filet');
     expect(pageTitleForPath('/legal/inconnu'), 'Petit Filet');
+  });
+
+  testWidgets('un écran ouvert par-dessus un autre donne sa propre adresse',
+      (tester) async {
+    final router = GoRouter(
+      initialLocation: '/accueil',
+      routes: [
+        ShellRoute(
+          builder: (_, __, child) => child,
+          routes: [
+            GoRoute(path: '/accueil', builder: (_, __) => const Text('A')),
+          ],
+        ),
+        GoRoute(
+          path: '/wrapped/ceremony',
+          builder: (_, __) => const Text('C'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Router.withConfig(config: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(currentRoutePath(router), '/accueil');
+
+    router.push('/wrapped/ceremony');
+    await tester.pumpAndSettle();
+    expect(currentRoutePath(router), '/wrapped/ceremony');
+    expect(pageTitleForPath(currentRoutePath(router)), startsWith('Cérémonie'));
+
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(currentRoutePath(router), '/accueil');
+
+    router.go('/inconnu');
+    await tester.pumpAndSettle();
+    expect(currentRoutePath(router), '/inconnu');
   });
 }

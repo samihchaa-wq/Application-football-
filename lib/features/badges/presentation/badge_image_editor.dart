@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -310,7 +311,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     }
 
     // Encodeur chargé à la demande (voir avatar_image_codec.dart).
-    await avatar_codec.loadLibrary();
+    await loadDeferredCode(avatar_codec.loadLibrary);
     return avatar_codec.encodeJpegFromRawRgba(
       data,
       _exportWidth,

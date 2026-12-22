@@ -106,7 +106,7 @@ class _RosterList extends ConsumerWidget {
                       isGoalkeeper: player.isGoalkeeper,
                       size: 44,
                     ),
-                    title: Text(player.displayName),
+                    title: Text(rosterNames(players)[player.id]!),
                     subtitle: Text(
                       [
                         if (player.isCoach) 'Coach',
@@ -321,14 +321,16 @@ Future<void> _showProfileLinkDialog(
   final linkedPlayerByProfileId = <String, String>{
     for (final rosterPlayer in roster)
       if (rosterPlayer.linkedProfileId != null)
-        rosterPlayer.linkedProfileId!: rosterPlayer.displayName,
+        rosterPlayer.linkedProfileId!: rosterNames(roster)[rosterPlayer.id]!,
   };
+  final playerName = rosterNames(roster)[player.id] ?? player.displayName;
+  final profileNames = linkableNames(profiles);
 
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
-        title: Text('Relier ${player.displayName}'),
+        title: Text('Relier $playerName'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -363,14 +365,14 @@ Future<void> _showProfileLinkDialog(
                     ),
                     ...profiles.map((profile) {
                       final linkedPlayer = linkedPlayerByProfileId[profile.id];
-                      final suffix = linkedPlayer == null ||
-                              linkedPlayer == player.displayName
-                          ? ''
-                          : ' · actuellement lié à $linkedPlayer';
+                      final suffix =
+                          linkedPlayer == null || linkedPlayer == playerName
+                              ? ''
+                              : ' · actuellement lié à $linkedPlayer';
                       return DropdownMenuItem(
                         value: profile.id,
                         child: Text(
-                          '${profile.displayName}$suffix',
+                          '${profileNames[profile.id]}$suffix',
                           overflow: TextOverflow.ellipsis,
                         ),
                       );

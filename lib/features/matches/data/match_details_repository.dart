@@ -263,7 +263,8 @@ class MatchDetailsRepository {
             .eq('match_id', matchId),
         _client.from('match_predictions').select('''
         profile_id,predicted_score_as_grinta,predicted_score_adverse,
-        profiles(first_name,surnom)
+        profiles(first_name,surnom,
+          season_players!season_players_profile_id_fkey(last_name))
       ''').eq('match_id', matchId).eq('is_filled', true),
       ],
     ]);
@@ -363,15 +364,21 @@ class MatchDetailsRepository {
       }
 
       final predictionRows = secondWave[5];
-      predictions = (predictionRows as List).map((row) {
-        final map = Map<String, dynamic>.from(row);
+      predictions = withHomonymInitials([
+        for (final row in predictionRows as List)
+          {
+            ...Map<String, dynamic>.from(row as Map),
+            if (row['profiles'] case final Map<dynamic, dynamic> profile) ...{
+              'display_name':
+                  _resolveName(profile['surnom'], profile['first_name']),
+              'last_name': rosterLastName(profile['season_players']),
+            },
+          },
+      ]).map((map) {
         final profileId = map['profile_id'].toString();
-        final profile = map['profiles'] is Map
-            ? Map<String, dynamic>.from(map['profiles'] as Map)
-            : const <String, dynamic>{};
         return MatchPredictionResult(
           profileId: profileId,
-          name: _resolveName(profile['surnom'], profile['first_name']),
+          name: (map['display_name'] ?? 'Joueur').toString(),
           scoreOwn: (map['predicted_score_as_grinta'] as num?)?.toInt() ?? 0,
           scoreOpponent: (map['predicted_score_adverse'] as num?)?.toInt() ?? 0,
           points: pointsByProfile[profileId] ?? 0,

@@ -49,4 +49,24 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('match sans pronostics : le texte n’en promet pas',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ConvocationLaunchPicker(
+            kickoffAt: DateTime(2026, 12, 5, 21),
+            now: DateTime(2026, 11, 25, 12),
+            mode: ConvocationLaunchMode.automatic,
+            customAt: null,
+            onModeChanged: (_) {},
+            onCustomAtChanged: (_) {},
+            opensPredictions: false,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Cette date ouvre aussi la composition.'), findsOneWidget);
+  });
 }

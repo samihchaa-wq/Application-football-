@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -91,6 +92,27 @@ class LinkableProfile {
   }
 }
 
+/// Noms affichés à l'admin : le nom complet pour deux homonymes, sans quoi il
+/// relie un compte ou supprime une fiche au hasard.
+Map<String, String> rosterNames(Iterable<RosterPlayer> players) =>
+    distinctNamesById(
+      players,
+      id: (player) => player.id,
+      name: (player) => player.displayName,
+      whenShared: (player) => capitalizePersonName(player.fullName),
+    );
+
+/// Même règle pour les comptes proposés dans une liste de choix.
+Map<String, String> linkableNames(Iterable<LinkableProfile> profiles) =>
+    distinctNamesById(
+      profiles,
+      id: (profile) => profile.id,
+      name: (profile) => profile.displayName,
+      whenShared: (profile) => capitalizePersonName(
+        '${profile.displayName} ${profile.lastName}',
+      ),
+    );
+
 class RosterRepository {
   RosterRepository(this._client);
 
@@ -158,7 +180,12 @@ class RosterRepository {
   Future<List<LinkableProfile>> fetchLinkableProfiles() async {
     final rows = await _client
         .from('profiles')
-        .select('id,first_name,surnom,status')
+        // Le nom de famille du compte n'est pas lisible ici ; celui de sa
+        // fiche d'effectif, oui.
+        .select(
+          'id,first_name,surnom,status,'
+          'season_players!season_players_profile_id_fkey(last_name)',
+        )
         .eq('status', 'active')
         .neq('id', '00000000-0000-0000-0000-000000000001')
         .order('first_name');
@@ -168,7 +195,7 @@ class RosterRepository {
           (row) => LinkableProfile(
             id: row['id'].toString(),
             firstName: (row['first_name'] ?? '').toString(),
-            lastName: '',
+            lastName: rosterLastName(row['season_players']),
             surnom: (row['surnom'] ?? '').toString(),
             username: '',
           ),

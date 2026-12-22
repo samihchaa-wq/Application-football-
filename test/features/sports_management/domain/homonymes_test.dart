@@ -1,3 +1,6 @@
+import 'package:petit_filet/features/players/data/roster_repository.dart';
+import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
@@ -166,5 +169,71 @@ void main() {
       'guests': const <Object>[],
     });
     expect(options.roster.map((o) => o.displayName), ['Hugo M.', 'Hugo D.']);
+  });
+
+  test('ancien match : deux « Hugo » sont proposés avec leur nom complet', () {
+    final context = HistoryEntryContext.fromJson({
+      'players': [
+        {'player_id': 'a', 'name': 'Hugo Martin', 'display_name': 'Hugo'},
+        {'player_id': 'b', 'name': 'Hugo Mercier', 'display_name': 'Hugo'},
+        {'player_id': 'c', 'name': 'Léo Petit', 'display_name': 'Léo'},
+      ],
+    });
+    expect(
+      context.players.map((player) => player.displayName),
+      ['Hugo Martin', 'Hugo Mercier', 'Léo'],
+    );
+    // Le nom envoyé au serveur ne change pas.
+    expect(context.players.first.name, 'Hugo Martin');
+  });
+
+  test('comptes à relier : le nom de la fiche départage les homonymes', () {
+    LinkableProfile account(String id, String first, String last) =>
+        LinkableProfile(
+          id: id,
+          firstName: first,
+          lastName: last,
+          surnom: '',
+          username: '',
+        );
+    expect(
+      linkableNames([
+        account('a', 'Hugo', 'Martin'),
+        account('b', 'Hugo', ''),
+        account('c', 'Léo', 'Petit'),
+      ]),
+      {'a': 'Hugo Martin', 'b': 'Hugo', 'c': 'Léo'},
+    );
+  });
+
+  test('titulaires d’un badge : l’initiale départage les homonymes', () {
+    Map<String, dynamic> row(String id, String first, String last) => {
+          'profile_id': id,
+          'badges': {'code': 'fidele'},
+          'profiles': {
+            'first_name': first,
+            'surnom': null,
+            'season_players': [
+              {'last_name': last},
+            ],
+          },
+        };
+    final holders = groupBadgeHolders([
+      row('a', 'Hugo', 'Martin'),
+      row('b', 'Hugo', 'Petit'),
+      row('c', 'Léo', 'Petit'),
+    ])['fidele']!;
+    expect(holders.map((holder) => holder.name), ['Hugo M.', 'Hugo P.', 'Léo']);
+  });
+
+  test('invités : un match entre nous n’a pas d’adversaire', () {
+    AdminSportMatch match(String type) => AdminSportMatch.fromJson({
+          'id': 'm',
+          'kickoff_at': '2026-12-23T20:00:00Z',
+          'match_type': type,
+          'opponent_name': null,
+        });
+    expect(match('entre_nous').title, 'Match entre nous');
+    expect(match('championnat').title, 'Adversaire');
   });
 }

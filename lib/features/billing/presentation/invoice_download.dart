@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/platform/domain/platform_cash.dart';
 // Chargé à la demande : la bibliothèque PDF reste hors du bundle principal
@@ -28,7 +29,7 @@ Future<void> downloadInvoicePdf(
   Invoice invoice, {
   FileSaver save = shareFile,
 }) async {
-  await invoice_pdf.loadLibrary();
+  await loadDeferredCode(invoice_pdf.loadLibrary);
   final bytes = await invoice_pdf.buildInvoicePdf(invoice);
   await save(bytes, invoice.fileName, 'application/pdf');
 }
@@ -45,7 +46,7 @@ Future<void> downloadCreditNotePdf(
   CreditNote note, {
   FileSaver save = shareFile,
 }) async {
-  await invoice_pdf.loadLibrary();
+  await loadDeferredCode(invoice_pdf.loadLibrary);
   final bytes = await invoice_pdf.buildCreditNotePdf(note);
   await save(bytes, note.fileName, 'application/pdf');
 }

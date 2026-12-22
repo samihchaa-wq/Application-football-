@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -126,15 +127,37 @@ Map<String, List<BadgeHolder>> groupBadgeHolders(
   List<Map<String, dynamic>> rows,
 ) {
   final byCode = <String, Map<String, BadgeHolder>>{};
+  final lastNames = <String, String>{};
   for (final row in rows) {
     final badge = row['badges'];
     final code = badge is Map ? badge['code']?.toString() : null;
     final profileId = row['profile_id']?.toString();
     if (code == null || profileId == null) continue;
     final profile = row['profiles'];
-    final name = _holderName(profile is Map ? profile : const {});
+    final person = profile is Map ? profile : const {};
+    final name = _holderName(person);
+    if (rosterLastName(person['season_players']) case final last
+        when last.isNotEmpty) {
+      lastNames[profileId] = last;
+    }
     byCode.putIfAbsent(code, () => {})[profileId] =
         BadgeHolder(profileId: profileId, name: name);
+  }
+  // Deux « Hugo » titulaires du même badge : l'initiale les départage.
+  for (final holders in byCode.values) {
+    final names = distinctNamesById(
+      holders.values,
+      id: (holder) => holder.profileId,
+      name: (holder) => holder.name,
+      whenShared: (holder) => statisticsName(
+        holder.name,
+        lastInitial: lastNames[holder.profileId],
+        isHomonym: true,
+      ),
+    );
+    holders.updateAll(
+      (id, holder) => BadgeHolder(profileId: id, name: names[id]!),
+    );
   }
   return {
     for (final entry in byCode.entries)
@@ -451,7 +474,8 @@ class BadgeRepository {
   Future<Map<String, List<BadgeHolder>>> fetchClubHolders() async {
     final rows = await _client.from('profile_badges').select(
           'profile_id, badges(code), '
-          'profiles!profile_badges_profile_id_fkey(first_name, surnom)',
+          'profiles!profile_badges_profile_id_fkey(first_name, surnom, '
+          'season_players!season_players_profile_id_fkey(last_name))',
         );
     return groupBadgeHolders([
       for (final r in rows as List) Map<String, dynamic>.from(r as Map),

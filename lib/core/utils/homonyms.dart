@@ -28,6 +28,39 @@ List<Map<String, dynamic>> withHomonymInitials(Object? raw) {
   return rows;
 }
 
+/// Nom à afficher pour chaque personne d'une même liste. Celles qui y portent
+/// le même nom affiché prennent [whenShared] : le nom complet côté admin (qui
+/// relie un compte ou attribue un badge), l'initiale ailleurs.
+Map<String, String> distinctNamesById<T>(
+  Iterable<T> people, {
+  required String Function(T) id,
+  required String Function(T) name,
+  required String Function(T) whenShared,
+}) {
+  final counts = <String, int>{};
+  for (final person in people) {
+    final key = personNameSortKey(name(person));
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  String label(T person) {
+    if (counts[personNameSortKey(name(person))]! < 2) return name(person);
+    final distinct = whenShared(person).trim();
+    return distinct.isEmpty ? name(person) : distinct;
+  }
+
+  return {for (final person in people) id(person): label(person)};
+}
+
+/// Nom de famille lu sur les fiches d'effectif jointes à un compte
+/// (`season_players(last_name)`) : celui du compte n'est pas lisible.
+String rosterLastName(Object? rows) {
+  for (final row in rows is List ? rows : const []) {
+    final name = row is Map ? (row['last_name'] ?? '').toString().trim() : '';
+    if (name.isNotEmpty) return name;
+  }
+  return '';
+}
+
 String _key(Map<String, dynamic> row) =>
     personNameSortKey((row['display_name'] ?? '').toString());
 

@@ -77,7 +77,13 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
                   ...availablePlayers.map(
                     (player) => DropdownMenuItem(
                       value: player.id,
-                      child: Text(player.displayName),
+                      // Nom complet saisi par l'admin : avec le seul prénom,
+                      // il reliait le compte au mauvais « Hugo ».
+                      child: Text(
+                        player.fullName.isEmpty
+                            ? player.displayName
+                            : capitalizePersonName(player.fullName),
+                      ),
                     ),
                   ),
                 ],

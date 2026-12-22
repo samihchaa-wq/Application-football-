@@ -1011,6 +1011,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     }
     if (!mounted) return;
     final selection = {...chosen};
+    final names = linkableNames(profiles);
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -1025,7 +1026,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                   for (final profile in profiles)
                     CheckboxListTile(
                       key: ValueKey('live-pilot-${profile.id}'),
-                      title: Text(profile.displayName),
+                      title: Text(names[profile.id]!),
                       value: selection.contains(profile.id),
                       onChanged: (value) => updateDialog(() {
                         if (value == true) {

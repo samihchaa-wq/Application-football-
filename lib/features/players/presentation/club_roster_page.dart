@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -86,6 +88,16 @@ class _RosterList extends ConsumerWidget {
             ),
           );
         }
+        final names = distinctNamesById(
+          players,
+          id: (player) => player.id,
+          name: (player) => player.displayName,
+          whenShared: (player) => statisticsName(
+            player.displayName,
+            lastInitial: player.lastName,
+            isHomonym: true,
+          ),
+        );
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(rosterProvider(seasonId));
@@ -105,6 +117,7 @@ class _RosterList extends ConsumerWidget {
                   : contacts[player.linkedProfileId];
               return _PlayerTile(
                 player: player,
+                name: names[player.id]!,
                 details: details,
                 isAdmin: isAdmin,
                 contactsFailed: contactsFailed,
@@ -120,12 +133,16 @@ class _RosterList extends ConsumerWidget {
 class _PlayerTile extends StatelessWidget {
   const _PlayerTile({
     required this.player,
+    required this.name,
     required this.details,
     required this.isAdmin,
     required this.contactsFailed,
   });
 
   final RosterPlayer player;
+
+  /// Nom affiché, avec l'initiale du nom de famille pour deux homonymes.
+  final String name;
   final PrivateDetails? details;
   final bool isAdmin;
   final bool contactsFailed;
@@ -162,7 +179,7 @@ class _PlayerTile extends StatelessWidget {
           size: 44,
         ),
       ),
-      title: Text(player.displayName),
+      title: Text(name),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -183,7 +200,7 @@ class _PlayerTile extends StatelessWidget {
       trailing: phone == null
           ? null
           : IconButton(
-              tooltip: 'Appeler ${player.displayName}',
+              tooltip: 'Appeler $name',
               icon: const Icon(Icons.phone_outlined),
               onPressed: () => _call(context, phone),
             ),

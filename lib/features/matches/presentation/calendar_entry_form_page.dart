@@ -579,6 +579,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             onModeChanged: (mode) => setState(() => _launchMode = mode),
             onCustomAtChanged: (value) =>
                 setState(() => _customLaunchAt = value),
+            opensPredictions: false,
           ),
         ],
       ),
