@@ -23,6 +23,7 @@ type Opts = {
   existingProfile?: boolean;
   rateAllowed?: boolean;
   inviteClub?: { id: string; name: string } | null;
+  inviteFailureReason?: string;
   foundClubError?: unknown;
   // Identifiants déjà pris au moment de l'enregistrement.
   takenUsernames?: string[];
@@ -35,6 +36,7 @@ function fixture(opts: Opts = {}) {
     existingProfile = false,
     rateAllowed = true,
     inviteClub = { id: "club-1", name: "FC Test" },
+    inviteFailureReason = "unknown",
     foundClubError = null,
     takenUsernames = [],
     env = ENV,
@@ -100,6 +102,8 @@ function fixture(opts: Opts = {}) {
                 data: inviteClub ? [inviteClub] : [],
                 error: null,
               });
+            case "invite_code_failure_reason":
+              return Promise.resolve({ data: inviteFailureReason, error: null });
             case "internal_next_free_username": {
               const base = args.p_base as string;
               const skip = args.p_skip as string[];
@@ -244,6 +248,22 @@ Deno.test("code d'invitation inconnu : 404, le compte n'est pas rattaché", asyn
   assertEquals(calls.filter((c) => c.updateUser), []);
 });
 
+Deno.test("code expiré ou épuisé : le message le dit, rien n'est rattaché", async () => {
+  for (const [reason, expected] of [
+    ["expired", "a expiré"],
+    ["exhausted", "trop de fois"],
+  ]) {
+    const { handler, calls } = fixture({
+      inviteClub: null,
+      inviteFailureReason: reason,
+    });
+    const result = await status(handler, request());
+    assertEquals(result.status, 404);
+    assertEquals(String(result.body.error).includes(expected), true);
+    assertEquals(calls.filter((c) => c.updateUser), []);
+  }
+});
+
 Deno.test("rejoindre avec un code : compte en attente, club inscrit côté serveur", async () => {
   const { handler, calls } = fixture();
   const result = await status(
@@ -308,6 +328,14 @@ Deno.test("fondation du club en échec : club vide supprimé, compte détaché",
   );
   assertEquals(result.status, 400);
   assertEquals(calls.some((c) => c.rpc === "discard_empty_club"), true);
+  // Le profil inachevé est retiré avant le club (sinon le 2e essai échoue).
+  const order = calls.map((c) => c.rpc);
+  assertEquals(order.includes("discard_unfinished_profile"), true);
+  assertEquals(
+    order.indexOf("discard_unfinished_profile") <
+      order.indexOf("discard_empty_club"),
+    true,
+  );
   const resets = calls.filter((c) => c.updateUser) as any[];
   assertEquals(resets[resets.length - 1].attrs, {
     app_metadata: { club_id: null },

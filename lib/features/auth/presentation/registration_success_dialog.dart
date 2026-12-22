@@ -79,8 +79,9 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
           if (widget.emailConfirmationSent) ...[
             const SizedBox(height: 12),
             const Text(
-              'Un e-mail de confirmation vient d’être envoyé : ouvre le '
-              'lien qu’il contient pour valider ton adresse.',
+              'Un e-mail vient d’être envoyé à ton adresse : ouvre-le. S’il '
+              'te donne un identifiant, c’est que cette adresse avait déjà '
+              'un compte : connecte-toi avec lui.',
             ),
           ],
         ],
