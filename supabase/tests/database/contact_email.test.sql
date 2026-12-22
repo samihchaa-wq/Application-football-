@@ -123,20 +123,20 @@ select is(
   'un compte archivé n’est pas retrouvé'
 );
 
--- Plafond d'envois : 3 par heure et par adresse, 30 par heure et par origine.
+-- Plafond d'envois : 1 par 3 minutes et par adresse (un tiers ne peut pas
+-- bloquer une adresse plus de 3 minutes), 30 par heure et par origine.
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'première demande acceptée');
-select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'deuxième demande acceptée');
-select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), true, 'troisième demande acceptée');
-select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), false, 'la quatrième pour la même adresse est refusée');
+select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), false, 'une deuxième demande immédiate pour la même adresse est refusée');
+select is(public.consume_email_rate_limit(repeat('2', 64), repeat('3', 64)), false, 'la troisième aussi');
 select is(public.consume_email_rate_limit(repeat('2', 64), repeat('4', 64)), true, 'une autre adresse reste possible');
 
 -- Un club qui s'installe ensemble (même réseau) : 30 adresses différentes
--- passent, la 31e est refusée. L'origine ci-dessus a déjà servi 4 fois.
+-- passent, la 31e est refusée. L'origine ci-dessus a déjà servi 2 fois.
 select is(
-  (select count(*) from generate_series(1, 26) g
+  (select count(*) from generate_series(1, 28) g
     where public.consume_email_rate_limit(repeat('2', 64), lpad(to_hex(g + 4096), 64, '0'))),
-  26::bigint,
-  'trente demandes par heure et par réseau : les vingt-six suivantes passent'
+  28::bigint,
+  'trente demandes par heure et par réseau : les vingt-huit suivantes passent'
 );
 select is(
   public.consume_email_rate_limit(repeat('2', 64), repeat('5', 64)), false,
