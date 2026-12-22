@@ -557,6 +557,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   onEdited: () => _addressEditedByUser = true,
                   onPickVenue: () => _pickVenue(canManage),
                   showRemember: !_isInternal,
+                  isHome: _isHome,
                   remember: _rememberAddressAsDefault,
                   onRememberChanged: (value) =>
                       setState(() => _rememberAddressAsDefault = value),

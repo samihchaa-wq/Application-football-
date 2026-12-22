@@ -78,11 +78,15 @@ void main() {
         Invoice.fromJson(issuedRow()),
       ],
       // Pas de numéro d'avoir tant que la facture n'est pas émise.
-      [refund('AV-2027-0001', '2027-02-01'), refund(null, '2027-02-02')],
+      [
+        refund('AV-2027-0002', '2027-03-01'),
+        refund('AV-2027-0001', '2027-02-01'),
+        refund(null, '2027-02-02'),
+      ],
     );
     final lines = csv.substring(1).trim().split('\r\n');
     expect(csv.startsWith('\u{FEFF}'), isTrue);
-    expect(lines, hasLength(4));
+    expect(lines, hasLength(5));
     expect(lines[1], startsWith('"PF-2027-0001";"05/01/2027";"04/01/2027"'));
     expect(lines[1], contains('FC ""Test""'));
     expect(lines[1], endsWith('"79,00";"Virement"'));
@@ -93,6 +97,7 @@ void main() {
       '"-29,50";"Carte bancaire"',
     );
     expect(lines[3], startsWith('"PF-2027-0002"'));
+    expect(lines[4], startsWith('"AV-2027-0002"'));
   });
 
   test('le PDF se construit pour une facture émise et un brouillon', () async {

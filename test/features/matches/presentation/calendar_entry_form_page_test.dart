@@ -50,6 +50,10 @@ void main() {
     expect(find.byIcon(Icons.unfold_more_outlined), findsNWidgets(2));
     // Adresse : bouton « Autre stade » et case sur une ligne.
     expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
+    // À domicile, la case change le terrain du club, pas celui de l'adversaire.
+    expect(find.text('Garder pour nos matchs à domicile'), findsOneWidget);
+    await tester.tap(find.text('Extérieur'));
+    await tester.pump();
     expect(find.text('Garder cette adresse pour cette équipe'), findsOneWidget);
     // Plus de champ « Stade de l’adversaire » avec phrase d’aide.
     expect(find.text('Stade de l’adversaire'), findsNothing);
@@ -85,7 +89,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Adversaire'), findsNothing);
-    expect(find.text('Garder cette adresse pour cette équipe'), findsNothing);
+    expect(find.textContaining('Garder '), findsNothing);
     expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
   });
 

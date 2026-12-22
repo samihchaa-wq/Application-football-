@@ -516,12 +516,13 @@ String receiptsBookToCsv(
   Iterable<Invoice> invoices,
   Iterable<CreditNote> creditNotes,
 ) {
-  final lines = <({DateTime? date, String number, List<String> cells})>[
+  // Même jour : la facture avant son remboursement.
+  final lines = <({DateTime? date, String rank, List<String> cells})>[
     for (final invoice in invoices)
       if (invoice.number case final number? when invoice.isIssued)
         (
           date: invoice.receivedOn,
-          number: number,
+          rank: '0$number',
           cells: [
             number,
             formatInvoiceDay(invoice.issuedOn),
@@ -538,7 +539,7 @@ String receiptsBookToCsv(
       if (note.number case final number?)
         (
           date: note.refundedOn,
-          number: number,
+          rank: '1$number',
           cells: [
             number,
             formatInvoiceDay(note.issuedOn),
@@ -554,7 +555,7 @@ String receiptsBookToCsv(
   ]..sort((a, b) {
       final byDate =
           (a.date ?? DateTime(9999)).compareTo(b.date ?? DateTime(9999));
-      return byDate != 0 ? byDate : a.number.compareTo(b.number);
+      return byDate != 0 ? byDate : a.rank.compareTo(b.rank);
     });
   final rows = [
     [

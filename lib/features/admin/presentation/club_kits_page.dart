@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
@@ -19,32 +22,48 @@ class ClubKitsPage extends ConsumerStatefulWidget {
 }
 
 class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
-  static const palette = <String>[
-    '#FFFFFF',
-    '#000000',
-    '#1B1F2A',
-    '#0B2545',
-    '#1A4AC0',
-    '#1F6FEB',
-    '#5BC0EB',
-    '#0E9F9A',
-    '#168A52',
-    '#7CB518',
-    '#FBE80C',
-    '#F5A300',
-    '#E8590C',
-    '#D62828',
-    '#7A1F2B',
-    '#C2185B',
-    '#7B2CBF',
-    '#8D99AE',
-  ];
+  /// Couleurs proposées, avec le nom lu par un lecteur d'écran.
+  static const palette = <String, String>{
+    '#FFFFFF': 'blanc',
+    '#000000': 'noir',
+    '#1B1F2A': 'anthracite',
+    '#0B2545': 'bleu nuit',
+    '#1A4AC0': 'bleu roi',
+    '#1F6FEB': 'bleu',
+    '#5BC0EB': 'bleu ciel',
+    '#0E9F9A': 'turquoise',
+    '#168A52': 'vert',
+    '#7CB518': 'vert clair',
+    '#FBE80C': 'jaune',
+    '#F5A300': 'orange clair',
+    '#E8590C': 'orange',
+    '#D62828': 'rouge',
+    '#7A1F2B': 'bordeaux',
+    '#C2185B': 'rose',
+    '#7B2CBF': 'violet',
+    '#8D99AE': 'gris',
+  };
 
   late List<ClubKit> _kits = List.of(ClubKits.all);
   late final List<TextEditingController> _labels = [
     for (final kit in _kits) TextEditingController(text: kit.label),
   ];
   bool _saving = false;
+  late String _savedKits;
+
+  @override
+  void initState() {
+    super.initState();
+    _savedKits = _snapshot();
+  }
+
+  List<ClubKit> get _currentKits => [
+        for (var i = 0; i < _kits.length; i++)
+          _kits[i].copyWith(label: _labels[i].text.trim()),
+      ];
+
+  String _snapshot() =>
+      jsonEncode([for (final kit in _currentKits) kit.toJson()]);
 
   @override
   void dispose() {
@@ -106,10 +125,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
       });
 
   Future<void> _save() async {
-    final kits = [
-      for (var i = 0; i < _kits.length; i++)
-        _kits[i].copyWith(label: _labels[i].text.trim()),
-    ];
+    final kits = _currentKits;
     if (kits.any((kit) => kit.label.isEmpty)) {
       _showMessage('Donne un nom à chaque maillot.');
       return;
@@ -125,6 +141,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
       refreshClubConfiguration(ref.invalidate);
       if (!mounted) return;
       setState(() => _kits = List.of(saved));
+      _savedKits = _snapshot();
       _showMessage('Maillots enregistrés.');
     } catch (_) {
       if (mounted) _showMessage('Les maillots n’ont pas pu être enregistrés.');
@@ -141,6 +158,14 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
 
   @override
   Widget build(BuildContext context) {
+    return UnsavedChangesGuard(
+      saving: _saving,
+      hasChanges: () => _snapshot() != _savedKits,
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     return Scaffold(
       appBar: PfAppBar(
         title: const Text('Maillots du club'),
@@ -228,7 +253,7 @@ class _KitEditor extends StatelessWidget {
 
   final ClubKit kit;
   final TextEditingController labelController;
-  final List<String> palette;
+  final Map<String, String> palette;
   final bool enabled;
   final ValueChanged<ClubKit> onChanged;
   final VoidCallback onLabelChanged;
@@ -373,7 +398,7 @@ class _ColorChoice extends StatelessWidget {
   final String label;
   final String keyPrefix;
   final Color current;
-  final List<String> palette;
+  final Map<String, String> palette;
   final bool enabled;
   final ValueChanged<Color> onPick;
 
@@ -382,7 +407,10 @@ class _ColorChoice extends StatelessWidget {
     final currentHex = colorToHex(current);
     // Une couleur déjà choisie hors palette (maillots par défaut tirés des
     // couleurs du club) reste affichée et sélectionnée.
-    final options = [if (!palette.contains(currentHex)) currentHex, ...palette];
+    final options = {
+      if (!palette.containsKey(currentHex)) currentHex: 'couleur actuelle',
+      ...palette,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -392,11 +420,11 @@ class _ColorChoice extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            for (final hex in options)
+            for (final MapEntry(key: hex, value: name) in options.entries)
               Semantics(
                 button: true,
                 selected: hex == currentHex,
-                label: '$label $hex',
+                label: '$label : $name',
                 child: InkWell(
                   key: ValueKey('$keyPrefix-$hex'),
                   customBorder: const CircleBorder(),

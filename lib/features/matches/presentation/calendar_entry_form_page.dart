@@ -597,6 +597,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             onEdited: () => _addressEditedByUser = true,
             onPickVenue: () => _pickVenue(canManage),
             showRemember: _isNormalMatch,
+            isHome: _isHome,
             remember: _rememberAddressAsDefault,
             onRememberChanged: (value) =>
                 setState(() => _rememberAddressAsDefault = value),
