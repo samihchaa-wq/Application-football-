@@ -544,8 +544,10 @@ class _NextMatchBubble extends ConsumerWidget {
     final border = _border(match);
     final availabilityState = ref.watch(myMatchAvailabilityProvider(match.id));
     // Le compartiment « Présent / Absent » n'existe que si le sélecteur a
-    // quelque chose à montrer (sinon on laisserait une bande vide).
-    final showAvailability = ref.watch(sportsManagementEnabledProvider) &&
+    // quelque chose à montrer (sinon on laisserait une bande vide). Match
+    // commencé : plus rien à répondre, donc ni attente ni « Réessayer ».
+    final showAvailability = !isLive &&
+        ref.watch(sportsManagementEnabledProvider) &&
         availabilityState.when(
           loading: () => true,
           error: (_, __) => true,

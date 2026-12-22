@@ -670,9 +670,12 @@ class _InternalTeamCompositionViewState
       }
     });
     final async = ref.watch(internalMatchCompositionProvider(widget.matchId));
-    final benchCountsAsync = ref.watch(
-      _internalBenchCountsProvider(widget.matchId),
-    );
+    // Compteurs réservés à l'administrateur qui compose : le serveur les refuse
+    // aux joueurs.
+    final benchCounts = widget.editable
+        ? ref.watch(_internalBenchCountsProvider(widget.matchId)).valueOrNull ??
+            const <String, int>{}
+        : const <String, int>{};
     final positionArchive = widget.editable
         ? ref.watch(playerPositionArchiveProvider).valueOrNull
         : const <String, PlayerPositionProfile>{};
@@ -738,8 +741,6 @@ class _InternalTeamCompositionViewState
             ref.watch(matchKitSnapshotProvider(widget.matchId)).valueOrNull;
         final frozenTeam1Kit = widget.editable ? null : kitHistory?.team1Kit;
         final frozenTeam2Kit = widget.editable ? null : kitHistory?.team2Kit;
-        final benchCounts =
-            benchCountsAsync.valueOrNull ?? const <String, int>{};
         final validation = _validation(entries);
         final notOnlineYet = !widget.editable && !composition.online;
 

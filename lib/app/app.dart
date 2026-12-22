@@ -12,7 +12,7 @@ import 'package:petit_filet/core/sync/resume_refresh_policy.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/core/widgets/connection_lost_banner.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -117,6 +117,22 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     }
     final awayFor = DateTime.now().difference(backgroundedAt!);
 
+    _reconnect();
+    // Le joueur revient peut-être des réglages du téléphone.
+    ref.invalidate(pushStatusProvider);
+
+    if (!shouldFullyRefreshOnResume(awayFor)) return;
+
+    // Longue absence : une application installée sur iPhone reprend souvent
+    // sans relancer, ce retour compte alors comme une ouverture.
+    unawaited(ref.read(sharedDataRefreshCoordinatorProvider).refreshAll());
+    if (ref.read(authControllerProvider).isAuthenticated) {
+      unawaited(_resyncPushSubscription());
+    }
+  }
+
+  /// Après une absence ou une coupure de réseau.
+  void _reconnect() {
     // Reconnecte le signal Realtime : un iPhone peut suspendre le websocket
     // pendant l'arrière-plan. La reconnexion relit la révision courante ; si
     // elle a bougé pendant l'absence, le rafraîchissement ciblé habituel se
@@ -132,17 +148,6 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     ref.invalidate(myClubAccessProvider);
     // La cloche peut avoir reçu des notifications pendant l'absence.
     ref.invalidate(unreadNotificationCountProvider);
-    // Le joueur revient peut-être des réglages du téléphone.
-    ref.invalidate(pushStatusProvider);
-
-    if (!shouldFullyRefreshOnResume(awayFor)) return;
-
-    // Longue absence : une application installée sur iPhone reprend souvent
-    // sans relancer, ce retour compte alors comme une ouverture.
-    unawaited(ref.read(sharedDataRefreshCoordinatorProvider).refreshAll());
-    if (ref.read(authControllerProvider).isAuthenticated) {
-      unawaited(_resyncPushSubscription());
-    }
   }
 
   @override
@@ -169,6 +174,14 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     final router = ref.watch(appRouterProvider);
     final onlineAsync = ref.watch(onlineStatusProvider);
     final isOnline = onlineAsync.valueOrNull ?? true;
+    // Retour du réseau : ce qui avait échoué pendant la coupure restait en
+    // erreur (« Réessayer ») tant que personne n'y touchait.
+    ref.listen<AsyncValue<bool>>(onlineStatusProvider, (previous, next) {
+      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+        _reconnect();
+        unawaited(ref.read(sharedDataRefreshCoordinatorProvider).refreshAll());
+      }
+    });
     final isAuthenticated = ref.watch(
       authControllerProvider.select((state) => state.isAuthenticated),
     );
@@ -211,26 +224,8 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                 child: Column(
                   children: [
                     if (!isOnline)
-                      Material(
-                        color: Theme.of(context).colorScheme.surface,
-                        child: SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                            child: PfStatusBanner(
-                              title: 'Connexion perdue',
-                              message:
-                                  'Les données affichées peuvent être obsolètes.',
-                              tone: PfStatusTone.warning,
-                              compact: true,
-                              action: TextButton(
-                                onPressed: () =>
-                                    ref.invalidate(onlineStatusProvider),
-                                child: const Text('Réessayer'),
-                              ),
-                            ),
-                          ),
-                        ),
+                      ConnectionLostBanner(
+                        onRetry: ref.read(connectivityServiceProvider).recheck,
                       ),
                     PageTitleSync(router: router),
                     // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres

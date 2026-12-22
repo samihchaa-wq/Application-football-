@@ -36,6 +36,11 @@ class ConnectivityService {
   final Connectivity _connectivity;
   final Future<bool> Function() _probe;
   final bool _canProbe;
+  Future<bool> Function()? _recheck;
+
+  /// Vérification immédiate demandée par la personne (« Réessayer »). Vrai si
+  /// internet répond ; sinon l'état hors ligne reste affiché.
+  Future<bool> recheck() async => await _recheck?.call() ?? true;
 
   Stream<bool> watchOnlineStatus() {
     return _connectivity.onConnectivityChanged.map(
@@ -90,8 +95,21 @@ class ConnectivityService {
       }
     }
 
+    Future<bool> recheckNow() async {
+      final online = await isOnline() && await _probe();
+      if (online) {
+        failures = 0;
+        if (controller.hasListener && last != true) {
+          last = true;
+          controller.add(true);
+        }
+      }
+      return online;
+    }
+
     controller = StreamController<bool>(
       onListen: () {
+        _recheck = recheckNow;
         // Premier état sans appel réseau : le démarrage reste silencieux, la
         // première vérification part à la fin du premier intervalle.
         unawaited(check(withProbe: false));
@@ -101,6 +119,7 @@ class ConnectivityService {
         }
       },
       onCancel: () async {
+        if (_recheck == recheckNow) _recheck = null;
         timer?.cancel();
         await changes?.cancel();
       },
