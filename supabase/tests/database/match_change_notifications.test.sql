@@ -267,6 +267,29 @@ set enabled = false
 where key = 'notifications_paused';
 
 -- ---------------------------------------------------------------------------
+-- Match lointain avancé dans les 7 jours : il prévient ; puis remis loin : non
+-- ---------------------------------------------------------------------------
+
+select pg_temp.mark();
+select pg_temp.move_match('e8500000-0000-0000-0000-000000000002', 5, time '18:00');
+
+select is(
+  pg_temp.match_pushes_since(current_setting('test.marker')::bigint),
+  'match_rescheduled_date → 2',
+  'un match lointain avancé dans les 7 jours prévient'
+);
+
+select pg_temp.mark();
+select pg_temp.move_match('e8500000-0000-0000-0000-000000000002', 21, time '18:00');
+select pg_temp.move_match('e8500000-0000-0000-0000-000000000002', 25, time '18:00');
+
+select is(
+  pg_temp.match_pushes_since(current_setting('test.marker')::bigint),
+  '',
+  'un match qui reste à plus de 7 jours ne prévient pas'
+);
+
+-- ---------------------------------------------------------------------------
 -- Annulation
 -- ---------------------------------------------------------------------------
 
@@ -284,7 +307,7 @@ reset role;
 select is(
   pg_temp.match_pushes_since(current_setting('test.marker')::bigint),
   'match_cancelled → 1',
-  'seul le match aux disponibilités ouvertes annonce son annulation'
+  'seul le match dans les 7 jours annonce son annulation'
 );
 
 select is(

@@ -4,9 +4,11 @@
 -- janvier envoyait une notification inutile un mois à l'avance. Adresse,
 -- maillot, rendez-vous et domicile/extérieur ne notifient donc que si le
 -- match a lieu dans les 7 jours. Tous les matchs de cette période préviennent
--- (pas seulement le prochain). Les annulations et reports ne partent déjà que
--- pendant la fenêtre d'ouverture du match (6 jours par défaut) : inchangés.
--- Seule la fonction est remplacée (déclencheur, droits et propriétaire inchangés).
+-- (pas seulement le prochain). Annulations et reports suivent la même règle :
+-- avant, ils dépendaient de la fenêtre d'ouverture réglable par club (1 à 21
+-- jours). Un report prévient si l'ancienne ou la nouvelle date est dans les 7
+-- jours (ex. match de janvier avancé à cette semaine).
+-- Seules les fonctions sont remplacées (déclencheurs, droits et propriétaires inchangés).
 
 create or replace function private.handle_match_detail_notification_change()
 returns trigger
@@ -166,6 +168,138 @@ begin
   return new;
 exception when others then
   -- L'envoi ne doit jamais faire échouer la modification du match.
+  return new;
+end;
+$$;
+
+create or replace function private.handle_match_notification_change() returns trigger
+    language plpgsql security definer
+set search_path to ''
+as $$
+declare
+  v_in_old_window boolean := false;
+  v_date_changed boolean := false;
+  v_old_opens_at timestamptz;
+  v_mode text := 'automatic';
+  v_new_opens_at timestamptz;
+  v_new_state public.sport_availability_state;
+  v_notify boolean;
+begin
+  -- Règle de notification : un match à plus de 7 jours ne prévient pas.
+  -- Un report prévient si l'ancienne ou la nouvelle date est dans les 7 jours.
+  v_notify := (old.kickoff_at > now() and old.kickoff_at <= now() + interval '7 days')
+    or (new.kickoff_at > now() and new.kickoff_at <= now() + interval '7 days');
+  select workflow.availability_opens_at, workflow.availability_schedule_mode
+  into v_old_opens_at, v_mode
+  from public.match_sport_workflows workflow
+  where workflow.match_id = old.id;
+
+  v_old_opens_at := coalesce(v_old_opens_at, private.match_features_open_at(old.kickoff_at));
+  v_mode := coalesce(v_mode, 'automatic');
+
+  if old.kickoff_at is not null then
+    v_in_old_window := now() >= v_old_opens_at and now() < old.kickoff_at;
+  end if;
+
+  if old.status = 'a_venir'
+     and new.status = 'annule'
+     and old.kickoff_at > now()
+     and old.kickoff_at <= now() + interval '7 days' then
+    if not private.is_feature_enabled('notifications_paused') then
+      perform public.internal_push_notify('match_cancelled', new.id);
+    end if;
+    return new;
+  end if;
+
+  if old.status = 'a_venir'
+     and new.status = 'a_venir'
+     and old.kickoff_at is distinct from new.kickoff_at
+     and new.kickoff_at is not null
+     and v_in_old_window then
+    v_date_changed := (old.kickoff_at at time zone 'Europe/Paris')::date
+      is distinct from (new.kickoff_at at time zone 'Europe/Paris')::date;
+
+    if v_date_changed then
+      if v_mode = 'automatic' then
+        v_new_opens_at := private.match_features_open_at(new.kickoff_at);
+      else
+        v_new_opens_at := v_old_opens_at;
+        if v_new_opens_at >= new.kickoff_at then
+          v_mode := 'automatic';
+          v_new_opens_at := private.match_features_open_at(new.kickoff_at);
+        end if;
+      end if;
+
+      v_new_state := case
+        when now() >= new.kickoff_at then 'closed'::public.sport_availability_state
+        when now() >= v_new_opens_at then 'open'::public.sport_availability_state
+        else 'pending'::public.sport_availability_state
+      end;
+
+      update public.match_sport_participants participant
+      set availability_status = 'no_response',
+          availability_comment_private = null,
+          availability_updated_at = null,
+          availability_updated_by = null,
+          convocation_status = 'not_applicable',
+          convocation_manual_override = false,
+          waitlist_recommended_not_convoked = false,
+          waitlist_turn_should_consume = false,
+          updated_at = now()
+      where participant.match_id = new.id
+        and participant.season_player_id is not null
+        and (
+          participant.is_eligible
+          or private.participant_is_coach(participant.season_player_id)
+        );
+
+      update public.match_sport_workflows workflow
+      set availability_opens_at = v_new_opens_at,
+          availability_schedule_mode = v_mode,
+          availability_state = v_new_state,
+          availability_opened_at = case
+            when v_new_state = 'open' then coalesce(workflow.availability_opened_at, now())
+            else null
+          end,
+          convocation_state = 'published',
+          convocation_published_at = now(),
+          convocation_version = workflow.convocation_version + 1,
+          updated_at = now()
+      where workflow.match_id = new.id;
+
+      delete from public.push_notification_log
+      where match_id = new.id and kind = 'prediction_j5';
+
+      if v_notify and not private.is_feature_enabled('notifications_paused') then
+        insert into public.push_notification_log(match_id, kind, sent_at)
+        values (new.id, 'match_rescheduled_date', now())
+        on conflict (match_id, kind) do update set sent_at = excluded.sent_at;
+        perform public.internal_push_notify('match_rescheduled_date', new.id);
+      end if;
+    else
+      if v_notify and not private.is_feature_enabled('notifications_paused') then
+        perform public.internal_push_notify('match_rescheduled_time', new.id);
+      end if;
+    end if;
+  elsif old.status = 'a_venir'
+     and new.status = 'a_venir'
+     and old.kickoff_at is distinct from new.kickoff_at
+     and new.kickoff_at is not null
+     and v_notify
+     and not private.is_feature_enabled('notifications_paused') then
+    -- Hors fenêtre d'ouverture du club mais dans les 7 jours (ex. match de
+    -- janvier avancé à cette semaine) : on prévient, sans toucher au workflow.
+    if (old.kickoff_at at time zone 'Europe/Paris')::date
+       is distinct from (new.kickoff_at at time zone 'Europe/Paris')::date then
+      insert into public.push_notification_log(match_id, kind, sent_at)
+      values (new.id, 'match_rescheduled_date', now())
+      on conflict (match_id, kind) do update set sent_at = excluded.sent_at;
+      perform public.internal_push_notify('match_rescheduled_date', new.id);
+    else
+      perform public.internal_push_notify('match_rescheduled_time', new.id);
+    end if;
+  end if;
+
   return new;
 end;
 $$;
