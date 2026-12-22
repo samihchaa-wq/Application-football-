@@ -51,6 +51,12 @@ void main() {
       expect(index, isNot(contains('<script>')));
     });
 
+    test('le nom lu par un lecteur d’écran ne déborde pas sur le bouton voisin',
+        () {
+      expect(index, contains('flt-semantics:not(:has(flt-semantics))'));
+      expect(index, contains('overflow: clip !important;'));
+    });
+
     test('un seul service worker est enregistré', () {
       expect(bootstrap, contains('_flutter.loader.load();'));
       expect(bootstrap, isNot(contains('serviceWorkerSettings')));

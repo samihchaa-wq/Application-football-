@@ -56,6 +56,16 @@
       touch-action: none;
     }
 
+    /* Lecteur d'écran : Flutter écrit le nom de chaque bouton en texte
+       invisible. Trop long pour sa case, il débordait sur les boutons voisins
+       et répondait à leur place au toucher (« Nouvel événement » ouvrait la
+       cérémonie). Limité aux éléments sans enfant : les autres peuvent
+       légitimement dépasser. */
+    flt-semantics:not(:has(flt-semantics)) {
+      overflow: hidden !important;
+      overflow: clip !important;
+    }
+
     /* Écran de démarrage affiché avant que Flutter ne prenne la main. Il
        reprend exactement la mise en page du splash Flutter (écusson puis
        indicateur) pour que la bascule ne produise aucun saut visuel. */
