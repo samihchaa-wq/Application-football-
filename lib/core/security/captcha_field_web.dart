@@ -105,7 +105,11 @@ class _CaptchaFieldState extends State<CaptchaField> {
         if (mounted) widget.onToken(null);
       }).toJS
       ..['error-callback'] = ((JSAny? _) {
-        if (mounted) widget.onToken(null);
+        if (!mounted) return;
+        widget.onToken(null);
+        // Sans ce message, la personne attendrait une vérification qui ne
+        // viendra jamais.
+        setState(() => _failed = true);
       }).toJS
       ..['before-interactive-callback'] = (() {
         _container.setAttribute('style', _visibleStyle);
@@ -148,7 +152,7 @@ class _CaptchaFieldState extends State<CaptchaField> {
   Widget build(BuildContext context) {
     if (_failed) {
       return const Text(
-        'La vérification anti-robot n’a pas pu se charger. Désactive ton '
+        'La vérification anti-robot n’a pas pu se terminer. Désactive ton '
         'bloqueur de publicités pour cette page, puis recharge-la.',
       );
     }

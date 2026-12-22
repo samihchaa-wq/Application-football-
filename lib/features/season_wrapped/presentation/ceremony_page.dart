@@ -425,7 +425,7 @@ String _date(DateTime d) {
     'novembre',
     'décembre',
   ];
-  return '${d.day} ${months[d.month - 1]}';
+  return '${AppFormats.dayOfMonth(d.day)} ${months[d.month - 1]}';
 }
 
 class _VoteStep extends StatelessWidget {
@@ -603,7 +603,7 @@ class _Summary extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'TU AS VOTÉ !',
+          alreadyVoted || votedNow ? 'TU AS VOTÉ !' : 'AUCUN VOTE',
           style: WrappedType.title(_kGold, size: 38),
         ),
         const SizedBox(height: 6),

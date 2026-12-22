@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:flutter/foundation.dart';
 
 /// Un joueur proposé dans le formulaire d'ajout d'un match passé : un membre
@@ -355,5 +356,5 @@ String _frenchDate(DateTime date) {
     'novembre',
     'décembre',
   ];
-  return '${date.day} ${months[date.month - 1]} ${date.year}';
+  return '${AppFormats.dayOfMonth(date.day)} ${months[date.month - 1]} ${date.year}';
 }

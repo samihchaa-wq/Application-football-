@@ -1,0 +1,24 @@
+import 'package:flutter/material.dart';
+
+/// Avertit l'administrateur qu'un lien d'inscription est mort, au lieu de le
+/// laisser le partager : le joueur qui l'ouvrirait n'aurait aucun moyen de
+/// s'inscrire.
+Future<void> showExpiredInviteNotice(BuildContext context) {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Ce lien ne marche plus'),
+      content: const Text(
+        'Le code d’invitation a expiré : personne ne peut s’inscrire avec '
+        'ce lien. Dans Paramètres, section « Membres et invitations », '
+        'appuie sur « Changer le code » pour en obtenir un nouveau.',
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Compris'),
+        ),
+      ],
+    ),
+  );
+}

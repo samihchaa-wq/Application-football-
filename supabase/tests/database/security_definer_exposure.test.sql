@@ -44,6 +44,7 @@ select is((
       'platform_payment_alerts', 'platform_resolve_alert',
       'platform_billing_settings', 'platform_save_billing_settings',
       'platform_set_club_terms', 'platform_set_club_access',
+      'platform_note_pending_refund',
       'platform_ledger', 'platform_list_credit_notes',
       -- Contrat du club et export de ses données (audit L06/L09) : garde
       -- private.is_admin(), tout filtré par le club courant ; lisent des tables
