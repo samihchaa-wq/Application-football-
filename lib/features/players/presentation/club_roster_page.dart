@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -88,16 +87,10 @@ class _RosterList extends ConsumerWidget {
             ),
           );
         }
-        final names = distinctNamesById(
-          players,
-          id: (player) => player.id,
-          name: (player) => player.displayName,
-          whenShared: (player) => statisticsName(
-            player.displayName,
-            lastInitial: player.lastName,
-            isHomonym: true,
-          ),
-        );
+        final names = shortNames([
+          for (final player in players)
+            (name: player.displayName, lastName: player.lastName),
+        ]);
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(rosterProvider(seasonId));
@@ -117,7 +110,7 @@ class _RosterList extends ConsumerWidget {
                   : contacts[player.linkedProfileId];
               return _PlayerTile(
                 player: player,
-                name: names[player.id]!,
+                name: names[index],
                 details: details,
                 isAdmin: isAdmin,
                 contactsFailed: contactsFailed,

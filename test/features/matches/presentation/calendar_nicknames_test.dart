@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
 import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,27 +99,6 @@ void main() {
       // club d'origine) : chacun apparaît sous son appellation actuelle.
       expect(
           roster.map((player) => player.name), containsAll(['Coach', 'Pipo']));
-    });
-  });
-
-  group('Statistiques : vrais prénoms, initiale seulement si homonymes', () {
-    test('un prénom unique reste seul', () {
-      expect(statisticsName('Olivier', lastInitial: 'M'), 'Olivier');
-    });
-
-    test('deux homonymes sont départagés par l’initiale du nom', () {
-      expect(
-        statisticsName('Julien', lastInitial: 'C', isHomonym: true),
-        'Julien C.',
-      );
-      expect(
-        statisticsName('Julien', lastInitial: 'Durand', isHomonym: true),
-        'Julien D.',
-      );
-    });
-
-    test('sans nom de famille connu, aucun suffixe n’est inventé', () {
-      expect(statisticsName('Aki', isHomonym: true), 'Aki');
     });
   });
 }

@@ -145,15 +145,12 @@ Map<String, List<BadgeHolder>> groupBadgeHolders(
   }
   // Deux « Hugo » titulaires du même badge : l'initiale les départage.
   for (final holders in byCode.values) {
-    final names = distinctNamesById(
-      holders.values,
-      id: (holder) => holder.profileId,
-      name: (holder) => holder.name,
-      whenShared: (holder) => statisticsName(
-        holder.name,
-        lastInitial: lastNames[holder.profileId],
-        isHomonym: true,
-      ),
+    final names = Map.fromIterables(
+      holders.keys.toList(),
+      shortNames([
+        for (final holder in holders.values)
+          (name: holder.name, lastName: lastNames[holder.profileId]),
+      ]),
     );
     holders.updateAll(
       (id, holder) => BadgeHolder(profileId: id, name: names[id]!),

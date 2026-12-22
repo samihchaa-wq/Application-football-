@@ -38,8 +38,6 @@ MatchDetailsData _upcoming({
       oddsLoss: null,
       predictionParticipantCount: 0,
       headToHead: const [],
-      playerStats: const [],
-      startingLineup: const [],
       predictions: const [],
     );
 

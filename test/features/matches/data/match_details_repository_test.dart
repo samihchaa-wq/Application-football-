@@ -69,9 +69,7 @@ void main() {
         ],
       };
 
-  test(
-      'match terminé : pronostics triés par points, noms, stats et composition',
-      () async {
+  test('match terminé : pronostics triés par points, avec les noms', () async {
     routes = {
       'matches': (200, match()),
       'rpc/match_prediction_participant_count': (200, 3),
@@ -85,63 +83,6 @@ void main() {
             'encounter_id': 'e1',
             'is_historical': true,
           },
-        ],
-      ),
-      'match_player_stats': (
-        200,
-        [
-          {
-            'season_player_id': 'sp1',
-            'goals': 1,
-            'assists': 0,
-            'clean_sheet': false,
-            'season_players': {
-              'first_name': 'Alex',
-              'last_name': 'Durand',
-              'profiles': {'surnom': 'Lex'},
-            },
-          },
-          {
-            'season_player_id': 'sp2',
-            'goals': 2,
-            'assists': 1,
-            'clean_sheet': false,
-            'season_players': {
-              'first_name': 'Sam',
-              'last_name': 'Petit',
-              'profiles': null,
-            },
-          },
-        ],
-      ),
-      'match_composition_publications': (
-        200,
-        {
-          'snapshot': {
-            'entries': [
-              {
-                'season_player_id': 'sp1',
-                'zone': 'bench',
-                'display_name': 'Lex',
-                'sort_order': 0,
-              },
-              {
-                'season_player_id': 'sp2',
-                'zone': 'field',
-                'display_name': 'Sam',
-                'sort_order': 1,
-                'x': 0.5,
-                'y': 0.4,
-              },
-              {'season_player_id': 'sp3', 'zone': 'absent'},
-            ],
-          },
-        },
-      ),
-      'match_man_of_match': (
-        200,
-        [
-          {'season_player_id': 'sp2'},
         ],
       ),
       'v_match_prediction_points': (
@@ -184,16 +125,9 @@ void main() {
     expect(data.predictions.map((p) => p.name), ['Maxou', 'Léa']);
     // Points gardés tels quels (décimales), jamais multipliés par 100.
     expect(data.predictions.map((p) => p.points), [1.5, 0.5]);
-
-    expect(data.playerStats.map((s) => s.name), ['Sam', 'Lex']);
-    expect(data.startingLineup.map((p) => p.name), ['Sam', 'Lex']);
-    expect(data.startingLineup.first.isStarter, isTrue);
-    expect(data.startingLineup.first.isManOfTheMatch, isTrue);
-    expect(data.startingLineup.first.goals, 2);
-    expect(data.startingLineup.last.x, isNull);
   });
 
-  test('match à venir : aucune lecture de stats ni de pronostics', () async {
+  test('match à venir : aucune lecture de pronostics', () async {
     routes = {
       'matches': (200, match(status: 'a_venir')),
       'rpc/match_prediction_participant_count': (200, 0),
@@ -202,7 +136,6 @@ void main() {
     expect(data.isValidated, isFalse);
     expect(data.predictions, isEmpty);
     expect(paths, isNot(contains('match_predictions')));
-    expect(paths, isNot(contains('match_player_stats')));
   });
 
   test('match entre nous : pas de face-à-face, nom générique', () async {

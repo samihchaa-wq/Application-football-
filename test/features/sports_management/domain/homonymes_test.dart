@@ -3,6 +3,7 @@ import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
+import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
@@ -29,6 +30,49 @@ void main() {
     ],
   };
 
+  group('shortNames', () {
+    List<String> names(List<String> fullNames) =>
+        shortNames([for (final name in fullNames) splitFullName(name)]);
+
+    test('un prénom unique reste seul, sans nom rien n’est inventé', () {
+      expect(names(['Olivier Martin', 'Aki']), ['Olivier', 'Aki']);
+      expect(names(['Aki', 'Aki']), ['Aki', 'Aki']);
+    });
+
+    test('même initiale : le nom s’allonge jusqu’à les départager', () {
+      expect(
+        names(['Karim Benali', 'Karim Bakri', 'Karim Durand', 'Léo Benali']),
+        ['Karim Be.', 'Karim Ba.', 'Karim D.', 'Léo'],
+      );
+      expect(names(['Karim BENALI', 'karim benoît']),
+          ['Karim Bena.', 'karim Beno.']);
+    });
+
+    test('un nom qui contient l’autre s’affiche en entier', () {
+      expect(names(['Tom Ben', 'Tom Benali']), ['Tom Ben', 'Tom Bena.']);
+    });
+
+    test('particules : la lettre qui suit l’espace compte', () {
+      expect(
+        names(['Ali El Amrani', 'Ali El Idrissi', 'Ali Elbaz']),
+        ['Ali El A.', 'Ali El I.', 'Ali Elb.'],
+      );
+      expect(names(['Tom Le Goff', 'Tom Lebrun']), ['Tom Le G.', 'Tom Leb.']);
+    });
+
+    test('mêmes prénom et nom : rien ne les départage, l’initiale reste', () {
+      expect(names(['Hugo Petit', 'Hugo petit']), ['Hugo P.', 'Hugo P.']);
+    });
+
+    test('un compte supprimé s’appelle « Ancien joueur », jamais « Ancien »',
+        () {
+      expect(
+        names(['Ancien joueur', 'Ancien joueur 2', 'Léo Petit']),
+        ['Ancien joueur', 'Ancien joueur 2', 'Léo'],
+      );
+    });
+  });
+
   group('withHomonymInitials', () {
     List<String> names(List<Map<String, dynamic>> rows) => [
           for (final row in withHomonymInitials(rows))
@@ -43,6 +87,17 @@ void main() {
           {'display_name': 'Lucas', 'last_initial': 'B'},
         ]),
         ['Hugo M.', 'Hugo D.', 'Lucas'],
+      );
+    });
+
+    test('préfère le nom à l’initiale quand le serveur envoie les deux', () {
+      expect(
+        names([
+          {'display_name': 'Hugo', 'last_initial': 'M', 'last_name': 'Martin'},
+          {'display_name': 'Hugo', 'last_initial': 'M', 'last_name': 'Mercier'},
+          {'display_name': 'Hugo', 'last_initial': 'D', 'last_name': null},
+        ]),
+        ['Hugo Ma.', 'Hugo Me.', 'Hugo D.'],
       );
     });
 

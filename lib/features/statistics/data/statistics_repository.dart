@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -196,15 +197,10 @@ class StatisticsRepository {
         );
       });
 
-    final firstNames = [
+    final names = shortNames([
       for (final row in rows)
-        firstNameOf((row['player_name'] ?? 'Joueur').toString()),
-    ];
-    final firstNameCounts = <String, int>{};
-    for (final firstName in firstNames) {
-      final key = firstName.toLowerCase();
-      firstNameCounts[key] = (firstNameCounts[key] ?? 0) + 1;
-    }
+        splitFullName((row['player_name'] ?? 'Joueur').toString()),
+    ]);
 
     final players = <PlayerStatistics>[];
     var rank = 0;
@@ -217,21 +213,13 @@ class StatisticsRepository {
         prevMatches = matches ?? 0;
       }
       final fullName = (map['player_name'] ?? 'Joueur').toString();
-      final firstName = firstNames[i];
-      final lastNameInitial = lastNameInitialOf(fullName);
-      final isHomonym = firstNameCounts[firstName.toLowerCase()]! > 1;
-      final name = statisticsName(
-        firstName,
-        lastInitial: lastNameInitial,
-        isHomonym: isHomonym,
-      );
       players.add(
         PlayerStatistics(
           period: period,
           periodLabel: (map['period_label'] ?? period.fallbackLabel).toString(),
           rank: rank,
           displayOrder: (map['display_order'] as num?)?.toInt() ?? 9999,
-          playerName: name,
+          playerName: names[i],
           fullName: fullName,
           profileId: map['profile_id']?.toString(),
           isGoalkeeper: map['is_goalkeeper'] == true,
