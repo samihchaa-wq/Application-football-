@@ -509,14 +509,19 @@ class SortableHeaderCell extends StatelessWidget {
       mainAxisAlignment: mainAxis,
       children: [
         Flexible(
-          child: Text(
-            label,
-            style: style?.copyWith(
-              // Colonne triée : le rouge de l'appli (comme les onglets), plus l'orange.
-              color: active ? AppTheme.primaryBright : style?.color,
+          // Petit écran : le titre rétrécit au lieu d'être coupé (« Pro… »).
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: style?.copyWith(
+                // Colonne triée : le rouge de l'appli (comme les onglets), plus l'orange.
+                color: active ? AppTheme.primaryBright : style?.color,
+              ),
+              textAlign: align,
             ),
-            overflow: TextOverflow.ellipsis,
-            textAlign: align,
           ),
         ),
       ],

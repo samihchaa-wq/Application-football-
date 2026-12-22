@@ -483,6 +483,8 @@ class _DesktopNavigation extends StatelessWidget {
 /// Les trois boutons ne se partagent pas la largeur à parts égales : un
 /// « Calendrier » écrit en capitales étroites demande plus de place que
 /// « Stats », et il était coupé en « Calendr… » sur un téléphone de 390 px.
+/// Les parts tiennent compte de l'icône : à 320 px, les trois textes gardent
+/// la même taille.
 @visibleForTesting
 class ShellBottomNav extends StatelessWidget {
   const ShellBottomNav({
@@ -506,7 +508,7 @@ class ShellBottomNav extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              flex: 10,
+              flex: 20,
               child: ShellNavButton(
                 icon: Icons.home_outlined,
                 label: 'Accueil',
@@ -516,7 +518,7 @@ class ShellBottomNav extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              flex: 13,
+              flex: 25,
               child: ShellNavButton(
                 icon: Icons.calendar_month_outlined,
                 label: 'Calendrier',
@@ -527,7 +529,7 @@ class ShellBottomNav extends StatelessWidget {
             if (showStats) ...[
               const SizedBox(width: 8),
               Expanded(
-                flex: 8,
+                flex: 17,
                 child: ShellNavButton(
                   icon: Icons.bar_chart_outlined,
                   label: 'Stats',

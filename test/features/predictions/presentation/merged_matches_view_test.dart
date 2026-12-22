@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -28,6 +30,7 @@ void main() {
     required int upcomingMatches,
     String? focusMatchId,
     List<MatchModel> extraMatches = const [],
+    List<HistoricalMatchResult> history = const [],
     // Ancienneté du dernier match joué. Par défaut il date de la veille et
     // reste donc en haut ; les autres sont espacés d'une semaine.
     Duration lastPlayedAgo = const Duration(days: 1),
@@ -63,7 +66,7 @@ void main() {
             (ref) => Stream.value(const <ClubEvent>[]),
           ),
           allHistoricalMatchesProvider.overrideWith(
-            (ref) => Stream.value(const []),
+            (ref) => Stream.value(history),
           ),
           myMatchAvailabilityProvider.overrideWith((ref, id) async => null),
           // Entre deux saisons : il manque la saison, le guide aurait à dire.
@@ -541,6 +544,129 @@ void main() {
     await disposeCalendar(tester);
   });
 
+  testWidgets('s’ouvrir sur le bon match ne construit pas 300 vieilles cartes',
+      (tester) async {
+    var built = 0;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      if (!builtOnce && element.widget is CalendarCompactRow) built++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+    await pumpCalendar(tester, pastMatches: 300, upcomingMatches: 4);
+    expect(find.text('Clubpast1'), findsOneWidget);
+    expect(built, lessThan(120), reason: 'à l’ouverture');
+    final opened = tester.getRect(find.text('Clubpast1')).top;
+
+    // Parti loin dans l'historique, retour par l'onglet Calendrier.
+    final position =
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 40));
+    for (var i = 0; i < 30; i += 1) {
+      position.jumpTo(math.max(0, position.pixels - 900));
+      await tester.pump();
+    }
+    expect(find.text('Clubpast1', skipOffstage: false), findsNothing);
+    built = 0;
+    ProviderScope.containerOf(tester.element(find.byType(MergedMatchesView)))
+        .read(matchesFocusRequestProvider.notifier)
+        .state++;
+    for (var i = 0; i < 20; i += 1) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(built, lessThan(120), reason: 'au retour');
+    expect(tester.getRect(find.text('Clubpast1')).top, closeTo(opened, 1));
+
+    debugOnRebuildDirtyWidget = null;
+    await disposeCalendar(tester);
+  });
+
+  testWidgets('remonter dans l’historique ne montre ni trou ni saut',
+      (tester) async {
+    await pumpCalendar(tester, pastMatches: 160, upcomingMatches: 4);
+    final finder = find.byType(CustomScrollView);
+    final view = tester.getRect(finder);
+    List<(int, Rect)> visible() => [
+          for (final element
+              in find.textContaining(RegExp(r'^Clubpast\d+$')).evaluate())
+            if (tester.getRect(find.byWidget(element.widget)) case final rect
+                when rect.bottom > view.top + 40)
+              if (rect.top < view.bottom)
+                (
+                  int.parse(
+                    (element.widget as Text).data!.substring('Clubpast'.length),
+                  ),
+                  tester.getRect(
+                    find.ancestor(
+                      of: find.byWidget(element.widget),
+                      matching: find.byType(CalendarCompactRow),
+                    ),
+                  ),
+                ),
+        ];
+
+    var highest = 0;
+    for (var step = 0; step < 90; step += 1) {
+      final before = {for (final (n, rect) in visible()) n: rect.top};
+      final gesture = await tester.startGesture(view.center);
+      await gesture.moveBy(const Offset(0, 20));
+      await gesture.moveBy(const Offset(0, 180));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      final rows = visible()..sort((a, b) => b.$1.compareTo(a.$1));
+      expect(rows, isNotEmpty, reason: 'pas $step');
+      for (var i = 1; i < rows.length; i += 1) {
+        expect(rows[i].$1, rows[i - 1].$1 - 1, reason: 'carte sautée');
+        expect(
+          rows[i].$2.top - rows[i - 1].$2.bottom,
+          lessThan(90),
+          reason: 'trou entre deux cartes',
+        );
+      }
+      highest = rows.first.$1;
+      if (highest == 160) break;
+      // Les cartes déjà visibles suivent le doigt, ni plus ni moins.
+      for (final (n, rect) in rows) {
+        if (before[n] case final top?) {
+          expect(rect.top - top, inInclusiveRange(179, 201),
+              reason: 'pas $step');
+        }
+      }
+    }
+    expect(highest, 160, reason: 'le tout premier match est atteint');
+
+    await disposeCalendar(tester);
+  });
+
+  testWidgets('un club qui n’a que des matchs passés s’ouvre sur le dernier',
+      (tester) async {
+    await pumpCalendar(
+      tester,
+      pastMatches: 0,
+      upcomingMatches: 0,
+      history: [
+        for (var i = 0; i < 60; i++)
+          HistoricalMatchResult(
+            id: 'old-$i',
+            date: DateTime(2024, 9, 1).add(Duration(days: 7 * i)),
+            opponentName: 'Ancien$i',
+            ownScore: 1,
+            opponentScore: 0,
+            isHome: true,
+          ),
+      ],
+    );
+
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      1,
+    );
+    expect(find.text('Ancien59').hitTestable(), findsOneWidget);
+    expect(find.text('Ancien0'), findsNothing);
+
+    await disposeCalendar(tester);
+  });
+
   testWidgets(
       'un match annulé ne s’ouvre pas et annonce son annulation, avant comme '
       'après sa date', (tester) async {
@@ -663,7 +789,11 @@ MatchModel _match(
 class _StaticMatchesController extends MatchesController {
   _StaticMatchesController(Ref ref, List<MatchModel> matches)
       : super(_UnusedMatchesRepository(), ref) {
-    state = MatchesState(matches: matches, isLoading: false);
+    state = MatchesState(
+      matches: matches,
+      includesAllSeasons: true,
+      isLoading: false,
+    );
   }
 
   @override

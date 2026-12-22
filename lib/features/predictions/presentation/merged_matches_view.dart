@@ -66,11 +66,27 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
   /// de se placer sur le bon match, au lieu de montrer le haut de la liste
   /// puis de défiler sous les yeux.
   bool _revealed = false;
+
+  /// Vrai pendant un placement qui part de loin (ouverture, retour depuis le
+  /// fond de l'historique). Se placer sur le bon match oblige à mesurer tout
+  /// ce qui est au-dessus : les vieux matchs sont alors de simples blancs.
+  /// Construire leurs 350 cartes figeait l'écran plusieurs secondes sur un
+  /// téléphone ; les vraies se construisent en remontant.
+  bool _blankOldCards = true;
   Timer? _revealFallback;
 
   void _reveal() {
-    if (_revealed || !mounted) return;
-    setState(() => _revealed = true);
+    if (!mounted || (_revealed && !_blankOldCards)) return;
+    setState(() {
+      _revealed = true;
+      _blankOldCards = false;
+    });
+  }
+
+  // Filet de sécurité : la liste s'affiche quoi qu'il arrive.
+  void _armRevealFallback() {
+    _revealFallback?.cancel();
+    _revealFallback = Timer(const Duration(seconds: 3), _reveal);
   }
 
   bool _userScrollInterrupted = false;
@@ -128,8 +144,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     Future.microtask(
       () => ref.read(matchesControllerProvider.notifier).load(allSeasons: true),
     );
-    // Filet de sécurité : la liste s'affiche quoi qu'il arrive.
-    _revealFallback = Timer(const Duration(seconds: 3), _reveal);
+    _armRevealFallback();
   }
 
   @override
@@ -181,6 +196,10 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     _lastFocusSignature = signature;
     _positioningFocusKey = focusKey;
     _userScrollInterrupted = false;
+    if (_focusMatchKey.currentContext == null) {
+      _blankOldCards = true;
+      _armRevealFallback();
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _positionRelevantMatch(
@@ -227,11 +246,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
         return;
       }
       await Future<void>.delayed(const Duration(milliseconds: 60));
-      if (!mounted ||
-          _lastFocusSignature != signature ||
-          _userScrollInterrupted) {
-        return;
-      }
+      if (!mounted || _lastFocusSignature != signature) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _positionRelevantMatch(
           signature,
@@ -354,8 +369,10 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     final focusRequest = ref.watch(matchesFocusRequestProvider);
     // Toutes les sources du calendrier doivent être là avant de se placer :
     // une source arrivée après coup déplacerait la liste sous les yeux.
+    // `includesAllSeasons` : vrai une fois les matchs lus, même s'il n'y en a
+    // aucun (club qui n'a encore entré que son passé).
     final dataComplete = !state.isLoading &&
-        state.matches.isNotEmpty &&
+        (state.matches.isNotEmpty || state.includesAllSeasons) &&
         (eventsAsync.hasValue || eventsAsync.hasError) &&
         (historyAsync.hasValue || historyAsync.hasError);
     final focusCardIsReady = focusKey != null && dataComplete;
@@ -370,6 +387,10 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     );
 
     const cacheExtent = 1800.0;
+
+    final blankUntil = _blankOldCards && focusIndex != null
+        ? focusIndex - _builtAboveFocus
+        : 0;
 
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
@@ -486,6 +507,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   sections: feedSections,
                                   focusKey: focusKey,
                                   focusMatchKey: _focusMatchKey,
+                                  blankUntil: blankUntil,
                                   isAdmin: isAdmin,
                                   now: now,
                                 ),
@@ -560,15 +582,24 @@ String _entryKey(_FeedEntry entry) {
 /// Largeur maximale des cartes du calendrier sur grand écran.
 const double _feedMaxWidth = 760;
 
+/// Vraies cartes gardées au-dessus du match mis en avant pendant le
+/// placement : plus haut que ce que la liste garde construit hors de l'écran.
+const int _builtAboveFocus = 40;
+
+/// Hauteur d'un blanc : celle d'une carte de match passé.
+const double _blankCardHeight = 92;
+
 List<Widget> _buildFeedSlivers({
   required List<_FeedSection> sections,
   required String? focusKey,
   required GlobalKey focusMatchKey,
+  required int blankUntil,
   required bool isAdmin,
   required DateTime now,
 }) {
   final slivers = <Widget>[];
   var group = <Widget>[];
+  var firstEntryIndex = 0;
 
   void closeGroup() {
     if (group.isEmpty) return;
@@ -587,10 +618,12 @@ List<Widget> _buildFeedSlivers({
         endsGroup: next == null || next.showPhaseTitle,
         focusKey: focusKey,
         focusMatchKey: focusMatchKey,
+        blankCount: blankUntil - firstEntryIndex,
         isAdmin: isAdmin,
         now: now,
       ),
     );
+    firstEntryIndex += section.entries.length;
   }
   closeGroup();
 
@@ -603,6 +636,7 @@ List<Widget> _buildFeedSectionSlivers({
   required bool endsGroup,
   required String? focusKey,
   required GlobalKey focusMatchKey,
+  required int blankCount,
   required bool isAdmin,
   required DateTime now,
 }) {
@@ -637,6 +671,11 @@ List<Widget> _buildFeedSectionSlivers({
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
+          // La dernière carte d'une saison est toujours vraie : la liste la
+          // garde pour connaître la hauteur de ce qui est déjà passé.
+          if (index < blankCount && index < section.entries.length - 1) {
+            return const SizedBox(height: _blankCardHeight);
+          }
           final entry = section.entries[index];
           final isFocusCard = focusKey != null && _entryKey(entry) == focusKey;
           final isLastCard = endsGroup && index == section.entries.length - 1;
