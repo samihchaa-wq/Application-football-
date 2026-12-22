@@ -62,4 +62,17 @@ void main() {
       );
     });
   });
+
+  test('un code dont la date est passée est reconnu comme expiré', () {
+    Club club(String? end) => Club.fromJson({
+          'id': 'c1',
+          'name': 'FC Test',
+          'invite_code': 'ABCD2345',
+          'invite_code_expires_at': end,
+        });
+    final now = DateTime.utc(2026, 12, 22, 12);
+    expect(club('2026-12-21T12:00:00Z').inviteCodeIsExpired(now), isTrue);
+    expect(club('2026-12-23T12:00:00Z').inviteCodeIsExpired(now), isFalse);
+    expect(club(null).inviteCodeIsExpired(now), isFalse);
+  });
 }
