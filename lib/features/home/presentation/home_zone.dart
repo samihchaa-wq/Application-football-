@@ -365,8 +365,8 @@ class _BadgesBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final armoire = ref.watch(myArmoireProvider);
-    final recent = armoire.valueOrNull?.recent.take(4).toList() ??
-        const <ArmoireBadge>[];
+    final recent =
+        armoire.valueOrNull?.recent.take(4).toList() ?? const <ArmoireBadge>[];
     if (armoire.isLoading && recent.isEmpty) return const _Empty('Chargement…');
     if (recent.isEmpty) return const _Empty('Aucun badge pour le moment.');
     return InkWell(
