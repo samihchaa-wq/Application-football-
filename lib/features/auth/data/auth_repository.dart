@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -240,8 +241,8 @@ class AuthRepository {
       response = await _client.functions.invoke(
         'register-account',
         body: {
-          'firstName': firstName.trim(),
-          'lastName': lastName.trim(),
+          'firstName': capitalizePersonName(firstName),
+          'lastName': capitalizePersonName(lastName),
           'password': password,
         },
       );
@@ -366,9 +367,9 @@ class AuthRepository {
     final updated = await _client
         .from('profiles')
         .update({
-          'first_name': firstName.trim(),
-          'last_name': lastName.trim(),
-          'surnom': (surnom ?? '').trim(),
+          'first_name': capitalizePersonName(firstName),
+          'last_name': capitalizePersonName(lastName),
+          'surnom': capitalizePersonName(surnom ?? ''),
         })
         .eq('id', userId)
         .select('id')

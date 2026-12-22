@@ -1624,6 +1624,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
             ..._rulesFor('members'),
           ],
         ),

@@ -28,6 +28,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_fie
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
@@ -362,6 +363,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         key: _formKey,
         autovalidateMode: _autovalidate,
         child: ListView(
+          // Tout le formulaire reste construit : le contrôle d'un champ sorti
+          // de l'écran était sauté à l'enregistrement.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
             MatchFormSection(

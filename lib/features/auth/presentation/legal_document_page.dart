@@ -29,7 +29,13 @@ class LegalDocumentPage extends ConsumerWidget {
             }
           },
         ),
-        title: Text(document?.title ?? 'Document introuvable'),
+        // Entier même sur un petit téléphone : « Accord sur le traitement des
+        // données des membres » se terminait par « … ».
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(document?.title ?? 'Document introuvable'),
+        ),
       ),
       body: document == null
           ? const Center(child: Text('Ce document n’existe pas.'))

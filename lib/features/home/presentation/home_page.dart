@@ -86,11 +86,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     }).toList()
       ..sort((a, b) => a.kickoffAt.compareTo(b.kickoffAt));
     // Un club tout neuf : l'administrateur arrive ici, pas au Calendrier. Il
-    // doit y trouver par quoi commencer, pas une page vide.
+    // doit y trouver par quoi commencer, pas une page vide. Le guide reste
+    // jusqu'au premier match joué : une fois ce match créé, il manque encore
+    // les joueurs.
     final showsStartGuide = ref.watch(isAdminViewProvider) &&
-        state.matches.isEmpty &&
-        !state.isLoading &&
-        state.error == null;
+        past.isEmpty &&
+        !(state.isLoading && state.matches.isEmpty) &&
+        state.error == null &&
+        ref.watch(clubStartGuideVisibleProvider(active.isNotEmpty));
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
 
     return Scaffold(
@@ -139,7 +142,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               if (showsStartGuide)
                 _Spaced(
                   child: ClubStartGuide(
-                    hasMatches: false,
+                    hasMatches: active.isNotEmpty,
                     onCreateMatch: _createFirstMatch,
                   ),
                 ),

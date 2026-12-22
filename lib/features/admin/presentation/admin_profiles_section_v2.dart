@@ -688,7 +688,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     _PendingProfileActions(
                       profile: profile,
                       onValidate: () async {
-                        final choice = await _askPlayerLink(context, ref);
+                        final choice =
+                            await _askPlayerLink(context, ref, profile);
                         if (choice == null) return;
                         await run(
                           () async {

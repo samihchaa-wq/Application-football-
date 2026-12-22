@@ -39,6 +39,14 @@ final clubStartProgressProvider =
   );
 });
 
+/// Vrai tant que le guide a quelque chose à dire : ni masqué, ni terminé.
+final clubStartGuideVisibleProvider =
+    Provider.autoDispose.family<bool, bool>((ref, hasMatches) {
+  final hidden = ref.watch(clubStartGuideHiddenProvider).valueOrNull ?? true;
+  final progress = ref.watch(clubStartProgressProvider(hasMatches)).valueOrNull;
+  return !hidden && progress != null && !progress.complete;
+});
+
 /// Carte « Bien démarrer » de l'accueil et du Calendrier, pour l'administrateur d'un club
 /// qui n'a pas encore de saison, de match ou de joueurs inscrits.
 class ClubStartGuide extends ConsumerWidget {
@@ -63,10 +71,10 @@ class ClubStartGuide extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hidden = ref.watch(clubStartGuideHiddenProvider).valueOrNull ?? true;
     final progress =
         ref.watch(clubStartProgressProvider(hasMatches)).valueOrNull;
-    if (hidden || progress == null || progress.complete) {
+    if (progress == null ||
+        !ref.watch(clubStartGuideVisibleProvider(hasMatches))) {
       return const SizedBox.shrink();
     }
 

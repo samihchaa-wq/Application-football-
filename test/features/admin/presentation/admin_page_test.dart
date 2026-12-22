@@ -267,6 +267,62 @@ void main() {
     expect(find.text('Compte supprimé.'), findsOneWidget);
   });
 
+  group('valider un membre déjà saisi dans l’effectif', () {
+    RosterPlayer fiche(String id, String firstName, [String lastName = '']) =>
+        RosterPlayer(
+          id: id,
+          firstName: firstName,
+          lastName: lastName,
+          isGoalkeeper: false,
+          isCoach: false,
+          isActive: true,
+          linkedProfileId: null,
+          linkedProfileName: null,
+          linkedProfileUsername: null,
+        );
+
+    Future<void> openDialog(
+        WidgetTester tester, List<RosterPlayer> players) async {
+      repository.profiles = [
+        _profile('p-2', 'Kévin', lastName: 'Petit', status: 'pending'),
+      ];
+      roster
+        ..seasonId = 's-1'
+        ..players = players;
+      await pumpAdmin(tester);
+      await tester.tap(find.textContaining('En attente'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Valider ce compte'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sa fiche est déjà choisie : pas de doublon', (tester) async {
+      await openDialog(tester, [fiche('f-1', 'kevin'), fiche('f-2', 'Hugo')]);
+      expect(find.textContaining('vérifie que c’est la bonne personne'),
+          findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.pumpAndSettle();
+      expect(repository.validations, [('p-2', 'f-1')]);
+    });
+
+    testWidgets('deux fiches possibles ou un autre nom : rien n’est choisi',
+        (tester) async {
+      for (final players in [
+        [fiche('f-1', 'Kévin'), fiche('f-2', 'Kévin')],
+        [fiche('f-1', 'Kévin', 'Martin')],
+        [fiche('f-1', 'Hugo')],
+      ]) {
+        repository.validations.clear();
+        await openDialog(tester, players);
+        expect(find.text('Aucune : nouvelle fiche'), findsOneWidget);
+        await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+        await tester.pumpAndSettle();
+        expect(repository.validations, [('p-2', null)]);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
+
   testWidgets('une action refusée par le serveur est signalée', (tester) async {
     repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
     repository.failStatusChange = true;
@@ -481,6 +537,7 @@ class _FakeAdminRepository implements AdminRepository {
   int dashboardLoads = 0;
   final statusChanges = <(String, String)>[];
   final deletedAccounts = <String>[];
+  final validations = <(String, String?)>[];
   final seasonStatusChanges = <(String, String)>[];
   bool failSeasonChange = false;
   List<Map<String, dynamic>> seasonMatchStates = const [];
@@ -496,6 +553,13 @@ class _FakeAdminRepository implements AdminRepository {
     seasonStatusChanges.add((seasonId, status));
     if (failSeasonChange) throw StateError('refus du serveur');
   }
+
+  @override
+  Future<void> validateProfile(
+    String profileId, {
+    String? seasonPlayerId,
+  }) async =>
+      validations.add((profileId, seasonPlayerId));
 
   @override
   Future<AdminDashboardData> fetchDashboard() async {

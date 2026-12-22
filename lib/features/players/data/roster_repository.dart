@@ -239,7 +239,7 @@ class RosterRepository {
     required bool isGoalkeeper,
     bool isCoach = false,
   }) async {
-    final f = firstName.trim();
+    final f = capitalizePersonName(firstName);
     if (f.isEmpty) {
       throw ArgumentError('Le prénom est obligatoire.');
     }
@@ -330,7 +330,7 @@ class RosterRepository {
     required bool isGoalkeeper,
     bool isCoach = false,
   }) async {
-    final f = firstName.trim();
+    final f = capitalizePersonName(firstName);
     if (f.isEmpty) {
       throw ArgumentError('Le prénom est obligatoire.');
     }

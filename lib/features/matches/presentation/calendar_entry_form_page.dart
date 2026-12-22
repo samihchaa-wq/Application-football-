@@ -26,6 +26,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_sec
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -299,6 +300,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           key: _formKey,
           autovalidateMode: _autovalidate,
           child: ListView(
+            // Tout le formulaire reste construit : un champ sorti de l'écran
+            // était détruit, son texte effacé et son contrôle sauté.
+            scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
               if (widget.event == null && _isEvent) ...[
@@ -662,19 +666,54 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
               _oddsLoss = null;
             });
           },
-          validator: (_) => _isNormalMatch && _opponentId.isEmpty
-              ? 'Sélectionne un adversaire'
-              : null,
+          validator: (value) {
+            if (!_isNormalMatch || _opponentId.isNotEmpty) return null;
+            if (value?.trim().isNotEmpty ?? false) {
+              return 'Choisis l’équipe dans la liste, ou touche + pour '
+                  'l’ajouter';
+            }
+            return opponents.isEmpty
+                ? 'Écris le nom de l’adversaire'
+                : 'Sélectionne un adversaire';
+          },
         );
       },
-      onSelected: (opponent) {
-        setState(() {
-          _opponentId = opponent['id'].toString();
-          _refreshAddressForSelection();
-        });
-        _suggestOdds();
-      },
+      onSelected: (opponent) => _selectOpponent(opponent['id'].toString()),
     );
+  }
+
+  Future<void> _selectOpponent(String id) {
+    setState(() {
+      _opponentId = id;
+      _refreshAddressForSelection();
+    });
+    return _suggestOdds();
+  }
+
+  /// Nom tapé sans toucher ni la liste ni le « + » : une équipe déjà connue est
+  /// reprise, une équipe à laquelle rien ne ressemble est ajoutée. Un club tout
+  /// neuf n'a encore aucun adversaire à sélectionner.
+  ///
+  /// Faux si l'ajout a échoué (message déjà affiché).
+  Future<bool> _useTypedOpponent() async {
+    final typed = _opponentTextController?.text.trim() ?? '';
+    if (typed.isEmpty) return true;
+    final similar = ref
+        .read(matchesControllerProvider)
+        .opponents
+        .where((team) =>
+            _opponentMatchScore(team['name'].toString(), typed) != null)
+        .toList(growable: false);
+    if (similar.isEmpty) return _addOpponent(typed);
+    for (final team in similar) {
+      final name = team['name'].toString();
+      if (_normalizeOpponentSearch(name) == _normalizeOpponentSearch(typed)) {
+        _opponentTextController?.text = name;
+        await _selectOpponent(team['id'].toString());
+        break;
+      }
+    }
+    return true;
   }
 
   /// Ouvre la liste des stades connus ; le stade choisi remplit l'adresse et
@@ -860,26 +899,26 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           false;
       if (!createAnyway || !mounted) return;
     }
+    await _addOpponent(trimmedName);
+  }
+
+  Future<bool> _addOpponent(String name) async {
     final messenger = ScaffoldMessenger.of(context);
-    final created = await ref
-        .read(matchesControllerProvider.notifier)
-        .createOpponent(trimmedName);
-    if (!mounted) return;
-    final error = created.error;
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
+    final created =
+        await ref.read(matchesControllerProvider.notifier).createOpponent(name);
+    if (!mounted) return false;
     final id = created.id;
-    if (id == null) return;
+    if (id == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(created.error ?? 'Adversaire non ajouté.')),
+      );
+      return false;
+    }
     // Le champ de recherche affiche le nom créé : sans cela, l'adversaire
     // était bien choisi mais le champ restait vide.
-    _opponentTextController?.text = trimmedName;
-    setState(() {
-      _opponentId = id;
-      _refreshAddressForSelection();
-    });
-    await _suggestOdds();
+    _opponentTextController?.text = name;
+    await _selectOpponent(id);
+    return mounted;
   }
 
   Future<void> _pickDate() async {
@@ -954,6 +993,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     if (_seasonId.isEmpty) {
       await showSeasonRequiredDialog(context);
       return;
+    }
+    if (_isNormalMatch && _opponentId.isEmpty) {
+      setState(() => _saving = true);
+      final ready = await _useTypedOpponent();
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (!ready) return;
     }
     if (!validateAndRevealFirstError(_formKey.currentState!)) {
       setState(() => _autovalidate = AutovalidateMode.always);

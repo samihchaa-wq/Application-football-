@@ -396,7 +396,22 @@ void main() {
     }
   });
 
-  testWidgets('admin avec un match : l’accueil habituel, sans le guide',
+  testWidgets('premier match créé : le guide reste, il manque les joueurs',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', now.add(const Duration(days: 1)), true, null, null, 'US Revel',
+            'a_venir'),
+      ],
+      admin: true,
+    );
+    expect(find.text('Inviter les joueurs'), findsOneWidget);
+    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin avec un match joué : l’accueil habituel, sans le guide',
       (tester) async {
     await pumpHome(
       tester,

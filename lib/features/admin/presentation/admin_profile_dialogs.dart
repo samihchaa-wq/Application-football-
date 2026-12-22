@@ -16,9 +16,27 @@ class _HistoricalChoice {
   final int? historicalId;
 }
 
+/// La fiche saisie à l'avance qui porte le nom du nouveau membre, s'il n'y en
+/// a qu'une. Sans elle, l'admin qui validait sans ouvrir la liste créait un
+/// doublon : une fiche avec le compte, l'autre avec les présences et les stats.
+RosterPlayer? _rosterPlayerNamedLike(
+  AdminProfileItem profile,
+  List<RosterPlayer> players,
+) {
+  final sameName = [
+    for (final player in players)
+      if (compareNames(player.fullName, profile.fullName) == 0 ||
+          (player.lastName.trim().isEmpty &&
+              compareNames(player.firstName, profile.firstName) == 0))
+        player,
+  ];
+  return sameName.length == 1 ? sameName.single : null;
+}
+
 Future<_ProfileValidationChoice?> _askPlayerLink(
   BuildContext context,
   WidgetRef ref,
+  AdminProfileItem profile,
 ) async {
   final rosterRepository = ref.read(rosterRepositoryProvider);
   String? seasonId;
@@ -38,7 +56,9 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
   }
 
   if (!context.mounted) return null;
-  var selectedPlayerId = '';
+  final suggestedPlayerId =
+      _rosterPlayerNamedLike(profile, availablePlayers)?.id ?? '';
+  var selectedPlayerId = suggestedPlayerId;
 
   return showDialog<_ProfileValidationChoice>(
     context: context,
@@ -66,13 +86,21 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
               DropdownButtonFormField<String>(
                 initialValue: selectedPlayerId,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Fiche déjà saisie (facultatif)',
+                  helperText: selectedPlayerId.isNotEmpty &&
+                          selectedPlayerId == suggestedPlayerId
+                      ? 'Même nom : vérifie que c’est la bonne personne.'
+                      : null,
+                  helperMaxLines: 3,
                 ),
                 items: [
                   const DropdownMenuItem(
                     value: '',
-                    child: Text('Aucune : créer sa fiche automatiquement'),
+                    child: Text(
+                      'Aucune : nouvelle fiche',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   ...availablePlayers.map(
                     (player) => DropdownMenuItem(
@@ -83,6 +111,7 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
                         player.fullName.isEmpty
                             ? player.displayName
                             : capitalizePersonName(player.fullName),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
