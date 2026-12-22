@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -94,9 +95,12 @@ class CalendarHistoryRepository {
       final rawDate = row['match_date']?.toString() ?? '';
       final rawTime = row['match_time']?.toString().trim();
       final hasTime = rawTime != null && rawTime.isNotEmpty;
-      final parsedDate =
-          DateTime.tryParse(hasTime ? '${rawDate}T$rawTime' : rawDate) ??
-              DateTime(1970);
+      // Date et heure saisies « au mur » du club : on ne les lit pas à l'heure
+      // du téléphone, sinon le jour recule hors fuseau de Paris.
+      final parsedDate = ClubTime.asClub(
+        DateTime.tryParse(hasTime ? '${rawDate}T$rawTime' : rawDate) ??
+            DateTime(1970),
+      );
       return HistoricalMatchResult(
         id: row['id']?.toString() ?? '',
         date: parsedDate,

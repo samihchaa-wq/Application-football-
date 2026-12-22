@@ -737,7 +737,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     _suggestOdds();
   }
 
-  Future<void> _suggestOdds() async {
+  Future<void> _suggestOdds({bool keepCurrent = false}) async {
     final token = ++_oddsRequestToken;
     if (!_isNormalMatch || _opponentId.isEmpty) {
       if (mounted) {
@@ -749,11 +749,15 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       }
       return;
     }
-    setState(() {
-      _oddsWin = null;
-      _oddsDraw = null;
-      _oddsLoss = null;
-    });
+    // Changer seulement la date garde les cotes affichées : si le calcul rate,
+    // l'admin n'est pas bloqué par un faux « Choisis un adversaire ».
+    if (!keepCurrent) {
+      setState(() {
+        _oddsWin = null;
+        _oddsDraw = null;
+        _oddsLoss = null;
+      });
+    }
     final odds = await ref.read(matchesRepositoryProvider).previewMatchOdds(
           opponentId: _opponentId,
           isHome: _isHome,
@@ -904,7 +908,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       _repairMeetingAt(previousKickoffAt: previousKickoff);
     });
     if (_isNormalMatch && _opponentId.isNotEmpty) {
-      await _suggestOdds();
+      await _suggestOdds(keepCurrent: true);
     }
   }
 

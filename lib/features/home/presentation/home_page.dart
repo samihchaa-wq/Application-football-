@@ -384,8 +384,10 @@ class _NextMatchBubble extends ConsumerWidget {
   static String _when(DateTime kickoff) {
     final local = kickoff.toClub();
     final today = ClubTime.now();
-    final day = DateTime(local.year, local.month, local.day);
-    final diff = day.difference(DateTime(today.year, today.month, today.day));
+    // Jours comptés en UTC : pas de journée de 23 h au changement d'heure.
+    final day = DateTime.utc(local.year, local.month, local.day);
+    final diff =
+        day.difference(DateTime.utc(today.year, today.month, today.day));
     final time = AppFormats.hourMinute(local);
     if (diff.inDays == 0) return 'Aujourd\u2019hui · $time';
     if (diff.inDays == 1) return 'Demain · $time';

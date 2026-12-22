@@ -106,7 +106,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     return baseline != null && baseline != _signature();
   }
 
-  Future<void> _suggestOdds() async {
+  Future<void> _suggestOdds({bool keepCurrent = false}) async {
     final token = ++_oddsRequestToken;
     if (_opponentId.isEmpty) {
       setState(() {
@@ -117,11 +117,15 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       return;
     }
 
-    setState(() {
-      _oddsWin = null;
-      _oddsDraw = null;
-      _oddsLoss = null;
-    });
+    // Changer seulement la date garde les cotes affichées : si le calcul rate,
+    // l'admin n'est pas bloqué par un faux « Choisis un adversaire ».
+    if (!keepCurrent) {
+      setState(() {
+        _oddsWin = null;
+        _oddsDraw = null;
+        _oddsLoss = null;
+      });
+    }
     final odds = await ref.read(matchesRepositoryProvider).previewMatchOdds(
           opponentId: _opponentId,
           isHome: _isHome,
@@ -688,8 +692,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       _repairCustomLaunchIfNeeded();
       _repairMeetingAt(previousKickoffAt: previousKickoff);
     });
-    if (!_isInternal && _opponentId.isNotEmpty) {
-      await _suggestOdds();
+    // Match déjà créé : la date ne change pas ses cotes.
+    if (widget.match == null && !_isInternal && _opponentId.isNotEmpty) {
+      await _suggestOdds(keepCurrent: true);
     }
   }
 
