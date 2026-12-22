@@ -233,7 +233,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
               content: Text(
                 player.linkedProfileId != null && player.displayName != name
                     ? 'Prénom de la fiche enregistré. Ce joueur a un compte : '
-                        'l’appli affiche « ${player.displayName} », le nom '
+                        'l’appli affiche «\u00A0${player.displayName}\u00A0», le nom '
                         'qu’il a choisi sur son compte.'
                     : 'Prénom de la fiche joueur enregistré.',
               ),

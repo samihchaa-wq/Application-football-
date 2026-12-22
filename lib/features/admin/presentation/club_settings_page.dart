@@ -805,7 +805,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       if (_parentDisabled(rule.key))
         'Désactivé : active d’abord le réglage parent.'
       else if (module != null && !_modules.isEnabled(module))
-        'Désactivé : active « ${module.label} ».'
+        'Désactivé : active «\u00A0${module.label}\u00A0».'
       else
         'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
     ];
@@ -1571,7 +1571,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               title: const Text('Catalogue et seuils des badges'),
               subtitle: _modules.isEnabled(ClubModule.badges)
                   ? null
-                  : const Text('Active d’abord « Badges » ci-dessus.'),
+                  : const Text(
+                      'Active d’abord «\u00A0Badges\u00A0» ci-dessus.'),
               trailing: const Icon(Icons.chevron_right_outlined),
               onTap: _modules.isEnabled(ClubModule.badges)
                   ? () => context.push('/admin/badges')

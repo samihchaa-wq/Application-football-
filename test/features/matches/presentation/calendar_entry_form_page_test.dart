@@ -27,7 +27,7 @@ void main() {
 
     // Demain 21 h : le J-6 à 12 h est derrière nous.
     expect(find.textContaining('est déjà passé'), findsOneWidget);
-    expect(find.textContaining('touche « Choisir »'), findsOneWidget);
+    expect(find.textContaining('touche «\u00A0Choisir\u00A0»'), findsOneWidget);
   });
 
   testWidgets(

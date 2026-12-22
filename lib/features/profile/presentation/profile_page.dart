@@ -420,7 +420,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final phone = _phoneController.text.trim();
     final phoneError = phone.isEmpty || phoneNumberPattern.hasMatch(phone)
         ? null
-        : 'Numéro invalide : chiffres, espaces et « + » uniquement.';
+        : 'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.';
 
     setState(() {
       _localError = null;

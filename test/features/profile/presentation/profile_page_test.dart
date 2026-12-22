@@ -129,7 +129,8 @@ void main() {
     expect(repository.savedProfiles, isEmpty);
     expect(personalData.saved, isEmpty);
     expect(
-      find.text('Numéro invalide : chiffres, espaces et « + » uniquement.'),
+      find.text(
+          'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.'),
       findsOneWidget,
     );
   });

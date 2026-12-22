@@ -134,7 +134,7 @@ class _SubscriptionCard extends ConsumerWidget {
                 title: Text('Suspendue à la main'),
                 subtitle: Text(
                   'Un paiement prolonge l’abonnement mais ne rouvre pas '
-                  'l’accès : utilise « Rouvrir l’accès ».',
+                  'l’accès : utilise «\u00A0Rouvrir l’accès\u00A0».',
                 ),
               )
             else if (billing.suspensionOn != null)
@@ -292,10 +292,11 @@ class _SubscriptionCard extends ConsumerWidget {
             suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?'),
         content: Text(
           suspended
-              ? 'Les membres de ${team.name} retrouvent l’appli tout de suite.'
-              : 'Les membres de ${team.name} ne pourront plus utiliser '
-                  'l’appli. Leurs données sont gardées. Une suspension à la '
-                  'main n’est levée que par toi.',
+              ? 'Les membres du club «\u00A0${team.name}\u00A0» retrouvent '
+                  'l’appli tout de suite.'
+              : 'Les membres du club «\u00A0${team.name}\u00A0» ne pourront '
+                  'plus utiliser l’appli. Leurs données sont gardées. Une '
+                  'suspension à la main n’est levée que par toi.',
         ),
         actions: [
           TextButton(

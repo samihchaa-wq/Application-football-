@@ -12,7 +12,7 @@ Future<void> showExpiredInviteNotice(BuildContext context) {
       content: const Text(
         'Le code d’invitation a expiré : personne ne peut s’inscrire avec '
         'ce lien. Dans Paramètres › Réglages du club › Membres et '
-        'invitations, appuie sur « Changer le code » pour en obtenir un '
+        'invitations, appuie sur «\u00A0Changer le code\u00A0» pour en obtenir un '
         'nouveau.',
       ),
       actions: [

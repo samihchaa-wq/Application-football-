@@ -63,7 +63,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
             scrollable: true,
             title: const Text('Envoyer la notification\u00A0?'),
             content: Text(
-              '« $title »\n\n$body\n\n'
+              '«\u00A0$title\u00A0»\n\n$body\n\n'
               'Destinataires (${names.length}) : ${names.join(', ')}',
             ),
             actions: [

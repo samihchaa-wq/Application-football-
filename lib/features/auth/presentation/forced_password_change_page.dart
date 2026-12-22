@@ -43,7 +43,7 @@ class _ForcedPasswordChangePageState
       setState(() {
         _recoveryError =
             'Ce lien de réinitialisation est incomplet ou n’est plus valide. '
-            'Refais la demande avec « Mot de passe oublié » sur l’écran de '
+            'Refais la demande avec «\u00A0Mot de passe oublié\u00A0» sur l’écran de '
             'connexion.';
       });
       return false;
@@ -75,7 +75,7 @@ class _ForcedPasswordChangePageState
         _isVerifyingRecovery = false;
         _recoveryError =
             'Ce lien a expiré ou a déjà été utilisé. Demandes-en un nouveau '
-            'avec « Mot de passe oublié\u00A0? », ou à un administrateur.';
+            'avec «\u00A0Mot de passe oublié\u00A0?\u00A0», ou à un administrateur.';
       });
       return false;
     } catch (_) {

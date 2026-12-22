@@ -116,7 +116,8 @@ class _BadgeImageEditorButtonState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Image du badge « ${widget.badge.name} » mise à jour.'),
+          content: Text(
+              'Image du badge «\u00A0${widget.badge.name}\u00A0» mise à jour.'),
         ),
       );
     } catch (error) {
@@ -137,8 +138,9 @@ class _BadgeImageEditorButtonState
     // Le nom du badge dans le libellé lu : sur la liste admin, tous les
     // boutons se ressemblaient (« Recadrer l’image », « Recadrer l’image »…).
     final badgeName = widget.badge.name.trim();
-    final spokenLabel =
-        badgeName.isEmpty ? tooltip : '$tooltip du badge « $badgeName »';
+    final spokenLabel = badgeName.isEmpty
+        ? tooltip
+        : '$tooltip du badge «\u00A0$badgeName\u00A0»';
 
     if (widget.compact) {
       return Semantics(

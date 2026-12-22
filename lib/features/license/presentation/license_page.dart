@@ -90,7 +90,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
         context: context,
         builder: (context) => AlertDialog(
           scrollable: true,
-          title: Text('Supprimer « ${expense.label} » ?'),
+          title: Text('Supprimer «\u00A0${expense.label}\u00A0» ?'),
           content: const Text(
               'Les paiements cochés pour cette dépense seront effacés.'),
           actions: [
@@ -198,7 +198,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Renommer ou supprimer « ${e.label} »',
+                          tooltip:
+                              'Renommer ou supprimer «\u00A0${e.label}\u00A0»',
                           icon: const Icon(Icons.more_horiz),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _editExpense(e, seasonId),

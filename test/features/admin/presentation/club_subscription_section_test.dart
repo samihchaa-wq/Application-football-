@@ -175,6 +175,25 @@ void main() {
     );
   });
 
+  testWidgets('année payée finie : jamais « Abonnement actif »', (
+    tester,
+  ) async {
+    final end = DateTime.now().subtract(const Duration(days: 2));
+    await pump(
+      tester,
+      subscription(
+        state: ClubSubscriptionState.active,
+        periodEnd: end,
+        suspensionOn: end.add(const Duration(days: 7)),
+      ),
+    );
+    expect(find.text('Abonnement terminé'), findsOneWidget);
+    expect(find.text('Abonnement actif'), findsNothing);
+    expect(find.text('Règle une nouvelle année pour garder l’accès.'),
+        findsOneWidget);
+    expect(find.byType(CardPaymentButton), findsOneWidget);
+  });
+
   testWidgets('à régler : l’admin voit l’adresse où écrire pour payer', (
     tester,
   ) async {

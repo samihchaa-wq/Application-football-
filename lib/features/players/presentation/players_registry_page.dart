@@ -495,14 +495,14 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
                   const Text(
                     'Le joueur est retiré définitivement de l’effectif. '
                     'Impossible s’il a déjà des matchs ou des statistiques : '
-                    'utilise alors « Archiver », qui ne supprime rien.',
+                    'utilise alors «\u00A0Archiver\u00A0», qui ne supprime rien.',
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: typed,
                     autofocus: true,
                     decoration: InputDecoration(
-                      labelText: 'Retape « ${player.firstName} »',
+                      labelText: 'Retape «\u00A0${player.firstName}\u00A0»',
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -623,10 +623,11 @@ Future<void> _showPlayerDialog(
                           if (typed.isNotEmpty && clash) {
                             setState(() {
                               saving = false;
-                              error = 'Un joueur « ${firstName.text.trim()} » '
+                              error =
+                                  'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
                                   'existe déjà. Ajoute une initiale pour les '
                                   'distinguer (par exemple '
-                                  '« ${firstName.text.trim()} M. »).';
+                                  '«\u00A0${firstName.text.trim()} M.\u00A0»).';
                             });
                             return;
                           }

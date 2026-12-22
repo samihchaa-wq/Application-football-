@@ -41,7 +41,7 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
     final phone = _phone.text.trim();
     if (phone.isNotEmpty && !phoneNumberPattern.hasMatch(phone)) {
       setState(() => _phoneError =
-          'Numéro invalide : chiffres, espaces et « + » uniquement.');
+          'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.');
       return;
     }
     Navigator.pop(

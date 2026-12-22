@@ -104,7 +104,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
             scrollable: true,
             title: const Text('Supprimer ce stade ?'),
             content: Text(
-              '« ${venue.name} » disparaît de la liste. Les matchs déjà '
+              '«\u00A0${venue.name}\u00A0» disparaît de la liste. Les matchs déjà '
               'créés gardent leur adresse.',
             ),
             actions: [

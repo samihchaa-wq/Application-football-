@@ -445,7 +445,7 @@ class _SellerDialogState extends State<_SellerDialog> {
               maxLength: 120,
               decoration: const InputDecoration(
                 labelText: 'Nom',
-                helperText: 'Tel qu’inscrit, suivi de « EI ». '
+                helperText: 'Tel qu’inscrit, suivi de «\u00A0EI\u00A0». '
                     'Exemple : Prénom NOM EI – Petit Filet',
                 helperMaxLines: 4,
               ),

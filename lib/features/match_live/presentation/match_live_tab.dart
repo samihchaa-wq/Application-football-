@@ -110,8 +110,8 @@ class MatchLiveTab extends ConsumerWidget {
                     child: PfStatusBanner(
                       title: 'Tu ne peux pas lancer le Live',
                       message: 'Désigne le coach dans Effectif, ou change '
-                          '« Live : qui le pilote » dans Réglages du club, '
-                          'rubrique « Live : outils du coach ».',
+                          '«\u00A0Live : qui le pilote\u00A0» dans Réglages du club, '
+                          'rubrique «\u00A0Live : outils du coach\u00A0».',
                       compact: true,
                       action: TextButton(
                         onPressed: () => context.go('/effectif'),

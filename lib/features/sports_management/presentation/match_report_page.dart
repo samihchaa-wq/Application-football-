@@ -704,7 +704,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 key: ValueKey('match-report-next-step'),
                 title: 'Compte rendu du match',
                 message: 'Vérifie le score, l’effectif et les buteurs, puis '
-                    'touche « Valider le compte rendu » en bas de page.',
+                    'touche «\u00A0Valider le compte rendu\u00A0» en bas de page.',
                 tone: PfStatusTone.info,
                 compact: true,
               ),

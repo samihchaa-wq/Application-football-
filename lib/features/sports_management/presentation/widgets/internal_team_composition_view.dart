@@ -374,8 +374,8 @@ class _InternalTeamCompositionViewState
           scrollable: true,
           title: const Text('Mettre les compositions en ligne\u00A0?'),
           content: const Text(
-            'Enregistrer les deux terrains enverra « Les compositions sont '
-            'en ligne » aux joueurs convoqués.',
+            'Enregistrer les deux terrains enverra «\u00A0Les compositions sont '
+            'en ligne\u00A0» aux joueurs convoqués.',
           ),
           actions: [
             TextButton(
@@ -438,7 +438,7 @@ class _InternalTeamCompositionViewState
         title: const Text('Réinitialiser les compositions\u00A0?'),
         content: const Text(
           'Tous les joueurs des deux équipes seront remis dans '
-          '« Non affectés ». Les noms d’équipe et les maillots seront conservés.',
+          '«\u00A0Non affectés\u00A0». Les noms d’équipe et les maillots seront conservés.',
         ),
         actions: [
           TextButton(

@@ -640,7 +640,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
               scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
-                'Une équipe nommée « $trimmedName » existe déjà. '
+                'Une équipe nommée «\u00A0$trimmedName\u00A0» existe déjà. '
                 'Tu peux quand même créer un nouvel adversaire avec exactement le même nom.',
               ),
               actions: [

@@ -84,7 +84,7 @@ class _SeasonCard extends ConsumerWidget {
                           'archived',
                           title: 'Finir la saison\u00A0?',
                           message:
-                              'La saison « ${openSeason.name} » sera archivée '
+                              'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
                               'immédiatement et le classement final figé. '
                               'C’est définitif. Tu pourras ensuite créer une '
                               'nouvelle saison.',
@@ -168,7 +168,7 @@ class _SeasonCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Saison « ${name.trim()} » ouverte. Ajoute maintenant ton '
+              'Saison «\u00A0${name.trim()}\u00A0» ouverte. Ajoute maintenant ton '
               'effectif.',
             ),
           ),

@@ -623,6 +623,13 @@ void main() {
             end: today.add(const Duration(days: 5)))),
         'L’abonnement se termine le 27/12/2026.',
       );
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.subtract(const Duration(days: 2)),
+            suspension: suspension)),
+        'L’abonnement est terminé depuis le 20/12/2026. Sans paiement, '
+        'l’accès du club sera suspendu à partir du 28/12/2026.',
+      );
       expect(message(sub(ClubSubscriptionState.trialEnding, days: 3)),
           'Essai gratuit : encore 3 jours.');
       expect(message(sub(ClubSubscriptionState.trialEnding, days: 1)),

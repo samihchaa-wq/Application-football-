@@ -89,7 +89,7 @@ class ConvocationLaunchPicker extends StatelessWidget {
             ConvocationLaunchMode.automatic => automaticAlreadyPassed
                 ? 'J-${ClubRules.featuresOpenDays} est déjà passé '
                     '(${_formatDateTime(automaticAt)}) : les disponibilités '
-                    's’ouvrent tout de suite. Autre date : touche « Choisir ».'
+                    's’ouvrent tout de suite. Autre date : touche «\u00A0Choisir\u00A0».'
                 : 'Ouverture le ${_formatDateTime(automaticAt)}',
             ConvocationLaunchMode.now => 'Ouverture dès l’enregistrement',
             ConvocationLaunchMode.custom => customAt == null
@@ -129,7 +129,8 @@ class ConvocationLaunchPicker extends StatelessWidget {
     if (maximum.isBefore(minimum)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Le match est trop proche. Choisis « Maintenant ».'),
+          content: Text(
+              'Le match est trop proche. Choisis «\u00A0Maintenant\u00A0».'),
         ),
       );
       return;

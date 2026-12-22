@@ -80,8 +80,8 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
         _nameController.clear();
         _descController.clear();
         setState(() => _badgeImageBytes = null);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Badge « $name » créé.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Badge «\u00A0$name\u00A0» créé.')));
       }
     } catch (error) {
       if (mounted) {
@@ -530,7 +530,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         scrollable: true,
-        title: Text('Décerner « ${widget.badge.name} » ?'),
+        title: Text('Décerner «\u00A0${widget.badge.name}\u00A0» ?'),
         content: Text(
           '${person.name} recevra ce badge. Une fois décerné, il ne pourra '
           'plus lui être retiré.',

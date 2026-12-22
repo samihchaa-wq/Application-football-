@@ -117,7 +117,7 @@ class _OpponentStadiumLibraryPageState
             scrollable: true,
             title: const Text('Supprimer cette équipe\u00A0?'),
             content: Text(
-              '« ${item.name} » ne pourra être supprimée que si elle n’est '
+              '«\u00A0${item.name}\u00A0» ne pourra être supprimée que si elle n’est '
               'liée à aucun match actuel ou historique.',
             ),
             actions: [

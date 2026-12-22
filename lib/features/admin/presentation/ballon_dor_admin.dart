@@ -367,7 +367,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
-        title: Text('Supprimer « $label » ?'),
+        title: Text('Supprimer «\u00A0$label\u00A0» ?'),
         content: Text(
           '$lost Les nominés de la catégorie seront aussi '
           'supprimés. Cette action est définitive.',

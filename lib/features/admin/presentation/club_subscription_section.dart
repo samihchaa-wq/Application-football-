@@ -89,6 +89,7 @@ class _SubscriptionCard extends StatelessWidget {
             ? 'Essai gratuit : dernier jour'
             : 'Essai gratuit : encore $days jours',
       ClubSubscriptionState.toPay => 'Essai gratuit terminé',
+      ClubSubscriptionState.active when _expired => 'Abonnement terminé',
       ClubSubscriptionState.active => 'Abonnement actif',
       ClubSubscriptionState.pastDue => 'Paiement en attente',
       ClubSubscriptionState.canceled => 'Abonnement arrêté',
@@ -100,6 +101,8 @@ class _SubscriptionCard extends StatelessWidget {
           'Pour continuer après l’essai, règle l’abonnement du club.',
         ClubSubscriptionState.toPay => 'Règle l’abonnement du club.',
         ClubSubscriptionState.pastDue => 'Un paiement reste à régulariser.',
+        ClubSubscriptionState.active when _expired =>
+          'Règle une nouvelle année pour garder l’accès.',
         ClubSubscriptionState.active when _renewalDue =>
           'L’abonnement arrive à échéance : pense à le renouveler.',
         _ => null,
@@ -126,6 +129,8 @@ class _SubscriptionCard extends StatelessWidget {
       };
 
   bool get _renewalDue => subscription.renewalDueBy(DateTime.now());
+
+  bool get _expired => subscription.expiredBy(DateTime.now());
 
   /// Rappel de la suspension automatique, seulement quand elle approche.
   String? get _suspensionWarning {

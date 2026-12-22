@@ -86,6 +86,12 @@ class ClubSubscription {
       state == ClubSubscriptionState.active &&
       currentPeriodEnd != null &&
       currentPeriodEnd!.difference(now).inDays < 30;
+
+  /// L'année payée est finie : l'accès ne tient plus que quelques jours.
+  bool expiredBy(DateTime now) =>
+      state == ClubSubscriptionState.active &&
+      currentPeriodEnd != null &&
+      !now.isBefore(currentPeriodEnd!);
 }
 
 /// L'accès du club à l'appli, vu par chacun de ses membres.

@@ -197,7 +197,7 @@ class _MatchAvailabilitySelectorState
         builder: (dialogContext) => AlertDialog(
           scrollable: true,
           title: Text(
-            'Passer de « $currentLabel » à « $targetLabel »\u00A0?',
+            'Passer de «\u00A0$currentLabel\u00A0» à «\u00A0$targetLabel\u00A0»\u00A0?',
           ),
           actions: [
             TextButton(

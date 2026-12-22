@@ -25,6 +25,8 @@ class HomeSubscriptionNotice extends ConsumerWidget {
         'Essai gratuit : encore $days jours.',
       ClubSubscriptionState.toPay => 'L’essai gratuit est terminé.',
       ClubSubscriptionState.pastDue => 'Un paiement reste à régulariser.',
+      _ when end != null && subscription.expiredBy(now) =>
+        'L’abonnement est terminé depuis le ${formatDay(end)}.',
       // Comme l'e-mail de rappel : dix jours avant l'échéance.
       ClubSubscriptionState.active
           when end != null && end.difference(now).inDays < 10 =>

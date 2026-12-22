@@ -64,13 +64,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsNothing);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsNothing);
 
     // Changement Présent -> Absent : confirmation obligatoire.
     await tester.tap(find.widgetWithText(OutlinedButton, 'Absent'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsOneWidget);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
 
     await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
@@ -106,7 +110,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Absent'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsOneWidget);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
   });
 }
