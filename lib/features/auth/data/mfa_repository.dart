@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/logging/error_category.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Début d'activation de la double authentification : ce qu'il faut montrer
@@ -108,8 +110,12 @@ bool isValidTotpCode(String value) =>
 
 /// Message lisible pour une erreur de double authentification.
 String mfaErrorMessage(Object error) {
+  if (isNetworkFailure(error)) return humanizeError(error);
   if (error is AuthException) {
     final code = error.code ?? '';
+    if (code == 'over_request_rate_limit') {
+      return 'Trop de tentatives. Réessaie dans quelques minutes.';
+    }
     if (code == 'mfa_verification_failed' ||
         error.message.toLowerCase().contains('invalid totp')) {
       return 'Code incorrect ou expiré. Réessaie avec le code affiché.';

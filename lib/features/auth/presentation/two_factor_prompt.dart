@@ -3,22 +3,32 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/features/auth/data/mfa_repository.dart';
 
-/// Demande le code à 6 chiffres. Retourne null si la personne annule.
-Future<String?> askTwoFactorCode(
+/// Demande le code à 6 chiffres et le fait contrôler par [verify]. Un code
+/// refusé se corrige sur place : la fenêtre reste ouverte et dit pourquoi.
+/// Retourne false si la personne annule.
+Future<bool> askTwoFactorCode(
   BuildContext context, {
+  required Future<void> Function(String code) verify,
   String title = 'Code de sécurité',
   String message =
       'Saisis le code à 6 chiffres de ton application d’authentification.',
-}) {
-  return showDialog<String>(
+}) async {
+  final verified = await showDialog<bool>(
     context: context,
-    builder: (_) => _TwoFactorCodeDialog(title: title, message: message),
+    builder: (_) =>
+        _TwoFactorCodeDialog(verify: verify, title: title, message: message),
   );
+  return verified ?? false;
 }
 
 class _TwoFactorCodeDialog extends StatefulWidget {
-  const _TwoFactorCodeDialog({required this.title, required this.message});
+  const _TwoFactorCodeDialog({
+    required this.verify,
+    required this.title,
+    required this.message,
+  });
 
+  final Future<void> Function(String code) verify;
   final String title;
   final String message;
 
@@ -29,6 +39,7 @@ class _TwoFactorCodeDialog extends StatefulWidget {
 class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
   final _controller = TextEditingController();
   String? _error;
+  bool _checking = false;
 
   @override
   void dispose() {
@@ -36,13 +47,27 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_checking) return;
     final code = _controller.text.replaceAll(' ', '');
     if (!isValidTotpCode(code)) {
       setState(() => _error = 'Le code contient 6 chiffres.');
       return;
     }
-    Navigator.pop(context, code);
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      await widget.verify(code);
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        _error = mfaErrorMessage(error);
+      });
+    }
   }
 
   @override
@@ -69,6 +94,7 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
               labelText: 'Code à 6 chiffres',
               counterText: '',
               errorText: _error,
+              errorMaxLines: 3,
             ),
             onSubmitted: (_) => _submit(),
           ),
@@ -79,7 +105,10 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Valider')),
+        FilledButton(
+          onPressed: _checking ? null : _submit,
+          child: const Text('Valider'),
+        ),
       ],
     );
   }
@@ -87,8 +116,7 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
 
 /// Avant une action sensible d'admin : si la double authentification est
 /// activée et que le code n'a pas encore été saisi dans cette session, le
-/// demande. Retourne false si la personne annule ou si le code est refusé
-/// (un message est alors affiché).
+/// demande. Retourne false si la personne annule.
 Future<bool> confirmTwoFactorForSensitiveAction(
   BuildContext context,
   WidgetRef ref,
@@ -103,17 +131,5 @@ Future<bool> confirmTwoFactorForSensitiveAction(
     return true;
   }
   if (!needed) return true;
-  final code = await askTwoFactorCode(context);
-  if (code == null) return false;
-  try {
-    await repository.verifyCode(code);
-    return true;
-  } catch (error) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mfaErrorMessage(error))),
-      );
-    }
-    return false;
-  }
+  return askTwoFactorCode(context, verify: repository.verifyCode);
 }

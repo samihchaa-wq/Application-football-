@@ -110,14 +110,14 @@ class _TwoFactorPageState extends ConsumerState<TwoFactorPage> {
   Future<void> _disable() async {
     final factorId = _factorId;
     if (factorId == null) return;
-    final code = await askTwoFactorCode(
+    final confirmed = await askTwoFactorCode(
       context,
+      verify: _repository.verifyCode,
       title: 'Désactiver la double authentification',
       message: 'Saisis un code de ton application pour confirmer.',
     );
-    if (code == null || !mounted) return;
+    if (!confirmed || !mounted) return;
     await _run(() async {
-      await _repository.verifyCode(code);
       await _repository.removeFactor(factorId);
       if (!mounted) return;
       setState(() {

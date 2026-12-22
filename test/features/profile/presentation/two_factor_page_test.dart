@@ -179,6 +179,26 @@ void main() {
       expect(mfa.verified, ['111222']);
       expect(result, isTrue);
     });
+
+    testWidgets('mauvais code : la fenêtre reste ouverte pour le corriger',
+        (tester) async {
+      mfa
+        ..needsCode = true
+        ..failVerification = true;
+      await runCheck(tester);
+      await tester.enterText(find.byType(TextField), '000000');
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Code incorrect'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      mfa.failVerification = false;
+      await tester.enterText(find.byType(TextField), '111222');
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.pumpAndSettle();
+      expect(mfa.verified, ['111222']);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
   });
 }
 
