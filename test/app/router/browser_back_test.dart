@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/app/router/browser_back.dart';
+import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+
+/// Une saisie en cours ne se perd pas sans prévenir, par la barre du bas ni
+/// par le retour du téléphone.
+void main() {
+  const question = 'Quitter sans enregistrer\u00A0?';
+  late GoRouter router;
+  late int forwards;
+  var dirty = false;
+
+  Widget form() => UnsavedChangesGuard(
+        hasChanges: () => dirty,
+        child: Scaffold(
+          body: Column(
+            children: [
+              const Text('formulaire'),
+              Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => context.push('/texte'),
+                  child: const Text('lire un texte'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget calendar(BuildContext context) => Scaffold(
+        body: Column(
+          children: [
+            const Text('calendrier'),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => form()),
+              ),
+              child: const Text('nouvel événement'),
+            ),
+            TextButton(
+              onPressed: () => context.push('/match'),
+              child: const Text('ouvrir le match'),
+            ),
+            TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => const AlertDialog(title: Text('fenêtre')),
+              ),
+              child: const Text('ouvrir une fenêtre'),
+            ),
+          ],
+        ),
+      );
+
+  Future<void> pump(WidgetTester tester, {required bool unsaved}) async {
+    dirty = unsaved;
+    forwards = 0;
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Page<void> page(GoRouterState state, Widget child) =>
+        MaterialPage(key: state.pageKey, child: child);
+    router = GoRouter(
+      initialLocation: '/matches',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, state, shell) => AppShell(
+            location: state.uri.toString(),
+            navigationShell: shell,
+          ),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/accueil',
+                  pageBuilder: (_, state) =>
+                      page(state, const Scaffold(body: Text('accueil'))),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              initialLocation: '/matches',
+              routes: [
+                GoRoute(
+                  path: '/matches',
+                  pageBuilder: (context, state) =>
+                      page(state, Builder(builder: calendar)),
+                ),
+                GoRoute(
+                  path: '/match',
+                  pageBuilder: (_, state) => page(state, form()),
+                ),
+                GoRoute(
+                  path: '/texte',
+                  pageBuilder: (_, state) =>
+                      page(state, const Scaffold(body: Text('texte'))),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/stats',
+                  pageBuilder: (_, state) =>
+                      page(state, const Scaffold(body: Text('stats'))),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+    final observer = BrowserBackObserver(router, goForward: () => forwards++);
+    tester.binding.addObserver(observer);
+    addTearDown(() {
+      tester.binding.removeObserver(observer);
+      router.dispose();
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          myClubAccessProvider.overrideWith((ref) async => const ClubAccess()),
+          clubModulesProvider
+              .overrideWith((ref) async => const ClubModules.allEnabled()),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Ce que le navigateur annonce au retour : l'adresse d'avant, et son état.
+  Future<void> browserGoes(
+    WidgetTester tester,
+    String location, {
+    bool link = false,
+  }) async {
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      'flutter/navigation',
+      const JSONMethodCodec().encodeMethodCall(
+        MethodCall('pushRouteInformation', {
+          'location': location,
+          'state': link
+              ? null
+              : {
+                  'location': location,
+                  'state': {'codec': 'json', 'encoded': 'null'},
+                  'imperativeMatches': <Object>[],
+                },
+        }),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  group('barre du bas', () {
+    for (final tab in ['Calendrier', 'Accueil']) {
+      testWidgets('$tab demande avant d’effacer', (tester) async {
+        await pump(tester, unsaved: true);
+        for (final way in ['nouvel événement', 'ouvrir le match']) {
+          await tap(tester, way);
+          await tap(tester, tab);
+          expect(find.text(question), findsOneWidget, reason: way);
+          await tap(tester, 'Continuer la saisie');
+          expect(find.text('formulaire'), findsOneWidget, reason: way);
+
+          await tap(tester, tab);
+          await tap(tester, 'Quitter');
+          expect(find.text('formulaire'), findsNothing, reason: way);
+          if (tab == 'Accueil') {
+            expect(find.text('accueil'), findsOneWidget, reason: way);
+            await tap(tester, 'Calendrier');
+          }
+          expect(find.text(question), findsNothing, reason: way);
+          expect(find.text('calendrier'), findsOneWidget, reason: way);
+        }
+      });
+    }
+
+    testWidgets('rien de saisi : le calendrier s’affiche tout de suite', (
+      tester,
+    ) async {
+      await pump(tester, unsaved: false);
+      for (final way in ['nouvel événement', 'ouvrir le match']) {
+        await tap(tester, way);
+        await tap(tester, 'Calendrier');
+        expect(find.text('calendrier'), findsOneWidget, reason: way);
+        expect(find.text(question), findsNothing, reason: way);
+      }
+    });
+  });
+
+  group('retour du téléphone', () {
+    testWidgets('ferme la fenêtre, pas la page', (tester) async {
+      await pump(tester, unsaved: false);
+      await tap(tester, 'ouvrir une fenêtre');
+      await browserGoes(tester, '/accueil');
+      expect(find.text('fenêtre'), findsNothing);
+      expect(find.text('calendrier'), findsOneWidget);
+      expect(forwards, 1);
+
+      // L'écho du retour en avant n'est pas un second retour.
+      await browserGoes(tester, '/matches');
+      expect(find.text('calendrier'), findsOneWidget);
+
+      await browserGoes(tester, '/accueil');
+      expect(find.text('accueil'), findsOneWidget);
+      expect(forwards, 1);
+    });
+
+    testWidgets('demande avant d’effacer une saisie', (tester) async {
+      await pump(tester, unsaved: true);
+      for (final way in ['nouvel événement', 'ouvrir le match']) {
+        await tap(tester, way);
+        await browserGoes(tester, '/accueil');
+        expect(find.text(question), findsOneWidget, reason: way);
+        await browserGoes(tester, '/matches');
+        await tap(tester, 'Continuer la saisie');
+        expect(find.text('formulaire'), findsOneWidget, reason: way);
+
+        await browserGoes(tester, '/accueil');
+        await browserGoes(tester, '/matches');
+        await tap(tester, 'Quitter');
+        expect(find.text('calendrier'), findsOneWidget, reason: way);
+      }
+    });
+
+    testWidgets('fermer une page ouverte depuis le formulaire', (tester) async {
+      await pump(tester, unsaved: true);
+      await tap(tester, 'ouvrir le match');
+      await tap(tester, 'lire un texte');
+      expect(find.text('texte'), findsOneWidget);
+      await browserGoes(tester, '/match');
+      expect(find.text(question), findsNothing);
+      expect(find.text('formulaire'), findsOneWidget);
+      expect(forwards, 0);
+    });
+
+    testWidgets('sans saisie, un formulaire se ferme et la page reste', (
+      tester,
+    ) async {
+      await pump(tester, unsaved: false);
+      await tap(tester, 'nouvel événement');
+      await browserGoes(tester, '/accueil');
+      expect(find.text('formulaire'), findsNothing);
+      expect(find.text('calendrier'), findsOneWidget);
+    });
+
+    testWidgets('une adresse ouverte passe toujours', (tester) async {
+      await pump(tester, unsaved: false);
+      await tap(tester, 'nouvel événement');
+      await browserGoes(tester, '/stats', link: true);
+      expect(find.text('stats'), findsOneWidget);
+      expect(forwards, 0);
+    });
+  });
+}

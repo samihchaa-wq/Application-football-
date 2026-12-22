@@ -101,6 +101,19 @@ void main() {
     expect(find.text('Karim'), findsOneWidget);
   });
 
+  testWidgets('le retour du téléphone n’efface pas l’inscription', (
+    tester,
+  ) async {
+    await pumpPage(tester, createMode: true);
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter l’inscription\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Karim'), findsOneWidget);
+  });
+
   testWidgets('lire deux textes légaux ne fait pas perdre l’inscription', (
     tester,
   ) async {

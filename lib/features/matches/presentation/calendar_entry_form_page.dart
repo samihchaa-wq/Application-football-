@@ -233,16 +233,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           (_opponentTextController?.text.trim().isNotEmpty ?? false) ||
           _startsAt != _initialStartsAt);
 
-  Future<void> _onBackRequested(bool didPop, Object? result) async {
-    if (didPop || _saving) return;
-    if (!_hasUnsavedInput) {
-      Navigator.of(context).pop();
-      return;
-    }
-    final leave = await confirmDiscardChanges(context);
-    if (leave && mounted) Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
@@ -278,11 +268,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
     final busy = _saving || state.isLoading;
 
-    return PopScope(
-      // Création : le retour passe par la confirmation ci-dessus si une saisie
-      // existe déjà. Modification d'un événement : retour normal.
-      canPop: widget.event != null,
-      onPopInvokedWithResult: _onBackRequested,
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedInput,
+      saving: _saving,
       child: Scaffold(
         appBar: PfAppBar(
           title: Text(

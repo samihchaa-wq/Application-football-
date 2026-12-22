@@ -149,6 +149,17 @@ void main() {
     expect(find.text('Nom du badge'), findsOneWidget);
     expect(find.text('Description'), findsOneWidget);
     expect(find.text('Créer le badge'), findsOneWidget);
+
+    // Un badge commencé ne se perd pas sans prévenir, même vu un autre onglet.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Nom du badge'),
+      'Fair-play',
+    );
+    await tester.tap(find.text('Communs'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
   });
 
   testWidgets(

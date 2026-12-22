@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
+import 'package:petit_filet/app/router/browser_back.dart';
 import 'package:petit_filet/app/router/auth_redirect.dart';
 import 'package:petit_filet/app/router/deferred_route_page.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
@@ -136,7 +137,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen(clubModulesProvider, (_, __) => refreshNotifier.refresh());
   ref.onDispose(refreshNotifier.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: initialAppLocation(),
     overridePlatformDefaultLocation: kIsWeb,
     refreshListenable: refreshNotifier,
@@ -593,6 +594,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  final backObserver = BrowserBackObserver(router);
+  WidgetsBinding.instance.addObserver(backObserver);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(backObserver));
+  return router;
 });
 
 class _RouterRefreshNotifier extends ChangeNotifier {

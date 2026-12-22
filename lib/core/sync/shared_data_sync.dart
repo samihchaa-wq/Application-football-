@@ -264,6 +264,8 @@ class SharedDataRefreshCoordinator {
       ..invalidate(myMatchAvailabilityProvider)
       ..invalidate(matchAvailabilityBoardProvider)
       ..invalidate(publishedMatchCompositionProvider)
+      // Match entre nous : la liste des joueurs à répartir suit les réponses.
+      ..invalidate(internalMatchCompositionProvider)
       ..invalidate(publishedSportMatchResultProvider)
       ..invalidate(sportMotmVoteProvider)
       ..invalidate(unreadNotificationCountProvider);
@@ -278,7 +280,6 @@ class SharedDataRefreshCoordinator {
       ..invalidate(matchInfoProvider)
       // Compte rendu corrigé par quelqu'un d'autre : les buts suivent le score.
       ..invalidate(matchGoalActionsProvider)
-      ..invalidate(internalMatchCompositionProvider)
       // Reste du calendrier : événements du club et matchs passés.
       ..invalidate(clubEventsProvider)
       ..invalidate(allHistoricalMatchesProvider)

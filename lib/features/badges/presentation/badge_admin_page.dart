@@ -6,6 +6,7 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/equal_height_column.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
@@ -236,66 +237,74 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
   Widget build(BuildContext context) {
     final badgesAsync = ref.watch(badgeCatalogProvider);
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: PfAppBar(title: const Text('Badges')),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
+    return UnsavedChangesGuard(
+      // L'image recadrée se perdait avec le reste.
+      hasChanges: () =>
+          _badgeImageBytes != null ||
+          _nameController.text.trim().isNotEmpty ||
+          _descController.text.trim().isNotEmpty,
+      saving: _creating,
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          appBar: PfAppBar(title: const Text('Badges')),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: TabBar(
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorColor: AppTheme.primaryBright,
+                    labelColor: AppTheme.primaryBright,
+                    unselectedLabelColor: AppTheme.textSecondary,
+                    dividerColor: Colors.transparent,
+                    tabs: [
+                      Tab(child: _tabLabel('Mystères', 'Badges mystères')),
+                      Tab(child: _tabLabel('Communs', 'Badges communs')),
+                      Tab(child: _tabLabel('Créer', 'Créer un badge')),
+                    ],
+                  ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: TabBar(
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicatorColor: AppTheme.primaryBright,
-                  labelColor: AppTheme.primaryBright,
-                  unselectedLabelColor: AppTheme.textSecondary,
-                  dividerColor: Colors.transparent,
-                  tabs: [
-                    Tab(child: _tabLabel('Mystères', 'Badges mystères')),
-                    Tab(child: _tabLabel('Communs', 'Badges communs')),
-                    Tab(child: _tabLabel('Créer', 'Créer un badge')),
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _buildBadgeList(
+                      context,
+                      badgesAsync,
+                      mystery: true,
+                    ),
+                    _buildBadgeList(
+                      context,
+                      badgesAsync,
+                      mystery: false,
+                    ),
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                      children: [
+                        _CreateBadgeCard(
+                          nameController: _nameController,
+                          descController: _descController,
+                          imageBytes: _badgeImageBytes,
+                          creating: _creating,
+                          onEditImage: _editNewBadgeImage,
+                          onCreate: _createBadge,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _buildBadgeList(
-                    context,
-                    badgesAsync,
-                    mystery: true,
-                  ),
-                  _buildBadgeList(
-                    context,
-                    badgesAsync,
-                    mystery: false,
-                  ),
-                  ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                    children: [
-                      _CreateBadgeCard(
-                        nameController: _nameController,
-                        descController: _descController,
-                        imageBytes: _badgeImageBytes,
-                        creating: _creating,
-                        onEditImage: _editNewBadgeImage,
-                        onCreate: _createBadge,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -49,7 +50,8 @@ class InternalTeamCompositionView extends ConsumerStatefulWidget {
 }
 
 class _InternalTeamCompositionViewState
-    extends ConsumerState<InternalTeamCompositionView> {
+    extends ConsumerState<InternalTeamCompositionView>
+    with AutomaticKeepAliveClientMixin {
   final _team1Controller = TextEditingController();
   final _team2Controller = TextEditingController();
 
@@ -72,6 +74,10 @@ class _InternalTeamCompositionViewState
   String? _selectedParticipantId;
   bool _dirty = false;
   bool _saving = false;
+
+  /// Une saisie en cours reste en place, même loin dans le défilement.
+  @override
+  bool get wantKeepAlive => _dirty;
   bool _syncingNames = false;
   bool _notificationSent = false;
   int _viewMode = 0;
@@ -400,7 +406,14 @@ class _InternalTeamCompositionViewState
         _dirty = false;
       });
       ref.invalidate(internalMatchCompositionProvider(widget.matchId));
-      _showMessage('Composition enregistrée.');
+      _showMessage(
+        saved.online
+            ? 'Composition enregistrée.'
+            // Une équipe a changé de taille ou un joueur attend sa place : la
+            // feuille disparaît chez les joueurs, il faut le dire.
+            : 'Composition enregistrée. Les joueurs la verront quand les deux '
+                'terrains seront complets.',
+      );
     } catch (error, stackTrace) {
       AppLogger.error(
         'sports.internal_composition.save_paper',
@@ -632,6 +645,17 @@ class _InternalTeamCompositionViewState
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    updateKeepAlive();
+    if (!widget.editable) return _buildContent(context);
+    return UnsavedChangesGuard(
+      hasChanges: () => _dirty,
+      saving: _saving,
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
     // Équipes changées ailleurs (autre admin, joueur qui répond) : on suit,
     // sans effacer une saisie en cours ici.
     ref.listen(internalMatchCompositionProvider(widget.matchId),

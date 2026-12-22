@@ -4,6 +4,7 @@ import 'package:petit_filet/core/network/confirmed_write.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
@@ -640,39 +641,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   // ----------------------------------------------------------------- vue
 
-  Future<void> _onBackRequested(bool didPop, Object? result) async {
-    if (didPop) return;
-    final leave = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            scrollable: true,
-            title: const Text('Quitter sans valider\u00A0?'),
-            content: const Text(
-              'Le compte rendu n’est pas encore validé : ce que tu as saisi '
-              'sera perdu.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Continuer la saisie'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Quitter'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!leave || !mounted) return;
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
-    } else {
-      context.go('/matches');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     // Validé par quelqu'un d'autre pendant que l'écran est ouvert : sa version
@@ -704,9 +672,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final lineup = _lineup;
     if (report == null || lineup == null) return const SizedBox.shrink();
 
-    return PopScope(
-      canPop: !_edited || _saving,
-      onPopInvokedWithResult: _onBackRequested,
+    return UnsavedChangesGuard(
+      hasChanges: () => _edited,
+      saving: _saving,
+      confirm: (context) => confirmDiscardChanges(
+        context,
+        title: 'Quitter sans valider\u00A0?',
+        message: 'Le compte rendu n’est pas encore validé\u00A0: ce que tu as '
+            'saisi sera perdu.',
+      ),
       child: Column(
         mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,

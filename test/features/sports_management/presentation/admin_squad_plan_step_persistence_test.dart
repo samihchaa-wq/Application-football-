@@ -2,11 +2,16 @@ import 'dart:async';
 
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
+import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/player_identity_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
+import 'package:petit_filet/features/sports_management/domain/internal_match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
@@ -247,6 +252,105 @@ void main() {
       });
     }
   });
+
+  // Match entre nous : la saisie des équipes vit dans l'onglet Compo, et la
+  // page affiche une barre de chargement à chaque relecture de l'effectif.
+  group('équipes entre nous en cours de saisie', () {
+    late StreamController<SharedDataChangeSignal?> signals;
+
+    Future<void> rename(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      signals = StreamController<SharedDataChangeSignal?>.broadcast();
+      addTearDown(signals.close);
+      await _pump(
+        tester,
+        showPredictionStep: false,
+        repository: _FakeSportWaitlistRepository(
+          _convocations(),
+          delay: const Duration(milliseconds: 250),
+        ),
+        signals: signals.stream,
+        overrides: [
+          matchInfoProvider(_matchId).overrideWith(
+            (ref) async => MatchInfo(
+              kickoffAt: DateTime.now().add(const Duration(days: 2)),
+              address: null,
+              lastEncounters: const [],
+              matchType: 'entre_nous',
+            ),
+          ),
+          internalMatchCompositionProvider(_matchId).overrideWith(
+            (ref) async => const InternalMatchComposition(
+              matchId: _matchId,
+              team1Name: 'Rouges',
+              team2Name: 'Bleus',
+              entries: [
+                InternalCompositionEntry(
+                  participantId: 'p1',
+                  displayName: 'Alex',
+                  isGuest: false,
+                  isGoalkeeper: true,
+                ),
+              ],
+            ),
+          ),
+          playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+        ],
+      );
+      await tester.tap(find.text('Compo'));
+      await _settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, 'Rouges'), 'Verts');
+      await _settle(tester);
+    }
+
+    testWidgets('un tour par l’effectif ne l’efface pas', (tester) async {
+      await rename(tester);
+      await tester.tap(find.text('Effectif'));
+      await tester.pump();
+      expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
+      await _settle(tester);
+      expect(find.text('Verts'), findsNothing);
+      expect(find.textContaining('Convoqués ('), findsOneWidget);
+
+      await tester.tap(find.text('Compo'));
+      await _settle(tester);
+      expect(find.text('Verts'), findsOneWidget);
+    });
+
+    testWidgets('un joueur qui répond ne l’efface pas', (tester) async {
+      await rename(tester);
+      for (var sports = 1; sports <= 2; sports += 1) {
+        signals.add(
+          SharedDataChangeSignal(
+            revision: sports,
+            profileRevision: 1,
+            sportsRevision: sports,
+            updatedAt: DateTime.utc(2026, 11, 24),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        if (sports == 2) {
+          expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
+        }
+        await _settle(tester);
+      }
+      expect(find.text('Verts'), findsOneWidget);
+    });
+
+    testWidgets('quitter la page demande confirmation', (tester) async {
+      await rename(tester);
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
+      await tester.tap(find.text('Continuer la saisie'));
+      await _settle(tester);
+      expect(find.text('Verts'), findsOneWidget);
+    });
+  });
 }
 
 Future<void> _pump(
@@ -255,6 +359,7 @@ Future<void> _pump(
   _FakeSportWaitlistRepository? repository,
   _FakeMatchCompositionRepository? compositions,
   Stream<SharedDataChangeSignal?>? signals,
+  List<Override> overrides = const [],
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -274,6 +379,7 @@ Future<void> _pump(
             opponentName: 'Olympique Test',
           ),
         ),
+        ...overrides,
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -385,9 +491,10 @@ ConvocationPlayer _player({
 }
 
 class _FakeSportWaitlistRepository implements SportWaitlistRepository {
-  _FakeSportWaitlistRepository(this.convocations);
+  _FakeSportWaitlistRepository(this.convocations, {this.delay});
 
   MatchConvocations convocations;
+  final Duration? delay;
 
   @override
   Future<List<AdminSportMatch>> fetchUpcomingMatches() async => [
@@ -403,6 +510,7 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
   @override
   Future<MatchConvocations> fetchMatchConvocations(String matchId) async {
     convocationLoads += 1;
+    if (delay case final delay?) await Future<void>.delayed(delay);
     return convocations;
   }
 

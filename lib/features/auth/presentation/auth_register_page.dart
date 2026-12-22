@@ -7,6 +7,7 @@ import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/widgets/pf_adaptive_form.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/auth/presentation/consent_fields.dart';
 import 'package:petit_filet/features/auth/presentation/registration_success_dialog.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -273,6 +274,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Le retour du téléphone effaçait toute l'inscription.
+    return UnsavedChangesGuard(
+      hasChanges: () => [
+        _clubNameController,
+        _clubShortNameController,
+        _firstNameController,
+        _lastNameController,
+        _emailController,
+        _passwordController,
+      ].any((field) => field.text.trim().isNotEmpty),
+      saving: _submitting,
+      confirm: (context) => confirmDiscardChanges(
+        context,
+        title: 'Quitter l’inscription\u00A0?',
+      ),
+      child: _buildForm(),
+    );
+  }
+
+  Widget _buildForm() {
     return PfAuthSurface(
       maxWidth: 760,
       title:

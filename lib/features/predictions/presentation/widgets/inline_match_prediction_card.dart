@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -15,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
 // Couleurs du thème : les verts et rouges foncés d'avant (hérités du thème
 // clair) se lisaient mal sur le fond sombre.
@@ -45,9 +48,12 @@ class InlineMatchPredictionCard extends ConsumerStatefulWidget {
 
 class _InlineMatchPredictionCardState
     extends ConsumerState<InlineMatchPredictionCard> {
-  int? _scoreOwn;
-  int? _scoreOpponent;
+  int _scoreOwn = 0;
+  int _scoreOpponent = 0;
   bool _saving = false;
+
+  /// Score choisi ici, pas encore enregistré.
+  bool _edited = false;
 
   @override
   Widget build(BuildContext context) {
@@ -92,11 +98,12 @@ class _InlineMatchPredictionCardState
           );
         }
 
-        _scoreOwn ??= item.scoreOwn;
-        _scoreOpponent ??= item.scoreOpponent;
-
-        final own = _scoreOwn ?? item.scoreOwn;
-        final opponent = _scoreOpponent ?? item.scoreOpponent;
+        if (!_edited) {
+          _scoreOwn = item.scoreOwn;
+          _scoreOpponent = item.scoreOpponent;
+        }
+        final own = _scoreOwn;
+        final opponent = _scoreOpponent;
         final now = ServerClock.now();
         final notOpenYet = now.isBefore(item.opensAt);
         final closed = !notOpenYet && !item.canEditAt(now);
@@ -107,10 +114,8 @@ class _InlineMatchPredictionCardState
             label: ClubIdentity.name,
             value: own,
             enabled: canEdit,
-            onMinus: () => setState(() {
-              if (own > 0) _scoreOwn = own - 1;
-            }),
-            onPlus: () => setState(() => _scoreOwn = own + 1),
+            onMinus: () => _choose(item, own: own - 1),
+            onPlus: () => _choose(item, own: own + 1),
           ),
         );
         final opponentPicker = Expanded(
@@ -118,14 +123,12 @@ class _InlineMatchPredictionCardState
             label: item.opponentName,
             value: opponent,
             enabled: canEdit,
-            onMinus: () => setState(() {
-              if (opponent > 0) _scoreOpponent = opponent - 1;
-            }),
-            onPlus: () => setState(() => _scoreOpponent = opponent + 1),
+            onMinus: () => _choose(item, opponent: opponent - 1),
+            onPlus: () => _choose(item, opponent: opponent + 1),
           ),
         );
 
-        return Container(
+        final card = Container(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.cardPadding),
           decoration: BoxDecoration(
@@ -140,6 +143,7 @@ class _InlineMatchPredictionCardState
                 alignment: Alignment.centerRight,
                 child: _StatusChip(
                   item: item,
+                  edited: _edited,
                   notOpenYet: notOpenYet,
                   closed: closed,
                 ),
@@ -252,8 +256,22 @@ class _InlineMatchPredictionCardState
             ],
           ),
         );
+        return UnsavedChangesGuard(
+          hasChanges: () => _edited && item.canEditAt(ServerClock.now()),
+          saving: _saving,
+          child: card,
+        );
       },
     );
+  }
+
+  void _choose(MatchPredictionItem item, {int? own, int? opponent}) {
+    setState(() {
+      _scoreOwn = math.max(0, own ?? _scoreOwn);
+      _scoreOpponent = math.max(0, opponent ?? _scoreOpponent);
+      _edited =
+          _scoreOwn != item.scoreOwn || _scoreOpponent != item.scoreOpponent;
+    });
   }
 
   Future<void> _save(MatchPredictionItem item) async {
@@ -261,8 +279,8 @@ class _InlineMatchPredictionCardState
     try {
       await ref.read(predictionsRepositoryProvider).savePrediction(
             matchId: item.matchId,
-            scoreOwn: _scoreOwn ?? item.scoreOwn,
-            scoreOpponent: _scoreOpponent ?? item.scoreOpponent,
+            scoreOwn: _scoreOwn,
+            scoreOpponent: _scoreOpponent,
           );
       ref
         ..invalidate(inlineMatchPredictionProvider(widget.matchId))
@@ -274,6 +292,12 @@ class _InlineMatchPredictionCardState
           context,
         ).showSnackBar(const SnackBar(content: Text('Pronostic enregistré.')));
       }
+      // La carte garde le score choisi jusqu'à la relecture : l'ancien
+      // réapparaissait un instant.
+      await ref
+          .read(inlineMatchPredictionProvider(widget.matchId).future)
+          .then<void>((_) {}, onError: (_) {});
+      _edited = false;
     } on PredictionWriteOutcomeUnknown {
       // L'écriture a peut-être abouti : annoncer un échec pousserait à
       // ressaisir un pronostic déjà enregistré.
@@ -309,24 +333,28 @@ String? _closedReason(String status) => switch (status) {
 class _StatusChip extends StatelessWidget {
   const _StatusChip({
     required this.item,
+    required this.edited,
     required this.notOpenYet,
     required this.closed,
   });
 
   final MatchPredictionItem item;
+  final bool edited;
   final bool notOpenYet;
   final bool closed;
 
   @override
   Widget build(BuildContext context) {
-    final saved = item.isFilled;
+    final saved = item.isFilled && !edited;
     final label = notOpenYet
         ? 'Pas encore ouvert'
         : closed
             ? 'Fermé'
             : saved
                 ? 'Enregistré'
-                : 'À saisir';
+                : edited
+                    ? 'À enregistrer'
+                    : 'À saisir';
     final highlighted = saved && !notOpenYet && !closed;
 
     return Container(

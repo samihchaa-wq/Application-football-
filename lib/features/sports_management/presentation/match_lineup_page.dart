@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -190,12 +191,17 @@ class MatchLineupPage extends ConsumerWidget {
                       ),
                   ],
                   selected: {resolvedSection},
-                  onSelectionChanged: (selection) {
+                  onSelectionChanged: (selection) async {
                     // La vidéo de la compo peut se lancer à l'arrivée :
                     // l'appui la débloque sur iPhone.
                     if (selection.first == 'composition') {
                       primeStadiumVideo();
                     }
+                    // Compte rendu (saisi par le coach dans l'onglet Live) ou
+                    // pronostic : changer d'onglet l'efface.
+                    final leave =
+                        await confirmLeaving(context, Navigator.of(context));
+                    if (!leave || !context.mounted) return;
                     context.go(
                       '/matches/$matchId/lineup?section=${selection.first}',
                     );

@@ -306,6 +306,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.saveCalls, 1);
       expect(
+        find.textContaining('quand les deux terrains seront complets'),
+        findsOneWidget,
+      );
+      expect(
         {
           for (final entry in repository.savedEntries)
             entry.displayName: entry.teamNo,

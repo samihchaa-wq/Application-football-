@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -259,7 +260,14 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.read(statsResetRequestProvider.notifier).state++;
   }
 
-  void _selectDestination(int index) {
+  Future<void> _selectDestination(int index) async {
+    NavigatorState? navigatorOf(int tab) =>
+        widget.navigationShell.route.branches[tab].navigatorKey.currentState;
+    if (!await confirmLeaving(context, navigatorOf(_selectedIndex))) return;
+    if (!mounted) return;
+    // Un formulaire ouvert au-dessus de la page ne connaît pas le routeur :
+    // sans cela, il restait affiché après l'appui.
+    navigatorOf(index)?.popUntil((route) => route.settings is Page);
     if (index == 0) {
       _openHome();
     } else if (index == 1) {
