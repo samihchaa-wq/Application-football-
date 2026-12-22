@@ -1035,11 +1035,28 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     }
   }
 
+  /// Un double appui sur Mi-temps ou Fin ouvrait deux confirmations.
+  bool _confirmDialogOpen = false;
+
   Future<void> _confirmHalftime(
     BuildContext context,
     MatchLiveStateController controller,
   ) async {
-    final confirmed = await showDialog<bool>(
+    if (_confirmDialogOpen) return;
+    _confirmDialogOpen = true;
+    final bool? confirmed;
+    try {
+      confirmed = await _askHalftime(context);
+    } finally {
+      _confirmDialogOpen = false;
+    }
+    if (confirmed == true) {
+      await controller.setClockState('halftime');
+    }
+  }
+
+  Future<bool?> _askHalftime(BuildContext context) {
+    return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Mi-temps\u00A0?'),
@@ -1055,16 +1072,27 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await controller.setClockState('halftime');
-    }
   }
 
   Future<void> _confirmEndMatch(
     BuildContext context,
     MatchLiveStateController controller,
   ) async {
-    final confirmed = await showDialog<bool>(
+    if (_confirmDialogOpen) return;
+    _confirmDialogOpen = true;
+    final bool? confirmed;
+    try {
+      confirmed = await _askEndMatch(context);
+    } finally {
+      _confirmDialogOpen = false;
+    }
+    if (confirmed == true) {
+      await controller.endMatch();
+    }
+  }
+
+  Future<bool?> _askEndMatch(BuildContext context) {
+    return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Fin du match\u00A0?'),
@@ -1084,9 +1112,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await controller.endMatch();
-    }
   }
 
   /// Actions rares et destructrices, à l'écart des boutons de match :
