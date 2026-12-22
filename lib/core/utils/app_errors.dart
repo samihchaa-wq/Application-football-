@@ -30,6 +30,7 @@ UserFacingError functionHttpError(
 
 const _frenchWords = {
   'au',
+  'aucun',
   'aux',
   'ce',
   'de',
@@ -37,21 +38,35 @@ const _frenchWords = {
   'du',
   'est',
   'et',
+  'inactif',
+  'inconnu',
+  'introuvable',
+  'invalide',
   'la',
   'le',
   'les',
+  'manquant',
+  'manquante',
   'moins',
   'ne',
   'ou',
   'pas',
   'plus',
   'pour',
+  'requis',
+  'requise',
   'ta',
   'tes',
   'ton',
   'un',
   'une',
 };
+
+final _englishWords = RegExp(
+  r'\b(the|is|are|has|have|must|not|cannot|only|already|requires|required|'
+  r'invalid|unknown|missing|found|and|of|to|too|for|by|with|from|before|'
+  r'after|another|contains?|exceeds?)\b',
+);
 
 /// Vrai si [text] est rédigé en français : une lettre accentuée ou une
 /// apostrophe typographique, ou un mot courant du français. Les messages
@@ -111,6 +126,9 @@ String humanizeError(Object? error) {
   }
   return _fromMessage(error.toString());
 }
+
+const _squadChanged = 'L’effectif a changé entre-temps. Vérifie la '
+    'composition, puis enregistre-la de nouveau.';
 
 /// Associe les messages connus (souvent levés par les fonctions SQL en
 /// anglais) à un libellé français. Par défaut, renvoie un message générique
@@ -220,6 +238,62 @@ String _fromMessage(String raw) {
     'effectif decision':
         'L’effectif a changé entre-temps. L’écran vient d’être '
             'remis à jour : refais ta décision.',
+    'effectif contains an ineligible':
+        'L’effectif a changé entre-temps. L’écran vient d’être '
+            'remis à jour : refais ta décision.',
+    'effectif already locked':
+        'L’effectif ne peut plus changer : le match a commencé.',
+    // Un joueur a répondu, un invité est arrivé… pendant que l'admin composait.
+    'composition zones conflict': _squadChanged,
+    'every eligible participant must appear': _squadChanged,
+    'composition contains an ineligible': _squadChanged,
+    'every selected player must be placed': _squadChanged,
+    'every finalized participant must appear': _squadChanged,
+    'every actual present player must be': _squadChanged,
+    'composition must contain only actual present': _squadChanged,
+    'more than 11 starters': 'Une composition compte 11 titulaires au maximum.',
+    'selected squad exceeds':
+        'Il y a plus de joueurs que la limite prévue pour ce match.',
+    'convocations must be available': 'Prépare d’abord l’effectif du match.',
+    'finished match compositions are immutable':
+        'La composition d’un match terminé ne se modifie plus.',
+    'match not found':
+        'Ce match n’existe plus, ou il ne peut plus être modifié.',
+    'match date is outside': 'Cette date n’est pas possible.',
+    'meeting time must be before':
+        'Le rendez-vous doit être avant le coup d’envoi.',
+    'opponent not found': 'Cette équipe n’existe plus.',
+    'opponent is used by match history':
+        'Cette équipe a déjà des matchs : elle ne peut pas être supprimée.',
+    'availability window is not open yet':
+        'Les réponses pour ce match ne sont pas encore ouvertes.',
+    'availability window is closed': 'Les réponses pour ce match sont fermées.',
+    'availability must open before':
+        'Les réponses doivent ouvrir avant le coup d’envoi.',
+    'availability reminders are not open':
+        'Les relances ne sont pas possibles pour ce match en ce moment.',
+    'match participant not found':
+        'Réponse impossible : ce joueur n’est pas dans l’effectif du match.',
+    'guests can only be managed before':
+        'Les invités ne changent plus après le coup d’envoi.',
+    'guest not found': 'Cet invité n’est plus disponible.',
+    'guest player not found': 'Cet invité n’est plus disponible.',
+    'guest player is unavailable': 'Cet invité n’est plus disponible.',
+    'motm vote is closed': 'Le vote est fermé.',
+    'motm vote is unavailable': 'Le vote est fermé.',
+    'vote cannot be restarted':
+        'Le vote ne peut plus être relancé : le délai est passé.',
+    'has already been cast': 'Ton vote est déjà enregistré.',
+    'only a registered player from the lineup':
+        'Seuls les joueurs du match peuvent voter.',
+    'cannot vote for himself': 'Tu ne peux pas voter pour toi.',
+    'unknown badge': 'Ce badge n’existe plus.',
+    'badge not found': 'Ce badge n’existe plus.',
+    'can only be awarded to a goalkeeper': 'Ce badge est réservé aux gardiens.',
+    'cannot exceed': 'Ce texte est trop long.',
+    'is too long': 'Ce texte est trop long.',
+    'active profile required': 'Ton compte n’est pas actif.',
+    'authentication required': 'Ta session a expiré. Reconnecte-toi.',
     'effectif can only be edited before kickoff':
         'L’effectif ne peut plus changer : le match a commencé.',
     'valeur de pronostic hors limites':
@@ -252,6 +326,12 @@ String _fromMessage(String raw) {
 
   for (final entry in patterns.entries) {
     if (lower.contains(entry.key)) return entry.value;
+  }
+
+  // « Match not found », « Unknown badge »… : les mots « match » ou « badge »
+  // ne suffisent pas à faire un message français. L'anglais ne s'affiche pas.
+  if (!looksFrench(message) && _englishWords.hasMatch(lower)) {
+    return 'Une erreur est survenue. Réessaie dans un instant.';
   }
 
   // Message déjà rédigé en français par l'application : on le garde tel quel.

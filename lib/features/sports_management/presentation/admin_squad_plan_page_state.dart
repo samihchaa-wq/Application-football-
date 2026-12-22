@@ -38,6 +38,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   final CompositionLanding _publishedLanding = CompositionLanding();
   bool _loading = true;
   bool _busy = false;
+
+  /// L'effectif a bougé pendant que l'écran était occupé : à relire ensuite.
+  bool _squadSyncPending = false;
   String? _error;
 
   _AdminStep _stepFrom(String? value) {
@@ -187,7 +190,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     }
   }
 
-  Future<void> _loadWorkspace(String matchId) async {
+  /// [keepEditing] : la composition publiée que l'admin vient de rouvrir pour
+  /// la modifier ne se referme pas toute seule quand un joueur répond.
+  Future<void> _loadWorkspace(
+    String matchId, {
+    bool keepEditing = false,
+  }) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -288,7 +296,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         );
         _limitController.text = '${convocations.squadSizeLimit}';
         _compositionDirty = false;
-        _editingPublishedComposition = false;
+        _editingPublishedComposition &= keepEditing;
       });
     } catch (error) {
       if (mounted) setState(() => _error = humanizeError(error));
@@ -393,21 +401,66 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
 
   /// Un joueur répond « Présent » ou « Absent », un autre admin modifie
   /// l'effectif : la base émet un signal sportif. Sans lui, l'écran ouvert
-  /// gardait les anciennes réponses jusqu'à ce qu'on le rouvre. On recharge
-  /// avec les mêmes précautions qu'au changement d'onglet : jamais pendant
-  /// un chargement, un enregistrement ou une composition en cours d'édition.
+  /// gardait les anciennes réponses jusqu'à ce qu'on le rouvre.
   void _reloadAfterSportsSignal(int? previous, int? next) {
     if (previous == null || next == null || next == previous) return;
+    _syncSquad();
+  }
+
+  /// Relit l'effectif, tout de suite ou dès que l'écran a fini ce qu'il fait.
+  void _syncSquad() {
     final matchId = _selectedMatchId;
-    if (matchId == null ||
-        _loading ||
+    if (matchId == null) return;
+    _squadSyncPending = _loading ||
         _busy ||
-        _compositionDirty ||
         _effectifSaving ||
-        (_effectifAutosave?.isActive ?? false)) {
+        (_effectifAutosave?.isActive ?? false);
+    if (_squadSyncPending) return;
+    unawaited(
+      _compositionDirty
+          ? _followSquad(matchId)
+          : _loadWorkspace(matchId, keepEditing: true),
+    );
+  }
+
+  /// L'effectif bouge pendant que l'admin compose : ses placements restent,
+  /// un joueur qui se désiste libère sa place, un nouveau rejoint le banc.
+  /// Sans cela, le serveur refusait ensuite toute la composition.
+  Future<void> _followSquad(String matchId) async {
+    final MatchConvocations convocations;
+    try {
+      convocations = await ref
+          .read(sportWaitlistRepositoryProvider)
+          .fetchMatchConvocations(matchId);
+    } catch (_) {
+      // Sans réseau, l'enregistrement le dira.
       return;
     }
-    unawaited(_loadWorkspace(matchId));
+    if (!mounted || _selectedMatchId != matchId || _postMatch) return;
+    if (_busy || _effectifSaving || (_effectifAutosave?.isActive ?? false)) {
+      _squadSyncPending = true;
+      return;
+    }
+    final before = _convokedPlayers;
+    _applyConvocations(convocations, adoptDecisions: true);
+    final after = _convokedPlayers;
+    String names(List<ConvocationPlayer> from, List<ConvocationPlayer> minus) {
+      final known = {for (final player in minus) player.participantId};
+      return [
+        for (final player in from)
+          // Le coach n'est jamais sur la feuille de match.
+          if (!player.isCoach && !known.contains(player.participantId))
+            player.displayName,
+      ].join(', ');
+    }
+
+    final gone = names(before, after);
+    final arrived = names(after, before);
+    if (gone.isEmpty && arrived.isEmpty) return;
+    _showMessage([
+      if (gone.isNotEmpty) 'Plus dans l’effectif\u00A0: $gone.',
+      if (arrived.isNotEmpty) 'Sur le banc\u00A0: $arrived.',
+    ].join(' '));
   }
 
   @override
@@ -416,6 +469,11 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
       sharedDataSignalProvider.select((s) => s.valueOrNull?.sportsRevision),
       _reloadAfterSportsSignal,
     );
+    if (_squadSyncPending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _squadSyncPending) _syncSquad();
+      });
+    }
     // Pas de barre supérieure : la flèche retour se place à gauche du
     // bandeau du match. Tirer l'écran vers le bas recharge la fiche.
     return Scaffold(

@@ -15,6 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 const _matchId = 'match-step-persistence';
 
@@ -93,12 +94,166 @@ void main() {
     await _settle(tester);
     expect(repository.convocationLoads, loadsBefore + 1);
   });
+
+  group('pendant que l’admin compose', () {
+    late StreamController<SharedDataChangeSignal?> signals;
+    late _FakeSportWaitlistRepository squad;
+    late _FakeMatchCompositionRepository compositions;
+    var revision = 1;
+
+    SharedDataChangeSignal signal() => SharedDataChangeSignal(
+          revision: revision,
+          profileRevision: 1,
+          sportsRevision: revision++,
+          updatedAt: DateTime.utc(2026, 11, 24),
+        );
+
+    Future<void> compose(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(900, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      signals = StreamController<SharedDataChangeSignal?>.broadcast();
+      addTearDown(signals.close);
+      squad = _FakeSportWaitlistRepository(_convocations());
+      compositions = _FakeMatchCompositionRepository();
+      await _pump(
+        tester,
+        showPredictionStep: false,
+        repository: squad,
+        compositions: compositions,
+        signals: signals.stream,
+      );
+      signals.add(signal());
+      await tester.tap(find.text('Compo'));
+      await _settle(tester);
+      await tester.tap(find.text('Simuler une composition'));
+      await _settle(tester);
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+      await _settle(tester);
+      final confirm = find.widgetWithText(FilledButton, 'Valider');
+      if (confirm.evaluate().isNotEmpty) await tester.tap(confirm);
+      await _settle(tester);
+    }
+
+    testWidgets('un désistement libère la place, sans perdre le reste', (
+      tester,
+    ) async {
+      await compose(tester);
+      expect(find.text('Bruno'), findsOneWidget);
+
+      squad.convocations = _convocations(absent: {'p2'}, newcomer: true);
+      signals.add(signal());
+      await _settle(tester);
+      expect(find.text('Bruno'), findsNothing);
+      expect(find.text('Clara'), findsOneWidget);
+      expect(find.text('Remplaçants (1)'), findsOneWidget);
+      expect(
+        find.text('Plus dans l’effectif\u00A0: Bruno. '
+            'Sur le banc\u00A0: David.'),
+        findsOneWidget,
+      );
+
+      await save(tester);
+      expect(compositions.saves.single, {
+        'p1': MatchCompositionZone.field,
+        'p2': MatchCompositionZone.notSelected,
+        'p3': MatchCompositionZone.field,
+        'p4': MatchCompositionZone.bench,
+      });
+      expect(find.text('Composition enregistrée.'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+      expect(find.text('Composition enregistrée.'), findsOneWidget);
+    });
+
+    testWidgets('un refus du serveur remet l’effectif à jour', (tester) async {
+      await compose(tester);
+      squad.convocations = _convocations(absent: {'p2'});
+      compositions.refusal = const PostgrestException(
+        message:
+            'Composition zones conflict with presence or convocation decisions',
+        code: '22023',
+      );
+      await save(tester);
+      expect(find.textContaining('L’effectif a changé'), findsOneWidget);
+      expect(find.text('Bruno'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      await _settle(tester);
+      await save(tester);
+      expect(
+        compositions.saves.last['p2'],
+        MatchCompositionZone.notSelected,
+      );
+    });
+
+    testWidgets('un signal reçu pendant un enregistrement n’est pas perdu', (
+      tester,
+    ) async {
+      await compose(tester);
+      final gate = compositions.gate = Completer<void>();
+      await save(tester);
+      final loadsBefore = squad.convocationLoads;
+      signals.add(signal());
+      await _settle(tester);
+      expect(squad.convocationLoads, loadsBefore);
+
+      gate.complete();
+      await _settle(tester);
+      expect(squad.convocationLoads, loadsBefore + 1);
+    });
+
+    for (final keepMine in [true, false]) {
+      testWidgets(
+          'deux admins composent : '
+          '${keepMine ? 'la mienne remplace' : 'je reprends la sienne'}', (
+        tester,
+      ) async {
+        await compose(tester);
+        compositions
+          ..refusal = const PostgrestException(
+            message: 'Un autre administrateur a modifié cette composition. '
+                'Recharge l’écran avant d’enregistrer.',
+            code: 'PT409',
+          )
+          ..stored = _composition(version: 4, onBench: {'p1', 'p2', 'p3'});
+        await save(tester);
+        expect(find.text('Une autre composition existe'), findsOneWidget);
+
+        await tester.tap(
+          find.text(keepMine ? 'Enregistrer la mienne' : 'Voir la sienne'),
+        );
+        await _settle(tester);
+        if (keepMine) {
+          expect(compositions.versions, [0, 4]);
+          expect(find.text('Composition enregistrée.'), findsOneWidget);
+        } else {
+          expect(compositions.versions, [0]);
+          // La sienne s'affiche, publiée, et l'écran n'est plus bloqué.
+          final edit = find.text('Modifier la composition');
+          await tester.tap(edit);
+          await _settle(tester);
+          expect(find.text('Remplaçants (3)'), findsOneWidget);
+
+          // Un joueur répond : l'éditeur tout juste rouvert reste ouvert.
+          signals.add(signal());
+          await _settle(tester);
+          expect(edit, findsNothing);
+        }
+      });
+    }
+  });
 }
 
 Future<void> _pump(
   WidgetTester tester, {
   required bool showPredictionStep,
   _FakeSportWaitlistRepository? repository,
+  _FakeMatchCompositionRepository? compositions,
   Stream<SharedDataChangeSignal?>? signals,
 }) async {
   await tester.pumpWidget(
@@ -110,7 +265,7 @@ Future<void> _pump(
         if (signals != null)
           sharedDataSignalProvider.overrideWith((ref) => signals),
         matchCompositionRepositoryProvider.overrideWithValue(
-          _FakeMatchCompositionRepository(),
+          compositions ?? _FakeMatchCompositionRepository(),
         ),
         upcomingMatchFixtureProvider(_matchId).overrideWith(
           (ref) async => const UpcomingMatchFixtureData(
@@ -147,11 +302,41 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-MatchConvocations _convocations() {
+MatchComposition _composition({
+  required int version,
+  Set<String> onBench = const {},
+}) {
+  final blank = MatchComposition.initial(
+    convocations: _convocations(),
+    goalkeeperSeasonPlayerIds: {'sp1'},
+  );
+  return blank.copyWith(
+    version: version,
+    entries: [
+      for (final entry in blank.entries)
+        entry.moveTo(
+          onBench.contains(entry.participantId)
+              ? MatchCompositionZone.bench
+              : MatchCompositionZone.notSelected,
+        ),
+    ],
+  );
+}
+
+MatchConvocations _convocations({
+  Set<String> absent = const {},
+  bool newcomer = false,
+}) {
   final players = [
     _player(id: 'p1', seasonPlayerId: 'sp1', name: 'Alex', isGoalkeeper: true),
-    _player(id: 'p2', seasonPlayerId: 'sp2', name: 'Bruno'),
+    _player(
+      id: 'p2',
+      seasonPlayerId: 'sp2',
+      name: 'Bruno',
+      absent: absent.contains('p2'),
+    ),
     _player(id: 'p3', seasonPlayerId: 'sp3', name: 'Clara'),
+    if (newcomer) _player(id: 'p4', seasonPlayerId: 'sp4', name: 'David'),
   ];
 
   return MatchConvocations(
@@ -177,15 +362,18 @@ ConvocationPlayer _player({
   required String seasonPlayerId,
   required String name,
   bool isGoalkeeper = false,
+  bool absent = false,
 }) {
+  final status =
+      absent ? ConvocationStatus.notApplicable : ConvocationStatus.convoked;
   return ConvocationPlayer(
     participantId: id,
     seasonPlayerId: seasonPlayerId,
     firstName: name,
     lastName: 'Grinta',
-    availabilityStatus: 'available',
-    convocationStatus: ConvocationStatus.convoked,
-    publishedConvocationStatus: ConvocationStatus.convoked,
+    availabilityStatus: absent ? 'absent' : 'available',
+    convocationStatus: status,
+    publishedConvocationStatus: status,
     manualOverride: true,
     waitlistPosition: null,
     recommendedNotConvoked: false,
@@ -199,7 +387,7 @@ ConvocationPlayer _player({
 class _FakeSportWaitlistRepository implements SportWaitlistRepository {
   _FakeSportWaitlistRepository(this.convocations);
 
-  final MatchConvocations convocations;
+  MatchConvocations convocations;
 
   @override
   Future<List<AdminSportMatch>> fetchUpcomingMatches() async => [
@@ -239,8 +427,43 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
 }
 
 class _FakeMatchCompositionRepository implements MatchCompositionRepository {
+  MatchComposition? stored;
+  final saves = <Map<String, MatchCompositionZone>>[];
+  final versions = <int>[];
+
+  /// Refus du prochain enregistrement.
+  Object? refusal;
+  Completer<void>? gate;
+
   @override
-  Future<MatchComposition?> fetchAdminComposition(String matchId) async => null;
+  Future<MatchComposition?> fetchAdminComposition(String matchId) async =>
+      stored;
+
+  @override
+  Future<MatchComposition> saveComposition({
+    required MatchComposition composition,
+    required bool allowSquadSizeException,
+    String? reason,
+  }) async {
+    versions.add(composition.version);
+    saves.add({
+      for (final entry in composition.entries) entry.participantId: entry.zone,
+    });
+    await gate?.future;
+    if (refusal case final error?) {
+      refusal = null;
+      throw error;
+    }
+    return stored = composition.copyWith(version: composition.version + 1);
+  }
+
+  @override
+  Future<MatchComposition> publishComposition({
+    required String matchId,
+    required bool allowSquadSizeException,
+    String? reason,
+  }) async =>
+      stored!;
 
   @override
   Future<Set<String>> fetchGoalkeeperSeasonPlayerIds(

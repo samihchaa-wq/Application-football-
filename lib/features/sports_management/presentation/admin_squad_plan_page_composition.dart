@@ -534,10 +534,66 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       ref.invalidate(publishedMatchCompositionProvider(ready.matchId));
       _showMessage('Composition enregistrée.');
     } catch (error) {
-      if (mounted) _showMessage(humanizeError(error));
+      if (!mounted) return;
+      // 55000 : la composition réelle vient d'être créée par quelqu'un d'autre.
+      if (error is PostgrestException &&
+          (error.code == 'PT409' || (_postMatch && error.code == '55000'))) {
+        _updateState(() => _busy = false);
+        await _resolveCompositionConflict(ready.matchId);
+        return;
+      }
+      _showMessage(humanizeError(error));
+      // Refus du serveur : l'effectif a sans doute bougé, on le relit pour
+      // que l'essai suivant passe.
+      if (error is PostgrestException) _squadSyncPending = !_postMatch;
     } finally {
       if (mounted) _updateState(() => _busy = false);
     }
+  }
+
+  /// Un autre admin a enregistré pendant la saisie : on demande laquelle des
+  /// deux compositions garder. L'écran restait bloqué, l'enregistrement étant
+  /// refusé et l'actualisation aussi, pour ne pas perdre la saisie.
+  Future<void> _resolveCompositionConflict(String matchId) async {
+    final keepMine = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Une autre composition existe'),
+        content: const Text(
+          'Un autre administrateur vient d’enregistrer une composition pour '
+          'ce match. Enregistrer la tienne remplacera la sienne.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Voir la sienne'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Enregistrer la mienne'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || _selectedMatchId != matchId || keepMine == null) return;
+    if (!keepMine) {
+      _compositionDirty = false;
+      await _loadWorkspace(matchId);
+      return;
+    }
+    try {
+      final latest = await ref
+          .read(matchCompositionRepositoryProvider)
+          .fetchAdminComposition(matchId);
+      if (!mounted || _selectedMatchId != matchId) return;
+      _composition = _composition?.copyWith(version: latest?.version);
+      _compositionExisted = latest != null;
+    } catch (error) {
+      if (mounted) _showMessage(humanizeError(error));
+      return;
+    }
+    await _persistComposition();
   }
 
   Widget _buildPublishedCompositionPreview(
