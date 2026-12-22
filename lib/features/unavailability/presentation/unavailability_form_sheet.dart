@@ -159,8 +159,7 @@ class _UnavailabilityFormSheetState
                   // Une raison de santé est une donnée très protégée : on
                   // invite à ne pas la détailler.
                   helperText:
-                      'Facultatif. Visible par toi et les admins. Pas de '
-                      'détail médical.',
+                      'Visible par toi et les admins. Pas de détail médical.',
                 ),
               ),
               const SizedBox(height: AppSpacing.contentGap),
