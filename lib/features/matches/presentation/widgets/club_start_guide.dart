@@ -135,7 +135,9 @@ class ClubStartGuide extends ConsumerWidget {
               key: const Key('club-start-step-match'),
               done: progress.matchDone,
               enabled: progress.seasonDone,
-              title: 'Ajouter le premier match',
+              // « prochain » et non « premier » : un club peut avoir déjà
+              // ajouté ses matchs passés.
+              title: 'Ajouter le prochain match',
               subtitle: progress.seasonDone
                   ? 'Adversaire, date, heure et lieu.'
                   : 'Possible une fois la saison créée.',

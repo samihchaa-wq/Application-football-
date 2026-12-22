@@ -8,8 +8,10 @@ import 'package:petit_filet/features/matches/data/calendar_history_repository.da
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_event.dart';
+import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/predictions/presentation/merged_matches_view.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:flutter/gestures.dart';
@@ -29,6 +31,7 @@ void main() {
     // Ancienneté du dernier match joué. Par défaut il date de la veille et
     // reste donc en haut ; les autres sont espacés d'une semaine.
     Duration lastPlayedAgo = const Duration(days: 1),
+    bool admin = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(420, 860));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -54,7 +57,7 @@ void main() {
           matchesControllerProvider.overrideWith(
             (ref) => _StaticMatchesController(ref, matches),
           ),
-          isAdminViewProvider.overrideWithValue(false),
+          isAdminViewProvider.overrideWithValue(admin),
           sportsManagementEnabledProvider.overrideWithValue(false),
           clubEventsProvider.overrideWith(
             (ref) => Stream.value(const <ClubEvent>[]),
@@ -63,6 +66,16 @@ void main() {
             (ref) => Stream.value(const []),
           ),
           myMatchAvailabilityProvider.overrideWith((ref, id) async => null),
+          // Entre deux saisons : il manque la saison, le guide aurait à dire.
+          clubStartGuideHiddenProvider.overrideWith((ref) async => false),
+          clubStartProgressProvider.overrideWith(
+            (ref, hasMatches) async => ClubStartProgress(
+              hasLogo: true,
+              hasOpenSeason: false,
+              hasMatches: hasMatches,
+              activeMembers: 20,
+            ),
+          ),
         ],
         child: MaterialApp(
           home: Scaffold(body: MergedMatchesView(focusMatchId: focusMatchId)),
@@ -114,6 +127,18 @@ void main() {
     );
     expect(opacity.opacity, 1);
 
+    await disposeCalendar(tester);
+  });
+
+  testWidgets(
+      '« Bien démarrer » : club neuf seulement, pas un club entre deux saisons',
+      (tester) async {
+    await pumpCalendar(tester, pastMatches: 0, upcomingMatches: 0, admin: true);
+    expect(find.byKey(const Key('club-start-guide')), findsOneWidget);
+    await disposeCalendar(tester);
+
+    await pumpCalendar(tester, pastMatches: 1, upcomingMatches: 0, admin: true);
+    expect(find.byKey(const Key('club-start-guide')), findsNothing);
     await disposeCalendar(tester);
   });
 

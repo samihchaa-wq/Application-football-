@@ -307,6 +307,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
           );
       }
     }
+    // Même règle que l'accueil : le guide lance un club, il n'a plus rien à
+    // dire dès le premier match joué, même entre deux saisons.
+    final hasPlayed = entries.any(
+      (entry) =>
+          entry.kind == _FeedKind.awaitingValidationMatch ||
+          (entry.kind == _FeedKind.pastMatch && !entry.match!.isCancelled),
+    );
+    final hasMatches = state.matches.any((match) => !match.isCancelled);
     entries.addAll(events.map((event) => _FeedEntry.event(event, now: now)));
     entries.addAll(historicalMatches.map(_FeedEntry.historical));
 
@@ -409,6 +417,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                 child: SizedBox(height: AppSpacing.microGap),
                               ),
                               if (isAdmin &&
+                                  !hasPlayed &&
                                   !state.isLoading &&
                                   state.error == null)
                                 SliverPadding(
@@ -422,7 +431,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                   ),
                                   sliver: SliverToBoxAdapter(
                                     child: ClubStartGuide(
-                                      hasMatches: entries.isNotEmpty,
+                                      hasMatches: hasMatches,
                                       onCreateMatch: _openCreateMatch,
                                     ),
                                   ),
