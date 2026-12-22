@@ -1,4 +1,5 @@
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
@@ -36,6 +37,19 @@ void main() {
     expect(find.text('Effectif'), findsOneWidget);
     expect(find.text('Compo'), findsOneWidget);
     expect(find.text('Prono'), findsOneWidget);
+  });
+
+  testWidgets('pronostics coupés par le club : pas d’onglet Prono',
+      (tester) async {
+    await _pump(
+      tester,
+      kickoffAt: kickoffAt,
+      availabilityOpensAt: DateTime.now().subtract(const Duration(hours: 1)),
+      predictions: false,
+    );
+
+    expect(find.text('Compo'), findsOneWidget);
+    expect(find.text('Prono'), findsNothing);
   });
 
   testWidgets('dix jours avant, ouverture prévue plus tard : Info seul',
@@ -83,6 +97,7 @@ Future<void> _pump(
   required DateTime kickoffAt,
   required DateTime? availabilityOpensAt,
   String location = '/matches/match-1/lineup?section=info',
+  bool predictions = true,
 }) async {
   tester.view
     ..physicalSize = const Size(1170, 2532)
@@ -109,6 +124,11 @@ Future<void> _pump(
       overrides: [
         sportsManagementEnabledProvider.overrideWithValue(true),
         isAdminViewProvider.overrideWithValue(false),
+        clubModulesProvider.overrideWith(
+          (ref) async => predictions
+              ? const ClubModules.allEnabled()
+              : const ClubModules.allDisabled(),
+        ),
         matchInfoProvider('match-1').overrideWith((ref) async => info),
         matchDetailedInfoProvider('match-1').overrideWith((ref) async => info),
         upcomingMatchFixtureProvider('match-1').overrideWith(

@@ -128,6 +128,7 @@ Future<void> pumpHome(
   Future<PlayerCardDetails> Function()? formDetails,
   bool admin = false,
   ClubSubscription? subscription,
+  Set<ClubModule> modulesOff = const {},
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -186,7 +187,8 @@ Future<void> pumpHome(
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
         clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
-        clubModuleEnabledProvider.overrideWith((ref, mod) => true),
+        clubModuleEnabledProvider
+            .overrideWith((ref, mod) => !modulesOff.contains(mod)),
         myMatchAvailabilityProvider.overrideWith(
           (ref, id) async => MatchAvailability(
             matchId: id,
@@ -361,6 +363,22 @@ void main() {
     );
     expect(find.text('Voter'), findsOneWidget);
     expect(find.text('Pas de match programmé'), findsOneWidget);
+  });
+
+  testWidgets('vote et statistiques coupés par le club : l’accueil les cache',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 1, 1, 'FC Booster', 'termine')],
+      vote: vote('open'),
+      modulesOff: {ClubModule.manOfTheMatch, ClubModule.statistics},
+    );
+    expect(find.text('Voter'), findsNothing);
+    for (final title in ['DERNIERS BADGES', 'SÉRIE EN COURS']) {
+      await tester.tap(find.byTooltip('Module suivant'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(title), findsOneWidget);
+    }
   });
 
   testWidgets('tri dernier/prochain : heure du serveur, pas celle du téléphone',

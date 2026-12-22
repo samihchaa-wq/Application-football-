@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+
+/// Ouvre l'appli sur une page, dans son vrai cadre (barre de navigation).
+Future<void> pumpShell(
+  WidgetTester tester, {
+  required Widget page,
+  ClubModules modules = const ClubModules.allEnabled(),
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(
+    initialLocation: '/accueil',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (_, state, shell) => AppShell(
+          location: state.uri.toString(),
+          navigationShell: shell,
+        ),
+        branches: [
+          for (final path in ['/accueil', '/matches', '/stats'])
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: path,
+                  builder: (_, __) => path == '/accueil'
+                      ? Scaffold(body: page)
+                      : Scaffold(body: Text('page $path')),
+                ),
+              ],
+            ),
+        ],
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        myClubAccessProvider.overrideWith((ref) async => const ClubAccess()),
+        clubModulesProvider.overrideWith((ref) async => modules),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  // La barre est le seul chemin de l'accueil vers le calendrier : sans elle,
+  // l'administrateur ne pourrait plus créer de match.
+  for (final (screen, size, stats) in const [
+    ('téléphone', Size(390, 844), 'Stats'),
+    ('ordinateur', Size(1280, 800), 'Statistiques'),
+  ]) {
+    testWidgets('statistiques coupées, $screen : le calendrier reste ouvert',
+        (tester) async {
+      await pumpShell(
+        tester,
+        page: const Text('accueil'),
+        modules: const ClubModules.allDisabled(),
+        size: size,
+      );
+      expect(find.text('Accueil'), findsOneWidget);
+      expect(find.text(stats), findsNothing);
+      await tester.tap(find.text('Calendrier'));
+      await tester.pumpAndSettle();
+      expect(find.text('page /matches'), findsOneWidget);
+    });
+  }
+
+  // Sur le web, avec un lecteur d'écran, chaque élément de la page a son double
+  // invisible. Si ouvrir une liste de suggestions déplace le double du champ,
+  // le navigateur lui retire le clavier : on ne peut plus rien taper.
+  testWidgets('ouvrir une liste de suggestions laisse le champ à sa place',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpShell(
+      tester,
+      page: Autocomplete<String>(
+        optionsBuilder: (_) => const ['FC Un', 'FC Deux'],
+      ),
+    );
+
+    List<int> place() {
+      final ids = <int>[];
+      SemanticsNode? node = tester.getSemantics(find.byType(TextField));
+      while (node != null) {
+        ids.add(node.id);
+        node = node.parent;
+      }
+      return ids;
+    }
+
+    final before = place();
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    expect(find.text('FC Deux'), findsOneWidget);
+    expect(place(), before);
+    handle.dispose();
+  });
+}

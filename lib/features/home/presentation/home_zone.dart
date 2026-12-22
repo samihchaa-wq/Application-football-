@@ -97,16 +97,20 @@ class HomeZone extends ConsumerWidget {
     super.key,
     required this.matches,
     required this.badgesEnabled,
+    required this.statsEnabled,
   });
 
   final List<MatchModel> matches;
   final bool badgesEnabled;
+  final bool statsEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = [
       for (final b in HomeBlock.values)
-        if (b != HomeBlock.badges || badgesEnabled) b,
+        if ((b != HomeBlock.badges || badgesEnabled) &&
+            (b != HomeBlock.stats || statsEnabled))
+          b,
     ];
     final stored = ref.watch(homeZoneProvider);
     final current = all.contains(stored) ? stored : all.first;

@@ -782,7 +782,12 @@ class _CompletedCompositionCard extends ConsumerWidget {
         child: CompletedCompositionCard(
           composition: composition,
           fallbackPlayers: _presentPlayers(composition),
-          onPlayerTap: (entry) => _openPlayerCard(context, ref, entry),
+          // La fiche joueur fait partie des Statistiques.
+          onPlayerTap: ref.watch(
+            clubModuleEnabledProvider(ClubModule.statistics),
+          )
+              ? (entry) => _openPlayerCard(context, ref, entry)
+              : null,
         ),
       ),
     );

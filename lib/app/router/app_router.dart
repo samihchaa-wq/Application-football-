@@ -149,6 +149,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       matchedLocation: state.matchedLocation,
       sportsManagementEnabled: ref.read(sportsManagementRoutingStateProvider),
       badgesEnabled: _badgesRoutingState(ref.read(clubModulesProvider)),
+      // Réglages pas encore lus ou illisibles : la page s'affiche, et le
+      // routeur repasse ici dès qu'ils arrivent.
+      moduleEnabled: (module) =>
+          ref.read(clubModulesProvider).valueOrNull?.isEnabled(module) ?? true,
     ),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/accueil'),

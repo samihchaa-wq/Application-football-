@@ -304,13 +304,14 @@ class _AppShellState extends ConsumerState<AppShell>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Statistiques désactivées : il ne reste qu'un onglet, donc plus de
-        // barre de navigation.
-        // Réglages du club illisibles (hors ligne) : on garde la navigation
-        // plutôt que de coincer la personne sans menu.
-        final statsEnabled =
-            ref.watch(clubModuleEnabledProvider(ClubModule.statistics)) ||
-                ref.watch(clubModulesProvider).hasError;
+        // Statistiques désactivées : seul leur onglet disparaît. La barre
+        // reste le seul chemin de l'accueil vers le calendrier. Réglages pas
+        // encore lus ou illisibles (hors ligne) : on garde tous les onglets.
+        final statsEnabled = ref
+                .watch(clubModulesProvider)
+                .valueOrNull
+                ?.isEnabled(ClubModule.statistics) ??
+            true;
         // Téléphone couché (812 × 375) : la barre du bas et l'en-tête prenaient
         // presque toute la hauteur et plus aucune ligne de tableau ne tenait.
         // Peu de hauteur et assez de largeur : navigation sur le côté.
@@ -350,22 +351,20 @@ class _AppShellState extends ConsumerState<AppShell>
                     child: useRail
                         ? Row(
                             children: [
-                              if (statsEnabled) ...[
-                                FocusScope(
-                                  node: _focusBridge.navScope,
-                                  child: _DesktopNavigation(
-                                    selectedIndex: _highlightIndex,
-                                    extended: extendRail,
-                                    onSelected: _selectDestination,
-                                  ),
+                              FocusScope(
+                                node: _focusBridge.navScope,
+                                child: _DesktopNavigation(
+                                  selectedIndex: _highlightIndex,
+                                  extended: extendRail,
+                                  showStats: statsEnabled,
+                                  onSelected: _selectDestination,
                                 ),
-                                VerticalDivider(
-                                  width: 1,
-                                  thickness: 1,
-                                  color:
-                                      AppTheme.outline.withValues(alpha: .28),
-                                ),
-                              ],
+                              ),
+                              VerticalDivider(
+                                width: 1,
+                                thickness: 1,
+                                color: AppTheme.outline.withValues(alpha: .28),
+                              ),
                               Expanded(child: constrained),
                             ],
                           )
@@ -374,12 +373,13 @@ class _AppShellState extends ConsumerState<AppShell>
                 ],
               ),
             ),
-            bottomNavigationBar: useRail || !statsEnabled
+            bottomNavigationBar: useRail
                 ? null
                 : FocusScope(
                     node: _focusBridge.navScope,
                     child: ShellBottomNav(
                       selectedIndex: _highlightIndex,
+                      showStats: statsEnabled,
                       onSelect: _selectDestination,
                     ),
                   ),
@@ -394,11 +394,13 @@ class _DesktopNavigation extends StatelessWidget {
   const _DesktopNavigation({
     required this.selectedIndex,
     required this.extended,
+    required this.showStats,
     required this.onSelected,
   });
 
   final int selectedIndex;
   final bool extended;
+  final bool showStats;
   final ValueChanged<int> onSelected;
 
   @override
@@ -453,23 +455,25 @@ class _DesktopNavigation extends StatelessWidget {
               onTap: () => onSelected(1),
             ),
           ),
-          const SizedBox(height: 12),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: ShellNavButton(
-              icon: Icons.bar_chart_outlined,
-              label: 'Statistiques',
-              selected: selectedIndex == 2,
-              onTap: () => onSelected(2),
+          if (showStats) ...[
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: ShellNavButton(
+                icon: Icons.bar_chart_outlined,
+                label: 'Statistiques',
+                selected: selectedIndex == 2,
+                onTap: () => onSelected(2),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Barre du bas : Accueil, Calendrier, Stats.
+/// Barre du bas : Accueil, Calendrier, Stats (si le club les garde).
 ///
 /// Les trois boutons ne se partagent pas la largeur à parts égales : un
 /// « Calendrier » écrit en capitales étroites demande plus de place que
@@ -480,9 +484,11 @@ class ShellBottomNav extends StatelessWidget {
     super.key,
     required this.selectedIndex,
     required this.onSelect,
+    this.showStats = true,
   });
 
   final int selectedIndex;
+  final bool showStats;
   final ValueChanged<int> onSelect;
 
   @override
@@ -513,16 +519,18 @@ class ShellBottomNav extends StatelessWidget {
                 onTap: () => onSelect(1),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 8,
-              child: ShellNavButton(
-                icon: Icons.bar_chart_outlined,
-                label: 'Stats',
-                selected: selectedIndex == 2,
-                onTap: () => onSelect(2),
+            if (showStats) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 8,
+                child: ShellNavButton(
+                  icon: Icons.bar_chart_outlined,
+                  label: 'Stats',
+                  selected: selectedIndex == 2,
+                  onTap: () => onSelect(2),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

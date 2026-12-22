@@ -96,6 +96,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         state.error == null &&
         ref.watch(clubStartGuideVisibleProvider(active.isNotEmpty));
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
+    final statsOn = ref.watch(clubModuleEnabledProvider(ClubModule.statistics));
 
     return Scaffold(
       appBar: PfAppBar(
@@ -151,7 +152,11 @@ class _HomePageState extends ConsumerState<HomePage> {
               if (placeholder != null) placeholder,
               if (lastMatch != null) lastMatch,
               if (nextMatch != null) nextMatch,
-              HomeZone(matches: state.matches, badgesEnabled: badgesOn),
+              HomeZone(
+                matches: state.matches,
+                badgesEnabled: badgesOn,
+                statsEnabled: statsOn,
+              ),
               const SizedBox(height: 8),
             ],
           );
@@ -317,7 +322,12 @@ class _LastMatchBubble extends ConsumerWidget {
             ? AppTheme.textPrimary
             : AppTheme.textSecondary)
         : MatchFixture.resultColor(own, opp);
-    final vote = ref.watch(sportMotmVoteProvider(match.id)).valueOrNull;
+    // Vote coupé par le club : le serveur refuserait la voix.
+    final motmOn = ref.watch(
+      clubModuleEnabledProvider(ClubModule.manOfTheMatch),
+    );
+    final vote =
+        motmOn ? ref.watch(sportMotmVoteProvider(match.id)).valueOrNull : null;
     final canVote = vote != null &&
         vote.state == SportMotmVoteState.open &&
         vote.canVote &&

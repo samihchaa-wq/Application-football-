@@ -3,6 +3,7 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
@@ -77,7 +78,12 @@ class MatchLineupPage extends ConsumerWidget {
     // Une seule frontière temporelle : à T-15 le prono disparaît au moment
     // exact où le Live devient disponible.
     final liveTooEarly = isMatchLiveTooEarly(matchInfo?.kickoffAt);
-    final predictionClosed = isMatchPredictionClosed(matchInfo?.kickoffAt);
+    final predictionClosed = isMatchPredictionClosed(matchInfo?.kickoffAt) ||
+        !(ref
+                .watch(clubModulesProvider)
+                .valueOrNull
+                ?.isEnabled(ClubModule.predictions) ??
+            true);
 
     if (isAdmin) {
       final adminSection = section == 'prediction' && predictionClosed
