@@ -354,6 +354,7 @@ select is(
         'private.credit_note_counters',
         'private.stripe_events',
         'private.payment_alerts',
+        'private.pending_refunds',
         -- File d'attente des recalculs de badges : aucun droit pour un compte connecté.
         'private.badge_recalc_pending',
         -- Journal des actions de la console éditeur : global, sans droit pour un compte.
