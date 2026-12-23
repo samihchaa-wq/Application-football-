@@ -37,7 +37,7 @@ select pg_temp.match_a(1, now() + interval '5 days');
 select pg_temp.match_a(2, now() + interval '20 minutes');
 -- Joué hier, résultat pas encore saisi.
 select pg_temp.match_a(3, now() - interval '1 day');
-select is((select count(*) from public.match_odds), 3::bigint,
+select is((select count(*) from public.match_odds where match_id::text like '7e240000-%'), 3::bigint,
   'chaque match a ses cotes dès sa création, même déjà joué');
 create temporary table avant as
 select no, pg_temp.cote(no) as cote from generate_series(1, 3) no;
