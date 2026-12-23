@@ -6,6 +6,7 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 void main() {
   testWidgets('le bouton attend les modules sans lire les badges',
@@ -97,4 +98,52 @@ void main() {
     expect(find.byIcon(Icons.workspace_premium_outlined), findsOneWidget);
     expect(find.byKey(const ValueKey('badge-unseen-indicator')), findsNothing);
   });
+
+  testWidgets('l’armoire s’ouvre sans attendre un serveur lent',
+      (tester) async {
+    final answer = Completer<void>();
+    var unseen = true;
+    final router = GoRouter(routes: [
+      GoRoute(
+        path: '/',
+        builder: (_, __) => const Scaffold(body: BadgeTrophyButton()),
+      ),
+      GoRoute(path: '/armoire', builder: (_, __) => const Text('ARMOIRE')),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        clubModulesProvider
+            .overrideWith((ref) async => const ClubModules.allEnabled()),
+        hasUnseenBadgeProvider.overrideWith((ref) async => unseen),
+        badgeInboxRepositoryProvider
+            .overrideWithValue(_SlowInbox(answer.future)),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Armoire à badges'));
+    await tester.pumpAndSettle();
+    expect(find.text('ARMOIRE'), findsOneWidget);
+
+    // La pastille s'éteint quand le serveur a répondu.
+    unseen = false;
+    answer.complete();
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('badge-unseen-indicator')),
+      findsNothing,
+    );
+  });
+}
+
+class _SlowInbox extends Fake implements BadgeInboxRepository {
+  _SlowInbox(this.answer);
+
+  final Future<void> answer;
+
+  @override
+  Future<void> markSeen() => answer;
 }

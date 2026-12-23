@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -39,10 +40,10 @@ class BadgeInboxRepository {
     if (seenThrough == null) {
       await _client.from('badge_inbox_state').upsert({
         'profile_id': profileId,
-        'seen_through': (latestAwardedAt ?? DateTime.now().toUtc())
+        'seen_through': (latestAwardedAt ?? ServerClock.now().toUtc())
             .toUtc()
             .toIso8601String(),
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': ServerClock.now().toUtc().toIso8601String(),
       });
       return false;
     }
@@ -53,7 +54,8 @@ class BadgeInboxRepository {
   Future<void> markSeen() async {
     final profileId = _client.auth.currentUser?.id;
     if (profileId == null) return;
-    final now = DateTime.now().toUtc().toIso8601String();
+    // Heure du serveur : un téléphone en avance cachait les badges suivants.
+    final now = ServerClock.now().toUtc().toIso8601String();
     await _client.from('badge_inbox_state').upsert({
       'profile_id': profileId,
       'seen_through': now,
