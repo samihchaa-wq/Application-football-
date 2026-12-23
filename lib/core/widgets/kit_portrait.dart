@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/kit_pattern_paint.dart';
 import 'package:petit_filet/core/widgets/kit_portrait_silhouette.dart';
 import 'package:flutter/material.dart';
@@ -30,7 +31,11 @@ class KitPortrait extends StatelessWidget {
 
   static Future<_PortraitJerseyImages?> _jerseyImages() =>
       _images ??= _loadImages().then((images) {
-        if (images == null) _images = null;
+        if (images == null) {
+          _images = null;
+        } else {
+          countNewImage();
+        }
         return images;
       });
 

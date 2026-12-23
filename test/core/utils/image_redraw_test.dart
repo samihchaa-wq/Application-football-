@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -29,4 +33,47 @@ void main() {
       expect(scheduled(), isFalse, reason: 'l’appli ne tourne pas à vide');
     }
   });
+
+  testWidgets('une image à enregistrer est dessinée deux fois, sans se doubler',
+      (tester) async {
+    await tester.runAsync(() async {
+      // Rouge à moitié transparent.
+      final pixels = Uint8List.fromList(
+        List.generate(8 * 8, (_) => [128, 0, 0, 128]).expand((p) => p).toList(),
+      );
+      final done = Completer<ui.Image>();
+      ui.decodeImageFromPixels(
+          pixels, 8, 8, ui.PixelFormat.rgba8888, done.complete);
+      final image = await done.future;
+      const source = ui.Rect.fromLTWH(0, 0, 8, 8);
+      const target = ui.Rect.fromLTWH(0, 0, 4, 4);
+
+      final canvas = _CountingCanvas();
+      drawReduced(canvas, image, source, target);
+      expect(canvas.draws, 2, reason: 'le premier dessin n’est pas lissé');
+
+      final recorder = ui.PictureRecorder();
+      final real = ui.Canvas(recorder)
+        ..drawRect(target, ui.Paint()..color = const ui.Color(0xFF0000FF));
+      drawReduced(real, image, source, target);
+      final saved = await recorder.endRecording().toImage(4, 4);
+      final rgba = (await saved.toByteData())!.buffer.asUint8List();
+      // Le fond bleu reste visible au travers, à moitié.
+      expect(rgba[0], closeTo(128, 2));
+      expect(rgba[2], closeTo(127, 2));
+      expect(rgba[3], 255);
+    });
+  });
+}
+
+class _CountingCanvas implements ui.Canvas {
+  var draws = 0;
+
+  @override
+  void drawImageRect(
+          ui.Image image, ui.Rect src, ui.Rect dst, ui.Paint paint) =>
+      draws++;
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => null;
 }

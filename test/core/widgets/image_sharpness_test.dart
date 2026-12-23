@@ -6,9 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('aucun logo ni aucune photo n’est réduit sans lissage', () {
-    // « high » ne vaut que pour agrandir, et ResizeImage laisse le navigateur
-    // réduire l'image sans la lisser : dans les deux cas, un logo affiché en
-    // petit sort en escalier. Le réglage par défaut (« medium ») convient.
+    // « high » ne vaut que pour agrandir, et ResizeImage réduit l'image sans
+    // la lisser sur le web : dans les deux cas, un logo affiché en petit sort
+    // en escalier. Le réglage par défaut (« medium ») convient.
     final wrong = RegExp(r'FilterQuality\.high|ResizeImage[.(]|cacheHeight:');
     final files = Directory('lib')
         .listSync(recursive: true)
@@ -17,6 +17,22 @@ void main() {
         .where((file) => wrong.hasMatch(file.readAsStringSync()))
         .map((file) => file.path);
     expect(files, isEmpty);
+  });
+
+  test('une image à enregistrer passe toujours par drawReduced', () {
+    // Dessinée une seule fois, elle n'est pas lissée sur le web. Le maillot
+    // des portraits, lui, reste à l'écran : il est redessiné.
+    const allowed = [
+      'lib/core/utils/image_redraw.dart',
+      'lib/core/widgets/kit_portrait.dart',
+    ];
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.dart'))
+        .where((file) => file.readAsStringSync().contains('drawImage'))
+        .map((file) => file.path);
+    expect(files, unorderedEquals(allowed));
   });
 
   testWidgets('un petit badge n’est pas réduit plus de deux fois au décodage',

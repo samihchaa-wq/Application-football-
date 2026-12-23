@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/portrait_alignment_guide.dart';
@@ -182,14 +183,11 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     // Pas de fond peint : une photo détourée garde sa transparence, comme une
     // zone laissée découverte par le cadrage (voir encodeAvatar).
     canvas.transform(_transformationController.value.storage);
-    canvas.drawImageRect(
+    drawReduced(
+      canvas,
       source,
       ui.Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble()),
       ui.Rect.fromLTWH(0, 0, _childWidth, _childHeight),
-      // « medium » et pas « high », réservé aux agrandissements : une photo de
-      // téléphone est réduite près de dix fois, et « high » l'enregistrait
-      // avec des bords en escalier.
-      ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
 
     final picture = recorder.endRecording();

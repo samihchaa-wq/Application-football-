@@ -174,8 +174,8 @@ class CalendarScorelineTeam extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Pas de ResizeImage : le navigateur réduit alors l'image sans la lisser,
-    // et l'écusson sortait en escalier (surtout sur iPhone).
+    // Pas de ResizeImage : sur le web, Flutter réduit alors l'image sans la
+    // lisser, et l'écusson sortait en escalier (surtout sur iPhone).
     final crest = ExcludeSemantics(
       child: Image(
         image: ClubIdentity.crestImage,
