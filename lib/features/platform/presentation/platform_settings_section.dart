@@ -91,6 +91,8 @@ class _OfferCard extends ConsumerWidget {
               OutlinedButton(
                 key: const Key('platform-offer-edit'),
                 onPressed: () async {
+                  final container =
+                      ProviderScope.containerOf(context, listen: false);
                   final saved = await showDialog<bool>(
                     context: context,
                     builder: (_) => _OfferDialog(
@@ -99,7 +101,7 @@ class _OfferCard extends ConsumerWidget {
                     ),
                   );
                   if (saved == true) {
-                    ref.invalidate(platformBillingSettingsProvider);
+                    container.invalidate(platformBillingSettingsProvider);
                   }
                 },
                 child: const Text('Modifier'),

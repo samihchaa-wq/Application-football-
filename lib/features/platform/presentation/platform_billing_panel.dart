@@ -60,10 +60,13 @@ class PlatformBillingPanel extends ConsumerWidget {
   }
 }
 
-void _refreshClub(WidgetRef ref, String clubId) {
-  ref.invalidate(platformBillingProvider(clubId));
-  ref.invalidate(platformSnapshotProvider);
-  ref.invalidate(platformAlertsProvider);
+/// Prend le conteneur, à lire avant l'attente : la fiche du club est retirée
+/// quand le gestionnaire change de fenêtre (copier la référence d'un
+/// virement), la fenêtre de saisie reste ouverte par-dessus.
+void _refreshClub(ProviderContainer container, String clubId) {
+  container.invalidate(platformBillingProvider(clubId));
+  container.invalidate(platformSnapshotProvider);
+  container.invalidate(platformAlertsProvider);
 }
 
 void _toast(ScaffoldMessengerState messenger, String text) {
@@ -189,7 +192,7 @@ class _SubscriptionCard extends ConsumerWidget {
                   ),
                   OutlinedButton.icon(
                     key: const Key('platform-club-access'),
-                    onPressed: () => _toggleAccess(context, ref, suspended),
+                    onPressed: () => _toggleAccess(context, suspended),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: suspended ? null : AppTheme.error,
                     ),
@@ -210,6 +213,7 @@ class _SubscriptionCard extends ConsumerWidget {
 
   Future<void> _recordPayment(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final result = await showDialog<RecordedPayment>(
       context: context,
       builder: (_) => _RecordPaymentDialog(
@@ -220,7 +224,7 @@ class _SubscriptionCard extends ConsumerWidget {
       ),
     );
     if (result == null) return;
-    _refreshClub(ref, team.id);
+    _refreshClub(container, team.id);
     _toast(
       messenger,
       'Paiement noté. Abonnement payé jusqu’au '
@@ -231,6 +235,7 @@ class _SubscriptionCard extends ConsumerWidget {
 
   Future<void> _grant(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final result = await showDialog<GrantedPeriod>(
       context: context,
       builder: (_) => _GrantDialog(
@@ -240,7 +245,7 @@ class _SubscriptionCard extends ConsumerWidget {
       ),
     );
     if (result == null) return;
-    _refreshClub(ref, team.id);
+    _refreshClub(container, team.id);
     _toast(
       messenger,
       '${result.trialExtension ? 'Essai prolongé' : 'Période offerte'} '
@@ -251,6 +256,7 @@ class _SubscriptionCard extends ConsumerWidget {
 
   Future<void> _terms(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _TermsDialog(
@@ -260,12 +266,13 @@ class _SubscriptionCard extends ConsumerWidget {
       ),
     );
     if (saved != true) return;
-    _refreshClub(ref, team.id);
+    _refreshClub(container, team.id);
     _toast(messenger, 'Tarif et note enregistrés.');
   }
 
   Future<void> _billingDetails(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => _BillingDetailsDialog(
@@ -275,16 +282,16 @@ class _SubscriptionCard extends ConsumerWidget {
       ),
     );
     if (saved != true) return;
-    _refreshClub(ref, team.id);
+    _refreshClub(container, team.id);
     _toast(messenger, 'Adresse de facturation enregistrée.');
   }
 
   Future<void> _toggleAccess(
     BuildContext context,
-    WidgetRef ref,
     bool suspended,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -314,10 +321,10 @@ class _SubscriptionCard extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref
+      await container
           .read(platformBillingRepositoryProvider)
           .setClubAccess(clubId: team.id, suspended: !suspended);
-      _refreshClub(ref, team.id);
+      _refreshClub(container, team.id);
       _toast(messenger, suspended ? 'Accès rouvert.' : 'Accès suspendu.');
     } catch (error) {
       _toast(messenger, humanizeError(error));
@@ -538,6 +545,7 @@ class _HistoryCard extends ConsumerWidget {
     PlatformPayment payment,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final result = await showDialog<RecordedRefund>(
       context: context,
       builder: (_) => _RefundDialog(
@@ -547,7 +555,7 @@ class _HistoryCard extends ConsumerWidget {
       ),
     );
     if (result == null) return;
-    _refreshClub(ref, team.id);
+    _refreshClub(container, team.id);
     final base = !result.recorded
         ? 'Remboursé par Stripe. Il apparaîtra ici dans quelques instants.'
         : result.creditNoteNumber == null

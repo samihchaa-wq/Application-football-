@@ -142,6 +142,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
         !auth.isLoading &&
         snapshotAsync.hasValue &&
         snapshotAsync.error is! PlatformAccessDenied;
+    const checkingAccess = Center(child: Text('Vérification de l’accès…'));
     final scheme = ColorScheme.fromSeed(
       seedColor: AppTheme.defaultPrimary,
       brightness: Brightness.dark,
@@ -223,18 +224,30 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                     ),
                   ),
                 Expanded(
-                  child: _obscured || !auth.hasSession || auth.isLoading
-                      ? const Center(child: Text('Vérification de l’accès…'))
-                      : snapshotAsync.when(
-                          // Le rafraîchissement automatique (chaque minute,
-                          // retour d'onglet) garde la page affichée.
-                          skipLoadingOnRefresh: true,
-                          skipLoadingOnReload: true,
-                          loading: () => const Center(
-                            child: CircularProgressIndicator(),
-                          ),
-                          error: (error, _) => _failure(error),
-                          data: (snapshot) => _content(snapshot),
+                  child: !auth.hasSession || auth.isLoading
+                      ? checkingAccess
+                      : Stack(
+                          fit: StackFit.passthrough,
+                          children: [
+                            // Cachée, pas retirée : au retour, la période de
+                            // la Caisse et la position dans la page restent.
+                            Offstage(
+                              offstage: _obscured,
+                              child: snapshotAsync.when(
+                                // Le rafraîchissement automatique (chaque
+                                // minute, retour d'onglet) garde la page
+                                // affichée.
+                                skipLoadingOnRefresh: true,
+                                skipLoadingOnReload: true,
+                                loading: () => const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                                error: (error, _) => _failure(error),
+                                data: (snapshot) => _content(snapshot),
+                              ),
+                            ),
+                            if (_obscured) checkingAccess,
+                          ],
                         ),
                 ),
               ],
