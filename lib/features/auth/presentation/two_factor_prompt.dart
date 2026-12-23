@@ -94,7 +94,6 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
               labelText: 'Code à 6 chiffres',
               counterText: '',
               errorText: _error,
-              errorMaxLines: 3,
             ),
             onSubmitted: (_) => _submit(),
           ),

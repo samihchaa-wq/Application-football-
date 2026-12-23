@@ -61,15 +61,12 @@ class MatchChoiceButton extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      excludeSemantics: true,
-      enabled: enabled,
-      label: label,
-      onTap: enabled ? onPressed : null,
-      child: _button(style, child),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: _button(style, child),
+      ),
     );
   }
 
@@ -238,7 +235,6 @@ class MatchCompactNumberRow extends StatelessWidget {
             decoration: InputDecoration(
               counterText: '',
               isDense: true,
-              errorMaxLines: 3,
               semanticCounterText: label,
             ),
             validator: validator,

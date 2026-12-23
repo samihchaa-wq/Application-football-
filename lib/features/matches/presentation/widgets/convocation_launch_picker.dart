@@ -195,15 +195,12 @@ class _ChoiceButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      excludeSemantics: true,
-      enabled: enabled,
-      label: semanticLabel ?? label,
-      onTap: enabled ? onPressed : null,
-      child: _button(context),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: _button(context),
+      ),
     );
   }
 
@@ -222,13 +219,13 @@ class _ChoiceButton extends StatelessWidget {
       return FilledButton(
         style: style,
         onPressed: enabled ? onPressed : null,
-        child: Text(label, maxLines: 1),
+        child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
       );
     }
     return OutlinedButton(
       style: style,
       onPressed: enabled ? onPressed : null,
-      child: Text(label, maxLines: 1),
+      child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
     );
   }
 }

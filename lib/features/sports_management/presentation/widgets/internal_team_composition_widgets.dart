@@ -862,7 +862,6 @@ class _PlayerChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: entry.displayName,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,

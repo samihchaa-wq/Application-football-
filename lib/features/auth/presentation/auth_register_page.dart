@@ -392,7 +392,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                       'récupération du compte.'
                   : 'Sert à retrouver ton compte. Un lien de '
                       'confirmation te sera envoyé.',
-              helperMaxLines: 4,
               errorText: _emailError,
             ),
           ),
@@ -414,7 +413,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   decoration: InputDecoration(
                     labelText: 'Mot de passe',
                     helperText: PasswordPolicy.helperText,
-                    helperMaxLines: 4,
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword
                           ? 'Afficher le mot de passe'

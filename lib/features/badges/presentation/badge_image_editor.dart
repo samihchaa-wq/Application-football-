@@ -143,29 +143,18 @@ class _BadgeImageEditorButtonState
         : '$tooltip du badge «\u00A0$badgeName\u00A0»';
 
     if (widget.compact) {
-      return Semantics(
-        label: spokenLabel,
-        button: true,
-        enabled: !_busy,
-        excludeSemantics: true,
-        onTap: _busy ? null : _editImage,
-        child: IconButton.filledTonal(
-          tooltip: tooltip,
-          onPressed: _busy ? null : _editImage,
-          icon: Icon(icon),
-        ),
+      return IconButton.filledTonal(
+        tooltip: spokenLabel,
+        onPressed: _busy ? null : _editImage,
+        icon: Icon(icon),
       );
     }
 
-    return Semantics(
-      label: spokenLabel,
-      button: true,
-      enabled: !_busy,
-      excludeSemantics: true,
-      onTap: _busy ? null : _editImage,
-      child: FilledButton.tonal(
-        onPressed: _busy ? null : _editImage,
-        child: Text(hasImage ? 'Image' : 'Ajouter une image'),
+    return FilledButton.tonal(
+      onPressed: _busy ? null : _editImage,
+      child: Text(
+        hasImage ? 'Image' : 'Ajouter une image',
+        semanticsLabel: spokenLabel,
       ),
     );
   }

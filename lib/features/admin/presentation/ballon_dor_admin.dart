@@ -551,6 +551,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     title: Text(category.label),
                     subtitle:
                         category.hint.isEmpty ? null : Text(category.hint),
+                    // Pas « bouton » : la ligne en contient trois autres, qu'un
+                    // lecteur d'écran ne lirait plus.
+                    internalAddSemanticForOnTap: false,
                     onTap: () => _editCategory(category),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

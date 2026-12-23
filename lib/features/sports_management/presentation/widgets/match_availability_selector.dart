@@ -534,12 +534,10 @@ class _CompactAvailabilityChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       enabled: onPressed != null,
-      label: label,
-      excludeSemantics: true,
-      onTap: onPressed,
       child: SizedBox(
         height: 40,
         child: Material(

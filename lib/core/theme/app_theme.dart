@@ -415,8 +415,10 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         // Les consignes sous un champ (règles du mot de passe…) étaient
         // coupées par « … » à la première ligne : elles restent lisibles.
-        helperMaxLines: 4,
-        errorMaxLines: 4,
+        // Jamais coupés, même en texte agrandi : une consigne tronquée cachait
+        // la fin de la règle du mot de passe.
+        helperMaxLines: 12,
+        errorMaxLines: 12,
         filled: true,
         fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(

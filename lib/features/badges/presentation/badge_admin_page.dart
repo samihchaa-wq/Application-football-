@@ -330,9 +330,6 @@ class _MysteryModeBar extends StatelessWidget {
         button: true,
         selected: selected,
         inMutuallyExclusiveGroup: true,
-        label: 'Badges mystères : $label',
-        excludeSemantics: true,
-        onTap: selected ? null : () => onChanged(value),
         child: Material(
           // Même apparence que les autres onglets sélectionnés de l'appli.
           color: selected ? AppTheme.selectedSurface : Colors.transparent,
@@ -343,6 +340,7 @@ class _MysteryModeBar extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 label,
+                semanticsLabel: 'Badges mystères : $label',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: selected
                           ? AppTheme.primaryBright

@@ -891,11 +891,15 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
     // standard doit être identique partout, même dans les petites vignettes.
     final avatar = showPhoto ? _photo(url, kit: kit) : _initials(visualSize);
 
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Center(
-        child: SizedBox(width: visualSize, height: visualSize, child: avatar),
+    // Le nom est toujours écrit à côté : sans cela, « Lulu Db » était lu
+    // « LD Lulu Db ».
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: SizedBox(width: visualSize, height: visualSize, child: avatar),
+        ),
       ),
     );
   }

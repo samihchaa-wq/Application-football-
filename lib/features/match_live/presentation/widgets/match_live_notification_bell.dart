@@ -116,27 +116,29 @@ class NotificationBellButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = active ? AppTheme.success : AppTheme.textFaint;
 
-    return Semantics(
-      button: true,
-      toggled: active,
-      label: label,
-      child: IconButton(
-        tooltip: label,
-        onPressed: busy ? null : onPressed,
-        icon: busy
-            ? SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
+    // Fusionnés : sinon « interrupteur » se collait à toute la carte du match,
+    // et la cloche ne disait pas si elle est active.
+    return MergeSemantics(
+      child: Semantics(
+        toggled: active,
+        child: IconButton(
+          tooltip: label,
+          onPressed: busy ? null : onPressed,
+          icon: busy
+              ? SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: color,
+                  ),
+                )
+              : Icon(
+                  active
+                      ? Icons.notifications_outlined
+                      : Icons.notifications_none_outlined,
                   color: color,
                 ),
-              )
-            : Icon(
-                active
-                    ? Icons.notifications_outlined
-                    : Icons.notifications_none_outlined,
-                color: color,
-              ),
+        ),
       ),
     );
   }

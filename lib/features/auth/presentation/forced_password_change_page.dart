@@ -182,7 +182,6 @@ class _ForcedPasswordChangePageState
                               decoration: InputDecoration(
                                 labelText: 'Nouveau mot de passe',
                                 helperText: PasswordPolicy.helperText,
-                                helperMaxLines: 4,
                                 suffixIcon: IconButton(
                                   tooltip: _obscure
                                       ? 'Afficher le mot de passe'

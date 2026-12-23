@@ -201,8 +201,9 @@ class _EffectifAvatarGrid extends StatelessWidget {
         );
 
         Widget content = Semantics(
-          button: onTap != null,
-          label: player.displayName,
+          // Pas « bouton » si la case en contient un autre (« Relancer ») :
+          // un lecteur d'écran ne lit pas un bouton dans un bouton.
+          button: onTap != null && (player.isGuest || onRelance == null),
           hint:
               onShowInfo == null ? null : 'Touche pour sélectionner le joueur',
           child: tile,

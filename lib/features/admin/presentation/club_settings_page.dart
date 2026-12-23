@@ -1131,19 +1131,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final stepper = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          label: 'Diminuer : ${rule.label}',
-          button: true,
-          enabled: canDecrease,
-          excludeSemantics: true,
-          onTap: canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
-          child: IconButton(
-            key: ValueKey('club-rule-${rule.key}-minus'),
-            tooltip: 'Diminuer',
-            icon: const Icon(Icons.remove_circle_outlined),
-            onPressed:
-                canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
-          ),
+        IconButton(
+          key: ValueKey('club-rule-${rule.key}-minus'),
+          tooltip: 'Diminuer : ${rule.label}',
+          icon: const Icon(Icons.remove_circle_outlined),
+          onPressed:
+              canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
         ),
         Semantics(
           key: ValueKey('club-rule-${rule.key}-value'),
@@ -1153,19 +1146,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           excludeSemantics: true,
           child: Text(valueLabel),
         ),
-        Semantics(
-          label: 'Augmenter : ${rule.label}',
-          button: true,
-          enabled: canIncrease,
-          excludeSemantics: true,
-          onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-          child: IconButton(
-            key: ValueKey('club-rule-${rule.key}-plus'),
-            tooltip: 'Augmenter',
-            icon: const Icon(Icons.add_circle_outlined),
-            onPressed:
-                canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-          ),
+        IconButton(
+          key: ValueKey('club-rule-${rule.key}-plus'),
+          tooltip: 'Augmenter : ${rule.label}',
+          icon: const Icon(Icons.add_circle_outlined),
+          onPressed:
+              canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
         ),
       ],
     );
@@ -1492,7 +1478,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 helperText:
                     'Facultatif. RNA (W + 9 chiffres), SIREN (9) ou SIRET (14). '
                     'Il apparaît sur les factures.',
-                helperMaxLines: 2,
               ),
             ),
           ],

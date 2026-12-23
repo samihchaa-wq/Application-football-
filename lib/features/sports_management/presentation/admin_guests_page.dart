@@ -433,10 +433,15 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                       Expanded(
                         child: Text(
                           'Invités du match',
+                          semanticsLabel: 'Invités du match : '
+                              '${assigned.length}',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      Chip(label: Text('${assigned.length}')),
+                      // Sinon annoncé « case à cocher, 1 ».
+                      ExcludeSemantics(
+                        child: Chip(label: Text('${assigned.length}')),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),

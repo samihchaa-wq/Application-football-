@@ -206,13 +206,14 @@ void main() {
         hasSelectedState: true,
         isInMutuallyExclusiveGroup: true,
         hasTapAction: true,
+        isFocusable: true,
+        hasFocusAction: true,
       ),
     );
 
     // Le bouton d'image dit de quel badge il s'agit.
     expect(
-      find.bySemanticsLabel(
-          'Ajouter une image du badge «\u00A0La glissade\u00A0»'),
+      find.byTooltip('Ajouter une image du badge «\u00A0La glissade\u00A0»'),
       findsOneWidget,
     );
     semantics.dispose();

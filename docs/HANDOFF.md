@@ -12,7 +12,7 @@
   - Conflit entre deux personnes : code SQL `PT409`, jamais rejoué automatiquement.
   - Page avec saisie : `confirmLeaving` / garde de sortie, y compris bouton Retour, notification touchée et nouvelle version.
   - Écran qui annonce une notification : `NotificationSeenMarker` avec son type.
-  - Calendrier : les vieux matchs sont des blancs pendant le placement (`merged_matches_view.dart`) ; sans cela, 350 matchs figent le téléphone.
+  - Calendrier : la hauteur d'un ancien match est calculée sans l'afficher (`CalendarRowHeights`) ; toute retouche de `CalendarCompactRow` doit la garder juste, un test compare les deux. Sans cela, 350 matchs figent le téléphone ou vident la liste.
   - Libellé qui peut déborder : `WordSafeText`, ou `FittedBox` dans un tableau à en-tête collant (`IntrinsicHeight`).
 - Vérifié sur l'application construite et une base locale : arrivée complète d'un club, compte, abonnement et facture (faux Stripe), import de 350 matchs, Live à trois téléphones, coupures, texte à 150 %, 320 px, tablette, ordinateur, lecteur d'écran, fuseau La Réunion, 200 ouvertures en 10 secondes.
 - Non vérifié : réception réelle d'une notification sur un téléphone, Safari / iPhone, vraie page de paiement Stripe.

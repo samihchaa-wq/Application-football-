@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/security/password_policy.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -5,6 +7,7 @@ import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -22,6 +25,8 @@ void main() {
     Size size = const Size(900, 2200),
     String captchaSiteKey = '',
     bool createMode = false,
+    ThemeData? theme,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -30,6 +35,12 @@ void main() {
       ProviderScope(
         overrides: [clubRepositoryProvider.overrideWithValue(repository)],
         child: MaterialApp(
+          theme: theme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: AuthRegisterPage(
             initialInviteCode: code,
             captchaSiteKey: captchaSiteKey,
@@ -464,6 +475,25 @@ void main() {
     expect(repository.created, 'Equipe Fictive');
     expect(repository.createdContract, clubContractVersion);
     expect(find.text('Équipe créée : Equipe Fictive'), findsOneWidget);
+  });
+
+  testWidgets('petit téléphone et grand texte : les consignes sont entières', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      size: const Size(320, 568),
+      theme: AppTheme.light,
+      textScale: 1.6,
+    );
+    final helper = find.text(PasswordPolicy.helperText);
+    await tester.ensureVisible(helper);
+    await tester.pumpAndSettle();
+    expect(
+      tester.renderObject<RenderParagraph>(helper).didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('le refus du serveur est affiché tel quel', (tester) async {

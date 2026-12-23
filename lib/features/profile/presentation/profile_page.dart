@@ -280,7 +280,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           labelText: 'Téléphone (optionnel)',
                           helperText:
                               'Visible seulement par les administrateurs du club.',
-                          helperMaxLines: 2,
                           errorText: _phoneError,
                           isDense: true,
                         ),
@@ -629,7 +628,6 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                     decoration: const InputDecoration(
                       labelText: 'Nouveau mot de passe',
                       helperText: PasswordPolicy.helperText,
-                      helperMaxLines: 4,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -795,7 +793,6 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                   decoration: InputDecoration(
                     labelText: 'Adresse e-mail',
                     errorText: _error,
-                    errorMaxLines: 3,
                   ),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: _needsPassword ? null : (_) => _send(),
@@ -811,7 +808,6 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                     decoration: InputDecoration(
                       labelText: 'Mot de passe actuel',
                       errorText: _passwordError,
-                      errorMaxLines: 3,
                     ),
                     onSubmitted: (_) => _send(),
                   ),

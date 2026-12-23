@@ -93,7 +93,6 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
                           selectedPlayerId == suggestedPlayerId
                       ? 'Même nom : vérifie que c’est la bonne personne.'
                       : null,
-                  helperMaxLines: 3,
                 ),
                 items: [
                   const DropdownMenuItem(

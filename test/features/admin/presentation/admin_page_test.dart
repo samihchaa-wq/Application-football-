@@ -126,7 +126,12 @@ void main() {
       matchesSemantics(
         label: 'Valider le compte de Maxime Test',
         isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
         hasTapAction: true,
+        // Annoncé aussi quand on y arrive avec Tab.
+        isFocusable: true,
+        hasFocusAction: true,
       ),
     );
     expect(

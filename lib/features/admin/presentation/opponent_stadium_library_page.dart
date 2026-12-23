@@ -282,6 +282,9 @@ class _OpponentStadiumLibraryPageState
                           ),
                         ],
                       ),
+                      // Pas « bouton » : la ligne en contient un autre, qu'un
+                      // lecteur d'écran ne lirait plus.
+                      internalAddSemanticForOnTap: false,
                       onTap: _saving ? null : () => _openEditor(item),
                     ),
                   ),
