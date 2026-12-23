@@ -35,6 +35,29 @@ void main() {
     );
   });
 
+  // 28 mars 2027 : la journée ne dure que 23 heures (passage à l'heure d'été).
+  test('rendez-vous la veille : le changement d’heure ne change pas de jour',
+      () {
+    // Match du lundi 29, rendez-vous le dimanche 28, reporté d'une semaine.
+    expect(
+      preserveCustomMeetingTime(
+        previousKickoffAt: ClubTime.wallClock(2027, 3, 29, 20, 30),
+        kickoffAt: ClubTime.wallClock(2027, 4, 5, 20, 30),
+        customMeetingAt: ClubTime.wallClock(2027, 3, 28, 18, 0),
+      ),
+      ClubTime.wallClock(2027, 4, 4, 18, 0),
+    );
+    // L'inverse : avancé du lundi 5 avril au lundi 29 mars.
+    expect(
+      preserveCustomMeetingTime(
+        previousKickoffAt: ClubTime.wallClock(2027, 4, 5, 20, 30),
+        kickoffAt: ClubTime.wallClock(2027, 3, 29, 20, 30),
+        customMeetingAt: ClubTime.wallClock(2027, 4, 4, 18, 0),
+      ),
+      ClubTime.wallClock(2027, 3, 28, 18, 0),
+    );
+  });
+
   test('explicit day-before rendez-vous keeps its relative day on reschedule',
       () {
     final previousKickoff = DateTime(2026, 8, 26, 10);
