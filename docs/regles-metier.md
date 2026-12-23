@@ -112,14 +112,14 @@ Le module actuel comprend notamment :
 - statistiques ;
 - vote collectif et anonyme de l’Homme du match.
 
-**+1 en liste d’attente (décision Petit Filet du 13/11/2026) :**
-le compteur n’est modifié **que par un administrateur** avec les boutons
-+ / − de la liste d’attente ; toute attribution ou révocation automatique au
-coup d’envoi, en lecture, lors d’une annulation ou d’un report est interdite.
-Les anciennes valeurs sont conservées et le classement se recalcule après
-une correction manuelle. Les modes de convocation restent indépendants.
-Voir issue #68 et PR #69 ; **sur la base en ligne, la modification ne prend
-effet qu’après application autorisée de la nouvelle migration**.
+**+1 en liste d’attente (règle en ligne) :** au coup d’envoi, chaque joueur
+disponible resté en liste d’attente reçoit un +1, une seule fois par match ; un
+match annulé ou reporté n’en donne pas. L’administrateur peut toujours corriger
+un compteur avec les boutons + / − ; le classement se recalcule aussitôt. Les
+matchs joués avant la mise en ligne de la règle (17/11/2026) n’en ont pas donné.
+Cette règle remplace la première décision du 13/11/2026 (« aucun +1
+automatique », issue #68) ; voir les migrations `20261116000000` et
+`20261122100000`.
 
 ### Indisponibilité déclarée
 
@@ -132,7 +132,7 @@ pleines, incluses, lues en Europe/Paris.
   en découlent ne lui sont plus envoyées (`docs/NOTIFICATIONS_V2.md`).
 - S’il était déjà convoqué sur un match publié, il se retire comme lors
   d’un désistement ordinaire : le suivant de la liste d’attente peut monter.
-  Aucun +1 n’est attribué ou retiré automatiquement.
+  Ce retrait ne change aucun +1.
 - Pendant la période, ni lui ni un administrateur ne peut répondre à la
   disponibilité des matchs concernés : la période est la seule source de vérité.
 - La période reste modifiable et annulable tant qu’elle n’est pas terminée.
