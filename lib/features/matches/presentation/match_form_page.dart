@@ -518,6 +518,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                       enabled: !busy,
                       round: _championshipRound,
                       roundsOfSeason: seasonRounds,
+                      // Le serveur garde la journée connue : vider le champ
+                      // ne l'efface pas, autant le dire.
+                      emptyHelper: widget.match?.championshipRound == null
+                          ? null
+                          : 'Vide\u00A0: la journée '
+                              '${widget.match!.championshipRound} est gardée.',
                       onChanged: (value) =>
                           setState(() => _championshipRound = value),
                     ),
