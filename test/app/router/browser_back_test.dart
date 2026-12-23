@@ -202,6 +202,48 @@ void main() {
     expect(find.text('accueil'), findsNothing);
   });
 
+  // Un formulaire quitté sur un téléphone lent : le second appui sur
+  // « Quitter » refermait aussi la page du dessous, avec toute l'application.
+  testWidgets('« Quitter » appuyé deux fois : retour au calendrier',
+      (tester) async {
+    await pump(tester, unsaved: true);
+    await tap(tester, 'ouvrir le match');
+    await browserGoes(tester, '/matches');
+    final leave = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Quitter'));
+    leave.onPressed!();
+    await tester.idle();
+    leave.onPressed!();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('calendrier'), findsOneWidget);
+    expect(find.text('Quitter'), findsNothing);
+    await tap(tester, 'Accueil');
+    expect(find.text('accueil'), findsOneWidget);
+  });
+
+  testWidgets('une page rouverte après une fermeture par erreur se referme',
+      (tester) async {
+    await pump(tester, unsaved: false);
+    await tap(tester, 'ouvrir le match');
+    // L'appui en trop : la page répond qu'elle est fermée, et la liste se vide.
+    final delegate = router.routerDelegate;
+    RouteMatchBase page = delegate.currentConfiguration.matches.last;
+    while (page is ShellRouteMatch) {
+      page = page.matches.last;
+    }
+    (page as ImperativeRouteMatch).complete();
+    delegate
+      ..currentConfiguration = RouteMatchList.empty
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('calendrier'), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('calendrier'), findsOneWidget);
+  });
+
   group('barre du bas', () {
     for (final tab in ['Calendrier', 'Accueil']) {
       testWidgets('$tab demande avant d’effacer', (tester) async {

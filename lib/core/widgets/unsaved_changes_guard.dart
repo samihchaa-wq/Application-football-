@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 
 /// Demande « Quitter sans enregistrer ? ». Vrai si la personne veut quitter.
 Future<bool> confirmDiscardChanges(
@@ -15,11 +16,11 @@ Future<bool> confirmDiscardChanges(
       content: Text(message),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          onPressed: () => closeWindow(dialogContext, false),
           child: const Text('Continuer la saisie'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          onPressed: () => closeWindow(dialogContext, true),
           child: const Text('Quitter'),
         ),
       ],
