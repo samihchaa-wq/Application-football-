@@ -2,8 +2,9 @@
 
 **Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
-## Logos, badges et photos nets (23/12/2026, branche claude/charming-wozniak-wdp44x)
+## Logos, badges et photos nets (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #658)
 
+- En ligne depuis le 23/12 à 18 h 40. Contrôlé sur les fichiers publiés, branchés à la base de démonstration (Chrome) : photo ajoutée dans l'appli nette, connexion et 7 pages principales sans erreur ni image en escalier, sur ordinateur et téléphone.
 - Signalé par le tour de l'appli fait sur le Mac de Samih : logo du menu de gauche en petits carrés. Le même défaut touchait l'écusson du club, les badges, la page de connexion et toute photo de joueur au moment de son enregistrement.
 - Décidé par Samih le 23/12, sur image avant/après : garder le logo réparé et publier, badges et photos compris.
 - Causes et règles à connaître pour la suite :
