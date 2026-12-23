@@ -73,20 +73,6 @@ class _UnavailabilityPageState extends ConsumerState<UnavailabilityPage> {
 class _MyUnavailabilitiesPanel extends ConsumerWidget {
   const _MyUnavailabilitiesPanel();
 
-  Future<void> _openForm(
-    BuildContext context,
-    WidgetRef ref, {
-    PlayerUnavailability? existing,
-  }) async {
-    final saved = await showUnavailabilityFormSheet(
-      context,
-      existing: existing,
-    );
-    if (saved != true) return;
-    ref.invalidate(myUnavailabilitiesProvider);
-    ref.invalidate(clubUnavailabilitiesProvider);
-  }
-
   Future<void> _cancel(
     BuildContext context,
     WidgetRef ref,
@@ -175,7 +161,10 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
                       unavailability: period,
                       onEdit: period.isPast
                           ? null
-                          : () => _openForm(context, ref, existing: period),
+                          : () => showUnavailabilityFormSheet(
+                                context,
+                                existing: period,
+                              ),
                       onCancel: period.isPast
                           ? null
                           : () => _cancel(context, ref, period),
@@ -198,7 +187,7 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () => _openForm(context, ref),
+                onPressed: () => showUnavailabilityFormSheet(context),
                 child: const Text('Déclarer une indisponibilité'),
               ),
             ),

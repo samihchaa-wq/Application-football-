@@ -20,6 +20,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   late final TextEditingController _limitController;
   Timer? _effectifAutosave;
   bool _effectifSaving = false;
+  Future<MatchConvocations>? _effectifWrite;
 
   /// Compteur des décisions prises à l'écran.
   ///
@@ -99,6 +100,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         null) {
       _EffectifTapSelection.clear();
     }
+  }
+
+  @override
+  void deactivate() {
+    _saveEffectifOnLeave();
+    super.deactivate();
   }
 
   @override

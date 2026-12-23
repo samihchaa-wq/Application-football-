@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/push/home_screen_install.dart';
 import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
 import 'package:flutter/material.dart';
@@ -297,7 +298,7 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
   Future<void> _installNow() async {
     final outcome = await pushPromptInstall();
     if (!mounted) return;
-    if (outcome == 'accepted') Navigator.of(context).pop();
+    if (outcome == 'accepted') closeWindow(context);
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
@@ -154,7 +155,7 @@ class _OfferDialogState extends State<_OfferDialog> {
         basePriceCents: price,
         trialDays: trial,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {

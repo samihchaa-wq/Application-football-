@@ -253,6 +253,75 @@ void main() {
     }
   });
 
+  // L'effectif s'enregistre 0,7 s après le geste : revenir en arrière avant
+  // perdait la décision, sans le dire.
+  group('une décision d’effectif prise juste avant de quitter la page', () {
+    late _FakeSportWaitlistRepository squad;
+
+    Future<void> open(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(900, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      squad = _FakeSportWaitlistRepository(_convocations());
+      await _pump(
+        tester,
+        showPredictionStep: false,
+        repository: squad,
+        initialStep: 'effectif',
+        pushed: true,
+      );
+    }
+
+    Future<void> bench(WidgetTester tester, String name) async {
+      await tester.tap(find.text(name));
+      await tester.pump();
+      await tester.tap(find.textContaining('Liste d’attente ('));
+      await tester.pump();
+    }
+
+    testWidgets('part quand même', (tester) async {
+      await open(tester);
+      await bench(tester, 'Bruno');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Ouvrir le match'), findsOneWidget);
+      expect(squad.published.single['sp2'], ConvocationStatus.notConvoked);
+    });
+
+    testWidgets('attend la fin de l’enregistrement précédent', (tester) async {
+      await open(tester);
+      final gate = squad.gate = Completer<void>();
+      await bench(tester, 'Bruno');
+      await _settle(tester);
+      expect(squad.published, hasLength(1));
+
+      await bench(tester, 'Clara');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(find.text('Ouvrir le match'), findsOneWidget);
+      expect(squad.published, hasLength(1));
+
+      gate.complete();
+      await _settle(tester);
+      expect(squad.published, hasLength(2));
+      expect(squad.published.last['sp2'], ConvocationStatus.notConvoked);
+      expect(squad.published.last['sp3'], ConvocationStatus.notConvoked);
+    });
+
+    testWidgets('dit si elle n’a pas pu être enregistrée', (tester) async {
+      await open(tester);
+      squad.refusal = const PostgrestException(message: 'x', code: '55000');
+      await bench(tester, 'Bruno');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(
+        find.textContaining('L’effectif n’a pas été enregistré'),
+        findsOneWidget,
+      );
+    });
+  });
+
   // Match entre nous : la saisie des équipes vit dans l'onglet Compo, et la
   // page affiche une barre de chargement à chaque relecture de l'effectif.
   group('équipes entre nous en cours de saisie', () {
@@ -360,7 +429,14 @@ Future<void> _pump(
   _FakeMatchCompositionRepository? compositions,
   Stream<SharedDataChangeSignal?>? signals,
   List<Override> overrides = const [],
+  String initialStep = 'info',
+  bool pushed = false,
 }) async {
+  final page = AdminSquadPlanPage(
+    initialMatchId: _matchId,
+    initialStep: initialStep,
+    showPredictionStep: showPredictionStep,
+  );
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -391,14 +467,25 @@ Future<void> _pump(
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: AppTheme.light,
-        home: AdminSquadPlanPage(
-          initialMatchId: _matchId,
-          initialStep: 'info',
-          showPredictionStep: showPredictionStep,
-        ),
+        // [pushed] : ouvert par-dessus une autre page, comme dans l'appli.
+        home: pushed
+            ? Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(builder: (_) => page),
+                    ),
+                    child: const Text('Ouvrir le match'),
+                  ),
+                ),
+              )
+            : page,
       ),
     ),
   );
+  await _settle(tester);
+  if (!pushed) return;
+  await tester.tap(find.text('Ouvrir le match'));
   await _settle(tester);
 }
 
@@ -511,6 +598,30 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
   Future<MatchConvocations> fetchMatchConvocations(String matchId) async {
     convocationLoads += 1;
     if (delay case final delay?) await Future<void>.delayed(delay);
+    return convocations;
+  }
+
+  /// Décisions reçues, dans l'ordre des écritures.
+  final published = <Map<String, ConvocationStatus>>[];
+  Completer<void>? gate;
+
+  /// Refus de la prochaine écriture.
+  Object? refusal;
+
+  @override
+  Future<MatchConvocations> publishEffectif({
+    required String matchId,
+    required int squadSizeLimit,
+    required Map<String, ConvocationStatus> decisions,
+    Set<String> changedPlayerIds = const {},
+    String? reason,
+  }) async {
+    published.add(decisions);
+    await gate?.future;
+    if (refusal case final error?) {
+      refusal = null;
+      throw error;
+    }
     return convocations;
   }
 

@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
@@ -270,7 +271,7 @@ class _MatchLiveAddPlayerSheetState
       await ref
           .read(matchLiveStateProvider(widget.matchId).notifier)
           .addPlayers(requests);
-      if (mounted) Navigator.of(context).pop(requests.length);
+      if (mounted) closeWindow(context, requests.length);
     } catch (error) {
       if (mounted) {
         setState(() {

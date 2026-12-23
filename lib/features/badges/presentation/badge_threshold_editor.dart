@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
@@ -83,7 +84,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
       ref.invalidate(statisticsBadgeEmblemsProvider);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      closeWindow(context);
       messenger.showSnackBar(
         SnackBar(content: Text('Nouveau seuil : $value.')),
       );

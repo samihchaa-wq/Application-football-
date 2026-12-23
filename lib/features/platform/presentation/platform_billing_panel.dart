@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:petit_filet/features/platform/data/platform_repository.dart';
@@ -580,7 +581,7 @@ abstract class _ActionDialogState<T extends StatefulWidget> extends State<T> {
     });
     try {
       final result = await action();
-      if (mounted) Navigator.of(context).pop(result);
+      if (mounted) closeWindow(context, result);
     } catch (caught) {
       if (!mounted) return;
       setState(() {

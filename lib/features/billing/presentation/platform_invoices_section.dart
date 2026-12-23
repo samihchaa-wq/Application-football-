@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
@@ -423,7 +424,7 @@ class _SellerDialogState extends State<_SellerDialog> {
         siret: siret,
         contactEmail: _email.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -538,7 +539,7 @@ class _BuyerDialogState extends State<_BuyerDialog> {
         name: _name.text,
         address: _address.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
