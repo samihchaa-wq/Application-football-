@@ -259,12 +259,24 @@ async function handleCheckout(
       deps.stripeKey,
       session.payment_intent,
     );
-    await admin.rpc("stripe_attach_card_details", {
+    const attached = await admin.rpc("stripe_attach_card_details", {
       p_session_id: session.id,
       p_payment_intent_id: session.payment_intent,
       p_fee_cents: details.fee,
       p_receipt_url: details.receipt,
     });
+    if (attached.error) {
+      // Sans cette référence, ce paiement ne peut plus être remboursé ni
+      // rapproché d'une contestation. Stripe renvoie l'événement : le paiement
+      // déjà enregistré ne compte pas deux fois, seule la référence est écrite.
+      return {
+        status: 500,
+        body: { error: "Payment details not recorded" },
+        error: `Paiement enregistré sans sa référence Stripe : ${
+          attached.error.message ?? "erreur"
+        }`,
+      };
+    }
   }
   return { status: 200, body: { received: true, result: data } };
 }

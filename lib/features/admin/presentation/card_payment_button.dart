@@ -52,6 +52,11 @@ class _CardPaymentButtonState extends ConsumerState<CardPaymentButton> {
       if (!opened) _show('La page de paiement n’a pas pu s’ouvrir.');
     } catch (error) {
       _show(humanizeError(error));
+      if (!mounted) return;
+      // Refusé parce qu'un autre administrateur vient de payer : l'écran
+      // relit l'état du club au lieu de reproposer de payer.
+      ref.invalidate(clubSubscriptionProvider);
+      ref.invalidate(myClubAccessProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
