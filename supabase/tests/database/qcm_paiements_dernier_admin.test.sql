@@ -50,6 +50,20 @@ update public.profiles set role = 'admin' where id = '7c000000-0000-0000-0000-00
 select lives_ok(
   $$update public.profiles set role = 'pronostiqueur' where id = '7c000000-0000-0000-0000-000000000001'$$,
   'avec un second administrateur actif, le premier peut être rétrogradé');
+
+-- Deux administrateurs au même instant : chacun voyait l'autre encore en place
+-- et le club n'en avait plus. Le départ retient le verrou du club jusqu'à la
+-- fin de l'opération ; le suivant attend, relit, et tombe sur le refus ci-après.
+select ok(
+  exists (
+    select 1 from pg_locks l
+    where l.pid = pg_backend_pid() and l.locktype = 'advisory' and l.granted
+      and l.mode = 'ExclusiveLock' and l.objsubid = 1
+      and (l.classid::bigint << 32) | l.objid::bigint = hashtextextended(
+        'club_admins:' || (select club_id::text from public.profiles
+          where id = '7c000000-0000-0000-0000-000000000001'), 0)
+  ),
+  'les départs d''administrateurs d''un même club passent un par un');
 select throws_ok(
   $$update public.profiles set role = 'pronostiqueur' where id = '7c000000-0000-0000-0000-000000000002'$$,
   '23514', 'Un club doit garder au moins un administrateur actif.',
