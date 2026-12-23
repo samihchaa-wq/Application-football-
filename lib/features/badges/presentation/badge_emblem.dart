@@ -14,6 +14,11 @@ const Color kDefaultBadgeColor = Color(0xFF3A4568);
 /// denses.
 const int _maxDecodedWidth = 360;
 
+/// Largeur minimale : la moitié de l'image enregistrée (400 pixels). Le
+/// navigateur réduit une image sans la lisser ; au-delà de deux fois, les
+/// petits badges sortaient en escalier.
+const int _minDecodedWidth = 200;
+
 Color? parseBadgeColor(String? hex) {
   if (hex == null) return null;
   var value = hex.trim().replaceAll('#', '');
@@ -97,7 +102,7 @@ class BadgeEmblem extends StatelessWidget {
     final localBytes = imageBytes;
     final decodedWidth = (size * MediaQuery.devicePixelRatioOf(context))
         .ceil()
-        .clamp(1, _maxDecodedWidth)
+        .clamp(_minDecodedWidth, _maxDecodedWidth)
         .toInt();
     final illustration = localBytes != null && localBytes.isNotEmpty
         ? Image.memory(

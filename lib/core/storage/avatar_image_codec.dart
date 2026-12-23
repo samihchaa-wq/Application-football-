@@ -66,6 +66,23 @@ img.Image unpremultiplyAlpha(img.Image image) {
   return image;
 }
 
+/// L'inverse de [unpremultiplyAlpha], sur une copie. À faire avant de réduire
+/// une photo détourée : le noir invisible qui l'entoure déteindrait sinon sur
+/// son contour.
+img.Image _premultiplyAlpha(img.Image image) {
+  final copy = image.convert(numChannels: 4);
+  final max = copy.maxChannelValue;
+  for (final pixel in copy) {
+    final a = pixel.a;
+    if (a >= max) continue;
+    pixel
+      ..r = (pixel.r * a / max).round()
+      ..g = (pixel.g * a / max).round()
+      ..b = (pixel.b * a / max).round();
+  }
+  return copy;
+}
+
 bool _hasTransparency(img.Image image) {
   if (!image.hasAlpha) return false;
   final opaque = image.maxChannelValue;
@@ -100,13 +117,15 @@ PreparedAvatar downscaleAvatar(Uint8List bytes) {
   }
   final landscape = decoded.width >= decoded.height;
   final resized = img.copyResize(
-    decoded,
+    _premultiplyAlpha(decoded),
     width: landscape ? avatarStorageSide : null,
     height: landscape ? null : avatarStorageSide,
-    interpolation: img.Interpolation.cubic,
+    // La moyenne des pixels d'origine : les autres réglages n'en lisent que
+    // quelques-uns et laissent des bords en escalier.
+    interpolation: img.Interpolation.average,
   );
   return (
-    bytes: encodeAvatar(resized),
+    bytes: encodeAvatar(unpremultiplyAlpha(resized)),
     reencoded: true,
   );
 }

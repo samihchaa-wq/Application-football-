@@ -119,6 +119,41 @@ void main() {
       expect(decoded.getPixel(0, 0).a, 0);
     });
 
+    test('une photo réduite n’a pas de bords en escalier', () {
+      // Rayures d'un pixel : bien réduites, elles se fondent en gris.
+      final source = img.Image(width: 800, height: 800);
+      for (final pixel in source) {
+        final value = pixel.x.isEven ? 0 : 255;
+        pixel.setRgb(value, value, value);
+      }
+
+      final prepared = downscaleAvatar(img.encodePng(source));
+      final photo = img.decodeImage(prepared.bytes)!;
+      final reds = [for (final pixel in photo) pixel.r];
+      final mean = reds.reduce((a, b) => a + b) / reds.length;
+      final spread = reds.map((r) => (r - mean).abs()).reduce((a, b) => a + b) /
+          reds.length;
+      expect(mean, closeTo(127, 10));
+      expect(spread, lessThan(45));
+    });
+
+    test('une photo détourée réduite ne prend pas de liseré sombre', () {
+      // Disque blanc entouré de noir invisible, comme une vraie photo détourée.
+      final source = img.Image(width: 800, height: 800, numChannels: 4);
+      for (final pixel in source) {
+        final dx = pixel.x - 400, dy = pixel.y - 400;
+        if (dx * dx + dy * dy < 300 * 300) pixel.setRgba(255, 255, 255, 255);
+      }
+
+      final photo =
+          img.decodePng(downscaleAvatar(img.encodePng(source)).bytes)!;
+      final edge = photo.where((pixel) => pixel.a > 20 && pixel.a < 255);
+      expect(edge, isNotEmpty);
+      for (final pixel in edge) {
+        expect(pixel.r, greaterThan(235), reason: '${pixel.x},${pixel.y}');
+      }
+    });
+
     test('des octets illisibles sont laissés à la validation d’envoi', () {
       final source = Uint8List.fromList([1, 2, 3, 4]);
       final prepared = downscaleAvatar(source);

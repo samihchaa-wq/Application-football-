@@ -53,7 +53,14 @@ class DesktopZoom extends StatelessWidget {
                   width: vw,
                   height: vh,
                   child: MediaQuery(
-                    data: MediaQuery.of(context).copyWith(size: Size(vw, vh)),
+                    data: MediaQuery.of(context).copyWith(
+                      size: Size(vw, vh),
+                      // Les images se préparent à la taille vue à l'écran :
+                      // sans cela, un badge était décodé trop petit puis
+                      // agrandi, donc flou.
+                      devicePixelRatio:
+                          MediaQuery.devicePixelRatioOf(context) * s,
+                    ),
                     child: child,
                   ),
                 ),

@@ -276,7 +276,8 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
       source,
       ui.Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble()),
       ui.Rect.fromLTWH(left, top, drawWidth, drawHeight),
-      ui.Paint()..filterQuality = ui.FilterQuality.high,
+      // Voir photo_crop_preview.dart : « high » crénelle les réductions.
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
 
     final picture = recorder.endRecording();
@@ -396,7 +397,6 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
                                     child: Image.memory(
                                       bytes,
                                       fit: BoxFit.contain,
-                                      filterQuality: FilterQuality.high,
                                       gaplessPlayback: true,
                                       errorBuilder: (_, __, ___) {
                                         WidgetsBinding.instance

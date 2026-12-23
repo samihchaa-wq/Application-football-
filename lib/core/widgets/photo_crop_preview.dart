@@ -186,7 +186,10 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
       source,
       ui.Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble()),
       ui.Rect.fromLTWH(0, 0, _childWidth, _childHeight),
-      ui.Paint()..filterQuality = ui.FilterQuality.high,
+      // « medium » et pas « high », réservé aux agrandissements : une photo de
+      // téléphone est réduite près de dix fois, et « high » l'enregistrait
+      // avec des bords en escalier.
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );
 
     final picture = recorder.endRecording();
@@ -252,7 +255,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
               width: _childWidth,
               height: _childHeight,
               fit: BoxFit.fill,
-              filterQuality: FilterQuality.high,
             ),
           );
 

@@ -18,12 +18,14 @@ void main() {
         addTearDown(tester.view.reset);
         late Size read;
         late Size available;
+        late double pixels;
         await tester.pumpWidget(
           MaterialApp(
             home: const SizedBox.shrink(),
             builder: (context, _) => DesktopZoom(
               builder: (context) {
                 read = MediaQuery.sizeOf(context);
+                pixels = MediaQuery.devicePixelRatioOf(context);
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     available = constraints.biggest;
@@ -35,6 +37,11 @@ void main() {
           ),
         );
         expect(read, available);
+        // Un badge de 100 points occupe 100 × [pixels] pixels à l'écran.
+        expect(
+          pixels,
+          closeTo(DesktopZoom.scaleFor(window.width, window.height), .001),
+        );
       },
     );
   }
