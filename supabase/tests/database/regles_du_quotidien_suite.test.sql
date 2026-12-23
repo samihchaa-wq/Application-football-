@@ -154,6 +154,41 @@ select id, '7e310000-0000-0000-0000-000000000003', 2, true
 from public.matches where id::text like '7e340000-%'
 on conflict (match_id, profile_id) do update set predicted_score_as_grinta = 2, is_filled = true;
 
+-- Feuille du Live : qui sort de l'effectif quitte celle du match préparé, pas
+-- celles des autres matchs.
+insert into public.match_composition_entries(match_id, participant_id, zone)
+select match_id, id, 'bench' from public.match_sport_participants
+where season_player_id = '7e370000-0000-0000-0000-000000000003'
+on conflict (match_id, participant_id) do update set zone = 'bench';
+update public.match_sport_participants set is_eligible = false
+where season_player_id = '7e370000-0000-0000-0000-000000000003';
+select private.align_match_live_lineup_participants('7e340000-0000-0000-0000-000000000001');
+select is((select array_agg(entry.match_id) from public.match_composition_entries entry
+  join public.match_sport_participants participant on participant.id = entry.participant_id
+  where participant.season_player_id = '7e370000-0000-0000-0000-000000000003'),
+  array['7e340000-0000-0000-0000-000000000002']::uuid[],
+  'sorti de l''effectif : il quitte la feuille de ce match seulement');
+
+-- Convocations publiées : seul qui attend une place pour ce match est prévenu.
+create temporary table prevenus (match_id uuid, profile_id uuid);
+grant insert on prevenus to public;
+create or replace function private.dispatch_waitlist_demotion_push(p_match_id uuid, p_profile_id uuid)
+returns boolean language plpgsql security definer set search_path to '' as $function$
+begin
+  insert into pg_temp.prevenus values (p_match_id, p_profile_id);
+  return true;
+end;
+$function$;
+update public.match_sport_workflows set convocation_state = 'draft';
+update public.match_sport_participants set is_eligible = true, availability_status = 'available',
+  convocation_status = case when match_id = '7e340000-0000-0000-0000-000000000002'
+    then 'not_convoked' else 'convoked' end::public.sport_convocation_status
+where season_player_id = '7e370000-0000-0000-0000-000000000003';
+update public.match_sport_workflows set convocation_state = 'published';
+select results_eq('select * from prevenus',
+  $$values ('7e340000-0000-0000-0000-000000000002'::uuid, '7e310000-0000-0000-0000-000000000003'::uuid)$$,
+  'qui passe en liste d''attente est prévenu, pour ce match');
+
 -- Notifications lues : les miennes, de ce genre, de ce match.
 insert into private.notification_history(profile_id, kind, match_id, title)
 values
@@ -213,6 +248,27 @@ select results_eq(
     where id = '7e340000-0000-0000-0000-000000000002'$$,
   $$select (now() at time zone 'Europe/Paris')::date + 185 + time '18:30'$$,
   'le rendez-vous suit le match, à la même heure');
+
+-- Match reporté : ouvert à la main, il reste ouvert ; ouverture automatique,
+-- elle suit la nouvelle date.
+insert into public.matches(id, season_id, opponent_id, match_date, match_time, location,
+  planned_duration_minutes, status, match_type, created_by)
+values ('7e340000-0000-0000-0000-000000000003', '7e320000-0000-0000-0000-000000000001',
+  '7e330000-0000-0000-0000-000000000001', (now() at time zone 'Europe/Paris')::date + 1, '20:00',
+  'domicile', 90, 'a_venir', 'amical', '7e310000-0000-0000-0000-000000000001');
+select private.configure_match_sport_workflow_v2('7e340000-0000-0000-0000-000000000003', 30,
+  'automatic', null);
+select is((select availability_state::text from public.match_sport_workflows
+  where match_id = '7e340000-0000-0000-0000-000000000003'), 'open', 'la veille, les présences sont ouvertes');
+update public.matches set match_date = match_date + 60
+where id = '7e340000-0000-0000-0000-000000000003';
+select results_eq(
+  $$select workflow.availability_schedule_mode, workflow.availability_state::text,
+      workflow.availability_opens_at = private.match_features_open_at(match.kickoff_at)
+    from public.match_sport_workflows workflow join public.matches match on match.id = workflow.match_id
+    where match.id::text like '7e340000-%' order by match.id$$,
+  $$values ('now'::text, 'open'::text, false), ('automatic', 'pending', true)$$,
+  'un report ne referme que les présences ouvertes automatiquement');
 
 -- Dernières rencontres : les cinq plus récentes avant ce match.
 insert into public.historical_match_scores(id, opponent_id, match_date, score_as_grinta,
@@ -291,6 +347,40 @@ select is(public.admin_count_year_ceremony_category_votes('gant'), 1,
 select ok(public.admin_close_year_ceremony(), 'l''administrateur ferme le vote');
 select pg_temp.moi(2);
 select throws_ok('select pg_temp.vote(''or'', 1)', '22023', null, 'vote fermé : trop tard');
+
+-- Homme du match : un vote jamais ouvert se ferme à son heure ; le gagnant est
+-- félicité, les autres présents l'apprennent, sauf qui a coupé ces messages.
+insert into public.season_players(id, season_id, first_name, last_name, is_goalkeeper,
+  is_active, is_coach, profile_id)
+values ('7e370000-0000-0000-0000-000000000001', '7e320000-0000-0000-0000-000000000001',
+  'Ada', 'Admin', false, true, false, '7e310000-0000-0000-0000-000000000001');
+insert into public.match_sport_participants(match_id, season_player_id)
+select '7e340000-0000-0000-0000-000000000002', id from public.season_players
+where id::text like '7e370000-%' on conflict do nothing;
+update public.match_sport_participants set final_presence_status = 'present'
+where match_id = '7e340000-0000-0000-0000-000000000002';
+update public.profiles set notify_motm_vote = false
+where id = '7e310000-0000-0000-0000-000000000002';
+insert into public.match_sport_motm_elections(match_id, finalization_version, state, opens_at, closes_at)
+values ('7e340000-0000-0000-0000-000000000002', 1, 'draft', now() - interval '2 days',
+  now() - interval '1 day');
+insert into public.match_sport_motm_votes(match_id, voter_profile_id, candidate_participant_id,
+  finalization_version)
+select match_id, '7e310000-0000-0000-0000-000000000001', id, 1
+from public.match_sport_participants
+where match_id = '7e340000-0000-0000-0000-000000000002' and season_player_id = '7e370000-0000-0000-0000-000000000003';
+select private.transition_match_motm_election('7e340000-0000-0000-0000-000000000002');
+select is((select state::text from public.match_sport_motm_elections
+  where match_id = '7e340000-0000-0000-0000-000000000002'), 'closed', 'le vote est fermé');
+select is(private.match_motm_result_notification_payloads('7e340000-0000-0000-0000-000000000002'),
+  jsonb_build_object(
+    'winner_profile_ids', jsonb_build_array('7e310000-0000-0000-0000-000000000003'),
+    'winner_title', 'Homme du match',
+    'winner_message', 'Bravo, tu es l’Homme du match !',
+    'general_profile_ids', jsonb_build_array('7e310000-0000-0000-0000-000000000001'),
+    'general_title', 'Homme du match',
+    'general_message', 'Paul est l’Homme du match !'),
+  'à chacun son message');
 
 select * from finish();
 rollback;
