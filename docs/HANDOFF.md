@@ -1,9 +1,11 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 22 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 
+- **En ligne depuis le 23/12/2026 à 3 h 27 (heure de Paris)**, commit de fusion `25aeaf1`. Publié : 21 migrations (248 au total, dernière `20261223230000`), 11 fonctions serveur, site `0.3.3+97-25aeaf1a31b9`. Version précédente du site : `1221412` (« Déployer Cloudflare » accepte ce commit ; la base ne revient pas en arrière, mais l'ancienne appli fonctionne avec).
+- Contrôlé en production juste après, en lecture seule : structure de la base identique à une base neuve ; aucune ligne perdue ; statistiques d'AS Grinta identiques au chiffre près ; plus de 1 000 lectures de l'appli rejouées avec un admin et un joueur d'AS Grinta et l'admin de Démo 11, sans nouvelle erreur ; 26 tâches planifiées sans échec ; aucune notification en double ; un navigateur qui avait l'ancienne version a pris la nouvelle à la première ouverture.
 - Fait : liste complète et numérotée des corrections dans la description de la PR #656. 21 migrations, toutes des ajouts (`20261223030000` à `20261223230000`).
 - Décidé par Samih : « Démo 11 » est le club de démonstration (`clubs.is_demo`) ; la liste des corrections lui est donnée avant toute demande de publication ; les changements de design (audit fait par un autre assistant) s'ajoutent après la mise en ligne de ces corrections.
 - Règles à connaître pour la suite :
@@ -27,8 +29,8 @@
   - noter la date de fin des jetons Cloudflare et Supabase : les publications et les sauvegardes en dépendent ;
   - surveillance extérieure du site ; Brevo gratuit limité à 300 e-mails par jour.
 - Ne pas couper les anciennes clés Supabase : `production_backup.yml` et `commercial_restore_drill.yml` lisent encore la clé `service_role`.
-- Choix faits sans règle écrite, à confirmer par Samih : matchs passés comptés dans « Actuelle », les badges et les titres ; coach redevenu joueur qui reprend sa place ; remboursements déduits du livre des recettes (avis d'un comptable) ; délai de réponse du récap compté depuis l'ouverture réelle.
-- Relecture indépendante de la nuit du 23/12 (autre compte) : fichier `relecture-nuit.md` attendu. Vérifier chaque point avant de corriger, et ne fusionner la PR #656 qu'avec l'accord explicite de Samih.
+- Choix faits sans règle écrite, acceptés par Samih le 23/12 (« tous les correctifs sont tops ») : matchs passés comptés dans « Actuelle », les badges et les titres ; coach redevenu joueur qui reprend sa place ; remboursements déduits du livre des recettes (l'avis d'un comptable reste conseillé) ; délai de réponse du récap compté depuis l'ouverture réelle.
+- Relecture indépendante de la nuit du 23/12 (autre compte) : fichier `relecture-nuit.md` attendu. Vérifier chaque point avant de corriger, puis ouvrir une nouvelle PR. Les changements de design viennent après.
 
 ## Fonctions exposées de la base (06/12/2026, branche claude/project-thread-m2ujkk)
 

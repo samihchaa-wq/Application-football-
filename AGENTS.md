@@ -185,6 +185,4 @@ Les valeurs opérationnelles comme les feature flags, le coupe-circuit des notif
 
 ## Verrou de migrations
 
-`supabase/production_migrations.lock` représente l’état distant vérifié au moment de sa synchronisation : nombre de migrations, dernière version et empreinte.
-
-Le workflow de garde contrôle ce verrou selon les événements configurés. Après un déploiement vérifié, la resynchronisation passe par le mécanisme dédié du dépôt ; une PR fonctionnelle ne doit jamais modifier le lock pour masquer une dérive.
+Ce dépôt n’a pas de fichier `supabase/production_migrations.lock` : l’écart avec la base distante est contrôlé par `tool/check_commercial_migration_state.py`, lancé avant et après les migrations par la publication automatique. Ne pas créer ce fichier pour masquer une dérive.
