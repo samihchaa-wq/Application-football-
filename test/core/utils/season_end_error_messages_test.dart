@@ -5,7 +5,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// « Finir la saison » refusé par le serveur : l'administrateur doit savoir
 /// quoi faire, pas seulement que c'est impossible.
 void main() {
-  test('fenêtre de correction : dire d’attendre, sans durée (réglable par club)', () {
+  test(
+      'fenêtre de correction : dire d’attendre, sans durée (réglable par club)',
+      () {
     const error = PostgrestException(
       message: 'Une saison ne peut pas être archivée pendant une fenêtre de '
           'correction de match.',
