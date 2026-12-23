@@ -340,7 +340,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 ],
               ),
               Text(
-                'Données chargées le ${_date(snapshot.fetchedAt)} · heure de cet appareil',
+                'Données chargées le ${_date(snapshot.fetchedAt)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               if (canGoBack)

@@ -144,6 +144,29 @@ select ok(
   'le dernier point de la courbe est aujourd''hui'
 );
 
+-- Un remboursement partiel : « Total payé » le déduit, comme la Caisse.
+select private.apply_refund(
+  (select id from public.club_payments
+   where club_id = (select id from test_clubs where label = 'bravo')),
+  2505, 'virement', 'geste commercial', null, null);
+set local role authenticated;
+create temporary table overview_after on commit drop as
+select public.platform_control_overview() as data;
+reset role;
+select is(
+  (select (row_data ->> 'paid_cents')::int
+   from overview_after, jsonb_array_elements(overview_after.data -> 'clubs') row_data
+   where row_data ->> 'id' = (select id::text from test_clubs where label = 'bravo')),
+  5000, 'total payé par Bravo : remboursement déduit');
+select is(
+  (select (data -> 'totals' ->> 'collected_total_cents')::int from overview)
+    - (select (data -> 'totals' ->> 'collected_total_cents')::int from overview_after),
+  2505, 'total encaissé : remboursement déduit');
+select is(
+  (select (data -> 'totals' ->> 'collected_year_cents')::int from overview)
+    - (select (data -> 'totals' ->> 'collected_year_cents')::int from overview_after),
+  2505, 'encaissé cette année : remboursement déduit');
+
 -- Accès refusé à un admin de club.
 select set_config('request.jwt.claims',
   '{"sub":"7a000000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated"}', true);
