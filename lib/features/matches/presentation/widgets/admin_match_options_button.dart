@@ -86,8 +86,16 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           '(chronomètre, buts, remplacements), la composition et les '
           'pronostics. C’est définitif.';
     }
-    return 'Le match, ses pronostics, ses buteurs et ses statistiques seront '
-        'définitivement supprimés.';
+    const removed = 'Le match, les réponses des joueurs et leurs pronostics '
+        'seront définitivement supprimés.';
+    // Un match supprimé disparaît du calendrier sans un message, alors qu'une
+    // annulation prévient les joueurs dans les sept jours qui précèdent.
+    final expected = !match.isCancelled &&
+        match.kickoffAt.isBefore(now.add(const Duration(days: 7)));
+    return expected
+        ? '$removed\n\nLes joueurs ne seront pas prévenus. Pour les prévenir, '
+            'choisis plutôt «\u00A0Annuler le match\u00A0».'
+        : removed;
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {

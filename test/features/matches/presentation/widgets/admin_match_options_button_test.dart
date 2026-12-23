@@ -66,6 +66,32 @@ void main() {
     expect(find.text('Supprimer'), findsOneWidget);
   });
 
+  for (final (state, status, days, warned) in const [
+    ('cette semaine', 'a_venir', 5, true),
+    ('dans trois semaines', 'a_venir', 21, false),
+    ('déjà annulé', 'annule', 5, false),
+  ]) {
+    testWidgets('supprimer un match $state : dit si les joueurs l’ignoreront',
+        (tester) async {
+      await _pump(
+        tester,
+        _match(
+          kickoffAt: DateTime.now().add(Duration(days: days)),
+          status: status,
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('définitivement supprimés'), findsOneWidget);
+      expect(
+        find.textContaining('Les joueurs ne seront pas prévenus'),
+        warned ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
   testWidgets(
       'un match verrouillé (10 min avant le coup d’envoi) peut encore être '
       'annulé, mais plus modifié', (tester) async {

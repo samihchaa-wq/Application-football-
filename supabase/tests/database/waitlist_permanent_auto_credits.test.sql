@@ -118,6 +118,9 @@ select is(
   'aucun credit avant le coup d envoi meme en forçant'
 );
 
+-- Ici le temps passe, ce n'est pas un report : un vrai changement de date
+-- redemanderait leur présence aux joueurs.
+alter table public.matches disable trigger trg_notification_match_changes;
 update public.matches
 set match_date = ((now() - interval '1 day') at time zone 'Europe/Paris')::date,
     match_time = ((now() - interval '1 day') at time zone 'Europe/Paris')::time
