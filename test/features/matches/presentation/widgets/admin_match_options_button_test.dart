@@ -1,8 +1,13 @@
+import 'dart:async';
+
+import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/admin_match_options_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 MatchModel _match({required DateTime kickoffAt, required String status}) =>
     MatchModel(
@@ -189,4 +194,69 @@ void main() {
       isFalse,
     );
   });
+
+  testWidgets('la carte disparaît avec le match : le message reste', (
+    tester,
+  ) async {
+    final shown = ValueNotifier(true);
+    final reloaded = Completer<void>();
+    addTearDown(shown.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          matchesControllerProvider.overrideWith(
+            (ref) => _DeletingController(ref, () {
+              shown.value = false;
+              return reloaded.future;
+            }),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: ValueListenableBuilder(
+              valueListenable: shown,
+              builder: (_, visible, __) => visible
+                  ? AdminMatchOptionsButton(
+                      match: _match(
+                        kickoffAt: DateTime.now().add(const Duration(days: 5)),
+                        status: 'a_venir',
+                      ),
+                    )
+                  : const Text('plus de match'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    expect(find.text('plus de match'), findsOneWidget);
+
+    reloaded.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Match supprimé.'), findsOneWidget);
+  });
+}
+
+/// Recharge lente : la liste est redessinée sans le match avant la fin.
+class _DeletingController extends MatchesController {
+  _DeletingController(Ref ref, this.onDeleted)
+      : super(MatchesRepository(_client), ref);
+
+  static final _client = SupabaseClient(
+    'http://127.0.0.1:1',
+    'test-key',
+    authOptions: const AuthClientOptions(autoRefreshToken: false),
+  );
+  final Future<void> Function() onDeleted;
+
+  @override
+  Future<String?> deleteMatch(String id) async {
+    await onDeleted();
+    return null;
+  }
 }

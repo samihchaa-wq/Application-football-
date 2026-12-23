@@ -32,13 +32,15 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     Future<void> Function() action, {
     required String seasonId,
   }) async {
+    // La page peut être quittée avant la réponse.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await action();
     } catch (error) {
       _toast('Enregistrement impossible. ${humanizeError(error)}');
     }
-    ref.invalidate(licenseExpensesProvider(seasonId));
-    ref.invalidate(seasonLicensesProvider(seasonId));
+    container.invalidate(licenseExpensesProvider(seasonId));
+    container.invalidate(seasonLicensesProvider(seasonId));
   }
 
   Future<String?> _askLabel({String initial = '', required String title}) {

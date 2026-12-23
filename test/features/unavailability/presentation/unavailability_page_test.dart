@@ -27,6 +27,7 @@ class _FakeRepository implements PlayerUnavailabilityRepository {
 
   @override
   Future<void> cancel(String id) async {
+    await gate?.future;
     cancelled.add(id);
     mine = mine.where((period) => period.id != id).toList();
   }
@@ -145,6 +146,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Hugo Lefèvre'), findsWidgets);
     expect(find.textContaining('Vacances c'), findsWidgets);
+  });
+
+  testWidgets('page quittée pendant l’annulation : le bon message', (
+    tester,
+  ) async {
+    final repository = _FakeRepository(mine: [_period('b')]);
+    final gate = repository.gate = Completer<void>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerUnavailabilityRepositoryProvider.overrideWithValue(repository),
+          isAdminViewProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: const Scaffold(body: Text('accueil')),
+        ),
+      ),
+    );
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(builder: (_) => const UnavailabilityPage()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler la période'));
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(repository.cancelled, ['b']);
+    expect(find.text('Indisponibilité annulée.'), findsOneWidget);
   });
 
   // La fenêtre se ferme en touchant à côté, même pendant l'enregistrement :

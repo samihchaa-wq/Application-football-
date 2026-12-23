@@ -72,16 +72,18 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
   Future<void> _save() async {
     final value = _parsed;
     if (!_canSave || value == null) return;
+    // La fenêtre peut être fermée avant la réponse.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _saving = true);
     try {
       await ref.read(badgeAdminRepositoryProvider).updateBadgeThreshold(
             badgeCode: widget.badge.code,
             threshold: value,
           );
-      ref.invalidate(badgeCatalogProvider);
-      ref.invalidate(myArmoireProvider);
-      ref.invalidate(featuredBadgesProvider);
-      ref.invalidate(statisticsBadgeEmblemsProvider);
+      container.invalidate(badgeCatalogProvider);
+      container.invalidate(myArmoireProvider);
+      container.invalidate(featuredBadgesProvider);
+      container.invalidate(statisticsBadgeEmblemsProvider);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       closeWindow(context);

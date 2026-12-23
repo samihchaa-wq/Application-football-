@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,17 +106,63 @@ void main() {
     // Après l'échec, on peut réessayer.
     expect(saveEnabled(tester), isTrue);
   });
+
+  // La liste des badges reste affichée dessous : sans relecture, elle gardait
+  // l'ancien seuil.
+  testWidgets('fenêtre fermée avant la réponse : la liste est relue quand même',
+      (tester) async {
+    var reads = 0;
+    final answer = Completer<void>();
+    repository = _FakeAdminRepository()..answer = answer.future;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          badgeAdminRepositoryProvider.overrideWithValue(repository),
+          badgeCatalogProvider.overrideWith((ref) async {
+            reads++;
+            return const [badge];
+          }),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(builder: (_, ref, __) {
+              ref.watch(badgeCatalogProvider);
+              return const BadgeThresholdEditorButton(badge: badge);
+            }),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('badge-threshold-edit')));
+    await tester.pumpAndSettle();
+    await type(tester, '60');
+    await tester.tap(find.byKey(const Key('badge-threshold-save')));
+    await tester.pump();
+    Navigator.of(
+      tester.element(find.byKey(const Key('badge-threshold-field'))),
+    ).pop();
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(repository.sent, [('buts_50', 60)]);
+    expect(reads, 2);
+    expect(find.byKey(const Key('badge-threshold-edit')), findsOneWidget);
+  });
 }
 
 class _FakeAdminRepository implements BadgeAdminRepository {
   final sent = <(String, int)>[];
   Object? failWith;
+  Future<void>? answer;
 
   @override
   Future<int> updateBadgeThreshold({
     required String badgeCode,
     required int threshold,
   }) async {
+    await answer;
     if (failWith != null) throw failWith!;
     sent.add((badgeCode, threshold));
     return threshold;

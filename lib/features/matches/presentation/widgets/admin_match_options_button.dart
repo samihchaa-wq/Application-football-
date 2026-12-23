@@ -63,10 +63,11 @@ class AdminMatchOptionsButton extends ConsumerWidget {
         false;
     if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final failure = await ref
         .read(matchesControllerProvider.notifier)
         .cancelMatch(match.id);
-    ref.invalidate(matchDetailsProvider(match.id));
+    container.invalidate(matchDetailsProvider(match.id));
     messenger.showSnackBar(SnackBar(content: Text(failure ?? 'Match annulé.')));
   }
 
@@ -118,15 +119,17 @@ class AdminMatchOptionsButton extends ConsumerWidget {
         false;
     if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // La carte du match, donc ce bouton, disparaît avec lui.
+    final container = ProviderScope.containerOf(context, listen: false);
     final failure = await ref
         .read(matchesControllerProvider.notifier)
         .deleteMatch(match.id);
-    ref.invalidate(matchDetailsProvider(match.id));
+    container.invalidate(matchDetailsProvider(match.id));
     if (failure == null) {
       // La suppression recharge brièvement la liste complète. Pendant ce
       // rafraîchissement le ScrollController peut être clampé à 0 ; on force
       // donc un nouvel ancrage sur le match pertinent une fois la liste prête.
-      ref.read(matchesFocusRequestProvider.notifier).state++;
+      container.read(matchesFocusRequestProvider.notifier).state++;
       messenger.showSnackBar(const SnackBar(content: Text('Match supprimé.')));
       return;
     }

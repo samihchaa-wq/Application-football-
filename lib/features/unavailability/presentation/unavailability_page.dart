@@ -79,6 +79,9 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
     PlayerUnavailability unavailability,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    // La page peut être quittée avant la réponse : le message restait alors
+    // une erreur, pour une annulation bien faite.
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -104,11 +107,11 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
     if (confirmed != true) return;
 
     try {
-      await ref
+      await container
           .read(playerUnavailabilityRepositoryProvider)
           .cancel(unavailability.id);
-      ref.invalidate(myUnavailabilitiesProvider);
-      ref.invalidate(clubUnavailabilitiesProvider);
+      container.invalidate(myUnavailabilitiesProvider);
+      container.invalidate(clubUnavailabilitiesProvider);
       messenger.showSnackBar(
         const SnackBar(content: Text('Indisponibilité annulée.')),
       );
