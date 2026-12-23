@@ -2,6 +2,23 @@
 
 **Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
+## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, nouvelle PR à valider)
+
+- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 14 migrations, toutes des ajouts (`20261224000000` à `20261224130000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
+- **À publier avant** : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
+- Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
+- Règles à connaître pour la suite :
+  - une table citée par une fonction du rôle `club_scope` doit lui être ouverte (politiques `club_scope_access` + `club_isolation`) : `resultats_des_grands_clubs.test.sql` le vérifie pour toutes ;
+  - au-delà de 60 comptes, les badges passent par la file `private.badge_recalc_pending`, traitée chaque minute ;
+  - badges : jamais de calcul au milieu d'un compte rendu, seulement une fois buteurs, présents et score écrits ;
+  - récap et Ballon d'or gardent l'année où l'administrateur les a ouverts ;
+  - fin de saison automatique : elle attend les résultats (14 jours au plus) et la fin du vote de l'Homme du match ;
+  - cotes : plus aucun recalcul une fois les pronostics fermés ;
+  - export du club : jamais qui a voté pour qui, ni les pronostics des autres avant la fin du match ;
+  - météo : seulement à 7 jours du match, une mesure absente reste absente ;
+  - bouton placé sous une zone de geste : la zone doit entourer l'écran, pas le recouvrir (sinon elle prend l'appui).
+- Pas essayé pour de vrai : iPhone, notification reçue sur un téléphone, page de paiement Stripe.
+
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 
 - **En ligne depuis le 23/12/2026 à 3 h 27 (heure de Paris)**, commit de fusion `25aeaf1`. Publié : 21 migrations (248 au total, dernière `20261223230000`), 11 fonctions serveur, site `0.3.3+97-25aeaf1a31b9`. Version précédente du site : `1221412` (« Déployer Cloudflare » accepte ce commit ; la base ne revient pas en arrière, mais l'ancienne appli fonctionne avec).
