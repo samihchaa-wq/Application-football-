@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -93,7 +94,7 @@ class _MatchAvailabilitySelectorState
         // lui-même saisi et où le modifier.
         if (value != null &&
             value.isUnavailablePeriod &&
-            DateTime.now().isBefore(value.kickoffAt)) {
+            ServerClock.now().isBefore(value.kickoffAt)) {
           if (widget.compact) {
             return const Tooltip(
               message: 'Indisponibilité déclarée',

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/domain/club_event.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -160,7 +161,7 @@ class ClubEventsRepository {
           'title': title.trim(),
           'starts_at': startsAt.toUtc().toIso8601String(),
           'location': location.trim(),
-          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_at': ServerClock.now().toUtc().toIso8601String(),
         })
         .eq('id', id)
         .select('id')

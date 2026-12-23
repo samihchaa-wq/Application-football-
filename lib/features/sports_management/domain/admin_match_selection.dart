@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 
 /// Match ouvert par défaut par les écrans d'administration sportive.
@@ -17,7 +18,7 @@ String? defaultAdminMatchId(
 }) {
   if (matches.isEmpty) return null;
 
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   AdminSportMatch? next;
   AdminSportMatch? previous;
 

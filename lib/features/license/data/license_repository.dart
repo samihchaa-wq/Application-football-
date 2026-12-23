@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -76,7 +77,7 @@ class LicenseRepository {
     await _client.from('season_player_licenses').upsert({
       'season_player_id': playerId,
       'license_paid': paid,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      'updated_at': ServerClock.now().toUtc().toIso8601String(),
     }, onConflict: 'season_player_id');
   }
 

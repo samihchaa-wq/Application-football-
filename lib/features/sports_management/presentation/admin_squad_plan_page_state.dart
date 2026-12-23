@@ -228,7 +228,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
       final saved = results[1] as MatchComposition?;
       final reminders = results[2] as AvailabilityReminderSummary;
       final benchHistory = results[3] as FinishedBenchHistory;
-      final kickoffPassed = !DateTime.now().isBefore(convocations.kickoffAt);
+      final kickoffPassed = !ServerClock.now().isBefore(convocations.kickoffAt);
       final finalization = kickoffPassed
           ? await ref
               .read(sportMatchFinalizationRepositoryProvider)

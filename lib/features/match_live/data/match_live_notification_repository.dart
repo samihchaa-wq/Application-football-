@@ -2,6 +2,7 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/data/upcoming_match_states_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -103,7 +104,7 @@ final matchLiveNotificationStatusProvider = FutureProvider.autoDispose
 
   // Si l'écran reste ouvert avant J-6 12 h, la cloche doit apparaître toute
   // seule au moment de l'ouverture sans imposer un pull-to-refresh.
-  final delay = matchLiveNotificationRecheckDelay(status, DateTime.now());
+  final delay = matchLiveNotificationRecheckDelay(status, ServerClock.now());
   if (delay != null) {
     final timer = Timer(delay, () => ref.invalidateSelf());
     ref.onDispose(timer.cancel);
