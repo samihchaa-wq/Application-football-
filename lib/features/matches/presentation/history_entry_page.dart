@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -101,6 +102,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text('Changer de dispositif\u00A0?'),
           content: const Text(
             'Les titulaires déjà placés seront retirés de la composition.',
@@ -148,6 +150,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Ancien joueur'),
         content: TextField(
           key: const Key('history-former-player-name'),
@@ -316,6 +319,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                   style: theme.textTheme.bodySmall,
                 ),
               ],
+              const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('history-open-import'),
                 onPressed: () => Navigator.of(context).push(
@@ -387,10 +391,11 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
         textEditingController: _opponentController,
         focusNode: _opponentFocus,
         optionsBuilder: (value) {
-          final query = value.text.trim().toLowerCase();
-          if (query.isEmpty) return const Iterable<String>.empty();
+          final query = value.text.trim();
+          // La liste s'ouvre dès l'appui, comme pour un match à venir.
+          if (query.isEmpty) return entryContext.opponents.take(8);
           return entryContext.opponents
-              .where((name) => name.toLowerCase().contains(query))
+              .where((name) => nameContains(name, query))
               .take(8);
         },
         fieldViewBuilder: (context, controller, focusNode, onSubmit) {
@@ -764,7 +769,13 @@ class _Stepper extends StatelessWidget {
               tooltip: 'Retirer',
               onPressed: value <= 0 ? null : () => onChanged(value - 1),
             ),
-            Text('$value', style: theme.textTheme.headlineSmall),
+            // Petit téléphone : le score rétrécit, les boutons restent entiers.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('$value', style: theme.textTheme.headlineSmall),
+              ),
+            ),
             IconButton.outlined(
               icon: const Icon(Icons.add),
               tooltip: 'Ajouter',

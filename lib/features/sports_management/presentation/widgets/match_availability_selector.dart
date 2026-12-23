@@ -195,8 +195,9 @@ class _MatchAvailabilitySelectorState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(
-            'Passer de « $currentLabel » à « $targetLabel »\u00A0?',
+            'Passer de «\u00A0$currentLabel\u00A0» à «\u00A0$targetLabel\u00A0»\u00A0?',
           ),
           actions: [
             TextButton(
@@ -533,12 +534,10 @@ class _CompactAvailabilityChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       enabled: onPressed != null,
-      label: label,
-      excludeSemantics: true,
-      onTap: onPressed,
       child: SizedBox(
         height: 40,
         child: Material(
@@ -620,13 +619,15 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(fontWeight: FontWeight.w400),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    availability.unavailabilityReason ?? '',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  if (availability.unavailabilityReason case final reason?) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      reason,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 6),
                   Text(
                     'Modifie ou annule ta période dans Paramètres.',

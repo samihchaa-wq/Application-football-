@@ -14,6 +14,11 @@ import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+/// Largeur minimale des deux colonnes de chiffres. Petit téléphone ou texte
+/// agrandi : elles glissent sur le côté comme les statistiques, au lieu de
+/// pousser le « + » hors de l'écran.
+const _minScrollableWidth = 192.0;
+
 class AdminWaitlistPage extends ConsumerStatefulWidget {
   const AdminWaitlistPage({super.key, this.editable = true});
 
@@ -279,13 +284,19 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
                   pfTablePinnedWidthForNames(
                     context,
                     _entries.map((entry) => entry.displayName),
+                    // Filet vertical : sans son pixel, le nom le plus long
+                    // était toujours coupé.
+                    trailingWidth: 1,
                   ),
                   88.0,
                 );
                 return StickyHeaderTableCard(
                   key: const ValueKey('waitlist-table'),
                   onRefresh: _load,
-                  minWidth: constraints.maxWidth,
+                  minWidth: math.max(
+                    constraints.maxWidth,
+                    pinnedWidth + _minScrollableWidth,
+                  ),
                   pinnedWidth: pinnedWidth,
                   pinnedHeader: const _WaitlistPinnedHeader(),
                   scrollableHeader: const _WaitlistScrollableHeader(),
@@ -328,19 +339,25 @@ class _WaitlistScrollableHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final borderColor = Theme.of(context).colorScheme.outlineVariant;
     final style = pfTableHeaderTextStyle(context).copyWith(height: 1.2);
+    // Grand texte : une ligne de plus plutôt que des mots coupés en deux.
+    final bigText = MediaQuery.textScalerOf(context).scale(1) > 1.25;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _WaitlistHeaderCell(
           flex: 16,
-          label: 'Présences\nsaison passée',
+          label: bigText
+              ? 'Présences\nsaison\npassée'
+              : 'Présences\nsaison passée',
           style: style,
           borderColor: borderColor,
         ),
         _WaitlistHeaderCell(
           flex: 18,
-          label: 'Fois en attente\ncette saison',
+          label: bigText
+              ? 'Fois en\nattente\ncette\nsaison'
+              : 'Fois en attente\ncette saison',
           style: style,
           borderColor: borderColor,
           drawRightBorder: false,
@@ -378,7 +395,11 @@ class _WaitlistHeaderCell extends StatelessWidget {
               ? Border(right: BorderSide(color: borderColor))
               : null,
         ),
-        child: Text(label, textAlign: TextAlign.center, style: style),
+        // Le mot le plus long rapetisse au besoin, il n'est jamais coupé.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, textAlign: TextAlign.center, style: style),
+        ),
       ),
     );
   }
@@ -474,37 +495,40 @@ class _WaitlistScrollableRow extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             child: editable
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _CompactIconButton(
-                        key: ValueKey(
-                          'waitlist-decrement-${entry.seasonPlayerId}',
-                        ),
-                        icon: Icons.remove_circle_outlined,
-                        onPressed: !adjustingCount && waitlistCount > 0
-                            ? onDecrement
-                            : null,
-                      ),
-                      SizedBox(
-                        width: 26,
-                        child: Text(
-                          '$waitlistCount',
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _CompactIconButton(
                           key: ValueKey(
-                            'waitlist-count-${entry.seasonPlayerId}',
+                            'waitlist-decrement-${entry.seasonPlayerId}',
                           ),
-                          textAlign: TextAlign.center,
-                          style: valueStyle,
+                          icon: Icons.remove_circle_outlined,
+                          onPressed: !adjustingCount && waitlistCount > 0
+                              ? onDecrement
+                              : null,
                         ),
-                      ),
-                      _CompactIconButton(
-                        key: ValueKey(
-                          'waitlist-increment-${entry.seasonPlayerId}',
+                        SizedBox(
+                          width: 26,
+                          child: Text(
+                            '$waitlistCount',
+                            key: ValueKey(
+                              'waitlist-count-${entry.seasonPlayerId}',
+                            ),
+                            textAlign: TextAlign.center,
+                            style: valueStyle,
+                          ),
                         ),
-                        icon: Icons.add_circle_outlined,
-                        onPressed: adjustingCount ? null : onIncrement,
-                      ),
-                    ],
+                        _CompactIconButton(
+                          key: ValueKey(
+                            'waitlist-increment-${entry.seasonPlayerId}',
+                          ),
+                          icon: Icons.add_circle_outlined,
+                          onPressed: adjustingCount ? null : onIncrement,
+                        ),
+                      ],
+                    ),
                   )
                 : Text(
                     '$waitlistCount',

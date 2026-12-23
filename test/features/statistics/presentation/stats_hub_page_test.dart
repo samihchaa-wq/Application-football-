@@ -9,6 +9,7 @@ import 'package:petit_filet/features/predictions/data/leaderboard_repository.dar
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,6 +32,7 @@ void main() {
     WidgetTester tester, {
     String? section,
     Size size = const Size(900, 1200),
+    double textScale = 1,
     ClubModules modules = const ClubModules.allEnabled(),
   }) async {
     await tester.binding.setSurfaceSize(size);
@@ -52,7 +54,14 @@ void main() {
           }),
           clubModulesProvider.overrideWith((ref) async => modules),
         ],
-        child: MaterialApp(home: StatsHubPage(initialSection: section)),
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: StatsHubPage(initialSection: section),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -111,6 +120,31 @@ void main() {
     expect(find.text('HDM'), findsOneWidget);
     // La saison en cours montre toujours la colonne des passes décisives.
     expect(find.text('PD'), findsOneWidget);
+  });
+
+  testWidgets('petit téléphone, texte agrandi : rien ne sort du cadre',
+      (tester) async {
+    await pumpStats(
+      tester,
+      section: 'rankings',
+      size: const Size(320, 568),
+      textScale: 1.6,
+    );
+    await tester.tap(find.text('Précédente'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // Le mot entier, rétréci, pas « Précéd… ».
+    expect(
+      tester
+          .renderObject<RenderParagraph>(find.text('Précédente'))
+          .didExceedMaxLines,
+      isFalse,
+    );
+    final message = find.text('Aucun match noté sur la saison précédente.');
+    await tester.ensureVisible(message);
+    await tester.pumpAndSettle();
+    expect(message.hitTestable(), findsOneWidget);
   });
 
   testWidgets('chaque colonne abrégée donne son nom complet', (tester) async {

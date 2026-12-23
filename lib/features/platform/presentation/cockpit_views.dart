@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -131,7 +132,7 @@ class CockpitHomeTiles extends StatelessWidget {
             title: 'Base de données',
             value: (health.failedJobs ?? 0) == 0
                 ? 'OK'
-                : '${health.failedJobs} échec(s)',
+                : AppFormats.counted(health.failedJobs!, 'échec'),
             subtitle: health.failedJobs == null
                 ? 'Tâches : non mesuré'
                 : 'Tâches en échec sur 1 h : ${health.failedJobs}',
@@ -273,7 +274,7 @@ class ServicesHub extends StatelessWidget {
         final failed = snapshot.health?.failedJobs;
         return failed == null
             ? 'Non mesuré'
-            : '$failed tâche(s) en échec (1 h)';
+            : '${AppFormats.counted(failed, 'tâche')} en échec (1 h)';
       case 'site':
         final r = _report(services, 'site');
         return r.isOk

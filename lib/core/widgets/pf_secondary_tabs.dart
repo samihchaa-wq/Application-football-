@@ -106,8 +106,9 @@ class _Pill<T> extends StatelessWidget {
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
-          child: SizedBox(
+          child: Container(
             height: PfSecondaryTabs.height,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Center(
               child: DefaultTextStyle.merge(
                 style: TextStyle(
@@ -126,9 +127,10 @@ class _Pill<T> extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                     ],
+                    // Texte agrandi : le mot rétrécit au lieu d'être coupé.
                     Flexible(
-                      child: DefaultTextStyle.merge(
-                        overflow: TextOverflow.ellipsis,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
                         child: segment.label ?? const SizedBox.shrink(),
                       ),
                     ),

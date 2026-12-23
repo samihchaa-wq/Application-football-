@@ -1,9 +1,16 @@
+import 'package:petit_filet/core/security/password_policy.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
+import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
+import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _password = 'MotDePasse2026';
 
@@ -18,6 +25,8 @@ void main() {
     Size size = const Size(900, 2200),
     String captchaSiteKey = '',
     bool createMode = false,
+    ThemeData? theme,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -26,6 +35,12 @@ void main() {
       ProviderScope(
         overrides: [clubRepositoryProvider.overrideWithValue(repository)],
         child: MaterialApp(
+          theme: theme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: AuthRegisterPage(
             initialInviteCode: code,
             captchaSiteKey: captchaSiteKey,
@@ -80,6 +95,129 @@ void main() {
       find.byKey(const Key('register-invite-code')),
     );
     expect(field.controller!.text, 'ABCDEFGH');
+  });
+
+  testWidgets(
+      'un lien touché pendant l’inscription remplit le code et garde '
+      'la saisie', (tester) async {
+    await pumpPage(tester, createMode: true);
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+
+    await pumpPage(tester, code: 'abcd-efgh');
+
+    final code = tester.widget<TextField>(
+      find.byKey(const Key('register-invite-code')),
+    );
+    expect(code.controller!.text, 'ABCDEFGH');
+    expect(find.text('Karim'), findsOneWidget);
+  });
+
+  testWidgets('le retour du téléphone n’efface pas l’inscription', (
+    tester,
+  ) async {
+    await pumpPage(tester, createMode: true);
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter l’inscription\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Karim'), findsOneWidget);
+  });
+
+  testWidgets('lire deux textes légaux ne fait pas perdre l’inscription', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/auth/register',
+      routes: [
+        GoRoute(
+          path: '/auth/register',
+          builder: (_, __) => const AuthRegisterPage(captchaSiteKey: ''),
+        ),
+        GoRoute(
+          path: '/legal/:slug',
+          builder: (_, state) {
+            final slug = state.pathParameters['slug']!;
+            return LegalDocumentPage(key: ValueKey(slug), slug: slug);
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubRepositoryProvider.overrideWithValue(repository),
+          offerTermsProvider.overrideWith((ref) async => const OfferTerms()),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    router.push('/legal/cgu');
+    await tester.pumpAndSettle();
+    final other = find.widgetWithText(
+      TextButton,
+      legalDocumentBySlug('confidentialite')!.title,
+    );
+    await tester.scrollUntilVisible(
+      other,
+      1500,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(legalDocumentBySlug('confidentialite')!.title),
+      findsWidgets,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Karim'), findsOneWidget);
+  });
+
+  testWidgets('compte créé : l’identifiant est transmis à la connexion', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 2200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/auth/register',
+      routes: [
+        GoRoute(
+          path: '/auth/register',
+          builder: (_, __) => const AuthRegisterPage(
+            initialInviteCode: 'ABCDEFGH',
+            captchaSiteKey: '',
+          ),
+        ),
+        GoRoute(
+          path: '/auth/sign-in',
+          builder: (_, state) => Text('connexion ${state.extra}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [clubRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await fillIdentity(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compris'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('connexion karimb'), findsOneWidget);
   });
 
   testWidgets('sans clé anti-robot, l’inscription part sans jeton', (
@@ -337,6 +475,25 @@ void main() {
     expect(repository.created, 'Equipe Fictive');
     expect(repository.createdContract, clubContractVersion);
     expect(find.text('Équipe créée : Equipe Fictive'), findsOneWidget);
+  });
+
+  testWidgets('petit téléphone et grand texte : les consignes sont entières', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      size: const Size(320, 568),
+      theme: AppTheme.light,
+      textScale: 1.6,
+    );
+    final helper = find.text(PasswordPolicy.helperText);
+    await tester.ensureVisible(helper);
+    await tester.pumpAndSettle();
+    expect(
+      tester.renderObject<RenderParagraph>(helper).didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('le refus du serveur est affiché tel quel', (tester) async {

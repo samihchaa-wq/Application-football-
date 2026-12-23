@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -42,7 +43,7 @@ class _ForcedPasswordChangePageState
       setState(() {
         _recoveryError =
             'Ce lien de réinitialisation est incomplet ou n’est plus valide. '
-            'Refais la demande avec « Mot de passe oublié » sur l’écran de '
+            'Refais la demande avec «\u00A0Mot de passe oublié\u00A0» sur l’écran de '
             'connexion.';
       });
       return false;
@@ -73,8 +74,8 @@ class _ForcedPasswordChangePageState
       setState(() {
         _isVerifyingRecovery = false;
         _recoveryError =
-            'Ce lien de réinitialisation a expiré ou a déjà été utilisé. '
-            'Demande un nouveau lien à un administrateur.';
+            'Ce lien a expiré ou a déjà été utilisé. Demandes-en un nouveau '
+            'avec «\u00A0Mot de passe oublié\u00A0?\u00A0», ou à un administrateur.';
       });
       return false;
     } catch (_) {
@@ -109,6 +110,9 @@ class _ForcedPasswordChangePageState
     final uri = GoRouterState.of(context).uri;
     final isRecovery = uri.queryParameters['recovery'] == '1';
     if (isRecovery && !await _verifyRecoveryToken(uri)) return;
+    if (!mounted) return;
+    // Compte protégé par un code : sans lui, le serveur refuse le changement.
+    if (!await confirmTwoFactorForSensitiveAction(context, ref)) return;
     if (!mounted) return;
 
     final success = await ref
@@ -178,7 +182,6 @@ class _ForcedPasswordChangePageState
                               decoration: InputDecoration(
                                 labelText: 'Nouveau mot de passe',
                                 helperText: PasswordPolicy.helperText,
-                                helperMaxLines: 4,
                                 suffixIcon: IconButton(
                                   tooltip: _obscure
                                       ? 'Afficher le mot de passe'
@@ -235,6 +238,20 @@ class _ForcedPasswordChangePageState
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
+                      // Lien périmé : sans cette sortie, il fallait rouvrir
+                      // l'application pour en demander un autre.
+                      if (isRecovery) ...[
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed:
+                              isBusy ? null : () => context.go('/accueil'),
+                          child: Text(
+                            state.isAuthenticated
+                                ? 'Revenir à l’accueil'
+                                : 'Retour à la connexion',
                           ),
                         ),
                       ],

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/widgets/transparent_background_check.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -205,7 +206,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     }
 
     // Encodeur chargé à la demande (voir avatar_image_codec.dart).
-    await avatar_codec.loadLibrary();
+    await loadDeferredCode(avatar_codec.loadLibrary);
     return avatar_codec.encodeAvatarFromRawRgba(data, side, side);
   }
 

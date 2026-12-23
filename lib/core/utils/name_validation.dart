@@ -41,14 +41,18 @@ String firstNameOf(String fullName) {
   return trimmed.split(RegExp(r'\s+')).first;
 }
 
-/// Première lettre du nom de famille, pour départager deux joueurs affichés
-/// sous le même prénom (ex : « Julien C. » / « Julien D. »).
-String? lastNameInitialOf(String fullName) {
+/// « Prénom Nom » coupé en deux. Pas de nom de famille : `null`.
+({String name, String? lastName}) splitFullName(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
-  if (parts.length < 2) return null;
-  final lastName = parts.sublist(1).join(' ');
-  return lastName.isEmpty ? null : lastName[0].toUpperCase();
+  return (
+    name: firstNameOf(fullName),
+    lastName: parts.length < 2 ? null : parts.sublist(1).join(' '),
+  );
 }
+
+/// Première lettre du nom de famille.
+String? lastNameInitialOf(String fullName) =>
+    splitFullName(fullName).lastName?[0].toUpperCase();
 
 /// Initiales affichées à la place d'une photo de profil, calculées sur le
 /// seul nom affiché (surnom, ou prénom) : les deux premiers mots quand il y
@@ -67,22 +71,6 @@ String avatarInitials(String name) {
   if (words.length > 1) return '${words[0][0]}${words[1][0]}'.toUpperCase();
   final word = words.first;
   return (word.length >= 2 ? word.substring(0, 2) : word).toUpperCase();
-}
-
-/// Appellation d'un joueur ou d'un membre dans les statistiques : son vrai
-/// prénom, suivi de l'initiale de son nom de famille seulement quand un
-/// homonyme figure dans le même classement. Les surnoms restent réservés au
-/// Calendrier.
-String statisticsName(
-  String firstName, {
-  String? lastInitial,
-  bool isHomonym = false,
-}) {
-  final name = firstName.trim();
-  final initial = (lastInitial ?? '').trim();
-  if (name.isEmpty) return initial.isEmpty ? '' : initial[0].toUpperCase();
-  if (!isHomonym || initial.isEmpty) return name;
-  return '$name ${initial[0].toUpperCase()}.';
 }
 
 const _accentFolding = {

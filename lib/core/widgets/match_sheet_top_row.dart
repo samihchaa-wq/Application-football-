@@ -76,6 +76,9 @@ class MatchSheetListView extends StatelessWidget {
       children: [
         for (final child in children)
           Padding(
+            // Une barre de chargement qui s'insère au-dessus décale la page :
+            // la clé évite que ce qui est en dessous reparte de zéro.
+            key: child.key == null ? null : ValueKey(child.key),
             padding: EdgeInsets.only(
               left: child is MatchSheetTopRow ? 0 : padding.left,
               right: padding.right,

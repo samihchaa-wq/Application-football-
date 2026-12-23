@@ -1,6 +1,8 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
+import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -183,7 +185,7 @@ class _InvoiceList extends ConsumerWidget {
                         key: const Key('platform-invoices-export'),
                         onPressed: issued.isEmpty
                             ? null
-                            : () => _export(context, issued),
+                            : () => _export(context, ref, issued),
                         child: const Text('Livre des recettes (tableur)'),
                       ),
                     ],
@@ -222,6 +224,7 @@ class _InvoiceList extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Émettre les factures prêtes\u00A0?'),
             content: const Text(
               'Chaque facture reçoit un numéro définitif. Cette action ne '
@@ -246,7 +249,9 @@ class _InvoiceList extends ConsumerWidget {
     try {
       final count = await ref.read(invoiceRepositoryProvider).issuePending();
       messenger.showSnackBar(
-        SnackBar(content: Text('$count facture(s) émise(s).')),
+        SnackBar(
+            content: Text(
+                '${AppFormats.counted(count, 'facture émise', 'factures émises')}.')),
       );
     } catch (_) {
       messenger.showSnackBar(
@@ -256,10 +261,15 @@ class _InvoiceList extends ConsumerWidget {
     _refresh(ref);
   }
 
-  Future<void> _export(BuildContext context, List<Invoice> issued) async {
+  Future<void> _export(
+    BuildContext context,
+    WidgetRef ref,
+    List<Invoice> issued,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await downloadInvoicesCsv(issued, save: save);
+      final creditNotes = await ref.read(platformCreditNotesProvider.future);
+      await downloadReceiptsBook(issued, creditNotes, save: save);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('L’export n’a pas pu être préparé.')),
@@ -338,6 +348,7 @@ class _PendingTile extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Écarter cette facture\u00A0?'),
         content: const Text(
           'Le paiement reste noté, mais aucune facture ne sera émise pour lui. '
@@ -437,9 +448,8 @@ class _SellerDialogState extends State<_SellerDialog> {
               maxLength: 120,
               decoration: const InputDecoration(
                 labelText: 'Nom',
-                helperText: 'Tel qu’inscrit, suivi de « EI ». '
+                helperText: 'Tel qu’inscrit, suivi de «\u00A0EI\u00A0». '
                     'Exemple : Prénom NOM EI – Petit Filet',
-                helperMaxLines: 4,
               ),
             ),
             TextField(

@@ -134,7 +134,7 @@ class _SubscriptionCard extends ConsumerWidget {
                 title: Text('Suspendue à la main'),
                 subtitle: Text(
                   'Un paiement prolonge l’abonnement mais ne rouvre pas '
-                  'l’accès : utilise « Rouvrir l’accès ».',
+                  'l’accès : utilise «\u00A0Rouvrir l’accès\u00A0».',
                 ),
               )
             else if (billing.suspensionOn != null)
@@ -287,14 +287,16 @@ class _SubscriptionCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(
             suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?'),
         content: Text(
           suspended
-              ? 'Les membres de ${team.name} retrouvent l’appli tout de suite.'
-              : 'Les membres de ${team.name} ne pourront plus utiliser '
-                  'l’appli. Leurs données sont gardées. Une suspension à la '
-                  'main n’est levée que par toi.',
+              ? 'Les membres du club «\u00A0${team.name}\u00A0» retrouvent '
+                  'l’appli tout de suite.'
+              : 'Les membres du club «\u00A0${team.name}\u00A0» ne pourront '
+                  'plus utiliser l’appli. Leurs données sont gardées. Une '
+                  'suspension à la main n’est levée que par toi.',
         ),
         actions: [
           TextButton(
@@ -864,7 +866,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   late String _method = widget.payment.refundableByCard ? 'carte' : 'virement';
   // Même identifiant pour chaque nouvel essai : Stripe ne rembourse qu'une
   // fois même après un double appui.
-  final _requestId = newRequestId();
+  var _requestId = newRequestId();
   // PAY-08 : le retrait de l'accès se décide à chaque remboursement.
   bool _removeAccess = false;
   PendingCardRefund? _pending;
@@ -880,6 +882,11 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
     } on PendingCardRefund catch (pending) {
       // run() reconstruit le dialogue. Ne proposer ni second envoi ni suspension.
       _pending = pending;
+      rethrow;
+    } on RejectedCardRefund {
+      // Refus définitif : rien n'est parti. Avec le même identifiant, Stripe
+      // redonnerait ce refus à chaque nouvel essai.
+      _requestId = newRequestId();
       rethrow;
     }
   }
@@ -929,6 +936,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
     final pending = _pending;
     if (pending != null) {
       return AlertDialog(
+        scrollable: true,
         title: const Text('Remboursement en attente'),
         content: Text(pending.message),
         actions: [
@@ -985,7 +993,10 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
           key: const Key('platform-refund-reason'),
           controller: _reason,
           maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Motif'),
+          decoration: const InputDecoration(
+            labelText: 'Motif',
+            helperText: 'Écrit sur l’avoir : le club le lira.',
+          ),
         ),
         CheckboxListTile(
           key: const Key('platform-refund-remove-access'),
@@ -1078,7 +1089,8 @@ class _TermsDialogState extends _ActionDialogState<_TermsDialog> {
             maxLength: 2000,
             maxLines: 4,
             decoration: const InputDecoration(
-              labelText: 'Note interne (visible par toi seul)',
+              labelText: 'Note interne',
+              helperText: 'Visible par toi seul',
             ),
           ),
         ],

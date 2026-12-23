@@ -68,7 +68,8 @@ class MatchAvailability {
   final DateTime? unavailabilityStartsOn;
   final DateTime? unavailabilityEndsOn;
 
-  bool get isUnavailablePeriod => unavailabilityReason != null;
+  /// La raison est facultative : c'est la période qui dit l'indisponibilité.
+  bool get isUnavailablePeriod => unavailabilityEndsOn != null;
 
   bool get compositionAlreadyPublished =>
       compositionState == 'published' ||

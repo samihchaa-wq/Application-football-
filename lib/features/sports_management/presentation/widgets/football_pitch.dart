@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 
 /// Rendu du terrain de football partagé par la composition d'un match, la
 /// préparation de l'effectif et le suivi en direct.
@@ -253,7 +254,7 @@ class PitchPlayerName extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text.rich(
             TextSpan(
-              text: label,
+              text: withoutGuestMention(label),
               children: [
                 if (suffix != null)
                   TextSpan(

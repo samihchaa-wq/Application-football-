@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 
 enum ConvocationStatus {
   notApplicable,
@@ -132,11 +133,9 @@ class SportWaitlist {
     return SportWaitlist(
       seasonId: json['season_id'].toString(),
       seasonName: (json['season_name'] ?? '').toString(),
-      entries: entriesRaw is List
-          ? entriesRaw
-              .map((row) => SportWaitlistEntry.fromJson(_map(row)))
-              .toList()
-          : const [],
+      entries: withHomonymInitials(entriesRaw)
+          .map(SportWaitlistEntry.fromJson)
+          .toList(),
       coaches: json['coaches'] is List
           ? (json['coaches'] as List)
               .map((row) => SportWaitlistCoach.fromJson(_map(row)))
@@ -175,6 +174,9 @@ class AdminSportMatch {
   final String matchType;
 
   bool get isInternal => matchType == 'entre_nous';
+
+  /// Un match entre nous n'a pas d'adversaire.
+  String get title => isInternal ? 'Match entre nous' : opponentName;
 }
 
 class ConvocationPlayer {
@@ -280,13 +282,7 @@ class ConvocationPlayer {
 
   /// Le même nom, sans le suffixe « (Invité) » : sur une puce étroite, la
   /// grille n'a pas la place de l'afficher et l'icône marque déjà l'invité.
-  String get shortName {
-    const suffix = ' (Invité)';
-    final name = displayName;
-    return name.endsWith(suffix)
-        ? name.substring(0, name.length - suffix.length)
-        : name;
-  }
+  String get shortName => withoutGuestMention(displayName);
 
   bool get isAvailable => availabilityStatus == 'available';
   bool get isAbsent => availabilityStatus == 'absent';
@@ -366,11 +362,9 @@ class MatchConvocations {
       availableCount: (json['available_count'] as num?)?.toInt() ?? 0,
       convokedCount: (json['convoked_count'] as num?)?.toInt() ?? 0,
       notConvokedCount: (json['not_convoked_count'] as num?)?.toInt() ?? 0,
-      players: playersRaw is List
-          ? playersRaw
-              .map((row) => ConvocationPlayer.fromJson(_map(row)))
-              .toList()
-          : const [],
+      players: withHomonymInitials(playersRaw)
+          .map(ConvocationPlayer.fromJson)
+          .toList(),
     );
   }
 

@@ -204,6 +204,39 @@ select ok(
   not (public.release_match_live_pilot('4a300000-0000-0000-0000-000000000001')->>'pilot_active')::boolean,
   'quitter volontairement libère immédiatement la place'
 );
+-- Tour de pilote : il dit à un téléphone resté sans réseau si un autre a piloté
+-- depuis, donc si les buts qu'il a gardés ont pu être notés sans lui.
+select set_config(
+  'test.pilot_turn',
+  public.get_match_live_state('4a300000-0000-0000-0000-000000000001')->>'pilot_turn',
+  true
+);
+select is(
+  public.claim_match_live_pilot('4a300000-0000-0000-0000-000000000001',90)->>'pilot_turn',
+  current_setting('test.pilot_turn'),
+  'le même téléphone qui reprend la place reste dans le même tour'
+);
+reset role;
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"4a100000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated","session_id":"4a400000-0000-0000-0000-000000000002"}',
+  true
+);
+set local role authenticated;
+select is(
+  (public.take_over_match_live_pilot('4a300000-0000-0000-0000-000000000001')->>'pilot_turn')::integer,
+  current_setting('test.pilot_turn')::integer + 1,
+  'un autre téléphone qui prend la main ouvre un nouveau tour'
+);
+select is(
+  (public.release_match_live_pilot('4a300000-0000-0000-0000-000000000001')->>'pilot_turn')::integer,
+  current_setting('test.pilot_turn')::integer + 1,
+  'son départ n’efface pas la trace de son passage'
+);
+select ok(
+  not (public.get_match_live_state('4a300000-0000-0000-0000-000000000001') ? 'last_pilot_session_id'),
+  'l’identifiant technique du dernier pilote n’est pas exposé non plus'
+);
 reset role;
 
 -- ---------------------------------------------------------------------------

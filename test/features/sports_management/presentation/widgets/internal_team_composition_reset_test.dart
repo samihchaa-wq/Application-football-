@@ -57,6 +57,45 @@ void main() {
   );
 
   testWidgets(
+      'petit téléphone, texte au maximum : un prénom reste dans sa case',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          internalMatchCompositionRepositoryProvider.overrideWithValue(
+            _FakeInternalMatchCompositionRepository(),
+          ),
+          playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.6)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: InternalTeamCompositionView(
+                matchId: _matchId,
+                editable: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Un débordement ferait échouer le test ; le prénom reste à l'écran.
+    expect(tester.getRect(find.text('Charlie')).right, lessThan(320));
+  });
+
+  testWidgets(
     'Réinitialiser remet les deux équipes dans Non affectés et sauvegarde',
     (tester) async {
       final repository = _FakeInternalMatchCompositionRepository();
@@ -204,6 +243,192 @@ void main() {
       expect(find.text('Non affectés (1)'), findsNothing);
     },
   );
+
+  testWidgets(
+    'mises en ligne, les équipes restent visibles après un désistement',
+    (tester) async {
+      InternalCompositionEntry placed(
+        String id,
+        String name,
+        int team,
+        String slot,
+      ) =>
+          InternalCompositionEntry(
+            participantId: id,
+            displayName: name,
+            isGuest: false,
+            isGoalkeeper: slot == 'GB',
+            teamNo: team,
+            zone: 'field',
+            x: .5,
+            y: .5,
+            slotLabel: slot,
+          );
+      // Enregistrées à trois contre deux ; Diego s'est désisté et Lucas a
+      // répondu « présent » après coup.
+      final repository = _FakeInternalMatchCompositionRepository()
+        ..current = InternalMatchComposition(
+          matchId: _matchId,
+          team1Name: 'Rouges',
+          team2Name: 'Bleus',
+          team1FormationCode: '1-1',
+          team2FormationCode: '1',
+          online: true,
+          entries: [
+            placed('p1', 'Alex', 1, 'GB'),
+            placed('p2', 'Bruno', 1, 'BU'),
+            placed('p3', 'Charlie', 2, 'GB'),
+            const InternalCompositionEntry(
+              participantId: 'p5',
+              displayName: 'Lucas',
+              isGuest: false,
+              isGoalkeeper: false,
+            ),
+          ],
+        );
+      await _pumpView(tester, repository, editable: false);
+
+      expect(
+        find.text('Les compositions ne sont pas encore en ligne.'),
+        findsNothing,
+      );
+      expect(find.text('Dispositif 1-1'), findsOneWidget);
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.text('Bruno'), findsOneWidget);
+      expect(find.text('Pas encore placé\u00A0: Lucas.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'un joueur qui répond pendant la saisie n’oblige pas à tout refaire',
+    (tester) async {
+      final repository = _FakeInternalMatchCompositionRepository();
+      final container = await _pumpView(tester, repository, editable: true);
+
+      // Saisie en cours : Bruno (équipe 2) repasse dans « Non affectés ».
+      await tester.tap(find.text('Bruno'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('internal-unassigned-pool')));
+      await tester.pump();
+
+      // Pendant ce temps Charlie se désiste et Lucas arrive.
+      repository.current = InternalMatchComposition(
+        matchId: _matchId,
+        team1Name: 'Orange mécanique',
+        team2Name: 'Bleu nuit',
+        entries: [
+          for (final entry in repository.current.entries)
+            if (entry.participantId != 'p3') entry,
+          const InternalCompositionEntry(
+            participantId: 'p5',
+            displayName: 'Lucas',
+            isGuest: false,
+            isGoalkeeper: false,
+          ),
+        ],
+      );
+      container.invalidate(internalMatchCompositionProvider(_matchId));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+            'Plus dans l’effectif\u00A0: Charlie. À placer\u00A0: Lucas.'),
+        findsOneWidget,
+      );
+      expect(find.text('Non affectés (2)'), findsOneWidget);
+
+      // Le message laisse la place au bouton.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Enregistrer la composition'));
+      await tester.tap(find.text('Enregistrer la composition'));
+      await tester.pumpAndSettle();
+      expect(repository.saveCalls, 1);
+      expect(
+        find.textContaining('quand les deux terrains seront complets'),
+        findsOneWidget,
+      );
+      expect(
+        {
+          for (final entry in repository.savedEntries)
+            entry.displayName: entry.teamNo,
+        },
+        {'Alex': 1, 'Bruno': null, 'Lucas': null},
+      );
+    },
+  );
+
+  testWidgets(
+    'les équipes changées par un autre admin apparaissent sans rouvrir',
+    (tester) async {
+      final repository = _FakeInternalMatchCompositionRepository();
+      final container = await _pumpView(tester, repository, editable: true);
+      expect(find.text('Non affectés (1)'), findsOneWidget);
+
+      Future<void> someoneElseUnassignsAlex() async {
+        repository.current = InternalMatchComposition(
+          matchId: _matchId,
+          team1Name: repository.current.team1Name,
+          team2Name: repository.current.team2Name,
+          team1JerseyId: 'orange',
+          team2JerseyId: 'blue',
+          notificationSent: false,
+          entries: [
+            for (final entry in repository.current.entries)
+              entry.participantId == 'p1'
+                  ? entry.copyWith(clearTeam: true, clearSlot: true)
+                  : entry,
+          ],
+        );
+        container.invalidate(internalMatchCompositionProvider(_matchId));
+        await tester.pumpAndSettle();
+      }
+
+      await someoneElseUnassignsAlex();
+      expect(find.text('Non affectés (2)'), findsOneWidget);
+
+      // Changement en cours ici : il n'est pas effacé par la relecture.
+      await tester.tap(find.text('Bruno'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('internal-unassigned-pool')));
+      await tester.pump();
+      expect(find.text('Non affectés (3)'), findsOneWidget);
+      await someoneElseUnassignsAlex();
+      expect(find.text('Non affectés (3)'), findsOneWidget);
+    },
+  );
+}
+
+Future<ProviderContainer> _pumpView(
+  WidgetTester tester,
+  InternalMatchCompositionRepository repository, {
+  required bool editable,
+}) async {
+  final container = ProviderContainer(
+    overrides: [
+      internalMatchCompositionRepositoryProvider.overrideWithValue(repository),
+      playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: InternalTeamCompositionView(
+              matchId: _matchId,
+              editable: editable,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return container;
 }
 
 class _FakeInternalMatchCompositionRepository

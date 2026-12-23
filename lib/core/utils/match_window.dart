@@ -267,7 +267,7 @@ String? pastKickoffError(DateTime? kickoffAt, {DateTime? now}) {
   final reference = (now ?? DateTime.now()).toUtc();
   if (kickoffAt.toUtc().isAfter(reference)) return null;
   return 'La date et l’heure doivent être à venir. Pour un match déjà joué, '
-      'utilise « Ajouter un match passé ».';
+      'utilise «\u00A0Ajouter un match passé\u00A0».';
 }
 
 /// Refus côté écran d'une création de match trop proche du coup d'envoi.

@@ -4,9 +4,11 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/match_sport_report.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// L'écran « Compte rendu » : deux onglets, une seule validation, et un score
 /// qui ne peut jamais s'écarter des buts saisis.
@@ -101,6 +103,54 @@ void main() {
     expect(find.text('Samih'), findsOneWidget);
     expect(find.text('Nabil'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
+  });
+
+  testWidgets('un but se déplace par sa poignée, sur sa propre ligne', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _repository(
+        _report(
+          scoreOwn: 2,
+          goalActions: [
+            for (final (index, (id, name)) in const [
+              ('p1', 'Samih'),
+              ('p2', 'Nabil'),
+            ].indexed)
+              MatchGoalAction.fromJson({
+                'id': 'goal-$id',
+                'minute': 12,
+                'team_side': 'as_grinta',
+                'scorer_participant_id': id,
+                'scorer_name': name,
+                'source': 'live',
+              }, index),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(Tab, 'Faits du match'));
+    await tester.pumpAndSettle();
+
+    double y(String text) => tester.getCenter(find.text(text)).dy;
+    expect(y('Samih'), lessThan(y('Nabil')));
+
+    // La poignée est à hauteur de la minute, jamais sur la ligne du buteur.
+    final handle = find.byTooltip('Déplacer ce but').first;
+    expect(
+      tester.getBottomLeft(handle).dy,
+      lessThan(tester.getTopLeft(find.text('Samih')).dy),
+    );
+    await tester.ensureVisible(handle);
+    await tester.pumpAndSettle();
+    await tester.timedDrag(
+      handle,
+      Offset(0, y('Nabil') - y('Samih') + 40),
+      const Duration(milliseconds: 400),
+    );
+    await tester.pumpAndSettle();
+    expect(y('Nabil'), lessThan(y('Samih')));
   });
 
   testWidgets('à l’extérieur, le score suit l’ordre du bandeau du match', (
@@ -232,6 +282,77 @@ void main() {
     expect(repository.submittedKnownVersion, 1);
   });
 
+  testWidgets('validé par quelqu’un d’autre entre-temps : sa version s’affiche',
+      (tester) async {
+    final repository = _repository(_report(scoreOwn: 1, starters: 1));
+    await _pump(tester, repository);
+
+    // L'autre personne valide 2-0 pendant que cet écran montre encore 1-0.
+    repository
+      ..report = _report(scoreOwn: 2, starters: 1, isCorrection: true)
+      ..submitError = const PostgrestException(
+        message: 'Ce compte rendu vient d’être validé par quelqu’un d’autre.',
+        code: 'PT409',
+      );
+    await tester.tap(find.text('Valider le compte rendu'));
+    await tester.pumpAndSettle();
+    await tester.tap(_dialogConfirm());
+    await tester.pumpAndSettle();
+
+    expect(repository.submittedKnownVersion, 0);
+    expect(
+      find.textContaining('validé par quelqu’un d’autre'),
+      findsWidgets,
+    );
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Corriger le compte rendu'), findsOneWidget);
+  });
+
+  testWidgets('un écran sans saisie suit la validation d’une autre personne', (
+    tester,
+  ) async {
+    final repository = _repository(_report(scoreOwn: 1));
+    var finished = false;
+    await _pump(
+      tester,
+      repository,
+      overrides: [
+        matchInfoProvider.overrideWith(
+          (ref, _) async => MatchInfo(
+            kickoffAt: null,
+            address: null,
+            lastEncounters: const [],
+            isFinished: finished,
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Valider le compte rendu'), findsOneWidget);
+
+    repository.report = _report(scoreOwn: 2, isCorrection: true);
+    finished = true;
+    ProviderScope.containerOf(
+      tester.element(find.byType(MatchReportView)),
+    ).invalidate(matchInfoProvider);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Corriger le compte rendu'), findsOneWidget);
+  });
+
+  testWidgets('petit écran et texte agrandi : les onglets se lisent en entier',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pump(tester, _repository(_report()));
+
+    final label = tester.getRect(find.text('Faits du match'));
+    expect(label.left, greaterThanOrEqualTo(160));
+    expect(label.right, lessThanOrEqualTo(320));
+  });
+
   testWidgets(
     'inséré dans une page qui défile, tout le compte rendu reste atteignable',
     (tester) async {
@@ -272,12 +393,14 @@ Future<void> _pump(
   WidgetTester tester,
   _FakeReportRepository repository, {
   bool embedded = false,
+  List<Override> overrides = const [],
 }) async {
   const view = MatchReportView(matchId: 'match-1');
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         matchSportReportRepositoryProvider.overrideWithValue(repository),
+        ...overrides,
       ],
       child: MaterialApp(
         // Les vagues d'encre chargent un shader indisponible dans certains
@@ -392,7 +515,11 @@ typedef _Submission = ({
 class _FakeReportRepository implements MatchSportReportRepository {
   _FakeReportRepository(this.report);
 
-  final MatchSportReport report;
+  /// Remplaçable : quelqu'un d'autre valide pendant que l'écran est ouvert.
+  MatchSportReport report;
+
+  /// Refus à renvoyer à la place de l'enregistrement.
+  Object? submitError;
   _Submission? submitted;
   int? submittedKnownVersion;
 
@@ -420,6 +547,7 @@ class _FakeReportRepository implements MatchSportReportRepository {
       lineup: lineup,
       goalActions: goalActions,
     );
+    if (submitError case final error?) throw error;
     return report;
   }
 

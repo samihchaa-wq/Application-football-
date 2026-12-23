@@ -114,6 +114,7 @@ class _Frame {
     required Rect? pitchRect,
     required this.pitchLayoutWidth,
     required this.safeArea,
+    required this.textScaler,
   }) : landing = stage.toStage(pitchRect ?? _fallbackPitch(stage)) {
     move = _sstep(plan.moveStart, plan.flatAt, t);
     camera = move <= 0
@@ -131,6 +132,7 @@ class _Frame {
 
   /// Marges de l'écran réservées au système (encoche, barre d'état…).
   final EdgeInsets safeArea;
+  final TextScaler textScaler;
   late final double move;
   late final PresentationCamera camera;
 
@@ -156,6 +158,16 @@ class _Frame {
   /// Haut du bandeau du club : à la hauteur du bouton « Passer », sous
   /// la barre d'état, quelle que soit la part de la scène rognée en haut.
   double get bugTop => (safeArea.top + 29 - stage.origin.dy) / stage.scale - 13;
+
+  /// Largeur du bandeau du club, arrêtée avant le bouton « Passer » : un nom
+  /// long passait dessous, et le dispositif avec lui.
+  double get bugMaxWidth {
+    // Marges du bouton, puis son mot, qui grandit avec le texte.
+    final skipWidth = 50 + 3.1 * textScaler.scale(13);
+    return (stage.screen.width - safeArea.right - skipWidth - stage.origin.dx) /
+            stage.scale -
+        18;
+  }
 
   /// Ligne des remplaçants et du coach : en bas de l'image, sans jamais
   /// passer sous le bord de l'écran.
@@ -299,7 +311,7 @@ class _PresentationTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          PitchPlayerName(label: face.name.trim()),
+          CompositionTileName(face.name.trim()),
         ],
       ),
     );

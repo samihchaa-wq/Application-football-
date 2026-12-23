@@ -315,6 +315,14 @@ def main() -> int:
         "callerClient.auth.getUser(",
         "account-email: la confirmation doit exiger un compte connecté",
     )
+    # Choisir l'adresse d'un compte permet de le reprendre : le mot de passe
+    # actuel est vérifié avant d'enregistrer la demande.
+    require_in_order(
+        account_email,
+        '"account_password_matches"',
+        '"request_contact_email"',
+        "account-email doit vérifier le mot de passe avant de changer l'adresse",
+    )
     require_in_order(
         account_email,
         '"consume_email_rate_limit"',

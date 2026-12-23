@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HeadToHeadMatch {
@@ -23,44 +24,6 @@ class HeadToHeadMatch {
   final int? scoreOpponent;
   final String? id;
   final bool isHistorical;
-}
-
-class MatchStatLine {
-  const MatchStatLine({
-    required this.name,
-    required this.goals,
-    required this.assists,
-    required this.cleanSheet,
-  });
-
-  final String name;
-  final int goals;
-
-  /// Passes décisives du joueur sur ce match.
-  final int assists;
-  final bool cleanSheet;
-}
-
-class MatchStartingPlayer {
-  const MatchStartingPlayer({
-    required this.seasonPlayerId,
-    required this.name,
-    required this.goals,
-    required this.isManOfTheMatch,
-    required this.sortOrder,
-    required this.isStarter,
-    required this.x,
-    required this.y,
-  });
-
-  final String? seasonPlayerId;
-  final String name;
-  final int goals;
-  final bool isManOfTheMatch;
-  final int sortOrder;
-  final bool isStarter;
-  final double? x;
-  final double? y;
 }
 
 class MatchPredictionResult {
@@ -101,8 +64,6 @@ class MatchDetailsData {
     required this.oddsLoss,
     required this.predictionParticipantCount,
     required this.headToHead,
-    required this.playerStats,
-    required this.startingLineup,
     required this.predictions,
   });
 
@@ -132,8 +93,6 @@ class MatchDetailsData {
   final double? oddsLoss;
   final int predictionParticipantCount;
   final List<HeadToHeadMatch> headToHead;
-  final List<MatchStatLine> playerStats;
-  final List<MatchStartingPlayer> startingLineup;
   final List<MatchPredictionResult> predictions;
 
   bool get isValidated => status == 'termine' || status == 'archive';
@@ -240,29 +199,14 @@ class MatchDetailsRepository {
           params: {'p_match_id': matchId},
         ),
       if (isValidated) ...[
-        _client.from('match_player_stats').select('''
-        season_player_id,goals,assists,clean_sheet,
-        season_players(first_name,last_name,profiles(surnom))
-      ''').eq('match_id', matchId),
-        _client
-            .from('match_composition_publications')
-            .select('snapshot')
-            .eq('match_id', matchId)
-            .order('version', ascending: false)
-            .order('published_at', ascending: false)
-            .limit(1)
-            .maybeSingle(),
-        _client
-            .from('match_man_of_match')
-            .select('season_player_id')
-            .eq('match_id', matchId),
         _client
             .from('v_match_prediction_points')
             .select('profile_id,points')
             .eq('match_id', matchId),
         _client.from('match_predictions').select('''
         profile_id,predicted_score_as_grinta,predicted_score_adverse,
-        profiles(first_name,surnom)
+        profiles(first_name,surnom,
+          season_players!season_players_profile_id_fkey(last_name))
       ''').eq('match_id', matchId).eq('is_filled', true),
       ],
     ]);
@@ -271,8 +215,7 @@ class MatchDetailsRepository {
         .map((row) => Map<String, dynamic>.from(row as Map))
         .map(
           (row) => HeadToHeadMatch(
-            date:
-                DateTime.tryParse('${row['encounter_date']}') ?? DateTime(1970),
+            date: ClubTime.tryParseDay(row['encounter_date']) ?? DateTime(1970),
             scoreOwn: (row['grinta_score'] as num?)?.toInt(),
             scoreOpponent: (row['opponent_score'] as num?)?.toInt(),
             id: row['encounter_id']?.toString(),
@@ -282,80 +225,10 @@ class MatchDetailsRepository {
         )
         .toList();
 
-    var playerStats = const <MatchStatLine>[];
-    var startingLineup = const <MatchStartingPlayer>[];
     var predictions = const <MatchPredictionResult>[];
 
     if (isValidated) {
-      final statRows = secondWave[1];
-      final statsByPlayerId = <String, MatchStatLine>{};
-      playerStats = (statRows as List).map((row) {
-        final map = Map<String, dynamic>.from(row);
-        final player = map['season_players'] is Map
-            ? Map<String, dynamic>.from(map['season_players'] as Map)
-            : const <String, dynamic>{};
-        final playerProfile = player['profiles'] is Map
-            ? Map<String, dynamic>.from(player['profiles'] as Map)
-            : const <String, dynamic>{};
-        final stat = MatchStatLine(
-          name: _resolveName(
-            playerProfile['surnom'],
-            player['first_name'],
-            player['last_name'],
-          ),
-          goals: (map['goals'] as num?)?.toInt() ?? 0,
-          assists: (map['assists'] as num?)?.toInt() ?? 0,
-          cleanSheet: map['clean_sheet'] == true,
-        );
-        final seasonPlayerId = map['season_player_id']?.toString();
-        if (seasonPlayerId != null && seasonPlayerId.isNotEmpty) {
-          statsByPlayerId[seasonPlayerId] = stat;
-        }
-        return stat;
-      }).toList()
-        ..sort((a, b) => b.goals.compareTo(a.goals));
-
-      final publication = secondWave[2] as Map<String, dynamic>?;
-      final manOfMatchRows = secondWave[3];
-      final manOfMatchIds = {
-        for (final raw in manOfMatchRows as List)
-          if ((raw as Map)['season_player_id'] != null)
-            raw['season_player_id'].toString(),
-      };
-      final snapshot = publication?['snapshot'];
-      if (snapshot is Map && snapshot['entries'] is List) {
-        startingLineup = (snapshot['entries'] as List)
-            .whereType<Map>()
-            .map((raw) => Map<String, dynamic>.from(raw))
-            .where(
-              (entry) =>
-                  entry['zone']?.toString() == 'field' ||
-                  entry['zone']?.toString() == 'bench',
-            )
-            .map((entry) {
-          final seasonPlayerId = entry['season_player_id']?.toString();
-          final stat =
-              seasonPlayerId == null ? null : statsByPlayerId[seasonPlayerId];
-          final isStarter = entry['zone']?.toString() == 'field';
-          return MatchStartingPlayer(
-            seasonPlayerId: seasonPlayerId,
-            name: (entry['display_name'] ?? 'Joueur').toString().trim(),
-            goals: stat?.goals ?? 0,
-            isManOfTheMatch: seasonPlayerId != null &&
-                manOfMatchIds.contains(seasonPlayerId),
-            sortOrder: (entry['sort_order'] as num?)?.toInt() ?? 0,
-            isStarter: isStarter,
-            x: isStarter ? (entry['x'] as num?)?.toDouble() : null,
-            y: isStarter ? (entry['y'] as num?)?.toDouble() : null,
-          );
-        }).toList()
-          ..sort((a, b) {
-            if (a.isStarter != b.isStarter) return a.isStarter ? -1 : 1;
-            return a.sortOrder.compareTo(b.sortOrder);
-          });
-      }
-
-      final pointRows = secondWave[4];
+      final pointRows = secondWave[1];
       final pointsByProfile = <String, double>{};
       for (final row in pointRows as List) {
         final map = Map<String, dynamic>.from(row);
@@ -363,16 +236,22 @@ class MatchDetailsRepository {
         pointsByProfile[map['profile_id'].toString()] = decimalPoints;
       }
 
-      final predictionRows = secondWave[5];
-      predictions = (predictionRows as List).map((row) {
-        final map = Map<String, dynamic>.from(row);
+      final predictionRows = secondWave[2];
+      predictions = withHomonymInitials([
+        for (final row in predictionRows as List)
+          {
+            ...Map<String, dynamic>.from(row as Map),
+            if (row['profiles'] case final Map<dynamic, dynamic> profile) ...{
+              'display_name':
+                  _resolveName(profile['surnom'], profile['first_name']),
+              'last_name': rosterLastName(profile['season_players']),
+            },
+          },
+      ]).map((map) {
         final profileId = map['profile_id'].toString();
-        final profile = map['profiles'] is Map
-            ? Map<String, dynamic>.from(map['profiles'] as Map)
-            : const <String, dynamic>{};
         return MatchPredictionResult(
           profileId: profileId,
-          name: _resolveName(profile['surnom'], profile['first_name']),
+          name: (map['display_name'] ?? 'Joueur').toString(),
           scoreOwn: (map['predicted_score_as_grinta'] as num?)?.toInt() ?? 0,
           scoreOpponent: (map['predicted_score_adverse'] as num?)?.toInt() ?? 0,
           points: pointsByProfile[profileId] ?? 0,
@@ -413,25 +292,17 @@ class MatchDetailsRepository {
       oddsLoss: (odds['odds_victoire_adverse'] as num?)?.toDouble(),
       predictionParticipantCount: (countResult as num?)?.toInt() ?? 0,
       headToHead: history,
-      playerStats: playerStats,
-      startingLineup: startingLineup,
       predictions: predictions,
     );
   }
 
-  /// Nom court unifié : surnom s'il est renseigné, sinon prénom (repli sur
-  /// prénom + nom). Même règle que partout ailleurs dans l'app.
-  static String _resolveName(
-    Object? surnom,
-    Object? firstName, [
-    Object? lastName,
-  ]) {
+  /// Nom court unifié : surnom s'il est renseigné, sinon prénom. Même règle
+  /// que partout ailleurs dans l'app.
+  static String _resolveName(Object? surnom, Object? firstName) {
     final nick = (surnom ?? '').toString().trim();
     if (nick.isNotEmpty) return nick;
     final first = (firstName ?? '').toString().trim();
-    if (first.isNotEmpty) return first;
-    final full = '${firstName ?? ''} ${lastName ?? ''}'.trim();
-    return full.isEmpty ? 'Joueur' : full;
+    return first.isEmpty ? 'Joueur' : first;
   }
 
   static String? _clean(Object? value) {

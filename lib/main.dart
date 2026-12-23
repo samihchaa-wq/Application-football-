@@ -7,6 +7,7 @@ import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/l10n/french_localizations.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
+import 'package:petit_filet/core/network/failed_reads_observer.dart';
 import 'package:petit_filet/core/network/request_burst_guard.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
 import 'package:petit_filet/core/widgets/pf_animated_crest.dart';
@@ -146,7 +147,10 @@ class _BootstrapAppState extends State<_BootstrapApp> {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.done &&
             !snapshot.hasError) {
-          return const ProviderScope(child: PetitFiletApp());
+          return ProviderScope(
+            observers: [FailedReadsObserver()],
+            child: const PetitFiletApp(),
+          );
         }
         return _BootstrapShell(
           home: snapshot.hasError

@@ -7,6 +7,7 @@
   <meta name="description" content="L'application de ton club de football">
   <meta name="theme-color" content="#0B0F14">
   <!-- Aperçu de partage (WhatsApp, iMessage, réseaux) : titre, texte, image. -->
+  <link rel="canonical" href="https://app.petitfilet.fr/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Petit Filet">
   <meta property="og:locale" content="fr_FR">
@@ -53,6 +54,16 @@
       -webkit-user-drag: none;
       user-drag: none;
       touch-action: none;
+    }
+
+    /* Lecteur d'écran : Flutter écrit le nom de chaque bouton en texte
+       invisible. Trop long pour sa case, il débordait sur les boutons voisins
+       et répondait à leur place au toucher (« Nouvel événement » ouvrait la
+       cérémonie). Limité aux éléments sans enfant : les autres peuvent
+       légitimement dépasser. */
+    flt-semantics:not(:has(flt-semantics)) {
+      overflow: hidden !important;
+      overflow: clip !important;
     }
 
     /* Écran de démarrage affiché avant que Flutter ne prenne la main. Il

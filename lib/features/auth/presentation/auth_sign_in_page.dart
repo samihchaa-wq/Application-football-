@@ -9,14 +9,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class AuthSignInPage extends ConsumerStatefulWidget {
-  const AuthSignInPage({super.key});
+  const AuthSignInPage({super.key, this.initialIdentifier});
+
+  /// Identifiant déjà connu (compte qui vient d'être créé).
+  final String? initialIdentifier;
 
   @override
   ConsumerState<AuthSignInPage> createState() => _AuthSignInPageState();
 }
 
 class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
-  final _usernameController = TextEditingController();
+  late final _usernameController =
+      TextEditingController(text: widget.initialIdentifier);
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
@@ -224,6 +228,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Mot de passe oublié'),
       // Largeur bornée : sur un grand écran, le texte tenait sur une seule
       // ligne de plus d'un mètre.
@@ -232,7 +237,8 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
         child: _sent
             ? const Text(
                 'Si cette adresse est confirmée sur un compte, un lien vient '
-                'd’être envoyé. Il est valable peu de temps.',
+                'd’être envoyé. Il est valable une heure.\n\n'
+                'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,

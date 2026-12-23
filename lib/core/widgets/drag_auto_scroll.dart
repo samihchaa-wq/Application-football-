@@ -77,8 +77,12 @@ class DragAutoScroller {
   Rect _viewportBounds(ScrollableState scrollable) {
     final renderObject = scrollable.context.findRenderObject();
     if (renderObject is RenderBox && renderObject.hasSize) {
-      final topLeft = renderObject.localToGlobal(Offset.zero);
-      return topLeft & renderObject.size;
+      // Les deux coins sont convertis : sur grand écran l'appli est agrandie,
+      // la taille du bloc n'est donc pas sa taille à l'écran.
+      return Rect.fromPoints(
+        renderObject.localToGlobal(Offset.zero),
+        renderObject.localToGlobal(renderObject.size.bottomRight(Offset.zero)),
+      );
     }
 
     // Garde-fou pour un appel exceptionnel avant le layout : on conserve

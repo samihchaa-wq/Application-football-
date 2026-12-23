@@ -368,6 +368,7 @@ class _MatchLivePreKickoffPageState
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
           title: const Text('Aucun titulaire sur le terrain'),
           content: const Text(
             'Place au moins un joueur sur le terrain avant de démarrer : '
@@ -387,6 +388,7 @@ class _MatchLivePreKickoffPageState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Démarrer le match\u00A0?'),
         content: lineup.entriesFor(MatchCompositionZone.field).length == 1
             ? const Text(

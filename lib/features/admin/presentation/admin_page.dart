@@ -1,3 +1,6 @@
+import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -9,6 +12,7 @@ import 'package:petit_filet/features/admin/presentation/season_recap_settings.da
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/features/players/data/member_contacts_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/players/presentation/member_contact_dialog.dart';
@@ -18,11 +22,10 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
-import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 
 part 'admin_season_section.dart';
 part 'admin_profiles_section_v2.dart';
@@ -131,6 +134,13 @@ class _UsersAdminSection extends ConsumerWidget {
             .where((player) => player.linkedProfileId == null)
             .toList()
         : const <RosterPlayer>[];
+    final memberNames = distinctNamesById(
+      profiles,
+      id: (profile) => profile.id,
+      name: (profile) => profile.displayName,
+      whenShared: (profile) => profile.fullName,
+    );
+    final playerNames = rosterNames(playersWithoutAccount);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -205,18 +215,25 @@ class _UsersAdminSection extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 8),
-          _SegmentedBar<_UsersSection>(
-            selected: selected,
-            onSelected: onSelected,
-            items: [
-              (_UsersSection.validated, 'Validés'),
-              (
-                _UsersSection.pending,
-                groups.pending.isEmpty
-                    ? 'En attente'
-                    : 'En attente (${groups.pending.length})',
-              ),
-            ],
+          // « Nouveau compte en attente » devient lu ici, et de nouveau à
+          // chaque inscription reçue ou traitée pendant que la page est
+          // ouverte (d'où la clé).
+          NotificationSeenMarker(
+            key: ValueKey('pending-signups-${groups.pending.length}'),
+            kinds: const ['admin_pending_signup'],
+            child: _SegmentedBar<_UsersSection>(
+              selected: selected,
+              onSelected: onSelected,
+              items: [
+                (_UsersSection.validated, 'Validés'),
+                (
+                  _UsersSection.pending,
+                  groups.pending.isEmpty
+                      ? 'En attente'
+                      : 'En attente (${groups.pending.length})',
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
           if (selected == _UsersSection.validated && rosterState != null)
@@ -239,24 +256,29 @@ class _UsersAdminSection extends ConsumerWidget {
             ...profiles.map(
               (profile) => _ProfileCard(
                 profile: profile,
+                name: memberNames[profile.id]!,
                 effectif: effectif,
                 rosterPlayer: rosterByProfileId[profile.id],
               ),
             ),
-            if (playersWithoutAccount.isNotEmpty && effectif != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Dans l’effectif, sans compte',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              ...playersWithoutAccount.map(
-                (player) => _RosterOnlyCard(
-                  player: player,
-                  effectif: effectif,
-                ),
-              ),
-            ],
+            if (effectif != null)
+              for (final (title, isActive) in const [
+                ('Dans l’effectif, sans compte', true),
+                ('Hors effectif, sans compte', false),
+              ])
+                if (playersWithoutAccount
+                    .any((p) => p.isActive == isActive)) ...[
+                  const SizedBox(height: 8),
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  for (final player in playersWithoutAccount)
+                    if (player.isActive == isActive)
+                      _RosterOnlyCard(
+                        player: player,
+                        name: playerNames[player.id]!,
+                        effectif: effectif,
+                      ),
+                ],
           ],
         ],
       ),
@@ -268,7 +290,11 @@ class _UsersAdminSection extends ConsumerWidget {
 /// L'administration principale reste visuellement identique à l'administration d'origine.
 /// On préserve ici la création/clôture de saison nécessaire au multiclub.
 class AdminSeasonPage extends ConsumerWidget {
-  const AdminSeasonPage({super.key});
+  const AdminSeasonPage({super.key, this.resumesEntry = false});
+
+  /// Page ouverte depuis un ajout en cours (match, événement) : la saison
+  /// créée, on revient au formulaire au lieu de partir vers l'effectif.
+  final bool resumesEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -290,7 +316,10 @@ class AdminSeasonPage extends ConsumerWidget {
           children: [
             _SeasonCard(
               dashboard: dashboard,
-              onSeasonCreated: () => context.go('/players'),
+              resumesEntry: resumesEntry,
+              onSeasonCreated: () => resumesEntry && context.canPop()
+                  ? context.pop(true)
+                  : context.go('/players'),
             ),
             const SizedBox(height: 16),
             const SeasonRecapSettingsCard(),
@@ -313,9 +342,14 @@ class _EffectifContext {
 
 /// Fiche de l'effectif qui n'est reliée à aucun compte.
 class _RosterOnlyCard extends StatelessWidget {
-  const _RosterOnlyCard({required this.player, required this.effectif});
+  const _RosterOnlyCard({
+    required this.player,
+    required this.name,
+    required this.effectif,
+  });
 
   final RosterPlayer player;
+  final String name;
   final _EffectifContext effectif;
 
   @override
@@ -330,13 +364,12 @@ class _RosterOnlyCard extends StatelessWidget {
           isGoalkeeper: player.isGoalkeeper,
           size: 40,
         ),
-        title: Text(player.displayName),
+        title: Text(name),
         subtitle: Text(
           [
             if (player.isCoach) 'Coach',
             if (player.isGoalkeeper) 'Gardien',
             'Aucun compte lié',
-            if (!player.isActive) 'Hors effectif',
           ].join(' · '),
         ),
         trailing: RosterPlayerMenu(

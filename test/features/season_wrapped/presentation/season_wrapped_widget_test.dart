@@ -687,7 +687,7 @@ void main() {
     await _allerA(tester, _ecranVictoires);
 
     expect(find.text('POURCENTAGE DE VICTOIRES'), findsOneWidget);
-    expect(find.text('58 %'), findsOneWidget);
+    expect(find.text('58\u00A0%'), findsOneWidget);
   });
 
   testWidgets('la musique se coupe et se remet', (tester) async {

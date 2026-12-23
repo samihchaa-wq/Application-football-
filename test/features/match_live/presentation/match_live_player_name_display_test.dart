@@ -122,6 +122,48 @@ void main() {
 
     _expectNotTruncated(tester, _longName);
   });
+
+  testWidgets('en direct, un prénom composé reste lisible sur le banc', (
+    tester,
+  ) async {
+    /// Taille à laquelle le prénom est réellement peint, réduction comprise.
+    Future<double> paintedScale(String name) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: LiveBenchTile(
+                entry: _entry(name, null, null),
+                draggable: false,
+                metrics: benchAndPitchMetrics(330),
+                namesOnly: true,
+                timesBenched: 2,
+              ),
+            ),
+          ),
+        ),
+      );
+      final text = find
+          .descendant(
+            of: find.text(benchNameLines(name)),
+            matching: find.byType(RichText),
+          )
+          .first;
+      return tester.getRect(text).width /
+          tester.renderObject<RenderParagraph>(text).size.width;
+    }
+
+    // Sur une ligne, « Jean-Philippe » était réduit deux fois plus que
+    // « Philippe » : il est maintenant peint à la même taille.
+    final reference = await paintedScale('Philippe');
+    expect(await paintedScale('Jean-Philippe'), closeTo(reference, .02));
+    expect(await paintedScale('Abdel Philippe'), closeTo(reference, .02));
+    // Deux joueurs de même prénom : aussi lisibles que les autres.
+    expect(
+      await paintedScale('Hugo Ma.'),
+      greaterThanOrEqualTo(reference),
+    );
+  });
 }
 
 /// Le prénom doit être rendu en entier. `didExceedMaxLines` est vrai dès que

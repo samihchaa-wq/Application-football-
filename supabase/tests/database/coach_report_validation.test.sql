@@ -173,7 +173,8 @@ select lives_ok(
     current_setting('test.coach_match')::uuid,1,0,
     current_setting('test.coach_lineup')::jsonb,
     current_setting('test.coach_goals')::jsonb,
-    'validation par le coach'
+    'validation par le coach',
+    0
   )$$,
   'le coach valide le compte rendu du match qu’il a piloté'
 );
@@ -217,6 +218,51 @@ select is(
 select ok(
   (select exported from public.match_live_sessions where match_id=current_setting('test.coach_match')::uuid),
   'le Live est marqué comme exporté après la validation du coach'
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. L'admin avait le compte rendu ouvert depuis avant : sa validation ne
+--    remplace pas en silence celle du coach.
+-- ---------------------------------------------------------------------------
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"c7100000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated"}',
+  true
+);
+set local role authenticated;
+select throws_ok(
+  $$select public.admin_submit_match_sport_report(
+    current_setting('test.coach_match')::uuid,0,0,
+    current_setting('test.coach_lineup')::jsonb,'[]'::jsonb,
+    'validation par l’admin', 0
+  )$$,
+  'PT409',
+  null,
+  'une version déjà remplacée est refusée, avec le code que l’appli reconnaît'
+);
+reset role;
+select is(
+  (select array[version, score_as_grinta, score_adverse]
+   from public.match_sport_finalizations
+   where match_id=current_setting('test.coach_match')::uuid),
+  array[1,1,0],
+  'la version du coach est intacte'
+);
+set local role authenticated;
+select lives_ok(
+  $$select public.admin_submit_match_sport_report(
+    current_setting('test.coach_match')::uuid,0,0,
+    current_setting('test.coach_lineup')::jsonb,'[]'::jsonb,
+    'correction par l’admin', 1
+  )$$,
+  'l’admin qui a vu la version du coach peut la corriger'
+);
+reset role;
+select is(
+  (select version from public.match_sport_finalizations
+   where match_id=current_setting('test.coach_match')::uuid),
+  2,
+  'la correction est la version 2'
 );
 
 select * from finish();

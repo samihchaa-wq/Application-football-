@@ -76,7 +76,7 @@ class _LiveHeaderBar extends ConsumerWidget {
           filled: false,
         ),
       MatchLiveState.halftime => (
-          tooltip: 'Reprendre la 2e mi-temps',
+          tooltip: 'Reprendre la 2ᵉ mi-temps',
           icon: Icons.play_arrow_outlined,
           callback: onResumeSecondHalf as VoidCallback?,
           filled: true,
@@ -602,7 +602,7 @@ class _BenchColumn extends StatelessWidget {
   }
 }
 
-class _PendingSubstitutions extends StatelessWidget {
+class _PendingSubstitutions extends StatefulWidget {
   const _PendingSubstitutions({
     required this.pending,
     required this.nameOf,
@@ -620,7 +620,40 @@ class _PendingSubstitutions extends StatelessWidget {
   final VoidCallback onValidate;
 
   @override
+  State<_PendingSubstitutions> createState() => _PendingSubstitutionsState();
+}
+
+class _PendingSubstitutionsState extends State<_PendingSubstitutions> {
+  int _shown = 0;
+
+  /// « Valider » apparaît sous le terrain, souvent plus bas que l'écran d'un
+  /// téléphone : la page descend jusqu'à lui à chaque changement ajouté. Sans
+  /// cela, le terrain montre déjà l'échange et rien ne dit qu'il attend.
+  void _reveal() {
+    if (!mounted) return;
+    Scrollable.ensureVisible(
+      context,
+      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final _PendingSubstitutions(
+      :pending,
+      :nameOf,
+      :busy,
+      :onRemove,
+      :onClear,
+      :onValidate,
+    ) = widget;
+    if (pending.length > _shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+    }
+    _shown = pending.length;
     final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
@@ -696,11 +729,16 @@ class _PendingSubstitutions extends StatelessWidget {
                         ),
                         const SizedBox(width: 8)
                       ],
-                      Text(
-                        pending.length == 1
-                            ? 'Valider'
-                            : 'Valider (${pending.length})',
-                      )
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            pending.length == 1
+                                ? 'Valider'
+                                : 'Valider (${pending.length})',
+                          ),
+                        ),
+                      ),
                     ]),
                   ),
                 ),

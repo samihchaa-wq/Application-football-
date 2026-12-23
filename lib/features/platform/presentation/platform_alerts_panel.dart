@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -88,7 +89,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
           subtitle: Text(
             '${alert.message}'
             '${alert.amountCents == null ? '' : ' Montant : ${formatEuros(alert.amountCents!)}.'}'
-            '\nÀ traiter dans le tableau de bord Stripe, puis marque-la comme traitée.',
+            '\n${alert.nextStep}',
           ),
           isThreeLine: true,
           trailing: TextButton(
@@ -103,7 +104,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
           leading:
               const Icon(Icons.sync_problem_outlined, color: AppTheme.warning),
           title: Text(
-            '${stripe.failures7d} confirmation(s) Stripe en échec cette semaine',
+            '${AppFormats.counted(stripe.failures7d, 'confirmation')} Stripe en échec cette semaine',
           ),
           subtitle: Text(
             stripe.lastFailureError ?? 'Voir Réglages › Stripe.',
@@ -116,7 +117,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
           leading:
               const Icon(Icons.credit_card_outlined, color: AppTheme.success),
           title: Text(
-            '${value.cardPayments7d.length} paiement(s) par carte cette semaine',
+            '${AppFormats.counted(value.cardPayments7d.length, 'paiement')} par carte cette semaine',
           ),
           subtitle: Text(
             '${formatEuros(value.cardPayments7d.fold(0, (sum, payment) => sum + payment.amountCents))} '
@@ -143,9 +144,9 @@ class PlatformAlertsPanel extends ConsumerWidget {
           title: Text(
             [
               if (value.pendingInvoices > 0)
-                '${value.pendingInvoices} facture(s) en attente',
+                '${AppFormats.counted(value.pendingInvoices, 'facture')} en attente',
               if (value.pendingCreditNotes > 0)
-                '${value.pendingCreditNotes} avoir(s) en attente',
+                '${AppFormats.counted(value.pendingCreditNotes, 'avoir')} en attente',
             ].join(' · '),
           ),
           subtitle: const Text(
@@ -172,10 +173,11 @@ class PlatformAlertsPanel extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Marquer cette alerte comme traitée\u00A0?'),
             content: const Text(
               'Elle disparaîtra de la liste. À faire une fois le problème '
-              'réglé dans le tableau de bord Stripe.',
+              'réglé.',
             ),
             actions: [
               TextButton(

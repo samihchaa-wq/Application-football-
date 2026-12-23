@@ -257,7 +257,11 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                   onTap: assignmentEnabled ? onTap : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Center(child: KitJersey(kit: jersey.kit)),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: KitJersey(kit: jersey.kit),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -279,9 +283,11 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                       horizontal: 7,
                       vertical: 3,
                     ),
-                    child: Text(
-                      playerCountLabel,
-                      style: Theme.of(context).textTheme.labelSmall,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        playerCountLabel,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
                     ),
                   ),
                 ),
@@ -305,13 +311,16 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                             SizedBox(
                               width: 34,
                               height: 34,
-                              child: KitJersey(kit: option.kit),
+                              child: ExcludeSemantics(
+                                  child: KitJersey(kit: option.kit)),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              option == unavailableJersey
-                                  ? '${option.label} · échanger'
-                                  : option.label,
+                            Flexible(
+                              child: Text(
+                                option == unavailableJersey
+                                    ? '${option.label} · échanger'
+                                    : option.label,
+                              ),
                             ),
                           ],
                         ),
@@ -341,6 +350,7 @@ class _InternalTeamCard extends StatelessWidget {
     required this.onDroppedOnSlot,
     required this.onRemoveFromField,
     required this.finishedBenchCounts,
+    this.savedFormationCode,
     this.controller,
   });
 
@@ -349,6 +359,10 @@ class _InternalTeamCard extends StatelessWidget {
   final JerseyOption jersey;
   final JerseyOption unavailableJersey;
   final List<InternalCompositionEntry> entries;
+
+  /// Dispositif mis en ligne, côté joueur. Absent pendant la préparation : il
+  /// suit alors le nombre de joueurs.
+  final String? savedFormationCode;
   final bool editable;
   final bool canReceiveSelected;
   final VoidCallback onAssignSelected;
@@ -386,7 +400,9 @@ class _InternalTeamCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formation = internalDefaultFormationForPlayerCount(entries.length);
+    final formation = savedFormationCode == null
+        ? internalDefaultFormationForPlayerCount(entries.length)
+        : internalSavedFormation(savedFormationCode);
     final field = entries
         .where((entry) => entry.zone == 'field')
         .map(_classic)
@@ -614,7 +630,11 @@ class _JerseyTarget extends StatelessWidget {
                         width: assignmentEnabled ? 2 : 1,
                       ),
                     ),
-                    child: Center(child: KitJersey(kit: jersey.kit)),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: KitJersey(kit: jersey.kit),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -639,13 +659,16 @@ class _JerseyTarget extends StatelessWidget {
                           SizedBox(
                             width: 30,
                             height: 30,
-                            child: KitJersey(kit: option.kit),
+                            child: ExcludeSemantics(
+                                child: KitJersey(kit: option.kit)),
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            option == unavailableJersey
-                                ? '${option.label} · échanger'
-                                : option.label,
+                          Flexible(
+                            child: Text(
+                              option == unavailableJersey
+                                  ? '${option.label} · échanger'
+                                  : option.label,
+                            ),
                           ),
                         ],
                       ),
@@ -837,7 +860,13 @@ class _PlayerChip extends StatelessWidget {
             size: 28,
           ),
           const SizedBox(width: 8),
-          Text(entry.displayName),
+          // Deux colonnes sur un téléphone : un prénom long sortait du cadre.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(entry.displayName),
+            ),
+          ),
         ],
       ),
     );
@@ -845,7 +874,6 @@ class _PlayerChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: entry.displayName,
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,

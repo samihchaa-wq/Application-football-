@@ -53,7 +53,7 @@ void main() {
   testWidgets('le bouton affiche le seuil actuel et la fenêtre le propose',
       (tester) async {
     await open(tester);
-    expect(find.text('Seuil de « Canonnier »'), findsOneWidget);
+    expect(find.text('Seuil de «\u00A0Canonnier\u00A0»'), findsOneWidget);
     expect(find.widgetWithText(TextField, '50'), findsOneWidget);
     // Valeur inchangée : rien à enregistrer.
     expect(saveEnabled(tester), isFalse);

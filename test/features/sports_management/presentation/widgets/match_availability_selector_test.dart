@@ -64,13 +64,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsNothing);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsNothing);
 
     // Changement Présent -> Absent : confirmation obligatoire.
     await tester.tap(find.widgetWithText(OutlinedButton, 'Absent'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsOneWidget);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
 
     await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
@@ -106,8 +110,37 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Absent'));
     await tester.pumpAndSettle();
     expect(
-        find.text('Passer de « Présent » à « Absent »\u00A0?'), findsOneWidget);
+        find.text(
+            'Passer de «\u00A0Présent\u00A0» à «\u00A0Absent\u00A0»\u00A0?'),
+        findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
+  });
+
+  testWidgets('une indisponibilité sans raison explique la réponse fermée', (
+    tester,
+  ) async {
+    final repository = _FakeAvailabilityRepository()
+      ..closedBy = MatchAvailability.fromRpc({
+        'match_id': 'match-1',
+        'participant_id': 'participant-1',
+        'season_player_id': 'player-1',
+        'is_eligible': true,
+        'availability_status': 'absent',
+        'availability_state': 'open',
+        'availability_opens_at': '2026-07-20T08:00:00Z',
+        'kickoff_at':
+            DateTime.now().add(const Duration(days: 3)).toIso8601String(),
+        'can_respond': false,
+        'composition_state': 'none',
+        'unavailability_reason': null,
+        'unavailability_starts_on': '2026-07-24',
+        'unavailability_ends_on': '2026-07-28',
+      });
+    await tester.pumpWidget(_harness(repository));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Tu es déclaré indisponible'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Présent'), findsNothing);
   });
 }
 
@@ -134,6 +167,9 @@ class _FakeAvailabilityRepository implements MatchAvailabilityRepository {
   String? lastComment;
   int fetchCount = 0;
 
+  /// Réponse fermée par une indisponibilité déclarée, si renseignée.
+  MatchAvailability? closedBy;
+
   MatchAvailability _value({
     MatchAvailabilityStatus status = MatchAvailabilityStatus.noResponse,
     String? privateComment,
@@ -157,6 +193,7 @@ class _FakeAvailabilityRepository implements MatchAvailabilityRepository {
   @override
   Future<MatchAvailability> fetchMyAvailability(String matchId) async {
     fetchCount += 1;
+    if (closedBy case final closed?) return closed;
     return _value(
       status: lastStatus ?? MatchAvailabilityStatus.noResponse,
       privateComment: lastComment,

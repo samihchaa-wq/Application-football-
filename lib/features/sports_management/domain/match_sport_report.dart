@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_match_finalization.dart';
@@ -57,14 +58,19 @@ class MatchSportReport {
     final options = _map(json['add_player_options']);
     final rosterRaw = options['roster'];
     final guestsRaw = options['guests'];
+    final lineup = MatchComposition.tryFromRpc(json['lineup']) ??
+        MatchComposition.initialFromFinalization(finalization: finalization);
+    final names = lineup.namesByParticipant;
     return MatchSportReport(
       finalization: finalization,
-      lineup: MatchComposition.tryFromRpc(json['lineup']) ??
-          MatchComposition.initialFromFinalization(finalization: finalization),
+      lineup: lineup,
       goalActions: goalsRaw is List
           ? [
               for (var index = 0; index < goalsRaw.length; index += 1)
-                MatchGoalAction.fromJson(_map(goalsRaw[index]), index),
+                MatchGoalAction.fromJson(
+                  withParticipantNames(_map(goalsRaw[index]), names),
+                  index,
+                ),
             ]
           : const [],
       isCorrection: json['is_correction'] == true,
@@ -72,11 +78,9 @@ class MatchSportReport {
       liveFinished: json['live_finished'] == true,
       liveExported: json['live_exported'] == true,
       correctionClosesAt: _dateOrNull(json['correction_closes_at']),
-      addableRoster: rosterRaw is List
-          ? rosterRaw
-              .map((row) => MatchReportAddablePlayer.fromJson(_map(row)))
-              .toList()
-          : const [],
+      addableRoster: withSheetNames(rosterRaw, names)
+          .map(MatchReportAddablePlayer.fromJson)
+          .toList(),
       addableGuests: guestsRaw is List
           ? guestsRaw
               .map((row) => MatchReportAddablePlayer.fromJson(_map(row)))

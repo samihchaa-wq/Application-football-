@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/features/match_live/domain/live_guest_display_name.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
@@ -20,13 +21,20 @@ class MatchLiveStateBundle {
     final lineup = MatchComposition.tryFromRpc(
       normalizeLiveLineupGuestNames(json['lineup']),
     );
+    final names = lineup?.namesByParticipant ?? const <String, String>{};
     final eventsRaw = json['events'];
     final countsRaw = json['substitute_counts'];
     return MatchLiveStateBundle(
       session: session,
       lineup: lineup,
       events: eventsRaw is List
-          ? eventsRaw.map((row) => MatchLiveEvent.fromJson(_map(row))).toList()
+          ? eventsRaw
+              .map(
+                (row) => MatchLiveEvent.fromJson(
+                  withParticipantNames(_map(row), names),
+                ),
+              )
+              .toList()
           : const [],
       substituteCounts: countsRaw is Map
           ? countsRaw.map(

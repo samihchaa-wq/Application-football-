@@ -122,6 +122,50 @@ void main() {
     expect(tester.widget<InkWell>(valider.first).onTap, isNotNull);
   });
 
+  testWidgets('une catégorie supprimée pendant le vote ne casse pas la page', (
+    tester,
+  ) async {
+    CeremonyState state(List<Map<String, dynamic>> categories) =>
+        CeremonyState.fromJson({
+          'enabled': true,
+          'year': 2026,
+          'phase': 'voting',
+          'can_vote': true,
+          'categories': categories,
+        });
+    var current = state([
+      _cat('ballon_dor', 'Ballon d’or'),
+      _cat('espoir', 'Meilleur espoir'),
+      _cat('but', 'But de l’année'),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ceremonyStateProvider.overrideWith((ref) async => current),
+          ceremonyRepositoryProvider.overrideWithValue(_FakeRepo()),
+        ],
+        child: const MaterialApp(home: SeasonCeremonyPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Le nom du bouton n'est annoncé qu'une fois aux lecteurs d'écran.
+    expect(find.bySemanticsLabel('VOTER'), findsOneWidget);
+    await tester.tap(find.text('VOTER'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Passer cette catégorie'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('BUT DE L’ANNÉE'), findsOneWidget);
+
+    current = state([_cat('ballon_dor', 'Ballon d’or')]);
+    ProviderScope.containerOf(tester.element(find.byType(SeasonCeremonyPage)))
+        .invalidate(ceremonyStateProvider);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('AUCUN VOTE'), findsOneWidget);
+  });
+
   testWidgets('cérémonie fermée : message', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

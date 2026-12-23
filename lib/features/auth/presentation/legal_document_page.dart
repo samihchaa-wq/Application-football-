@@ -29,7 +29,13 @@ class LegalDocumentPage extends ConsumerWidget {
             }
           },
         ),
-        title: Text(document?.title ?? 'Document introuvable'),
+        // Entier même sur un petit téléphone : « Accord sur le traitement des
+        // données des membres » se terminait par « … ».
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(document?.title ?? 'Document introuvable'),
+        ),
       ),
       body: document == null
           ? const Center(child: Text('Ce document n’existe pas.'))
@@ -49,7 +55,7 @@ class LegalDocumentPage extends ConsumerWidget {
                       const SizedBox(height: 12),
                     ],
                     Text(
-                      'Version du ${legalVersionOf(document)}',
+                      'Version du ${legalVersionDate(legalVersionOf(document))}',
                       style: theme.textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
@@ -59,8 +65,12 @@ class LegalDocumentPage extends ConsumerWidget {
                         for (final other in legalDocuments)
                           if (other.slug != document.slug)
                             TextButton(
-                              onPressed: () =>
-                                  context.go('/legal/${other.slug}'),
+                              // Ouvert depuis l'inscription : `go` fermait
+                              // le formulaire, tout était à ressaisir.
+                              onPressed: () => context.canPop()
+                                  ? context
+                                      .pushReplacement('/legal/${other.slug}')
+                                  : context.go('/legal/${other.slug}'),
                               child: Text(other.title),
                             ),
                       ],

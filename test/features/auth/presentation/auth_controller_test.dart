@@ -257,6 +257,31 @@ void main() {
       expect(controller.state.profile, isNull);
     });
 
+    test('une coupure pendant le renouvellement de la session passe inaperçue',
+        () async {
+      final repository = _FakeAuthRepository(
+        fetchResults: [_activeProfile, null],
+        hasSession: true,
+      );
+      final controller = AuthController(repository);
+      addTearDown(controller.dispose);
+      await _flushAsync();
+
+      // Sans écoute des erreurs de ce flux, celle-ci ferait échouer le test :
+      // en production, elle remontait dans le journal comme une panne.
+      repository.failSessionRefresh();
+      await _flushAsync();
+
+      expect(controller.state.isAuthenticated, isTrue);
+      expect(controller.state.profile, same(_activeProfile));
+      expect(controller.state.error, isNull);
+
+      // Et la suite du flux est toujours écoutée.
+      repository.emit(supabase.AuthChangeEvent.signedOut);
+      await _flushAsync();
+      expect(controller.state.isAuthenticated, isFalse);
+    });
+
     test('un echec de deconnexion laisse une trace exploitable', () async {
       final incidents = <AppIncident>[];
       AppLogger.sink = incidents.add;
@@ -328,6 +353,70 @@ void main() {
       expect(incident.reference, isNot(contains(secret)));
     });
   });
+
+  group('changer de mot de passe avec la double authentification', () {
+    Future<(AuthController, _FakeAuthRepository)> signedIn({
+      Object? verifyPasswordError,
+    }) async {
+      final repository = _FakeAuthRepository(
+        hasSession: true,
+        fetchResults: [_activeProfile, _activeProfile, _activeProfile],
+        verifyPasswordError: verifyPasswordError,
+      );
+      final controller = AuthController(repository);
+      addTearDown(controller.dispose);
+      await _flushAsync();
+      return (controller, repository);
+    }
+
+    test('le code est demandé après le mot de passe actuel', () async {
+      final (controller, repository) = await signedIn();
+      var asked = 0;
+      final changed = await controller.changePassword(
+        currentPassword: 'AncienMotDePasse1',
+        newPassword: 'NouveauMotDePasse1',
+        confirmTwoFactor: () async {
+          asked += 1;
+          return true;
+        },
+      );
+      expect(changed, isTrue);
+      expect(asked, 1);
+      expect(repository.updatedPasswords, ['NouveauMotDePasse1']);
+    });
+
+    test('code refusé ou annulé : le mot de passe ne change pas', () async {
+      final (controller, repository) = await signedIn();
+      final changed = await controller.changePassword(
+        currentPassword: 'AncienMotDePasse1',
+        newPassword: 'NouveauMotDePasse1',
+        confirmTwoFactor: () async => false,
+      );
+      expect(changed, isFalse);
+      expect(repository.updatedPasswords, isEmpty);
+      expect(controller.state.isSaving, isFalse);
+      expect(controller.state.error, isNull);
+    });
+
+    test('mot de passe actuel faux : le code n’est même pas demandé', () async {
+      final (controller, repository) = await signedIn(
+        verifyPasswordError: const supabase.AuthException(
+          'Invalid login credentials',
+          code: 'invalid_credentials',
+        ),
+      );
+      var asked = false;
+      final changed = await controller.changePassword(
+        currentPassword: 'Faux',
+        newPassword: 'NouveauMotDePasse1',
+        confirmTwoFactor: () async => asked = true,
+      );
+      expect(changed, isFalse);
+      expect(asked, isFalse);
+      expect(repository.updatedPasswords, isEmpty);
+      expect(controller.state.error, 'Mot de passe actuel incorrect.');
+    });
+  });
 }
 
 const _activeProfile = AuthProfile(
@@ -386,6 +475,7 @@ class _FakeAuthRepository implements AuthRepository {
     this.signInError,
     this.signOutError,
     this.updatePasswordError,
+    this.verifyPasswordError,
     this.hasSession = false,
     this.emitSignedOutDuringSignOut = false,
   }) : _fetchResults = List<Object?>.from(fetchResults);
@@ -400,6 +490,8 @@ class _FakeAuthRepository implements AuthRepository {
   final Object? signInError;
   final Object? signOutError;
   final Object? updatePasswordError;
+  final Object? verifyPasswordError;
+  final updatedPasswords = <String>[];
   final bool emitSignedOutDuringSignOut;
   final StreamController<supabase.AuthState> _authController =
       StreamController<supabase.AuthState>.broadcast();
@@ -414,6 +506,11 @@ class _FakeAuthRepository implements AuthRepository {
   void emit(supabase.AuthChangeEvent event) {
     _authController.add(supabase.AuthState(event, null));
   }
+
+  /// Ce que fait le client quand le réseau manque au renouvellement.
+  void failSessionRefresh() => _authController.addError(
+        supabase.AuthRetryableFetchException(message: 'offline'),
+      );
 
   @override
   Stream<supabase.AuthState> get authStateChanges => _authController.stream;
@@ -449,11 +546,14 @@ class _FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> verifyCurrentPassword(String password) async {}
+  Future<void> verifyCurrentPassword(String password) async {
+    if (verifyPasswordError != null) throw verifyPasswordError!;
+  }
 
   @override
   Future<void> updatePassword(String password) async {
     if (updatePasswordError != null) throw updatePasswordError!;
+    updatedPasswords.add(password);
   }
 
   @override

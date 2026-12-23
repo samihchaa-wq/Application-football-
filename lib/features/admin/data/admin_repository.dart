@@ -469,9 +469,10 @@ String? seasonArchiveBlocker(
   return null;
 }
 
-/// Raison qui bloque « Finir la saison » (null = possible ou inconnu).
+/// Raison qui bloque « Finir la saison » (null = possible ou inconnu). Relue à
+/// chaque ouverture de la page : elle dépend aussi de l'heure qu'il est.
 final seasonArchiveBlockerProvider =
-    FutureProvider.family<String?, String>((ref, seasonId) async {
+    FutureProvider.autoDispose.family<String?, String>((ref, seasonId) async {
   final rows =
       await ref.watch(adminRepositoryProvider).fetchSeasonMatchStates(seasonId);
   return seasonArchiveBlocker(rows, DateTime.now());

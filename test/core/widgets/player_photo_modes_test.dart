@@ -30,6 +30,29 @@ void main() {
     expect(find.byType(PhotoCrown), findsOneWidget);
     expect(find.byType(KitPortrait), findsNothing);
   });
+  testWidgets('texte agrandi : le prénom reste dans la case du joueur',
+      (tester) async {
+    final entry = MatchCompositionEntry.fromJson({
+      'participant_id': 'p',
+      'display_name': 'Léo',
+      'zone': 'field',
+      'x': .5,
+      'y': .94,
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+          child: Scaffold(body: CompositionPitch(entries: [entry])),
+        ),
+      ),
+    );
+    // En bas du terrain, un prénom qui dépasse sa case serait coupé.
+    expect(
+      tester.getBottomLeft(find.text('Léo')).dy,
+      lessThan(tester.getBottomLeft(find.byType(CompositionPlayerTile)).dy),
+    );
+  });
   testWidgets('le choix propose uniquement Type joueur et Autre',
       (tester) async {
     PlayerPhotoMode? selected;

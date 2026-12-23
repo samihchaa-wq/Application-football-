@@ -16,9 +16,27 @@ class _HistoricalChoice {
   final int? historicalId;
 }
 
+/// La fiche saisie à l'avance qui porte le nom du nouveau membre, s'il n'y en
+/// a qu'une. Sans elle, l'admin qui validait sans ouvrir la liste créait un
+/// doublon : une fiche avec le compte, l'autre avec les présences et les stats.
+RosterPlayer? _rosterPlayerNamedLike(
+  AdminProfileItem profile,
+  List<RosterPlayer> players,
+) {
+  final sameName = [
+    for (final player in players)
+      if (compareNames(player.fullName, profile.fullName) == 0 ||
+          (player.lastName.trim().isEmpty &&
+              compareNames(player.firstName, profile.firstName) == 0))
+        player,
+  ];
+  return sameName.length == 1 ? sameName.single : null;
+}
+
 Future<_ProfileValidationChoice?> _askPlayerLink(
   BuildContext context,
   WidgetRef ref,
+  AdminProfileItem profile,
 ) async {
   final rosterRepository = ref.read(rosterRepositoryProvider);
   String? seasonId;
@@ -38,12 +56,15 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
   }
 
   if (!context.mounted) return null;
-  var selectedPlayerId = '';
+  final suggestedPlayerId =
+      _rosterPlayerNamedLike(profile, availablePlayers)?.id ?? '';
+  var selectedPlayerId = suggestedPlayerId;
 
   return showDialog<_ProfileValidationChoice>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        scrollable: true,
         title: const Text('Valider ce membre'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -66,18 +87,32 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
               DropdownButtonFormField<String>(
                 initialValue: selectedPlayerId,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Fiche déjà saisie (facultatif)',
+                  helperText: selectedPlayerId.isNotEmpty &&
+                          selectedPlayerId == suggestedPlayerId
+                      ? 'Même nom : vérifie que c’est la bonne personne.'
+                      : null,
                 ),
                 items: [
                   const DropdownMenuItem(
                     value: '',
-                    child: Text('Aucune : créer sa fiche automatiquement'),
+                    child: Text(
+                      'Aucune : nouvelle fiche',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   ...availablePlayers.map(
                     (player) => DropdownMenuItem(
                       value: player.id,
-                      child: Text(player.displayName),
+                      // Nom complet saisi par l'admin : avec le seul prénom,
+                      // il reliait le compte au mauvais « Hugo ».
+                      child: Text(
+                        player.fullName.isEmpty
+                            ? player.displayName
+                            : capitalizePersonName(player.fullName),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                 ],
@@ -129,33 +164,11 @@ Future<void> _resetPassword(
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Lien de réinitialisation'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Envoie ce lien à ${profile.displayName} :'),
-            const SizedBox(height: 12),
-            SelectableText(link),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: link));
-              if (dialogContext.mounted) {
-                ScaffoldMessenger.of(dialogContext)
-                    .showSnackBar(const SnackBar(content: Text('Lien copié.')));
-              }
-            },
-            child: const Text('Copier'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Fermer'),
-          ),
-        ],
+      builder: (_) => CopyLinkDialog(
+        title: 'Lien de réinitialisation',
+        message: 'Envoie vite ce lien à ${profile.displayName} : il expire au '
+            'bout d’une heure et ne sert qu’une fois.',
+        link: link,
       ),
     );
   } catch (error) {
@@ -194,6 +207,7 @@ Future<_HistoricalChoice?> _pickHistorical(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
+        scrollable: true,
         title: const Text('Historique du club'),
         content: SizedBox(
           width: 430,
@@ -244,6 +258,7 @@ Future<bool> _confirm(
   return await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: Text(title),
           content: Text(message),
           actions: [

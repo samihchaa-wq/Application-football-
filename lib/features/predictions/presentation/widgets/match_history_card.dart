@@ -18,7 +18,10 @@ class MatchHistoryCard extends ConsumerWidget {
   final Widget? adminActions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => row(context);
+
+  /// La ligne elle-même : le calendrier en lit la hauteur sans l'afficher.
+  CalendarCompactRow row(BuildContext context) {
     final isFinishedInternal = match.isInternal && match.isFinished;
     final surface = match.isCancelled
         ? CalendarCardPalette.cancelledSurface

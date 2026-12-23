@@ -7,6 +7,7 @@ import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/widgets/pf_adaptive_form.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/auth/presentation/consent_fields.dart';
 import 'package:petit_filet/features/auth/presentation/registration_success_dialog.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -80,9 +81,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   @override
   void initState() {
     super.initState();
+    _applyInviteLink();
+  }
+
+  @override
+  void didUpdateWidget(covariant AuthRegisterPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Lien d'invitation touché alors que l'inscription est déjà ouverte :
+    // le code se remplit, le reste de la saisie est gardé.
+    if (widget.initialInviteCode != oldWidget.initialInviteCode ||
+        widget.startInCreateMode != oldWidget.startInCreateMode) {
+      _applyInviteLink();
+    }
+  }
+
+  void _applyInviteLink() {
     final code = widget.initialInviteCode;
     if (code != null && code.trim().isNotEmpty) {
       _inviteCodeController.text = normalizeInviteCode(code);
+      _mode = RegisterMode.join;
+      _formError = null;
     } else if (widget.startInCreateMode) {
       _mode = RegisterMode.create;
     }
@@ -121,7 +139,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
     if (_mode == RegisterMode.join && !inviteCodePattern.hasMatch(inviteCode)) {
       _showError(
-        'Saisis le code d’invitation de ton club : 8 lettres ou chiffres.',
+        'Saisis le code d’invitation de ton club : 8 à 12 lettres ou chiffres.',
       );
       return;
     }
@@ -240,7 +258,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
           emailConfirmationSent: registration.emailConfirmationSent,
         ),
       );
-      if (mounted) context.go('/auth/sign-in');
+      // L'identifiant tout juste donné est déjà rempli à la connexion.
+      if (mounted) context.go('/auth/sign-in', extra: username);
     } on StateError catch (error) {
       _showError(error.message);
     } on ArgumentError catch (error) {
@@ -256,6 +275,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Le retour du téléphone effaçait toute l'inscription.
+    return UnsavedChangesGuard(
+      hasChanges: () => [
+        _clubNameController,
+        _clubShortNameController,
+        _firstNameController,
+        _lastNameController,
+        _emailController,
+        _passwordController,
+      ].any((field) => field.text.trim().isNotEmpty),
+      saving: _submitting,
+      confirm: (context) => confirmDiscardChanges(
+        context,
+        title: 'Quitter l’inscription\u00A0?',
+      ),
+      child: _buildForm(),
+    );
+  }
+
+  Widget _buildForm() {
     return PfAuthSurface(
       maxWidth: 760,
       title:
@@ -353,7 +392,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                       'récupération du compte.'
                   : 'Sert à retrouver ton compte. Un lien de '
                       'confirmation te sera envoyé.',
-              helperMaxLines: 4,
               errorText: _emailError,
             ),
           ),
@@ -375,7 +413,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
                   decoration: InputDecoration(
                     labelText: 'Mot de passe',
                     helperText: PasswordPolicy.helperText,
-                    helperMaxLines: 4,
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword
                           ? 'Afficher le mot de passe'

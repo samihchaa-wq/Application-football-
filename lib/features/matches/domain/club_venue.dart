@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
+
 /// Stade connu du club : un nom et une adresse (adresse obligatoire).
 class ClubVenue {
   const ClubVenue(
@@ -14,9 +16,6 @@ class ClubVenue {
   final String address;
 
   /// Vrai si le texte cherché apparaît dans le nom ou l'adresse.
-  bool matches(String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    return name.toLowerCase().contains(q) || address.toLowerCase().contains(q);
-  }
+  bool matches(String query) =>
+      nameContains(name, query) || nameContains(address, query);
 }

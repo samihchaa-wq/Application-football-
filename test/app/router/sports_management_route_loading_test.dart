@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/app/router/app_router.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/app/router/auth_redirect.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
@@ -199,6 +201,46 @@ void main() {
       // Arrête les minuteries de l'écran de chargement et de la session.
       await tester.pumpWidget(const SizedBox());
       container.dispose();
+    });
+  });
+
+  group('réglages suivis dès le départ, avant la connexion', () {
+    // Branchée seulement à la connexion, une dépendance qui vient de changer
+    // fait échouer la lecture en cours, mais uniquement dans la version
+    // publiée : les vérifications du mode test l'évitent. D'où ce contrôle de
+    // la cause, faute de pouvoir reproduire l'effet ici : un lien vers la
+    // composition ouvrait les pronos, appli fermée.
+    test('gestion sportive : le compte est suivi même sans compte', () async {
+      final container = ProviderContainer(
+        overrides: [
+          featureFlagsRepositoryProvider
+              .overrideWithValue(_ControlledRepository()),
+          featureFlagsSessionReadyProvider.overrideWithValue(false),
+          clubSessionIdentityProvider.overrideWith((ref) => null),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(featureFlagsControllerProvider.future);
+
+      expect(container.exists(clubSessionIdentityProvider), isTrue);
+    });
+
+    test('mode live : l’option est suivie même sans compte', () async {
+      final live = clubModuleEnabledProvider(ClubModule.liveMode);
+      final container = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith((ref) => _TestAuthController()),
+          clubModuleEnabledProvider.overrideWith((ref, module) => false),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.read(clubLiveModeSyncProvider);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(container.exists(live), isTrue);
+      expect(ClubRules.liveEnabled, isTrue, reason: 'sans compte : activé');
     });
   });
 

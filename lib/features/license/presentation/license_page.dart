@@ -89,7 +89,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Supprimer « ${expense.label} » ?'),
+          scrollable: true,
+          title: Text('Supprimer «\u00A0${expense.label}\u00A0» ?'),
           content: const Text(
               'Les paiements cochés pour cette dépense seront effacés.'),
           actions: [
@@ -197,7 +198,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Renommer ou supprimer « ${e.label} »',
+                          tooltip:
+                              'Renommer ou supprimer «\u00A0${e.label}\u00A0»',
                           icon: const Icon(Icons.more_horiz),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _editExpense(e, seasonId),
@@ -261,7 +263,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       'Licence',
-                      semanticsLabel: 'Licence de ${_playerName(player)}',
+                      semanticsLabel: 'Licence\u00A0: ${_playerName(player)}',
                     ),
                     value: paid.hasPaidLicense(player.id),
                     onChanged: (value) => _run(
@@ -277,7 +279,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                       controlAffinity: ListTileControlAffinity.leading,
                       title: Text(
                         e.label,
-                        semanticsLabel: '${e.label} de ${_playerName(player)}',
+                        semanticsLabel:
+                            '${e.label}\u00A0: ${_playerName(player)}',
                       ),
                       value: paid.hasPaidExpense(e.id, player.id),
                       onChanged: (value) => _run(
@@ -326,6 +329,7 @@ class _LabelDialog extends StatefulWidget {
 
 class _LabelDialogState extends State<_LabelDialog> {
   late final _controller = TextEditingController(text: widget.initial);
+  String? _error;
 
   @override
   void dispose() {
@@ -335,19 +339,28 @@ class _LabelDialogState extends State<_LabelDialog> {
 
   void _submit() {
     final text = _controller.text.trim();
-    if (text.length >= 2) Navigator.pop(context, text);
+    if (text.length < 2) {
+      setState(() => _error = 'Écris au moins 2 caractères.');
+      return;
+    }
+    Navigator.pop(context, text);
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
         title: Text(widget.title),
         content: TextField(
           controller: _controller,
           autofocus: true,
           maxLength: 60,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Nom de la dépense',
+            errorText: _error,
           ),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
           onSubmitted: (_) => _submit(),
         ),
         actions: [

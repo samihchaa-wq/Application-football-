@@ -47,7 +47,15 @@ interface StripeRefund {
   payment_intent?: string | null;
   reason?: string | null;
   status?: string;
+  metadata?: { reason?: string } | null;
 }
+
+/** Codes de Stripe, traduits pour le poste de contrôle. */
+const REFUND_REASONS: Record<string, string> = {
+  requested_by_customer: "Demande du client",
+  duplicate: "Paiement en double",
+  fraudulent: "Paiement frauduleux",
+};
 
 interface StripeDispute {
   id?: string;
@@ -312,7 +320,10 @@ async function handleRefund(
     p_payment_intent_id: refund.payment_intent,
     p_refund_id: refund.id,
     p_amount_cents: refund.amount,
-    p_reason: refund.reason ?? null,
+    // Le motif saisi dans le poste de contrôle voyage avec le remboursement :
+    // il compte quand Stripe ne le confirme que plus tard.
+    p_reason: refund.metadata?.reason?.trim() ||
+      REFUND_REASONS[refund.reason ?? ""] || null,
   });
   if (error) {
     return {

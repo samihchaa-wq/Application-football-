@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -49,11 +50,15 @@ class InternalTeamCompositionView extends ConsumerStatefulWidget {
 }
 
 class _InternalTeamCompositionViewState
-    extends ConsumerState<InternalTeamCompositionView> {
+    extends ConsumerState<InternalTeamCompositionView>
+    with AutomaticKeepAliveClientMixin {
   final _team1Controller = TextEditingController();
   final _team2Controller = TextEditingController();
 
   List<InternalCompositionEntry>? _entries;
+
+  /// Dernière version reçue du serveur, pour voir ce que les autres changent.
+  InternalMatchComposition? _loaded;
   JerseyOption _team1Jersey = _defaultJersey(1);
   JerseyOption _team2Jersey = _defaultJersey(2);
 
@@ -69,6 +74,10 @@ class _InternalTeamCompositionViewState
   String? _selectedParticipantId;
   bool _dirty = false;
   bool _saving = false;
+
+  /// Une saisie en cours reste en place, même loin dans le défilement.
+  @override
+  bool get wantKeepAlive => _dirty;
   bool _syncingNames = false;
   bool _notificationSent = false;
   int _viewMode = 0;
@@ -111,10 +120,15 @@ class _InternalTeamCompositionViewState
         internalDefaultFormationForPlayerCount(team1Count)?.code;
     final automaticTeam2 =
         internalDefaultFormationForPlayerCount(team2Count)?.code;
-    final resetTeam1 = composition.team1FormationCode != null &&
+    // Côté joueur, la feuille reste telle qu'elle a été mise en ligne : un
+    // désisté laisse sa place vide.
+    final resetTeam1 = widget.editable &&
+        composition.team1FormationCode != null &&
         composition.team1FormationCode != automaticTeam1;
-    final resetTeam2 = composition.team2FormationCode != null &&
+    final resetTeam2 = widget.editable &&
+        composition.team2FormationCode != null &&
         composition.team2FormationCode != automaticTeam2;
+    _loaded = composition;
     _entries = [
       for (final entry in composition.entries)
         if ((entry.teamNo == 1 && resetTeam1) ||
@@ -138,6 +152,57 @@ class _InternalTeamCompositionViewState
             ...JerseyOption.values,
           ].firstWhere((option) => option != team1)
         : requestedTeam2;
+  }
+
+  /// La liste des présents a bougé pendant une saisie : elle suit, et les
+  /// joueurs déjà répartis gardent leur équipe. Sans cela l'enregistrement
+  /// était refusé, et il fallait ressortir en perdant son travail.
+  void _followOthers(InternalMatchComposition fresh) {
+    final entries = _entries!;
+    final before = {
+      for (final entry in _loaded!.entries) entry.participantId: entry,
+    };
+    final overwritten = fresh.entries.any((entry) {
+      final known = before[entry.participantId];
+      return known != null &&
+          (known.teamNo != entry.teamNo || known.slotLabel != entry.slotLabel);
+    });
+    _loaded = fresh;
+
+    final mine = {for (final entry in entries) entry.participantId};
+    final present = {for (final entry in fresh.entries) entry.participantId};
+    final gone = [
+      for (final entry in entries)
+        if (!present.contains(entry.participantId)) entry,
+    ];
+    final added = [
+      for (final entry in fresh.entries)
+        if (!mine.contains(entry.participantId))
+          entry.copyWith(clearTeam: true),
+    ];
+    if (gone.isNotEmpty || added.isNotEmpty) {
+      setState(() {
+        entries
+          ..removeWhere((entry) => !present.contains(entry.participantId))
+          ..addAll(added);
+        gone
+            .map((entry) => entry.teamNo)
+            .whereType<int>()
+            .toSet()
+            .forEach(_invalidateTeamLayout);
+      });
+    }
+
+    String names(List<InternalCompositionEntry> players) =>
+        players.map((entry) => entry.displayName).join(', ');
+    final news = [
+      if (gone.isNotEmpty) 'Plus dans l’effectif\u00A0: ${names(gone)}.',
+      if (added.isNotEmpty) 'À placer\u00A0: ${names(added)}.',
+      if (overwritten)
+        'Un autre admin vient d’enregistrer des équipes\u00A0: '
+            'les tiennes les remplaceront si tu enregistres.',
+    ];
+    if (news.isNotEmpty) _showMessage(news.join(' '));
   }
 
   void _selectPlayer(InternalCompositionEntry entry) {
@@ -341,14 +406,21 @@ class _InternalTeamCompositionViewState
         _dirty = false;
       });
       ref.invalidate(internalMatchCompositionProvider(widget.matchId));
-      _showMessage('Composition enregistrée.');
+      _showMessage(
+        saved.online
+            ? 'Composition enregistrée.'
+            // Une équipe a changé de taille ou un joueur attend sa place : la
+            // feuille disparaît chez les joueurs, il faut le dire.
+            : 'Composition enregistrée. Les joueurs la verront quand les deux '
+                'terrains seront complets.',
+      );
     } catch (error, stackTrace) {
       AppLogger.error(
         'sports.internal_composition.save_paper',
         error,
         stackTrace,
       );
-      if (mounted) _showMessage(humanizeError(error));
+      _onSaveFailed(error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -371,10 +443,11 @@ class _InternalTeamCompositionViewState
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
+          scrollable: true,
           title: const Text('Mettre les compositions en ligne\u00A0?'),
           content: const Text(
-            'Enregistrer les deux terrains enverra « Les compositions sont '
-            'en ligne » aux joueurs convoqués.',
+            'Enregistrer les deux terrains enverra «\u00A0Les compositions sont '
+            'en ligne\u00A0» aux joueurs convoqués.',
           ),
           actions: [
             TextButton(
@@ -414,10 +487,18 @@ class _InternalTeamCompositionViewState
       _showMessage('Composition enregistrée.');
     } catch (error, stackTrace) {
       AppLogger.error('sports.internal_composition.save', error, stackTrace);
-      if (mounted) _showMessage(humanizeError(error));
+      _onSaveFailed(error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  void _onSaveFailed(Object error) {
+    if (!mounted) return;
+    _showMessage(humanizeError(error));
+    // Souvent un joueur qui vient de répondre : la liste est relue tout de
+    // suite pour que l'enregistrement suivant passe.
+    ref.invalidate(internalMatchCompositionProvider(widget.matchId));
   }
 
   Future<void> _resetComposition() async {
@@ -433,10 +514,11 @@ class _InternalTeamCompositionViewState
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Réinitialiser les compositions\u00A0?'),
         content: const Text(
           'Tous les joueurs des deux équipes seront remis dans '
-          '« Non affectés ». Les noms d’équipe et les maillots seront conservés.',
+          '«\u00A0Non affectés\u00A0». Les noms d’équipe et les maillots seront conservés.',
         ),
         actions: [
           TextButton(
@@ -563,10 +645,37 @@ class _InternalTeamCompositionViewState
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(internalMatchCompositionProvider(widget.matchId));
-    final benchCountsAsync = ref.watch(
-      _internalBenchCountsProvider(widget.matchId),
+    super.build(context);
+    updateKeepAlive();
+    if (!widget.editable) return _buildContent(context);
+    return UnsavedChangesGuard(
+      hasChanges: () => _dirty,
+      saving: _saving,
+      child: _buildContent(context),
     );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    // Équipes changées ailleurs (autre admin, joueur qui répond) : on suit,
+    // sans effacer une saisie en cours ici.
+    ref.listen(internalMatchCompositionProvider(widget.matchId),
+        (previous, next) {
+      final fresh = next.valueOrNull;
+      if (next.isLoading || fresh == null || _entries == null) return;
+      if (_saving || identical(fresh, previous?.valueOrNull)) return;
+      if (_dirty) {
+        _followOthers(fresh);
+      } else {
+        setState(() => _initFrom(fresh));
+      }
+    });
+    final async = ref.watch(internalMatchCompositionProvider(widget.matchId));
+    // Compteurs réservés à l'administrateur qui compose : le serveur les refuse
+    // aux joueurs.
+    final benchCounts = widget.editable
+        ? ref.watch(_internalBenchCountsProvider(widget.matchId)).valueOrNull ??
+            const <String, int>{}
+        : const <String, int>{};
     final positionArchive = widget.editable
         ? ref.watch(playerPositionArchiveProvider).valueOrNull
         : const <String, PlayerPositionProfile>{};
@@ -632,19 +741,8 @@ class _InternalTeamCompositionViewState
             ref.watch(matchKitSnapshotProvider(widget.matchId)).valueOrNull;
         final frozenTeam1Kit = widget.editable ? null : kitHistory?.team1Kit;
         final frozenTeam2Kit = widget.editable ? null : kitHistory?.team2Kit;
-        final benchCounts =
-            benchCountsAsync.valueOrNull ?? const <String, int>{};
         final validation = _validation(entries);
-        final expectedTeam1Code = internalDefaultFormationForPlayerCount(
-          team1.length,
-        )?.code;
-        final expectedTeam2Code = internalDefaultFormationForPlayerCount(
-          team2.length,
-        )?.code;
-        final legacyReadOnly = !widget.editable &&
-            (!composition.isVisualComplete ||
-                composition.team1FormationCode != expectedTeam1Code ||
-                composition.team2FormationCode != expectedTeam2Code);
+        final notOnlineYet = !widget.editable && !composition.online;
 
         final terrainEntries = _terrainTeam == 1 ? team1 : team2;
         final terrainCard = CompositionKitScope(
@@ -665,6 +763,11 @@ class _InternalTeamCompositionViewState
             jersey: _terrainTeam == 1 ? _team1Jersey : _team2Jersey,
             unavailableJersey: _terrainTeam == 1 ? _team2Jersey : _team1Jersey,
             entries: terrainEntries,
+            savedFormationCode: widget.editable
+                ? null
+                : (_terrainTeam == 1
+                    ? composition.team1FormationCode
+                    : composition.team2FormationCode),
             editable: widget.editable,
             canReceiveSelected: _selectedEntry != null &&
                 _selectedEntry!.teamNo != _terrainTeam,
@@ -775,7 +878,7 @@ class _InternalTeamCompositionViewState
                 },
               ),
               const SizedBox(height: 14),
-              if (legacyReadOnly)
+              if (notOnlineYet)
                 const Card(
                   child: Padding(
                     padding: EdgeInsets.all(18),
@@ -787,6 +890,18 @@ class _InternalTeamCompositionViewState
                 )
               else
                 terrainCard,
+              // Arrivés après la mise en ligne : ils voient qu'il leur manque
+              // une équipe, au lieu de se chercher en vain.
+              if (!widget.editable &&
+                  !notOnlineYet &&
+                  unassigned.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${unassigned.length > 1 ? 'Pas encore placés' : 'Pas encore placé'}\u00A0: '
+                  '${unassigned.map((entry) => entry.displayName).join(', ')}.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
             if (widget.editable) ...[
               const SizedBox(height: 16),

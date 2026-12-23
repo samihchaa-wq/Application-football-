@@ -270,7 +270,6 @@ class MatchDetailsPage extends ConsumerWidget {
                     ),
                   ),
                   _CompletedCompositionCard(
-                    details: details,
                     matchId: matchId,
                     sportsEnabled: sportsEnabled,
                   ),
@@ -727,58 +726,27 @@ class _CompletedFactsSection extends ConsumerWidget {
 
 class _CompletedCompositionCard extends ConsumerWidget {
   const _CompletedCompositionCard({
-    required this.details,
     required this.matchId,
     required this.sportsEnabled,
   });
 
-  final MatchDetailsData details;
   final String matchId;
   final bool sportsEnabled;
 
-  List<CompletedPlayerSummary> _playersFromMatchDetails(
+  /// Personne n'a été placé sur le terrain : les présents, en simple liste.
+  static List<CompletedPlayerSummary> _presentPlayers(
     MatchComposition composition,
-  ) {
-    final playersByName = <String, CompletedPlayerSummary>{};
-    // La composition publiée porte déjà la photo de chaque joueur : la liste
-    // de repli affiche ainsi les mêmes pastilles que le terrain.
-    final photoByName = <String, String>{};
-    for (final entry in composition.entries) {
-      final photoUrl = entry.photoUrl?.trim();
-      if (photoUrl == null || photoUrl.isEmpty) continue;
-      photoByName[entry.displayName.trim().toLowerCase()] = photoUrl;
-    }
-
-    final motmKeys = {
-      for (final player in details.startingLineup)
-        if (player.isManOfTheMatch) player.name.trim().toLowerCase(),
-    };
-
-    void addPlayer(String rawName, int goals) {
-      final name = rawName.trim();
-      if (name.isEmpty) return;
-      final key = name.toLowerCase();
-      final existing = playersByName[key];
-      if (existing == null || goals > existing.goals) {
-        playersByName[key] = CompletedPlayerSummary(
-          name: name,
-          goals: goals,
-          photoUrl: photoByName[key],
-          isMotm: motmKeys.contains(key),
-        );
-      }
-    }
-
-    for (final player in details.playerStats) {
-      addPlayer(player.name, player.goals);
-    }
-    for (final player in details.startingLineup) {
-      addPlayer(player.name, player.goals);
-    }
-
-    return playersByName.values.toList()
-      ..sort((a, b) => compareNames(a.name, b.name));
-  }
+  ) =>
+      [
+        for (final entry in composition.entries)
+          if (entry.zone == MatchCompositionZone.bench)
+            CompletedPlayerSummary(
+              name: entry.displayName,
+              goals: entry.goals,
+              photoUrl: entry.photoUrl,
+              isMotm: entry.isMotm,
+            ),
+      ]..sort((a, b) => compareNames(a.name, b.name));
 
   /// Un toucher sur un joueur du match terminé ouvre sa fiche. Invités,
   /// emplacements vides et archives (sans identifiant) restent inertes.
@@ -813,8 +781,13 @@ class _CompletedCompositionCard extends ConsumerWidget {
         matchId: matchId,
         child: CompletedCompositionCard(
           composition: composition,
-          fallbackPlayers: _playersFromMatchDetails(composition),
-          onPlayerTap: (entry) => _openPlayerCard(context, ref, entry),
+          fallbackPlayers: _presentPlayers(composition),
+          // La fiche joueur fait partie des Statistiques.
+          onPlayerTap: ref.watch(
+            clubModuleEnabledProvider(ClubModule.statistics),
+          )
+              ? (entry) => _openPlayerCard(context, ref, entry)
+              : null,
         ),
       ),
     );

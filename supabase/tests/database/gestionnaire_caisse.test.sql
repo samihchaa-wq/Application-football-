@@ -239,6 +239,14 @@ reset role;
 select is(
   (select resolved_at from private.payment_alerts where stripe_object_id = 'dp_test_1'), null,
   'une contestation qui évolue redevient à traiter');
+select is(
+  (select message from private.payment_alerts where stripe_object_id = 'dp_test_1'),
+  'Contestation de carte (paiement non reconnu) : perdue.',
+  'l''alerte est en français, pas en codes Stripe');
+select is(
+  private.dispute_alert_message(null, 'code_inconnu'),
+  'Contestation de carte (motif à lire dans Stripe) : à suivre dans Stripe.',
+  'un code Stripe inconnu garde un message lisible');
 
 -- ---------------------------------------------------------------------------
 -- Registre de caisse

@@ -28,12 +28,19 @@ Future<void> copyLinkOrShow(
   }
 }
 
-/// Fenêtre qui montre un lien que le presse-papiers n'a pas pu recevoir.
+/// Fenêtre qui montre un lien, à copier d'un appui ou à la main.
 class CopyLinkDialog extends StatefulWidget {
-  const CopyLinkDialog({super.key, required this.title, required this.link});
+  const CopyLinkDialog({
+    super.key,
+    required this.title,
+    required this.link,
+    this.message =
+        'La copie automatique n’a pas marché. Copie ce lien à la main :',
+  });
 
   final String title;
   final String link;
+  final String message;
 
   @override
   State<CopyLinkDialog> createState() => _CopyLinkDialogState();
@@ -59,14 +66,13 @@ class _CopyLinkDialogState extends State<CopyLinkDialog> {
   Widget build(BuildContext context) {
     final status = _status;
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'La copie automatique n’a pas marché. Copie ce lien à la main :',
-          ),
+          Text(widget.message),
           const SizedBox(height: 12),
           SelectableText(widget.link, key: const Key('copy-link-text')),
           if (status != null) ...[

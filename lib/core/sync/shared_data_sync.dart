@@ -11,15 +11,21 @@ import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/features/matches/data/club_events_repository.dart';
+import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_match_finalization_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
@@ -258,8 +264,11 @@ class SharedDataRefreshCoordinator {
       ..invalidate(myMatchAvailabilityProvider)
       ..invalidate(matchAvailabilityBoardProvider)
       ..invalidate(publishedMatchCompositionProvider)
+      // Match entre nous : la liste des joueurs à répartir suit les réponses.
+      ..invalidate(internalMatchCompositionProvider)
       ..invalidate(publishedSportMatchResultProvider)
-      ..invalidate(sportMotmVoteProvider);
+      ..invalidate(sportMotmVoteProvider)
+      ..invalidate(unreadNotificationCountProvider);
   }
 
   void _invalidateSharedCaches() {
@@ -269,6 +278,12 @@ class SharedDataRefreshCoordinator {
       // change en modifiant le match, jamais par un signal purement sportif.
       ..invalidate(matchCoreProvider)
       ..invalidate(matchInfoProvider)
+      // Compte rendu corrigé par quelqu'un d'autre : les buts suivent le score.
+      ..invalidate(matchGoalActionsProvider)
+      // Reste du calendrier : événements du club et matchs passés.
+      ..invalidate(clubEventsProvider)
+      ..invalidate(allHistoricalMatchesProvider)
+      ..invalidate(historicalMatchDetailProvider)
       ..invalidate(inlineMatchPredictionProvider)
       ..invalidate(statisticsPeriodProvider)
       ..invalidate(teamStatisticsPeriodProvider)
@@ -277,14 +292,16 @@ class SharedDataRefreshCoordinator {
       ..invalidate(seasonWrappedStateProvider)
       ..invalidate(mySeasonWrappedProvider)
       ..invalidate(adminDashboardProvider)
+      ..invalidate(seasonArchiveBlockerProvider)
       ..invalidate(openSeasonIdProvider)
       ..invalidate(rosterProvider)
       ..invalidate(myArmoireProvider)
       ..invalidate(myFeaturedCodesProvider)
       ..invalidate(featuredBadgesProvider)
       ..invalidate(statisticsBadgeEmblemsProvider)
-      ..invalidate(hasUnseenBadgeProvider)
-      ..invalidate(unreadNotificationCountProvider);
+      // « Forme actuelle » sur l'accueil et fiche joueur ouverte.
+      ..invalidate(playerCardDetailsProvider)
+      ..invalidate(hasUnseenBadgeProvider);
   }
 }
 

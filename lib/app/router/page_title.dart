@@ -72,11 +72,23 @@ String? _pageLabel(String path) {
     case 'pronos' || 'predictions':
       return 'Pronostics';
     case 'wrapped':
-      return 'Bilan de l’année';
+      return second == 'ceremony' ? 'Cérémonie' : 'Bilan de l’année';
     case 'waitlist':
       return 'Liste d’attente';
   }
   return null;
+}
+
+/// Adresse de l'écran réellement affiché.
+///
+/// `currentConfiguration.uri` ignore les écrans ouverts par-dessus un autre
+/// (`context.push`) : la cérémonie ouverte depuis l'Accueil passait pour
+/// l'Accueil, avec son titre d'onglet et ses bandeaux.
+String currentRoutePath(GoRouter router) {
+  final configuration = router.routerDelegate.currentConfiguration;
+  return configuration.isEmpty || configuration.isError
+      ? configuration.uri.path
+      : configuration.last.matchedLocation;
 }
 
 /// Tient le titre de l'onglet à jour. À placer une fois dans l'arbre.
@@ -90,9 +102,7 @@ class PageTitleSync extends StatelessWidget {
     return ListenableBuilder(
       listenable: router.routerDelegate,
       builder: (context, _) {
-        final title = pageTitleForPath(
-          router.routerDelegate.currentConfiguration.uri.path,
-        );
+        final title = pageTitleForPath(currentRoutePath(router));
         SystemChrome.setApplicationSwitcherDescription(
           ApplicationSwitcherDescription(label: title),
         );

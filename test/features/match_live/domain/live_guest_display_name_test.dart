@@ -1,9 +1,20 @@
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/football_pitch.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('sous une photo du terrain, un invité garde son nom lisible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: PitchPlayerName(label: 'Max Dupont (Invité)')),
+    );
+    expect(find.text('Max Dupont'), findsOneWidget);
+  });
+
   test('la composition Live affiche seulement le prénom des invités', () {
     final bundle = MatchLiveStateBundle.fromRpc({
       'match_id': 'match-1',

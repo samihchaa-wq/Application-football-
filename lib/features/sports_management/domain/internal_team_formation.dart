@@ -155,6 +155,12 @@ InternalTeamFormation? internalDefaultFormationForPlayerCount(int playerCount) {
   return internalDefaultFormations[onFieldCount];
 }
 
+/// Dispositif mis en ligne, tel quel : l'équipe a pu perdre un joueur depuis.
+InternalTeamFormation? internalSavedFormation(String? code) =>
+    internalDefaultFormations.values
+        .where((formation) => formation.code == code)
+        .firstOrNull;
+
 InternalTeamFormation? internalFormationByCode({
   required int playerCount,
   required String? code,

@@ -287,11 +287,18 @@ void main() {
   });
 }
 
-MatchLiveStateBundle _bundle({required int score}) {
+MatchLiveStateBundle _bundle({
+  required int score,
+  String state = 'running',
+  int pilotTurn = 1,
+  bool pilotActive = false,
+}) {
   return MatchLiveStateBundle.fromRpc({
     'match_id': 'match-1',
     'session_exists': true,
-    'state': 'running',
+    'state': state,
+    'pilot_turn': pilotTurn,
+    'pilot_active': pilotActive,
     'planned_duration_minutes': 90,
     'half': 1,
     'elapsed_seconds': 60,
@@ -436,6 +443,59 @@ void _pendingScoreTests() {
     expect(live.container.read(stale), isNull);
   });
 
+  // Coupure, but saisi, puis retour du réseau : [back] est ce que répond alors
+  // le serveur.
+  Future<
+      ({
+        int pending,
+        int sent,
+        int claims,
+        String? message,
+      })> goalDuringOutage(MatchLiveStateBundle back) async {
+    final live = await _liveForPendingTests();
+    live.repository.heartbeatErrors.add(TimeoutException('coupure'));
+    await live.notifier.heartbeatPilot();
+    await live.notifier.adjustScore(team: 'them', delta: 1);
+    live.repository.heartbeatResult = back;
+    await live.notifier.heartbeatPilot();
+    await _flush();
+    return (
+      pending:
+          live.container.read(matchLivePendingScoreCountProvider('match-1')),
+      sent: live.repository.scoreOperationIds.length,
+      claims: live.repository.claimCalls,
+      message: live.container.read(matchLiveActionMessageProvider('match-1')),
+    );
+  }
+
+  test('retour du réseau, personne d’autre n’a piloté : le but part', () async {
+    final after = await goalDuringOutage(_bundle(score: 0));
+    expect((after.pending, after.sent, after.claims), (0, 1, 1));
+  });
+
+  test('un autre pilote en ce moment : le but gardé ne part jamais', () async {
+    final after = await goalDuringOutage(
+      _bundle(score: 0, pilotTurn: 2, pilotActive: true),
+    );
+    expect((after.pending, after.sent, after.claims), (0, 0, 0));
+    expect(after.message, contains('vérifie le score'));
+  });
+
+  test('un autre a piloté puis est parti : le but ne compte pas deux fois',
+      () async {
+    final after = await goalDuringOutage(_bundle(score: 0, pilotTurn: 2));
+    expect((after.pending, after.sent), (0, 0));
+  });
+
+  test('match terminé par un autre pendant la coupure : pas de reprise',
+      () async {
+    final after = await goalDuringOutage(
+      _bundle(score: 0, pilotTurn: 2, state: 'finished'),
+    );
+    expect((after.pending, after.sent, after.claims), (0, 0, 0));
+    expect(after.message, isNot(contains('tu pilotes')));
+  });
+
   test('refus définitif du serveur : la saisie gardée est abandonnée',
       () async {
     final live = await _liveForPendingTests(
@@ -495,6 +555,7 @@ class _ControlledMatchLiveRepository implements MatchLiveRepository {
   var endMatchCalls = 0;
   bool hangOnEndMatch = false;
   final List<Object> heartbeatErrors = [];
+  MatchLiveStateBundle? heartbeatResult;
   int claimCalls = 0;
 
   void emitChange() => _changes.add(null);
@@ -527,7 +588,7 @@ class _ControlledMatchLiveRepository implements MatchLiveRepository {
   @override
   Future<MatchLiveStateBundle> heartbeatPilot({required String matchId}) async {
     if (heartbeatErrors.isNotEmpty) throw heartbeatErrors.removeAt(0);
-    return initial;
+    return heartbeatResult ?? initial;
   }
 
   @override

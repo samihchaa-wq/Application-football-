@@ -8,7 +8,9 @@ import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/club_number_field.dart';
+import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -24,7 +26,11 @@ import 'package:go_router/go_router.dart';
 /// Réglages du club, réservés à ses administrateurs : nom, invitation des
 /// joueurs, fonctionnalités à activer ou non.
 class ClubSettingsPage extends ConsumerStatefulWidget {
-  const ClubSettingsPage({super.key});
+  const ClubSettingsPage({super.key, this.openSection});
+
+  /// Rubrique ouverte à l'arrivée (clé de [_ClubSettingsPageState._sectionTitles]),
+  /// quand un autre écran envoie ici pour un réglage précis.
+  final String? openSection;
 
   @override
   ConsumerState<ClubSettingsPage> createState() => _ClubSettingsPageState();
@@ -321,6 +327,11 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           await ref.read(clubRepositoryProvider).updateContact(contact);
       if (!mounted) return false;
       _fillContact(saved);
+      // L'adresse postale débloque les factures qui l'attendaient.
+      ref
+        ..invalidate(clubSubscriptionProvider)
+        ..invalidate(clubInvoicesProvider)
+        ..invalidate(clubCreditNotesProvider);
       if (!quiet) _showMessage('Coordonnées du club enregistrées.');
       return true;
     } catch (_) {
@@ -423,6 +434,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Changer le code d’invitation\u00A0?'),
         content: const Text(
           'L’ancien code et l’ancien lien ne fonctionneront plus. Les joueurs '
@@ -643,9 +655,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Widget _section(
     String key,
     String title,
-    List<Widget> children, {
-    bool expanded = false,
-  }) {
+    List<Widget> children,
+  ) {
     if (!_sectionMatches(key, title)) return const SizedBox.shrink();
     final query = _normalizedSearch(_settingsSearch);
     return Card(
@@ -655,7 +666,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         // Le changement de recherche réouvre les sections filtrées.
         key: ValueKey(
             query.isEmpty ? 'club-section-$key' : 'club-section-$key-$query'),
-        initiallyExpanded: expanded || query.isNotEmpty,
+        initiallyExpanded: key == widget.openSection || query.isNotEmpty,
         // Pas d'icône à gauche : le titre dit déjà de quoi il s'agit.
         title: Text(title),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -795,7 +806,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       if (_parentDisabled(rule.key))
         'Désactivé : active d’abord le réglage parent.'
       else if (module != null && !_modules.isEnabled(module))
-        'Désactivé : active « ${module.label} ».'
+        'Désactivé : active «\u00A0${module.label}\u00A0».'
       else
         'Valeur par défaut : ${_ruleValueLabel(rule, rule.defaultValue)}',
     ];
@@ -1011,6 +1022,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     }
     if (!mounted) return;
     final selection = {...chosen};
+    final names = linkableNames(profiles);
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -1025,7 +1037,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                   for (final profile in profiles)
                     CheckboxListTile(
                       key: ValueKey('live-pilot-${profile.id}'),
-                      title: Text(profile.displayName),
+                      title: Text(names[profile.id]!),
                       value: selection.contains(profile.id),
                       onChanged: (value) => updateDialog(() {
                         if (value == true) {
@@ -1119,19 +1131,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final stepper = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          label: 'Diminuer : ${rule.label}',
-          button: true,
-          enabled: canDecrease,
-          excludeSemantics: true,
-          onTap: canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
-          child: IconButton(
-            key: ValueKey('club-rule-${rule.key}-minus'),
-            tooltip: 'Diminuer',
-            icon: const Icon(Icons.remove_circle_outlined),
-            onPressed:
-                canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
-          ),
+        IconButton(
+          key: ValueKey('club-rule-${rule.key}-minus'),
+          tooltip: 'Diminuer : ${rule.label}',
+          icon: const Icon(Icons.remove_circle_outlined),
+          onPressed:
+              canDecrease ? () => _setRule(rule, stepped(up: false)) : null,
         ),
         Semantics(
           key: ValueKey('club-rule-${rule.key}-value'),
@@ -1141,19 +1146,12 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
           excludeSemantics: true,
           child: Text(valueLabel),
         ),
-        Semantics(
-          label: 'Augmenter : ${rule.label}',
-          button: true,
-          enabled: canIncrease,
-          excludeSemantics: true,
-          onTap: canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-          child: IconButton(
-            key: ValueKey('club-rule-${rule.key}-plus'),
-            tooltip: 'Augmenter',
-            icon: const Icon(Icons.add_circle_outlined),
-            onPressed:
-                canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
-          ),
+        IconButton(
+          key: ValueKey('club-rule-${rule.key}-plus'),
+          tooltip: 'Augmenter : ${rule.label}',
+          icon: const Icon(Icons.add_circle_outlined),
+          onPressed:
+              canIncrease ? () => _setRule(rule, stepped(up: true)) : null,
         ),
       ],
     );
@@ -1331,90 +1329,85 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             padding: EdgeInsets.all(20),
             child: Text('Aucun réglage trouvé.'),
           ),
-        _section(
-            'identity',
-            'Identité et maillots',
-            [
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      key: const Key('club-settings-name'),
-                      controller: _nameController,
-                      textInputAction: TextInputAction.next,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Nom du club',
-                      ),
-                    ),
+        _section('identity', 'Identité et maillots', [
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: TextField(
+                  key: const Key('club-settings-name'),
+                  controller: _nameController,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Nom du club',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      key: const Key('club-settings-short-name'),
-                      controller: _shortNameController,
-                      textInputAction: TextInputAction.done,
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
-                        labelText: 'Nom court',
-                        helperText: '2 à 12 lettres',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _labelWithInfo(
-                'logo',
-                'Écusson du club',
-                'Écusson affiché dans l’application. Image JPEG, PNG ou WebP, de préférence carrée.',
-              ),
-              const SizedBox(height: 8),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Image(image: ClubIdentity.crestImage, width: 56, height: 56),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.tonal(
-                          key: const Key('club-logo-pick'),
-                          onPressed: _savingLogo ? null : _pickLogo,
-                          child:
-                              Text(_savingLogo ? 'Envoi…' : 'Choisir un logo'),
-                        ),
-                        if (club.logoPath != null)
-                          OutlinedButton(
-                            key: const Key('club-logo-remove'),
-                            onPressed: _savingLogo ? null : _removeLogo,
-                            child: const Text('Retirer'),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              ListTile(
-                key: const ValueKey('club-kits-entry'),
-                contentPadding: EdgeInsets.zero,
-                title: _labelWithInfo(
-                  'kits',
-                  'Maillots du club',
-                  'Choisis les tenues des joueurs et des gardiens. Elles sont '
-                      'utilisées dans les compositions et les matchs.',
                 ),
-                trailing: const Icon(Icons.chevron_right_outlined),
-                onTap: () => context.push('/admin/club/maillots'),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  key: const Key('club-settings-short-name'),
+                  controller: _shortNameController,
+                  textInputAction: TextInputAction.done,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Nom court',
+                    helperText: '2 à 12 lettres',
+                  ),
+                ),
               ),
             ],
-            expanded: false),
+          ),
+          const SizedBox(height: 12),
+          _labelWithInfo(
+            'logo',
+            'Écusson du club',
+            'Écusson affiché dans l’application. Image JPEG, PNG ou WebP, de préférence carrée.',
+          ),
+          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Image(image: ClubIdentity.crestImage, width: 56, height: 56),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.tonal(
+                      key: const Key('club-logo-pick'),
+                      onPressed: _savingLogo ? null : _pickLogo,
+                      child: Text(_savingLogo ? 'Envoi…' : 'Choisir un logo'),
+                    ),
+                    if (club.logoPath != null)
+                      OutlinedButton(
+                        key: const Key('club-logo-remove'),
+                        onPressed: _savingLogo ? null : _removeLogo,
+                        child: const Text('Retirer'),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          ListTile(
+            key: const ValueKey('club-kits-entry'),
+            contentPadding: EdgeInsets.zero,
+            title: _labelWithInfo(
+              'kits',
+              'Maillots du club',
+              'Choisis les tenues des joueurs et des gardiens. Elles sont '
+                  'utilisées dans les compositions et les matchs.',
+            ),
+            trailing: const Icon(Icons.chevron_right_outlined),
+            onTap: () => context.push('/admin/club/maillots'),
+          ),
+        ]),
         _section(
           'contact',
           'Coordonnées du club',
@@ -1426,7 +1419,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               textInputAction: TextInputAction.next,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                labelText: 'Personne à contacter (président, secrétaire…)',
+                labelText: 'Personne à contacter',
               ),
             ),
             const SizedBox(height: 12),
@@ -1485,7 +1478,6 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 helperText:
                     'Facultatif. RNA (W + 9 chiffres), SIREN (9) ou SIRET (14). '
                     'Il apparaît sur les factures.',
-                helperMaxLines: 2,
               ),
             ),
           ],
@@ -1565,7 +1557,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
               title: const Text('Catalogue et seuils des badges'),
               subtitle: _modules.isEnabled(ClubModule.badges)
                   ? null
-                  : const Text('Active d’abord « Badges » ci-dessus.'),
+                  : const Text(
+                      'Active d’abord «\u00A0Badges\u00A0» ci-dessus.'),
               trailing: const Icon(Icons.chevron_right_outlined),
               onTap: _modules.isEnabled(ClubModule.badges)
                   ? () => context.push('/admin/badges')
@@ -1592,16 +1585,16 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
             ),
             const SizedBox(height: 8),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                SelectableText(
-                  club.inviteCode,
-                  key: const Key('club-settings-invite-code'),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    letterSpacing: 2,
-                  ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: SelectableText(
+                club.inviteCode,
+                key: const Key('club-settings-invite-code'),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  letterSpacing: 2,
                 ),
-              ],
+              ),
             ),
             const SizedBox(height: 4),
             InviteCodeValidity(
@@ -1623,6 +1616,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
             ..._rulesFor('members'),
           ],
         ),

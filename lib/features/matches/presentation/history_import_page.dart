@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/history_entry_repository.dart';
@@ -86,11 +87,12 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: const Text('Importer les matchs\u00A0?'),
         content: Text(
-          'Importer ${batch.count} rencontres dans cette équipe ? '
-          'Les doublons existants seront ignorés. '
-          'Un conflit bloque intégralement le fichier.',
+          'Ajouter ${_matches(batch.count)} à ton équipe\u00A0? '
+          'Ceux déjà présents seront ignorés. Si un match existe déjà avec '
+          'd’autres informations, rien n’est importé.',
         ),
         actions: [
           TextButton(
@@ -111,19 +113,24 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       if (!mounted) return;
       refreshHistoricalArchives(ref);
       setState(() {
-        _result = '${result.imported} matchs importés, '
-            '${result.skipped} déjà présents.';
+        _result = '${_matches(result.imported)} '
+            '${AppFormats.plural(result.imported, 'importé')}, '
+            '${result.skipped} déjà '
+            '${AppFormats.plural(result.skipped, 'présent')}.';
         _batch = null;
         _fileName = null;
         _error = null;
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = humanizeError(error));
+      setState(() => _error = frenchDates(humanizeError(error)));
     } finally {
       if (mounted) setState(() => _importing = false);
     }
   }
+
+  static String _matches(int count) =>
+      AppFormats.counted(count, 'match', 'matchs');
 
   Future<void> _copyPrompt() async {
     await Clipboard.setData(const ClipboardData(text: _prompt));
@@ -168,8 +175,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     children: [
                       Text('1. Préparer le fichier',
                           style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       OutlinedButton(
                         key: const Key('history-import-copy-prompt'),
                         onPressed: _copyPrompt,
@@ -178,6 +184,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     ],
                   ),
                 )),
+                const SizedBox(height: 12),
                 Card(
                     child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -186,18 +193,21 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                     children: [
                       Text('2. Choisir le document JSON',
                           style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       OutlinedButton(
                         key: const Key('history-import-select'),
                         onPressed:
                             _entry == null || _importing ? null : _chooseFile,
                         child: const Text('Choisir le fichier'),
                       ),
-                      if (_fileName != null) Text(_fileName!),
+                      if (_fileName != null) ...[
+                        const SizedBox(height: 8),
+                        Text(_fileName!),
+                      ],
                     ],
                   ),
                 )),
+                const SizedBox(height: 12),
                 if (_error != null)
                   Text(_error!,
                       style: TextStyle(color: theme.colorScheme.error)),
@@ -217,12 +227,12 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                       children: [
                         Text('3. Vérifier avant import',
                             style: theme.textTheme.titleMedium),
-                        Text('${batch.count} matchs à importer.'),
+                        Text('${_matches(batch.count)} à importer.'),
                         for (final match in batch.matches.take(20))
                           ListTile(
                             dense: true,
-                            title:
-                                Text("${match['date']} — ${match['opponent']}"),
+                            title: Text(frenchDates(
+                                "${match['date']} — ${match['opponent']}")),
                             subtitle: Text(
                                 "${match['score_for']} – ${match['score_against']}"),
                           ),

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
@@ -32,7 +33,7 @@ class PlatformSettingsSection extends StatelessWidget {
               key: const Key('platform-two-factor'),
               leading: const Icon(Icons.shield_outlined),
               title: const Text('Double authentification'),
-              subtitle: const Text('Code à 6 chiffres à la connexion'),
+              subtitle: const Text('Code demandé avant les actions sensibles'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -250,7 +251,7 @@ class _StripeCard extends ConsumerWidget {
                     ? 'Aucune confirmation reçue de Stripe pour l’instant.'
                     : 'Dernière confirmation le ${platformDay(stripe.lastEventAt)} '
                         '· mode ${stripe.lastLivemode == true ? 'réel' : 'test'}\n'
-                        '${stripe.events7d} confirmation(s) cette semaine, '
+                        '${AppFormats.counted(stripe.events7d, 'confirmation')} cette semaine, '
                         '${stripe.failures7d} en échec',
                 key: const Key('platform-stripe-status'),
               ),

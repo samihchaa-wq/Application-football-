@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/equal_height_column.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
@@ -80,8 +82,8 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
         _nameController.clear();
         _descController.clear();
         setState(() => _badgeImageBytes = null);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Badge « $name » créé.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Badge «\u00A0$name\u00A0» créé.')));
       }
     } catch (error) {
       if (mounted) {
@@ -167,22 +169,24 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              BadgeEmblem(
-                emoji: badge.emoji,
-                imageUrl: badge.imageUrl,
-                color: badge.color,
-                baremeLabel: baremeLabelFor(
-                  badge.metric,
-                  badge.threshold,
+              ExcludeSemantics(
+                child: BadgeEmblem(
+                  emoji: badge.emoji,
+                  imageUrl: badge.imageUrl,
+                  color: badge.color,
+                  baremeLabel: baremeLabelFor(
+                    badge.metric,
+                    badge.threshold,
+                  ),
+                  descriptor: badgeDescriptorFor(
+                    code: badge.code,
+                    metric: badge.metric,
+                    category: badge.category,
+                    name: badge.name,
+                  ),
+                  showStar: badge.hasStar,
+                  size: 81,
                 ),
-                descriptor: badgeDescriptorFor(
-                  code: badge.code,
-                  metric: badge.metric,
-                  category: badge.category,
-                  name: badge.name,
-                ),
-                showStar: badge.hasStar,
-                size: 81,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -235,66 +239,74 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
   Widget build(BuildContext context) {
     final badgesAsync = ref.watch(badgeCatalogProvider);
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: PfAppBar(title: const Text('Badges')),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
+    return UnsavedChangesGuard(
+      // L'image recadrée se perdait avec le reste.
+      hasChanges: () =>
+          _badgeImageBytes != null ||
+          _nameController.text.trim().isNotEmpty ||
+          _descController.text.trim().isNotEmpty,
+      saving: _creating,
+      child: DefaultTabController(
+        length: 3,
+        child: Scaffold(
+          appBar: PfAppBar(title: const Text('Badges')),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: TabBar(
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorColor: AppTheme.primaryBright,
+                    labelColor: AppTheme.primaryBright,
+                    unselectedLabelColor: AppTheme.textSecondary,
+                    dividerColor: Colors.transparent,
+                    tabs: [
+                      Tab(child: _tabLabel('Mystères', 'Badges mystères')),
+                      Tab(child: _tabLabel('Communs', 'Badges communs')),
+                      Tab(child: _tabLabel('Créer', 'Créer un badge')),
+                    ],
+                  ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: TabBar(
-                  indicatorSize: TabBarIndicatorSize.tab,
-                  indicatorColor: AppTheme.primaryBright,
-                  labelColor: AppTheme.primaryBright,
-                  unselectedLabelColor: AppTheme.textSecondary,
-                  dividerColor: Colors.transparent,
-                  tabs: [
-                    Tab(child: _tabLabel('Mystères', 'Badges mystères')),
-                    Tab(child: _tabLabel('Communs', 'Badges communs')),
-                    Tab(child: _tabLabel('Créer', 'Créer un badge')),
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _buildBadgeList(
+                      context,
+                      badgesAsync,
+                      mystery: true,
+                    ),
+                    _buildBadgeList(
+                      context,
+                      badgesAsync,
+                      mystery: false,
+                    ),
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                      children: [
+                        _CreateBadgeCard(
+                          nameController: _nameController,
+                          descController: _descController,
+                          imageBytes: _badgeImageBytes,
+                          creating: _creating,
+                          onEditImage: _editNewBadgeImage,
+                          onCreate: _createBadge,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _buildBadgeList(
-                    context,
-                    badgesAsync,
-                    mystery: true,
-                  ),
-                  _buildBadgeList(
-                    context,
-                    badgesAsync,
-                    mystery: false,
-                  ),
-                  ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                    children: [
-                      _CreateBadgeCard(
-                        nameController: _nameController,
-                        descController: _descController,
-                        imageBytes: _badgeImageBytes,
-                        creating: _creating,
-                        onEditImage: _editNewBadgeImage,
-                        onCreate: _createBadge,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -320,9 +332,6 @@ class _MysteryModeBar extends StatelessWidget {
         button: true,
         selected: selected,
         inMutuallyExclusiveGroup: true,
-        label: 'Badges mystères : $label',
-        excludeSemantics: true,
-        onTap: selected ? null : () => onChanged(value),
         child: Material(
           // Même apparence que les autres onglets sélectionnés de l'appli.
           color: selected ? AppTheme.selectedSurface : Colors.transparent,
@@ -333,6 +342,7 @@ class _MysteryModeBar extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 label,
+                semanticsLabel: 'Badges mystères : $label',
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: selected
                           ? AppTheme.primaryBright
@@ -529,7 +539,8 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Décerner « ${widget.badge.name} » ?'),
+        scrollable: true,
+        title: Text('Décerner «\u00A0${widget.badge.name}\u00A0» ?'),
         content: Text(
           '${person.name} recevra ce badge. Une fois décerné, il ne pourra '
           'plus lui être retiré.',
@@ -587,22 +598,24 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
         children: [
           Row(
             children: [
-              BadgeEmblem(
-                emoji: widget.badge.emoji,
-                imageUrl: widget.badge.imageUrl,
-                color: widget.badge.color,
-                baremeLabel: baremeLabelFor(
-                  widget.badge.metric,
-                  widget.badge.threshold,
+              ExcludeSemantics(
+                child: BadgeEmblem(
+                  emoji: widget.badge.emoji,
+                  imageUrl: widget.badge.imageUrl,
+                  color: widget.badge.color,
+                  baremeLabel: baremeLabelFor(
+                    widget.badge.metric,
+                    widget.badge.threshold,
+                  ),
+                  descriptor: badgeDescriptorFor(
+                    code: widget.badge.code,
+                    metric: widget.badge.metric,
+                    category: widget.badge.category,
+                    name: widget.badge.name,
+                  ),
+                  showStar: widget.badge.hasStar,
+                  size: 81,
                 ),
-                descriptor: badgeDescriptorFor(
-                  code: widget.badge.code,
-                  metric: widget.badge.metric,
-                  category: widget.badge.category,
-                  name: widget.badge.name,
-                ),
-                showStar: widget.badge.hasStar,
-                size: 81,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -635,7 +648,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
               prefixIcon: const Icon(Icons.search),
               labelText: 'Rechercher',
             ),
-            onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+            onChanged: (v) => setState(() => _query = v.trim()),
           ),
           const SizedBox(height: 8),
           if (_loading || _error != null)
@@ -661,7 +674,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
                   final filtered = _query.isEmpty
                       ? candidates
                       : candidates
-                          .where((p) => p.name.toLowerCase().contains(_query))
+                          .where((p) => nameContains(p.name, _query))
                           .toList();
                   return ListView(
                     shrinkWrap: true,

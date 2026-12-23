@@ -37,12 +37,13 @@ class _PfTapTargetState extends State<PfTapTarget> {
   Widget build(BuildContext context) {
     final onTap = widget.onTap;
     if (onTap == null) return widget.child;
+    // Contenu exclu, mais pas le focus : sinon un lecteur d'écran n'annonçait
+    // rien quand on arrivait ici avec Tab.
     return Semantics(
       button: true,
       label: widget.semanticLabel,
       onTap: onTap,
-      container: widget.isZone,
-      excludeSemantics: !widget.isZone,
+      container: true,
       child: FocusableActionDetector(
         mouseCursor: SystemMouseCursors.click,
         onShowFocusHighlight: (value) => setState(() => _focused = value),
@@ -56,6 +57,7 @@ class _PfTapTargetState extends State<PfTapTarget> {
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: !widget.isZone,
           onTap: onTap,
           child: DecoratedBox(
             position: DecorationPosition.foreground,
@@ -68,7 +70,10 @@ class _PfTapTargetState extends State<PfTapTarget> {
                     )
                   : null,
             ),
-            child: widget.child,
+            child: ExcludeSemantics(
+              excluding: !widget.isZone,
+              child: widget.child,
+            ),
           ),
         ),
       ),

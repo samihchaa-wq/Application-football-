@@ -197,10 +197,14 @@ class _JournalEventRow extends StatelessWidget {
       MatchLiveEventType.goalUs => (
           Icons.sports_soccer_outlined,
           theme.colorScheme.onSurface,
+          // Sans le nom du club : long, il prenait les deux lignes et le
+          // buteur n'était plus lisible.
           event.isOpponentOwnGoal
-              ? 'But ${ClubIdentity.name} · CSC adverse'
-              : 'But ${ClubIdentity.name} · ${event.scorerName ?? 'Buteur à désigner'}'
-                  '${event.assistName == null ? '' : ' · passe ${event.assistName}'}',
+              ? 'But · CSC adverse'
+              : event.scorerName == null
+                  ? 'But · Buteur à désigner'
+                  : 'But de ${event.scorerName}'
+                      '${event.assistName == null ? '' : ' · passe ${event.assistName}'}',
         ),
       MatchLiveEventType.goalThem => (
           Icons.sports_soccer_outlined,
@@ -250,10 +254,12 @@ class _JournalEventRow extends StatelessWidget {
                   children: [
                     const Icon(Icons.person_search_outlined),
                     const SizedBox(width: AppSpacing.contentGap),
-                    Text(
-                      event.needsScorer
-                          ? 'Choisir le buteur'
-                          : 'Corriger le buteur',
+                    Flexible(
+                      child: Text(
+                        event.needsScorer
+                            ? 'Choisir le buteur'
+                            : 'Corriger le buteur',
+                      ),
                     ),
                   ],
                 ),
@@ -267,10 +273,12 @@ class _JournalEventRow extends StatelessWidget {
                   children: [
                     const Icon(Icons.emoji_events_outlined),
                     const SizedBox(width: AppSpacing.contentGap),
-                    Text(
-                      event.assistName == null
-                          ? 'Ajouter la passe décisive'
-                          : 'Corriger la passe décisive',
+                    Flexible(
+                      child: Text(
+                        event.assistName == null
+                            ? 'Ajouter la passe décisive'
+                            : 'Corriger la passe décisive',
+                      ),
                     ),
                   ],
                 ),

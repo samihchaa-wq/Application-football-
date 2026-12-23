@@ -70,6 +70,17 @@ void main() {
     expect(find.text('Karim Test'), findsOneWidget);
   });
 
+  testWidgets('un message écrit ne se perd pas sans prévenir', (tester) async {
+    await _pump(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Message'), 'Repas');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter sans envoyer\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+    expect(find.text('Repas'), findsOneWidget);
+  });
+
   testWidgets('les raccourcis choisissent tout le monde, les admins, personne',
       (tester) async {
     await _pump(tester);

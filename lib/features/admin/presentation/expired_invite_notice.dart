@@ -7,11 +7,13 @@ Future<void> showExpiredInviteNotice(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      scrollable: true,
       title: const Text('Ce lien ne marche plus'),
       content: const Text(
         'Le code d’invitation a expiré : personne ne peut s’inscrire avec '
-        'ce lien. Dans Paramètres, section « Membres et invitations », '
-        'appuie sur « Changer le code » pour en obtenir un nouveau.',
+        'ce lien. Dans Paramètres › Réglages du club › Membres et '
+        'invitations, appuie sur «\u00A0Changer le code\u00A0» pour en obtenir un '
+        'nouveau.',
       ),
       actions: [
         FilledButton(

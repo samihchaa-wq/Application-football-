@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -194,13 +196,15 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w400),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w400),
+          ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
@@ -350,7 +354,7 @@ class _BadgeTile extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 7),
-            Text(
+            WordSafeText(
               'Mystère',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -481,6 +485,14 @@ const _chevronSpace = 8.0 + 24.0;
 const _nameGap = 3.0;
 const _progressGap = 10.0;
 
+/// Au-delà, l'emblème prenait la place du texte, qui devenait plus haut, ce
+/// qui agrandissait encore l'emblème : il finissait par remplir la carte.
+const _maxInProgressEmblem = 88.0;
+
+/// Une description très longue est coupée ici ; elle se lit en entier en
+/// ouvrant le badge.
+const _maxDescriptionLines = 6;
+
 TextStyle? _tileNameStyle(BuildContext context) =>
     Theme.of(context).textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w400,
@@ -501,12 +513,14 @@ double _textHeight(
   BuildContext context,
   String text,
   TextStyle? style,
-  double maxWidth,
-) {
+  double maxWidth, {
+  int? maxLines,
+}) {
   final painter = TextPainter(
     text: TextSpan(text: text, style: style),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
+    maxLines: maxLines,
   )..layout(maxWidth: maxWidth);
   final height = painter.height;
   painter.dispose();
@@ -543,7 +557,12 @@ double _inProgressEmblemSize(
       if (b.def.description.isNotEmpty) {
         height += _nameGap +
             _textHeight(
-                context, b.def.description, descriptionStyle, textWidth);
+              context,
+              b.def.description,
+              descriptionStyle,
+              textWidth,
+              maxLines: _maxDescriptionLines,
+            );
       }
       if (b.target != null) {
         height += _progressGap +
@@ -552,7 +571,7 @@ double _inProgressEmblemSize(
       }
       tallest = height > tallest ? height : tallest;
     }
-    emblem = tallest / ratio;
+    emblem = math.min(tallest / ratio, _maxInProgressEmblem);
   }
   return emblem;
 }
@@ -577,20 +596,22 @@ class _InProgressTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            BadgeEmblem(
-              emoji: badge.def.emoji,
-              imageUrl: badge.def.imageUrl,
-              color: badge.def.color,
-              baremeLabel: badgeValueLabel(badge),
-              descriptor: badgeDescriptorFor(
-                code: badge.def.code,
-                metric: badge.def.metric,
-                category: badge.def.category,
-                name: badge.def.name,
+            ExcludeSemantics(
+              child: BadgeEmblem(
+                emoji: badge.def.emoji,
+                imageUrl: badge.def.imageUrl,
+                color: badge.def.color,
+                baremeLabel: badgeValueLabel(badge),
+                descriptor: badgeDescriptorFor(
+                  code: badge.def.code,
+                  metric: badge.def.metric,
+                  category: badge.def.category,
+                  name: badge.def.name,
+                ),
+                showStar: badge.def.hasStar,
+                starCount: badge.stars,
+                size: emblemSize,
               ),
-              showStar: badge.def.hasStar,
-              starCount: badge.stars,
-              size: emblemSize,
             ),
             const SizedBox(width: _emblemGap),
             Expanded(
@@ -602,6 +623,8 @@ class _InProgressTile extends StatelessWidget {
                     const SizedBox(height: _nameGap),
                     Text(
                       badge.def.description,
+                      maxLines: _maxDescriptionLines,
+                      overflow: TextOverflow.ellipsis,
                       style: _tileDescriptionStyle(context),
                     ),
                   ],

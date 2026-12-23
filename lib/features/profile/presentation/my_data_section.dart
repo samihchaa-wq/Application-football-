@@ -137,6 +137,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     final canDelete =
         _controller.text.trim().toUpperCase() == deleteAccountConfirmationWord;
     return AlertDialog(
+      scrollable: true,
       title: const Text('Supprimer ton compte\u00A0?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -145,7 +146,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
           const Text(
             'Ton compte, ta photo, tes pronostics et tes préférences seront '
             'effacés. Dans l’historique des matchs déjà joués, ton nom est '
-            'remplacé par « Ancien joueur » ; tes statistiques restent. '
+            'remplacé par «\u00A0Ancien joueur\u00A0» ; tes statistiques restent. '
             'Cette action est définitive.',
           ),
           const SizedBox(height: 12),
@@ -154,7 +155,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             controller: _controller,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: 'Écris $deleteAccountConfirmationWord pour confirmer',
+              labelText: 'Écris $deleteAccountConfirmationWord',
             ),
           ),
         ],

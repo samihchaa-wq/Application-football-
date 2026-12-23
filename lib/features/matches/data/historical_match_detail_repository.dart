@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -265,6 +266,12 @@ class _ArchiveIdentities {
     return lastNameInitialOf(archiveName);
   }
 
+  /// Nom de famille : celui du club, sinon celui de la feuille de match.
+  String? lastNameOf(String archiveName) =>
+      _read(archiveName, 'last_name') ??
+      splitFullName(archiveName).lastName ??
+      _read(archiveName, 'last_initial');
+
   String? _read(String archiveName, String key) {
     final entry = _byArchiveName[archiveName];
     if (entry is! Map) return null;
@@ -285,18 +292,18 @@ String Function(String) _shortNameResolver(
   String label(String archiveName) =>
       identities.nameOf(archiveName) ?? firstNameOf(archiveName);
 
-  final labelCounts = <String, int>{};
-  for (final archiveName in archiveNames) {
-    final key = label(archiveName).toLowerCase();
-    if (key.isEmpty) continue;
-    labelCounts[key] = (labelCounts[key] ?? 0) + 1;
-  }
-  return (archiveName) {
-    final name = label(archiveName);
-    final isHomonym = (labelCounts[name.toLowerCase()] ?? 0) > 1;
-    final lastInitial = identities.lastInitialOf(archiveName);
-    return isHomonym && lastInitial != null ? '$name $lastInitial.' : name;
-  };
+  final known = archiveNames.toList(growable: false);
+  final names = Map.fromIterables(
+    known,
+    shortNames([
+      for (final archiveName in known)
+        (
+          name: label(archiveName),
+          lastName: identities.lastNameOf(archiveName),
+        ),
+    ]),
+  );
+  return (archiveName) => names[archiveName] ?? label(archiveName);
 }
 
 final historicalMatchDetailRepositoryProvider =

@@ -168,7 +168,7 @@ select throws_ok(
     '[]'::jsonb,
     7
   )$$,
-  '40001',
+  'PT409',
   'une révision Live obsolète est refusée'
 );
 

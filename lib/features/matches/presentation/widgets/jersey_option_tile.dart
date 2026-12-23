@@ -87,53 +87,61 @@ class JerseyOptionTile extends StatelessWidget {
     // (pas de coche : elle masquait le maillot). La bordure garde la même
     // épaisseur choisie ou non : rien ne bouge au toucher.
     final accent = AppTheme.primaryBright;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        key: selected ? const ValueKey('jersey-selected-frame') : null,
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.primary.withValues(alpha: .16) : null,
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            width: 2,
-            color: selected ? accent : Colors.transparent,
-          ),
-        ),
-        child: AspectRatio(
-          aspectRatio: 96 / 128,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                bottom: 20,
-                child: Center(
-                  child: SizedBox(
-                    width: 76,
-                    child: Stack(
-                      children: [
-                        // Le choix concerne la tenue du match : celle des
-                        // joueurs. Le gardien porte sa déclinaison automatique.
-                        KitJersey(kit: option.kit),
-                      ],
+          child: Container(
+            key: selected ? const ValueKey('jersey-selected-frame') : null,
+            decoration: BoxDecoration(
+              color: selected ? AppTheme.primary.withValues(alpha: .16) : null,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                width: 2,
+                color: selected ? accent : Colors.transparent,
+              ),
+            ),
+            child: AspectRatio(
+              aspectRatio: 96 / 128,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    bottom: 20,
+                    child: Center(
+                      child: SizedBox(
+                        width: 76,
+                        child: Stack(
+                          children: [
+                            // Le choix concerne la tenue du match : celle des
+                            // joueurs. Le gardien porte sa déclinaison automatique.
+                            KitJersey(
+                                kit: option.kit, semanticLabel: 'Maillot'),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Text(
+                      option.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: selected ? accent : null,
+                          ),
+                    ),
+                  ),
+                ],
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Text(
-                  option.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: selected ? accent : null,
-                      ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

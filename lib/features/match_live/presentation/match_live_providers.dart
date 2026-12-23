@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/network/confirmed_write.dart';
@@ -10,6 +11,7 @@ import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pilot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,7 +35,7 @@ bool matchLiveIsTransientServerError(PostgrestException error) {
   return code.startsWith('08') ||
       code.startsWith('53') ||
       code.startsWith('57') ||
-      code == '40001' ||
+      code == 'PT503' ||
       code == '40P01' ||
       const {'PGRST000', 'PGRST001', 'PGRST002', 'PGRST003'}.contains(code);
 }
@@ -145,6 +147,7 @@ class _PendingScore {
     required this.delta,
     required this.operationId,
     required this.scorerParticipantId,
+    required this.pilotTurn,
   });
 
   final String team;
@@ -152,11 +155,15 @@ class _PendingScore {
   final String operationId;
   final String? scorerParticipantId;
 
+  /// Tour de pilote pendant lequel la saisie a été faite.
+  final int? pilotTurn;
+
   Map<String, Object?> toJson() => {
         'team': team,
         'delta': delta,
         'operationId': operationId,
         'scorerParticipantId': scorerParticipantId,
+        'pilotTurn': pilotTurn,
       };
 
   static _PendingScore? fromJson(Object? raw) {
@@ -168,11 +175,13 @@ class _PendingScore {
       return null;
     }
     final scorer = raw['scorerParticipantId'];
+    final turn = raw['pilotTurn'];
     return _PendingScore(
       team: team,
       delta: delta,
       operationId: operationId,
       scorerParticipantId: scorer is String ? scorer : null,
+      pilotTurn: turn is int ? turn : null,
     );
   }
 }
@@ -410,8 +419,9 @@ class MatchLiveStateController
       ref.read(matchLivePendingScoreCountProvider(arg).notifier).state =
           _pendingScores.length;
       ref.read(matchLiveActionMessageProvider(arg).notifier).state =
-          '${_pendingScores.length} saisie(s) gardée(s) sur ce téléphone '
-          'seront envoyées dès que la connexion le permet.';
+          'Gardé sur ce téléphone : '
+          '${AppFormats.counted(_pendingScores.length, 'saisie', 'saisies')}, à envoyer '
+          'dès que la connexion le permet.';
       _scheduleReconnectProbe();
     } catch (_) {
       // Rien de lisible : on repart sans file d'attente.
@@ -459,27 +469,50 @@ class MatchLiveStateController
     } else if (generation == _stateGeneration) {
       await _refresh();
     }
-    if (!wasLost) {
-      // Saisie gardée alors que le réseau n'avait pas été vu comme coupé.
-      if (_pendingScores.isNotEmpty) await _flushPendingScores();
-      return;
-    }
+    _dropScoresFromAnEarlierTurn();
+    // Une saisie peut être gardée sans que le réseau ait été vu comme coupé,
+    // ou retrouvée après un rechargement de la page.
+    if (!wasLost && _pendingScores.isEmpty) return;
 
     // Réseau revenu : reprendre la place si le serveur l'a libérée et que
     // personne d'autre ne l'a prise.
     final session = state.valueOrNull?.session;
-    if (session != null && !session.pilotActive) {
+    if (session != null &&
+        !session.pilotActive &&
+        session.state != MatchLiveState.finished) {
       try {
         await claimPilot();
-        ref.read(matchLiveActionMessageProvider(arg).notifier).state =
-            'Réseau revenu : tu pilotes de nouveau le Live.';
-      } catch (_) {
-        return;
+        if (state.valueOrNull?.session.pilotIsMe ?? false) {
+          ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+              'Réseau revenu : tu pilotes de nouveau le Live.';
+        }
+      } catch (error) {
+        // Refus définitif (droit retiré) : l'envoi ci-dessous le constate et
+        // abandonne les saisies. Sinon, on retentera.
+        if (error is! PostgrestException ||
+            matchLiveIsTransientServerError(error)) {
+          if (_pendingScores.isNotEmpty) _scheduleReconnectProbe();
+          return;
+        }
       }
-    } else if (session != null && !session.pilotIsMe) {
-      return;
     }
     await _flushPendingScores();
+  }
+
+  /// Un autre téléphone a piloté depuis la saisie : il a pu noter les mêmes
+  /// buts. Les envoyer, maintenant ou à la prochaine prise de main, les
+  /// compterait deux fois.
+  void _dropScoresFromAnEarlierTurn() {
+    final turn = state.valueOrNull?.session.pilotTurn;
+    if (_pendingScores.every((item) => (item.pilotTurn ?? turn) == turn)) {
+      return;
+    }
+    _pendingScores.clear();
+    _syncPendingCount();
+    ref.read(matchLiveActionMessageProvider(arg).notifier).state =
+        'Un autre téléphone a piloté pendant ta coupure. Ce que tu as saisi '
+        'sans réseau n’est pas ajouté, pour ne pas compter un but deux fois : '
+        'vérifie le score.';
   }
 
   Future<void> _flushPendingScores() async {
@@ -519,6 +552,7 @@ class MatchLiveStateController
               'Une saisie faite sans réseau a été refusée. Vérifie le score.';
         } catch (error, stackTrace) {
           AppLogger.error('match_live.pending_score_retry', error, stackTrace);
+          _scheduleReconnectProbe();
           break;
         }
         _syncPendingCount();
@@ -537,7 +571,10 @@ class MatchLiveStateController
   }
 
   Future<MatchLiveAddPlayerOptions> fetchAddPlayerOptions() {
-    return ref.read(matchLiveRepositoryProvider).fetchAddPlayerOptions(arg);
+    return ref.read(matchLiveRepositoryProvider).fetchAddPlayerOptions(
+          arg,
+          sheetNames: state.valueOrNull?.lineup?.namesByParticipant ?? const {},
+        );
   }
 
   Future<void> addPlayers(
@@ -627,6 +664,7 @@ class MatchLiveStateController
     String? scorerParticipantId,
   }) {
     final operationId = _newScoreOperationId();
+    final pilotTurn = state.valueOrNull?.session.pilotTurn;
     final attemptTimeout = ref.read(matchLiveWriteTimeoutProvider);
     final attemptBudget = attemptTimeout * 2 + const Duration(seconds: 1);
     // Réseau déjà coupé (signe de vie sans réponse) ou envoi qui échoue sans
@@ -638,6 +676,7 @@ class MatchLiveStateController
           delta: delta,
           operationId: operationId,
           scorerParticipantId: scorerParticipantId,
+          pilotTurn: pilotTurn,
         ),
       );
       _syncPendingCount();

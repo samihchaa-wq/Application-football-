@@ -21,9 +21,19 @@ class AccountEmailRepository {
   }
 
   /// Envoie un lien de confirmation à [email] pour le compte connecté.
-  Future<void> requestConfirmation(String email) async {
+  ///
+  /// [currentPassword] est exigé par le serveur, sauf pour renvoyer le lien à
+  /// l'adresse déjà en attente.
+  Future<void> requestConfirmation(
+    String email, {
+    String? currentPassword,
+  }) async {
     await _invoke(
-      {'action': 'request-confirmation', 'email': email.trim()},
+      {
+        'action': 'request-confirmation',
+        'email': email.trim(),
+        if (currentPassword != null) 'password': currentPassword,
+      },
       fallback: 'Le lien de confirmation n’a pas pu être envoyé.',
     );
   }

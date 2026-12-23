@@ -483,8 +483,8 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                       ),
                     MatchLiveState.halftime => _MatchModeAction(
                         icon: Icons.play_arrow_outlined,
-                        label: '2e mi-temps',
-                        tooltip: 'Reprendre la 2e mi-temps',
+                        label: 'Reprise',
+                        tooltip: 'Reprendre la 2ᵉ mi-temps',
                         onPressed: () =>
                             controller.setClockState('resume_second_half'),
                       ),
@@ -513,7 +513,11 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                 if (canEdit)
                   _MatchModeAction(
                     icon: Icons.grid_view_outlined,
-                    label: formationForCode(lineup.formationCode).code,
+                    // « 4-3-3 offensif » ne tient pas : illisible sur téléphone.
+                    label: formationForCode(lineup.formationCode)
+                        .code
+                        .split(' ')
+                        .first,
                     tooltip: 'Changer de dispositif',
                     onPressed: setupControlsDisabled ||
                             !ClubRules.enabled(ClubFeature.liveFormationChanges)
@@ -1015,6 +1019,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(liveEventSummary(event)),
         actions: [
@@ -1059,6 +1064,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Mi-temps\u00A0?'),
         actions: [
           TextButton(
@@ -1095,6 +1101,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Fin du match\u00A0?'),
         // Le titre seul ne disait pas ce que l'appui déclenche.
         content: const Text(
@@ -1141,6 +1148,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Recommencer le match\u00A0?'),
         content: const Text(
           'Le chrono revient à zéro, et les buts et changements de ce '

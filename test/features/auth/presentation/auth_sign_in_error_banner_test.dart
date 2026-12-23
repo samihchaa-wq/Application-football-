@@ -41,6 +41,22 @@ void main() {
     expect(find.textContaining('Connexion impossible.'), findsNothing);
   });
 
+  testWidgets('l’identifiant d’un compte tout juste créé est déjà rempli',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider
+              .overrideWith((ref) => _ErrorAuthController('')),
+        ],
+        child: const MaterialApp(
+          home: AuthSignInPage(initialIdentifier: 'karimb'),
+        ),
+      ),
+    );
+    expect(find.text('karimb'), findsOneWidget);
+  });
+
   testWidgets('un compte inactif garde son titre et son message',
       (tester) async {
     await pumpWithError(tester, 'Ce compte n’est pas actif.');

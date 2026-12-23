@@ -61,15 +61,12 @@ class MatchChoiceButton extends StatelessWidget {
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
-    return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      button: true,
-      excludeSemantics: true,
-      enabled: enabled,
-      label: label,
-      onTap: enabled ? onPressed : null,
-      child: _button(style, child),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        inMutuallyExclusiveGroup: true,
+        child: _button(style, child),
+      ),
     );
   }
 
@@ -238,7 +235,6 @@ class MatchCompactNumberRow extends StatelessWidget {
             decoration: InputDecoration(
               counterText: '',
               isDense: true,
-              errorMaxLines: 3,
               semanticCounterText: label,
             ),
             validator: validator,
@@ -277,7 +273,8 @@ class MatchSquadSizeField extends StatelessWidget {
 }
 
 /// Adresse du match : champ sans icône, bouton « Autre stade » et, pour un
-/// match avec adversaire, la case « Garder cette adresse… » sur une ligne.
+/// match avec adversaire, la case « Garder… » sur une ligne. À domicile, elle
+/// change le terrain du club ; à l'extérieur, celui de l'adversaire.
 class MatchAddressFields extends StatelessWidget {
   const MatchAddressFields({
     required this.controller,
@@ -285,6 +282,7 @@ class MatchAddressFields extends StatelessWidget {
     required this.onEdited,
     required this.onPickVenue,
     required this.showRemember,
+    required this.isHome,
     required this.remember,
     required this.onRememberChanged,
     super.key,
@@ -295,6 +293,7 @@ class MatchAddressFields extends StatelessWidget {
   final VoidCallback onEdited;
   final VoidCallback onPickVenue;
   final bool showRemember;
+  final bool isHome;
   final bool remember;
   final ValueChanged<bool>? onRememberChanged;
 
@@ -334,11 +333,13 @@ class MatchAddressFields extends StatelessWidget {
             onChanged: enabled && onRememberChanged != null
                 ? (value) => onRememberChanged!(value ?? false)
                 : null,
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                'Garder cette adresse pour cette équipe',
+                isHome
+                    ? 'Garder pour nos matchs à domicile'
+                    : 'Garder cette adresse pour cette équipe',
                 maxLines: 1,
                 softWrap: false,
               ),

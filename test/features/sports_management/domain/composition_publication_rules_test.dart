@@ -64,7 +64,7 @@ void main() {
     expect(internal, contains('compositionPublicationWillNotify('));
     expect(internal, contains(r'Mettre les compositions en ligne\u00A0?'));
     expect(internal, contains('Les compositions sont '));
-    expect(internal, contains('en ligne » aux joueurs convoqués.'));
+    expect(internal, contains(r'en ligne\u00A0» aux joueurs convoqués.'));
     expect(internal, isNot(contains(r'Publier la composition\u00A0?')));
 
     final paperStart = internal.indexOf('Future<void> _savePaper()');

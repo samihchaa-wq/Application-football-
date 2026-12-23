@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'package:petit_filet/core/widgets/pf_form_validation.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -26,6 +27,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_sec
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
@@ -231,16 +233,6 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           (_opponentTextController?.text.trim().isNotEmpty ?? false) ||
           _startsAt != _initialStartsAt);
 
-  Future<void> _onBackRequested(bool didPop, Object? result) async {
-    if (didPop || _saving) return;
-    if (!_hasUnsavedInput) {
-      Navigator.of(context).pop();
-      return;
-    }
-    final leave = await confirmDiscardChanges(context);
-    if (leave && mounted) Navigator.of(context).pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
@@ -255,7 +247,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         : state.seasons;
     final opponents = [
       ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
-    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    ]..sort((a, b) => compareNames('${a['name']}', '${b['name']}'));
 
     if (_seasonId.isEmpty && seasons.isNotEmpty) {
       _seasonId = seasons.first['id'].toString();
@@ -276,11 +268,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
     final busy = _saving || state.isLoading;
 
-    return PopScope(
-      // Création : le retour passe par la confirmation ci-dessus si une saisie
-      // existe déjà. Modification d'un événement : retour normal.
-      canPop: widget.event != null,
-      onPopInvokedWithResult: _onBackRequested,
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedInput,
+      saving: _saving,
       child: Scaffold(
         appBar: PfAppBar(
           title: Text(
@@ -299,6 +289,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           key: _formKey,
           autovalidateMode: _autovalidate,
           child: ListView(
+            // Tout le formulaire reste construit : un champ sorti de l'écran
+            // était détruit, son texte effacé et son contrôle sauté.
+            scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
               if (widget.event == null && _isEvent) ...[
@@ -579,6 +572,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             onModeChanged: (mode) => setState(() => _launchMode = mode),
             onCustomAtChanged: (value) =>
                 setState(() => _customLaunchAt = value),
+            opensPredictions: false,
           ),
         ],
       ),
@@ -592,6 +586,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
             onEdited: () => _addressEditedByUser = true,
             onPickVenue: () => _pickVenue(canManage),
             showRemember: _isNormalMatch,
+            isHome: _isHome,
             remember: _rememberAddressAsDefault,
             onRememberChanged: (value) =>
                 setState(() => _rememberAddressAsDefault = value),
@@ -629,9 +624,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         ranked.sort((a, b) {
           final byScore = a.key.compareTo(b.key);
           if (byScore != 0) return byScore;
-          return a.value['name'].toString().compareTo(
-                b.value['name'].toString(),
-              );
+          return compareNames('${a.value['name']}', '${b.value['name']}');
         });
         return ranked.take(8).map((entry) => entry.value);
       },
@@ -661,19 +654,54 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
               _oddsLoss = null;
             });
           },
-          validator: (_) => _isNormalMatch && _opponentId.isEmpty
-              ? 'Sélectionne un adversaire'
-              : null,
+          validator: (value) {
+            if (!_isNormalMatch || _opponentId.isNotEmpty) return null;
+            if (value?.trim().isNotEmpty ?? false) {
+              return 'Choisis l’équipe dans la liste, ou touche + pour '
+                  'l’ajouter';
+            }
+            return opponents.isEmpty
+                ? 'Écris le nom de l’adversaire'
+                : 'Sélectionne un adversaire';
+          },
         );
       },
-      onSelected: (opponent) {
-        setState(() {
-          _opponentId = opponent['id'].toString();
-          _refreshAddressForSelection();
-        });
-        _suggestOdds();
-      },
+      onSelected: (opponent) => _selectOpponent(opponent['id'].toString()),
     );
+  }
+
+  Future<void> _selectOpponent(String id) {
+    setState(() {
+      _opponentId = id;
+      _refreshAddressForSelection();
+    });
+    return _suggestOdds();
+  }
+
+  /// Nom tapé sans toucher ni la liste ni le « + » : une équipe déjà connue est
+  /// reprise, une équipe à laquelle rien ne ressemble est ajoutée. Un club tout
+  /// neuf n'a encore aucun adversaire à sélectionner.
+  ///
+  /// Faux si l'ajout a échoué (message déjà affiché).
+  Future<bool> _useTypedOpponent() async {
+    final typed = _opponentTextController?.text.trim() ?? '';
+    if (typed.isEmpty) return true;
+    final similar = ref
+        .read(matchesControllerProvider)
+        .opponents
+        .where((team) =>
+            _opponentMatchScore(team['name'].toString(), typed) != null)
+        .toList(growable: false);
+    if (similar.isEmpty) return _addOpponent(typed);
+    for (final team in similar) {
+      final name = team['name'].toString();
+      if (_normalizeOpponentSearch(name) == _normalizeOpponentSearch(typed)) {
+        _opponentTextController?.text = name;
+        await _selectOpponent(team['id'].toString());
+        break;
+      }
+    }
+    return true;
   }
 
   /// Ouvre la liste des stades connus ; le stade choisi remplit l'adresse et
@@ -810,6 +838,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Nouvel adversaire'),
         content: TextField(
           controller: controller,
@@ -839,9 +868,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
+              scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
-                'Une équipe nommée « $trimmedName » existe déjà. '
+                'Une équipe nommée «\u00A0$trimmedName\u00A0» existe déjà. '
                 'Tu peux quand même créer un nouvel adversaire avec exactement le même nom.',
               ),
               actions: [
@@ -859,26 +889,26 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
           false;
       if (!createAnyway || !mounted) return;
     }
+    await _addOpponent(trimmedName);
+  }
+
+  Future<bool> _addOpponent(String name) async {
     final messenger = ScaffoldMessenger.of(context);
-    final created = await ref
-        .read(matchesControllerProvider.notifier)
-        .createOpponent(trimmedName);
-    if (!mounted) return;
-    final error = created.error;
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
+    final created =
+        await ref.read(matchesControllerProvider.notifier).createOpponent(name);
+    if (!mounted) return false;
     final id = created.id;
-    if (id == null) return;
+    if (id == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(created.error ?? 'Adversaire non ajouté.')),
+      );
+      return false;
+    }
     // Le champ de recherche affiche le nom créé : sans cela, l'adversaire
     // était bien choisi mais le champ restait vide.
-    _opponentTextController?.text = trimmedName;
-    setState(() {
-      _opponentId = id;
-      _refreshAddressForSelection();
-    });
-    await _suggestOdds();
+    _opponentTextController?.text = name;
+    await _selectOpponent(id);
+    return mounted;
   }
 
   Future<void> _pickDate() async {
@@ -951,8 +981,20 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   Future<void> _submit() async {
     if (_seasonId.isEmpty) {
-      await showSeasonRequiredDialog(context);
+      final created = await showSeasonRequiredDialog(context);
+      if (created && mounted) {
+        await ref
+            .read(matchesControllerProvider.notifier)
+            .load(allSeasons: true, forceRefresh: true);
+      }
       return;
+    }
+    if (_isNormalMatch && _opponentId.isEmpty) {
+      setState(() => _saving = true);
+      final ready = await _useTypedOpponent();
+      if (!mounted) return;
+      setState(() => _saving = false);
+      if (!ready) return;
     }
     if (!validateAndRevealFirstError(_formKey.currentState!)) {
       setState(() => _autovalidate = AutovalidateMode.always);
@@ -1093,6 +1135,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Supprimer cet événement\u00A0?'),
             content: const Text('Cette action est irréversible.'),
             actions: [

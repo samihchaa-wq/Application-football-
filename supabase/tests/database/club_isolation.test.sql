@@ -481,6 +481,8 @@ select is(
         'private.guard_last_club_admin()',
         'private.create_invoice_for_payment()',
         'private.discard_pending_invoice_of_payment()',
+        -- Émet la facture en attente du club dont l'adresse vient d'être renseignée.
+        'private.issue_invoices_when_address_known()',
         'private.is_platform_operator()',
         -- Trigger interne sans argument : émet uniquement une révision pour
         -- la ligne déjà autorisée, y compris lors d'une opération éditeur.
@@ -511,6 +513,9 @@ select is(
         -- Connexion par e-mail : rend l'identifiant seulement si le mot de passe
         -- est le bon, service_role seulement.
         'resolve_login_with_password(text,text)',
+        -- Changement d'adresse e-mail : compare le mot de passe d'UN compte,
+        -- service_role seulement.
+        'account_password_matches(uuid,text)',
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
         'private.report_scheduled_task_failure(text,uuid,text,text)',

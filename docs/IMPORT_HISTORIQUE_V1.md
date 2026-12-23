@@ -4,7 +4,7 @@
 - Une **équipe** importe un fichier `.json` généré à partir de ses propres données (SportEasy ou autre source). Petit Filet ne collecte pas les identifiants SportEasy, et n'en extrait aucune donnée directement.
 - Accès réservé aux administrateurs, dans l'équipe courante. Prévisualisation et confirmation avant modification.
 - Maximum **400 matchs** par document, jusqu’à aujourd’hui, y compris dans les saisons déjà suivies, en rejetant les conflits avec les matchs existants. Les doublons identiques sont ignorés ; les conflits de score sur une même date et contre le même adversaire bloquent le lot.
-- Aucun champ inconnu ne doit recevoir une valeur imaginée. Les joueurs sans association explicite sont rapprochés uniquement par leur **nom complet exact et non ambigu**.
+- Aucun champ inconnu ne doit recevoir une valeur imaginée. Les joueurs sans association explicite sont rapprochés uniquement par leur **nom complet**, si une seule personne correspond : le nom exact d'abord, sinon le même nom aux majuscules, accents, tirets et apostrophes près (« THEO MARTIN » = « Théo Martin »). « Martin Théo » n'est pas reconnu : écrire « Prénom Nom ». Même règle pour les adversaires.
 - Validation du document et du format côté application **et** serveur. La transaction côté serveur doit être atomique : erreur = aucun match du lot importé. Des contrôles de charge doivent être faits sur 350 matchs.
 - Ne pas déposer sur GitHub d'exports réels contenant noms, photos ou informations personnelles. Les exports d'équipes doivent être réalisés conformément aux droits applicables.
 
@@ -61,3 +61,5 @@
 - Aucun import réel en production sans validation spécifique.
 
 **Saisons déjà suivies (décision 3B) :** l'import doit accepter les anciens matchs datés avant aujourd'hui même si la saison existe déjà. Détecter les matchs déjà présents dans le calendrier moderne et l'archive du club avant insertion, et éviter tout double comptage statistique. Tant que les vues de statistiques toutes périodes et les tests de non-régression ne sont pas validés, ne pas fusionner/déployer.
+
+Un match importé compte dans la saison de sa date, y compris la saison en cours : « Actuelle », « Précédente », « Toutes », fiche du joueur, badges et titres de fin de saison donnent les mêmes chiffres. Contrôlé par `supabase/tests/database/matchs_passes_dans_la_saison.test.sql`.

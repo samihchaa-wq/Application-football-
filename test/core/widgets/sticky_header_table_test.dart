@@ -112,6 +112,38 @@ void main() {
 }
 
 void _widthCapTests() {
+  testWidgets('un nombre à trois chiffres ne rend pas sa ligne plus haute', (
+    tester,
+  ) async {
+    StickyTableRow row(String name, String number) => StickyTableRow(
+          pinned: Text(name),
+          scrollable: Row(
+            children: [
+              for (var i = 0; i < 8; i += 1)
+                Expanded(child: Text(number, textAlign: TextAlign.center)),
+            ],
+          ),
+        );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            height: 300,
+            child: StickyHeaderTableCard(
+              minWidth: 620,
+              pinnedHeader: const Text('Joueur'),
+              scrollableHeader: const Text('Matchs'),
+              rows: [row('Alice', '352'), row('Bilal', '1'), row('Chloé', '2')],
+            ),
+          ),
+        ),
+      ),
+    );
+    double top(String name) => tester.getTopLeft(find.text(name)).dy;
+    expect(top('Bilal') - top('Alice'), top('Chloé') - top('Bilal'));
+  });
+
   testWidgets('largeur de la colonne Joueur plafonnée à 14 caractères', (
     tester,
   ) async {

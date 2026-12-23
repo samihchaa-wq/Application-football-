@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -62,15 +63,14 @@ class _OpponentStadiumLibraryPageState
   }
 
   List<OpponentStadium> get _filteredItems {
-    final query = _searchController.text.trim().toLowerCase();
-    final sorted = [..._items]
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    if (query.isEmpty) return sorted;
-    return sorted.where((item) {
-      return item.name.toLowerCase().contains(query) ||
-          (item.stadiumName?.toLowerCase().contains(query) ?? false) ||
-          (item.address?.toLowerCase().contains(query) ?? false);
-    }).toList(growable: false);
+    final query = _searchController.text;
+    return [
+      for (final item in _items)
+        if (nameContains(item.name, query) ||
+            nameContains(item.stadiumName ?? '', query) ||
+            nameContains(item.address ?? '', query))
+          item,
+    ]..sort((a, b) => compareNames(a.name, b.name));
   }
 
   Future<void> _openEditor([OpponentStadium? item]) async {
@@ -114,9 +114,10 @@ class _OpponentStadiumLibraryPageState
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Supprimer cette équipe\u00A0?'),
             content: Text(
-              '« ${item.name} » ne pourra être supprimée que si elle n’est '
+              '«\u00A0${item.name}\u00A0» ne pourra être supprimée que si elle n’est '
               'liée à aucun match actuel ou historique.',
             ),
             actions: [
@@ -165,6 +166,9 @@ class _OpponentStadiumLibraryPageState
           ? null
           : PfAppBar(title: const Text('Équipes & stades')),
       floatingActionButton: FloatingActionButton.extended(
+        // Deux boutons « Ajouter » coexistent dans les onglets : sans cela,
+        // leur transition d'écran porte le même nom.
+        heroTag: null,
         onPressed: _saving ? null : () => _openEditor(),
         label: const Text('Ajouter'),
       ),
@@ -278,6 +282,9 @@ class _OpponentStadiumLibraryPageState
                           ),
                         ],
                       ),
+                      // Pas « bouton » : la ligne en contient un autre, qu'un
+                      // lecteur d'écran ne lirait plus.
+                      internalAddSemanticForOnTap: false,
                       onTap: _saving ? null : () => _openEditor(item),
                     ),
                   ),

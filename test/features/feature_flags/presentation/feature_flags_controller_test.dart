@@ -19,6 +19,7 @@ void main() {
       overrides: [
         featureFlagsRepositoryProvider.overrideWithValue(repository),
         featureFlagsSessionReadyProvider.overrideWithValue(false),
+        clubSessionIdentityProvider.overrideWithValue(null),
       ],
     );
     addTearDown(container.dispose);

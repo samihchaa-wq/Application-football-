@@ -186,10 +186,11 @@ class MatchSquadEditor extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Text('Retirer ${entry.displayName} ?'),
         content: const Text(
           'Ce joueur ne fera plus partie du compte rendu. Un but ou une passe '
-          'qui lui était attribué redevient « non attribué » : le but reste '
+          'qui lui était attribué redevient «\u00A0non attribué\u00A0» : le but reste '
           'compté au score.',
         ),
         actions: [

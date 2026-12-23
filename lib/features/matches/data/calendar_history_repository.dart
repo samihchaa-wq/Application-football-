@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -115,14 +116,6 @@ class CalendarHistoryRepository {
         championshipRound: (row['championship_round'] as num?)?.toInt(),
       );
     }).toList(growable: false);
-  }
-
-  Future<List<HistoricalMatchResult>> fetchSeason(String seasonName) async {
-    final response = await _client.rpc(
-      'get_historical_match_results',
-      params: {'p_season_name': seasonName},
-    );
-    return _parseRows(response);
   }
 
   Future<List<HistoricalMatchResult>> fetchAll({bool forceRefresh = false}) {
@@ -285,8 +278,15 @@ final allHistoricalMatchesProvider =
 /// Fait relire les archives après un ajout ou une suppression, sans attendre
 /// le cache. Un échec ici ne doit pas faire passer l'enregistrement, réussi,
 /// pour une erreur : le calendrier se remettra à jour à la prochaine lecture.
+///
+/// Un match passé compte dans la saison de sa date : statistiques, fiches et
+/// badges déjà ouverts sont relus aussi.
 void refreshHistoricalArchives(WidgetRef ref) {
   ref.invalidate(allHistoricalMatchesProvider);
+  ref
+      .read(sharedDataRefreshCoordinatorProvider)
+      .refreshAll(refreshProfile: false)
+      .ignore();
   try {
     ref
         .read(calendarHistoryRepositoryProvider)

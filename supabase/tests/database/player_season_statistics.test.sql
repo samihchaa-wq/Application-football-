@@ -346,9 +346,9 @@ select is(
 
 reset role;
 
--- Un admin passe le joueur « Gardien » dans l'effectif de la saison : la vue
--- en fait une seconde ligne Carrière, à part de l'archive. Chaque fiche doit
--- retomber sur sa propre ligne, sans additionner l'autre.
+-- Un admin passe le joueur « Gardien » dans l'effectif de la saison : son poste
+-- vaut aussi pour ses anciens matchs. Il garde une seule ligne Carrière et une
+-- seule fiche, qui réunissent l'archive et l'application.
 update public.season_players
 set is_goalkeeper = true
 where id = 'f4000000-0000-0000-0000-000000000001';
@@ -360,35 +360,44 @@ select set_config(
 );
 set local role authenticated;
 
--- Les deux lignes portent le même compte : la fiche ouverte par le compte
--- affiche la plus fournie en matchs, ici celle de l'archive.
 select is(
-  pg_temp.season_totals(
-    'Evolution Testeur', false, 'f2000000-0000-0000-0000-000000000001'
+  (
+    select count(*)::integer
+    from public.v_statistics_players v
+    where v.period_key = 'all_time'
+      and v.player_name = 'Evolution Testeur'
   ),
-  pg_temp.career_line(false),
-  'par le compte, la fiche suit la ligne la plus fournie, sans l’autre poste'
+  1,
+  'un joueur passé gardien garde une seule ligne Carrière'
 );
 
 select is(
-  pg_temp.season_totals('Evolution Testeur', false, null),
-  pg_temp.career_line(false),
-  'par le nom et le poste de champ, la fiche suit l’archive seule'
+  pg_temp.career_line(true),
+  '4/2/1/1/8/4',
+  'cette ligne additionne l’archive et l’application, sans perte ni doublon'
+);
+
+select is(
+  pg_temp.season_totals(
+    'Evolution Testeur', true, 'f2000000-0000-0000-0000-000000000001'
+  ),
+  pg_temp.career_line(true),
+  'par le compte, la fiche retombe sur cette ligne'
 );
 
 select is(
   pg_temp.season_totals('Evolution Testeur', true, null),
   pg_temp.career_line(true),
-  'par le nom et le poste de gardien, la fiche suit l’effectif seul'
+  'par le nom et le poste, la fiche est la même'
 );
 
 select is(
   (
     select array_agg(s.season_name order by s.season_name)
-    from public.get_player_season_statistics('Evolution Testeur', false, null) s
+    from public.get_player_season_statistics('Evolution Testeur', true, null) s
   ),
-  array['2095-2096', '2096-2097', '2097-2098'],
-  'la saison jouée à l’autre poste n’apparaît pas sur la ligne de champ'
+  array['2095-2096', '2096-2097', '2097-2098', '2098-2099'],
+  'la fiche du gardien garde les saisons jouées avant'
 );
 
 reset role;
@@ -452,9 +461,9 @@ select throws_ok(
 
 reset role;
 
--- Un admin retape le nom avec d'autres majuscules dans un effectif : la vue
--- regroupe les effectifs sur le nom exact et en fait une autre ligne
--- Carrière. La fiche suit la sienne, sans additionner l'autre.
+-- Un admin retape le nom avec d'autres majuscules dans un effectif : c'est
+-- toujours la même personne, une seule ligne Carrière. La fiche additionne les
+-- mêmes lignes d'effectif qu'elle.
 insert into public.season_players(
   id, season_id, player_id, first_name, last_name,
   is_goalkeeper, is_active, position
@@ -491,8 +500,8 @@ select is(
       and lower(player_name) = 'evolution testeur'
       and not is_goalkeeper
   ),
-  2,
-  'la vue fait deux lignes Carrière pour deux saisies du nom'
+  1,
+  'deux saisies du même nom ne font qu’une ligne Carrière'
 );
 
 select is(
@@ -508,7 +517,7 @@ select is(
     order by v.matches_played desc, v.goals desc
     limit 1
   ),
-  'la fiche suit sa ligne, sans l’effectif saisi avec d’autres majuscules'
+  'la fiche suit sa ligne, effectif saisi avec d’autres majuscules compris'
 );
 
 reset role;

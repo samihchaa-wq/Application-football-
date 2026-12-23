@@ -37,9 +37,10 @@ void main() {
         'is_goalkeeper': goalkeeper,
       };
 
-  MatchAvailabilityBoard board() => MatchAvailabilityBoard.fromRpc({
+  MatchAvailabilityBoard board({DateTime? kickoff}) =>
+      MatchAvailabilityBoard.fromRpc({
         'match_id': 'match-1',
-        'kickoff_at': kickoffAt.toUtc().toIso8601String(),
+        'kickoff_at': (kickoff ?? kickoffAt).toUtc().toIso8601String(),
         'availability_opens_at': kickoffAt
             .subtract(const Duration(days: 6))
             .toUtc()
@@ -102,7 +103,11 @@ void main() {
     });
   });
 
-  Future<void> pump(WidgetTester tester, {String matchType = 'amical'}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    String matchType = 'amical',
+    DateTime? kickoff,
+  }) async {
     tester.view
       ..physicalSize = const Size(1170, 2532)
       ..devicePixelRatio = 3;
@@ -112,7 +117,7 @@ void main() {
         overrides: [
           sportsManagementEnabledProvider.overrideWithValue(true),
           matchAvailabilityBoardProvider('match-1').overrideWith(
-            (ref) async => board(),
+            (ref) async => board(kickoff: kickoff),
           ),
           matchInfoProvider('match-1').overrideWith(
             (ref) async => MatchInfo(
@@ -169,6 +174,15 @@ void main() {
 
     expect(find.textContaining('Liste d’attente'), findsNothing);
     expect(find.textContaining('limite indicative'), findsNothing);
+    expect(find.text('Convoqués (2 + coach)'), findsOneWidget);
+  });
+
+  testWidgets('match commencé : la liste reste affichée', (tester) async {
+    await pump(
+      tester,
+      kickoff: DateTime.now().subtract(const Duration(hours: 1)),
+    );
+
     expect(find.text('Convoqués (2 + coach)'), findsOneWidget);
   });
 }

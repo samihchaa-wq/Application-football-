@@ -12,9 +12,11 @@ import 'package:petit_filet/core/sync/resume_refresh_policy.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/core/widgets/connection_lost_banner.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/club/presentation/club_access_sync.dart';
 import 'package:petit_filet/features/club/presentation/club_configuration_status_banner.dart';
 import 'package:petit_filet/features/club/presentation/club_identity_sync.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
@@ -115,18 +117,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     }
     final awayFor = DateTime.now().difference(backgroundedAt!);
 
-    // Reconnecte le signal Realtime : un iPhone peut suspendre le websocket
-    // pendant l'arrière-plan. La reconnexion relit la révision courante ; si
-    // elle a bougé pendant l'absence, le rafraîchissement ciblé habituel se
-    // déclenche (sharedDataSyncListenerProvider). Rien n'a changé : rien
-    // n'est rechargé.
-    ref.invalidate(sharedDataSignalProvider);
-    // Les préférences de club peuvent avoir changé pendant la suspension du
-    // websocket iOS, même après une courte absence.
-    refreshClubConfiguration(ref.invalidate);
-    ref.invalidate(featureFlagsControllerProvider);
-    // La cloche peut avoir reçu des notifications pendant l'absence.
-    ref.invalidate(unreadNotificationCountProvider);
+    _reconnect();
     // Le joueur revient peut-être des réglages du téléphone.
     ref.invalidate(pushStatusProvider);
 
@@ -140,6 +131,25 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     }
   }
 
+  /// Après une absence ou une coupure de réseau.
+  void _reconnect() {
+    // Reconnecte le signal Realtime : un iPhone peut suspendre le websocket
+    // pendant l'arrière-plan. La reconnexion relit la révision courante ; si
+    // elle a bougé pendant l'absence, le rafraîchissement ciblé habituel se
+    // déclenche (sharedDataSyncListenerProvider). Rien n'a changé : rien
+    // n'est rechargé.
+    ref.invalidate(sharedDataSignalProvider);
+    // Les préférences de club peuvent avoir changé pendant la suspension du
+    // websocket iOS, même après une courte absence.
+    refreshClubConfiguration(ref.invalidate);
+    ref.invalidate(featureFlagsControllerProvider);
+    // Le club a pu être suspendu, ou rouvert, pendant l'absence : sans cette
+    // relecture un joueur restait sur « Accès suspendu » après le paiement.
+    ref.invalidate(myClubAccessProvider);
+    // La cloche peut avoir reçu des notifications pendant l'absence.
+    ref.invalidate(unreadNotificationCountProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Maintient l'abonnement global tant que l'application est montée.
@@ -149,6 +159,8 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     // Idem pour les règles horaires du club.
     ref.watch(clubRulesSyncProvider);
     ref.watch(clubLiveModeSyncProvider);
+    // Relit tout quand un club suspendu rouvre.
+    ref.watch(clubAccessSyncProvider);
 
     ref.listen<bool>(
       authControllerProvider.select((state) => state.isAuthenticated),
@@ -162,9 +174,22 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     final router = ref.watch(appRouterProvider);
     final onlineAsync = ref.watch(onlineStatusProvider);
     final isOnline = onlineAsync.valueOrNull ?? true;
+    // Retour du réseau : ce qui avait échoué pendant la coupure restait en
+    // erreur (« Réessayer ») tant que personne n'y touchait.
+    ref.listen<AsyncValue<bool>>(onlineStatusProvider, (previous, next) {
+      if (previous?.valueOrNull == false && next.valueOrNull == true) {
+        _reconnect();
+        unawaited(ref.read(sharedDataRefreshCoordinatorProvider).refreshAll());
+      }
+    });
     final isAuthenticated = ref.watch(
       authControllerProvider.select((state) => state.isAuthenticated),
     );
+    // Club suspendu : son écran d'explication suffit. Le serveur ne donne plus
+    // les réglages du club, et « Réessayer » n'y changerait rien.
+    final showsClubBanners = isAuthenticated &&
+        isOnline &&
+        ref.watch(myClubAccessProvider).valueOrNull?.suspended != true;
     final baseTheme = AppTheme.light;
 
     return MaterialApp.router(
@@ -187,7 +212,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
         // pour ne pas casser les mises en page denses.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
         return DesktopZoom(
-          child: MediaQuery(
+          builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(
                 (systemScale * 1.10).clamp(1.10, 1.60),
@@ -199,37 +224,18 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                 child: Column(
                   children: [
                     if (!isOnline)
-                      Material(
-                        color: Theme.of(context).colorScheme.surface,
-                        child: SafeArea(
-                          bottom: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                            child: PfStatusBanner(
-                              title: 'Connexion perdue',
-                              message:
-                                  'Les données affichées peuvent être obsolètes.',
-                              tone: PfStatusTone.warning,
-                              compact: true,
-                              action: TextButton(
-                                onPressed: () =>
-                                    ref.invalidate(onlineStatusProvider),
-                                child: const Text('Réessayer'),
-                              ),
-                            ),
-                          ),
-                        ),
+                      ConnectionLostBanner(
+                        onRetry: ref.read(connectivityServiceProvider).recheck,
                       ),
                     PageTitleSync(router: router),
                     // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
                     // diraient la même chose en trois fois et mangent l'écran.
-                    if (isAuthenticated && isOnline)
-                      const ClubConfigurationStatusBanner(),
-                    if (isAuthenticated && isOnline)
+                    if (showsClubBanners) const ClubConfigurationStatusBanner(),
+                    if (showsClubBanners)
                       ListenableBuilder(
                         listenable: router.routerDelegate,
                         builder: (context, _) => pushBannerAllowedOn(
-                          router.routerDelegate.currentConfiguration.uri.path,
+                          currentRoutePath(router),
                         )
                             ? PushDeviceBanner(
                                 navigatorContext: () => router
@@ -237,7 +243,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                               )
                             : const SizedBox.shrink(),
                       ),
-                    Expanded(
+                    ScreensBelowBanners(
                       // Quand le nom du club arrive ou change, les écrans déjà
                       // affichés sont redessinés avec le bon nom.
                       child: ListenableBuilder(
@@ -265,4 +271,25 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
       },
     );
   }
+}
+
+/// Zone des écrans, sous les bandeaux de l'application.
+///
+/// Un écran efface, pour les lecteurs d'écran, tout ce qui est dessiné avant
+/// lui dans la même zone. Sans la frontière posée ici, les bandeaux
+/// (« Connexion perdue », « Notifications bloquées »…) n'étaient jamais
+/// annoncés et leurs boutons restaient inatteignables.
+class ScreensBelowBanners extends StatelessWidget {
+  const ScreensBelowBanners({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: child,
+        ),
+      );
 }

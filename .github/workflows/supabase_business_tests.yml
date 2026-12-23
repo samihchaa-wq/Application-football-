@@ -99,6 +99,8 @@ jobs:
             supabase/functions/account-email/club_purge_warning_test.ts \
             supabase/functions/account-email/inactive_accounts_test.ts \
             supabase/functions/account-email/platform_alert_test.ts \
+            supabase/functions/account-email/email_change_warning_test.ts \
+            supabase/functions/account-email/account_email_delivery_test.ts \
             supabase/functions/sync-as-grinta/logic_test.ts \
             supabase/functions/sync-as-grinta/handler_test.ts \
             supabase/functions/calendar-feed/fold_test.ts
@@ -138,6 +140,10 @@ jobs:
       - name: Test concurrent manual waitlist changes with separate sessions
         shell: bash
         run: python3 supabase/tests/concurrency/test_waitlist_concurrency.py
+
+      - name: Test a whole team answering at the same moment
+        shell: bash
+        run: python3 supabase/tests/concurrency/test_availability_concurrency.py
 
       - name: Run every pgTAP business and RLS test
         shell: bash

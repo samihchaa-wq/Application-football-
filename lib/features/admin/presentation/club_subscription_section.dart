@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
 import 'package:petit_filet/features/admin/presentation/club_contract_section.dart';
@@ -90,6 +89,7 @@ class _SubscriptionCard extends StatelessWidget {
             ? 'Essai gratuit : dernier jour'
             : 'Essai gratuit : encore $days jours',
       ClubSubscriptionState.toPay => 'Essai gratuit terminé',
+      ClubSubscriptionState.active when _expired => 'Abonnement terminé',
       ClubSubscriptionState.active => 'Abonnement actif',
       ClubSubscriptionState.pastDue => 'Paiement en attente',
       ClubSubscriptionState.canceled => 'Abonnement arrêté',
@@ -101,6 +101,8 @@ class _SubscriptionCard extends StatelessWidget {
           'Pour continuer après l’essai, règle l’abonnement du club.',
         ClubSubscriptionState.toPay => 'Règle l’abonnement du club.',
         ClubSubscriptionState.pastDue => 'Un paiement reste à régulariser.',
+        ClubSubscriptionState.active when _expired =>
+          'Règle une nouvelle année pour garder l’accès.',
         ClubSubscriptionState.active when _renewalDue =>
           'L’abonnement arrive à échéance : pense à le renouveler.',
         _ => null,
@@ -112,7 +114,7 @@ class _SubscriptionCard extends StatelessWidget {
     final inTrial = subscription.state == ClubSubscriptionState.trial ||
         subscription.state == ClubSubscriptionState.trialEnding;
     if (!inTrial || end == null) return null;
-    return 'L’essai se termine le ${_day(end)}. Payé avant cette date, '
+    return 'L’essai se termine le ${formatDay(end)}. Payé avant cette date, '
         'l’abonnement dure 12 mois à partir de la fin de l’essai. '
         'Tu reçois un rappel par e-mail 10 jours avant l’échéance, puis '
         'l’accès reste ouvert 7 jours de plus avant suspension.';
@@ -128,6 +130,8 @@ class _SubscriptionCard extends StatelessWidget {
 
   bool get _renewalDue => subscription.renewalDueBy(DateTime.now());
 
+  bool get _expired => subscription.expiredBy(DateTime.now());
+
   /// Rappel de la suspension automatique, seulement quand elle approche.
   String? get _suspensionWarning {
     final date = subscription.suspensionOn;
@@ -135,7 +139,7 @@ class _SubscriptionCard extends StatelessWidget {
     final attention = subscription.state.needsAttention || _renewalDue;
     if (!attention) return null;
     return 'Sans paiement, l’accès du club sera suspendu à partir du '
-        '${_day(date)}. Les données sont conservées.';
+        '${formatDay(date)}. Les données sont conservées.';
   }
 
   @override
@@ -181,7 +185,7 @@ class _SubscriptionCard extends StatelessWidget {
               if (subscription.state == ClubSubscriptionState.active &&
                   periodEnd != null) ...[
                 const SizedBox(height: 4),
-                Text('Payé jusqu’au ${_day(periodEnd)}'),
+                Text('Payé jusqu’au ${formatDay(periodEnd)}'),
               ],
               if (_trialNote != null) ...[
                 const SizedBox(height: 8),
@@ -217,10 +221,4 @@ class _SubscriptionCard extends StatelessWidget {
       ),
     );
   }
-}
-
-String _day(DateTime date) {
-  final local = date.toClub();
-  return '${local.day.toString().padLeft(2, '0')}/'
-      '${local.month.toString().padLeft(2, '0')}/${local.year}';
 }

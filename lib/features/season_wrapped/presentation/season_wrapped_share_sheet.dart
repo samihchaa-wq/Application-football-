@@ -14,6 +14,40 @@ const double kSeasonWrappedShareHeight = 450;
 const double kSeasonWrappedFullShareHeight = 650;
 const double kSeasonWrappedSharePixelRatio = 3;
 
+/// Cadre commun aux images partagées.
+///
+/// La taille du texte y est fixe : l'image part chez les autres, et un texte
+/// agrandi sur ce téléphone ferait sortir des chiffres du cadre.
+class _ShareFrame extends StatelessWidget {
+  const _ShareFrame({
+    required this.height,
+    required this.skin,
+    required this.child,
+  });
+
+  final double height;
+  final WrappedSkin skin;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.1,
+      child: SizedBox(
+        width: kSeasonWrappedShareWidth,
+        height: height,
+        child: WrappedBackdrop(
+          skin: skin,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(26, 26, 26, 24),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// En-tête commun aux images partagées.
 class _ShareHeader extends StatelessWidget {
   const _ShareHeader({
@@ -92,35 +126,29 @@ class SeasonWrappedShareSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = _skin;
 
-    return SizedBox(
-      width: kSeasonWrappedShareWidth,
+    return _ShareFrame(
       height: kSeasonWrappedShareHeight,
-      child: WrappedBackdrop(
-        skin: skin,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 26, 26, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ShareHeader(
-                skin: skin,
-                seasonName: seasonName,
-                title: sheet.title,
-              ),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final stat in sheet.stats)
-                      _ShareStatLine(stat: stat, skin: skin),
-                  ],
-                ),
-              ),
-              _ShareSignature(skin: skin, playerName: playerName),
-            ],
+      skin: skin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ShareHeader(
+            skin: skin,
+            seasonName: seasonName,
+            title: sheet.title,
           ),
-        ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final stat in sheet.stats)
+                  _ShareStatLine(stat: stat, skin: skin),
+              ],
+            ),
+          ),
+          _ShareSignature(skin: skin, playerName: playerName),
+        ],
       ),
     );
   }
@@ -190,43 +218,37 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     const skin = WrappedSkin.night;
 
-    return SizedBox(
-      width: kSeasonWrappedShareWidth,
+    return _ShareFrame(
       height: kSeasonWrappedFullShareHeight,
-      child: WrappedBackdrop(
-        skin: skin,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 26, 26, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _ShareHeader(
-                skin: skin,
-                seasonName: wrapped.seasonName,
-                title: 'Mon année',
-              ),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, stat)
-                        in wrapped.ficheStatsForMask(statsMask).indexed)
-                      WrappedRecapLine(
-                        stat: stat,
-                        skin: skin,
-                        dense: true,
-                        size: 14,
-                        highlighted: i.isOdd,
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _ShareSignature(skin: skin, playerName: playerName),
-            ],
+      skin: skin,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _ShareHeader(
+            skin: skin,
+            seasonName: wrapped.seasonName,
+            title: 'Mon année',
           ),
-        ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, stat)
+                    in wrapped.ficheStatsForMask(statsMask).indexed)
+                  WrappedRecapLine(
+                    stat: stat,
+                    skin: skin,
+                    dense: true,
+                    size: 14,
+                    highlighted: i.isOdd,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          _ShareSignature(skin: skin, playerName: playerName),
+        ],
       ),
     );
   }

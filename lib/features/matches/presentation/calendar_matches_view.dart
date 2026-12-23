@@ -50,7 +50,6 @@ class CalendarMatchesView extends ConsumerStatefulWidget {
 class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
   _CalendarDisplayMode _displayMode = _CalendarDisplayMode.scroll;
   DateTime _monthCursor = DateTime(ClubTime.now().year, ClubTime.now().month);
-  final Map<String, Future<List<HistoricalMatchResult>>> _historyLoads = {};
 
   @override
   void didUpdateWidget(covariant CalendarMatchesView oldWidget) {
@@ -62,22 +61,6 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
         _displayMode != _CalendarDisplayMode.scroll) {
       setState(() => _displayMode = _CalendarDisplayMode.scroll);
     }
-  }
-
-  Future<List<HistoricalMatchResult>> _historyForSeason(String seasonName) {
-    return _historyLoads.putIfAbsent(
-      seasonName,
-      () => ref.read(calendarHistoryRepositoryProvider).fetchSeason(seasonName),
-    );
-  }
-
-  Future<void> _refreshHistory(String seasonName) async {
-    setState(() {
-      _historyLoads[seasonName] =
-          ref.read(calendarHistoryRepositoryProvider).fetchSeason(seasonName);
-    });
-    ref.invalidate(clubEventsProvider);
-    await _historyLoads[seasonName];
   }
 
   Future<void> _refreshModernMatches() async {
@@ -248,10 +231,8 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
 
     return _HistoricalMonthView(
       month: _monthCursor,
-      seasonName: selectedSeasonName,
-      future: _historyForSeason(selectedSeasonName),
       events: seasonEvents,
-      onRefresh: () => _refreshHistory(selectedSeasonName),
+      onRefresh: _refreshModernMatches,
     );
   }
 }

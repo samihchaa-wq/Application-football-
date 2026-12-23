@@ -14,9 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   late _FakeClubRepository repository;
+  late int invoiceReads;
 
   setUp(() {
     repository = _FakeClubRepository();
+    invoiceReads = 0;
     ClubRules.reset();
   });
   tearDown(() {
@@ -28,6 +30,7 @@ void main() {
   Future<void> pumpPage(
     WidgetTester tester, {
     Size size = const Size(900, 3000),
+    String? opened,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -51,7 +54,11 @@ void main() {
               yearlyAmountCents: 7900,
             ),
           ),
-          clubInvoicesProvider.overrideWith((ref) async => const []),
+          clubInvoicesProvider.overrideWith((ref) async {
+            invoiceReads++;
+            return const [];
+          }),
+          clubCreditNotesProvider.overrideWith((ref) async => const []),
           clubStorageUsageProvider.overrideWith(
             (ref) async => const ClubStorageUsage(
               usedBytes: 50 * 1024 * 1024,
@@ -59,7 +66,7 @@ void main() {
             ),
           ),
         ],
-        child: const MaterialApp(home: ClubSettingsPage()),
+        child: MaterialApp(home: ClubSettingsPage(openSection: opened)),
       ),
     );
     await tester.pumpAndSettle();
@@ -92,6 +99,13 @@ void main() {
     await openSection(tester, 'identity');
     expect(find.byKey(const Key('club-settings-name')), findsOneWidget);
     expect(find.byKey(const ValueKey('club-kits-entry')), findsOneWidget);
+  });
+
+  testWidgets('depuis la facture, les coordonnées sont déjà ouvertes',
+      (tester) async {
+    await pumpPage(tester, opened: 'contact');
+    expect(find.byKey(const Key('club-contact-address')), findsOneWidget);
+    expect(find.byKey(const Key('club-settings-name')), findsNothing);
   });
 
   testWidgets('la page montre le nom, le code et les fonctionnalités', (
@@ -151,6 +165,26 @@ void main() {
     expect(repository.contact.phone, '05 61 00 00 00');
     expect(repository.contact.postalAddress, '3 rue du Stade, 31000 Toulouse');
     expect(find.text('Réglages enregistrés.'), findsOneWidget);
+  });
+
+  testWidgets('l’adresse enregistrée relit les factures de l’écran d’avant',
+      (tester) async {
+    await pumpPage(tester, opened: 'contact');
+    final previousPage =
+        ProviderScope.containerOf(tester.element(find.byType(ClubSettingsPage)))
+            .listen(clubInvoicesProvider, (_, __) {});
+    addTearDown(previousPage.close);
+    await tester.pumpAndSettle();
+    expect(invoiceReads, 1);
+
+    await tester.enterText(
+      find.byKey(const Key('club-contact-address')),
+      '3 rue du Stade, 31000 Toulouse',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('club-settings-save')));
+    await tester.pumpAndSettle();
+    expect(invoiceReads, 2);
   });
 
   testWidgets('la touche « Suivant » enchaîne les champs de contact', (

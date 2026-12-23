@@ -1,7 +1,12 @@
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
+import 'package:petit_filet/core/widgets/incident_error_view.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
+import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_labeled_button.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
+import 'package:petit_filet/core/widgets/pf_tap_target.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -84,6 +89,60 @@ void main() {
       ),
     );
     expect(find.bySemanticsLabel(RegExp('Vérifie')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('écran vide, panne, score : chaque texte n’est lu qu’une fois',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(ListView(
+      children: const [
+        PfEmptyState(
+          icon: Icons.event_busy_outlined,
+          title: 'Aucune indisponibilité',
+          message: 'Tu ne seras pas convoqué.',
+        ),
+        CalendarScoreline(
+          homeName: 'FC Samatan',
+          awayName: 'AS Muret',
+          ownIsHome: true,
+          homeScore: 2,
+          awayScore: 1,
+          finished: true,
+        ),
+        SizedBox(
+          height: 400,
+          child: IncidentErrorView(
+            title: 'Écran indisponible',
+            message: 'Réessaie dans un instant.',
+            incidentReference: 'AB12',
+          ),
+        ),
+      ],
+    )));
+    // L'écran vide apparaît en fondu.
+    await tester.pumpAndSettle();
+
+    final read = <String>[];
+    void visit(SemanticsNode node) {
+      read.addAll(node.label.split('\n').where((line) => line.isNotEmpty));
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(tester.getSemantics(find.byType(Scaffold)));
+    expect(
+      read,
+      unorderedEquals([
+        'Aucune indisponibilité',
+        'Tu ne seras pas convoqué.',
+        'FC Samatan 2, AS Muret 1, victoire',
+        'Écran indisponible',
+        'Réessaie dans un instant.',
+      ]),
+    );
     semantics.dispose();
   });
 
@@ -171,14 +230,136 @@ void main() {
     await tester.pumpAndSettle();
     expect(focusedText(), 'Nouvel événement');
 
+    // La liste est déjà descendue de 600 px : on arrive sur la première carte
+    // visible, pas sur « Match 0 » construit au-dessus.
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
-    expect(focusedText(), startsWith('Match '));
+    expect(focusedText(), 'Match 10');
 
     // Le contour entoure l'élément ciblé.
     final ring = tester.getRect(find.byKey(const ValueKey('pf-focus-ring')));
     final focused = FocusManager.instance.primaryFocus!.rect;
     expect(ring.contains(focused.center), isTrue);
+
+    // Une fois dans la liste, l'ordre est complet dans les deux sens.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(focusedText(), 'Match 11');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+    for (var i = 0; i < 2; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+    expect(focusedText(), 'Match 9');
+  });
+
+  testWidgets('bouton actif sorti de l’écran : ni erreur ni calcul sans fin',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: PfAccessibilityScope(
+        child: Scaffold(
+          body: ListView.builder(
+            controller: controller,
+            itemCount: 60,
+            itemBuilder: (context, i) => SizedBox(
+              height: 80,
+              child: TextButton(onPressed: () {}, child: Text('Match $i')),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pf-focus-ring')), findsOneWidget);
+
+    // La liste garde le bouton en mémoire, sans plus lui donner de place.
+    controller.jumpTo(3000);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Match 0', skipOffstage: false), findsOneWidget);
+    expect(find.byKey(const ValueKey('pf-focus-ring')), findsNothing);
+
+    // Il revient à l'écran : son contour aussi.
+    controller.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('pf-focus-ring')), findsOneWidget);
+  });
+
+  testWidgets('contour de la bonne taille autour d’un élément agrandi',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: PfAccessibilityScope(
+        child: Scaffold(
+          body: Center(
+            child: Transform.scale(
+              scale: 2,
+              child: TextButton(onPressed: () {}, child: const Text('Paul')),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    final focused = FocusManager.instance.primaryFocus!.rect;
+    expect(
+      tester.getRect(find.byKey(const ValueKey('pf-focus-ring'))),
+      rectMoreOrLessEquals(focused.inflate(2), epsilon: .1),
+    );
+  });
+
+  testWidgets('joueur du terrain et cloche : une seule annonce, avec le focus',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(Row(
+      children: [
+        PfTapTarget(
+          semanticLabel: 'Lulu Db',
+          onTap: () {},
+          child: const Column(children: [Text('LD'), Text('Lulu Db')]),
+        ),
+        const Text('Championnat · J4'),
+        NotificationBellButton(
+          active: true,
+          busy: false,
+          label: 'Couper les alertes du direct',
+          onPressed: () {},
+        ),
+      ],
+    )));
+
+    expect(
+      tester.getSemantics(find.byType(PfTapTarget)),
+      matchesSemantics(
+        label: 'Lulu Db',
+        isButton: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    // « Activé » reste sur la cloche : il se collait à toute la carte.
+    expect(
+      tester.getSemantics(find.byType(NotificationBellButton)),
+      matchesSemantics(
+        tooltip: 'Couper les alertes du direct',
+        isButton: true,
+        hasToggledState: true,
+        isToggled: true,
+        isFocusable: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+    semantics.dispose();
   });
 
   testWidgets('au toucher, aucun contour de focus', (tester) async {

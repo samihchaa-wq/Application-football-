@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 
 import 'dart:async';
@@ -11,6 +12,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
+import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
@@ -70,6 +72,16 @@ class MatchLiveTab extends ConsumerWidget {
         final isCoach = isCoachAsync.valueOrNull ?? false;
 
         try {
+          // Compte rendu validé : le résultat, les buts et le vote sont sur la
+          // page du match. Un joueur resté ici gardait « Le compte rendu
+          // apparaîtra ici une fois validé », même des jours plus tard.
+          final validated =
+              ref.watch(matchInfoProvider(matchId)).valueOrNull?.isFinished ??
+                  false;
+          if (validated && canEditAsync.valueOrNull == false) {
+            return RouteRedirect('/matches/$matchId');
+          }
+
           // Live jamais lancé et match commencé depuis plus de 2 h : plus de
           // direct à suivre. Admin / coach : saisie du compte rendu ; les
           // autres : message d'absence d'information.
@@ -110,8 +122,8 @@ class MatchLiveTab extends ConsumerWidget {
                     child: PfStatusBanner(
                       title: 'Tu ne peux pas lancer le Live',
                       message: 'Désigne le coach dans Effectif, ou change '
-                          '« Live : qui le pilote » dans Réglages du club, '
-                          'rubrique « Live : outils du coach ».',
+                          '«\u00A0Live : qui le pilote\u00A0» dans Réglages du club, '
+                          'rubrique «\u00A0Live : outils du coach\u00A0».',
                       compact: true,
                       action: TextButton(
                         onPressed: () => context.go('/effectif'),
@@ -441,6 +453,7 @@ class _SomeoneElsePilots extends ConsumerWidget {
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (dialogContext) => AlertDialog(
+                    scrollable: true,
                     title: const Text('Prendre la main\u00A0?'),
                     actions: [
                       TextButton(
@@ -662,13 +675,13 @@ class _ConnectionLostNotice extends ConsumerWidget {
           final left = matchLivePilotLockLifetime.inSeconds -
               DateTime.now().difference(lostSince).inSeconds;
           final place = left > 0
-              ? 'tu restes pilote encore $left s'
+              ? 'tu restes pilote encore $left\u00A0s'
               : 'tu n’es plus pilote, tu reprends la main au retour du '
                   'réseau si personne ne l’a prise';
           text = 'Pas de réseau : $place.'
-              '${pending > 0 ? ' $pending saisie(s) gardée(s), envoyée(s) au retour du réseau.' : ''}';
+              '${pending > 0 ? ' ${AppFormats.counted(pending, 'saisie gardée, envoyée', 'saisies gardées, envoyées')} au retour du réseau.' : ''}';
         } else if (pending > 0) {
-          text = '$pending saisie(s) en cours d’envoi.';
+          text = '${AppFormats.counted(pending, 'saisie')} en cours d’envoi.';
         } else {
           // Spectateur (ou pilote entre deux signes de vie) : la relecture du
           // direct échoue, le score affiché peut avoir du retard.
@@ -677,7 +690,6 @@ class _ConnectionLostNotice extends ConsumerWidget {
         }
         return Semantics(
           liveRegion: true,
-          label: text,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: colors.errorContainer,
@@ -713,8 +725,6 @@ class _RealtimeFallbackNotice extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       liveRegion: true,
-      label:
-          'Connexion instable : le direct se met à jour toutes les 30 secondes.',
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: colors.errorContainer,

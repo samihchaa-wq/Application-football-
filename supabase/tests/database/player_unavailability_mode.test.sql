@@ -394,6 +394,75 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
+-- 6 bis. La raison est facultative : sans elle, la période compte pareil.
+-- ---------------------------------------------------------------------------
+
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"ab000000-0000-0000-0000-000000000002","role":"authenticated","aud":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+select set_config(
+  'test.unavailability_sans_raison',
+  (
+    public.set_my_unavailability(
+      null,
+      current_setting('test.unavailability_day')::date,
+      current_setting('test.unavailability_day')::date,
+      '  '
+    ) ->> 'id'
+  ),
+  true
+);
+
+select throws_ok(
+  format(
+    'select public.set_my_match_availability(%L::uuid, %L, null)',
+    current_setting('test.unavailability_match'),
+    'available'
+  ),
+  '22023',
+  null,
+  'sans raison non plus, le joueur ne peut pas répondre présent'
+);
+
+reset role;
+
+select is(
+  (
+    select row(
+      participant.availability_status::text,
+      participant.availability_comment_private,
+      participant.availability_forced_by_unavailability
+    )::text
+    from public.match_sport_participants participant
+    where participant.match_id = current_setting('test.unavailability_match')::uuid
+      and participant.season_player_id = 'ae000000-0000-0000-0000-000000000001'
+  ),
+  '(absent,,t)',
+  'une période sans raison pose le joueur absent, sans commentaire vide'
+);
+
+set local role authenticated;
+select public.cancel_my_unavailability(
+  current_setting('test.unavailability_sans_raison')::uuid
+);
+reset role;
+
+select is(
+  (
+    select participant.availability_status::text
+    from public.match_sport_participants participant
+    where participant.match_id = current_setting('test.unavailability_match')::uuid
+      and participant.season_player_id = 'ae000000-0000-0000-0000-000000000001'
+  ),
+  'no_response',
+  'annulée, elle rend aussi la main au joueur'
+);
+
+-- ---------------------------------------------------------------------------
 -- 7. Une absence écrite par le joueur lui appartient.
 -- ---------------------------------------------------------------------------
 

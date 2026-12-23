@@ -127,6 +127,26 @@ void main() {
       expect(roster.map((p) => p.isActive), [true, false]);
     });
 
+    test('fiche d’un compte supprimé : plus dans les listes', () async {
+      responses['season_players'] = [
+        {
+          'id': 'supprime',
+          'first_name': 'Ancien',
+          'last_name': 'joueur 3',
+          'is_active': false,
+        },
+        {'id': 'retire', 'first_name': 'Nino', 'is_active': false},
+        {
+          'id': 'encore-actif',
+          'first_name': 'Ancien',
+          'last_name': 'joueur',
+          'is_active': true,
+        },
+      ];
+      final roster = await repository.fetchRoster('s1');
+      expect(roster.map((p) => p.id), ['encore-actif', 'retire']);
+    });
+
     test('comptes à lier : actifs seulement, sans le compte système', () async {
       responses['profiles'] = [
         {'id': 'p1', 'first_name': 'Léa', 'surnom': null},

@@ -339,98 +339,88 @@ class _ModernMonthEntry {
       _ModernMonthEntry._(event: event, date: event.startsAt);
 }
 
-class _HistoricalMonthView extends StatelessWidget {
+class _HistoricalMonthView extends ConsumerWidget {
   const _HistoricalMonthView({
     required this.month,
-    required this.seasonName,
-    required this.future,
     required this.events,
     required this.onRefresh,
   });
 
   final DateTime month;
-  final String seasonName;
-  final Future<List<HistoricalMatchResult>> future;
   final List<ClubEvent> events;
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<List<HistoricalMatchResult>>(
-      future: future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: PfProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return RefreshIndicator(
-            onRefresh: onRefresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.screenGutter),
-              children: [
-                PfEmptyState(
-                  icon: Icons.history_toggle_off_outlined,
-                  title: 'Historique indisponible',
-                  message: humanizeError(snapshot.error!),
-                  tone: PfEmptyTone.alert,
-                ),
-              ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(allHistoricalMatchesProvider);
+    final matches = history.valueOrNull;
+    if (matches == null) {
+      if (!history.hasError) return const Center(child: PfProgressIndicator());
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.screenGutter),
+          children: [
+            PfEmptyState(
+              icon: Icons.history_toggle_off_outlined,
+              title: 'Historique indisponible',
+              message: humanizeError(history.error!),
+              tone: PfEmptyTone.alert,
             ),
+          ],
+        ),
+      );
+    }
+
+    final entries = <_HistoricalMonthEntry>[
+      for (final match in matches)
+        if (_sameMonth(match.date, month)) _HistoricalMonthEntry.match(match),
+      for (final event in events)
+        if (_sameMonth(event.startsAt, month))
+          _HistoricalMonthEntry.event(event),
+    ]..sort((a, b) => a.date.compareTo(b.date));
+
+    if (entries.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(
+              height: 360,
+              child: _MonthEmptyState(
+                title: 'Aucun rendez-vous en ${_monthLabel(month)}',
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenGutter,
+          AppSpacing.contentGap,
+          AppSpacing.screenGutter,
+          32,
+        ),
+        itemCount: entries.length,
+        itemBuilder: (context, index) {
+          final entry = entries[index];
+          return Padding(
+            padding: const EdgeInsets.only(
+              bottom: CalendarCardSpacing.betweenCards,
+            ),
+            child: entry.match != null
+                ? HistoricalMatchCard(match: entry.match!)
+                : ClubEventCard(event: entry.event!),
           );
-        }
-
-        final entries = <_HistoricalMonthEntry>[
-          for (final match in snapshot.data ?? const <HistoricalMatchResult>[])
-            if (_sameMonth(match.date, month))
-              _HistoricalMonthEntry.match(match),
-          for (final event in events)
-            if (_sameMonth(event.startsAt, month))
-              _HistoricalMonthEntry.event(event),
-        ]..sort((a, b) => a.date.compareTo(b.date));
-
-        if (entries.isEmpty) {
-          return RefreshIndicator(
-            onRefresh: onRefresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: 360,
-                  child: _MonthEmptyState(
-                    title: 'Aucun rendez-vous en ${_monthLabel(month)}',
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return RefreshIndicator(
-          onRefresh: onRefresh,
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenGutter,
-              AppSpacing.contentGap,
-              AppSpacing.screenGutter,
-              32,
-            ),
-            itemCount: entries.length,
-            itemBuilder: (context, index) {
-              final entry = entries[index];
-              return Padding(
-                padding: const EdgeInsets.only(
-                  bottom: CalendarCardSpacing.betweenCards,
-                ),
-                child: entry.match != null
-                    ? HistoricalMatchCard(match: entry.match!)
-                    : ClubEventCard(event: entry.event!),
-              );
-            },
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }

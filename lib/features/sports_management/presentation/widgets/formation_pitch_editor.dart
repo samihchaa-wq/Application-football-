@@ -578,23 +578,28 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
                             ]
                           : null,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          selected ? Icons.ads_click_outlined : Icons.add,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        Text(
-                          slot.label,
-                          style: const TextStyle(
+                    // Petit écran et texte agrandi : le poste rétrécit avec
+                    // la case au lieu d'en déborder.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            selected ? Icons.ads_click_outlined : Icons.add,
                             color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w400,
+                            size: 18,
                           ),
-                        ),
-                      ],
+                          Text(
+                            slot.label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -732,6 +737,9 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
         border: Border.all(
           color: highlighted ? formationSelectionColor : Colors.transparent,
           width: highlighted ? 2.5 : 0,
+          // Autour de la case, pas dedans : la photo et le prénom ne bougent
+          // pas quand on touche le joueur.
+          strokeAlign: BorderSide.strokeAlignOutside,
         ),
         boxShadow: highlighted
             ? [

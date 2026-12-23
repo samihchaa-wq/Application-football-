@@ -11,9 +11,13 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 /// largeur logique reste sous 840 px : la navigation du bas du téléphone est
 /// conservée.
 class DesktopZoom extends StatelessWidget {
-  const DesktopZoom({required this.child, super.key});
+  const DesktopZoom({required this.builder, super.key});
 
-  final Widget child;
+  /// Construit l'appli. Le contexte fourni connaît la taille agrandie : lire
+  /// celle de la fenêtre avec le contexte du dessus donnait aux écrans une
+  /// largeur qu'ils n'ont pas (grille de badges à deux colonnes sur
+  /// ordinateur, colonnes de stats trop larges sur tablette).
+  final WidgetBuilder builder;
 
   /// Hauteur « téléphone » de référence, en pixels logiques.
   static const double referenceHeight = 640;
@@ -33,6 +37,7 @@ class DesktopZoom extends StatelessWidget {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
         final s = scaleFor(w, h);
+        final child = Builder(builder: builder);
         if (s <= 1.001) return child;
         final vw = math.min(w / s, maxLogicalWidth);
         final vh = h / s;

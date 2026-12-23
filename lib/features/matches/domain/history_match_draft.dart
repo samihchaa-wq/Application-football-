@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:flutter/foundation.dart';
 
@@ -35,6 +36,15 @@ class HistoryPlayer {
     return HistoryPlayer(name: clean, displayName: clean);
   }
 
+  HistoryPlayer shownAs(String label) => HistoryPlayer(
+        name: name,
+        displayName: label,
+        playerId: playerId,
+        isGoalkeeper: isGoalkeeper,
+        photoUrl: photoUrl,
+        inCurrentRoster: inCurrentRoster,
+      );
+
   /// Nom complet envoyé au serveur : il relie le joueur à ses statistiques.
   final String name;
 
@@ -70,9 +80,19 @@ class HistoryEntryContext {
   });
 
   factory HistoryEntryContext.fromJson(Map<String, dynamic> json) {
-    final players = <HistoryPlayer>[
+    final roster = [
       for (final raw in (json['players'] as List? ?? const []))
         if (raw is Map) HistoryPlayer.fromJson(Map<String, dynamic>.from(raw)),
+    ];
+    // Deux « Hugo » : le nom complet, pour ne pas donner les buts au mauvais.
+    final names = distinctNamesById(
+      roster,
+      id: (player) => player.key,
+      name: (player) => player.displayName,
+      whenShared: (player) => player.name,
+    );
+    final players = <HistoryPlayer>[
+      for (final player in roster) player.shownAs(names[player.key]!),
       for (final raw in (json['former_players'] as List? ?? const []))
         if (raw is String && raw.trim().isNotEmpty) HistoryPlayer.former(raw),
     ];

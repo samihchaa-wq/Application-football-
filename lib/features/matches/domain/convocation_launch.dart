@@ -62,7 +62,7 @@ String? validateConvocationLaunch({
   // the dialog closed but crossed the current minute during a slow request.
   final reference = now == null ? ClubTime.now() : ClubTime.asClub(now);
   if (customAt.isBefore(reference.subtract(const Duration(minutes: 1)))) {
-    return 'Cette heure est déjà passée. Choisis « Maintenant ».';
+    return 'Cette heure est déjà passée. Choisis «\u00A0Maintenant\u00A0».';
   }
   return null;
 }

@@ -4,6 +4,7 @@ import 'package:petit_filet/core/network/confirmed_write.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
@@ -18,6 +19,8 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/matc
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
     show CancelledMatchBanner;
@@ -556,8 +559,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         );
       }
     } catch (error) {
+      // PT409 : quelqu'un d'autre a validé pendant la saisie. Rien n'a été
+      // écrasé, on montre sa version, qui se corrige comme les autres.
+      final replaced = error is PostgrestException && error.code == 'PT409';
+      if (replaced) await _load();
       if (mounted) {
-        final message = humanizeError(error);
+        final message = replaced
+            ? 'Ce compte rendu vient d’être validé par quelqu’un d’autre\u00A0: '
+                'voici sa version. Tes changements n’ont pas été enregistrés.'
+            : humanizeError(error);
         setState(() => _submitError = message);
         _showMessage(message);
       }
@@ -631,40 +641,17 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
   // ----------------------------------------------------------------- vue
 
-  Future<void> _onBackRequested(bool didPop, Object? result) async {
-    if (didPop) return;
-    final leave = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Quitter sans valider\u00A0?'),
-            content: const Text(
-              'Le compte rendu n’est pas encore validé : ce que tu as saisi '
-              'sera perdu.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Continuer la saisie'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Quitter'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    if (!leave || !mounted) return;
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
-    } else {
-      context.go('/matches');
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Validé par quelqu'un d'autre pendant que l'écran est ouvert : sa version
+    // s'affiche. Une saisie commencée n'est jamais remplacée sans le dire,
+    // c'est la validation qui l'annonce.
+    ref.listen(matchInfoProvider(widget.matchId), (_, next) {
+      final validated = next.valueOrNull?.isFinished ?? false;
+      final waiting = !_loading && !_saving && !_edited;
+      if (validated && waiting && _report?.isCorrection == false) _load();
+    });
+
     if (_loading) return const Center(child: PfProgressIndicator());
     if (_error != null && _report == null) {
       return Center(
@@ -685,9 +672,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final lineup = _lineup;
     if (report == null || lineup == null) return const SizedBox.shrink();
 
-    return PopScope(
-      canPop: !_edited || _saving,
-      onPopInvokedWithResult: _onBackRequested,
+    return UnsavedChangesGuard(
+      hasChanges: () => _edited,
+      saving: _saving,
+      confirm: (context) => confirmDiscardChanges(
+        context,
+        title: 'Quitter sans valider\u00A0?',
+        message: 'Le compte rendu n’est pas encore validé\u00A0: ce que tu as '
+            'saisi sera perdu.',
+      ),
       child: Column(
         mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -703,7 +696,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                 key: ValueKey('match-report-next-step'),
                 title: 'Compte rendu du match',
                 message: 'Vérifie le score, l’effectif et les buteurs, puis '
-                    'touche « Valider le compte rendu » en bas de page.',
+                    'touche «\u00A0Valider le compte rendu\u00A0» en bas de page.',
                 tone: PfStatusTone.info,
                 compact: true,
               ),
@@ -731,9 +724,17 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
               fontSize: 15,
               fontWeight: FontWeight.w400,
             ),
-            tabs: const [
-              Tab(height: 42, text: 'Effectif'),
-              Tab(height: 42, text: 'Faits du match'),
+            tabs: [
+              // Petit écran ou texte agrandi : l'intitulé rétrécit au lieu
+              // d'être coupé au bord de l'onglet.
+              for (final label in const ['Effectif', 'Faits du match'])
+                Tab(
+                  height: 42,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label),
+                  ),
+                ),
             ],
           ),
           if (widget.embedded)

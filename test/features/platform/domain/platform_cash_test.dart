@@ -150,4 +150,16 @@ void main() {
       'Contestation de carte',
     );
   });
+
+  test('on ne renvoie vers Stripe que pour ce qui s’y règle', () {
+    PlatformAlert alert(String kind) =>
+        PlatformAlert.fromJson({'id': 'a', 'kind': kind});
+    for (final kind in ['dispute', 'refund_unmatched', 'payment_failed']) {
+      expect(alert(kind).nextStep, contains('Stripe'), reason: kind);
+    }
+    for (final kind in ['other', 'task_failed', 'email_quota']) {
+      expect(alert(kind).nextStep, isNot(contains('Stripe')), reason: kind);
+    }
+    expect(alert('task_failed').title, 'Tâche automatique en échec');
+  });
 }

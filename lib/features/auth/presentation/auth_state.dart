@@ -235,7 +235,12 @@ class AuthController extends StateNotifier<AuthState> {
       // temps que le profil devienne visible.
       final isFreshSignIn = event.event == supabase.AuthChangeEvent.signedIn;
       unawaited(_refreshProfile(retryAfterSignIn: isFreshSignIn));
-    });
+    },
+        // Un renouvellement de session raté pendant une coupure arrive ici
+        // comme une erreur. Le client réessaie seul et la session reste
+        // ouverte : sans cette écoute, elle remontait comme une panne de
+        // l'appli dans le journal d'incidents.
+        onError: (Object _) {});
     unawaited(_refreshProfile());
     unawaited(_restoreCachedProfile());
     _loadingFallback = Timer(const Duration(seconds: 15), () {
@@ -516,13 +521,24 @@ class AuthController extends StateNotifier<AuthState> {
       _repository.suggestedNames;
 
   /// Changement depuis le profil : le mot de passe actuel est redemandé.
+  ///
+  /// [confirmTwoFactor] demande le code à 6 chiffres quand le compte en a un.
+  /// Il passe après le mot de passe actuel, dont la vérification ouvre une
+  /// session neuve, sans code ; le serveur refuserait alors le changement.
+  /// Erreur déjà dite ailleurs (fenêtre ouverte) : l'écran dessous n'a pas à
+  /// la répéter.
+  void clearError() => state = state.copyWith(clearError: true);
+
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
+    Future<bool> Function()? confirmTwoFactor,
   }) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repository.verifyCurrentPassword(currentPassword);
+      await _repository
+          .verifyCurrentPassword(currentPassword)
+          .timeout(_signInTimeout);
     } catch (error, stackTrace) {
       AppLogger.error('auth.verify_current_password', error, stackTrace);
       state = state.copyWith(
@@ -531,13 +547,17 @@ class AuthController extends StateNotifier<AuthState> {
       );
       return false;
     }
+    if (confirmTwoFactor != null && !await confirmTwoFactor()) {
+      state = state.copyWith(isSaving: false);
+      return false;
+    }
     return updatePassword(newPassword);
   }
 
   Future<bool> updatePassword(String password) async {
     state = state.copyWith(isSaving: true, clearError: true);
     try {
-      await _repository.updatePassword(password);
+      await _repository.updatePassword(password).timeout(_signInTimeout);
       await _refreshProfile();
       state = state.copyWith(isSaving: false);
       return true;

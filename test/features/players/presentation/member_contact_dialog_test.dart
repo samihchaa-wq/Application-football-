@@ -27,5 +27,7 @@ void main() {
     await _open(tester, const PrivateDetails(phone: '0611223344'));
     expect(find.byKey(const Key('member-contact-phone')), findsOneWidget);
     expect(find.textContaining('naissance'), findsNothing);
+    // Même promesse que sur le profil du membre.
+    expect(find.textContaining('Visible seulement par'), findsOneWidget);
   });
 }

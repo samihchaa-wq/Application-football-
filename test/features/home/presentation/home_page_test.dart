@@ -14,13 +14,18 @@ import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
+import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
+import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
@@ -122,6 +127,10 @@ Future<void> pumpHome(
   Fake? fake,
   bool predictionSaved = false,
   Future<PlayerCardDetails> Function()? formDetails,
+  bool admin = false,
+  ClubSubscription? subscription,
+  Set<ClubModule> modulesOff = const {},
+  List<HistoricalMatchResult> history = const [],
 }) async {
   tester.view
     ..physicalSize = Size(size.width * 2, size.height * 2)
@@ -140,6 +149,16 @@ Future<void> pumpHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        isAdminViewProvider.overrideWithValue(admin),
+        clubSubscriptionProvider.overrideWith((ref) async => subscription),
+        clubStartProgressProvider.overrideWith(
+          (ref, hasMatches) async => ClubStartProgress(
+            hasLogo: false,
+            hasOpenSeason: false,
+            hasMatches: hasMatches,
+            activeMembers: 1,
+          ),
+        ),
         authControllerProvider.overrideWith(
           (ref) => FakeAuth(
             formDetails == null
@@ -167,10 +186,13 @@ Future<void> pumpHome(
         ),
         matchesControllerProvider
             .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
+        allHistoricalMatchesProvider
+            .overrideWith((ref) => Stream.value(history)),
         sportsManagementEnabledProvider.overrideWithValue(true),
         onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
         clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
-        clubModuleEnabledProvider.overrideWith((ref, mod) => true),
+        clubModuleEnabledProvider
+            .overrideWith((ref, mod) => !modulesOff.contains(mod)),
         myMatchAvailabilityProvider.overrideWith(
           (ref, id) async => MatchAvailability(
             matchId: id,
@@ -347,6 +369,22 @@ void main() {
     expect(find.text('Pas de match programmé'), findsOneWidget);
   });
 
+  testWidgets('vote et statistiques coupés par le club : l’accueil les cache',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 1, 1, 'FC Booster', 'termine')],
+      vote: vote('open'),
+      modulesOff: {ClubModule.manOfTheMatch, ClubModule.statistics},
+    );
+    expect(find.text('Voter'), findsNothing);
+    for (final title in ['DERNIERS BADGES', 'SÉRIE EN COURS']) {
+      await tester.tap(find.byTooltip('Module suivant'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(title), findsOneWidget);
+    }
+  });
+
   testWidgets('tri dernier/prochain : heure du serveur, pas celle du téléphone',
       (tester) async {
     // Le téléphone retarde de 10 jours sur le serveur : un match « dans 4
@@ -365,9 +403,92 @@ void main() {
     expect(find.text('Pas de match programmé'), findsOneWidget);
   });
 
+  group('matchs passés ajoutés par le club', () {
+    HistoricalMatchResult added(int daysAgo, int own, int opponent) =>
+        HistoricalMatchResult(
+          id: 'h$daysAgo',
+          date: now.subtract(Duration(days: daysAgo)),
+          opponentName: 'US Revel',
+          ownScore: own,
+          opponentScore: opponent,
+          isHome: true,
+          matchType: 'championnat',
+        );
+    Finder score(String text) =>
+        find.byWidgetPredicate((w) => w is FixtureScore && w.text == text);
+
+    testWidgets('club qui commence en cours de saison', (tester) async {
+      SharedPreferences.setMockInitialValues(
+        {'home_zone_block_anonyme': 'streak'},
+      );
+      await pumpHome(
+        tester,
+        const [],
+        history: [added(16, 0, 2), added(9, 3, 1), added(2, 2, 2)],
+        vote: vote('open'),
+      );
+      expect(find.text('Aucun match pour le moment.'), findsNothing);
+      expect(find.text('DERNIER MATCH'), findsOneWidget);
+      expect(score('2 – 2'), findsOneWidget);
+      // Pas de vote de l'Homme du match sur un match passé.
+      expect(find.text('Voter'), findsNothing);
+      expect(find.text('Pas de match programmé'), findsOneWidget);
+      expect(find.text('matchs sans défaite'), findsOneWidget);
+      expect(find.text('Pas de série en cours.'), findsNothing);
+    });
+
+    testWidgets('le plus récent des deux est le dernier', (tester) async {
+      final played = m('1', past, true, 4, 0, 'FC Booster', 'termine');
+      await pumpHome(tester, [played], history: [added(20, 1, 1)]);
+      expect(score('4 – 0'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, [played], history: [added(1, 1, 1)]);
+      expect(score('1 – 1'), findsOneWidget);
+    });
+  });
+
   testWidgets('aucun match : message simple', (tester) async {
     await pumpHome(tester, []);
     expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+    expect(find.text('Bien démarrer'), findsNothing);
+  });
+
+  testWidgets('nouvel admin sans match : le guide de départ dès l’accueil',
+      (tester) async {
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(320, 568), 2.0),
+    ]) {
+      await pumpHome(tester, [], admin: true, size: size, scale: scale);
+      expect(find.text('Bien démarrer'), findsOneWidget);
+      expect(find.text('Créer la saison'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('premier match créé : le guide reste, il manque les joueurs',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [
+        m('1', now.add(const Duration(days: 1)), true, null, null, 'US Revel',
+            'a_venir'),
+      ],
+      admin: true,
+    );
+    expect(find.text('Inviter les joueurs'), findsOneWidget);
+    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('admin avec un match joué : l’accueil habituel, sans le guide',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 1, 'TOAC Foot', 'termine')],
+      admin: true,
+    );
+    expect(find.text('Bien démarrer'), findsNothing);
   });
 
   testWidgets('réseau coupé : on le dit et on peut réessayer', (tester) async {
@@ -511,7 +632,8 @@ void main() {
       formDetails: () => never.future,
     );
     expect(find.text('Chargement…'), findsWidgets);
-    expect(find.text('Aucun match joué pour le moment.'), findsNothing);
+    expect(
+        find.text('Tes prochains résultats s’afficheront ici.'), findsNothing);
   });
 
   testWidgets('forme actuelle : « Aucun match joué » une fois la réponse vide',
@@ -526,7 +648,81 @@ void main() {
         recentMatches: [],
       ),
     );
-    expect(find.text('Aucun match joué pour le moment.'), findsOneWidget);
+    expect(find.text('Tes prochains résultats s’afficheront ici.'),
+        findsOneWidget);
+  });
+
+  group('rappel d’abonnement', () {
+    ClubSubscription sub(
+      ClubSubscriptionState state, {
+      int days = 0,
+      DateTime? end,
+      DateTime? suspension,
+    }) =>
+        ClubSubscription(
+          state: state,
+          trialEndsAt: null,
+          trialDaysLeft: days,
+          currentPeriodEnd: end,
+          billablePlayers: 0,
+          basePriceCents: 7900,
+          yearlyAmountCents: 7900,
+          suspensionOn: suspension,
+        );
+    final matches = [m('1', past, true, 2, 0, 'FC Booster', 'termine')];
+    const notice = Key('home-subscription-notice');
+
+    test('un message seulement quand il faut agir', () {
+      final today = DateTime.utc(2026, 12, 22, 12);
+      final suspension = DateTime.utc(2026, 12, 28, 12);
+      String? message(ClubSubscription value) =>
+          HomeSubscriptionNotice.messageFor(value, today);
+
+      expect(message(sub(ClubSubscriptionState.trial, days: 20)), isNull);
+      expect(message(sub(ClubSubscriptionState.canceled)), isNull);
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.add(const Duration(days: 40)))),
+        isNull,
+      );
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.add(const Duration(days: 5)))),
+        'L’abonnement se termine le 27/12/2026.',
+      );
+      expect(
+        message(sub(ClubSubscriptionState.active,
+            end: today.subtract(const Duration(days: 2)),
+            suspension: suspension)),
+        'L’abonnement est terminé depuis le 20/12/2026. Sans paiement, '
+        'l’accès du club sera suspendu à partir du 28/12/2026.',
+      );
+      expect(message(sub(ClubSubscriptionState.trialEnding, days: 3)),
+          'Essai gratuit : encore 3 jours.');
+      expect(message(sub(ClubSubscriptionState.trialEnding, days: 1)),
+          'Dernier jour d’essai gratuit.');
+      expect(
+        message(sub(ClubSubscriptionState.toPay, suspension: suspension)),
+        'L’essai gratuit est terminé. Sans paiement, l’accès du club sera '
+        'suspendu à partir du 28/12/2026.',
+      );
+      expect(
+        message(sub(ClubSubscriptionState.pastDue, suspension: suspension)),
+        startsWith('Un paiement reste à régulariser. Sans paiement'),
+      );
+    });
+
+    testWidgets('l’administrateur le voit, pas le joueur', (tester) async {
+      await pumpHome(tester, matches,
+          admin: true, subscription: sub(ClubSubscriptionState.toPay));
+      expect(find.byKey(notice), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await pumpHome(tester, matches,
+          subscription: sub(ClubSubscriptionState.toPay));
+      expect(find.byKey(notice), findsNothing);
+    });
   });
 
   testWidgets('bulle du bas : le module choisi est retrouvé', (tester) async {

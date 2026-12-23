@@ -7,6 +7,17 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:flutter/material.dart';
 
+/// Un prénom composé ou suivi d'une initiale (« Jean-Philippe », « Hugo Ma. »)
+/// passe sur deux lignes : sur une seule, il était réduit jusqu'à devenir
+/// illisible dans la colonne du banc.
+@visibleForTesting
+String benchNameLines(String name) => name.length <= 7
+    ? name
+    : name.replaceFirstMapped(
+        RegExp('[- ]'),
+        (match) => match[0] == '-' ? '-\n' : '\n',
+      );
+
 /// Vignette d'un joueur sur le banc, avec le compteur 🔄 (nombre de fois sur
 /// le banc, suivi de la série de sa dernière sortie : « 2.1 »). Reprend la même mécanique de glisser-déposer que la composition
 /// pré-match (LongPressDraggable + DragAutoScroller).
@@ -142,12 +153,13 @@ class LiveBenchTile extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(
-            entry.displayName,
-            maxLines: 1,
+            benchNameLines(entry.displayName),
+            semanticsLabel: entry.displayName,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: metrics.nameFontSize * 1.15,
               fontWeight: FontWeight.w400,
+              height: 1.15,
             ),
           ),
         ),
@@ -166,7 +178,7 @@ class LiveBenchTile extends StatelessWidget {
     );
     final outlined = AnimatedContainer(
       duration: const Duration(milliseconds: 140),
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: outlineColor ?? Colors.transparent, width: 2),
@@ -189,10 +201,14 @@ class LiveBenchTile extends StatelessWidget {
             hoverColor: Colors.transparent,
             child: outlined,
           );
-    Widget sized(Widget child) => SizedBox(
+    // Même place qu'un titulaire ; un peu plus haute pour un prénom sur deux
+    // lignes suivi de son repère.
+    Widget sized(Widget child) => Container(
           width: metrics.width,
-          height: metrics.avatarSize + 2 + metrics.nameHeight,
-          child: Center(child: child),
+          constraints: BoxConstraints(
+            minHeight: metrics.avatarSize + 2 + metrics.nameHeight,
+          ),
+          child: Center(heightFactor: 1, child: child),
         );
     final selectable = sized(
       FormationPitchTapSelectionHighlight(entry: entry, child: tappable),

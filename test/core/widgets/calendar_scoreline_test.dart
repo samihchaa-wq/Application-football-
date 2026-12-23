@@ -225,6 +225,18 @@ void main() {
       );
     });
 
+    test('un nom composé trop large se coupe après son trait d’union', () {
+      expect(
+        CalendarTeamName.balancedLines('Union de Saint-Orens-Nord', width, 10),
+        ['Union', 'de Saint-', 'Orens-Nord'],
+      );
+      // Il reste entier dès qu'il tient sur une ligne.
+      expect(
+        CalendarTeamName.balancedLines('ES Lombez-Samatan', width, 14),
+        ['ES', 'Lombez-Samatan'],
+      );
+    });
+
     test('un mot trop long à lui seul est laissé au retour automatique', () {
       expect(CalendarTeamName.balancedLines('Supercalifragilistic', width, 8), [
         'Supercalifragilistic',

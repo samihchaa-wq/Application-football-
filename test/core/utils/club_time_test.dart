@@ -65,6 +65,15 @@ void main() {
       expect(match.kickoffAt.isAtSameMomentAs(_kickoffUtc), isTrue);
     });
 
+    test('un jour sans heure reste ce jour-là, minuit au club', () {
+      ClubTime.use('Europe/Paris');
+      final day = ClubTime.tryParseDay('2026-12-20')!;
+      expect(AppFormats.date(day), '20/12/26');
+      expect((day.hour, day.minute), (0, 0));
+      expect(ClubTime.tryParseDay(null), isNull);
+      expect(ClubTime.tryParseDay(''), isNull);
+    });
+
     test('heure d\'été : 20:45 à Paris en juin = 18:45 UTC', () {
       ClubTime.use('Europe/Paris');
       expect(AppFormats.hourMinute(DateTime.utc(2026, 6, 15, 18, 45)), '20:45');

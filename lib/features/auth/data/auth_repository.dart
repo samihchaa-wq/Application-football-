@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -240,8 +241,8 @@ class AuthRepository {
       response = await _client.functions.invoke(
         'register-account',
         body: {
-          'firstName': firstName.trim(),
-          'lastName': lastName.trim(),
+          'firstName': capitalizePersonName(firstName),
+          'lastName': capitalizePersonName(lastName),
           'password': password,
         },
       );
@@ -316,6 +317,8 @@ class AuthRepository {
     });
   }
 
+  /// `null` : le serveur répond, mais ce compte n'a pas de profil (compte sans
+  /// club, compte éditeur, ou compte supprimé depuis un autre appareil).
   Future<AuthProfile?> _fetchProfileFromServer({
     required bool retryAfterSignIn,
   }) async {
@@ -335,6 +338,9 @@ class AuthRepository {
         return AuthProfile.fromJson(Map<String, dynamic>.from(response as Map));
       } catch (error) {
         lastError = error;
+        // Sans club, il n'y aura jamais de profil : insister faisait durer la
+        // connexion 6 secondes pour rien.
+        if (_isMissingProfile(error) && currentUserHasNoClub) return null;
         if (!sessionRefreshed && _isExpiredToken(error)) {
           sessionRefreshed = true;
           try {
@@ -350,6 +356,7 @@ class AuthRepository {
         }
       }
     }
+    if (_isMissingProfile(lastError)) return null;
     throw lastError ?? StateError('Le profil n’a pas pu être chargé.');
   }
 
@@ -366,9 +373,9 @@ class AuthRepository {
     final updated = await _client
         .from('profiles')
         .update({
-          'first_name': firstName.trim(),
-          'last_name': lastName.trim(),
-          'surnom': (surnom ?? '').trim(),
+          'first_name': capitalizePersonName(firstName),
+          'last_name': capitalizePersonName(lastName),
+          'surnom': capitalizePersonName(surnom ?? ''),
         })
         .eq('id', userId)
         .select('id')
@@ -465,6 +472,10 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 /// Jeton d'accès expiré ou illisible : se corrige en renouvelant la session.
+/// Réponse de `get_my_profile` pour un compte connecté mais sans profil.
+bool _isMissingProfile(Object? error) =>
+    error is PostgrestException && error.message == 'Profile not found';
+
 bool _isExpiredToken(Object error) {
   if (error is PostgrestException) {
     return const {'PGRST301', 'PGRST302', 'PGRST303'}.contains(error.code);

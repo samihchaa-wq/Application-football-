@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/storage/image_mime.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/domain/feature_flags.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,7 +84,7 @@ String buildInviteLink(String inviteCode, {String? publicAppUrl}) {
   return '$normalizedBase#/auth/register?code=$inviteCode';
 }
 
-/// Format d'un code d'invitation : 8 lettres ou chiffres, sans 0, 1, I ni O.
+/// Format d'un code d'invitation : 8 à 12 lettres ou chiffres, sans 0, 1, I ni O.
 /// Coordonnées du club, saisies par ses administrateurs et visibles par ses
 /// membres. Tous les champs sont facultatifs.
 class ClubContact {
@@ -391,20 +393,18 @@ class ClubRepository {
     String fileExt,
     String clubId,
   ) async {
-    final ext = fileExt.isEmpty ? 'png' : fileExt.toLowerCase();
+    // Le contenu fait foi, pas l'extension : un fichier illisible était
+    // enregistré comme logo, et tout le club voyait un écusson vide.
+    final image = validateImageUpload(bytes, fileExt: fileExt);
     // Chaque envoi prend un nouveau nom : le navigateur peut garder l'image
     // un an sans jamais afficher l'ancienne.
-    final path =
-        'club-logos/$clubId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final path = 'club-logos/$clubId/'
+        '${DateTime.now().millisecondsSinceEpoch}.${image.extension}';
     await _client.storage.from('badge-images').uploadBinary(
           path,
           bytes,
           fileOptions: FileOptions(
-            contentType: ext == 'jpg' || ext == 'jpeg'
-                ? 'image/jpeg'
-                : ext == 'webp'
-                    ? 'image/webp'
-                    : 'image/png',
+            contentType: image.mimeType,
             cacheControl: '31536000',
             upsert: false,
           ),
@@ -571,8 +571,8 @@ class ClubRepository {
       'acceptedTermsVersion': acceptedTermsVersion,
       'ageConfirmation': ageConfirmation.serverValue,
       'inviteCode': normalizeInviteCode(inviteCode),
-      'firstName': firstName.trim(),
-      'lastName': lastName.trim(),
+      'firstName': capitalizePersonName(firstName),
+      'lastName': capitalizePersonName(lastName),
       'password': password,
       if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
     }, password);
@@ -600,8 +600,8 @@ class ClubRepository {
       'clubName': clubName.trim(),
       if (clubShortName != null && clubShortName.trim().isNotEmpty)
         'clubShortName': clubShortName.trim(),
-      'firstName': firstName.trim(),
-      'lastName': lastName.trim(),
+      'firstName': capitalizePersonName(firstName),
+      'lastName': capitalizePersonName(lastName),
       'password': password,
       if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
     }, password);
@@ -630,8 +630,8 @@ class ClubRepository {
           if (create) 'clubName': (clubName ?? '').trim(),
           if (create && (clubShortName ?? '').trim().isNotEmpty)
             'clubShortName': clubShortName!.trim(),
-          'firstName': firstName.trim(),
-          'lastName': lastName.trim(),
+          'firstName': capitalizePersonName(firstName),
+          'lastName': capitalizePersonName(lastName),
           'acceptedTermsVersion': acceptedTermsVersion,
           if (create && acceptedClubContractVersion != null)
             'acceptedClubContractVersion': acceptedClubContractVersion,
@@ -778,6 +778,23 @@ final clubModuleEnabledProvider = Provider.family<bool, ClubModule>((
   if (modules.hasError) return false;
   if (modules.isLoading && !modules.isRefreshing) return false;
   return modules.valueOrNull?.isEnabled(module) ?? false;
+});
+
+/// Même question pour choisir une page ou un onglet, avec une troisième
+/// réponse : `null`, pas encore de réponse du serveur pour ce compte.
+///
+/// À la connexion, Riverpod garde pendant la lecture la valeur d'avant, celle
+/// d'un appareil sans compte (« tout coupé »). La prendre pour celle du club
+/// renvoyait vers une autre page tout lien ouvert appli fermée : badge,
+/// pronostic, statistiques.
+final clubModuleStateProvider = Provider.family<bool?, ClubModule>((
+  ref,
+  module,
+) {
+  final modules = ref.watch(clubModulesProvider);
+  if (modules.isLoading && !modules.isRefreshing) return null;
+  if (modules.hasError) return null;
+  return modules.valueOrNull?.isEnabled(module);
 });
 
 /// Même invalidation après un signal distant, un retour au premier plan et

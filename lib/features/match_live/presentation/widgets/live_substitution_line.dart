@@ -91,7 +91,13 @@ class _Side extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 2),
-        Text(name, style: style),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(name, style: style),
+          ),
+        ),
       ],
     );
   }

@@ -97,16 +97,20 @@ class HomeZone extends ConsumerWidget {
     super.key,
     required this.matches,
     required this.badgesEnabled,
+    required this.statsEnabled,
   });
 
   final List<MatchModel> matches;
   final bool badgesEnabled;
+  final bool statsEnabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = [
       for (final b in HomeBlock.values)
-        if (b != HomeBlock.badges || badgesEnabled) b,
+        if ((b != HomeBlock.badges || badgesEnabled) &&
+            (b != HomeBlock.stats || statsEnabled))
+          b,
     ];
     final stored = ref.watch(homeZoneProvider);
     final current = all.contains(stored) ? stored : all.first;
@@ -296,7 +300,9 @@ class _FormBody extends ConsumerWidget {
     final me = ref.watch(
       authControllerProvider.select((state) => state.profile?.id),
     );
-    if (me == null) return const _Empty('Aucun match joué pour le moment.');
+    if (me == null) {
+      return const _Empty('Tes prochains résultats s’afficheront ici.');
+    }
     final details = ref.watch(
       playerCardDetailsProvider((
         profileId: me,
@@ -314,7 +320,9 @@ class _FormBody extends ConsumerWidget {
     }
     final games = details.valueOrNull?.recentMatches.take(5).toList() ??
         const <PlayerMatchLine>[];
-    if (games.isEmpty) return const _Empty('Aucun match joué pour le moment.');
+    if (games.isEmpty) {
+      return const _Empty('Tes prochains résultats s’afficheront ici.');
+    }
     final text = Theme.of(context).textTheme;
     Color color(String r) => switch (r) {
           'V' => AppTheme.resultWin,

@@ -60,6 +60,24 @@ void main() {
     expect(find.text('Aucun match à venir.'), findsNothing);
   });
 
+  testWidgets('adversaire au nom très long : le choix du match ne déborde pas',
+      (tester) async {
+    await _pump(
+      tester,
+      guests: _FakeGuests(),
+      matches: [
+        AdminSportMatch(
+          id: 'm1',
+          opponentName: 'Union Sportive de Castelnau-d’Estrétefonds Football',
+          kickoffAt: DateTime(2027, 1, 10, 15),
+        ),
+      ],
+      size: const Size(390, 844),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('10/01'), findsOneWidget);
+  });
+
   testWidgets('échec de l’ajout : message d’erreur, rien n’est ajouté', (
     tester,
   ) async {
@@ -85,9 +103,10 @@ Future<void> _pump(
   WidgetTester tester, {
   required _FakeGuests guests,
   required List<AdminSportMatch>? matches,
+  Size size = const Size(800, 1066),
 }) async {
   tester.view
-    ..physicalSize = const Size(2400, 3200)
+    ..physicalSize = size * 3
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(

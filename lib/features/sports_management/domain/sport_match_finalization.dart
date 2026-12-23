@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 
 enum SportFinalSelectionStatus {
   starter,
@@ -165,11 +166,9 @@ class SportMatchFinalization {
       voteState: (json['vote_state'] ?? 'unavailable').toString(),
       validatedAt: _dateOrNull(json['validated_at']),
       correctedAt: _dateOrNull(json['corrected_at']),
-      participants: participantsRaw is List
-          ? participantsRaw
-              .map((row) => SportFinalParticipant.fromJson(_map(row)))
-              .toList()
-          : const [],
+      participants: withHomonymInitials(participantsRaw)
+          .map(SportFinalParticipant.fromJson)
+          .toList(),
     );
   }
 

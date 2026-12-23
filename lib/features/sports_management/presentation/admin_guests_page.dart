@@ -238,6 +238,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Retirer cet invité du match\u00A0?'),
             content: Text(
               '${guest.displayName} sera retiré du brouillon courant. Les anciennes '
@@ -387,6 +388,8 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
         children: [
           DropdownButtonFormField<String>(
             initialValue: _selectedMatchId,
+            // Sans cela, un adversaire au nom long sortait du cadre.
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Match',
               border: OutlineInputBorder(),
@@ -396,7 +399,9 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                 DropdownMenuItem(
                   value: match.id,
                   child: Text(
-                    '${match.opponentName} · ${_formatDate(match.kickoffAt)}',
+                    '${_formatDate(match.kickoffAt)} · ${match.title}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
             ],
@@ -428,10 +433,15 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
                       Expanded(
                         child: Text(
                           'Invités du match',
+                          semanticsLabel: 'Invités du match : '
+                              '${assigned.length}',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
-                      Chip(label: Text('${assigned.length}')),
+                      // Sinon annoncé « case à cocher, 1 ».
+                      ExcludeSemantics(
+                        child: Chip(label: Text('${assigned.length}')),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),

@@ -18,10 +18,20 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
   dès qu’il se dit présent, hors quota de convoqués, mais jamais dans la
   composition d’équipe, jamais dans la liste d’attente, et jamais dans les
   « Statistiques Joueurs » — il reste présent dans les « Statistiques Pronos ».
+  Désigné coach alors qu’il a déjà répondu, il change tout de suite de statut
+  sur les matchs à venir : sa place revient à la liste d’attente et il quitte la
+  composition publiée. Redevenu joueur, il reprend un tour normal : la limite de
+  l’effectif n’est jamais dépassée.
 - Les anciennes valeurs `moderateur` sont converties en `admin` ; les anciens clients restent tolérés pendant la transition.
 - Les comptes inactifs ne peuvent pas utiliser les fonctions métier protégées.
 - Les joueurs de l’effectif peuvent être liés à un compte.
 - Les invités de match n’ont pas besoin de compte permanent.
+- Un joueur s’affiche sous son surnom, sinon son prénom. Deux joueurs du même
+  nom dans une liste reçoivent le début de leur nom de famille, juste assez
+  long pour les distinguer : « Hugo M. » et « Hugo D. », ou « Karim Ba. » et
+  « Karim Be. ». Mêmes prénom et nom : seul un surnom les départage.
+- Un compte supprimé reste dans l’historique sous le nom « Ancien joueur ». Il
+  quitte l’effectif et les matchs à venir.
 
 ## Calendrier et historique
 
@@ -39,11 +49,37 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 - **T-15** : les pronostics ferment, Effectif/Composition sont gelés et le Live peut être ouvert.
 - **Live** : chronomètre, événements, buts (avec leur passeur décisif), remplacements et gestion de la composition réelle.
 - Un joueur ou invité ajouté tardivement pendant le Live arrive directement sur le banc.
+- Une seule personne pilote le Live à la fois. Un but saisi sans réseau par un
+  pilote remplacé entre-temps n’est pas ajouté une seconde fois : l’appli le lui
+  dit et affiche le score du nouveau pilote.
 - La validation du récapitulatif Live finalise le match avant son passage normal en match passé.
+- Le compte rendu se valide une personne à la fois : la seconde est prévenue et
+  relit la version enregistrée avant de la modifier, elle ne l’écrase pas.
 - Les « Faits du match » de la fiche viennent du compte rendu validé, pas de la
   saisie en direct : un Live mal rempli se corrige dans le compte rendu,
   pendant la fenêtre de correction, et la fiche suit aussitôt.
-- Le vote Homme du match ouvre après cette validation et ferme **24 h après le coup d’envoi**.
+- Le vote Homme du match ouvre après cette validation et ferme **24 h plus
+  tard** (durée réglable par le club).
+
+### Compositions
+
+- Pendant qu’un administrateur compose, l’écran suit les réponses des joueurs :
+  un désistement libère le poste, une réponse tardive ajoute le joueur au banc.
+- Si un autre administrateur a enregistré entre-temps, l’appli demande laquelle
+  des deux versions garder ; rien n’est remplacé en silence.
+- **Match entre nous** : « Sur papier » reste invisible des joueurs, « Sur
+  terrain » met les équipes en ligne. Elles y restent si un joueur se retire ou
+  répond après coup : il est annoncé « pas encore placé ».
+
+### Saisie en cours
+
+- Un formulaire commencé n’est jamais perdu sans question : flèche de retour,
+  bouton Retour du téléphone, onglets, notification touchée, page fermée.
+- Le bouton Retour du téléphone ferme d’abord la fenêtre ouverte, puis la page.
+- Une nouvelle version de l’appli attend la fin de la saisie, et la fin du Live
+  pour son pilote.
+- Matchs, événements, matchs passés, équipes et cloche se mettent à jour sur les
+  téléphones déjà ouverts, sans relancer l’appli.
 
 ## Pronostics
 
@@ -79,8 +115,8 @@ effet qu’après application autorisée de la nouvelle migration**.
 ### Indisponibilité déclarée
 
 Depuis Paramètres, chaque joueur déclare lui-même les périodes où il ne sera pas
-là, avec une raison en texte libre. Les bornes sont des dates pleines, incluses,
-lues en Europe/Paris.
+là, avec une raison facultative en texte libre. Les bornes sont des dates
+pleines, incluses, lues en Europe/Paris.
 
 - Un match dont le coup d’envoi tombe dans la période pose automatiquement le
   joueur **absent** : il sort de l’effectif convocable, et les notifications qui
@@ -125,5 +161,42 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 - Les passes décisives sont suivies depuis leur mise en service : les saisons
   importées et les matchs validés avant restent à zéro, sans reconstitution.
 - Saison actuelle, saison précédente et historique toutes saisons.
+- Un match passé, ajouté à la main ou par fichier, compte dans la saison de sa
+  date : statistiques, badges et titres. Un club arrivé en cours de saison
+  retrouve donc ses matchs déjà joués dans « Actuelle ».
+- Une personne inscrite après l’import retrouve ses anciens matchs si son
+  prénom et son nom sont les mêmes que dans le fichier, et si elle est seule à
+  les porter dans l’effectif.
+- Majuscules, accents, tirets et apostrophes ne comptent pas : « THEO MARTIN »
+  dans un fichier est Théo Martin de l’effectif, et « Etoile Rouge » est
+  l’adversaire Étoile Rouge. Si plusieurs joueurs correspondent, rien n’est
+  deviné.
 - Badges automatiques et manuels.
 - Photos de profil, de joueur et d’invité.
+- L’accueil (dernier match, série en cours) tient compte des matchs passés
+  ajoutés par le club.
+
+### Récap de l’année et cérémonie
+
+- Le récap porte sur l’année civile : matchs de l’appli et matchs passés, hors
+  « match entre nous ». Un club qui n’a que des matchs passés a aussi son récap.
+- Il est recalculé quand un de ces matchs, un Homme du match, un badge ou le
+  lien d’un joueur avec ses anciens matchs change.
+- Le délai de réponse part du moment où le joueur a pu répondre : ouverture des
+  disponibilités, ou arrivée du joueur si elle est plus tardive.
+- Un écran sans donnée n’est pas montré (poste sans aucune composition,
+  réactivité sans match dans l’appli), et zéro ne donne jamais un rang.
+- Un joueur relié à ses matchs pendant le vote de la cérémonie peut voter.
+
+## Abonnement du club
+
+- Essai de 30 jours, puis paiement annuel (carte, virement ou chèque).
+- L’accueil prévient les administrateurs 7 jours avant la fin de l’essai et
+  10 jours avant la fin de l’année payée ; un e-mail part 10 jours avant, si
+  leur adresse est confirmée.
+- 7 jours après l’échéance, l’accès du club est suspendu. Les données restent,
+  et un paiement le rouvre aussitôt.
+- Un club suspendu à la main par l’éditeur n’est rouvert que par lui : l’appli
+  ne lui propose alors pas de payer.
+- La facture demande l’adresse postale du club. Sans elle, elle part dès que
+  l’administrateur l’ajoute.

@@ -17,6 +17,9 @@ class ClubSuspendedPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final isAdmin = ref.watch(isRealAdminProvider);
+    // Accès fermé par l'éditeur pour une autre raison : ne pas proposer de
+    // payer, cela ne rouvrirait pas le club.
+    final unpaid = ref.watch(myClubAccessProvider).valueOrNull?.unpaid ?? true;
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: PfAppBar(title: const Text('Accès suspendu')),
@@ -39,35 +42,47 @@ class ClubSuspendedPage extends ConsumerWidget {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Les données du club sont conservées. L’accès revient dès '
-                      'que l’abonnement est réglé.',
+                    Text(
+                      unpaid
+                          ? 'Les données du club sont conservées. L’accès '
+                              'revient dès que l’abonnement est réglé.'
+                          : 'L’équipe Petit Filet a fermé l’accès. Les données '
+                              'du club sont conservées.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
-                    if (isAdmin) ...[
+                    if (isAdmin && unpaid) ...[
                       // Le paiement rouvre le club tout de suite.
                       const CardPaymentButton(),
                       const SizedBox(height: 8),
-                      TextButton(
-                        key: const Key('club-suspended-refresh'),
-                        onPressed: () => ref.invalidate(myClubAccessProvider),
-                        child: const Text('J’ai payé : actualiser'),
-                      ),
-                      const SizedBox(height: 12),
                     ],
+                    TextButton(
+                      key: const Key('club-suspended-refresh'),
+                      onPressed: () => ref.invalidate(myClubAccessProvider),
+                      child: Text(
+                        isAdmin && unpaid
+                            ? 'J’ai payé : actualiser'
+                            : 'Actualiser',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Text(
-                      isAdmin
-                          ? 'Tu préfères un virement ou un chèque ? Écris-nous : '
-                              'l’accès revient dès le paiement noté.'
-                          : 'Administrateur du club : écris-nous pour régler '
-                              'l’abonnement, l’accès revient dès le paiement '
-                              'noté.',
+                      !unpaid
+                          ? 'Écris-nous pour en savoir plus.'
+                          : isAdmin
+                              ? 'Tu préfères un virement ou un chèque ? '
+                                  'Écris-nous : l’accès revient dès le '
+                                  'paiement noté.'
+                              : 'Administrateur du club : écris-nous pour '
+                                  'régler l’abonnement, l’accès revient dès '
+                                  'le paiement noté.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
-                    const SupportContact(
-                      subject: 'Club suspendu : régler l’abonnement',
+                    SupportContact(
+                      subject: unpaid
+                          ? 'Club suspendu : régler l’abonnement'
+                          : 'Club suspendu',
                       center: true,
                     ),
                     const SizedBox(height: 8),

@@ -75,6 +75,56 @@ void main() {
 
     expect(find.text('Le match est annulé.'), findsOneWidget);
   });
+
+  // Le badge « Enregistré » restait affiché après un changement de score : on
+  // quittait la page en croyant le nouveau pronostic pris en compte.
+  testWidgets('un score changé n’est plus annoncé comme enregistré', (
+    tester,
+  ) async {
+    final repository = _FakePredictionsRepository(filled: true);
+    await _pump(tester, repository);
+    expect(find.text('Enregistré'), findsOneWidget);
+
+    final plus = find.byIcon(Icons.add_circle_outlined).first;
+    final minus = find.byIcon(Icons.remove_circle_outlined).first;
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistré'), findsNothing);
+    expect(find.text('À enregistrer'), findsOneWidget);
+
+    // Retour au score enregistré : plus rien à enregistrer.
+    await tester.tap(minus);
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistré'), findsOneWidget);
+
+    await tester.tap(plus);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+
+    await _tapSave(tester);
+    expect(repository.scoreOwn, 3);
+    expect(find.text('Enregistré'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    await _dismissSnackBar(tester);
+  });
+
+  testWidgets('le score enregistré sur un autre téléphone apparaît', (
+    tester,
+  ) async {
+    final repository = _FakePredictionsRepository(filled: true);
+    await _pump(tester, repository);
+    expect(find.text('5'), findsNothing);
+    repository.scoreOwn = 5;
+    ProviderScope.containerOf(
+      tester.element(find.byType(InlineMatchPredictionCard)),
+    ).invalidate(inlineMatchPredictionProvider(_matchId));
+    await tester.pumpAndSettle();
+    expect(find.text('5'), findsOneWidget);
+  });
 }
 
 Future<void> _pump(
@@ -120,12 +170,15 @@ Future<void> _dismissSnackBar(WidgetTester tester) async {
 
 class _FakePredictionsRepository implements PredictionsRepository {
   _FakePredictionsRepository({
-    required this.saveError,
+    this.saveError,
+    this.filled = false,
     this.status = 'a_venir',
     this.untilKickoff = const Duration(days: 3),
   });
 
-  final Object saveError;
+  final Object? saveError;
+  final bool filled;
+  int scoreOwn = 2;
   final String status;
   final Duration untilKickoff;
   int saveCalls = 0;
@@ -137,9 +190,9 @@ class _FakePredictionsRepository implements PredictionsRepository {
       opponentName: 'Olympique Test',
       kickoffAt: DateTime.now().add(untilKickoff),
       status: status,
-      scoreOwn: 2,
+      scoreOwn: scoreOwn,
       scoreOpponent: 1,
-      isFilled: false,
+      isFilled: filled,
       oddsWin: 2,
       oddsDraw: 3,
       oddsLoss: 4,
@@ -155,6 +208,7 @@ class _FakePredictionsRepository implements PredictionsRepository {
     required int scoreOpponent,
   }) async {
     saveCalls += 1;
-    throw saveError;
+    if (saveError case final error?) throw error;
+    this.scoreOwn = scoreOwn;
   }
 }

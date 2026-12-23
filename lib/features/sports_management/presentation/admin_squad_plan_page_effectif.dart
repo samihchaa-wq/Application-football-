@@ -112,7 +112,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         actionLabel: 'Confirmer',
         content: Text(
           '${player.displayName} entre dans l’effectif : il reçoit tout de '
-          'suite la notification « Tu es convoqué ». Elle ne peut pas être '
+          'suite la notification «\u00A0Tu es convoqué\u00A0». Elle ne peut pas être '
           'rattrapée.',
         ),
       );
@@ -161,7 +161,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         'enregistrée à sa place et il sortira de l’effectif.'
         '${mayPromote ? ' Le premier joueur de la liste d’attente prend '
             'sa place et reçoit tout de suite la notification '
-            '« Tu es convoqué ».' : ''}',
+            '«\u00A0Tu es convoqué\u00A0».' : ''}',
       ),
     );
     if (!confirmed || !mounted || _selectedMatchId != matchId) return;

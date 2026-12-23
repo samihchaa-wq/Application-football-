@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,9 +102,10 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: const Text('Supprimer ce stade ?'),
             content: Text(
-              '« ${venue.name} » disparaît de la liste. Les matchs déjà '
+              '«\u00A0${venue.name}\u00A0» disparaît de la liste. Les matchs déjà '
               'créés gardent leur adresse.',
             ),
             actions: [
@@ -130,10 +132,13 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
   @override
   Widget build(BuildContext context) {
     final shown = _venues.where((v) => v.matches(_query)).toList();
-    shown.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    shown.sort((a, b) => compareNames(a.name, b.name));
     return Scaffold(
       appBar: widget.embedded ? null : PfAppBar(title: const Text('Stades')),
       floatingActionButton: FloatingActionButton.extended(
+        // Deux boutons « Ajouter » coexistent dans les onglets : sans cela,
+        // leur transition d'écran porte le même nom.
+        heroTag: null,
         key: const Key('venues-add'),
         onPressed: _saving ? null : () => _edit(),
         label: const Text('Ajouter'),

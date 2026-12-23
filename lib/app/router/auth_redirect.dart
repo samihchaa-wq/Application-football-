@@ -1,18 +1,21 @@
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/domain/badge_admin_access.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 
 /// [sportsManagementEnabled] vaut `null` tant que les réglages du club
 /// chargent : une page sportive attend alors sur l'écran de chargement, avec
 /// sa destination, au lieu d'être traitée comme si la gestion sportive était
 /// coupée. Même principe pour [badgesEnabled] : module « Badges » coupé, la
-/// page `/armoire` ne s'ouvre plus par lien direct.
+/// page `/armoire` ne s'ouvre plus par lien direct. [moduleEnabled] fait de
+/// même pour les statistiques, les pronostics et le vote de l'homme du match.
 String? resolveAuthRedirect({
   required AuthState authState,
   required Uri uri,
   required String matchedLocation,
   bool? sportsManagementEnabled = false,
   bool? badgesEnabled = true,
+  bool Function(ClubModule module) moduleEnabled = _anyModuleEnabled,
 }) {
   final location = matchedLocation;
 
@@ -170,6 +173,8 @@ String? resolveAuthRedirect({
       }
       if (!badgesEnabled) return '/more';
     }
+    final moduleFallback = _disabledModuleFallback(destination, moduleEnabled);
+    if (moduleFallback != null) return moduleFallback;
     return _roleRedirect(authState, destination, destination.path) ?? redirect;
   }
 
@@ -198,7 +203,35 @@ String? resolveAuthRedirect({
     if (!badgesEnabled) return '/more';
   }
 
+  final moduleFallback = _disabledModuleFallback(uri, moduleEnabled);
+  if (moduleFallback != null) return moduleFallback;
+
   return _roleRedirect(authState, uri, location);
+}
+
+bool _anyModuleEnabled(ClubModule module) => true;
+
+/// Où aller à la place d'une page dont le club a coupé la fonctionnalité
+/// (ancien lien, ancienne notification). `null` si la page reste ouverte.
+String? _disabledModuleFallback(
+  Uri uri,
+  bool Function(ClubModule module) moduleEnabled,
+) {
+  final segments =
+      uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
+  if (segments.isEmpty) return null;
+  if (segments.first == 'stats') {
+    return moduleEnabled(ClubModule.statistics) ? null : '/accueil';
+  }
+  if (segments.length != 3 || segments.first != 'matches') return null;
+  final module = switch (segments.last) {
+    'prediction' => ClubModule.predictions,
+    'vote' => ClubModule.manOfTheMatch,
+    _ => null,
+  };
+  return module == null || moduleEnabled(module)
+      ? null
+      : '/matches/${segments[1]}';
 }
 
 /// Pages réservées à un rôle. Aussi appliqué à la destination mémorisée

@@ -138,22 +138,24 @@ class BadgeDetailSheet extends ConsumerWidget {
                       Stack(
                         clipBehavior: Clip.none,
                         children: [
-                          _maybeLocked(BadgeEmblem(
-                            emoji: currentBadge.emoji,
-                            imageUrl: currentBadge.imageUrl,
-                            color: currentBadge.color,
-                            baremeLabel: baremeLabelFor(
-                              currentBadge.metric,
-                              currentBadge.threshold,
+                          _maybeLocked(ExcludeSemantics(
+                            child: BadgeEmblem(
+                              emoji: currentBadge.emoji,
+                              imageUrl: currentBadge.imageUrl,
+                              color: currentBadge.color,
+                              baremeLabel: baremeLabelFor(
+                                currentBadge.metric,
+                                currentBadge.threshold,
+                              ),
+                              descriptor: badgeDescriptorFor(
+                                code: currentBadge.code,
+                                metric: currentBadge.metric,
+                                category: currentBadge.category,
+                                name: currentBadge.name,
+                              ),
+                              showStar: currentBadge.hasStar,
+                              size: 123,
                             ),
-                            descriptor: badgeDescriptorFor(
-                              code: currentBadge.code,
-                              metric: currentBadge.metric,
-                              category: currentBadge.category,
-                              name: currentBadge.name,
-                            ),
-                            showStar: currentBadge.hasStar,
-                            size: 123,
                           )),
                           if (canEdit)
                             Positioned(
@@ -366,19 +368,21 @@ class _TierRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          BadgeEmblem(
-            emoji: tier.emoji,
-            imageUrl: tier.imageUrl,
-            color: tier.color,
-            baremeLabel: baremeLabelFor(tier.metric, tier.threshold),
-            descriptor: badgeDescriptorFor(
-              code: tier.code,
-              metric: tier.metric,
-              category: tier.category,
-              name: tier.name,
+          ExcludeSemantics(
+            child: BadgeEmblem(
+              emoji: tier.emoji,
+              imageUrl: tier.imageUrl,
+              color: tier.color,
+              baremeLabel: baremeLabelFor(tier.metric, tier.threshold),
+              descriptor: badgeDescriptorFor(
+                code: tier.code,
+                metric: tier.metric,
+                category: tier.category,
+                name: tier.name,
+              ),
+              showStar: tier.hasStar,
+              size: 84,
             ),
-            showStar: tier.hasStar,
-            size: 84,
           ),
           const SizedBox(width: 12),
           Expanded(

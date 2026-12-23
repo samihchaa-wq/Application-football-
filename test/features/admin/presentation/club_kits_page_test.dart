@@ -74,6 +74,61 @@ void main() {
     expect(ClubKits.of(JerseyOption.france).goalkeeperBody, kit.goalkeeperBody);
   });
 
+  testWidgets('quitter sans enregistrer demande une confirmation',
+      (tester) async {
+    tester.view.physicalSize = const Size(900, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [clubRepositoryProvider.overrideWithValue(repository)],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ClubKitsPage()),
+              ),
+              child: const Text('Ouvrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> open() async {
+      await tester.tap(find.text('Ouvrir'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> back() async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    await back();
+    expect(find.text('Ouvrir'), findsOneWidget, reason: 'rien à perdre');
+
+    await open();
+    await tester.tap(find.byKey(const ValueKey('kit-body-france-#D62828')));
+    await back();
+    expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
+    await tester.tap(find.text('Continuer la saisie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('club-kits-save')));
+    await tester.pumpAndSettle();
+    await back();
+    expect(find.text('Ouvrir'), findsOneWidget, reason: 'tout est enregistré');
+  });
+
+  testWidgets('les couleurs ont un nom pour un lecteur d’écran',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpPage(tester);
+    expect(find.bySemanticsLabel('Couleur du maillot : rouge'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('#')), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('la tenue sur les photos est toujours automatique',
       (tester) async {
     await pumpPage(tester);

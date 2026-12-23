@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -115,7 +116,8 @@ class _BadgeImageEditorButtonState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Image du badge « ${widget.badge.name} » mise à jour.'),
+          content: Text(
+              'Image du badge «\u00A0${widget.badge.name}\u00A0» mise à jour.'),
         ),
       );
     } catch (error) {
@@ -136,33 +138,23 @@ class _BadgeImageEditorButtonState
     // Le nom du badge dans le libellé lu : sur la liste admin, tous les
     // boutons se ressemblaient (« Recadrer l’image », « Recadrer l’image »…).
     final badgeName = widget.badge.name.trim();
-    final spokenLabel =
-        badgeName.isEmpty ? tooltip : '$tooltip du badge « $badgeName »';
+    final spokenLabel = badgeName.isEmpty
+        ? tooltip
+        : '$tooltip du badge «\u00A0$badgeName\u00A0»';
 
     if (widget.compact) {
-      return Semantics(
-        label: spokenLabel,
-        button: true,
-        enabled: !_busy,
-        excludeSemantics: true,
-        onTap: _busy ? null : _editImage,
-        child: IconButton.filledTonal(
-          tooltip: tooltip,
-          onPressed: _busy ? null : _editImage,
-          icon: Icon(icon),
-        ),
+      return IconButton.filledTonal(
+        tooltip: spokenLabel,
+        onPressed: _busy ? null : _editImage,
+        icon: Icon(icon),
       );
     }
 
-    return Semantics(
-      label: spokenLabel,
-      button: true,
-      enabled: !_busy,
-      excludeSemantics: true,
-      onTap: _busy ? null : _editImage,
-      child: FilledButton.tonal(
-        onPressed: _busy ? null : _editImage,
-        child: Text(hasImage ? 'Image' : 'Ajouter une image'),
+    return FilledButton.tonal(
+      onPressed: _busy ? null : _editImage,
+      child: Text(
+        hasImage ? 'Image' : 'Ajouter une image',
+        semanticsLabel: spokenLabel,
       ),
     );
   }
@@ -310,7 +302,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     }
 
     // Encodeur chargé à la demande (voir avatar_image_codec.dart).
-    await avatar_codec.loadLibrary();
+    await loadDeferredCode(avatar_codec.loadLibrary);
     return avatar_codec.encodeJpegFromRawRgba(
       data,
       _exportWidth,
@@ -350,6 +342,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     final bytes = _bytes;
 
     return AlertDialog(
+      scrollable: true,
       title: Text(widget.initialBytes == null ? 'Image du badge' : 'Recadrer'),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       content: Column(

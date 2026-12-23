@@ -202,7 +202,9 @@ export function recoveryMail(link: string): { subject: string; text: string } {
       "Tu as demandé à retrouver l’accès à ton compte. Ouvre ce lien pour choisir un nouveau mot de passe :",
       link,
       "",
-      "Il ne sert qu’une fois. Si tu n’es pas à l’origine de cette demande, ignore ce message : ton mot de passe actuel reste valable.",
+      "Il est valable une heure et ne sert qu’une fois.",
+      "",
+      "Si tu n’es pas à l’origine de cette demande, ignore ce message : ton mot de passe actuel reste valable.",
     ].join("\n"),
   };
 }

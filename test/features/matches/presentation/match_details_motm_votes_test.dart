@@ -38,8 +38,6 @@ MatchDetailsData _details() => MatchDetailsData(
       oddsLoss: null,
       predictionParticipantCount: 0,
       headToHead: const [],
-      playerStats: const [],
-      startingLineup: const [],
       predictions: const [],
     );
 
@@ -97,6 +95,37 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets('personne sur le terrain : la liste sépare deux homonymes',
+      (tester) async {
+    Map<String, dynamic> present(String id, String name, String last, int n) =>
+        {
+          'participant_id': id,
+          'display_name': name,
+          'last_name': last,
+          'zone': id == 'absent' ? 'not_selected' : 'bench',
+          'goals': n,
+        };
+    await _pump(
+      tester,
+      _vote('open', []),
+      composition: MatchComposition.tryFromRpc({
+        'match_id': _matchId,
+        'status': 'published',
+        'entries': [
+          present('p1', 'Hugo', 'Martin', 2),
+          present('p2', 'Hugo', 'Mercier', 0),
+          present('p3', 'Alex', 'Petit', 0),
+          present('absent', 'Hugo', 'Durand', 0),
+        ],
+      }),
+    );
+    expect(find.text('Joueurs (3)'), findsOneWidget);
+    expect(find.text('Hugo Ma.'), findsOneWidget);
+    expect(find.text('Hugo Me.'), findsOneWidget);
+    expect(find.text('Alex'), findsOneWidget);
+    expect(find.text('Hugo'), findsNothing);
+  });
+
   testWidgets('post-match composition keeps the single canonical portrait', (
     tester,
   ) async {
@@ -214,8 +243,6 @@ void main() {
         oddsLoss: null,
         predictionParticipantCount: 60,
         headToHead: const [],
-        playerStats: const [],
-        startingLineup: const [],
         predictions: [
           for (var i = 0; i < 60; i++)
             MatchPredictionResult(
@@ -288,8 +315,6 @@ void main() {
         oddsLoss: null,
         predictionParticipantCount: 6,
         headToHead: const [],
-        playerStats: const [],
-        startingLineup: const [],
         predictions: [
           prono('Exact', 2, 1, 200),
           prono('Ecart', 3, 2, 150),

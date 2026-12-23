@@ -4,10 +4,12 @@ class _SeasonCard extends ConsumerWidget {
   const _SeasonCard({
     required this.dashboard,
     required this.onSeasonCreated,
+    this.resumesEntry = false,
   });
 
   final AdminDashboardData dashboard;
   final VoidCallback onSeasonCreated;
+  final bool resumesEntry;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,7 +86,7 @@ class _SeasonCard extends ConsumerWidget {
                           'archived',
                           title: 'Finir la saison\u00A0?',
                           message:
-                              'La saison « ${openSeason.name} » sera archivée '
+                              'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
                               'immédiatement et le classement final figé. '
                               'C’est définitif. Tu pourras ensuite créer une '
                               'nouvelle saison.',
@@ -119,6 +121,7 @@ class _SeasonCard extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
+            scrollable: true,
             title: Text(title),
             content: Text(message),
             actions: [
@@ -167,8 +170,8 @@ class _SeasonCard extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Saison « ${name.trim()} » ouverte. Ajoute maintenant ton '
-              'effectif.',
+              'Saison «\u00A0${name.trim()}\u00A0» ouverte. '
+              '${resumesEntry ? 'Tu peux terminer ton ajout.' : 'Ajoute maintenant ton effectif.'}',
             ),
           ),
         );
@@ -209,6 +212,7 @@ class _NewSeasonDialogState extends State<_NewSeasonDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text('Nouvelle saison'),
       content: TextField(
         controller: _controller,

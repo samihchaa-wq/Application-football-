@@ -159,8 +159,15 @@ class _PfFocusRingState extends State<PfFocusRing> {
       return null;
     }
     final size = stack.size;
-    final topLeft = box.localToGlobal(Offset.zero, ancestor: stack);
-    final rect = topLeft & box.size;
+    // Avec l'échelle : les joueurs du terrain sont dessinés agrandis.
+    final rect = MatrixUtils.transformRect(
+      box.getTransformTo(stack),
+      Offset.zero & box.size,
+    );
+    // Élément gardé en mémoire par une liste alors qu'il est sorti de l'écran :
+    // il n'a plus de position. Rectangle vide : aucun contour, mais on le suit
+    // encore pour le remontrer s'il revient.
+    if (!rect.isFinite) return Rect.zero;
     // Élément couvrant presque tout l'écran (la page elle-même, à côté du
     // menu ou sous le bandeau) : pas de contour.
     if (rect.width >= size.width * .6 && rect.height >= size.height * .75) {
@@ -212,7 +219,7 @@ class _PfFocusRingState extends State<PfFocusRing> {
       key: _stackKey,
       children: [
         widget.child,
-        if (rect != null)
+        if (rect != null && !rect.isEmpty)
           Positioned.fromRect(
             rect: rect.inflate(2),
             child: IgnorePointer(
@@ -306,6 +313,43 @@ class _PfArrowAction extends DirectionalFocusAction {
   }
 }
 
+/// Ordre de lecture, sauf en entrant dans une zone qui défile : le clavier
+/// arrive alors sur ce qui est à l'écran. Sans cela, Tab dans le Calendrier
+/// partait au dernier match de la plus vieille saison, gardé en mémoire tout
+/// en haut de la liste, et il fallait des centaines de Tab pour revenir.
+class _PfScrollAreaTraversalPolicy extends ReadingOrderTraversalPolicy {
+  @override
+  Iterable<FocusNode> sortDescendants(
+    Iterable<FocusNode> descendants,
+    FocusNode currentNode,
+  ) {
+    final sorted = super.sortDescendants(descendants, currentNode);
+    FocusNode? inside;
+    for (final node in sorted) {
+      if (node == currentNode || currentNode.ancestors.contains(node)) {
+        inside = node;
+      }
+    }
+    // Déjà dans la zone et encore placé : ordre de lecture complet.
+    if (inside != null && inside.rect.isFinite) return sorted;
+
+    final area =
+        Scrollable.maybeOf(sorted.first.context!)?.context.findRenderObject();
+    if (area is! RenderBox) return sorted;
+    final screen = MatrixUtils.transformRect(
+      area.getTransformTo(null),
+      Offset.zero & area.size,
+    );
+    final onScreen = [
+      for (final node in sorted)
+        if (node != inside && node.rect.isFinite && node.rect.overlaps(screen))
+          node,
+    ];
+    if (onScreen.isEmpty) return sorted;
+    return [if (inside != null) inside, ...onScreen];
+  }
+}
+
 class _PfScrollBehavior extends MaterialScrollBehavior {
   const _PfScrollBehavior();
 
@@ -322,6 +366,7 @@ class _PfScrollBehavior extends MaterialScrollBehavior {
     ScrollableDetails details,
   ) {
     return FocusTraversalGroup(
+      policy: _PfScrollAreaTraversalPolicy(),
       child: super.buildOverscrollIndicator(context, child, details),
     );
   }

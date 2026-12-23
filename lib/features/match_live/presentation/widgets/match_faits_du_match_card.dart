@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/widgets/collapsible_section_card.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +52,16 @@ class MatchFaitsDuMatchCard extends ConsumerWidget {
     final goals = ref.watch(matchGoalActionsProvider(matchId)).valueOrNull;
     final ownIsHome =
         ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ?? true;
-    final rows = _buildRows(goals ?? const [], ownIsHome: ownIsHome);
+    final names = ref
+            .watch(publishedMatchCompositionProvider(matchId))
+            .valueOrNull
+            ?.namesByParticipant ??
+        const <String, String>{};
+    final rows = _buildRows(
+      goals ?? const [],
+      names: names,
+      ownIsHome: ownIsHome,
+    );
     if (rows.isEmpty) return const SizedBox.shrink();
 
     return CollapsibleSectionCard(
@@ -68,6 +78,7 @@ class MatchFaitsDuMatchCard extends ConsumerWidget {
   /// cumulé se reconstitue simplement en les parcourant.
   List<_FactRow> _buildRows(
     List<MatchGoalAction> goals, {
+    required Map<String, String> names,
     required bool ownIsHome,
   }) {
     var scoreOwn = 0;
@@ -86,11 +97,11 @@ class MatchFaitsDuMatchCard extends ConsumerWidget {
               ? '$scoreOwn - $scoreAdverse'
               : '$scoreAdverse - $scoreOwn',
           isAwayGoal: goal.isOwnTeam != ownIsHome,
-          scorerLabel: _scorerLabel(goal),
+          scorerLabel: _scorerLabel(goal, names),
           assistLabel: goal.isOwnTeam &&
                   !goal.isOwnGoal &&
                   goal.assistKind == MatchGoalAssistKind.player
-              ? goal.assistName
+              ? names[goal.assistParticipantId] ?? goal.assistName
               : null,
         ),
       );
@@ -98,12 +109,14 @@ class MatchFaitsDuMatchCard extends ConsumerWidget {
     return rows;
   }
 
-  String _scorerLabel(MatchGoalAction goal) {
+  String _scorerLabel(MatchGoalAction goal, Map<String, String> names) {
     if (!goal.isOwnTeam) {
       return goal.isOwnGoal ? 'CSC ${ClubIdentity.name}' : 'But adverse';
     }
     if (goal.isOwnGoal) return 'CSC adverse';
-    return goal.scorerName ?? 'But ${ClubIdentity.name}';
+    return names[goal.scorerParticipantId] ??
+        goal.scorerName ??
+        'But ${ClubIdentity.name}';
   }
 }
 

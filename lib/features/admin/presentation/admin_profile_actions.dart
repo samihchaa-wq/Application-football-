@@ -23,27 +23,21 @@ class _PendingProfileActions extends StatelessWidget {
       children: [
         // Le nom dans le libellé lu : avec plusieurs demandes, « Valider ce
         // compte » seul ne disait pas lequel.
-        Semantics(
-          label: 'Valider le compte de $_name',
-          button: true,
-          excludeSemantics: true,
-          onTap: onValidate,
-          child: FilledButton(
-            onPressed: onValidate,
-            child: const Text('Valider ce compte'),
+        FilledButton(
+          onPressed: onValidate,
+          child: Text(
+            'Valider ce compte',
+            semanticsLabel: 'Valider le compte de $_name',
           ),
         ),
-        Semantics(
-          label: 'Refuser et supprimer le compte de $_name',
-          button: true,
-          excludeSemantics: true,
-          onTap: onReject,
-          child: TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: onReject,
-            child: const Text('Refuser et supprimer'),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: onReject,
+          child: Text(
+            'Refuser et supprimer',
+            semanticsLabel: 'Refuser et supprimer le compte de $_name',
           ),
         ),
       ],

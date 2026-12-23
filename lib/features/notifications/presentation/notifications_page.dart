@@ -280,10 +280,10 @@ class _BellToggleTileState extends ConsumerState<_BellToggleTile> {
               busy: _busy,
               onPressed: onChanged == null ? null : _toggle,
               label: deviceOff
-                  ? '« ${widget.title} » : coupée sur cet appareil'
+                  ? '«\u00A0${widget.title}\u00A0» : coupée sur cet appareil'
                   : active
-                      ? 'Désactiver « ${widget.title} »'
-                      : 'Activer « ${widget.title} »',
+                      ? 'Désactiver «\u00A0${widget.title}\u00A0»'
+                      : 'Activer «\u00A0${widget.title}\u00A0»',
             ),
           ),
         ],

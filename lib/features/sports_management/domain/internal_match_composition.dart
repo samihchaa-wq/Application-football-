@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
+
 /// Un joueur convoqué pour un « match entre nous ».
 ///
 /// [teamNo] = 1 ou 2 une fois l'équipe choisie, null tant qu'il reste dans la
@@ -136,6 +138,7 @@ class InternalMatchComposition {
     this.team1FormationCode,
     this.team2FormationCode,
     this.notificationSent = false,
+    this.online = false,
   });
 
   final String matchId;
@@ -151,38 +154,16 @@ class InternalMatchComposition {
   /// ce match ? Le serveur en garde la trace : elle ne part qu'une fois.
   final bool notificationSent;
 
+  /// Les équipes ont été mises en ligne : tout le club les voit, même si un
+  /// joueur s'est désisté ou s'est ajouté depuis.
+  final bool online;
+
   List<InternalCompositionEntry> get unassigned =>
       entries.where((e) => e.teamNo == null).toList();
   List<InternalCompositionEntry> get team1 =>
       entries.where((e) => e.teamNo == 1).toList();
   List<InternalCompositionEntry> get team2 =>
       entries.where((e) => e.teamNo == 2).toList();
-
-  bool get isVisualComplete {
-    if (entries.isEmpty ||
-        entries.any((entry) => !entry.isAssigned) ||
-        team1FormationCode == null ||
-        team2FormationCode == null) {
-      return false;
-    }
-
-    bool teamIsComplete(List<InternalCompositionEntry> team) {
-      if (team.isEmpty) return false;
-      final requiredStarters = team.length > 11 ? 11 : team.length;
-      final starters =
-          team.where((entry) => entry.zone == 'field').toList(growable: false);
-      final bench = team.where((entry) => entry.zone == 'bench').length;
-      if (starters.length != requiredStarters ||
-          bench != team.length - requiredStarters ||
-          starters.any((entry) => !entry.isPlaced)) {
-        return false;
-      }
-      final slots = starters.map((entry) => entry.slotLabel!).toList();
-      return slots.toSet().length == slots.length;
-    }
-
-    return teamIsComplete(team1) && teamIsComplete(team2);
-  }
 
   static InternalMatchComposition? tryFromRpc(Object? raw) {
     if (raw is! Map) return null;
@@ -197,15 +178,10 @@ class InternalMatchComposition {
       team1FormationCode: _clean(json['team1_formation']),
       team2FormationCode: _clean(json['team2_formation']),
       notificationSent: json['notification_sent'] == true,
-      entries: entriesRaw is List
-          ? entriesRaw
-              .map(
-                (e) => InternalCompositionEntry.fromJson(
-                  Map<String, dynamic>.from(e as Map),
-                ),
-              )
-              .toList()
-          : const [],
+      online: json['online'] == true,
+      entries: withHomonymInitials(entriesRaw)
+          .map(InternalCompositionEntry.fromJson)
+          .toList(),
     );
   }
 }

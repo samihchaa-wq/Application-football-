@@ -104,18 +104,22 @@ class CalendarScoreline extends StatelessWidget {
       );
     }
 
+    // Avec un score, son annonce nomme déjà les deux équipes.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: CalendarScorelineTeam(
-            name: homeName,
-            isOwnTeam: ownIsHome,
-            isHome: true,
-            color: nameColor,
-            nameSize: nameSize,
-            crestSize: crestSize,
-            limitLines: limitNameLines,
+          child: ExcludeSemantics(
+            excluding: _hasScores,
+            child: CalendarScorelineTeam(
+              name: homeName,
+              isOwnTeam: ownIsHome,
+              isHome: true,
+              color: nameColor,
+              nameSize: nameSize,
+              crestSize: crestSize,
+              limitLines: limitNameLines,
+            ),
           ),
         ),
         Padding(
@@ -123,14 +127,17 @@ class CalendarScoreline extends StatelessWidget {
           child: center,
         ),
         Expanded(
-          child: CalendarScorelineTeam(
-            name: awayName,
-            isOwnTeam: !ownIsHome,
-            isHome: false,
-            color: nameColor,
-            nameSize: nameSize,
-            crestSize: crestSize,
-            limitLines: limitNameLines,
+          child: ExcludeSemantics(
+            excluding: _hasScores,
+            child: CalendarScorelineTeam(
+              name: awayName,
+              isOwnTeam: !ownIsHome,
+              isHome: false,
+              color: nameColor,
+              nameSize: nameSize,
+              crestSize: crestSize,
+              limitLines: limitNameLines,
+            ),
           ),
         ),
       ],
@@ -272,6 +279,10 @@ class CalendarTeamName extends StatelessWidget {
   /// les coupures entre les mots, celle dont la ligne la plus longue est la
   /// plus courte. On évite ainsi un « 2 » ou un « FC » seul en dessous :
   /// « TOAC Foot / Loisir 2 » plutôt que « TOAC Foot Loisir / 2 ».
+  ///
+  /// Un nom composé trop large pour une ligne se coupe aussi après son trait
+  /// d'union : « Étoile Sportive / de Lombez- / Samatan » plutôt que quatre
+  /// lignes dont un « de » seul.
   static List<String> balancedLines(
     String name,
     double Function(String line) widthOf,
@@ -279,19 +290,40 @@ class CalendarTeamName extends StatelessWidget {
     int lineLimit = maxLines,
   }) {
     final trimmed = name.trim();
-    final words = trimmed.split(RegExp(r'\s+'));
-    if (words.length < 2 || widthOf(trimmed) <= maxWidth) return [trimmed];
+    if (widthOf(trimmed) <= maxWidth) return [trimmed];
+    final words = [
+      for (final word in trimmed.split(RegExp(r'\s+'))) '$word ',
+    ];
+    final lines = _balance(words, widthOf, maxWidth, lineLimit);
+    if (lines.every((line) => widthOf(line) <= maxWidth)) return lines;
+    final pieces = [
+      for (final word in words)
+        ...RegExp(r'[^-]*-+(?=[^-\s])|.+').allMatches(word).map((m) => m[0]!),
+    ];
+    if (pieces.length == words.length) return lines;
+    return _balance(pieces, widthOf, maxWidth, lineLimit);
+  }
+
+  /// [pieces] se collent telles quelles : chaque mot porte son espace final.
+  static List<String> _balance(
+    List<String> pieces,
+    double Function(String line) widthOf,
+    double maxWidth,
+    int lineLimit,
+  ) {
+    String join(Iterable<String> parts) => parts.join().trimRight();
+    if (pieces.length < 2) return [join(pieces)];
 
     List<String>? fallback;
     var fallbackWidth = double.infinity;
-    for (var count = 2; count <= lineLimit && count <= words.length; count++) {
+    for (var count = 2; count <= lineLimit && count <= pieces.length; count++) {
       List<String>? best;
       var bestWidth = double.infinity;
 
       void search(int start, List<String> lines) {
         final remaining = count - lines.length;
         if (remaining == 1) {
-          final candidate = [...lines, words.sublist(start).join(' ')];
+          final candidate = [...lines, join(pieces.sublist(start))];
           final widest = candidate.map(widthOf).reduce((a, b) => a > b ? a : b);
           if (widest < bestWidth) {
             bestWidth = widest;
@@ -301,9 +333,9 @@ class CalendarTeamName extends StatelessWidget {
         }
         // Laisse au moins un mot pour chacune des lignes restantes.
         for (var end = start + 1;
-            end <= words.length - (remaining - 1);
+            end <= pieces.length - (remaining - 1);
             end++) {
-          search(end, [...lines, words.sublist(start, end).join(' ')]);
+          search(end, [...lines, join(pieces.sublist(start, end))]);
         }
       }
 
@@ -316,7 +348,7 @@ class CalendarTeamName extends StatelessWidget {
     }
     // Un mot à lui seul plus large que la place : on garde la coupure la plus
     // équilibrée, et le retour à la ligne automatique termine le travail.
-    return fallback ?? [trimmed];
+    return fallback ?? [join(pieces)];
   }
 
   static TextStyle _style(

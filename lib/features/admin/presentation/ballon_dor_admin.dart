@@ -107,6 +107,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
+          scrollable: true,
           title: const Text('Durée du vote'),
           content: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -117,9 +118,12 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     days > rule.min ? () => setLocal(() => days--) : null,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
-              Text(
-                '$days jour${days > 1 ? 's' : ''}',
-                style: Theme.of(context).textTheme.titleLarge,
+              Flexible(
+                child: Text(
+                  '$days jour${days > 1 ? 's' : ''}',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               IconButton(
                 tooltip: 'Plus',
@@ -151,6 +155,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
+          scrollable: true,
           title: const Text('Fin du vote et révélation'),
           content: DropdownButtonFormField<int>(
             initialValue: hour,
@@ -181,6 +186,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: const Text('Clôturer le vote ?'),
         content: const Text(
           'Les votes sont figés et les joueurs reçoivent les résultats.',
@@ -281,19 +287,22 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (category != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        if (category != null)
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, 'delete'),
+                            child: const Text('Supprimer'),
+                          ),
                         TextButton(
-                          onPressed: () => Navigator.pop(context, 'delete'),
-                          child: const Text('Supprimer'),
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('Annuler'),
                         ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Annuler'),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(context, 'save'),
@@ -363,7 +372,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Supprimer « $label » ?'),
+        scrollable: true,
+        title: Text('Supprimer «\u00A0$label\u00A0» ?'),
         content: Text(
           '$lost Les nominés de la catégorie seront aussi '
           'supprimés. Cette action est définitive.',
@@ -541,6 +551,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     title: Text(category.label),
                     subtitle:
                         category.hint.isEmpty ? null : Text(category.hint),
+                    // Pas « bouton » : la ligne en contient trois autres, qu'un
+                    // lecteur d'écran ne lirait plus.
+                    internalAddSemanticForOnTap: false,
                     onTap: () => _editCategory(category),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

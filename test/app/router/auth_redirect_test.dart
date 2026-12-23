@@ -771,6 +771,32 @@ void main() {
         );
       });
 
+      test(
+          'statistiques, pronostics ou vote coupés : l’ancien lien ramène à '
+          'une page utile', () {
+        String? open(String location, {required bool enabled}) =>
+            resolveAuthRedirect(
+              authState: player,
+              uri: Uri.parse(location),
+              matchedLocation: Uri.parse(location).path,
+              sportsManagementEnabled: true,
+              moduleEnabled: (_) => enabled,
+            );
+        for (final (location, instead) in const [
+          ('/stats', '/accueil'),
+          ('/stats/joueur?profil=p-1', '/accueil'),
+          ('/matches/m1/prediction', '/matches/m1'),
+          ('/matches/m1/vote', '/matches/m1'),
+        ]) {
+          expect(open(location, enabled: false), instead, reason: location);
+          expect(open(location, enabled: true), isNull, reason: location);
+        }
+        expect(open('/matches/m1', enabled: false), isNull);
+        // Même règle pour la page demandée avant la connexion.
+        expect(open('/auth/sign-in?redirect=%2Fstats', enabled: false),
+            '/accueil');
+      });
+
       test('/armoire attend le chargement des réglages du club', () {
         expect(
           resolveAuthRedirect(

@@ -78,6 +78,15 @@ void main() {
           requests.single.body, {'p_name': 'FC Test', 'p_short_name': 'FCT'});
     });
 
+    test('un fichier qui n’est pas une image n’est jamais envoyé comme logo',
+        () async {
+      await expectLater(
+        repository.uploadLogo(utf8.encode('pas une image'), 'png', 'c1'),
+        throwsFormatException,
+      );
+      expect(requests, isEmpty);
+    });
+
     test('une réponse qui n’est pas un club est refusée', () async {
       routes['rpc/admin_update_club_identity'] = (200, 'ok');
       await expectLater(

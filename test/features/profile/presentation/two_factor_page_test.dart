@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/auth/data/mfa_repository.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -177,6 +178,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(mfa.verified, ['111222']);
       expect(result, isTrue);
+    });
+
+    testWidgets('mauvais code : la fenêtre reste ouverte pour le corriger',
+        (tester) async {
+      mfa
+        ..needsCode = true
+        ..failVerification = true;
+      await runCheck(tester);
+      await tester.enterText(find.byType(TextField), '000000');
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Code incorrect'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      mfa.failVerification = false;
+      await tester.enterText(find.byType(TextField), '111222');
+      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.pumpAndSettle();
+      expect(mfa.verified, ['111222']);
+      expect(find.byType(AlertDialog), findsNothing);
     });
   });
 }

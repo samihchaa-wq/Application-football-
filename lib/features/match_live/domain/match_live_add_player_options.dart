@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/features/match_live/domain/live_guest_display_name.dart';
 
 class MatchLiveAddPlayerOption {
@@ -14,17 +15,15 @@ class MatchLiveAddPlayerOption {
 
   factory MatchLiveAddPlayerOption.fromJson(Map<String, dynamic> json) {
     final guestPlayerId = _nullableText(json['guest_player_id']);
-    final isGuest = json['is_guest'] == true || guestPlayerId != null;
-    final displayName = (json['display_name'] ?? 'Joueur').toString().trim();
     return MatchLiveAddPlayerOption(
       participantId: _nullableText(json['participant_id']),
       seasonPlayerId: _nullableText(json['season_player_id']),
       guestPlayerId: guestPlayerId,
-      displayName: isGuest ? liveGuestFirstName(displayName) : displayName,
+      displayName: (json['display_name'] ?? 'Joueur').toString().trim(),
       lastInitial: _nullableText(json['last_initial']),
       photoUrl: _nullableText(json['photo_url']),
       isGoalkeeper: json['is_goalkeeper'] == true,
-      isGuest: isGuest,
+      isGuest: json['is_guest'] == true || guestPlayerId != null,
     );
   }
 
@@ -48,13 +47,19 @@ class MatchLiveAddPlayerOptions {
     required this.guests,
   });
 
-  factory MatchLiveAddPlayerOptions.fromRpc(Object? raw) {
+  /// [sheetNames] : noms de la feuille du Live, par participant.
+  factory MatchLiveAddPlayerOptions.fromRpc(
+    Object? raw, {
+    Map<String, String> sheetNames = const {},
+  }) {
     final json = _map(raw);
     return MatchLiveAddPlayerOptions(
       matchId: (json['match_id'] ?? '').toString(),
       sessionState: (json['session_state'] ?? '').toString(),
-      roster: _options(json['roster']),
-      guests: _options(json['guests']),
+      roster: _options(withSheetNames(json['roster'], sheetNames)),
+      guests: _options(
+        withSheetNames(withGuestFirstNames(json['guests']), sheetNames),
+      ),
     );
   }
 

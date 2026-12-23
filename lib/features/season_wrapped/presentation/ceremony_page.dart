@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
@@ -179,7 +182,6 @@ class _GoldButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
       child: Material(
         color: enabled ? _kGold : _kGold.withValues(alpha: .22),
         borderRadius: BorderRadius.circular(14),
@@ -320,6 +322,9 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
       );
     }
     final last = _cats.length + 1;
+    // Une catégorie supprimée par l'admin pendant le vote (l'état est relu
+    // toutes les 5 minutes) ne doit pas laisser une étape qui n'existe plus.
+    if (_step > last) _step = last;
     final Widget body;
     if (_step == 0) {
       body = _Intro(
@@ -452,7 +457,6 @@ class _VoteStep extends StatelessWidget {
     final tile = Semantics(
       button: true,
       selected: selected,
-      label: c.name,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: c.isMe ? null : () => onPick(c.id),
@@ -467,9 +471,10 @@ class _VoteStep extends StatelessWidget {
               ring: selected,
             ),
             const SizedBox(height: 8),
-            Text(
+            WordSafeText(
               c.isMe ? '${c.name} (toi)' : c.name,
               maxLines: 2,
+              minScale: .5,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: WrappedType.label(
@@ -528,8 +533,14 @@ class _VoteStep extends StatelessWidget {
                     // Trois par ligne ; les nominés sont centrés, en hauteur
                     // dans l'espace libre et en largeur sur la dernière ligne.
                     // Largeur plafonnée et réduite sur un écran bas : photo ET
-                    // nom restent visibles au-dessus du bouton.
-                    final byHeight = (box.maxHeight - 64) / .9;
+                    // nom restent visibles au-dessus du bouton. Le nom garde
+                    // ses deux lignes même en texte agrandi : la seconde
+                    // départage deux joueurs du même prénom.
+                    final nameHeight = math.max(
+                      64.0,
+                      10 + 2 * MediaQuery.textScalerOf(context).scale(17 * 1.2),
+                    );
+                    final byHeight = (box.maxHeight - nameHeight) / .9;
                     final tileWidth = ((box.maxWidth - 16) / 3)
                         .clamp(0.0, 150.0)
                         .clamp(0.0, byHeight < 84 ? 84.0 : byHeight);
@@ -543,7 +554,7 @@ class _VoteStep extends StatelessWidget {
                             for (final c in category.candidates)
                               SizedBox(
                                 width: tileWidth,
-                                height: tileWidth * .9 + 64,
+                                height: tileWidth * .9 + nameHeight,
                                 child: _tile(c, tileWidth),
                               ),
                           ],
@@ -918,7 +929,7 @@ class _Reveal extends StatelessWidget {
                               ring: true,
                             ),
                             const SizedBox(height: 10),
-                            Text(
+                            WordSafeText(
                               w.candidate.name.toUpperCase(),
                               textAlign: TextAlign.center,
                               style: WrappedType.title(_kGold, size: 34),

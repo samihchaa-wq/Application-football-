@@ -43,7 +43,7 @@ Flutter, avec Supabase comme source de vérité pour toutes les données.
 
 ### Après le match
 
-- Vote anonyme de l’Homme du match, clos 24 heures après le coup d’envoi.
+- Vote anonyme de l’Homme du match, clos 24 heures après son ouverture.
 - Statistiques individuelles et collectives, saison par saison et toutes
   saisons confondues.
 - Badges automatiques et manuels, armoire à trophées, bilan de saison animé.

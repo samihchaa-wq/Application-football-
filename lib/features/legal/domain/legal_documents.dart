@@ -604,6 +604,10 @@ String legalVersionOf(LegalDocument document) =>
         ? clubContractVersion
         : legalVersion;
 
+/// « 2026-12-11 » (forme enregistrée) écrit « 11/12/2026 ».
+String legalVersionDate(String version) =>
+    version.split('-').reversed.join('/');
+
 LegalDocument? legalDocumentBySlug(String slug) {
   for (final document in legalDocuments) {
     if (document.slug == slug) return document;

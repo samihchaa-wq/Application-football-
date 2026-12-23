@@ -41,7 +41,7 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
     final phone = _phone.text.trim();
     if (phone.isNotEmpty && !phoneNumberPattern.hasMatch(phone)) {
       setState(() => _phoneError =
-          'Numéro invalide : chiffres, espaces et « + » uniquement.');
+          'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.');
       return;
     }
     Navigator.pop(
@@ -53,6 +53,7 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: Text('Coordonnées de ${widget.memberName}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -68,7 +69,10 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
             ),
           ),
           const SizedBox(height: 12),
-          const Text('Visibles par tous les membres du club dans l’Effectif.'),
+          const Text(
+            'Visible seulement par ce membre et par les administrateurs du '
+            'club.',
+          ),
         ],
       ),
       actions: [

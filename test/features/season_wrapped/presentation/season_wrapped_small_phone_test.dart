@@ -59,6 +59,8 @@ List<Override> _storyOverrides({List<ArmoireBadge> armoire = const []}) => [
 /// téléphone ou avec un texte très agrandi (l'appli force au moins ×1,1).
 void main() {
   const cas = [
+    // Le pire cas : très petit téléphone, texte au maximum de l'appli.
+    (Size(320, 568), 1.6),
     (Size(360, 640), 1.1),
     (Size(360, 640), 1.3),
     (Size(360, 740), 1.3),
@@ -111,6 +113,7 @@ void main() {
           await tester.pump();
         }
 
+        FlutterError.onError = ancien;
         expect(debordements, isEmpty);
       },
     );

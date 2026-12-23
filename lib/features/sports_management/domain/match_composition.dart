@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_match_finalization.dart';
@@ -253,11 +254,9 @@ class MatchComposition {
       squadSizeExceptionApproved: json['squad_size_exception_approved'] == true,
       publishedAt: _dateOrNull(json['published_at']),
       lastModifiedAt: _dateOrNull(json['last_modified_at']),
-      entries: entriesRaw is List
-          ? entriesRaw
-              .map((row) => MatchCompositionEntry.fromJson(_map(row)))
-              .toList()
-          : const [],
+      entries: withHomonymInitials(entriesRaw)
+          .map(MatchCompositionEntry.fromJson)
+          .toList(),
     );
   }
 
@@ -311,6 +310,11 @@ class MatchComposition {
   final DateTime? publishedAt;
   final DateTime? lastModifiedAt;
   final List<MatchCompositionEntry> entries;
+
+  /// Nom affiché de chaque participant, initiale des homonymes comprise.
+  Map<String, String> get namesByParticipant => {
+        for (final entry in entries) entry.participantId: entry.displayName,
+      };
 
   List<MatchCompositionEntry> entriesFor(MatchCompositionZone zone) {
     final result = entries.where((entry) => entry.zone == zone).toList();

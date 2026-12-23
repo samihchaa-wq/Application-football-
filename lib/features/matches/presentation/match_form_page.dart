@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/name_compare.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'dart:async';
 
@@ -27,6 +29,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_fie
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
@@ -323,7 +326,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         .toList(growable: false);
     final opponents = [
       ...dedupeOpponentsByName(state.opponents, keepId: _opponentId),
-    ]..sort((a, b) => a['name'].toString().compareTo(b['name'].toString()));
+    ]..sort((a, b) => compareNames('${a['name']}', '${b['name']}'));
 
     if (_seasonId.isEmpty && openSeasons.isNotEmpty) {
       _seasonId = openSeasons.first['id'].toString();
@@ -361,6 +364,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         key: _formKey,
         autovalidateMode: _autovalidate,
         child: ListView(
+          // Tout le formulaire reste construit : le contrôle d'un champ sorti
+          // de l'écran était sauté à l'enregistrement.
+          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
           children: [
             MatchFormSection(
@@ -528,6 +534,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   mode: _launchMode,
                   customAt: _customLaunchAt,
                   enabled: !busy,
+                  opensPredictions: ref.watch(
+                    clubModuleEnabledProvider(ClubModule.predictions),
+                  ),
                   onModeChanged: (mode) => setState(() {
                     _launchMode = mode;
                     _launchScheduleChanged = true;
@@ -549,6 +558,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   onEdited: () => _addressEditedByUser = true,
                   onPickVenue: () => _pickVenue(canManage),
                   showRemember: !_isInternal,
+                  isHome: _isHome,
                   remember: _rememberAddressAsDefault,
                   onRememberChanged: (value) =>
                       setState(() => _rememberAddressAsDefault = value),
@@ -599,6 +609,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Nouvel adversaire'),
         content: TextField(
           controller: controller,
@@ -628,9 +639,10 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       final createAnyway = await showDialog<bool>(
             context: context,
             builder: (dialogContext) => AlertDialog(
+              scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
-                'Une équipe nommée « $trimmedName » existe déjà. '
+                'Une équipe nommée «\u00A0$trimmedName\u00A0» existe déjà. '
                 'Tu peux quand même créer un nouvel adversaire avec exactement le même nom.',
               ),
               actions: [
@@ -738,7 +750,12 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   Future<void> _submit() async {
     if (_seasonId.isEmpty) {
-      await showSeasonRequiredDialog(context);
+      final created = await showSeasonRequiredDialog(context);
+      if (created && mounted) {
+        await ref
+            .read(matchesControllerProvider.notifier)
+            .load(allSeasons: true, forceRefresh: true);
+      }
       return;
     }
     if (!validateAndRevealFirstError(_formKey.currentState!)) {

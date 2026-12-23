@@ -1,8 +1,11 @@
+import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
+import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
@@ -13,6 +16,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_info_tab
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -43,7 +47,7 @@ class MatchLineupPage extends ConsumerWidget {
     // antérieur à l'annulation mène au calendrier, sur sa carte qui
     // l'annonce.
     if (matchInfo?.isCancelled ?? false) {
-      return _CancelledMatchRedirect(matchId: matchId);
+      return Scaffold(body: RouteRedirect('/matches?match=$matchId'));
     }
     final tooFarAway = isMatchTooFarAway(
       matchInfo?.kickoffAt,
@@ -77,7 +81,8 @@ class MatchLineupPage extends ConsumerWidget {
     // Une seule frontière temporelle : à T-15 le prono disparaît au moment
     // exact où le Live devient disponible.
     final liveTooEarly = isMatchLiveTooEarly(matchInfo?.kickoffAt);
-    final predictionClosed = isMatchPredictionClosed(matchInfo?.kickoffAt);
+    final predictionClosed = isMatchPredictionClosed(matchInfo?.kickoffAt) ||
+        !(ref.watch(clubModuleStateProvider(ClubModule.predictions)) ?? true);
 
     if (isAdmin) {
       final adminSection = section == 'prediction' && predictionClosed
@@ -130,6 +135,7 @@ class MatchLineupPage extends ConsumerWidget {
                 ..invalidate(matchCoreProvider(matchId))
                 ..invalidate(upcomingMatchFixtureProvider(matchId))
                 ..invalidate(publishedMatchCompositionProvider(matchId))
+                ..invalidate(internalMatchCompositionProvider(matchId))
                 ..invalidate(matchAvailabilityBoardProvider(matchId))
                 ..invalidate(matchInfoProvider(matchId))
                 ..invalidate(inlineMatchPredictionProvider(matchId));
@@ -185,12 +191,17 @@ class MatchLineupPage extends ConsumerWidget {
                       ),
                   ],
                   selected: {resolvedSection},
-                  onSelectionChanged: (selection) {
+                  onSelectionChanged: (selection) async {
                     // La vidéo de la compo peut se lancer à l'arrivée :
                     // l'appui la débloque sur iPhone.
                     if (selection.first == 'composition') {
                       primeStadiumVideo();
                     }
+                    // Compte rendu (saisi par le coach dans l'onglet Live) ou
+                    // pronostic : changer d'onglet l'efface.
+                    final leave =
+                        await confirmLeaving(context, Navigator.of(context));
+                    if (!leave || !context.mounted) return;
                     context.go(
                       '/matches/$matchId/lineup?section=${selection.first}',
                     );
@@ -239,30 +250,6 @@ class MatchLineupPage extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Ouvre le calendrier sur la carte du match annulé, à la place de sa fiche.
-class _CancelledMatchRedirect extends StatefulWidget {
-  const _CancelledMatchRedirect({required this.matchId});
-
-  final String matchId;
-
-  @override
-  State<_CancelledMatchRedirect> createState() =>
-      _CancelledMatchRedirectState();
-}
-
-class _CancelledMatchRedirectState extends State<_CancelledMatchRedirect> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.go('/matches?match=${widget.matchId}');
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => const Scaffold();
 }
 
 class _MatchInfoOnlyPage extends ConsumerWidget {

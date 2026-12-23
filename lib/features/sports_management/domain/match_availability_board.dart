@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
@@ -138,12 +139,8 @@ class MatchAvailabilityBoard {
       compositionPublished: json['composition_published'] == true,
       squadSizeLimit: (json['squad_size_limit'] as num?)?.toInt() ?? 14,
       convocationState: (json['convocation_state'] ?? 'draft').toString(),
-      players: (json['players'] as List? ?? const [])
-          .map(
-            (player) => MatchAvailabilityBoardPlayer.fromJson(
-              Map<String, dynamic>.from(player as Map),
-            ),
-          )
+      players: withHomonymInitials(json['players'])
+          .map(MatchAvailabilityBoardPlayer.fromJson)
           .where(
             (player) =>
                 player.status != MatchAvailabilityBoardStatus.ignored ||

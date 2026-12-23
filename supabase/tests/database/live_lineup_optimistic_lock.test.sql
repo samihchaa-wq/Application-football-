@@ -146,7 +146,7 @@ select throws_ok(
     null,
     7
   )$$,
-  '40001',
+  'PT409',
   'une seconde sauvegarde fondée sur la révision obsolète 7 est refusée'
 );
 

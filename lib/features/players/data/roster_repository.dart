@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -56,6 +57,14 @@ class RosterPlayer {
 
   String get fullName => '$firstName $lastName'.trim();
 
+  /// Fiche d'un compte supprimé : elle reste en base pour les matchs joués,
+  /// mais il n'y a plus rien à en faire dans l'effectif.
+  bool get isDeletedAccount =>
+      !isActive &&
+      linkedProfileId == null &&
+      RegExp(r'^ancien joueur( \d+)?$', caseSensitive: false)
+          .hasMatch(fullName);
+
   String? get linkedProfileLabel {
     final name = linkedProfileName?.trim() ?? '';
     if (name.isNotEmpty) return name;
@@ -91,6 +100,27 @@ class LinkableProfile {
   }
 }
 
+/// Noms affichés à l'admin : le nom complet pour deux homonymes, sans quoi il
+/// relie un compte ou supprime une fiche au hasard.
+Map<String, String> rosterNames(Iterable<RosterPlayer> players) =>
+    distinctNamesById(
+      players,
+      id: (player) => player.id,
+      name: (player) => player.displayName,
+      whenShared: (player) => capitalizePersonName(player.fullName),
+    );
+
+/// Même règle pour les comptes proposés dans une liste de choix.
+Map<String, String> linkableNames(Iterable<LinkableProfile> profiles) =>
+    distinctNamesById(
+      profiles,
+      id: (profile) => profile.id,
+      name: (profile) => profile.displayName,
+      whenShared: (profile) => capitalizePersonName(
+        '${profile.displayName} ${profile.lastName}',
+      ),
+    );
+
 class RosterRepository {
   RosterRepository(this._client);
 
@@ -123,32 +153,35 @@ class RosterRepository {
         photo_url
       )
     ''').eq('season_id', seasonId);
-    final players = (rows as List).map((row) {
-      final map = Map<String, dynamic>.from(row);
-      final profileRaw = map['profiles'];
-      final profile =
-          profileRaw is Map ? Map<String, dynamic>.from(profileRaw) : null;
-      final profilePhoto = profile?['photo_url']?.toString();
-      final seasonPhoto = map['photo_url']?.toString();
-      final photo = (profilePhoto != null && profilePhoto.trim().isNotEmpty)
-          ? profilePhoto
-          : (seasonPhoto != null && seasonPhoto.trim().isNotEmpty)
-              ? seasonPhoto
-              : null;
-      return RosterPlayer(
-        id: map['id'].toString(),
-        firstName: (map['first_name'] ?? '').toString(),
-        lastName: (map['last_name'] ?? '').toString(),
-        isGoalkeeper: map['is_goalkeeper'] == true,
-        isCoach: map['is_coach'] == true,
-        isActive: map['is_active'] != false,
-        linkedProfileId: map['profile_id']?.toString(),
-        linkedProfileName: profile?['first_name']?.toString(),
-        linkedProfileUsername: null,
-        linkedProfileSurnom: profile?['surnom']?.toString(),
-        photoUrl: photo,
-      );
-    }).toList();
+    final players = (rows as List)
+        .map((row) {
+          final map = Map<String, dynamic>.from(row);
+          final profileRaw = map['profiles'];
+          final profile =
+              profileRaw is Map ? Map<String, dynamic>.from(profileRaw) : null;
+          final profilePhoto = profile?['photo_url']?.toString();
+          final seasonPhoto = map['photo_url']?.toString();
+          final photo = (profilePhoto != null && profilePhoto.trim().isNotEmpty)
+              ? profilePhoto
+              : (seasonPhoto != null && seasonPhoto.trim().isNotEmpty)
+                  ? seasonPhoto
+                  : null;
+          return RosterPlayer(
+            id: map['id'].toString(),
+            firstName: (map['first_name'] ?? '').toString(),
+            lastName: (map['last_name'] ?? '').toString(),
+            isGoalkeeper: map['is_goalkeeper'] == true,
+            isCoach: map['is_coach'] == true,
+            isActive: map['is_active'] != false,
+            linkedProfileId: map['profile_id']?.toString(),
+            linkedProfileName: profile?['first_name']?.toString(),
+            linkedProfileUsername: null,
+            linkedProfileSurnom: profile?['surnom']?.toString(),
+            photoUrl: photo,
+          );
+        })
+        .where((player) => !player.isDeletedAccount)
+        .toList();
     players.sort(
       (a, b) => compareNames(a.displayName, b.displayName),
     );
@@ -158,7 +191,12 @@ class RosterRepository {
   Future<List<LinkableProfile>> fetchLinkableProfiles() async {
     final rows = await _client
         .from('profiles')
-        .select('id,first_name,surnom,status')
+        // Le nom de famille du compte n'est pas lisible ici ; celui de sa
+        // fiche d'effectif, oui.
+        .select(
+          'id,first_name,surnom,status,'
+          'season_players!season_players_profile_id_fkey(last_name)',
+        )
         .eq('status', 'active')
         .neq('id', '00000000-0000-0000-0000-000000000001')
         .order('first_name');
@@ -168,7 +206,7 @@ class RosterRepository {
           (row) => LinkableProfile(
             id: row['id'].toString(),
             firstName: (row['first_name'] ?? '').toString(),
-            lastName: '',
+            lastName: rosterLastName(row['season_players']),
             surnom: (row['surnom'] ?? '').toString(),
             username: '',
           ),
@@ -212,7 +250,7 @@ class RosterRepository {
     required bool isGoalkeeper,
     bool isCoach = false,
   }) async {
-    final f = firstName.trim();
+    final f = capitalizePersonName(firstName);
     if (f.isEmpty) {
       throw ArgumentError('Le prénom est obligatoire.');
     }
@@ -303,7 +341,7 @@ class RosterRepository {
     required bool isGoalkeeper,
     bool isCoach = false,
   }) async {
-    final f = firstName.trim();
+    final f = capitalizePersonName(firstName);
     if (f.isEmpty) {
       throw ArgumentError('Le prénom est obligatoire.');
     }

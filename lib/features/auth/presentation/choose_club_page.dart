@@ -82,7 +82,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
       problem = 'Renseigne ton prénom et ton nom.';
     } else if (!create && !inviteCodePattern.hasMatch(code)) {
       problem =
-          'Saisis le code d’invitation de ton club : 8 lettres ou chiffres.';
+          'Saisis le code d’invitation de ton club : 8 à 12 lettres ou chiffres.';
     } else if (create && (clubName.length < 2 || clubName.length > 80)) {
       problem = 'Le nom du club doit compter entre 2 et 80 caractères.';
     } else if (create && shortName.length > 12) {

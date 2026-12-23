@@ -1,7 +1,7 @@
 part of 'admin_page.dart';
 
 final _adminHistoricalPlayersProvider =
-    FutureProvider<List<AdminHistoricalPlayer>>((ref) {
+    FutureProvider.autoDispose<List<AdminHistoricalPlayer>>((ref) {
   return ref.watch(adminRepositoryProvider).fetchHistoricalPlayers();
 });
 
@@ -74,9 +74,17 @@ class _MemberValue extends StatelessWidget {
 }
 
 class _ProfileCard extends ConsumerStatefulWidget {
-  const _ProfileCard({required this.profile, this.effectif, this.rosterPlayer});
+  const _ProfileCard({
+    required this.profile,
+    required this.name,
+    this.effectif,
+    this.rosterPlayer,
+  });
 
   final AdminProfileItem profile;
+
+  /// Nom affiché dans la liste : complet pour deux homonymes.
+  final String name;
 
   /// Null tant que l'effectif charge, ou s'il n'y a pas de saison ouverte.
   final _EffectifContext? effectif;
@@ -225,7 +233,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
               content: Text(
                 player.linkedProfileId != null && player.displayName != name
                     ? 'Prénom de la fiche enregistré. Ce joueur a un compte : '
-                        'l’appli affiche « ${player.displayName} », le nom '
+                        'l’appli affiche «\u00A0${player.displayName}\u00A0», le nom '
                         'qu’il a choisi sur son compte.'
                     : 'Prénom de la fiche joueur enregistré.',
               ),
@@ -320,8 +328,11 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
       final confirmed = await _confirm(
         context,
         'Supprimer ce compte\u00A0?',
-        '${profile.displayName} sera supprimé définitivement. '
-            'Pour bloquer uniquement la connexion, utilise « Archiver ».',
+        '${profile.displayName} perd son compte et quitte l’effectif, '
+            'définitivement. Ses matchs et ses statistiques restent, sous le '
+            'nom «\u00A0Ancien joueur\u00A0».\n\n'
+            'Pour bloquer uniquement la connexion, utilise '
+            '«\u00A0Archiver\u00A0».',
       );
       if (!confirmed || !context.mounted) return;
       if (!await confirmTwoFactorForSensitiveAction(context, ref)) return;
@@ -491,6 +502,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                               final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (dialogContext) => AlertDialog(
+                                      scrollable: true,
                                       title: Text(
                                         granting
                                             ? 'Donner les droits d’administrateur\u00A0?'
@@ -680,7 +692,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     _PendingProfileActions(
                       profile: profile,
                       onValidate: () async {
-                        final choice = await _askPlayerLink(context, ref);
+                        final choice =
+                            await _askPlayerLink(context, ref, profile);
                         if (choice == null) return;
                         await run(
                           () async {
@@ -736,7 +749,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                       size: 40,
                     ),
               title: Text(
-                profile.displayName,
+                widget.name,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               // La ligne repliée ne montre que le portrait et le nom.

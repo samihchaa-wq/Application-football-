@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
 
@@ -407,7 +408,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   key: const Key('cockpit-more-2fa'),
                   leading: const Icon(Icons.shield_outlined),
                   title: const Text('Double authentification'),
-                  subtitle: const Text('Code à 6 chiffres à la connexion'),
+                  subtitle:
+                      const Text('Code demandé avant les actions sensibles'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -472,7 +474,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
               icon: Icons.hourglass_bottom_outlined,
               color: AppTheme.warning,
               title:
-                  '${totals.trialsEnding7d} mois gratuit(s) finissent cette semaine',
+                  '${AppFormats.counted(totals.trialsEnding7d!, 'mois gratuit finit', 'mois gratuits finissent')} cette semaine',
               subtitle:
                   'Les administrateurs ont reçu l’e-mail de rappel 10 jours avant.',
               onTap: () => _openClubs(
@@ -484,7 +486,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
             ListTile(
               title: const Text('Échéances des 30 prochains jours'),
               subtitle: Text(
-                '${due.length} club(s) · ${_euros(totals.due30dCents)} attendus',
+                '${AppFormats.counted(due.length, 'club')} · ${_euros(totals.due30dCents)} attendus',
               ),
             ),
             ...due.take(5).map((team) => _dueTile(team, now)),
@@ -503,7 +505,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
               key: 'platform-todo-suspended',
               icon: Icons.pause_circle_outlined,
               color: AppTheme.error,
-              title: '${totals.suspended} club(s) suspendu(s)',
+              title: AppFormats.counted(
+                  totals.suspended!, 'club suspendu', 'clubs suspendus'),
               subtitle:
                   'Leurs données sont gardées 3 ans : un paiement noté rouvre l’accès.',
               onTap: () => _openClubs(PlatformClubFilter.suspended),
@@ -514,7 +517,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
               icon: Icons.delete_outlined,
               color: AppTheme.error,
               title:
-                  '${toDelete.length} club(s) effacé(s) dans moins de 90 jours',
+                  '${AppFormats.counted(toDelete.length, 'club effacé', 'clubs effacés')} dans moins de 90 jours',
               subtitle:
                   'Impayés depuis presque 3 ans. Un paiement noté annule l’effacement.',
               onTap: () => _openClubs(PlatformClubFilter.suspended),
@@ -545,7 +548,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     // Rouge : sauvegarde absente ou de plus de 36 h. Orange : un échec dans
     // l'heure, ou sauvegarde de plus de 30 h.
     final red = backupAge == null || backupAge > const Duration(hours: 36);
-    final orange = failed > 0 || backupAge! > const Duration(hours: 30);
+    final orange = failed > 0 ||
+        (backupAge != null && backupAge > const Duration(hours: 30));
     final (verdictColor, verdictLabel) = red
         ? (AppTheme.error, 'Rouge · à regarder')
         : orange
@@ -683,7 +687,8 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
           ],
         ),
         const SizedBox(height: 16),
-        Text('${clubs.length} club(s) sur ${snapshot.teams.length}'),
+        Text(
+            '${AppFormats.counted(clubs.length, 'club')} sur ${snapshot.teams.length}'),
         const SizedBox(height: 8),
         if (snapshot.teams.isEmpty)
           const _Empty('Aucun club inscrit pour le moment.')
@@ -797,7 +802,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
           _StateLabel(team),
           Text(
             '${_count(team.players)} joueurs · ${_rate(team.visitsPerDay)} visites/jour · '
-            'depuis ${formatSeniority(team.createdAt, now)}',
+            'depuis ${formatSeniority(team.createdAt, now).toLowerCase()}',
           ),
           Text(
             team.nextDueAt == null

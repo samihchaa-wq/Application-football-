@@ -203,6 +203,12 @@ void main() {
 
     expect(repository.calls, isEmpty);
     expect(find.text('Nouvelle dépense'), findsOneWidget);
+    // Sans explication, « Valider » semblait ne pas marcher.
+    expect(find.text('Écris au moins 2 caractères.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Ma');
+    await tester.pump();
+    expect(find.text('Écris au moins 2 caractères.'), findsNothing);
   });
 
   testWidgets('sans saison ouverte, rien n’est chargé', (tester) async {

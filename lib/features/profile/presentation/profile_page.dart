@@ -11,6 +11,7 @@ import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/profile/presentation/my_data_section.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -168,7 +169,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               child: Semantics(
                                 button: true,
                                 enabled: !busy,
-                                label: photoActionLabel,
                                 child: Material(
                                   color: AppTheme.primary,
                                   shape: const CircleBorder(),
@@ -279,7 +279,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           labelText: 'Téléphone (optionnel)',
                           helperText:
                               'Visible seulement par les administrateurs du club.',
-                          helperMaxLines: 2,
                           errorText: _phoneError,
                           isDense: true,
                         ),
@@ -320,7 +319,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       ),
                       const SizedBox(width: 8),
                     ],
-                    const Text('Enregistrer les modifications'),
+                    const Flexible(
+                      child: Text(
+                        'Enregistrer les modifications',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -419,7 +423,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final phone = _phoneController.text.trim();
     final phoneError = phone.isEmpty || phoneNumberPattern.hasMatch(phone)
         ? null
-        : 'Numéro invalide : chiffres, espaces et « + » uniquement.';
+        : 'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.';
 
     setState(() {
       _localError = null;
@@ -489,124 +493,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _changePassword(BuildContext context) async {
-    final currentController = TextEditingController();
-    final passwordController = TextEditingController();
-    final confirmationController = TextEditingController();
-    final result = await showDialog<({String current, String next})>(
+    final changed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        String? validationError;
-        return StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
-            title: const Text('Changer le mot de passe'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Un AutofillGroup dédié + un seul champ marqué
-                // "newPassword" : avec deux champs identiquement tagués,
-                // certains navigateurs (Safari en particulier) confondent
-                // les deux champs après la confirmation et le premier
-                // redevient impossible à retoucher (le clavier ne se
-                // réaffiche plus).
-                AutofillGroup(
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: currentController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: const InputDecoration(
-                          labelText: 'Mot de passe actuel',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: passwordController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.newPassword],
-                        decoration: const InputDecoration(
-                          labelText: 'Nouveau mot de passe',
-                          helperText: PasswordPolicy.helperText,
-                          helperMaxLines: 4,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: confirmationController,
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.newPassword],
-                        decoration: const InputDecoration(
-                          labelText: 'Confirmation',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (validationError != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    validationError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final password = passwordController.text;
-                  final policyError = PasswordPolicy.validate(password);
-                  final error = policyError ??
-                      (password != confirmationController.text
-                          ? 'Les deux mots de passe ne correspondent pas.'
-                          : (currentController.text.isEmpty
-                              ? 'Saisis ton mot de passe actuel.'
-                              : null));
-                  if (error != null) {
-                    setDialogState(() => validationError = error);
-                    return;
-                  }
-                  Navigator.pop(
-                    dialogContext,
-                    (current: currentController.text, next: password),
-                  );
-                },
-                child: const Text('Modifier'),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (_) => const ChangePasswordDialog(),
     );
-    currentController.dispose();
-    passwordController.dispose();
-    confirmationController.dispose();
-    if (result == null || !mounted) return;
-    final changed =
-        await ref.read(authControllerProvider.notifier).changePassword(
-              currentPassword: result.current,
-              newPassword: result.next,
-            );
-    if (!mounted) return;
     // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
-    final error = ref.read(authControllerProvider).error;
-    ScaffoldMessenger.of(this.context).showSnackBar(
-      SnackBar(
-        content: Text(
-          changed
-              ? 'Mot de passe modifié.'
-              : (error ?? 'Mot de passe inchangé.'),
-        ),
-      ),
+    if (changed != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Mot de passe modifié.')),
     );
   }
 }
@@ -625,15 +519,147 @@ class _ProfileMetaChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppTheme.outline.withValues(alpha: .44)),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w400,
-                ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: AppTheme.textSecondary,
+              fontWeight: FontWeight.w400,
+            ),
+      ),
+    );
+  }
+}
+
+/// Changer le mot de passe. Un refus (mot de passe actuel faux, règle non
+/// respectée, réseau coupé) s'affiche dans la fenêtre : la refermer obligeait
+/// à retaper les trois champs.
+class ChangePasswordDialog extends ConsumerStatefulWidget {
+  const ChangePasswordDialog({super.key});
+
+  @override
+  ConsumerState<ChangePasswordDialog> createState() =>
+      _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _sending = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirmation.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_sending) return;
+    final error = PasswordPolicy.validate(_next.text) ??
+        (_next.text != _confirmation.text
+            ? 'Les deux mots de passe ne correspondent pas.'
+            : _current.text.isEmpty
+                ? 'Saisis ton mot de passe actuel.'
+                : _current.text == _next.text
+                    ? 'Choisis un mot de passe différent de l’ancien.'
+                    : null);
+    setState(() {
+      _error = error;
+      _sending = error == null;
+    });
+    if (error != null) return;
+    final controller = ref.read(authControllerProvider.notifier);
+    final changed = await controller.changePassword(
+      currentPassword: _current.text,
+      newPassword: _next.text,
+      confirmTwoFactor: () => confirmTwoFactorForSensitiveAction(context, ref),
+    );
+    if (!mounted) return;
+    if (changed) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _sending = false;
+      _error =
+          ref.read(authControllerProvider).error ?? 'Mot de passe inchangé.';
+    });
+    controller.clearError();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_sending,
+      child: AlertDialog(
+        scrollable: true,
+        title: const Text('Changer le mot de passe'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Un AutofillGroup dédié + un seul champ marqué
+            // "newPassword" : avec deux champs identiquement tagués,
+            // certains navigateurs (Safari en particulier) confondent
+            // les deux champs après la confirmation et le premier
+            // redevient impossible à retoucher (le clavier ne se
+            // réaffiche plus).
+            AutofillGroup(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _current,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: const InputDecoration(
+                      labelText: 'Mot de passe actuel',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _next,
+                    obscureText: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Nouveau mot de passe',
+                      helperText: PasswordPolicy.helperText,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmation,
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmation',
+                    ),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ],
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _sending ? null : () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: _sending ? null : _submit,
+            child: Text(_sending ? 'Modification…' : 'Modifier'),
           ),
         ],
       ),
@@ -655,9 +681,18 @@ class ContactEmailDialog extends ConsumerStatefulWidget {
 
 class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   late final TextEditingController _controller;
+  final _passwordController = TextEditingController();
   bool _sending = false;
   bool _sent = false;
   String? _error;
+  String? _passwordError;
+
+  String get _email => _controller.text.trim().toLowerCase();
+
+  /// Une session laissée ouverte ne suffit pas pour choisir l'adresse qui
+  /// permet de reprendre le compte. Renvoyer le lien à l'adresse déjà en
+  /// attente ne demande rien.
+  bool get _needsPassword => _email != widget.pendingEmail?.toLowerCase();
 
   @override
   void initState() {
@@ -670,31 +705,54 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   @override
   void dispose() {
     _controller.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _send() async {
-    final email = _controller.text.trim();
+    final email = _email;
+    final needsPassword = _needsPassword;
+    String? error;
     if (!looksLikeEmail(email)) {
-      setState(() => _error = 'Saisis une adresse e-mail valide.');
+      error = 'Saisis une adresse e-mail valide.';
+    } else if (email == widget.confirmedEmail?.toLowerCase()) {
+      error = 'C’est déjà l’adresse de ton compte.';
+    }
+    final passwordError = needsPassword && _passwordController.text.isEmpty
+        ? 'Saisis ton mot de passe actuel.'
+        : null;
+    if (error != null || passwordError != null) {
+      setState(() {
+        _error = error;
+        _passwordError = error == null ? passwordError : null;
+      });
       return;
     }
     setState(() {
       _sending = true;
       _error = null;
+      _passwordError = null;
     });
     try {
-      await ref.read(accountEmailRepositoryProvider).requestConfirmation(email);
+      await ref.read(accountEmailRepositoryProvider).requestConfirmation(
+            email,
+            currentPassword: needsPassword ? _passwordController.text : null,
+          );
       if (mounted) setState(() => _sent = true);
     } catch (error) {
       if (mounted) {
         // Les StateError de ce dépôt portent déjà un message en français ;
         // toute autre erreur (réseau, serveur) passe par la traduction au lieu
         // d'afficher son texte technique.
-        setState(
-          () => _error =
-              error is StateError ? error.message : humanizeError(error),
-        );
+        final message =
+            error is StateError ? error.message : humanizeError(error);
+        setState(() {
+          if (needsPassword) {
+            _passwordError = message;
+          } else {
+            _error = message;
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -705,11 +763,13 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   Widget build(BuildContext context) {
     final confirmed = widget.confirmedEmail;
     return AlertDialog(
+      scrollable: true,
       title: const Text('Adresse e-mail'),
       content: _sent
           ? const Text(
               'Un lien de confirmation vient d’être envoyé. Ouvre-le pour '
-              'valider ton adresse : elle ne sera utilisable qu’ensuite.',
+              'valider ton adresse : elle ne sera utilisable qu’ensuite.\n\n'
+              'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
             )
           : Column(
               mainAxisSize: MainAxisSize.min,
@@ -728,12 +788,29 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                 TextField(
                   controller: _controller,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: _needsPassword ? TextInputAction.next : null,
                   decoration: InputDecoration(
                     labelText: 'Adresse e-mail',
                     errorText: _error,
                   ),
-                  onSubmitted: (_) => _send(),
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: _needsPassword ? null : (_) => _send(),
                 ),
+                if (_needsPassword) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('contact-email-password'),
+                    controller: _passwordController,
+                    obscureText: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: 'Mot de passe actuel',
+                      errorText: _passwordError,
+                    ),
+                    onSubmitted: (_) => _send(),
+                  ),
+                ],
               ],
             ),
       actions: [

@@ -38,6 +38,13 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   final CompositionLanding _publishedLanding = CompositionLanding();
   bool _loading = true;
   bool _busy = false;
+
+  /// Match entre nous : les équipes ouvertes restent en place derrière les
+  /// autres onglets, sinon aller voir l'effectif effaçait la saisie.
+  bool _internalTeamsOpened = false;
+
+  /// L'effectif a bougé pendant que l'écran était occupé : à relire ensuite.
+  bool _squadSyncPending = false;
   String? _error;
 
   _AdminStep _stepFrom(String? value) {
@@ -127,12 +134,14 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   /// Tirer pour rafraîchir ne doit jamais écraser une saisie en cours : la
   /// composition modifiée mais pas enregistrée, ou une écriture qui tourne.
   Future<void> _refreshMatches() async {
-    if (_busy || _compositionDirty) {
+    // Composition, équipes entre nous ou compte rendu : tout repartirait de
+    // zéro.
+    if (_busy || hasUnsavedChanges(Navigator.of(context))) {
       _showMessage(
         _busy
-            ? 'Une opération est en cours : réessaie dans un instant.'
-            : 'Enregistre ta composition avant d\u2019actualiser : '
-                'elle serait perdue.',
+            ? 'Une opération est en cours\u00A0: réessaie dans un instant.'
+            : 'Enregistre d’abord ta saisie\u00A0: actualiser la page '
+                'l’effacerait.',
       );
       return;
     }
@@ -187,7 +196,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     }
   }
 
-  Future<void> _loadWorkspace(String matchId) async {
+  /// [keepEditing] : la composition publiée que l'admin vient de rouvrir pour
+  /// la modifier ne se referme pas toute seule quand un joueur répond.
+  Future<void> _loadWorkspace(
+    String matchId, {
+    bool keepEditing = false,
+  }) async {
     setState(() {
       _busy = true;
       _error = null;
@@ -288,7 +302,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         );
         _limitController.text = '${convocations.squadSizeLimit}';
         _compositionDirty = false;
-        _editingPublishedComposition = false;
+        _editingPublishedComposition &= keepEditing;
       });
     } catch (error) {
       if (mounted) setState(() => _error = humanizeError(error));
@@ -320,7 +334,13 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   /// prépare le match : sans ce rechargement, « en direct » voudrait dire « au
   /// prochain rafraîchissement manuel ». Une composition en cours d'édition
   /// n'est jamais écrasée : on la laisse telle quelle.
-  void _selectStep(_AdminStep next) {
+  Future<void> _selectStep(_AdminStep next) async {
+    // Compte rendu (saisi dans l'onglet Live) ou pronostic : changer d'onglet
+    // l'efface.
+    if ((_step == _AdminStep.live || _step == _AdminStep.prediction) &&
+        (!await confirmLeaving(context, Navigator.of(context)) || !mounted)) {
+      return;
+    }
     // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
     // sur iPhone.
     if (next == _AdminStep.composition) primeStadiumVideo();
@@ -393,21 +413,66 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
 
   /// Un joueur répond « Présent » ou « Absent », un autre admin modifie
   /// l'effectif : la base émet un signal sportif. Sans lui, l'écran ouvert
-  /// gardait les anciennes réponses jusqu'à ce qu'on le rouvre. On recharge
-  /// avec les mêmes précautions qu'au changement d'onglet : jamais pendant
-  /// un chargement, un enregistrement ou une composition en cours d'édition.
+  /// gardait les anciennes réponses jusqu'à ce qu'on le rouvre.
   void _reloadAfterSportsSignal(int? previous, int? next) {
     if (previous == null || next == null || next == previous) return;
+    _syncSquad();
+  }
+
+  /// Relit l'effectif, tout de suite ou dès que l'écran a fini ce qu'il fait.
+  void _syncSquad() {
     final matchId = _selectedMatchId;
-    if (matchId == null ||
-        _loading ||
+    if (matchId == null) return;
+    _squadSyncPending = _loading ||
         _busy ||
-        _compositionDirty ||
         _effectifSaving ||
-        (_effectifAutosave?.isActive ?? false)) {
+        (_effectifAutosave?.isActive ?? false);
+    if (_squadSyncPending) return;
+    unawaited(
+      _compositionDirty
+          ? _followSquad(matchId)
+          : _loadWorkspace(matchId, keepEditing: true),
+    );
+  }
+
+  /// L'effectif bouge pendant que l'admin compose : ses placements restent,
+  /// un joueur qui se désiste libère sa place, un nouveau rejoint le banc.
+  /// Sans cela, le serveur refusait ensuite toute la composition.
+  Future<void> _followSquad(String matchId) async {
+    final MatchConvocations convocations;
+    try {
+      convocations = await ref
+          .read(sportWaitlistRepositoryProvider)
+          .fetchMatchConvocations(matchId);
+    } catch (_) {
+      // Sans réseau, l'enregistrement le dira.
       return;
     }
-    unawaited(_loadWorkspace(matchId));
+    if (!mounted || _selectedMatchId != matchId || _postMatch) return;
+    if (_busy || _effectifSaving || (_effectifAutosave?.isActive ?? false)) {
+      _squadSyncPending = true;
+      return;
+    }
+    final before = _convokedPlayers;
+    _applyConvocations(convocations, adoptDecisions: true);
+    final after = _convokedPlayers;
+    String names(List<ConvocationPlayer> from, List<ConvocationPlayer> minus) {
+      final known = {for (final player in minus) player.participantId};
+      return [
+        for (final player in from)
+          // Le coach n'est jamais sur la feuille de match.
+          if (!player.isCoach && !known.contains(player.participantId))
+            player.displayName,
+      ].join(', ');
+    }
+
+    final gone = names(before, after);
+    final arrived = names(after, before);
+    if (gone.isEmpty && arrived.isEmpty) return;
+    _showMessage([
+      if (gone.isNotEmpty) 'Plus dans l’effectif\u00A0: $gone.',
+      if (arrived.isNotEmpty) 'Sur le banc\u00A0: $arrived.',
+    ].join(' '));
   }
 
   @override
@@ -416,10 +481,18 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
       sharedDataSignalProvider.select((s) => s.valueOrNull?.sportsRevision),
       _reloadAfterSportsSignal,
     );
+    if (_squadSyncPending) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _squadSyncPending) _syncSquad();
+      });
+    }
     // Pas de barre supérieure : la flèche retour se place à gauche du
     // bandeau du match. Tirer l'écran vers le bas recharge la fiche.
-    return Scaffold(
-      body: SafeArea(bottom: false, child: _buildBody()),
+    return UnsavedChangesGuard(
+      hasChanges: () => _compositionDirty && !_busy,
+      child: Scaffold(
+        body: SafeArea(bottom: false, child: _buildBody()),
+      ),
     );
   }
 
@@ -476,6 +549,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
                     ? _AdminStep.live
                     : _AdminStep.effectif)
                 : _step;
+
+    final showInternalTeams = isInternal && step == _AdminStep.composition;
+    _internalTeamsOpened |= showInternalTeams;
 
     // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
     // Effectif / Compo restent accessibles.
@@ -539,35 +615,49 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
             Text(_error!),
           ],
           const SizedBox(height: AppSpacing.sectionGap),
-          if (step == _AdminStep.info && _selectedMatchId != null)
-            MatchInfoTab(matchId: _selectedMatchId!)
-          else if (step == _AdminStep.live && _selectedMatchId != null)
-            MatchLiveTab(matchId: _selectedMatchId!)
-          else if (step == _AdminStep.prediction && _selectedMatchId != null)
-            InlineMatchPredictionCard(matchId: _selectedMatchId!)
-          else if (step == _AdminStep.composition &&
-              isInternal &&
-              _selectedMatchId != null)
-            InternalTeamCompositionView(
-              matchId: _selectedMatchId!,
-              editable: !_locked,
-            )
-          else if (_convocations != null && _composition != null)
-            MatchCompositionKitScope(
-              matchId: isInternal ? null : _selectedMatchId,
-              child: step == _AdminStep.effectif
-                  ? _buildEffectif()
-                  : _buildComposition(),
-            )
-          else if (_error == null && _selectedMatchId != null)
-            // Effectif et composition se chargent encore : sans ceci, la page
-            // restait vide, sans aucun signe de chargement.
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
-              child: Center(child: PfProgressIndicator()),
+          // Chaque onglet a sa clé : la barre de chargement, qui s'insère
+          // au-dessus dès qu'un joueur répond, faisait repartir de zéro ce que
+          // l'admin était en train de saisir.
+          if (_internalTeamsOpened && isInternal && _selectedMatchId != null)
+            Visibility(
+              key: const ValueKey('internal-teams'),
+              visible: showInternalTeams,
+              maintainState: true,
+              child: InternalTeamCompositionView(
+                matchId: _selectedMatchId!,
+                editable: !_locked,
+              ),
+            ),
+          if (_selectedMatchId != null && !showInternalTeams)
+            KeyedSubtree(
+              key: ValueKey(step),
+              child: _buildStep(step, _selectedMatchId!, isInternal),
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildStep(_AdminStep step, String matchId, bool isInternal) {
+    if (step == _AdminStep.info) return MatchInfoTab(matchId: matchId);
+    if (step == _AdminStep.live) return MatchLiveTab(matchId: matchId);
+    if (step == _AdminStep.prediction) {
+      return InlineMatchPredictionCard(matchId: matchId);
+    }
+    if (_convocations != null && _composition != null) {
+      return MatchCompositionKitScope(
+        matchId: isInternal ? null : matchId,
+        child: step == _AdminStep.effectif
+            ? _buildEffectif()
+            : _buildComposition(),
+      );
+    }
+    if (_error != null) return const SizedBox.shrink();
+    // Effectif et composition se chargent encore : sans ceci, la page restait
+    // vide, sans aucun signe de chargement.
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
+      child: Center(child: PfProgressIndicator()),
     );
   }
 }

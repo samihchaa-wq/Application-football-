@@ -444,11 +444,23 @@ async function deployedWebVersion(scopeUrl) {
   }
 }
 
+// La page a-t-elle une saisie pas encore enregistrée ? L'application pose alors
+// elle-même la question avant de changer de page. Sans réponse : non.
+function hasUnsavedChanges(client) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (event) => resolve(event.data === true);
+    setTimeout(() => resolve(false), 1000);
+    client.postMessage({ type: 'ASG_UNSAVED_CHANGES' }, [channel.port2]);
+  });
+}
+
 // Une application restée ouverte en arrière-plan garde sa version jusqu'à la
 // prochaine ouverture, pour ne pas couper ce qu'on y faisait. Toucher une
 // notification, c'est passer à autre chose : si une version plus récente est
 // en ligne, la page de la notification est rechargée dessus (avec la marque
-// de mise à jour de app_shell.js) au lieu de rester sur l'ancienne.
+// de mise à jour de app_shell.js) au lieu de rester sur l'ancienne, sauf si
+// une saisie y est en cours.
 function withDeploymentMarker(target, version) {
   const url = new URL(target);
   url.searchParams.set('_asg_release', version);
@@ -482,11 +494,12 @@ self.addEventListener('notificationclick', (event) => {
         // dessus, à la même adresse.
         const refresh = canNavigate
           ? Promise.all([deployedWebVersion(self.registration.scope), navigation])
-            .then(([deployed, opened]) => {
+            .then(async ([deployed, opened]) => {
               if (!deployed || deployed === WEB_VERSION) return null;
               const client = opened && typeof opened.navigate === 'function'
                 ? opened
                 : appWindow;
+              if (await hasUnsavedChanges(client)) return null;
               return client.navigate(withDeploymentMarker(target, deployed));
             })
             .catch(() => null)

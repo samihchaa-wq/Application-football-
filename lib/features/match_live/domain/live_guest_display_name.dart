@@ -1,12 +1,9 @@
-final RegExp _liveGuestSuffix = RegExp(
-  r'\s*\(invité\)\s*$',
-  caseSensitive: false,
-);
+import 'package:petit_filet/core/utils/homonyms.dart';
 
 /// Dans le Live, un invité est toujours affiché avec son prénom uniquement.
 /// Le nom complet reste conservé côté serveur et dans les écrans hors Live.
 String liveGuestFirstName(String value) {
-  final cleaned = value.replaceFirst(_liveGuestSuffix, '').trim();
+  final cleaned = withoutGuestMention(value);
   if (cleaned.isEmpty) return value.trim();
   return cleaned.split(RegExp(r'\s+')).first;
 }
@@ -17,17 +14,21 @@ Object? normalizeLiveLineupGuestNames(Object? raw) {
   if (raw is! Map) return raw;
 
   final lineup = Map<String, dynamic>.from(raw);
-  final entries = lineup['entries'];
-  if (entries is! List) return lineup;
+  if (lineup['entries'] is! List) return lineup;
+  lineup['entries'] = withGuestFirstNames(lineup['entries']);
+  return lineup;
+}
 
-  lineup['entries'] = [
-    for (final row in entries)
+/// Lignes de joueurs du serveur, chaque invité réduit à son prénom.
+Object? withGuestFirstNames(Object? rows) {
+  if (rows is! List) return rows;
+  return [
+    for (final row in rows)
       if (row is Map)
         _normalizeLiveLineupEntry(Map<String, dynamic>.from(row))
       else
         row,
   ];
-  return lineup;
 }
 
 Map<String, dynamic> _normalizeLiveLineupEntry(Map<String, dynamic> entry) {
@@ -51,6 +52,6 @@ Map<String, dynamic> _normalizeLiveLineupEntry(Map<String, dynamic> entry) {
 String? liveEventDisplayName(Object? value) {
   final text = value?.toString().trim();
   if (text == null || text.isEmpty || text == 'null') return null;
-  if (!_liveGuestSuffix.hasMatch(text)) return text;
+  if (withoutGuestMention(text) == text) return text;
   return liveGuestFirstName(text);
 }
