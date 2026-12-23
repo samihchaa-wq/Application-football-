@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
@@ -119,7 +120,7 @@ class _RosterList extends ConsumerWidget {
                         // le joueur qu'il a saisi.
                         if (player.displayName != player.rosterName)
                           'Fiche : ${player.rosterName}',
-                        if (!player.isActive) 'Archivé',
+                        if (!player.isActive) 'Retiré de l’effectif',
                       ].join(' · '),
                     ),
                     trailing: PopupMenuButton<String>(
@@ -222,7 +223,9 @@ class _RosterList extends ConsumerWidget {
                         PopupMenuItem(
                           value: player.isActive ? 'archive' : 'restore',
                           child: Text(
-                            player.isActive ? 'Archiver' : 'Réactiver',
+                            player.isActive
+                                ? 'Retirer de l’effectif'
+                                : 'Remettre dans l’effectif',
                           ),
                         ),
                         const PopupMenuItem(
@@ -415,9 +418,7 @@ Future<void> _showProfileLinkDialog(
                             : selectedProfileId,
                       );
                       ref.invalidate(rosterProvider(seasonId));
-                      if (dialogContext.mounted) {
-                        Navigator.pop(dialogContext);
-                      }
+                      if (dialogContext.mounted) closeWindow(dialogContext);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -430,6 +431,7 @@ Future<void> _showProfileLinkDialog(
                         );
                       }
                     } catch (exception) {
+                      if (!dialogContext.mounted) return;
                       setState(() {
                         saving = false;
                         error = humanizeError(exception);
@@ -497,7 +499,8 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
                     const Text(
                       'Le joueur est retiré définitivement de l’effectif. '
                       'Impossible s’il a déjà des matchs ou des statistiques : '
-                      'utilise alors «\u00A0Archiver\u00A0», qui ne supprime rien.',
+                      'utilise alors «\u00A0Retirer de l’effectif\u00A0», qui ne '
+                      'supprime rien.',
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -648,8 +651,9 @@ Future<void> _showPlayerDialog(
                           );
                         }
                         ref.invalidate(rosterProvider(seasonId));
-                        if (dialogContext.mounted) Navigator.pop(dialogContext);
+                        if (dialogContext.mounted) closeWindow(dialogContext);
                       } catch (exception) {
+                        if (!dialogContext.mounted) return;
                         setState(() {
                           saving = false;
                           error = humanizeError(exception);

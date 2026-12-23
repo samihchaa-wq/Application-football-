@@ -114,8 +114,12 @@ String humanizeError(Object? error) {
         return _knownMessage(error.message) ?? 'Cet élément existe déjà.';
       case '23503':
         // Suppression d'un joueur qui a de l'historique : la base explique
-        // quoi faire à la place (« Archiver »).
-        if (error.message.contains('Archiver')) return error.message;
+        // quoi faire à la place, sous l'ancien nom du bouton.
+        if (error.message.contains('« Archiver »')) {
+          return error.message.replaceFirst(
+              '« Archiver » pour le sortir de l’effectif',
+              '« Retirer de l’effectif » pour le mettre de côté');
+        }
         return _knownMessage(error.message) ??
             'Action impossible : cet élément est encore utilisé ailleurs.';
       case 'PGRST116':

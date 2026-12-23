@@ -363,15 +363,19 @@ class _DeleteHistoricalMatchButtonState
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      await ref
+      await container
           .read(historyEntryRepositoryProvider)
           .deleteMatch(widget.matchId);
-      refreshHistoricalArchives(ref);
+      refreshHistoricalArchives(container);
       messenger.showSnackBar(
         const SnackBar(content: Text('Match retiré de l’historique.')),
       );
-      await navigator.maybePop();
+      // Page déjà quittée à la main : ne pas fermer celle du dessous.
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+        await navigator.maybePop();
+      }
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
     } finally {

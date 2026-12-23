@@ -106,12 +106,13 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     );
     if (yes != true || !mounted) return;
     setState(() => _importing = true);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      final result = await ref
+      final result = await container
           .read(historyEntryRepositoryProvider)
           .importMatches(batch, entry);
+      refreshHistoricalArchives(container);
       if (!mounted) return;
-      refreshHistoricalArchives(ref);
       setState(() {
         _result = '${_matches(result.imported)} '
             '${AppFormats.plural(result.imported, 'importé')}, '

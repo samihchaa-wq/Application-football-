@@ -24,6 +24,20 @@ void main() {
     );
   });
 
+  test('supprimer un joueur qui a des matchs nomme le vrai bouton', () {
+    expect(
+      message(
+        '23503',
+        'Ce joueur a déjà des matchs ou des statistiques : il ne peut pas être '
+            'supprimé. Utilise « Archiver » pour le sortir de l’effectif sans '
+            'rien effacer.',
+      ),
+      'Ce joueur a déjà des matchs ou des statistiques : il ne peut pas être '
+      'supprimé. Utilise « Retirer de l’effectif » pour le mettre de côté sans '
+      'rien effacer.',
+    );
+  });
+
   test('un serveur surchargé se dit, au lieu d’une erreur sans explication',
       () {
     const lent = 'Le serveur met trop de temps à répondre. Réessaie.';

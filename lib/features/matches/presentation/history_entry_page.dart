@@ -203,12 +203,13 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     }
 
     setState(() => _saving = true);
+    final container = ProviderScope.containerOf(this.context, listen: false);
     try {
-      await ref.read(historyEntryRepositoryProvider).addMatch(draft);
+      await container.read(historyEntryRepositoryProvider).addMatch(draft);
+      // Le calendrier relit les archives au lieu d'attendre son cache.
+      refreshHistoricalArchives(container);
       if (!mounted) return;
       _savedCount += 1;
-      // Le calendrier relit les archives au lieu d'attendre son cache.
-      refreshHistoricalArchives(ref);
       final opponent = draft.opponent.trim();
       if (!context.opponents.contains(opponent)) {
         _context = HistoryEntryContext(
