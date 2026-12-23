@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 void main() {
   test('OpponentStadium.fromJson : vides et espaces deviennent absents', () {
@@ -88,7 +89,11 @@ void main() {
 
   testWidgets('suppression refusée (historique de matchs) : équipe conservée',
       (tester) async {
-    final repo = _FakeRepo([_fc])..failDelete = true;
+    final repo = _FakeRepo([_fc])
+      ..deleteError = const PostgrestException(
+        message: 'Opponent is used by match history and cannot be deleted',
+        code: '23503',
+      );
     await _pump(tester, repo);
     await tester.tap(find.byTooltip('Actions pour FC Sud'));
     await tester.pumpAndSettle();
@@ -99,6 +104,23 @@ void main() {
 
     expect(
         find.textContaining('possède un historique de matchs'), findsOneWidget);
+    expect(find.text('FC Sud'), findsOneWidget);
+  });
+
+  testWidgets('suppression sans réseau : le message parle du réseau',
+      (tester) async {
+    final repo = _FakeRepo([_fc])
+      ..deleteError = Exception('ClientException: Failed to fetch');
+    await _pump(tester, repo);
+    await tester.tap(find.byTooltip('Actions pour FC Sud'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('historique de matchs'), findsNothing);
+    expect(find.textContaining('Vérifie ton réseau'), findsOneWidget);
     expect(find.text('FC Sud'), findsOneWidget);
   });
 }
@@ -132,7 +154,7 @@ class _FakeRepo implements OpponentStadiumRepository {
   final saved = <String>[];
   final deleted = <String>[];
   bool failFetch = false;
-  bool failDelete = false;
+  Object? deleteError;
 
   @override
   Future<List<OpponentStadium>> fetchAll() async {
@@ -153,7 +175,8 @@ class _FakeRepo implements OpponentStadiumRepository {
 
   @override
   Future<void> deleteUnused(String id) async {
-    if (failDelete) throw Exception('historique');
+    final error = deleteError;
+    if (error != null) throw error;
     deleted.add(id);
     items = items.where((item) => item.id != id).toList();
   }
