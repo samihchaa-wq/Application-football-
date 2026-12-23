@@ -4,7 +4,7 @@
 
 ## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657 à valider)
 
-- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 14 migrations, toutes des ajouts (`20261224000000` à `20261224130000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
+- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 19 migrations, toutes des ajouts (`20261224000000` à `20261224180000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
 - **À publier** : au plus vite pour les images (quota Supabase de 100 images redimensionnées par mois pour toute l'organisation, 150 passées le seul 19/12 ; au-delà, coupure possible de tous les clubs). Et avant : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
 - Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
 - Règles à connaître pour la suite :
@@ -20,8 +20,16 @@
   - le serveur renvoie 1 000 lignes au plus par lecture, sans prévenir : une liste qui grandit avec le club passe par `fetchAllRows` ;
   - liste d'identifiants dans une adresse (`.in(…)`) : 200 au plus, au-delà la requête est refusée ; envoyer par lots de 100 ;
   - page quittée pendant un enregistrement : prendre `ProviderScope.containerOf` avant l'attente, et fermer une fenêtre avec `closeWindow` ;
-  - bouton placé sous une zone de geste : la zone doit entourer l'écran, pas le recouvrir (sinon elle prend l'appui).
-- Pas essayé pour de vrai : iPhone, notification reçue sur un téléphone, page de paiement Stripe.
+  - bouton placé sous une zone de geste : la zone doit entourer l'écran, pas le recouvrir (sinon elle prend l'appui) ;
+  - un onglet du menu ne ferme jamais un formulaire en cours d'enregistrement ;
+  - toute échéance de match (pronostics, effectif, Live, compte rendu) suit l'heure du serveur (`ServerClock.now()`), jamais celle du téléphone ;
+  - deux matchs d'une même saison peuvent porter la même journée (match annulé puis rejoué, championnat en deux phases) ;
+  - toute copie dans le presse-papiers passe par `copy_link_or_show.dart` : si le navigateur refuse, le texte s'affiche à copier à la main ;
+  - le contrôle des noms (lettres seulement) laisse passer « Ancien joueur 2 », écrit par l'anonymisation ;
+  - téléphone en largeur, très gros texte ou bandeau « Connexion perdue » : il reste parfois 250 points de haut, tout doit défiler ou rétrécir ;
+  - un déclencheur `update of colonne` ne part que si la requête nomme cette colonne : citer aussi celles dont elle est déduite (`match_date`, `match_time` → `kickoff_at`) ;
+  - ce qui est dessiné avant une page dans la même zone (menu de côté, bandeau) n'existe pas pour un lecteur d'écran, sauf si la page a son propre `Semantics(container: true)`.
+- Pas essayé pour de vrai : iPhone (seulement le même moteur de navigateur, WebKit), Firefox, lecteur d'écran, notification reçue sur un téléphone, page de paiement Stripe.
 
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 
