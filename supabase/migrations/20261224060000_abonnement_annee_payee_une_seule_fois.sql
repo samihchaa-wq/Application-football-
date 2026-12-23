@@ -118,6 +118,12 @@ declare
   v_stopped boolean := false;
   v_back timestamptz;
 begin
+  select * into v_payment from public.club_payments where id = p_payment_id for update;
+  if not found then
+    raise exception 'Paiement inconnu.' using errcode = 'PT404';
+  end if;
+  -- Après le verrou : la console et le message de Stripe peuvent arriver en
+  -- même temps pour le même remboursement.
   if p_stripe_refund_id is not null then
     select * into v_existing from private.club_refunds
     where stripe_refund_id = p_stripe_refund_id;
@@ -127,10 +133,6 @@ begin
     end if;
   end if;
 
-  select * into v_payment from public.club_payments where id = p_payment_id for update;
-  if not found then
-    raise exception 'Paiement inconnu.' using errcode = 'PT404';
-  end if;
   if p_amount_cents is null or p_amount_cents < 1
      or p_amount_cents > v_payment.amount_cents - v_payment.refunded_cents then
     raise exception 'Montant à rembourser invalide (au plus % centimes).',
