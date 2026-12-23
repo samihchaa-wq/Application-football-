@@ -94,41 +94,52 @@ void main() {
     });
   });
 
-  group('routeur complet', () {
-    Future<GoRouter> pumpRouter(
-      WidgetTester tester,
-      ValueNotifier<bool?> sportsEnabled,
-    ) async {
-      final router = GoRouter(
-        initialLocation: _effectif,
-        refreshListenable: sportsEnabled,
-        redirect: (context, state) => resolveAuthRedirect(
+  Future<GoRouter> pumpRouter(
+    WidgetTester tester,
+    ValueNotifier<bool?> sportsEnabled,
+  ) async {
+    final router = GoRouter(
+      initialLocation: _effectif,
+      refreshListenable: sportsEnabled,
+      redirect: (context, state) => resolveAuthRedirect(
+        authState: _signedIn,
+        uri: state.uri,
+        matchedLocation: state.matchedLocation,
+        sportsManagementEnabled: sportsEnabled.value,
+      ),
+      routes: [
+        for (final path in [
+          '/matches',
+          '/matches/:matchId',
+          '/matches/:matchId/lineup',
+          '/matches/:matchId/prediction',
+          '/auth/loading',
+          '/auth/sign-in',
+        ])
+          GoRoute(
+            path: path,
+            builder: (_, state) => Text(state.uri.toString()),
+          ),
+      ],
+    );
+    sportsEnabled.addListener(
+      () => resumeWaitingPage(
+        router,
+        (uri, location) => resolveAuthRedirect(
           authState: _signedIn,
-          uri: state.uri,
-          matchedLocation: state.matchedLocation,
+          uri: uri,
+          matchedLocation: location,
           sportsManagementEnabled: sportsEnabled.value,
         ),
-        routes: [
-          for (final path in [
-            '/matches',
-            '/matches/:matchId',
-            '/matches/:matchId/lineup',
-            '/matches/:matchId/prediction',
-            '/auth/loading',
-            '/auth/sign-in',
-          ])
-            GoRoute(
-              path: path,
-              builder: (_, state) => Text(state.uri.toString()),
-            ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      await tester.pumpAndSettle();
-      return router;
-    }
+      ),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    return router;
+  }
 
+  group('routeur complet', () {
     String currentLocation(GoRouter router) =>
         router.routerDelegate.currentConfiguration.uri.toString();
 
@@ -156,6 +167,44 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(currentLocation(router), '/matches/m1/prediction');
+    });
+  });
+
+  group('page sportive ouverte par-dessus une autre (« Prochain match »)', () {
+    Future<void> attend(
+      WidgetTester tester, {
+      required bool enabled,
+      required String destination,
+    }) async {
+      final sportsEnabled = ValueNotifier<bool?>(null);
+      addTearDown(sportsEnabled.dispose);
+      final router = await pumpRouter(tester, sportsEnabled);
+      router.go('/matches');
+      await tester.pumpAndSettle();
+      unawaited(router.push(_effectif));
+      await tester.pumpAndSettle();
+      expect(find.text(_loadingEffectif), findsOneWidget);
+
+      sportsEnabled.value = enabled;
+      await tester.pumpAndSettle();
+      expect(find.text(_loadingEffectif), findsNothing);
+      expect(find.text(destination), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('/matches'), findsOneWidget);
+    }
+
+    testWidgets('elle s’ouvre dès que les réglages arrivent', (tester) async {
+      await attend(tester, enabled: true, destination: _effectif);
+    });
+
+    testWidgets('gestion coupée : les pronos s’ouvrent', (tester) async {
+      await attend(
+        tester,
+        enabled: false,
+        destination: '/matches/m1/prediction',
+      );
     });
   });
 

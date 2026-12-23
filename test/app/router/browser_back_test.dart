@@ -126,6 +126,7 @@ void main() {
       goBack: () => backs++,
     );
     tester.binding.addObserver(observer);
+    keepLastPage(router);
     addTearDown(() {
       tester.binding.removeObserver(observer);
       router.dispose();
@@ -172,6 +173,27 @@ void main() {
     await tester.tap(find.text(text));
     await tester.pumpAndSettle();
   }
+
+  // Lecteur d'écran ou téléphone lent : « Annuler » activé deux fois dans la
+  // même image fermait la fenêtre puis la page du dessous, écran noir. En test,
+  // go_router s'arrête sur une erreur avant ; on part donc de la liste vidée.
+  testWidgets('la dernière page fermée par erreur revient', (tester) async {
+    await pump(tester, unsaved: false);
+    final pages = find.byType(Navigator).first;
+    final closed = tester.state(pages);
+    router.routerDelegate
+      ..currentConfiguration = RouteMatchList.empty
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('calendrier'), findsOneWidget);
+    // Le navigateur qui a fermé la page ne la rouvre pas : il en faut un neuf.
+    expect(tester.state(pages), isNot(same(closed)));
+    await tap(tester, 'Accueil');
+    expect(find.text('accueil'), findsOneWidget);
+    // Une adresse inconnue n'est pas une page fermée par erreur.
+    await browserGoes(tester, '/inconnue', link: true);
+    expect(find.text('accueil'), findsNothing);
+  });
 
   group('barre du bas', () {
     for (final tab in ['Calendrier', 'Accueil']) {

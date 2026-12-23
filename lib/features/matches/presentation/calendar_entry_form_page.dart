@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 import 'package:petit_filet/core/widgets/pf_form_validation.dart';
@@ -837,27 +838,29 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     );
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('Nouvel adversaire'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nom'),
+      builder: (dialogContext) => DisposeWith(
+        onDispose: controller.dispose,
+        child: AlertDialog(
+          scrollable: true,
+          title: const Text('Nouvel adversaire'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Nom'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Créer'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Créer'),
-          ),
-        ],
       ),
     );
-    controller.dispose();
     if (name == null || name.trim().isEmpty || !mounted) return;
     final trimmedName = name.trim();
     final alreadyExists = ref

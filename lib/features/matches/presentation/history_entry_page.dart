@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
@@ -149,32 +150,34 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        scrollable: true,
-        title: const Text('Ancien joueur'),
-        content: TextField(
-          key: const Key('history-former-player-name'),
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Prénom et nom',
+      builder: (dialogContext) => DisposeWith(
+        onDispose: controller.dispose,
+        child: AlertDialog(
+          scrollable: true,
+          title: const Text('Ancien joueur'),
+          content: TextField(
+            key: const Key('history-former-player-name'),
+            controller: controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(
+              labelText: 'Prénom et nom',
+            ),
+            onSubmitted: (value) => Navigator.pop(dialogContext, value),
           ),
-          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, controller.text),
+              child: const Text('Ajouter'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, controller.text),
-            child: const Text('Ajouter'),
-          ),
-        ],
       ),
     );
-    controller.dispose();
     final clean = name?.trim() ?? '';
     if (clean.length < 2 || !mounted) return;
     final player = HistoryPlayer.former(clean);

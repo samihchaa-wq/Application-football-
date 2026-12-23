@@ -111,3 +111,22 @@ class BrowserBackObserver with WidgetsBindingObserver {
     return top != null && top!.settings is! Page;
   }
 }
+
+/// « Annuler » activé deux fois dans le même instant (lecteur d'écran,
+/// téléphone lent) fermait la fenêtre, puis la dernière page dessous : écran
+/// noir jusqu'au rechargement. La dernière page affichée revient, une image
+/// plus tard : remise tout de suite, go_router la croit toujours affichée.
+void keepLastPage(GoRouter router) {
+  final delegate = router.routerDelegate;
+  var last = delegate.currentConfiguration;
+  delegate.addListener(() {
+    final current = delegate.currentConfiguration;
+    if (current.isNotEmpty) {
+      last = current;
+    } else if (!current.isError && last.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (delegate.currentConfiguration.isEmpty) router.restore(last);
+      });
+    }
+  });
+}

@@ -479,54 +479,56 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
 
 Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
   final typed = TextEditingController();
-  final confirmed = await showDialog<bool>(
+  return await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, setState) {
-            final matches = typed.text.trim().toLowerCase() ==
-                player.firstName.trim().toLowerCase();
-            return AlertDialog(
-              scrollable: true,
-              title: Text('Supprimer ${player.displayName} ?'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Le joueur est retiré définitivement de l’effectif. '
-                    'Impossible s’il a déjà des matchs ou des statistiques : '
-                    'utilise alors «\u00A0Archiver\u00A0», qui ne supprime rien.',
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: typed,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: 'Retape «\u00A0${player.firstName}\u00A0»',
+        builder: (dialogContext) => DisposeWith(
+          onDispose: typed.dispose,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              final matches = typed.text.trim().toLowerCase() ==
+                  player.firstName.trim().toLowerCase();
+              return AlertDialog(
+                scrollable: true,
+                title: Text('Supprimer ${player.displayName} ?'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Le joueur est retiré définitivement de l’effectif. '
+                      'Impossible s’il a déjà des matchs ou des statistiques : '
+                      'utilise alors «\u00A0Archiver\u00A0», qui ne supprime rien.',
                     ),
-                    onChanged: (_) => setState(() {}),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: typed,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: 'Retape «\u00A0${player.firstName}\u00A0»',
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('Annuler'),
+                  ),
+                  FilledButton(
+                    style: PfButtonStyles.danger,
+                    onPressed: matches
+                        ? () => Navigator.pop(dialogContext, true)
+                        : null,
+                    child: const Text('Supprimer'),
                   ),
                 ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Annuler'),
-                ),
-                FilledButton(
-                  style: PfButtonStyles.danger,
-                  onPressed:
-                      matches ? () => Navigator.pop(dialogContext, true) : null,
-                  child: const Text('Supprimer'),
-                ),
-              ],
-            );
-          },
+              );
+            },
+          ),
         ),
       ) ??
       false;
-  typed.dispose();
-  return confirmed;
 }
 
 Future<void> _showPlayerDialog(

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -223,102 +224,106 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     Uint8List? newImage;
     final action = await showDialog<String>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
-          title: Text(category == null ? 'Nouvelle catégorie' : 'Catégorie'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: labelController,
-                  maxLength: 60,
-                  onChanged: (_) => setLocal(() {}),
-                  decoration: const InputDecoration(labelText: 'Nom'),
-                ),
-                TextField(
-                  controller: hintController,
-                  maxLength: 120,
-                  decoration: const InputDecoration(labelText: 'Description'),
-                ),
-                if (category != null) ...[
-                  const SizedBox(height: 12),
-                  BadgeEmblem(
-                    emoji: '🏆',
-                    imageBytes: newImage,
-                    imageUrl: existingBadge?.imageUrl,
-                    color: kBallonDorBadgeColorHex,
-                    descriptor: BadgeDescriptor(
-                      labelController.text.trim().toUpperCase(),
-                      '${DateTime.now().year}',
-                      true,
-                    ),
-                    size: 150,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Badge du vainqueur : il reprend le nom et la '
-                    'description de la catégorie.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.tonalIcon(
-                    onPressed: () async {
-                      final edited = await showBadgeImageCropDialog(
-                        context,
-                        badgeColor: const Color(0xFF14161C),
-                        initialBytes: newImage,
-                        transparentBackground: true,
-                      );
-                      if (edited != null) setLocal(() => newImage = edited);
-                    },
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Image du badge'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            // Supprimer et Annuler sur une même ligne ; Enregistrer
-            // dessous, à droite.
-            SizedBox(
-              width: double.infinity,
+      builder: (context) => DisposeWith(
+        onDispose: () {
+          labelController.dispose();
+          hintController.dispose();
+        },
+        child: StatefulBuilder(
+          builder: (context, setLocal) => AlertDialog(
+            title: Text(category == null ? 'Nouvelle catégorie' : 'Catégorie'),
+            content: SingleChildScrollView(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        if (category != null)
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, 'delete'),
-                            child: const Text('Supprimer'),
-                          ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Annuler'),
-                        ),
-                      ],
+                  TextField(
+                    controller: labelController,
+                    maxLength: 60,
+                    onChanged: (_) => setLocal(() {}),
+                    decoration: const InputDecoration(labelText: 'Nom'),
+                  ),
+                  TextField(
+                    controller: hintController,
+                    maxLength: 120,
+                    decoration: const InputDecoration(labelText: 'Description'),
+                  ),
+                  if (category != null) ...[
+                    const SizedBox(height: 12),
+                    BadgeEmblem(
+                      emoji: '🏆',
+                      imageBytes: newImage,
+                      imageUrl: existingBadge?.imageUrl,
+                      color: kBallonDorBadgeColorHex,
+                      descriptor: BadgeDescriptor(
+                        labelController.text.trim().toUpperCase(),
+                        '${DateTime.now().year}',
+                        true,
+                      ),
+                      size: 150,
                     ),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, 'save'),
-                    child: const Text('Enregistrer'),
-                  ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Badge du vainqueur : il reprend le nom et la '
+                      'description de la catégorie.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: () async {
+                        final edited = await showBadgeImageCropDialog(
+                          context,
+                          badgeColor: const Color(0xFF14161C),
+                          initialBytes: newImage,
+                          transparentBackground: true,
+                        );
+                        if (edited != null) setLocal(() => newImage = edited);
+                      },
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: const Text('Image du badge'),
+                    ),
+                  ],
                 ],
               ),
             ),
-          ],
+            actions: [
+              // Supprimer et Annuler sur une même ligne ; Enregistrer
+              // dessous, à droite.
+              SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          if (category != null)
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, 'delete'),
+                              child: const Text('Supprimer'),
+                            ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Annuler'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, 'save'),
+                      child: const Text('Enregistrer'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
     label = labelController.text;
     hint = hintController.text;
-    labelController.dispose();
-    hintController.dispose();
     if (action == null) return;
     final repository = ref.read(ceremonyRepositoryProvider);
     try {

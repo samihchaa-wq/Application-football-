@@ -120,7 +120,8 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   Future<void> _onPop(bool didPop, Object? result) async {
     if (didPop || widget.saving || !_answers) return;
     if (_hasChanges && !await widget.confirm(context)) return;
-    if (!mounted) return;
+    // Déjà en train de se fermer : ne pas fermer aussi la page du dessous.
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();

@@ -502,56 +502,60 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     var goalkeeper = false;
     final input = await showDialog<_GuestInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Ajouter un invité'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstName,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Prénom *'),
-                ),
-                TextField(
-                  controller: lastName,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom facultatif',
+      builder: (dialogContext) => DisposeWith(
+        onDispose: () {
+          firstName.dispose();
+          lastName.dispose();
+        },
+        child: StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Ajouter un invité'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: firstName,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'Prénom *'),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: goalkeeper,
-                  title: const Text('Gardien'),
-                  onChanged: (value) =>
-                      setDialogState(() => goalkeeper = value),
-                ),
-              ],
+                  TextField(
+                    controller: lastName,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom facultatif',
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: goalkeeper,
+                    title: const Text('Gardien'),
+                    onChanged: (value) =>
+                        setDialogState(() => goalkeeper = value),
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final first = firstName.text.trim();
+                  if (first.isEmpty) return;
+                  Navigator.pop(
+                    dialogContext,
+                    _GuestInput(first, lastName.text.trim(), goalkeeper),
+                  );
+                },
+                child: const Text('Ajouter'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final first = firstName.text.trim();
-                if (first.isEmpty) return;
-                Navigator.pop(
-                  dialogContext,
-                  _GuestInput(first, lastName.text.trim(), goalkeeper),
-                );
-              },
-              child: const Text('Ajouter'),
-            ),
-          ],
         ),
       ),
     );
-    firstName.dispose();
-    lastName.dispose();
     if (input == null) return;
     _updateState(() => _busy = true);
     try {

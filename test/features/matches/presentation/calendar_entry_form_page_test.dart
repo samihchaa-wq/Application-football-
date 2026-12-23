@@ -78,6 +78,17 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // Le clavier se ferme pendant que la fenêtre disparaît : elle se redessine
+    // avec un champ encore vivant.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler'));
+    await tester.pump();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('un match entre nous n’a ni adversaire ni case d’adresse',

@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
 /// Compact pickers used by the match/event forms.
@@ -136,48 +137,48 @@ class MatchWheelPicker {
       initialItem: initial - minValue,
     );
 
-    final result = await showModalBottomSheet<int>(
+    return showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: 330,
-          child: Column(
-            children: [
-              _SheetHeader(
-                title: title,
-                onCancel: () => Navigator.pop(sheetContext),
-                onDone: () => Navigator.pop(sheetContext, selected),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: CupertinoPicker(
-                  scrollController: controller,
-                  itemExtent: 46,
-                  useMagnifier: true,
-                  magnification: 1.08,
-                  onSelectedItemChanged: (index) {
-                    selected = minValue + index;
-                  },
-                  children: [
-                    for (var value = minValue; value <= maxValue; value++)
-                      Center(
-                        child: Text(
-                          labelBuilder?.call(value) ?? value.toString(),
-                          style: Theme.of(sheetContext).textTheme.titleMedium,
-                        ),
-                      ),
-                  ],
+      builder: (sheetContext) => DisposeWith(
+        onDispose: controller.dispose,
+        child: SafeArea(
+          child: SizedBox(
+            height: 330,
+            child: Column(
+              children: [
+                _SheetHeader(
+                  title: title,
+                  onCancel: () => Navigator.pop(sheetContext),
+                  onDone: () => Navigator.pop(sheetContext, selected),
                 ),
-              ),
-            ],
+                const Divider(height: 1),
+                Expanded(
+                  child: CupertinoPicker(
+                    scrollController: controller,
+                    itemExtent: 46,
+                    useMagnifier: true,
+                    magnification: 1.08,
+                    onSelectedItemChanged: (index) {
+                      selected = minValue + index;
+                    },
+                    children: [
+                      for (var value = minValue; value <= maxValue; value++)
+                        Center(
+                          child: Text(
+                            labelBuilder?.call(value) ?? value.toString(),
+                            style: Theme.of(sheetContext).textTheme.titleMedium,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-
-    controller.dispose();
-    return result;
   }
 
   static Future<DateTime?> _showDateTimeSheet({
