@@ -17,6 +17,7 @@ import 'package:petit_filet/features/feature_flags/presentation/feature_flags_co
 import 'package:petit_filet/features/matches/data/match_edit_schedule_repository.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/data/scheduled_match_creation_repository.dart';
+import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
@@ -811,6 +812,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       return;
     }
 
+    var roundSaved = true;
     setState(() => _saving = true);
     try {
       final repository = ref.read(matchEditScheduleRepositoryProvider);
@@ -885,10 +887,14 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
             chosenRound != null &&
             chosenRound != widget.match!.championshipRound) {
           final matches = ref.read(matchesRepositoryProvider);
-          await matches.setMatchChampionshipRound(
-            matchId: widget.match!.id,
-            round: chosenRound,
-          );
+          try {
+            await matches.setMatchChampionshipRound(
+              matchId: widget.match!.id,
+              round: chosenRound,
+            );
+          } catch (_) {
+            roundSaved = false;
+          }
         }
       }
 
@@ -901,7 +907,11 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Match enregistré.')),
+        SnackBar(
+          content: Text(
+            roundSaved ? 'Match enregistré.' : championshipRoundNotSaved,
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;

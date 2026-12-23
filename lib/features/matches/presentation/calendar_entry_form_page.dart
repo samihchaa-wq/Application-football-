@@ -1036,6 +1036,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       }
     }
 
+    var roundSaved = true;
     setState(() => _saving = true);
     try {
       if (_isEvent) {
@@ -1112,17 +1113,27 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         final chosenRound = _championshipRound;
         if (_isChampionship && chosenRound != null) {
           final matches = ref.read(matchesRepositoryProvider);
-          await matches.setMatchChampionshipRound(
-            matchId: matchId,
-            round: chosenRound,
-          );
+          try {
+            await matches.setMatchChampionshipRound(
+              matchId: matchId,
+              round: chosenRound,
+            );
+          } catch (_) {
+            roundSaved = false;
+          }
         }
         await ref
             .read(matchesControllerProvider.notifier)
             .load(allSeasons: true, forceRefresh: true);
       }
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
+      if (!roundSaved) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text(championshipRoundNotSaved)),
+        );
+      }
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)

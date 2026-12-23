@@ -14,12 +14,18 @@ import 'package:petit_filet/features/club/data/club_subscription.dart';
 void main() {
   const question = 'Quitter sans enregistrer\u00A0?';
   late GoRouter router;
+  final saving = ValueNotifier(false);
   late int forwards;
   late int backs;
   var dirty = false;
 
-  Widget form() => UnsavedChangesGuard(
-        hasChanges: () => dirty,
+  Widget form() => ValueListenableBuilder(
+        valueListenable: saving,
+        builder: (_, isSaving, child) => UnsavedChangesGuard(
+          hasChanges: () => dirty,
+          saving: isSaving,
+          child: child!,
+        ),
         child: Scaffold(
           body: Column(
             children: [
@@ -62,6 +68,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {required bool unsaved}) async {
     dirty = unsaved;
+    saving.value = false;
     forwards = 0;
     backs = 0;
     tester.view
@@ -230,6 +237,50 @@ void main() {
         expect(find.text(question), findsNothing, reason: way);
       }
     });
+  });
+
+  group('enregistrement en cours', () {
+    for (final way in ['nouvel événement', 'ouvrir le match']) {
+      testWidgets('$way : l’onglet attend la réponse', (tester) async {
+        await pump(tester, unsaved: true);
+        await tap(tester, way);
+        saving.value = true;
+        await tester.pump();
+        await tap(tester, 'Calendrier');
+        expect(find.text('formulaire'), findsOneWidget);
+
+        // Un autre onglet ne ferme rien ; y revenir attend aussi.
+        await tap(tester, 'Accueil');
+        expect(find.text('accueil'), findsOneWidget);
+        await tap(tester, 'Calendrier');
+        expect(find.text('accueil'), findsOneWidget);
+        expect(find.text(question), findsNothing);
+
+        saving.value = false;
+        dirty = false;
+        await tester.pump();
+        await tap(tester, 'Calendrier');
+        expect(find.text('calendrier'), findsOneWidget);
+      });
+
+      testWidgets('$way : une notification ouverte attend la réponse', (
+        tester,
+      ) async {
+        await pump(tester, unsaved: true);
+        await tap(tester, way);
+        saving.value = true;
+        await tester.pump();
+        await browserGoes(tester, '/stats', link: true);
+        expect(find.text('formulaire'), findsOneWidget);
+
+        saving.value = false;
+        dirty = false;
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(find.text('stats'), findsOneWidget);
+        expect(find.text(question), findsNothing);
+      });
+    }
   });
 
   group('retour du téléphone', () {

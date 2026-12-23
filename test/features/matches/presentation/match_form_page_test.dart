@@ -7,10 +7,12 @@ import 'package:petit_filet/features/feature_flags/domain/feature_flags.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/match_edit_schedule_repository.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
+import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +69,41 @@ void main() {
         expect(schedule.matchUpdates, hasLength(1));
         expect(schedule.matchUpdates.single.id, match.id);
         expect(schedule.matchUpdates.single.expectedUpdatedAt, loadedVersion);
+      } finally {
+        FlutterError.onError = original;
+      }
+    });
+
+    // Coupure entre les deux envois : le match était modifié, mais le
+    // formulaire restait ouvert, et le renvoyer était refusé (« modifié »).
+    testWidgets('match enregistré, journée non : le formulaire se ferme',
+        (tester) async {
+      final original = FlutterError.onError;
+      FlutterError.onError = (details) {
+        if (details.exceptionAsString().contains(
+              'ListTile background color or ink splashes may be invisible',
+            )) {
+          return;
+        }
+        original?.call(details);
+      };
+      try {
+        final schedule = _RecordingScheduleRepository();
+        final match = _match('championnat', updatedAt: loadedVersion);
+
+        await _openForm(tester, match: match, schedule: schedule, admin: true);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(MatchChampionshipRoundField),
+            matching: find.byType(TextFormField),
+          ),
+          '12',
+        );
+        await _save(tester);
+
+        expect(schedule.matchUpdates, hasLength(1));
+        expect(find.byType(MatchFormPage), findsNothing);
+        expect(find.text(championshipRoundNotSaved), findsOneWidget);
       } finally {
         FlutterError.onError = original;
       }
@@ -259,6 +296,13 @@ class _StaticMatchesController extends MatchesController {
 class _FakeMatchesRepository implements MatchesRepository {
   @override
   Future<String?> fetchClubHomeAddress() async => null;
+
+  @override
+  Future<void> setMatchChampionshipRound({
+    required String matchId,
+    required int? round,
+  }) async =>
+      throw StateError('réseau');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

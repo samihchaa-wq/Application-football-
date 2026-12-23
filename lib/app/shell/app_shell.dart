@@ -263,6 +263,7 @@ class _AppShellState extends ConsumerState<AppShell>
   Future<void> _selectDestination(int index) async {
     NavigatorState? navigatorOf(int tab) =>
         widget.navigationShell.route.branches[tab].navigatorKey.currentState;
+    if (isSavingAbove(navigatorOf(index))) return;
     if (!await confirmLeaving(context, navigatorOf(_selectedIndex))) return;
     if (!mounted) return;
     // Un formulaire ouvert au-dessus de la page ne connaît pas le routeur :
