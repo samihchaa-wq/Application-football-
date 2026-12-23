@@ -361,7 +361,13 @@ class _MinuteFieldState extends State<_MinuteField> {
           ),
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(2),
+            // Limité à deux chiffres, un but de la 105e minute (prolongation)
+            // était noté à la 10e. Un chiffre de trop est refusé à la frappe :
+            // la minute affichée reste celle qui sera enregistrée.
+            TextInputFormatter.withFunction((before, after) {
+              final minute = int.tryParse(after.text) ?? 0;
+              return minute > kMatchGoalMaxMinute ? before : after;
+            }),
           ],
           decoration: InputDecoration(
             isDense: true,
@@ -388,20 +394,8 @@ class _MinuteFieldState extends State<_MinuteField> {
               ),
             ),
           ),
-          onChanged: (value) {
-            final text = value.trim();
-            if (text.isEmpty) {
-              widget.onChanged(null);
-              return;
-            }
-            final minute = int.tryParse(text);
-            // Une minute hors de 0–$kMatchGoalMaxMinute n'est jamais enregistrée : le champ la
-            // refuse au lieu de laisser la validation échouer plus tard.
-            if (minute == null || minute < 0 || minute > kMatchGoalMaxMinute) {
-              return;
-            }
-            widget.onChanged(minute);
-          },
+          // Champ vide : minute inconnue.
+          onChanged: (value) => widget.onChanged(int.tryParse(value)),
         ),
       ),
     );
