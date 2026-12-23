@@ -132,7 +132,7 @@ void main() {
       });
     }
 
-    visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    visit(tester.getSemantics(find.byType(Scaffold)));
     expect(
       read,
       unorderedEquals([
