@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -476,14 +477,19 @@ class BadgeRepository {
   /// par ordre alphabétique. Les badges gagnés sont lisibles par tout membre
   /// connecté (c'est déjà ce qu'affiche la fiche d'un joueur).
   Future<Map<String, List<BadgeHolder>>> fetchClubHolders() async {
-    final rows = await _client.from('profile_badges').select(
-          'profile_id, badges(code), '
-          'profiles!profile_badges_profile_id_fkey(first_name, surnom, '
-          'season_players!season_players_profile_id_fkey(last_name))',
-        );
-    return groupBadgeHolders([
-      for (final r in rows as List) Map<String, dynamic>.from(r as Map),
-    ]);
+    return groupBadgeHolders(
+      await fetchAllRows(
+        () => _client
+            .from('profile_badges')
+            .select(
+              'profile_id, badges(code), '
+              'profiles!profile_badges_profile_id_fkey(first_name, surnom, '
+              'season_players!season_players_profile_id_fkey(last_name))',
+            )
+            .order('profile_id')
+            .order('badge_id'),
+      ),
+    );
   }
 
   Future<Armoire> fetchArmoire(
