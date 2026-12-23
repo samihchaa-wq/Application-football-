@@ -99,6 +99,24 @@ void main() {
     expect(find.text('page /stats'), findsOneWidget);
   });
 
+  // Le menu posé à gauche de la page n'existait pas pour un lecteur d'écran :
+  // la page lui faisait oublier tout ce qui est dessiné avant elle.
+  for (final (screen, size, stats) in const [
+    ('téléphone', Size(390, 844), 'Stats'),
+    ('téléphone en largeur', Size(667, 375), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Statistiques'),
+  ]) {
+    testWidgets('$screen : un lecteur d’écran trouve le menu et la page',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpShell(tester, page: const Text('ma page'), size: size);
+      for (final label in ['Accueil', 'Calendrier', stats, 'ma page']) {
+        expect(find.semantics.byLabel(label), findsOne, reason: label);
+      }
+      handle.dispose();
+    });
+  }
+
   // Sur le web, avec un lecteur d'écran, chaque élément de la page a son double
   // invisible. Si ouvrir une liste de suggestions déplace le double du champ,
   // le navigateur lui retire le clavier : on ne peut plus rien taper.

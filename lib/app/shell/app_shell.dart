@@ -371,7 +371,15 @@ class _AppShellState extends ConsumerState<AppShell>
                                 thickness: 1,
                                 color: AppTheme.outline.withValues(alpha: .28),
                               ),
-                              Expanded(child: constrained),
+                              // Dans son propre cadre : la page fait oublier
+                              // aux lecteurs d'écran ce qui est dessiné avant
+                              // elle, et le menu disparaissait pour eux.
+                              Expanded(
+                                child: Semantics(
+                                  container: true,
+                                  child: constrained,
+                                ),
+                              ),
                             ],
                           )
                         : content,
