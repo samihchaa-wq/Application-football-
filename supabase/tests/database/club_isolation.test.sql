@@ -405,6 +405,8 @@ select is(
         'private.email_payment_alert()',
         'private.email_failed_stripe_event()',
         'private.run_for_each_club_with_due_live_events(text)',
+        -- Un téléphone change de compte : efface la ligne de l'ancien club, et rien d'autre.
+        'private.release_push_endpoint(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',
         'promote_club_founder(uuid,uuid)',
