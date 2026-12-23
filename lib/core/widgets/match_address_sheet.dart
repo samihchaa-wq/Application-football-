@@ -1,6 +1,6 @@
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -138,9 +138,13 @@ Future<void> showMatchAddressSheet(BuildContext context, String address) {
   }
 
   Future<void> copy(BuildContext sheetContext) async {
-    await Clipboard.setData(ClipboardData(text: trimmed));
+    await copyLinkOrShow(
+      context,
+      link: trimmed,
+      title: 'Adresse',
+      copiedMessage: 'Adresse copiée.',
+    );
     if (sheetContext.mounted) Navigator.pop(sheetContext);
-    messenger.showSnackBar(const SnackBar(content: Text('Adresse copiée.')));
   }
 
   Future<void> share(BuildContext sheetContext) async {

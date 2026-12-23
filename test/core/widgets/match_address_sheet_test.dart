@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -102,6 +103,31 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('copie refusée : l’adresse s’affiche à copier à la main', (
+    tester,
+  ) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.setData'
+          ? throw PlatformException(code: 'copy_fail')
+          : null,
+    );
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(_harness());
+    await tester.tap(find.text('Adresse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copier l’adresse'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('copy-link-text')), findsOneWidget);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choisir le GPS'), findsNothing);
   });
 }
 

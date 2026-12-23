@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -8,7 +9,6 @@ import 'package:petit_filet/features/platform/data/platform_repository.dart';
 import 'package:petit_filet/features/platform/domain/platform_billing.dart';
 import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -355,8 +355,12 @@ class _ContactsCard extends StatelessWidget {
               : IconButton(
                   tooltip: 'Copier',
                   icon: const Icon(Icons.copy_outlined, size: 18),
-                  onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: value)),
+                  onPressed: () => copyLinkOrShow(
+                    context,
+                    link: value,
+                    title: label,
+                    copiedMessage: 'Copié : $value',
+                  ),
                 ),
           onTap: link == null ? null : () => launchUrl(link),
         );

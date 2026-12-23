@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -12,7 +13,6 @@ import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -146,12 +146,12 @@ class _PlayerTile extends StatelessWidget {
     final opened = await launchUrl(uri).catchError((_) => false);
     if (opened || !context.mounted) return;
     // Pas d'appli téléphone (ordinateur) : on copie le numéro.
-    await Clipboard.setData(ClipboardData(text: phone));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Numéro copié : $phone')),
-      );
-    }
+    await copyLinkOrShow(
+      context,
+      link: phone,
+      title: name,
+      copiedMessage: 'Numéro copié : $phone',
+    );
   }
 
   @override

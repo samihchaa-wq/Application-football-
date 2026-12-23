@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,13 +217,12 @@ class _TwoFactorPageState extends ConsumerState<TwoFactorPage> {
             child: const Text('Ouvrir sur ce téléphone'),
           ),
           TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: pending.secret));
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Clé copiée.')),
-              );
-            },
+            onPressed: () => copyLinkOrShow(
+              context,
+              link: pending.secret,
+              title: 'Clé',
+              copiedMessage: 'Clé copiée.',
+            ),
             child: const Text('Copier la clé'),
           ),
         ],
