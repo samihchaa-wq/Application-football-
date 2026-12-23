@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Copie [link] dans le presse-papiers et l'annonce par [copiedMessage].
+/// Copie [link] (un lien ou un texte) dans le presse-papiers et l'annonce par
+/// [copiedMessage].
 ///
-/// Le navigateur peut refuser la copie (autorisation refusée, ou copie
-/// demandée après une attente réseau). Dans ce cas, le lien s'affiche dans
-/// une fenêtre pour être sélectionné et copié à la main, avec un bouton
+/// Le navigateur peut refuser la copie (autorisation refusée, copie demandée
+/// après une attente réseau, navigateur intégré à Messenger ou Instagram).
+/// Dans ce cas, le texte s'affiche dans une fenêtre pour être sélectionné et
+/// copié à la main, avec un bouton
 /// « Copier » : cet appui direct est un nouveau geste, que le navigateur
 /// accepte en général.
 Future<void> copyLinkOrShow(
@@ -35,7 +37,7 @@ class CopyLinkDialog extends StatefulWidget {
     required this.title,
     required this.link,
     this.message =
-        'La copie automatique n’a pas marché. Copie ce lien à la main :',
+        'La copie automatique n’a pas marché. Copie ce texte à la main :',
   });
 
   final String title;
@@ -52,11 +54,11 @@ class _CopyLinkDialogState extends State<CopyLinkDialog> {
   Future<void> _copy() async {
     try {
       await Clipboard.setData(ClipboardData(text: widget.link));
-      if (mounted) setState(() => _status = 'Lien copié.');
+      if (mounted) setState(() => _status = 'Copié.');
     } catch (_) {
       if (mounted) {
         setState(
-          () => _status = 'Copie refusée : sélectionne le lien et copie-le.',
+          () => _status = 'Copie refusée : sélectionne le texte et copie-le.',
         );
       }
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 
 /// Demande « Quitter sans enregistrer ? ». Vrai si la personne veut quitter.
 Future<bool> confirmDiscardChanges(
@@ -15,11 +16,11 @@ Future<bool> confirmDiscardChanges(
       content: Text(message),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          onPressed: () => closeWindow(dialogContext, false),
           child: const Text('Continuer la saisie'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          onPressed: () => closeWindow(dialogContext, true),
           child: const Text('Quitter'),
         ),
       ],
@@ -52,11 +53,28 @@ bool hasUnsavedChanges(NavigatorState? navigator) =>
 bool anyUnsavedChanges() =>
     _guards.any((guard) => guard.widget.saving || guard._hasChanges);
 
+/// Un formulaire ouvert au-dessus de la première page de [navigator] est-il en
+/// train de s'enregistrer ?
+///
+/// Le fermer avant la réponse du serveur perdrait la suite et le message : un
+/// match créé sans la journée choisie, et absent du calendrier.
+bool isSavingAbove(NavigatorState? navigator) => _guards.any(
+      (guard) =>
+          guard.widget.saving &&
+          Navigator.maybeOf(guard.context) == navigator &&
+          ModalRoute.of(guard.context)?.isFirst == false,
+    );
+
 /// Avant d'ouvrir une autre adresse à la place de toutes les pages ouvertes :
 /// vrai s'il n'y a rien à perdre, ou si la personne accepte de le perdre.
+/// Attend d'abord la fin d'un enregistrement en cours.
 Future<bool> confirmLeavingEverything() async {
+  while (_guards.any((guard) => guard.widget.saving)) {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
   final unsaved = _guards.where((guard) => guard._hasChanges).firstOrNull;
-  return unsaved == null || await unsaved.widget.confirm(unsaved.context);
+  if (unsaved == null || !unsaved.mounted) return true;
+  return unsaved.widget.confirm(unsaved.context);
 }
 
 /// Avant de changer d'onglet : vrai s'il n'y a rien à perdre dans les pages de
@@ -120,7 +138,8 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   Future<void> _onPop(bool didPop, Object? result) async {
     if (didPop || widget.saving || !_answers) return;
     if (_hasChanges && !await widget.confirm(context)) return;
-    if (!mounted) return;
+    // Déjà en train de se fermer : ne pas fermer aussi la page du dessous.
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();

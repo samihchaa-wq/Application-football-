@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
@@ -70,6 +71,8 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
 
   Future<void> _save() async {
     if (!_canSave) return;
+    // La fenêtre peut être fermée avant la réponse.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _saving = true);
     try {
       await ref.read(badgeAdminRepositoryProvider).updateBadgeText(
@@ -77,13 +80,13 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
             name: _name.text,
             description: _description.text,
           );
-      ref.invalidate(badgeCatalogProvider);
-      ref.invalidate(myArmoireProvider);
-      ref.invalidate(featuredBadgesProvider);
-      ref.invalidate(statisticsBadgeEmblemsProvider);
+      container.invalidate(badgeCatalogProvider);
+      container.invalidate(myArmoireProvider);
+      container.invalidate(featuredBadgesProvider);
+      container.invalidate(statisticsBadgeEmblemsProvider);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      closeWindow(context);
       messenger.showSnackBar(
         const SnackBar(content: Text('Badge mis à jour.')),
       );

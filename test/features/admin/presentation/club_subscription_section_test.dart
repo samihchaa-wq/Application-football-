@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late _FakeSubscriptionRepository repository;
   late List<Uri> opened;
+  // Ce que le serveur répond ; peut changer pendant que l'écran est ouvert.
+  late ClubSubscription current;
 
   setUp(() {
     repository = _FakeSubscriptionRepository();
@@ -18,6 +20,7 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester, ClubSubscription subscription) async {
+    current = subscription;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -26,7 +29,7 @@ void main() {
             opened.add(url);
             return true;
           }),
-          clubSubscriptionProvider.overrideWith((ref) async => subscription),
+          clubSubscriptionProvider.overrideWith((ref) async => current),
           clubStorageUsageProvider.overrideWith((ref) async => null),
           clubContractProvider.overrideWith(
             (ref) async =>
@@ -98,6 +101,23 @@ void main() {
       find.text('Le paiement par carte est indisponible pour le moment.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'un autre administrateur a payé entre-temps : l’écran se met à jour',
+      (tester) async {
+    await pump(tester, subscription(state: ClubSubscriptionState.toPay));
+    current = subscription(
+      state: ClubSubscriptionState.active,
+      periodEnd: DateTime.now().add(const Duration(days: 365)),
+    );
+    repository.failCardPayment = true;
+    final button = find.byKey(const Key('club-pay-by-card'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Abonnement actif'), findsOneWidget);
+    expect(button, findsNothing);
   });
 
   testWidgets('abonnement payé loin de l’échéance : pas de bouton de paiement',

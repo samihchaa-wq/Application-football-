@@ -180,5 +180,21 @@ select ok(
   'la correction de journée reste inaccessible aux anonymes'
 );
 
+-- J1 annulé puis rejoué, ou championnat en deux phases qui repart à J1 : la
+-- base refusait (« Cet élément existe déjà. ») ce que l'appli autorise.
+update public.matches set match_type = 'championnat', championship_round = 1
+where id = '95000000-0000-0000-0000-000000000100';
+select lives_ok(
+  $$update public.matches set championship_round = 1
+    where id = '95000000-0000-0000-0000-000000000102'$$,
+  'une journée déjà portée par un autre match de la saison est acceptée'
+);
+select is(
+  (select count(*)::integer from public.matches
+   where season_id = '95000000-0000-0000-0000-000000000010' and championship_round = 1),
+  2,
+  'les deux matchs portent J1'
+);
+
 select * from finish();
 rollback;

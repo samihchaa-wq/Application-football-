@@ -9,6 +9,8 @@
 3. Stripe Checkout encaisse ce montant exact. Un appui répété dans les
    30 minutes réutilise le même paiement en attente (pas de second paiement à
    régler) ; la page de paiement expire 32 minutes après sa création.
+   Un club déjà réglé pour plus de 30 jours ne peut pas payer une deuxième
+   fois (écran resté ouvert chez un autre administrateur) : le serveur refuse.
 4. Stripe appelle `stripe-webhook` (signature vérifiée), qui appelle
    `stripe_record_card_payment()` : même effet qu'un paiement noté à la main
    (année ouverte, club rouvert, facture). Idempotent.
@@ -23,8 +25,9 @@ relancé. Vérifier son état dans Stripe. Les événements `refund.created` et
 `refund.updated` prennent le relais en cas de confirmation différée ou de
 remboursement depuis le tableau de bord Stripe. La base déduplique par
 identifiant de remboursement. Un remboursement confirmé émet l’avoir dès
-que la facture existe. Le remboursement intégral du paiement qui porte
-l’échéance active retire l’année correspondante.
+que la facture existe. Le remboursement intégral d’un paiement retire
+l’année correspondante, même si un autre paiement ou une période offerte la
+suit ; une année déjà finie ne change plus l’échéance en cours.
 
 Activer aussi `refund.failed` pour voir les échecs tardifs dans le journal.
 Rapprocher tout échec avec la fiche Stripe, l’avoir et l’échéance du club.

@@ -111,3 +111,53 @@ class BrowserBackObserver with WidgetsBindingObserver {
     return top != null && top!.settings is! Page;
   }
 }
+
+/// « Annuler » activé deux fois dans le même instant (lecteur d'écran,
+/// téléphone lent) fermait la fenêtre, puis la dernière page dessous : écran
+/// noir jusqu'au rechargement. La dernière page affichée revient, une image
+/// plus tard : remise tout de suite, go_router la croit toujours affichée.
+void keepLastPage(GoRouter router) {
+  final delegate = router.routerDelegate;
+  var last = delegate.currentConfiguration;
+  delegate.addListener(() {
+    final current = delegate.currentConfiguration;
+    if (current.isNotEmpty) {
+      last = current;
+    } else if (!current.isError && last.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (delegate.currentConfiguration.isEmpty) {
+          router.restore(_reopened(last));
+        }
+      });
+    }
+  });
+}
+
+/// Les mêmes pages, prêtes à être refermées. go_router attend de chacune une
+/// seule réponse : l'appui en trop l'avait déjà donnée, et le « Retour » suivant
+/// s'arrêtait sur une erreur, écran vide.
+RouteMatchList _reopened(RouteMatchList pages) {
+  RouteMatchBase reopen(RouteMatchBase page) => switch (page) {
+        ImperativeRouteMatch() when page.completer.isCompleted =>
+          ImperativeRouteMatch(
+            pageKey: page.pageKey,
+            matches: page.matches,
+            completer: Completer<Object?>(),
+          ),
+        ShellRouteMatch() => ShellRouteMatch(
+            route: page.route,
+            matches: page.matches.map(reopen).toList(),
+            matchedLocation: page.matchedLocation,
+            pageKey: page.pageKey,
+            navigatorKey: page.navigatorKey,
+          ),
+        _ => page,
+      };
+  return RouteMatchList(
+    matches: pages.matches.map(reopen).toList(),
+    uri: pages.uri,
+    pathParameters: pages.pathParameters,
+    extra: pages.extra,
+    error: pages.error,
+  );
+}

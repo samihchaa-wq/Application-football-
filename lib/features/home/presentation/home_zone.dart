@@ -228,7 +228,14 @@ class HomeZone extends ConsumerWidget {
                 child: SizedBox(
                   height: 96 *
                       MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3),
-                  child: Center(child: body),
+                  // Petit écran et très gros texte : le contenu rétrécit au lieu
+                  // d'être coupé.
+                  child: LayoutBuilder(
+                    builder: (context, box) => FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(width: box.maxWidth, child: body),
+                    ),
+                  ),
                 ),
               ),
               Padding(
@@ -393,6 +400,7 @@ class _BadgesBody extends ConsumerWidget {
                 metric: b.def.metric,
                 category: b.def.category,
                 name: b.def.name,
+                year: b.wonYear,
               ),
               showStar: b.def.hasStar,
               size: 64,

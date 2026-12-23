@@ -7,6 +7,7 @@ import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 class OpponentStadiumLibraryPage extends ConsumerStatefulWidget {
   const OpponentStadiumLibraryPage({super.key, this.embedded = false});
@@ -145,11 +146,17 @@ class _OpponentStadiumLibraryPageState
           .showSnackBar(const SnackBar(content: Text('Équipe supprimée.')));
     } catch (error) {
       if (!mounted) return;
+      // Le serveur refuse (23503) une équipe liée à des matchs. Une coupure
+      // réseau donnait la même explication, fausse.
+      final used = error is PostgrestException && error.code == '23503';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Cette équipe possède un historique de matchs : elle est conservée. '
-            'Tu peux modifier son nom, son stade ou son adresse.',
+            used
+                ? 'Cette équipe possède un historique de matchs : elle est '
+                    'conservée. Tu peux modifier son nom, son stade ou son '
+                    'adresse.'
+                : humanizeError(error),
           ),
         ),
       );

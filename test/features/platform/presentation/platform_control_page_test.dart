@@ -480,6 +480,76 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  // Le gestionnaire part copier la référence du virement dans une autre
+  // fenêtre, puis revient.
+  Future<void> leaveAndComeBack(WidgetTester tester) async {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  for (final offline in [false, true]) {
+    testWidgets(
+        'un paiement noté après un tour dans une autre fenêtre est confirmé '
+        '(${offline ? 'réseau coupé au retour' : 'réseau normal'})',
+        (tester) async {
+      final billing = _FakeBilling();
+      var down = false;
+      await open(tester, width: 1280, fake: billing, fetch: () async {
+        if (down) throw StateError('réseau');
+        return _snapshot;
+      });
+      await tester.tap(find.byIcon(Icons.groups_outlined));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Équipe Beta'));
+      await tester.pumpAndSettle();
+      final record = find.byKey(const Key('platform-record-payment'));
+      await tester.ensureVisible(record);
+      await tester.pumpAndSettle();
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      down = offline;
+      await leaveAndComeBack(tester);
+
+      await tester.tap(find.byKey(const Key('platform-payment-save')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(billing.recorded, hasLength(1));
+      expect(find.textContaining('Paiement noté.'), findsOneWidget);
+      if (!offline) {
+        expect(find.textContaining('· Virement'), findsOneWidget,
+            reason: 'le paiement apparaît tout de suite dans la liste');
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
+  testWidgets('la Caisse garde la période choisie quand on change de fenêtre',
+      (tester) async {
+    await open(tester, width: 1280);
+    await tester.tap(find.byIcon(Icons.more_horiz));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cockpit-more-cash')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('platform-cash-previous')));
+    await tester.pumpAndSettle();
+    String period() => tester
+        .widget<Text>(find.byKey(const Key('platform-cash-period')))
+        .data!;
+    final chosen = period();
+    await leaveAndComeBack(tester);
+    expect(period(), chosen);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('dashboard shows the health panel with a green verdict',
       (tester) async {
     final withHealth = PlatformSnapshot(

@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -43,7 +44,7 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(matchesControllerProvider);
     final isAdmin = ref.watch(isAdminViewProvider);
-    final now = DateTime.now();
+    final now = ServerClock.now();
     // La liste est partagée avec le calendrier principal : une mise à jour
     // en direct la recharge pour toutes les saisons. Sans ce filtre, la
     // saison choisie en haut affichait alors les matchs des autres saisons.

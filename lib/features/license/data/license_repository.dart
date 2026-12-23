@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -45,10 +47,17 @@ class LicenseRepository {
         .select(
             'season_player_id, license_paid, season_players!inner(season_id)')
         .eq('season_players.season_id', seasonId);
-    final payments = await _client
-        .from('season_player_expense_payments')
-        .select('expense_id, season_player_id, season_players!inner(season_id)')
-        .eq('season_players.season_id', seasonId);
+    // Grand club : 100 joueurs et 10 dépenses font déjà 1 000 paiements.
+    final payments = await fetchAllRows(
+      () => _client
+          .from('season_player_expense_payments')
+          .select(
+            'expense_id, season_player_id, season_players!inner(season_id)',
+          )
+          .eq('season_players.season_id', seasonId)
+          .order('expense_id')
+          .order('season_player_id'),
+    );
     final expensePaid = <String, Set<String>>{};
     for (final row in payments) {
       expensePaid
@@ -68,7 +77,7 @@ class LicenseRepository {
     await _client.from('season_player_licenses').upsert({
       'season_player_id': playerId,
       'license_paid': paid,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
+      'updated_at': ServerClock.now().toUtc().toIso8601String(),
     }, onConflict: 'season_player_id');
   }
 

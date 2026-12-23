@@ -14,12 +14,18 @@ import 'package:petit_filet/features/club/data/club_subscription.dart';
 void main() {
   const question = 'Quitter sans enregistrer\u00A0?';
   late GoRouter router;
+  final saving = ValueNotifier(false);
   late int forwards;
   late int backs;
   var dirty = false;
 
-  Widget form() => UnsavedChangesGuard(
-        hasChanges: () => dirty,
+  Widget form() => ValueListenableBuilder(
+        valueListenable: saving,
+        builder: (_, isSaving, child) => UnsavedChangesGuard(
+          hasChanges: () => dirty,
+          saving: isSaving,
+          child: child!,
+        ),
         child: Scaffold(
           body: Column(
             children: [
@@ -62,6 +68,7 @@ void main() {
 
   Future<void> pump(WidgetTester tester, {required bool unsaved}) async {
     dirty = unsaved;
+    saving.value = false;
     forwards = 0;
     backs = 0;
     tester.view
@@ -126,6 +133,7 @@ void main() {
       goBack: () => backs++,
     );
     tester.binding.addObserver(observer);
+    keepLastPage(router);
     addTearDown(() {
       tester.binding.removeObserver(observer);
       router.dispose();
@@ -173,6 +181,69 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // Lecteur d'écran ou téléphone lent : « Annuler » activé deux fois dans la
+  // même image fermait la fenêtre puis la page du dessous, écran noir. En test,
+  // go_router s'arrête sur une erreur avant ; on part donc de la liste vidée.
+  testWidgets('la dernière page fermée par erreur revient', (tester) async {
+    await pump(tester, unsaved: false);
+    final pages = find.byType(Navigator).first;
+    final closed = tester.state(pages);
+    router.routerDelegate
+      ..currentConfiguration = RouteMatchList.empty
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('calendrier'), findsOneWidget);
+    // Le navigateur qui a fermé la page ne la rouvre pas : il en faut un neuf.
+    expect(tester.state(pages), isNot(same(closed)));
+    await tap(tester, 'Accueil');
+    expect(find.text('accueil'), findsOneWidget);
+    // Une adresse inconnue n'est pas une page fermée par erreur.
+    await browserGoes(tester, '/inconnue', link: true);
+    expect(find.text('accueil'), findsNothing);
+  });
+
+  // Un formulaire quitté sur un téléphone lent : le second appui sur
+  // « Quitter » refermait aussi la page du dessous, avec toute l'application.
+  testWidgets('« Quitter » appuyé deux fois : retour au calendrier',
+      (tester) async {
+    await pump(tester, unsaved: true);
+    await tap(tester, 'ouvrir le match');
+    await browserGoes(tester, '/matches');
+    final leave = tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Quitter'));
+    leave.onPressed!();
+    await tester.idle();
+    leave.onPressed!();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('calendrier'), findsOneWidget);
+    expect(find.text('Quitter'), findsNothing);
+    await tap(tester, 'Accueil');
+    expect(find.text('accueil'), findsOneWidget);
+  });
+
+  testWidgets('une page rouverte après une fermeture par erreur se referme',
+      (tester) async {
+    await pump(tester, unsaved: false);
+    await tap(tester, 'ouvrir le match');
+    // L'appui en trop : la page répond qu'elle est fermée, et la liste se vide.
+    final delegate = router.routerDelegate;
+    RouteMatchBase page = delegate.currentConfiguration.matches.last;
+    while (page is ShellRouteMatch) {
+      page = page.matches.last;
+    }
+    (page as ImperativeRouteMatch).complete();
+    delegate
+      ..currentConfiguration = RouteMatchList.empty
+      ..notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('calendrier'), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('calendrier'), findsOneWidget);
+  });
+
   group('barre du bas', () {
     for (final tab in ['Calendrier', 'Accueil']) {
       testWidgets('$tab demande avant d’effacer', (tester) async {
@@ -208,6 +279,50 @@ void main() {
         expect(find.text(question), findsNothing, reason: way);
       }
     });
+  });
+
+  group('enregistrement en cours', () {
+    for (final way in ['nouvel événement', 'ouvrir le match']) {
+      testWidgets('$way : l’onglet attend la réponse', (tester) async {
+        await pump(tester, unsaved: true);
+        await tap(tester, way);
+        saving.value = true;
+        await tester.pump();
+        await tap(tester, 'Calendrier');
+        expect(find.text('formulaire'), findsOneWidget);
+
+        // Un autre onglet ne ferme rien ; y revenir attend aussi.
+        await tap(tester, 'Accueil');
+        expect(find.text('accueil'), findsOneWidget);
+        await tap(tester, 'Calendrier');
+        expect(find.text('accueil'), findsOneWidget);
+        expect(find.text(question), findsNothing);
+
+        saving.value = false;
+        dirty = false;
+        await tester.pump();
+        await tap(tester, 'Calendrier');
+        expect(find.text('calendrier'), findsOneWidget);
+      });
+
+      testWidgets('$way : une notification ouverte attend la réponse', (
+        tester,
+      ) async {
+        await pump(tester, unsaved: true);
+        await tap(tester, way);
+        saving.value = true;
+        await tester.pump();
+        await browserGoes(tester, '/stats', link: true);
+        expect(find.text('formulaire'), findsOneWidget);
+
+        saving.value = false;
+        dirty = false;
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(find.text('stats'), findsOneWidget);
+        expect(find.text(question), findsNothing);
+      });
+    }
   });
 
   group('retour du téléphone', () {

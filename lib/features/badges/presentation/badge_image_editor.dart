@@ -6,6 +6,7 @@ import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
@@ -317,7 +318,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     try {
       final result = await _renderJpeg();
       if (!mounted) return;
-      Navigator.of(context).pop(result);
+      closeWindow(context, result);
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);

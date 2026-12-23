@@ -211,6 +211,24 @@ void main() {
     return ok.dartify() == true ? shader : null;
   }
 
+  /// Rend la mémoire graphique tout de suite. Le navigateur n'accepte qu'une
+  /// quinzaine de toiles à la fois : au-delà, il coupe les plus anciennes, dont
+  /// celle de l'appli.
+  void release() {
+    try {
+      final extension = _gl.getExtension('WEBGL_lose_context');
+      if (extension != null) {
+        (extension as web.WEBGL_lose_context).loseContext();
+      }
+    } catch (_) {
+      // Déjà coupée par le navigateur.
+    }
+    canvas
+      ..remove()
+      ..width = 0
+      ..height = 0;
+  }
+
   /// Dessine [source] (la vidéo ou l'image fixe), cadrée comme
   /// `object-fit: cover`. Rend false si le dessin a échoué : la vidéo doit
   /// alors être montrée telle quelle.

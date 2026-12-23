@@ -71,24 +71,13 @@ Le test automatique `Production backup restore drill` restaure chaque dimanche l
 
 ## Contrôle des migrations
 
-`.github/workflows/migration_inventory.yml` doit échouer si :
+`tool/check_commercial_migration_state.py` compare les fichiers du dépôt au registre de la base distante, sans rien écrire. « Publication automatique Petit Filet » (`auto_release_commercial.yml`) le lance avant et après les migrations. Il échoue si :
 
 - les secrets nécessaires au contrôle distant manquent ;
-- une migration existe seulement dans GitHub ou seulement en production ;
-- `supabase/production_migrations.lock` ne correspond pas exactement à l’historique distant.
+- une version existe en production mais pas dans GitHub ;
+- un nom de migration est invalide ou un identifiant est en double.
 
-Le contrôle distant s’exécute sur les PR internes qui touchent les migrations ou le lock, sur les modifications correspondantes de `main`, chaque lundi (quotidien avant le passage du dépôt en privé) et à la demande. Le lock ne doit être mis à jour qu’après une comparaison distante réussie.
-
-### Contenu des fonctions
-
-La liste des migrations ne dit pas si une fonction a été modifiée directement sur la base. `.github/workflows/function_definition_drift.yml` le vérifie chaque lundi (et à la demande), en lecture seule :
-
-1. il reconstruit une base à partir des migrations du dépôt **déjà appliquées en production** ; une migration fusionnée mais pas encore déployée est ignorée et simplement listée ;
-2. il relève les fonctions des schémas `public` et `private` de cette base et de la production avec la même requête, `supabase/diagnostics/function_definitions_snapshot.sql` ; côté production, la requête passe par l’API de gestion Supabase en lecture seule ;
-3. `tool/compare_function_definitions.py` compare, fonction par fonction, le corps (commentaires, espaces et casse des mots-clés ignorés), `SECURITY DEFINER`, la configuration (`search_path`), les droits d’exécution et l’en-tête (langage, arguments, type de retour, volatilité, propriétaire) ;
-4. il échoue à la moindre différence réelle, et le résumé du run liste les fonctions concernées. Le corps d’une fonction de production n’est jamais affiché.
-
-Une différence signifie qu’une modification a été faite en production hors migration, ou qu’une migration n’a pas eu l’effet attendu. La corriger par une nouvelle migration qui recopie l’état voulu, jamais en modifiant une migration existante.
+Une migration présente seulement dans GitHub est affichée comme « en attente » : la publication l’applique.
 
 ## Contrôles avant un déploiement Supabase
 

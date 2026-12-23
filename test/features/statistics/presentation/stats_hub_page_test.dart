@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
+import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -101,6 +102,61 @@ void main() {
     expect(find.bySemanticsLabel('Karim, Buts : 7'), findsOneWidget);
     expect(find.bySemanticsLabel('Karim, Matchs joués : 12'), findsOneWidget);
     semantics.dispose();
+  });
+
+  // On tourne le téléphone pour voir toutes les colonnes : il ne restait qu'un
+  // joueur à l'écran, entre les deux rangées d'onglets et la légende.
+  testWidgets('téléphone en largeur : quatre joueurs visibles, onglets utiles',
+      (tester) async {
+    for (final period in [
+      StatisticsPeriod.current,
+      StatisticsPeriod.allTime,
+    ]) {
+      repository.players[period] = [
+        for (var i = 0; i < 12; i++) _player('Joueur$i', played: 12, goals: i),
+      ];
+    }
+    await pumpStats(tester, size: const Size(684, 390));
+    expect(tester.takeException(), isNull);
+    final table = tester.getRect(find.byType(StickyHeaderTableCard));
+    final seen = [
+      for (var i = 0; i < 12; i++)
+        if (find.text('Joueur$i').evaluate().isNotEmpty &&
+            tester.getRect(find.text('Joueur$i')).bottom <= table.bottom)
+          i,
+    ];
+    expect(seen.length, greaterThanOrEqualTo(3));
+    expect(
+      tester.getTopLeft(find.text('Joueurs')).dy,
+      closeTo(tester.getTopLeft(find.text('Actuelle')).dy, 3),
+    );
+    await tester.tap(find.text('Toutes'));
+    await tester.pumpAndSettle();
+    expect(repository.requestedPlayers.last, StatisticsPeriod.allTime);
+    expect(tester.takeException(), isNull);
+
+    // Téléphone droit : les deux rangées et la légende sont toujours là.
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Actuelle')).dy,
+      greaterThan(tester.getTopLeft(find.text('Joueurs')).dy + 30),
+    );
+    expect(find.byKey(const ValueKey('stats-columns-legend')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('petit écran, texte au plus grand et bandeau : tableau lisible',
+      (tester) async {
+    repository.players[StatisticsPeriod.current] = [
+      for (var i = 0; i < 12; i++) _player('Joueur$i', played: 12, goals: i),
+    ];
+    await pumpStats(tester, size: const Size(320, 402), textScale: 1.6);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(StickyHeaderTableCard)).height,
+      greaterThan(180),
+    );
   });
 
   testWidgets('affiche les joueurs de la saison actuelle avec leurs chiffres',

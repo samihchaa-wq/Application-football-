@@ -1,5 +1,7 @@
 # Refonte de la liste d'attente — historique des règles (novembre 2026)
 
+> **Règle en ligne depuis le 17/11/2026 :** le serveur ajoute lui-même un +1, au coup d’envoi, aux joueurs disponibles restés en liste d’attente ; l’administrateur garde les boutons +/−. Voir « +1 en liste d’attente » dans [regles-metier.md](../regles-metier.md). Les deux encadrés suivants et les passages « admin uniquement » décrivent la décision précédente et sont historiques.
+
 > **Décision produit actuelle :** seuls les administrateurs modifient les crédits +1 avec les boutons +/−. La migration automatique du 16/11 est remplacée par le [correctif préparé en PR #105](waitlist-admin-only-correctif-20261113.md), **pas encore déployé**. Les passages ci-dessous qui décrivent un moteur de crédits au coup d'envoi sont historiques et ne doivent pas servir de consigne pour un développement nouveau.
 
 > **Décision prioritaire du 13/11/2026 (Petit Filet, issue #68) :** la rotation des convocations peut rester automatique, mais **aucun +1 d’attente ne doit être attribué ni retiré automatiquement**. Seul un administrateur agit avec les boutons +/− dans « Liste d’attente ». Les anciens crédits ne sont pas effacés. La migration préparée `20261115000000_waitlist_credits_admin_only.sql` désactive le cron et neutralise les fonctions automatiques. Les références ci-dessous aux anciennes fenêtres de crédit sont historiques et ne font plus autorité.

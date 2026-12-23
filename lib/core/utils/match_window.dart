@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 
 /// Règles temporelles communes aux écrans liés à un match.
 ///
@@ -35,7 +36,7 @@ enum MatchDisplayPhase {
 }
 
 /// Instant absolu d'ouverture de l'effectif, de la composition et du prono :
-/// J-6 à 12 h, heure de Paris.
+/// J-6 à 12 h par défaut, heure de Paris.
 DateTime matchFeaturesOpenAt(DateTime kickoffAt) {
   final kickoffUtc = kickoffAt.toUtc();
   final parisKickoff = kickoffUtc.add(_parisOffsetAt(kickoffUtc));
@@ -45,7 +46,7 @@ DateTime matchFeaturesOpenAt(DateTime kickoffAt) {
     parisKickoff.day - kMatchOpensDaysBefore,
     kMatchOpensLocalHour,
   );
-  return localOpenDate.subtract(_parisOffsetForLocalNoon(localOpenDate));
+  return localOpenDate.subtract(_parisOffsetForWallClock(localOpenDate));
 }
 
 /// Instant réel d'ouverture de l'effectif, de la composition et du prono :
@@ -72,7 +73,7 @@ DateTime matchLiveOpensAt(DateTime kickoffAt) =>
 /// téléphone.
 String matchLiveOpensLabel(DateTime opensAt, {DateTime? now}) {
   final open = _toParisWallClock(opensAt);
-  final today = _toParisWallClock(now ?? DateTime.now());
+  final today = _toParisWallClock(now ?? ServerClock.now());
   String two(int value) => value.toString().padLeft(2, '0');
   final time = '${two(open.hour)}:${two(open.minute)}';
   final sameDay = open.year == today.year &&
@@ -110,7 +111,7 @@ bool isMatchTooFarAway(
   DateTime? now,
 }) {
   if (kickoffAt == null) return false;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return reference.isBefore(
     matchEffectiveFeaturesOpenAt(
       kickoffAt,
@@ -125,7 +126,7 @@ bool isMatchTooFarAway(
 bool isMatchLiveTooEarly(DateTime? kickoffAt, {DateTime? now}) {
   if (!ClubRules.liveEnabled) return true;
   if (kickoffAt == null) return false;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return reference.isBefore(matchLiveOpensAt(kickoffAt));
 }
 
@@ -140,7 +141,7 @@ const Duration kMatchLiveForgottenAfter = Duration(hours: 2);
 
 bool isMatchLiveAbandoned(DateTime? kickoffAt, {DateTime? now}) {
   if (kickoffAt == null) return false;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return !reference.isBefore(
     kickoffAt.toUtc().add(kMatchLiveAbandonedAfterKickoff),
   );
@@ -149,7 +150,7 @@ bool isMatchLiveAbandoned(DateTime? kickoffAt, {DateTime? now}) {
 /// `true` dès T-15. Utilisé par l'UI en complément du garde-fou Supabase.
 bool isMatchPredictionClosed(DateTime? kickoffAt, {DateTime? now}) {
   if (kickoffAt == null) return true;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return !reference.isBefore(matchPredictionClosesAt(kickoffAt));
 }
 
@@ -158,7 +159,7 @@ bool isMatchPredictionClosed(DateTime? kickoffAt, {DateTime? now}) {
 /// workflow dédié et ne passent pas par l'édition classique du match.
 bool isMatchAdminEditLocked(DateTime? kickoffAt, {DateTime? now}) {
   if (kickoffAt == null) return false;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   return !reference.isBefore(matchLiveOpensAt(kickoffAt));
 }
 
@@ -179,7 +180,7 @@ MatchDisplayPhase matchDisplayPhase({
     return MatchDisplayPhase.past;
   }
 
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   final kickoff = kickoffAt.toUtc();
 
   if (reference.isBefore(matchFeaturesOpenAt(kickoff))) {
@@ -228,27 +229,17 @@ Duration _parisOffsetAt(DateTime instantUtc) {
   return Duration(hours: isSummer ? 2 : 1);
 }
 
-/// Décalage applicable à un midi civil parisien représenté ici sous forme
-/// d'un DateTime UTC factice. Midi n'est jamais dans l'heure ambiguë du
-/// changement d'heure, donc la règle est déterministe.
-Duration _parisOffsetForLocalNoon(DateTime localNoon) {
-  final year = localNoon.year;
-  final month = localNoon.month;
-  final day = localNoon.day;
-  if (month < DateTime.march || month > DateTime.october) {
-    return const Duration(hours: 1);
-  }
-  if (month > DateTime.march && month < DateTime.october) {
-    return const Duration(hours: 2);
-  }
-  if (month == DateTime.march) {
-    return Duration(
-      hours: day >= _lastSundayOfMonth(year, DateTime.march) ? 2 : 1,
-    );
-  }
-  return Duration(
-    hours: day < _lastSundayOfMonth(year, DateTime.october) ? 2 : 1,
-  );
+/// Décalage d'une heure de Paris écrite sous forme d'un DateTime UTC factice.
+/// La nuit du changement d'heure, même lecture que Supabase : l'heure qui
+/// existe deux fois (octobre) et celle qui n'existe pas (mars) se lisent à
+/// l'heure d'hiver.
+Duration _parisOffsetForWallClock(DateTime wall) {
+  const summer = Duration(hours: 2);
+  const winter = Duration(hours: 1);
+  return _parisOffsetAt(wall.subtract(summer)) == summer &&
+          _parisOffsetAt(wall.subtract(winter)) == summer
+      ? summer
+      : winter;
 }
 
 int _lastSundayOfMonth(int year, int month) {
@@ -264,7 +255,7 @@ int _lastSundayOfMonth(int year, int month) {
 /// que plus personne ne pouvait retirer.
 String? pastKickoffError(DateTime? kickoffAt, {DateTime? now}) {
   if (kickoffAt == null) return null;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   if (kickoffAt.toUtc().isAfter(reference)) return null;
   return 'La date et l’heure doivent être à venir. Pour un match déjà joué, '
       'utilise «\u00A0Ajouter un match passé\u00A0».';
@@ -278,7 +269,7 @@ String? pastKickoffError(DateTime? kickoffAt, {DateTime? now}) {
 /// message trompeur « verrouillé depuis l'ouverture du Live ».
 String? newMatchKickoffError(DateTime? kickoffAt, {DateTime? now}) {
   if (kickoffAt == null) return null;
-  final reference = (now ?? DateTime.now()).toUtc();
+  final reference = (now ?? ServerClock.now()).toUtc();
   final kickoff = kickoffAt.toUtc();
   if (!kickoff.isAfter(reference)) {
     return 'Impossible de créer un match dont l’heure est déjà passée.';

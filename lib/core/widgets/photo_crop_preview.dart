@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/deferred_code.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/transparent_background_check.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -216,7 +217,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     try {
       final jpeg = await _renderCrop();
       if (!mounted) return;
-      Navigator.pop(context, jpeg);
+      closeWindow(context, jpeg);
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);

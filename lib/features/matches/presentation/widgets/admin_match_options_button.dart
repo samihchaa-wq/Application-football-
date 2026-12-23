@@ -63,10 +63,11 @@ class AdminMatchOptionsButton extends ConsumerWidget {
         false;
     if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final failure = await ref
         .read(matchesControllerProvider.notifier)
         .cancelMatch(match.id);
-    ref.invalidate(matchDetailsProvider(match.id));
+    container.invalidate(matchDetailsProvider(match.id));
     messenger.showSnackBar(SnackBar(content: Text(failure ?? 'Match annulé.')));
   }
 
@@ -85,8 +86,16 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           '(chronomètre, buts, remplacements), la composition et les '
           'pronostics. C’est définitif.';
     }
-    return 'Le match, ses pronostics, ses buteurs et ses statistiques seront '
-        'définitivement supprimés.';
+    const removed = 'Le match, les réponses des joueurs et leurs pronostics '
+        'seront définitivement supprimés.';
+    // Un match supprimé disparaît du calendrier sans un message, alors qu'une
+    // annulation prévient les joueurs dans les sept jours qui précèdent.
+    final expected = !match.isCancelled &&
+        match.kickoffAt.isBefore(now.add(const Duration(days: 7)));
+    return expected
+        ? '$removed\n\nLes joueurs ne seront pas prévenus. Pour les prévenir, '
+            'choisis plutôt «\u00A0Annuler le match\u00A0».'
+        : removed;
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
@@ -118,15 +127,17 @@ class AdminMatchOptionsButton extends ConsumerWidget {
         false;
     if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    // La carte du match, donc ce bouton, disparaît avec lui.
+    final container = ProviderScope.containerOf(context, listen: false);
     final failure = await ref
         .read(matchesControllerProvider.notifier)
         .deleteMatch(match.id);
-    ref.invalidate(matchDetailsProvider(match.id));
+    container.invalidate(matchDetailsProvider(match.id));
     if (failure == null) {
       // La suppression recharge brièvement la liste complète. Pendant ce
       // rafraîchissement le ScrollController peut être clampé à 0 ; on force
       // donc un nouvel ancrage sur le match pertinent une fois la liste prête.
-      ref.read(matchesFocusRequestProvider.notifier).state++;
+      container.read(matchesFocusRequestProvider.notifier).state++;
       messenger.showSnackBar(const SnackBar(content: Text('Match supprimé.')));
       return;
     }

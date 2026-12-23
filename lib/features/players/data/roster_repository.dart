@@ -381,7 +381,13 @@ class RosterRepository {
       await bucket.uploadBinary(
         path,
         bytes,
-        fileOptions: FileOptions(contentType: image.mimeType, upsert: false),
+        fileOptions: FileOptions(
+          contentType: image.mimeType,
+          // Chaque envoi prend un nouveau nom : le navigateur peut garder la
+          // photo un an sans jamais afficher l'ancienne.
+          cacheControl: '31536000',
+          upsert: false,
+        ),
       );
       try {
         // L'ancienne photo du compte est supprimée côté serveur (trigger sur
@@ -406,7 +412,11 @@ class RosterRepository {
     await bucket.uploadBinary(
       path,
       bytes,
-      fileOptions: FileOptions(contentType: image.mimeType, upsert: false),
+      fileOptions: FileOptions(
+        contentType: image.mimeType,
+        cacheControl: '31536000',
+        upsert: false,
+      ),
     );
     try {
       // L'ancienne photo est supprimée du stockage côté serveur (trigger sur

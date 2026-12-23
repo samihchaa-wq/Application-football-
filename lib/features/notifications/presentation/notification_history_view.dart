@@ -58,6 +58,7 @@ class _NotificationHistoryViewState
     if (_loading) return;
     setState(() => _loading = true);
     final repository = ref.read(notificationInboxRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       final entries = await repository.fetchHistory();
       if (!mounted) return;
@@ -76,7 +77,8 @@ class _NotificationHistoryViewState
       } catch (_) {
         // Au mieux : la prochaine ouverture réessaiera.
       }
-      ref.invalidate(unreadNotificationCountProvider);
+      // Par le conteneur : l'écran a pu être quitté avant la réponse.
+      container.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!mounted) return;
       final hadEntries = _entries != null;
@@ -104,6 +106,7 @@ class _NotificationHistoryViewState
     // n'a lieu qu'une fois le message « Annuler » disparu.
     setState(() => _entries = [...entries]..removeAt(index));
     final repository = ref.read(notificationInboxRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     final reason = await messenger
@@ -122,7 +125,7 @@ class _NotificationHistoryViewState
     }
     try {
       await repository.delete(entry.id);
-      ref.invalidate(unreadNotificationCountProvider);
+      container.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!mounted) return;
       _putBack(entry, index);
@@ -166,9 +169,10 @@ class _NotificationHistoryViewState
     if (confirmed != true || !mounted) return;
     // La liste se vide tout de suite, sans attendre le serveur.
     setState(() => _entries = const []);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(notificationInboxRepositoryProvider).deleteAll();
-      ref.invalidate(unreadNotificationCountProvider);
+      container.invalidate(unreadNotificationCountProvider);
     } catch (error) {
       if (!mounted) return;
       setState(() => _entries = entries);
@@ -211,11 +215,14 @@ class _NotificationHistoryViewState
     final entries = _entries;
     if (entries == null) {
       if (_error != null) {
-        return _HistoryMessage(
-          icon: Icons.cloud_off_outlined,
-          title: 'Historique indisponible',
-          message: humanizeError(_error),
-          onRetry: _load,
+        // Défile : très gros texte sur petit écran, « Réessayer » sortait.
+        return SingleChildScrollView(
+          child: _HistoryMessage(
+            icon: Icons.cloud_off_outlined,
+            title: 'Historique indisponible',
+            message: humanizeError(_error),
+            onRetry: _load,
+          ),
         );
       }
       return const Center(child: PfLoader.inline());

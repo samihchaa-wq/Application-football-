@@ -36,6 +36,13 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 ## Calendrier et historique
 
 - La saison ouverte utilise le cycle complet des matchs.
+- La saison se finit toute seule la nuit du 1er juillet, si l’admin ne l’a pas
+  finie avant. Elle attend s’il reste un match à venir après le 30 juin, ou un
+  match joué depuis moins de 14 jours dont le résultat manque. Au bout de ces
+  14 jours, un match jamais validé est annulé. Dans tous les cas, elle attend
+  la fin de la fenêtre de correction et du vote de l’Homme du match, pour que
+  les titres comptent la dernière élection. Un joueur nommé coach n’est pas
+  dans la course aux titres sportifs, comme dans les « Statistiques Joueurs ».
 - Le calendrier permet d’ouvrir les saisons archivées et d’afficher les anciens résultats en lecture seule.
 - Les résultats importés restent volontairement séparés des matchs modernes afin de ne pas créer de faux pronostics, compositions, Live ou notifications.
 - La saison actuelle peut être ajoutée à un agenda compatible par abonnement (flux `.ics`) : l’agenda se met à jour tout seul, et un match annulé en disparaît. L’ancien export local d’un fichier `.ics` a été retiré.
@@ -85,6 +92,8 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 
 - Pronostics de match ouverts dans la fenêtre active du match jusqu’à T-15.
 - Les pronostics restent privés avant la validation du résultat.
+- Les cotes suivent les résultats du club jusqu’à la fermeture des pronostics du
+  match, puis ne bougent plus.
 - Le multiplicateur / portefeuille **×2 ne fait plus partie du produit actuel**.
 - Les anciennes migrations et certaines signatures de compatibilité peuvent encore contenir des traces de ×2.
 
@@ -103,14 +112,14 @@ Le module actuel comprend notamment :
 - statistiques ;
 - vote collectif et anonyme de l’Homme du match.
 
-**+1 en liste d’attente (décision Petit Filet du 13/11/2026) :**
-le compteur n’est modifié **que par un administrateur** avec les boutons
-+ / − de la liste d’attente ; toute attribution ou révocation automatique au
-coup d’envoi, en lecture, lors d’une annulation ou d’un report est interdite.
-Les anciennes valeurs sont conservées et le classement se recalcule après
-une correction manuelle. Les modes de convocation restent indépendants.
-Voir issue #68 et PR #69 ; **sur la base en ligne, la modification ne prend
-effet qu’après application autorisée de la nouvelle migration**.
+**+1 en liste d’attente (règle en ligne) :** au coup d’envoi, chaque joueur
+disponible resté en liste d’attente reçoit un +1, une seule fois par match ; un
+match annulé ou reporté n’en donne pas. L’administrateur peut toujours corriger
+un compteur avec les boutons + / − ; le classement se recalcule aussitôt. Les
+matchs joués avant la mise en ligne de la règle (17/11/2026) n’en ont pas donné.
+Cette règle remplace la première décision du 13/11/2026 (« aucun +1
+automatique », issue #68) ; voir les migrations `20261116000000` et
+`20261122100000`.
 
 ### Indisponibilité déclarée
 
@@ -123,7 +132,7 @@ pleines, incluses, lues en Europe/Paris.
   en découlent ne lui sont plus envoyées (`docs/NOTIFICATIONS_V2.md`).
 - S’il était déjà convoqué sur un match publié, il se retire comme lors
   d’un désistement ordinaire : le suivant de la liste d’attente peut monter.
-  Aucun +1 n’est attribué ou retiré automatiquement.
+  Ce retrait ne change aucun +1.
 - Pendant la période, ni lui ni un administrateur ne peut répondre à la
   disponibilité des matchs concernés : la période est la seule source de vérité.
 - La période reste modifiable et annulable tant qu’elle n’est pas terminée.
@@ -172,6 +181,9 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
   l’adversaire Étoile Rouge. Si plusieurs joueurs correspondent, rien n’est
   deviné.
 - Badges automatiques et manuels.
+- Les badges automatiques se calculent une fois le compte rendu entièrement
+  enregistré, y compris lors d’une correction : jamais avec les nouveaux
+  buteurs et l’ancien score.
 - Photos de profil, de joueur et d’invité.
 - L’accueil (dernier match, série en cours) tient compte des matchs passés
   ajoutés par le club.
@@ -180,6 +192,12 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 
 - Le récap porte sur l’année civile : matchs de l’appli et matchs passés, hors
   « match entre nous ». Un club qui n’a que des matchs passés a aussi son récap.
+- Le récap garde l’année où l’administrateur l’ouvre (en janvier ou février,
+  l’année qui vient de finir). Pour l’année suivante, il le ferme puis le
+  rouvre : rien ne change d’année tout seul.
+- La cérémonie montre la dernière année qui a des nominés, sans remonter avant
+  son activation. Une fois le vote terminé, les nominés ne changent plus.
+- Le badge du Ballon d’or porte l’année de la victoire.
 - Il est recalculé quand un de ces matchs, un Homme du match, un badge ou le
   lien d’un joueur avec ses anciens matchs change.
 - Le délai de réponse part du moment où le joueur a pu répondre : ouverture des

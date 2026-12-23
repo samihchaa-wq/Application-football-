@@ -58,6 +58,8 @@ class WeatherHttpError extends Error {
 }
 
 function finiteNumber(value: unknown): number | null {
+  // « Pas de mesure » n'est pas zéro : 0 donnerait « Ciel dégagé », 0 % de pluie.
+  if (value == null || value === "") return null;
   const number = typeof value === "number" ? value : Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -305,7 +307,9 @@ async function forecastForMatch(
   const kickoffEpoch = Math.floor(new Date(kickoffAt).getTime() / 1000);
   if (!Number.isFinite(kickoffEpoch)) throw new Error("Coup d’envoi invalide");
   const mainIndex = nearestIndex(times, kickoffEpoch);
-  if (mainIndex < 0) throw new Error("Créneau météo du coup d’envoi introuvable");
+  if (mainIndex < 0 || Math.abs(times[mainIndex] - kickoffEpoch) > 3600) {
+    throw new Error("Créneau météo du coup d’envoi introuvable");
+  }
 
   const timezone = typeof data.timezone === "string" && data.timezone.trim()
     ? data.timezone

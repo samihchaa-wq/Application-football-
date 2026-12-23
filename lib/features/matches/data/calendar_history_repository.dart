@@ -281,14 +281,17 @@ final allHistoricalMatchesProvider =
 ///
 /// Un match passé compte dans la saison de sa date : statistiques, fiches et
 /// badges déjà ouverts sont relus aussi.
-void refreshHistoricalArchives(WidgetRef ref) {
-  ref.invalidate(allHistoricalMatchesProvider);
-  ref
+///
+/// Le conteneur, pas le « ref » de la page : elle a pu être quittée en
+/// attendant la réponse du serveur.
+void refreshHistoricalArchives(ProviderContainer container) {
+  container.invalidate(allHistoricalMatchesProvider);
+  container
       .read(sharedDataRefreshCoordinatorProvider)
       .refreshAll(refreshProfile: false)
       .ignore();
   try {
-    ref
+    container
         .read(calendarHistoryRepositoryProvider)
         .fetchAll(forceRefresh: true)
         .ignore();

@@ -32,6 +32,31 @@ void main() {
     expect(matchFeaturesOpenAt(kickoff), DateTime.utc(2026, 12, 17, 17));
   });
 
+  // Décalages donnés par Supabase (« at time zone 'Europe/Paris' »), pour les
+  // heures 0 à 4 des dimanches de changement d'heure.
+  test('l’ouverture tombe juste, même la nuit du changement d’heure', () {
+    const octobre = [2, 2, 1, 1, 1];
+    const mars = [1, 1, 1, 2, 2];
+    final nuits = {
+      DateTime.utc(2027, 3, 28): mars,
+      DateTime.utc(2027, 10, 31): octobre,
+      DateTime.utc(2028, 3, 26): mars,
+      DateTime.utc(2028, 10, 29): octobre,
+      DateTime.utc(2029, 3, 25): mars,
+      DateTime.utc(2030, 3, 31): mars,
+    };
+    for (final MapEntry(key: jour, value: decalages) in nuits.entries) {
+      for (var heure = 0; heure < decalages.length; heure++) {
+        ClubRules.set({ClubRules.featuresOpenHourKey: heure});
+        expect(
+          matchFeaturesOpenAt(jour.add(const Duration(days: 6, hours: 13))),
+          jour.add(Duration(hours: heure - decalages[heure])),
+          reason: '$jour à $heure h',
+        );
+      }
+    }
+  });
+
   test('les nouveaux réglages valent le comportement d’origine par défaut', () {
     expect(ClubRules.oddsDisabled, isFalse);
     expect(ClubRules.adminsCanPilotLive, isTrue);

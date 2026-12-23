@@ -35,7 +35,11 @@ function fixture(
       rpc: (name: string, args: unknown) => {
         calls.push({ key, name, args });
         // Les traces d'événements ne sont jamais en erreur dans ces tests.
-        const error = name === "stripe_log_event" ? null : rpcError;
+        const error = name === "stripe_log_event"
+          ? null
+          : typeof rpcError === "function"
+          ? rpcError(name)
+          : rpcError;
         return Promise.resolve({ data: { already_recorded: false }, error });
       },
     })) as any,
@@ -119,6 +123,17 @@ Deno.test("frais indisponibles : le paiement reste enregistré", async () => {
   const response = await handler(await signedRequest(paidEvent));
   assertEquals(response.status, 200);
   assertEquals((calls[2] as { args: { p_fee_cents: unknown } }).args.p_fee_cents, null);
+});
+
+Deno.test("référence du paiement non enregistrée : Stripe doit relancer", async () => {
+  const { handler, calls } = fixture((name: string) =>
+    name === "stripe_attach_card_details" ? { message: "coupure" } : null
+  );
+  const response = await handler(await signedRequest(paidEvent));
+  assertEquals(response.status, 500);
+  // L'échec est tracé pour le Gestionnaire.
+  const log = calls.at(-1) as { name: string; args: { p_ok: boolean } };
+  assertEquals([log.name, log.args.p_ok], ["stripe_log_event", false]);
 });
 
 Deno.test("un remboursement Stripe est enregistré", async () => {

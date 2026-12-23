@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -391,7 +392,7 @@ class PublishedLineupPreview extends ConsumerWidget {
           final board =
               ref.watch(matchAvailabilityBoardProvider(matchId)).valueOrNull;
           final beforeKickoff =
-              board == null || DateTime.now().isBefore(board.kickoffAt);
+              board == null || ServerClock.now().isBefore(board.kickoffAt);
           const Color? foreground = null;
           const Color? secondary = null;
           final content = Column(

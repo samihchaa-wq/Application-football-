@@ -60,15 +60,14 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
     );
     if (confirmed != true || !mounted) return;
 
+    // Page quittée avant la réponse : le compte supprimé est déconnecté aussi.
+    final auth = ref.read(authControllerProvider.notifier);
     setState(() => _deleting = true);
     try {
       await ref.read(personalDataRepositoryProvider).deleteMyAccount();
-      if (!mounted) return;
       // Le message s'affiche sur l'écran de connexion : un message éphémère
       // ici disparaissait avec la page au moment de la déconnexion.
-      await ref
-          .read(authControllerProvider.notifier)
-          .signOutAfterAccountDeletion();
+      await auth.signOutAfterAccountDeletion();
     } on StateError catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (_) {

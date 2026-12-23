@@ -1,5 +1,6 @@
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
 import 'package:flutter/material.dart';
@@ -8,13 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const _reasonMaxLength = 200;
 
-/// Ouvre la saisie d'une indisponibilité et renvoie `true` si elle a été
-/// enregistrée.
-Future<bool?> showUnavailabilityFormSheet(
+/// Ouvre la saisie d'une indisponibilité.
+Future<void> showUnavailabilityFormSheet(
   BuildContext context, {
   PlayerUnavailability? existing,
 }) {
-  return showModalBottomSheet<bool>(
+  return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -88,7 +88,10 @@ class _UnavailabilityFormSheetState
       _error = null;
     });
 
-    final navigator = Navigator.of(context);
+    // La feuille peut être tirée vers le bas pendant l'envoi : la page montre
+    // quand même la période, ou l'erreur.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(playerUnavailabilityRepositoryProvider).save(
             id: widget.existing?.id,
@@ -96,9 +99,15 @@ class _UnavailabilityFormSheetState
             endsOn: _endsOn,
             reason: reason.isEmpty ? null : reason,
           );
-      navigator.pop(true);
+      container
+        ..invalidate(myUnavailabilitiesProvider)
+        ..invalidate(clubUnavailabilitiesProvider);
+      if (mounted) closeWindow(context);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
+        return;
+      }
       setState(() {
         _saving = false;
         _error = humanizeError(error);
@@ -111,8 +120,7 @@ class _UnavailabilityFormSheetState
     final theme = Theme.of(context);
     final isEditing = widget.existing != null;
 
-    // Pendant l'envoi, la feuille ne peut pas être fermée : sinon le
-    // `pop(true)` de fin d'envoi fermait la page située dessous.
+    // Pendant l'envoi, ni le retour ni un toucher à côté ne ferme la feuille.
     return PopScope(
       canPop: !_saving,
       child: Padding(
@@ -195,7 +203,7 @@ class _UnavailabilityFormSheetState
                 children: [
                   TextButton(
                     onPressed:
-                        _saving ? null : () => Navigator.of(context).pop(false),
+                        _saving ? null : () => Navigator.of(context).pop(),
                     child: const Text('Fermer'),
                   ),
                   const SizedBox(width: AppSpacing.microGap),

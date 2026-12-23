@@ -126,6 +126,24 @@ bool? _badgesRoutingState(Ref ref) =>
     ref.read(clubModuleStateProvider(ClubModule.badges)) ??
     (ref.read(clubModulesProvider).hasError ? false : null);
 
+/// go_router ne rejoue pas les redirections d'une page ouverte par-dessus une
+/// autre : « Prochain match » touché avant l'arrivée des réglages du club
+/// restait pour toujours sur l'écran de chargement, sans bouton pour en sortir.
+@visibleForTesting
+void resumeWaitingPage(
+  GoRouter router,
+  String? Function(Uri uri, String matchedLocation) redirect,
+) {
+  final configuration = router.routerDelegate.currentConfiguration;
+  if (configuration.isEmpty) return;
+  final page = configuration.last;
+  if (page is! ImperativeRouteMatch) return;
+  final waiting = page.matches.uri;
+  if (waiting.path != '/auth/loading') return;
+  final destination = redirect(waiting, waiting.path);
+  if (destination != null) router.pushReplacement<void>(destination);
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = _RouterRefreshNotifier();
   ref.listen<AuthState>(
@@ -139,6 +157,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen(clubModulesProvider, (_, __) => refreshNotifier.refresh());
   ref.onDispose(refreshNotifier.dispose);
 
+  String? redirect(Uri uri, String matchedLocation) => resolveAuthRedirect(
+        authState: ref.read(authControllerProvider),
+        uri: uri,
+        matchedLocation: matchedLocation,
+        sportsManagementEnabled: ref.read(sportsManagementRoutingStateProvider),
+        badgesEnabled: _badgesRoutingState(ref),
+        // Réglages pas encore lus ou illisibles : la page s'affiche, et le
+        // routeur repasse ici dès qu'ils arrivent.
+        moduleEnabled: (module) =>
+            ref.read(clubModuleStateProvider(module)) ?? true,
+      );
+
   final router = GoRouter(
     initialLocation: initialAppLocation(),
     overridePlatformDefaultLocation: kIsWeb,
@@ -148,17 +178,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       location: state.uri.toString(),
       signedIn: ref.read(authControllerProvider).isAuthenticated,
     ),
-    redirect: (context, state) => resolveAuthRedirect(
-      authState: ref.read(authControllerProvider),
-      uri: state.uri,
-      matchedLocation: state.matchedLocation,
-      sportsManagementEnabled: ref.read(sportsManagementRoutingStateProvider),
-      badgesEnabled: _badgesRoutingState(ref),
-      // Réglages pas encore lus ou illisibles : la page s'affiche, et le
-      // routeur repasse ici dès qu'ils arrivent.
-      moduleEnabled: (module) =>
-          ref.read(clubModuleStateProvider(module)) ?? true,
-    ),
+    redirect: (_, state) => redirect(state.uri, state.matchedLocation),
     routes: [
       GoRoute(path: '/', redirect: (_, __) => '/accueil'),
       GoRoute(path: '/home', redirect: (_, __) => '/accueil'),
@@ -611,6 +631,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 
+  keepLastPage(router);
+  refreshNotifier.addListener(() => resumeWaitingPage(router, redirect));
   shareUnsavedChanges(anyUnsavedChanges);
   final backObserver = BrowserBackObserver(router);
   WidgetsBinding.instance.addObserver(backObserver);

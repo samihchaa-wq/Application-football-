@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -8,7 +9,6 @@ import 'package:petit_filet/features/matches/domain/history_import_batch.dart';
 import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
 import 'package:petit_filet/features/matches/data/history_file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Choix local et prévisualisation du fichier, sans transfert avant accord.
@@ -106,12 +106,13 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     );
     if (yes != true || !mounted) return;
     setState(() => _importing = true);
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      final result = await ref
+      final result = await container
           .read(historyEntryRepositoryProvider)
           .importMatches(batch, entry);
+      refreshHistoricalArchives(container);
       if (!mounted) return;
-      refreshHistoricalArchives(ref);
       setState(() {
         _result = '${_matches(result.imported)} '
             '${AppFormats.plural(result.imported, 'importé')}, '
@@ -132,13 +133,12 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   static String _matches(int count) =>
       AppFormats.counted(count, 'match', 'matchs');
 
-  Future<void> _copyPrompt() async {
-    await Clipboard.setData(const ClipboardData(text: _prompt));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Prompt copié. Colle-le dans ton IA.')),
-    );
-  }
+  Future<void> _copyPrompt() => copyLinkOrShow(
+        context,
+        link: _prompt,
+        title: 'Prompt',
+        copiedMessage: 'Prompt copié. Colle-le dans ton IA.',
+      );
 
   @override
   Widget build(BuildContext context) {

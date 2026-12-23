@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
@@ -34,9 +36,13 @@ class _FakeInbox implements NotificationInboxRepository {
   Future<int> unreadCount() async =>
       entries.where((entry) => entry.unread).length;
 
+  /// Réponse du serveur retenue, comme sur un réseau lent.
+  Completer<void>? gate;
+
   @override
   Future<int> markAllRead() async {
     markAllReadCalls += 1;
+    await gate?.future;
     final now = DateTime(2026, 10, 14, 18);
     var marked = 0;
     entries = [
@@ -320,6 +326,58 @@ void main() {
       },
     );
 
+    // Tout est lu sur le serveur : la cloche gardait pourtant son chiffre.
+    testWidgets('ressortir avant la réponse remet la cloche à zéro', (
+      tester,
+    ) async {
+      final inbox = _FakeInbox([_entry(1, 'Nouvelle', unread: true)]);
+      final gate = inbox.gate = Completer<void>();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            clubModulesProvider.overrideWith(
+              (ref) async => const ClubModules.allEnabled(),
+            ),
+            notificationInboxRepositoryProvider.overrideWithValue(inbox),
+            unreadNotificationCountProvider.overrideWith(
+              (ref) =>
+                  ref.watch(notificationInboxRepositoryProvider).unreadCount(),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: GoRouter(
+              routes: [
+                GoRoute(
+                  path: '/',
+                  builder: (_, __) => const Scaffold(
+                    body: Center(child: NotificationInboxButton()),
+                  ),
+                ),
+                GoRoute(
+                  path: '/notifications',
+                  builder: (_, __) =>
+                      const Scaffold(body: NotificationHistoryView()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final pill = find.byKey(const ValueKey('notification-unread-pill'));
+      expect(pill, findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('notification-inbox-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nouvelle'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Nouvelle'), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(pill, findsNothing);
+    });
+
     testWidgets('le bouton corbeille supprime la notification', (
       tester,
     ) async {
@@ -426,6 +484,27 @@ void main() {
     testWidgets('historique vide : un message l’explique', (tester) async {
       await _pumpHistory(tester, _FakeInbox([]));
       expect(find.text('Aucune notification pour l’instant'), findsOneWidget);
+    });
+
+    testWidgets('petit écran et gros texte : « Réessayer » reste atteignable', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 260)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final inbox = _FakeInbox([_entry(1, 'Revenue')])
+        ..fetchError = StateError('Ta session a expiré. Reconnecte-toi.');
+      await _pumpHistory(tester, inbox);
+      expect(tester.takeException(), isNull);
+      inbox.fetchError = null;
+      await tester.ensureVisible(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Revenue'), findsOneWidget);
     });
 
     testWidgets('serveur injoignable : message calme et nouvel essai', (

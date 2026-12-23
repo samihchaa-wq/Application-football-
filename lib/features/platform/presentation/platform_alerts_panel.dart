@@ -58,7 +58,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
                   ),
                 ),
               ],
-              data: (value) => _content(context, ref, value),
+              data: (value) => _content(context, value),
             ),
           ],
         ),
@@ -68,7 +68,6 @@ class PlatformAlertsPanel extends ConsumerWidget {
 
   List<Widget> _content(
     BuildContext context,
-    WidgetRef ref,
     PlatformAlerts value,
   ) {
     final stripe = value.stripe;
@@ -94,7 +93,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
           isThreeLine: true,
           trailing: TextButton(
             key: ValueKey('platform-alert-resolve-${alert.id}'),
-            onPressed: () => _resolve(context, ref, alert),
+            onPressed: () => _resolve(context, alert),
             child: const Text('Traitée'),
           ),
         ),
@@ -166,9 +165,10 @@ class PlatformAlertsPanel extends ConsumerWidget {
 
   Future<void> _resolve(
     BuildContext context,
-    WidgetRef ref,
     PlatformAlert alert,
   ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     // Une alerte marquée traitée disparaît de la liste : on confirme.
     final confirmed = await showDialog<bool>(
           context: context,
@@ -193,11 +193,12 @@ class PlatformAlertsPanel extends ConsumerWidget {
           ),
         ) ??
         false;
-    if (!confirmed || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    if (!confirmed) return;
     try {
-      await ref.read(platformBillingRepositoryProvider).resolveAlert(alert.id);
-      ref.invalidate(platformAlertsProvider);
+      await container
+          .read(platformBillingRepositoryProvider)
+          .resolveAlert(alert.id);
+      container.invalidate(platformAlertsProvider);
       messenger.showSnackBar(
         const SnackBar(content: Text('Alerte marquée comme traitée.')),
       );

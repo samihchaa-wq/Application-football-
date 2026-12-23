@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Un joueur proposé dans une catégorie de la cérémonie.
@@ -91,8 +92,7 @@ class CeremonyState {
       enabled: true,
       year: (json['year'] as num?)?.toInt() ?? 0,
       phase: json['phase']?.toString() ?? 'none',
-      closesAt:
-          DateTime.tryParse(json['closes_at']?.toString() ?? '')?.toLocal(),
+      closesAt: ClubTime.tryParse(json['closes_at']),
       canVote: json['can_vote'] == true,
       voters: (json['voters'] as num?)?.toInt() ?? 0,
       electorate: (json['electorate'] as num?)?.toInt() ?? 0,
@@ -249,6 +249,7 @@ class CeremonyCategorySetup {
     required this.hint,
     required this.kind,
     required this.auto,
+    this.year,
   });
 
   factory CeremonyCategorySetup.fromJson(Map<String, dynamic> json) =>
@@ -258,6 +259,7 @@ class CeremonyCategorySetup {
         hint: json['hint']?.toString() ?? '',
         kind: json['kind']?.toString() ?? 'general',
         auto: json['auto'] != false,
+        year: (json['year'] as num?)?.toInt(),
       );
 
   final String key;
@@ -265,6 +267,9 @@ class CeremonyCategorySetup {
   final String hint;
   final String kind;
   final bool auto;
+
+  /// Année de la cérémonie que l'administrateur prépare.
+  final int? year;
 
   static const kindLabels = {
     'attaque': 'Joueurs de champ : buts, passes',

@@ -156,8 +156,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
           home: snapshot.hasError
               ? IncidentErrorView(
                   title: 'Impossible de démarrer l’application',
-                  message: 'La configuration ou le service est momentanément '
-                      'indisponible. Réessaie dans un instant.',
+                  message: bootstrapErrorMessage(snapshot.error),
                   incidentReference:
                       _incidentReference ?? AppLogger.createIncidentReference(),
                   onRetry: _retry,
@@ -168,6 +167,16 @@ class _BootstrapAppState extends State<_BootstrapApp> {
     );
   }
 }
+
+/// Un navigateur réglé pour refuser tous les cookies refuse aussi sa mémoire à
+/// l'appli : réessayer ne sert à rien, il faut dire quoi changer.
+@visibleForTesting
+String bootstrapErrorMessage(Object? error) =>
+    '$error'.contains('SecurityError')
+        ? 'Ton navigateur bloque les cookies de ce site. Autorise-les dans ses '
+            'réglages, puis réessaie.'
+        : 'La configuration ou le service est momentanément '
+            'indisponible. Réessaie dans un instant.';
 
 /// Coquille minimale de l'amorçage : le seul MaterialApp affiché tant que
 /// Supabase n'est pas initialisé.

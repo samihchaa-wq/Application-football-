@@ -1225,6 +1225,7 @@ class _BadgeTile extends StatelessWidget {
                     metric: badge.def.metric,
                     category: badge.def.category,
                     name: badge.def.name,
+                    year: badge.wonYear,
                   ),
                   showStar: badge.def.hasStar,
                   starCount: badge.stars,

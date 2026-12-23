@@ -7,6 +7,7 @@ import 'package:petit_filet/features/feature_flags/domain/feature_flags.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/data/scheduled_match_creation_repository.dart';
+import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
@@ -78,6 +79,17 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // Le clavier se ferme pendant que la fenêtre disparaît : elle se redessine
+    // avec un champ encore vivant.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler'));
+    await tester.pump();
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('un match entre nous n’a ni adversaire ni case d’adresse',
@@ -174,6 +186,24 @@ void main() {
 
     expect(controller.addedOpponents, ['US Revel']);
     expect(created.opponentIds, ['new-0']);
+  });
+
+  // Coupure entre les deux envois : le match existait, mais le formulaire
+  // restait ouvert sur une erreur, et le renvoyer était refusé.
+  testWidgets('match créé, journée non enregistrée : le formulaire se ferme',
+      (tester) async {
+    final created = _RecordingCreation();
+    await _openForm(tester, created: created, roundFails: true);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Adversaire'),
+      'FC Test',
+    );
+    await tester.tap(_submitButton);
+    await tester.pumpAndSettle();
+
+    expect(created.opponentIds, ['o1']);
+    expect(find.byType(CalendarEntryFormPage), findsNothing);
+    expect(find.text(championshipRoundNotSaved), findsOneWidget);
   });
 
   testWidgets(
@@ -332,6 +362,7 @@ Future<_StaticMatchesController> _openForm(
   ],
   ScheduledMatchCreationRepository? created,
   bool season = true,
+  bool roundFails = false,
 }) async {
   // Seule assertion tolérée (comme dans match_form_page_test) : la case
   // « Garder cette adresse » est posée sur un fond coloré, ce que Flutter
@@ -373,7 +404,9 @@ Future<_StaticMatchesController> _openForm(
     ProviderScope(
       overrides: [
         authControllerProvider.overrideWith((ref) => _SignedInController()),
-        matchesRepositoryProvider.overrideWithValue(_FakeMatchesRepository()),
+        matchesRepositoryProvider.overrideWithValue(
+          _FakeMatchesRepository(roundFails: roundFails),
+        ),
         matchesControllerProvider.overrideWith(
           (ref) => controller = _StaticMatchesController(
             ref,
@@ -442,6 +475,10 @@ class _StaticMatchesController extends MatchesController {
 }
 
 class _FakeMatchesRepository implements MatchesRepository {
+  _FakeMatchesRepository({this.roundFails = false});
+
+  final bool roundFails;
+
   @override
   Future<String?> fetchClubHomeAddress() async => null;
 
@@ -457,7 +494,9 @@ class _FakeMatchesRepository implements MatchesRepository {
   Future<void> setMatchChampionshipRound({
     required String matchId,
     required int? round,
-  }) async {}
+  }) async {
+    if (roundFails) throw StateError('réseau');
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

@@ -24,8 +24,15 @@ class KitPortrait extends StatelessWidget {
   /// Le maillot validé : une carte de lumière (plis, mailles, coutures) et
   /// un masque du col. Les couleurs du club sont appliquées par-dessus, donc
   /// la forme et le tissu restent identiques quelle que soit la tenue.
-  /// Décodées une seule fois pour tous les portraits.
-  static final Future<_PortraitJerseyImages?> _images = _loadImages();
+  /// Décodées une seule fois pour tous les portraits. Un échec (réseau coupé)
+  /// n'est pas gardé : le prochain portrait affiché réessaie.
+  static Future<_PortraitJerseyImages?>? _images;
+
+  static Future<_PortraitJerseyImages?> _jerseyImages() =>
+      _images ??= _loadImages().then((images) {
+        if (images == null) _images = null;
+        return images;
+      });
 
   static Future<ui.Image> _decode(String asset) async {
     final data = await rootBundle.load(asset);
@@ -60,7 +67,7 @@ class KitPortrait extends StatelessWidget {
                 label: '${isGoalkeeper ? 'Gardien' : 'Joueur'} — ${kit.label}',
                 image: true,
                 child: FutureBuilder<_PortraitJerseyImages?>(
-                  future: _images,
+                  future: _jerseyImages(),
                   builder: (context, snapshot) => CustomPaint(
                     key: ValueKey(
                       'portrait-jersey-${isGoalkeeper ? 'goalkeeper' : 'field'}',

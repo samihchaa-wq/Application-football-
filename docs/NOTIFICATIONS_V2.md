@@ -48,9 +48,11 @@ notifications déjà passées.
 
 Les réglages utilisateur actuels couvrent notamment :
 
-- **Pronostics** : rappel le jour du match à 16 h Europe/Paris si aucun
-  pronostic n’est rempli ; jamais avant, et plus après 16 h 10 (rattrapage
-  d’une exécution manquée) ni après T-15.
+- **Pronostics** : rappel le jour du match à 16 h Europe/Paris (heure réglable
+  par le club), ou une heure avant la fermeture si elle tombe plus tôt, si
+  aucun pronostic n’est rempli. Jamais avant 7 h : le rappel part alors la
+  veille à 7 h. Une exécution manquée est rattrapée pendant une heure, jamais
+  après la fermeture des pronostics.
 - **Homme du match** : le même réglage couvre l’ouverture du vote et son
   résultat.
 - **Composition en ligne** : envoyée aux convoqués (à tout le club pour un

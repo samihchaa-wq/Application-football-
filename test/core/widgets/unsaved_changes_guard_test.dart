@@ -53,4 +53,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('formulaire'), findsNothing);
   });
+
+  // Lecteur d'écran : le deuxième appui ferme déjà le formulaire ; la réponse
+  // ne doit pas fermer en plus la page du dessous.
+  testWidgets('« Quitter » activé deux fois ne ferme qu’une page', (
+    tester,
+  ) async {
+    await open(tester, dirty: true);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final quit = find.widgetWithText(FilledButton, 'Quitter');
+    tester.widget<FilledButton>(quit)
+      ..onPressed!()
+      ..onPressed!();
+    await tester.pumpAndSettle();
+    expect(find.text('formulaire'), findsNothing);
+    expect(find.text('ouvrir'), findsOneWidget);
+  });
 }

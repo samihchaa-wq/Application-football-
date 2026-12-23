@@ -127,6 +127,7 @@ Future<void> pumpHome(
   Fake? fake,
   bool predictionSaved = false,
   Future<PlayerCardDetails> Function()? formDetails,
+  PlayerStatistics? myStats,
   bool admin = false,
   ClubSubscription? subscription,
   Set<ClubModule> modulesOff = const {},
@@ -182,7 +183,9 @@ Future<void> pumpHome(
           playerCardDetailsProvider.overrideWith((ref, key) => formDetails()),
         statisticsPeriodProvider.overrideWith(
           (ref, period) async => StatisticsPeriodData(
-              period: period, label: 'Saison', players: const []),
+              period: period,
+              label: 'Saison',
+              players: [if (myStats != null) myStats]),
         ),
         matchesControllerProvider
             .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
@@ -620,6 +623,44 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('FORME ACTUELLE'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('petit écran, texte au plus grand : mes stats tiennent',
+      (tester) async {
+    await pumpHome(
+      tester,
+      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
+      size: const Size(320, 900),
+      scale: 1.6,
+      formDetails: () => Completer<PlayerCardDetails>().future,
+      myStats: const PlayerStatistics(
+        period: StatisticsPeriod.current,
+        periodLabel: 'Saison',
+        rank: 1,
+        displayOrder: 1,
+        playerName: 'Moi',
+        profileId: 'me-id',
+        isGoalkeeper: false,
+        matchesPlayed: 12,
+        wins: 6,
+        draws: 3,
+        losses: 3,
+        goals: 7,
+        assists: 3,
+        hdm: 2,
+        cleanSheets: 1,
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.byTooltip('Module suivant'));
+      await tester.tap(find.byTooltip('Module suivant'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+      if (find.text('MES STATS DE SAISON').evaluate().isNotEmpty) {
+        expect(find.text('Homme du match'), findsOneWidget);
+      }
+    }
   });
 
   testWidgets(

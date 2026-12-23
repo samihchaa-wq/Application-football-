@@ -424,27 +424,29 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
         // Le contenu de l'écran courant seulement : une page voisine
         // préchargée jouerait ses animations hors champ.
         Positioned.fill(
-          child: AnimatedSwitcher(
-            duration: wrappedReducedMotion(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 320),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(.04, 0),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
+          child: _withGestures(
+            AnimatedSwitcher(
+              duration: wrappedReducedMotion(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 320),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(.04, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
               ),
-            ),
-            child: KeyedSubtree(
-              key: ValueKey<int>(_index),
-              child: slides[_index],
+              child: KeyedSubtree(
+                key: ValueKey<int>(_index),
+                child: slides[_index],
+              ),
             ),
           ),
         ),
-        Positioned.fill(child: _buildGestureLayer()),
+        Positioned.fill(child: _buildSemanticsLayer()),
         Positioned(
           top: 0,
           left: 0,
@@ -488,10 +490,30 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     );
   }
 
-  Widget _buildGestureLayer() {
-    // La zone basse est laissée libre : c'est là que se trouvent les boutons
-    // de la dernière page. Chaque zone est aussi un bouton nommé pour les
-    // lecteurs d'écran et les commandes à contacteur.
+  /// Toucher le tiers gauche recule, le reste avance ; maintenir l'appui met
+  /// en pause.
+  ///
+  /// Ces gestes entourent l'écran au lieu de le recouvrir : un bouton de
+  /// l'écran (le partage, sur la dernière page) reçoit l'appui avant eux.
+  Widget _withGestures(Widget child) {
+    return LayoutBuilder(
+      builder: (context, box) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTapUp: (details) => _goTo(
+          details.localPosition.dx < box.maxWidth / 3 ? _index - 1 : _index + 1,
+        ),
+        onLongPressStart: (_) => _pause(),
+        onLongPressEnd: (_) => _resume(),
+        onLongPressCancel: _resume,
+        child: child,
+      ),
+    );
+  }
+
+  /// Les mêmes zones, en boutons nommés pour les lecteurs d'écran et les
+  /// commandes à contacteur. Elles ne captent pas les appuis au doigt.
+  Widget _buildSemanticsLayer() {
     return Stack(
       children: [
         Row(
@@ -501,14 +523,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
                 button: true,
                 label: 'Page précédente',
                 onTap: () => _goTo(_index - 1),
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: () => _goTo(_index - 1),
-                  onLongPressStart: (_) => _pause(),
-                  onLongPressEnd: (_) => _resume(),
-                  onLongPressCancel: _resume,
-                ),
+                child: const SizedBox.expand(),
               ),
             ),
             Expanded(
@@ -518,14 +533,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
                 label: 'Page suivante',
                 enabled: !_isLastSlide,
                 onTap: _isLastSlide ? null : () => _goTo(_index + 1),
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onTap: _isLastSlide ? null : () => _goTo(_index + 1),
-                  onLongPressStart: (_) => _pause(),
-                  onLongPressEnd: (_) => _resume(),
-                  onLongPressCancel: _resume,
-                ),
+                child: const SizedBox.expand(),
               ),
             ),
           ],

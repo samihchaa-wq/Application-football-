@@ -102,7 +102,8 @@ class MatchGoalAction {
   final String localKey;
   final String? id;
 
-  /// Minute du but, facultative. Renseignée, elle vaut de 0 à 90.
+  /// Minute du but, facultative. Renseignée, elle vaut de 0 à
+  /// [kMatchGoalMaxMinute].
   final int? minute;
   final MatchGoalTeamSide teamSide;
   final String? scorerParticipantId;

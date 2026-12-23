@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -48,7 +49,7 @@ class MatchAvailabilityBoardCard extends ConsumerWidget {
         ),
       ),
       data: (board) {
-        final now = DateTime.now();
+        final now = ServerClock.now();
         final visible =
             board != null && (showAfterComposition || board.isVisibleAt(now));
         if (!visible) return const SizedBox.shrink();

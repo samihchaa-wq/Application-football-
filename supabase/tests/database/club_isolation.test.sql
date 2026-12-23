@@ -405,6 +405,8 @@ select is(
         'private.email_payment_alert()',
         'private.email_failed_stripe_event()',
         'private.run_for_each_club_with_due_live_events(text)',
+        -- Un téléphone change de compte : efface la ligne de l'ancien club, et rien d'autre.
+        'private.release_push_endpoint(text)',
         'create_club(text,text,text,text,text,uuid)',
         'club_for_invite_code(text)',
         'promote_club_founder(uuid,uuid)',
@@ -519,6 +521,9 @@ select is(
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
         'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Alerte d'anonymisation en échec (D12) : même table globale des alertes
+        -- éditeur, sans droit pour un compte connecté.
+        'private.report_anonymization_failure(uuid,text)',
         -- Purge nocturne des journaux de notifications (NE12) : tâche planifiée, tous clubs.
         'private.purge_notification_journals(timestamp with time zone)',
         -- Effacement de clubs (RG5/RG10) : sans droit pour un compte connecté ;

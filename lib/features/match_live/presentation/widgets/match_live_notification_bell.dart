@@ -31,13 +31,17 @@ class _MatchLiveNotificationBellState
     setState(() => _busy = true);
 
     final enable = !widget.subscribed;
+    final matchId = widget.matchId;
+    // La fiche du match a pu être quittée avant la réponse : l'alerte
+    // demandée s'enregistre quand même.
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
       if (enable) {
         // L'abonnement au match est lié au compte, mais cet appareil doit
         // aussi posséder un abonnement Web Push valide pour recevoir l'alerte.
         // enable() réenregistre l'endpoint côté serveur de façon idempotente.
         final pushReady =
-            await ref.read(pushSubscriptionsRepositoryProvider).enable();
+            await container.read(pushSubscriptionsRepositoryProvider).enable();
         if (!pushReady) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -49,14 +53,14 @@ class _MatchLiveNotificationBellState
           );
           return;
         }
-        ref.invalidate(pushStatusProvider);
+        container.invalidate(pushStatusProvider);
       }
 
-      await ref.read(matchLiveNotificationRepositoryProvider).setEnabled(
-            matchId: widget.matchId,
+      await container.read(matchLiveNotificationRepositoryProvider).setEnabled(
+            matchId: matchId,
             enabled: enable,
           );
-      ref.invalidate(matchLiveNotificationStatusProvider(widget.matchId));
+      container.invalidate(matchLiveNotificationStatusProvider(matchId));
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

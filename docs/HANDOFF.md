@@ -1,9 +1,40 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 22 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+
+## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657 à valider)
+
+- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 20 migrations, toutes des ajouts (`20261224000000` à `20261224190000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
+- **À publier** : au plus vite pour les images (quota Supabase de 100 images redimensionnées par mois pour toute l'organisation, 150 passées le seul 19/12 ; au-delà, coupure possible de tous les clubs). Et avant : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
+- Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
+- Règles à connaître pour la suite :
+  - une table citée par une fonction du rôle `club_scope` doit lui être ouverte (politiques `club_scope_access` + `club_isolation`) : `resultats_des_grands_clubs.test.sql` le vérifie pour toutes ;
+  - au-delà de 60 comptes, les badges passent par la file `private.badge_recalc_pending`, traitée chaque minute ;
+  - badges : jamais de calcul au milieu d'un compte rendu, seulement une fois buteurs, présents et score écrits ;
+  - récap et Ballon d'or gardent l'année où l'administrateur les a ouverts ;
+  - fin de saison automatique : elle attend les résultats (14 jours au plus) et la fin du vote de l'Homme du match ;
+  - cotes : plus aucun recalcul une fois les pronostics fermés ;
+  - export du club : jamais qui a voté pour qui, ni les pronostics des autres avant la fin du match ;
+  - météo : seulement à 7 jours du match, une mesure absente reste absente ;
+  - images : jamais de redimensionnement Supabase (`transform`), service payant et plafonné ; les photos sont signées par lots (`createSignedUrls`) ;
+  - le serveur renvoie 1 000 lignes au plus par lecture, sans prévenir : une liste qui grandit avec le club passe par `fetchAllRows` ;
+  - liste d'identifiants dans une adresse (`.in(…)`) : 200 au plus, au-delà la requête est refusée ; envoyer par lots de 100 ;
+  - page quittée pendant un enregistrement : prendre `ProviderScope.containerOf` avant l'attente, et fermer une fenêtre avec `closeWindow` ;
+  - bouton placé sous une zone de geste : la zone doit entourer l'écran, pas le recouvrir (sinon elle prend l'appui) ;
+  - un onglet du menu ne ferme jamais un formulaire en cours d'enregistrement ;
+  - toute échéance de match (pronostics, effectif, Live, compte rendu) suit l'heure du serveur (`ServerClock.now()`), jamais celle du téléphone ;
+  - deux matchs d'une même saison peuvent porter la même journée (match annulé puis rejoué, championnat en deux phases) ;
+  - toute copie dans le presse-papiers passe par `copy_link_or_show.dart` : si le navigateur refuse, le texte s'affiche à copier à la main ;
+  - le contrôle des noms (lettres seulement) laisse passer « Ancien joueur 2 », écrit par l'anonymisation ;
+  - téléphone en largeur, très gros texte ou bandeau « Connexion perdue » : il reste parfois 250 points de haut, tout doit défiler ou rétrécir ;
+  - un déclencheur `update of colonne` ne part que si la requête nomme cette colonne : citer aussi celles dont elle est déduite (`match_date`, `match_time` → `kickoff_at`) ;
+  - ce qui est dessiné avant une page dans la même zone (menu de côté, bandeau) n'existe pas pour un lecteur d'écran, sauf si la page a son propre `Semantics(container: true)`.
+- Pas essayé pour de vrai : iPhone (seulement le même moteur de navigateur, WebKit), Firefox, lecteur d'écran, notification reçue sur un téléphone, page de paiement Stripe.
 
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 
+- **En ligne depuis le 23/12/2026 à 3 h 27 (heure de Paris)**, commit de fusion `25aeaf1`. Publié : 21 migrations (248 au total, dernière `20261223230000`), 11 fonctions serveur, site `0.3.3+97-25aeaf1a31b9`. Version précédente du site : `1221412` (« Déployer Cloudflare » accepte ce commit ; la base ne revient pas en arrière, mais l'ancienne appli fonctionne avec).
+- Contrôlé en production juste après, en lecture seule : structure de la base identique à une base neuve ; aucune ligne perdue ; statistiques d'AS Grinta identiques au chiffre près ; plus de 1 000 lectures de l'appli rejouées avec un admin et un joueur d'AS Grinta et l'admin de Démo 11, sans nouvelle erreur ; 26 tâches planifiées sans échec ; aucune notification en double ; un navigateur qui avait l'ancienne version a pris la nouvelle à la première ouverture.
 - Fait : liste complète et numérotée des corrections dans la description de la PR #656. 21 migrations, toutes des ajouts (`20261223030000` à `20261223230000`).
 - Décidé par Samih : « Démo 11 » est le club de démonstration (`clubs.is_demo`) ; la liste des corrections lui est donnée avant toute demande de publication ; les changements de design (audit fait par un autre assistant) s'ajoutent après la mise en ligne de ces corrections.
 - Règles à connaître pour la suite :
@@ -27,8 +58,8 @@
   - noter la date de fin des jetons Cloudflare et Supabase : les publications et les sauvegardes en dépendent ;
   - surveillance extérieure du site ; Brevo gratuit limité à 300 e-mails par jour.
 - Ne pas couper les anciennes clés Supabase : `production_backup.yml` et `commercial_restore_drill.yml` lisent encore la clé `service_role`.
-- Choix faits sans règle écrite, à confirmer par Samih : matchs passés comptés dans « Actuelle », les badges et les titres ; coach redevenu joueur qui reprend sa place ; remboursements déduits du livre des recettes (avis d'un comptable) ; délai de réponse du récap compté depuis l'ouverture réelle.
-- Relecture indépendante de la nuit du 23/12 (autre compte) : fichier `relecture-nuit.md` attendu. Vérifier chaque point avant de corriger, et ne fusionner la PR #656 qu'avec l'accord explicite de Samih.
+- Choix faits sans règle écrite, acceptés par Samih le 23/12 (« tous les correctifs sont tops ») : matchs passés comptés dans « Actuelle », les badges et les titres ; coach redevenu joueur qui reprend sa place ; remboursements déduits du livre des recettes (l'avis d'un comptable reste conseillé) ; délai de réponse du récap compté depuis l'ouverture réelle.
+- Relecture indépendante de la nuit du 23/12 (autre compte) : fichier `relecture-nuit.md` attendu. Vérifier chaque point avant de corriger, puis ouvrir une nouvelle PR. Les changements de design viennent après.
 
 ## Fonctions exposées de la base (06/12/2026, branche claude/project-thread-m2ujkk)
 

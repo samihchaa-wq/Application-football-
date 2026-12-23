@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';
@@ -49,9 +50,11 @@ class PlatformInvoicesSection extends ConsumerWidget {
   }
 }
 
-void _refresh(WidgetRef ref) {
-  ref.invalidate(platformInvoicesProvider);
-  ref.invalidate(platformInvoiceSettingsProvider);
+/// Prend le conteneur, à lire avant l'attente : la page a pu être retirée
+/// pendant l'enregistrement.
+void _refresh(ProviderContainer container) {
+  container.invalidate(platformInvoicesProvider);
+  container.invalidate(platformInvoiceSettingsProvider);
 }
 
 /// Coordonnées de l'éditeur imprimées sur les factures (dont le SIRET).
@@ -89,6 +92,8 @@ class PlatformSellerCard extends ConsumerWidget {
               OutlinedButton(
                 key: const Key('platform-invoice-settings-edit'),
                 onPressed: () async {
+                  final container =
+                      ProviderScope.containerOf(context, listen: false);
                   final saved = await showDialog<bool>(
                     context: context,
                     builder: (_) => _SellerDialog(
@@ -96,7 +101,7 @@ class PlatformSellerCard extends ConsumerWidget {
                       repository: ref.read(invoiceRepositoryProvider),
                     ),
                   );
-                  if (saved == true) _refresh(ref);
+                  if (saved == true) _refresh(container);
                 },
                 child: const Text('Modifier'),
               ),
@@ -154,7 +159,7 @@ class _InvoiceList extends ConsumerWidget {
                         alignment: Alignment.centerLeft,
                         child: FilledButton(
                           key: const Key('platform-invoices-issue'),
-                          onPressed: () => _issue(context, ref),
+                          onPressed: () => _issue(context),
                           child: const Text('Émettre les factures prêtes'),
                         ),
                       ),
@@ -219,7 +224,9 @@ class _InvoiceList extends ConsumerWidget {
     );
   }
 
-  Future<void> _issue(BuildContext context, WidgetRef ref) async {
+  Future<void> _issue(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     // L'émission attribue des numéros définitifs : on demande confirmation.
     final confirmed = await showDialog<bool>(
           context: context,
@@ -244,10 +251,10 @@ class _InvoiceList extends ConsumerWidget {
           ),
         ) ??
         false;
-    if (!confirmed || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
+    if (!confirmed) return;
     try {
-      final count = await ref.read(invoiceRepositoryProvider).issuePending();
+      final count =
+          await container.read(invoiceRepositoryProvider).issuePending();
       messenger.showSnackBar(
         SnackBar(
             content: Text(
@@ -258,7 +265,7 @@ class _InvoiceList extends ConsumerWidget {
         const SnackBar(content: Text('Les factures n’ont pas été émises.')),
       );
     }
-    _refresh(ref);
+    _refresh(container);
   }
 
   Future<void> _export(
@@ -317,6 +324,8 @@ class _PendingTile extends ConsumerWidget {
               tooltip: 'Saisir l’adresse du club',
               icon: const Icon(Icons.edit_location_alt_outlined),
               onPressed: () async {
+                final container =
+                    ProviderScope.containerOf(context, listen: false);
                 final saved = await showDialog<bool>(
                   context: context,
                   builder: (_) => _BuyerDialog(
@@ -324,7 +333,7 @@ class _PendingTile extends ConsumerWidget {
                     repository: ref.read(invoiceRepositoryProvider),
                   ),
                 );
-                if (saved == true) _refresh(ref);
+                if (saved == true) _refresh(container);
               },
             ),
           IconButton(
@@ -336,15 +345,16 @@ class _PendingTile extends ConsumerWidget {
             key: ValueKey('platform-invoice-discard-${invoice.id}'),
             tooltip: 'Écarter',
             icon: const Icon(Icons.delete_outlined),
-            onPressed: () => _discard(context, ref),
+            onPressed: () => _discard(context),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _discard(BuildContext context, WidgetRef ref) async {
+  Future<void> _discard(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -369,13 +379,15 @@ class _PendingTile extends ConsumerWidget {
     );
     if (confirmed != true) return;
     try {
-      await ref.read(invoiceRepositoryProvider).discardPending(invoice.id);
+      await container
+          .read(invoiceRepositoryProvider)
+          .discardPending(invoice.id);
     } catch (_) {
       messenger.showSnackBar(
         const SnackBar(content: Text('La facture n’a pas été écartée.')),
       );
     }
-    _refresh(ref);
+    _refresh(container);
   }
 }
 
@@ -423,7 +435,7 @@ class _SellerDialogState extends State<_SellerDialog> {
         siret: siret,
         contactEmail: _email.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -538,7 +550,7 @@ class _BuyerDialogState extends State<_BuyerDialog> {
         name: _name.text,
         address: _address.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (_) {
       if (!mounted) return;
       setState(() {

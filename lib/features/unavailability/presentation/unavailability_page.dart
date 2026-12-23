@@ -73,26 +73,15 @@ class _UnavailabilityPageState extends ConsumerState<UnavailabilityPage> {
 class _MyUnavailabilitiesPanel extends ConsumerWidget {
   const _MyUnavailabilitiesPanel();
 
-  Future<void> _openForm(
-    BuildContext context,
-    WidgetRef ref, {
-    PlayerUnavailability? existing,
-  }) async {
-    final saved = await showUnavailabilityFormSheet(
-      context,
-      existing: existing,
-    );
-    if (saved != true) return;
-    ref.invalidate(myUnavailabilitiesProvider);
-    ref.invalidate(clubUnavailabilitiesProvider);
-  }
-
   Future<void> _cancel(
     BuildContext context,
     WidgetRef ref,
     PlayerUnavailability unavailability,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
+    // La page peut être quittée avant la réponse : le message restait alors
+    // une erreur, pour une annulation bien faite.
+    final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -118,11 +107,11 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
     if (confirmed != true) return;
 
     try {
-      await ref
+      await container
           .read(playerUnavailabilityRepositoryProvider)
           .cancel(unavailability.id);
-      ref.invalidate(myUnavailabilitiesProvider);
-      ref.invalidate(clubUnavailabilitiesProvider);
+      container.invalidate(myUnavailabilitiesProvider);
+      container.invalidate(clubUnavailabilitiesProvider);
       messenger.showSnackBar(
         const SnackBar(content: Text('Indisponibilité annulée.')),
       );
@@ -175,7 +164,10 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
                       unavailability: period,
                       onEdit: period.isPast
                           ? null
-                          : () => _openForm(context, ref, existing: period),
+                          : () => showUnavailabilityFormSheet(
+                                context,
+                                existing: period,
+                              ),
                       onCancel: period.isPast
                           ? null
                           : () => _cancel(context, ref, period),
@@ -198,7 +190,7 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: () => _openForm(context, ref),
+                onPressed: () => showUnavailabilityFormSheet(context),
                 child: const Text('Déclarer une indisponibilité'),
               ),
             ),

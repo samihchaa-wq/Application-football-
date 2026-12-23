@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_labeled_button.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
@@ -12,6 +14,15 @@ class BadgeTrophyButton extends ConsumerWidget {
   /// Écrit « Badges » sous l'icône.
   final bool showLabel;
 
+  Future<void> _markSeen(ProviderContainer container) async {
+    try {
+      await container.read(badgeInboxRepositoryProvider).markSeen();
+      container.invalidate(hasUnseenBadgeProvider);
+    } catch (_) {
+      // Au pire, la pastille reste jusqu'à la prochaine visite.
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Le club peut avoir désactivé les badges : le bouton disparaît alors.
@@ -20,14 +31,11 @@ class BadgeTrophyButton extends ConsumerWidget {
     }
     final hasUnseen = ref.watch(hasUnseenBadgeProvider).valueOrNull ?? false;
 
-    Future<void> open() async {
-      try {
-        await ref.read(badgeInboxRepositoryProvider).markSeen();
-        ref.invalidate(hasUnseenBadgeProvider);
-      } catch (_) {
-        // L'armoire reste accessible même si l'acquittement échoue.
-      }
-      if (context.mounted) context.push('/armoire');
+    // L'armoire s'ouvre tout de suite : attendre le serveur laissait le
+    // bouton sans effet plusieurs secondes sur un réseau lent.
+    void open() {
+      unawaited(_markSeen(ProviderScope.containerOf(context, listen: false)));
+      context.push('/armoire');
     }
 
     final iconWidget = SizedBox(

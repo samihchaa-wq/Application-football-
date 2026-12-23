@@ -20,6 +20,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   late final TextEditingController _limitController;
   Timer? _effectifAutosave;
   bool _effectifSaving = false;
+  Future<MatchConvocations>? _effectifWrite;
 
   /// Compteur des décisions prises à l'écran.
   ///
@@ -99,6 +100,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         null) {
       _EffectifTapSelection.clear();
     }
+  }
+
+  @override
+  void deactivate() {
+    _saveEffectifOnLeave();
+    super.deactivate();
   }
 
   @override
@@ -221,7 +228,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
       final saved = results[1] as MatchComposition?;
       final reminders = results[2] as AvailabilityReminderSummary;
       final benchHistory = results[3] as FinishedBenchHistory;
-      final kickoffPassed = !DateTime.now().isBefore(convocations.kickoffAt);
+      final kickoffPassed = !ServerClock.now().isBefore(convocations.kickoffAt);
       final finalization = kickoffPassed
           ? await ref
               .read(sportMatchFinalizationRepositoryProvider)

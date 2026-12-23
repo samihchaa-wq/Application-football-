@@ -53,3 +53,10 @@ int suggestedChampionshipRoundAfterLatest(
   final suggestion = (latest?.round ?? 0) + 1;
   return suggestion > maxChampionshipRound ? maxChampionshipRound : suggestion;
 }
+
+/// Le match est enregistré, mais sa journée, envoyée juste après, ne l'est pas
+/// (coupure de réseau entre les deux). Laisser le formulaire ouvert sur une
+/// erreur ferait croire que rien n'est enregistré.
+const championshipRoundNotSaved =
+    'Match enregistré, mais pas sa journée de championnat : ouvre-le pour la '
+    'remettre.';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
@@ -25,9 +27,12 @@ class _FakeRepository implements PlayerUnavailabilityRepository {
 
   @override
   Future<void> cancel(String id) async {
+    await gate?.future;
     cancelled.add(id);
     mine = mine.where((period) => period.id != id).toList();
   }
+
+  Completer<void>? gate;
 
   @override
   Future<void> save({
@@ -35,7 +40,10 @@ class _FakeRepository implements PlayerUnavailabilityRepository {
     required DateTime startsOn,
     required DateTime endsOn,
     String? reason,
-  }) async {}
+  }) async {
+    await gate?.future;
+    mine = [...mine, _period(reason ?? 'sans motif')];
+  }
 }
 
 PlayerUnavailability _period(
@@ -138,5 +146,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Hugo Lefèvre'), findsWidgets);
     expect(find.textContaining('Vacances c'), findsWidgets);
+  });
+
+  testWidgets('page quittée pendant l’annulation : le bon message', (
+    tester,
+  ) async {
+    final repository = _FakeRepository(mine: [_period('b')]);
+    final gate = repository.gate = Completer<void>();
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerUnavailabilityRepositoryProvider.overrideWithValue(repository),
+          isAdminViewProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          home: const Scaffold(body: Text('accueil')),
+        ),
+      ),
+    );
+    navigator.currentState!.push<void>(
+      MaterialPageRoute(builder: (_) => const UnavailabilityPage()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annuler la période'));
+    await tester.pumpAndSettle();
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(repository.cancelled, ['b']);
+    expect(find.text('Indisponibilité annulée.'), findsOneWidget);
+  });
+
+  // La fenêtre se ferme en touchant à côté, même pendant l'enregistrement :
+  // la réponse du serveur fermait alors la page elle-même.
+  testWidgets('fermer la saisie pendant l’enregistrement garde la page', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repository = _FakeRepository();
+    final gate = repository.gate = Completer<void>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          playerUnavailabilityRepositoryProvider.overrideWithValue(repository),
+          isAdminViewProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(builder: (_) => const UnavailabilityPage()),
+              ),
+              child: const Text('Page précédente'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Page précédente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Déclarer une indisponibilité'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'ski');
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pump();
+    expect(find.text('Enregistrement…'), findsOneWidget);
+
+    // Toucher à côté ne ferme pas ; tirer vers le bas, si.
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrement…'), findsOneWidget);
+    await tester.fling(
+      find.text('Déclarer une indisponibilité').last,
+      const Offset(0, 500),
+      2000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Enregistrement…'), findsNothing);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(UnavailabilityPage), findsOneWidget);
+    expect(find.text('Vacances ski'), findsOneWidget);
   });
 }

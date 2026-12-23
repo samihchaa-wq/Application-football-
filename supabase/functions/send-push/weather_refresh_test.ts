@@ -3,6 +3,7 @@ import {
   geocodeWeatherAddress,
   geocodingQueries,
   isRetryableWeatherStatus,
+  refreshMatchWeather,
 } from "./weather_refresh.ts";
 
 function assertEquals<T>(actual: T, expected: T, message?: string): void {
@@ -236,4 +237,79 @@ Deno.test("ne relance pas la recherche mondiale quand Open-Meteo est en panne", 
 
   assertEquals(failed, true);
   assertEquals(calls, geocodingQueries("Rue du Stade, 31670 Labège").length);
+});
+
+/** Une prévision de 8 jours à partir du 23/12/2026, seule la température est connue. */
+async function meteoEnregistree(kickoffAt: string) {
+  const debut = Date.UTC(2026, 11, 23) / 1000;
+  const heures = Array.from({ length: 8 * 24 }, (_, i) => debut + i * 3600);
+  const inconnu = heures.map(() => null);
+  const lignes: Record<string, unknown>[] = [];
+  const base = {
+    rpc: () =>
+      Promise.resolve({
+        data: [{
+          match_id: "match",
+          kickoff_at: kickoffAt,
+          planned_duration_minutes: 90,
+          resolved_address: "Labège",
+          cached_latitude: 43.5,
+          cached_longitude: 1.5,
+          cached_geocoded_address: "Labège",
+        }],
+        error: null,
+      }),
+    from: () => ({
+      upsert: (ligne: Record<string, unknown>) => {
+        lignes.push(ligne);
+        return Promise.resolve({ error: null });
+      },
+    }),
+  };
+  const fetchReel = globalThis.fetch;
+  const erreurReelle = console.error;
+  globalThis.fetch = () =>
+    Promise.resolve(Response.json({
+      timezone: "Europe/Paris",
+      hourly: {
+        time: heures,
+        temperature_2m: heures.map((_, i) => i),
+        apparent_temperature: inconnu,
+        precipitation_probability: inconnu,
+        weather_code: inconnu,
+        relative_humidity_2m: inconnu,
+        wind_speed_10m: inconnu,
+        wind_gusts_10m: inconnu,
+      },
+    }));
+  console.error = () => {};
+  try {
+    // deno-lint-ignore no-explicit-any
+    return { resultat: await refreshMatchWeather(base as any, null), lignes };
+  } finally {
+    globalThis.fetch = fetchReel;
+    console.error = erreurReelle;
+  }
+}
+
+Deno.test("une mesure absente reste absente, elle ne devient pas zéro", async () => {
+  const { lignes } = await meteoEnregistree("2026-12-24T14:00:00Z");
+  assertEquals(lignes.length, 1);
+  assertEquals(lignes[0].temperature, 38);
+  for (
+    const mesure of [
+      "apparent_temperature",
+      "precipitation_probability",
+      "weather_code",
+      "wind_speed",
+      "wind_gusts",
+      "humidity",
+    ]
+  ) assertEquals(lignes[0][mesure], null, mesure);
+});
+
+Deno.test("un match au-delà des prévisions n'affiche pas la météo d'un autre jour", async () => {
+  const { resultat, lignes } = await meteoEnregistree("2027-01-04T14:00:00Z");
+  assertEquals(lignes.length, 0);
+  assertEquals(resultat.failed, 1);
 });

@@ -4,6 +4,7 @@ import 'package:petit_filet/core/network/confirmed_write.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -175,7 +176,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     if (report == null || report.isCorrection || report.liveFinished) {
       return false;
     }
-    return DateTime.now().isBefore(report.finalization.kickoffAt);
+    return ServerClock.now().isBefore(report.finalization.kickoffAt);
   }
 
   List<MatchCompositionEntry> get _squad =>

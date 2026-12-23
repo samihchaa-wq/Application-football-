@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/billing/presentation/platform_invoices_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
@@ -90,6 +91,8 @@ class _OfferCard extends ConsumerWidget {
               OutlinedButton(
                 key: const Key('platform-offer-edit'),
                 onPressed: () async {
+                  final container =
+                      ProviderScope.containerOf(context, listen: false);
                   final saved = await showDialog<bool>(
                     context: context,
                     builder: (_) => _OfferDialog(
@@ -98,7 +101,7 @@ class _OfferCard extends ConsumerWidget {
                     ),
                   );
                   if (saved == true) {
-                    ref.invalidate(platformBillingSettingsProvider);
+                    container.invalidate(platformBillingSettingsProvider);
                   }
                 },
                 child: const Text('Modifier'),
@@ -154,7 +157,7 @@ class _OfferDialogState extends State<_OfferDialog> {
         basePriceCents: price,
         trialDays: trial,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) closeWindow(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {

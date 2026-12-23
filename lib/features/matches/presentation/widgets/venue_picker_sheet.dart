@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
 
 /// Feuille « Autre stade » : liste des stades connus du club, avec recherche.
@@ -41,7 +42,7 @@ class _VenuePickerSheetState extends State<_VenuePickerSheet> {
     if (draft == null || !mounted) return;
     try {
       final venue = await onAdd(draft.name, draft.address);
-      if (mounted) Navigator.of(context).pop(venue);
+      if (mounted) closeWindow(context, venue);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

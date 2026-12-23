@@ -73,6 +73,7 @@ void main() {
       final notice = seasonEndNotice(season, DateTime(2027, 7, 1))!;
       expect(notice.urgent, isTrue);
       expect(notice.text, contains('terminée'));
+      expect(notice.text, contains('14 jours'));
     });
 
     test('nom hors format : rien', () {

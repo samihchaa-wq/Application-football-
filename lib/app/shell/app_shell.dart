@@ -263,6 +263,7 @@ class _AppShellState extends ConsumerState<AppShell>
   Future<void> _selectDestination(int index) async {
     NavigatorState? navigatorOf(int tab) =>
         widget.navigationShell.route.branches[tab].navigatorKey.currentState;
+    if (isSavingAbove(navigatorOf(index))) return;
     if (!await confirmLeaving(context, navigatorOf(_selectedIndex))) return;
     if (!mounted) return;
     // Un formulaire ouvert au-dessus de la page ne connaît pas le routeur :
@@ -370,7 +371,15 @@ class _AppShellState extends ConsumerState<AppShell>
                                 thickness: 1,
                                 color: AppTheme.outline.withValues(alpha: .28),
                               ),
-                              Expanded(child: constrained),
+                              // Dans son propre cadre : la page fait oublier
+                              // aux lecteurs d'écran ce qui est dessiné avant
+                              // elle, et le menu disparaissait pour eux.
+                              Expanded(
+                                child: Semantics(
+                                  container: true,
+                                  child: constrained,
+                                ),
+                              ),
                             ],
                           )
                         : content,
@@ -412,7 +421,11 @@ class _DesktopNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: extended ? 220 : 160,
-      child: Column(
+      height: double.infinity,
+      // Téléphone couché avec un bandeau en haut (« Connexion perdue ») : le
+      // dernier bouton sortait de l'écran.
+      child: SingleChildScrollView(
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -473,7 +486,7 @@ class _DesktopNavigation extends StatelessWidget {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }

@@ -52,18 +52,19 @@ DateTime? preserveCustomMeetingTime({
     return shifted.isBefore(kickoffAt) ? shifted : null;
   }
 
-  final previousKickoffDate = DateTime(
+  // Jours comptés en UTC : pas de journée de 23 h au changement d'heure.
+  final previousKickoffDate = DateTime.utc(
     previousKickoffAt.year,
     previousKickoffAt.month,
     previousKickoffAt.day,
   );
-  final customDate = DateTime(
+  final customDate = DateTime.utc(
     customMeetingAt.year,
     customMeetingAt.month,
     customMeetingAt.day,
   );
   final dayOffset = customDate.difference(previousKickoffDate).inDays;
-  final newMeetingDate = DateTime(
+  final newMeetingDate = DateTime.utc(
     kickoffAt.year,
     kickoffAt.month,
     kickoffAt.day,

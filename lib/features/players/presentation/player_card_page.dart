@@ -497,6 +497,7 @@ class _BadgeTile extends StatelessWidget {
       onTap: () => showBadgeDetailSheet(
         context,
         def,
+        wonYear: badge.wonYear,
         showLadder: false,
         showHolders: true,
       ),
@@ -512,6 +513,7 @@ class _BadgeTile extends StatelessWidget {
               metric: def.metric,
               category: def.category,
               name: def.name,
+              year: badge.wonYear,
             ),
             showStar: def.hasStar,
             starCount: badge.stars,

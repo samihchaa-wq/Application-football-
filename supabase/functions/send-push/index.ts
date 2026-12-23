@@ -31,18 +31,12 @@ import {
   safeNotificationUrl,
 } from "./request_security.ts";
 import { verifyInternalCallCached } from "../_shared/internal_token_cache.ts";
+import { type SubscriptionRow, subscriptionsOf } from "./subscriptions.ts";
 import { refreshMatchWeather } from "./weather_refresh.ts";
 
 // Sujet VAPID propre au service commercial (jamais AS Grinta).
 const VAPID_SUBJECT = Deno.env.get("PUBLIC_APP_URL")?.trim() ||
   "https://app.petitfilet.fr/";
-
-type SubscriptionRow = {
-  profile_id?: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-};
 
 type DeliveryLogRow = {
   match_id: string | null;
@@ -155,11 +149,7 @@ async function sendFixedPayloadToProfiles(
       payload,
     })
     : new Map<string, number>();
-  const { data: subs } = await supabase
-    .from("push_subscriptions")
-    .select("profile_id, endpoint, p256dh, auth")
-    .in("profile_id", profileIds);
-  const targets: SubscriptionRow[] = subs ?? [];
+  const targets = await subscriptionsOf(supabase, profileIds);
   if (targets.length === 0) return { attempted: 0, sent: 0, failed: 0 };
 
   webpush.setVapidDetails(

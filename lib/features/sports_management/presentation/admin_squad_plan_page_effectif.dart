@@ -283,24 +283,22 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
 
     _effectifAutosave?.cancel();
     final revision = _effectifRevision;
+    final messenger = ScaffoldMessenger.of(context);
     _updateState(() => _effectifSaving = true);
     try {
-      final updated =
-          await ref.read(sportWaitlistRepositoryProvider).publishEffectif(
-                matchId: convocations.matchId,
-                squadSizeLimit: limit,
-                decisions: _effectifDecisions(convocations),
-                changedPlayerIds: _effectifChangedPlayerIds(convocations),
-                reason: 'Effectif enregistré depuis le match',
-              );
-      ref.invalidate(matchAvailabilityBoardProvider(convocations.matchId));
+      final write = _writeEffectif(convocations, limit);
+      _effectifWrite = write;
+      final updated = await write;
       if (!mounted || _selectedMatchId != convocations.matchId) return;
       _applyConvocations(
         updated,
         adoptDecisions: revision == _effectifRevision,
       );
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        _sayEffectifNotSaved(messenger, error);
+        return;
+      }
       _showMessage(humanizeError(error));
       // L'écriture a échoué : l'écran ne doit pas rester sur une décision que
       // le serveur a refusée. On repart de ce qu'il connaît, sauf si une
@@ -311,6 +309,58 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     } finally {
       if (mounted) _updateState(() => _effectifSaving = false);
     }
+  }
+
+  Future<MatchConvocations> _writeEffectif(
+    MatchConvocations convocations,
+    int limit, {
+    Future<void>? after,
+  }) async {
+    // La page peut se fermer avant la réponse : rien ne passe plus par elle.
+    final repository = ref.read(sportWaitlistRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final decisions = _effectifDecisions(convocations);
+    final changedPlayerIds = _effectifChangedPlayerIds(convocations);
+    await after;
+    final updated = await repository.publishEffectif(
+      matchId: convocations.matchId,
+      squadSizeLimit: limit,
+      decisions: decisions,
+      changedPlayerIds: changedPlayerIds,
+      reason: 'Effectif enregistré depuis le match',
+    );
+    container.invalidate(matchAvailabilityBoardProvider(convocations.matchId));
+    return updated;
+  }
+
+  /// La page se ferme avant la fin du court délai : la décision part quand
+  /// même, après l'écriture en cours s'il y en a une.
+  void _saveEffectifOnLeave() {
+    if (!(_effectifAutosave?.isActive ?? false)) return;
+    _effectifAutosave?.cancel();
+    final convocations = _convocations;
+    if (convocations == null || _locked || _postMatch) return;
+    // « of » cherche parmi les parents, dont la page vient d'être détachée.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    _writeEffectif(
+      convocations,
+      _validatedSquadLimit(showError: false) ?? convocations.squadSizeLimit,
+      after: _effectifWrite?.then<void>((_) {}, onError: (_) {}),
+    ).then<void>(
+      (_) {},
+      onError: (Object error) => _sayEffectifNotSaved(messenger, error),
+    );
+  }
+
+  void _sayEffectifNotSaved(ScaffoldMessengerState? messenger, Object error) {
+    if (messenger == null || !messenger.mounted) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'L’effectif n’a pas été enregistré. ${humanizeError(error)}',
+        ),
+      ),
+    );
   }
 
   /// Réaligne l'écran sur l'effectif que le serveur vient de confirmer.
@@ -502,56 +552,60 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     var goalkeeper = false;
     final input = await showDialog<_GuestInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Ajouter un invité'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstName,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Prénom *'),
-                ),
-                TextField(
-                  controller: lastName,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom facultatif',
+      builder: (dialogContext) => DisposeWith(
+        onDispose: () {
+          firstName.dispose();
+          lastName.dispose();
+        },
+        child: StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Ajouter un invité'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: firstName,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'Prénom *'),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: goalkeeper,
-                  title: const Text('Gardien'),
-                  onChanged: (value) =>
-                      setDialogState(() => goalkeeper = value),
-                ),
-              ],
+                  TextField(
+                    controller: lastName,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom facultatif',
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: goalkeeper,
+                    title: const Text('Gardien'),
+                    onChanged: (value) =>
+                        setDialogState(() => goalkeeper = value),
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Annuler'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final first = firstName.text.trim();
+                  if (first.isEmpty) return;
+                  Navigator.pop(
+                    dialogContext,
+                    _GuestInput(first, lastName.text.trim(), goalkeeper),
+                  );
+                },
+                child: const Text('Ajouter'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final first = firstName.text.trim();
-                if (first.isEmpty) return;
-                Navigator.pop(
-                  dialogContext,
-                  _GuestInput(first, lastName.text.trim(), goalkeeper),
-                );
-              },
-              child: const Text('Ajouter'),
-            ),
-          ],
         ),
       ),
     );
-    firstName.dispose();
-    lastName.dispose();
     if (input == null) return;
     _updateState(() => _busy = true);
     try {

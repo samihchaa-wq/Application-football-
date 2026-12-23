@@ -71,9 +71,49 @@ void main() {
       );
       expect(find.text('Accueil'), findsOneWidget);
       expect(find.text(stats), findsNothing);
+      if (size.width > 1000) {
+        expect(tester.getTopLeft(find.text('Accueil')).dy, lessThan(150));
+      }
       await tester.tap(find.text('Calendrier'));
       await tester.pumpAndSettle();
       expect(find.text('page /matches'), findsOneWidget);
+    });
+  }
+
+  // Téléphone tenu en largeur, avec le bandeau « Connexion perdue » en haut : il
+  // reste 251 px, et le bouton « Statistiques » sortait de l'écran.
+  testWidgets('téléphone en largeur et bandeau : le dernier bouton s’atteint',
+      (tester) async {
+    await pumpShell(
+      tester,
+      page: const Text('accueil'),
+      size: const Size(667, 251),
+    );
+    expect(tester.takeException(), isNull);
+    // Le menu commence toujours en haut.
+    expect(tester.getTopLeft(find.byType(Image)).dy, lessThan(40));
+    await tester.ensureVisible(find.text('Statistiques'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Statistiques'));
+    await tester.pumpAndSettle();
+    expect(find.text('page /stats'), findsOneWidget);
+  });
+
+  // Le menu posé à gauche de la page n'existait pas pour un lecteur d'écran :
+  // la page lui faisait oublier tout ce qui est dessiné avant elle.
+  for (final (screen, size, stats) in const [
+    ('téléphone', Size(390, 844), 'Stats'),
+    ('téléphone en largeur', Size(667, 375), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Statistiques'),
+  ]) {
+    testWidgets('$screen : un lecteur d’écran trouve le menu et la page',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpShell(tester, page: const Text('ma page'), size: size);
+      for (final label in ['Accueil', 'Calendrier', stats, 'ma page']) {
+        expect(find.semantics.byLabel(label), findsOne, reason: label);
+      }
+      handle.dispose();
     });
   }
 

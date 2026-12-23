@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/auth/data/mfa_repository.dart';
 
 /// Demande le code à 6 chiffres et le fait contrôler par [verify]. Un code
@@ -60,7 +61,7 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
     });
     try {
       await widget.verify(code);
-      if (mounted) Navigator.pop(context, true);
+      if (mounted) closeWindow(context, true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
