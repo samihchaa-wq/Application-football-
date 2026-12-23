@@ -35,7 +35,7 @@ enum MatchDisplayPhase {
 }
 
 /// Instant absolu d'ouverture de l'effectif, de la composition et du prono :
-/// J-6 à 12 h, heure de Paris.
+/// J-6 à 12 h par défaut, heure de Paris.
 DateTime matchFeaturesOpenAt(DateTime kickoffAt) {
   final kickoffUtc = kickoffAt.toUtc();
   final parisKickoff = kickoffUtc.add(_parisOffsetAt(kickoffUtc));
@@ -45,7 +45,7 @@ DateTime matchFeaturesOpenAt(DateTime kickoffAt) {
     parisKickoff.day - kMatchOpensDaysBefore,
     kMatchOpensLocalHour,
   );
-  return localOpenDate.subtract(_parisOffsetForLocalNoon(localOpenDate));
+  return localOpenDate.subtract(_parisOffsetForWallClock(localOpenDate));
 }
 
 /// Instant réel d'ouverture de l'effectif, de la composition et du prono :
@@ -228,27 +228,17 @@ Duration _parisOffsetAt(DateTime instantUtc) {
   return Duration(hours: isSummer ? 2 : 1);
 }
 
-/// Décalage applicable à un midi civil parisien représenté ici sous forme
-/// d'un DateTime UTC factice. Midi n'est jamais dans l'heure ambiguë du
-/// changement d'heure, donc la règle est déterministe.
-Duration _parisOffsetForLocalNoon(DateTime localNoon) {
-  final year = localNoon.year;
-  final month = localNoon.month;
-  final day = localNoon.day;
-  if (month < DateTime.march || month > DateTime.october) {
-    return const Duration(hours: 1);
-  }
-  if (month > DateTime.march && month < DateTime.october) {
-    return const Duration(hours: 2);
-  }
-  if (month == DateTime.march) {
-    return Duration(
-      hours: day >= _lastSundayOfMonth(year, DateTime.march) ? 2 : 1,
-    );
-  }
-  return Duration(
-    hours: day < _lastSundayOfMonth(year, DateTime.october) ? 2 : 1,
-  );
+/// Décalage d'une heure de Paris écrite sous forme d'un DateTime UTC factice.
+/// La nuit du changement d'heure, même lecture que Supabase : l'heure qui
+/// existe deux fois (octobre) et celle qui n'existe pas (mars) se lisent à
+/// l'heure d'hiver.
+Duration _parisOffsetForWallClock(DateTime wall) {
+  const summer = Duration(hours: 2);
+  const winter = Duration(hours: 1);
+  return _parisOffsetAt(wall.subtract(summer)) == summer &&
+          _parisOffsetAt(wall.subtract(winter)) == summer
+      ? summer
+      : winter;
 }
 
 int _lastSundayOfMonth(int year, int month) {

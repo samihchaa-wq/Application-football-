@@ -35,6 +35,15 @@ void main() {
     expect(CeremonyState.fromJson({'enabled': false}).enabled, isFalse);
   });
 
+  test('la fin du vote est à l’heure du club, pas du téléphone', () {
+    // 2 janvier 2027 à 0 h 30, à Paris : encore le 1er janvier en UTC.
+    final closes = CeremonyState.fromJson({
+      'enabled': true,
+      'closes_at': '2027-01-01T23:30:00+00:00',
+    }).closesAt!;
+    expect([closes.day, closes.hour, closes.minute], [2, 0, 30]);
+  });
+
   test('état : lit le vote ouvert et les catégories', () {
     final s = CeremonyState.fromJson({
       'enabled': true,
