@@ -558,6 +558,9 @@ class _EssentialNotificationsCardState
   bool _busy = false;
 
   Future<void> _toggle(bool currentlySubscribed) async {
+    // L'abonnement prend une à deux secondes : l'écran a pu être quitté, et le
+    // bandeau « Notifications désactivées » doit quand même suivre.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _busy = true);
     String message;
     if (currentlySubscribed) {
@@ -582,7 +585,7 @@ class _EssentialNotificationsCardState
         message = 'Impossible d’activer les notifications.';
       }
     }
-    ref.invalidate(pushStatusProvider);
+    container.invalidate(pushStatusProvider);
     if (!mounted) return;
     setState(() => _busy = false);
     ScaffoldMessenger.of(context)

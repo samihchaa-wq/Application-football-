@@ -72,12 +72,12 @@ class _NotificationSeenMarkerState
     Future<void>(() async {
       try {
         if (!mounted) return;
-        final marked = await ref
+        // Par le conteneur : l'écran a pu être quitté avant la réponse.
+        final container = ProviderScope.containerOf(context, listen: false);
+        final marked = await container
             .read(notificationInboxRepositoryProvider)
             .markReadFor(kinds, matchId: matchId);
-        if (marked > 0 && mounted) {
-          ref.invalidate(unreadNotificationCountProvider);
-        }
+        if (marked > 0) container.invalidate(unreadNotificationCountProvider);
       } catch (_) {
         // Au mieux : la notification restera non lue jusqu'à la prochaine
         // ouverture de l'historique.

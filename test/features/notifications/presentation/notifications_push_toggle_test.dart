@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -38,9 +40,13 @@ class _FakePushSubscriptions implements PushSubscriptionsRepository {
   @override
   Future<bool> isSubscribed() async => subscribed;
 
+  /// Réponse retenue : s'abonner prend une à deux secondes sur un téléphone.
+  Completer<void>? gate;
+
   @override
   Future<bool> enable() async {
     enableCalls += 1;
+    await gate?.future;
     subscribed = true;
     return true;
   }
@@ -337,6 +343,64 @@ void main() {
         }
       },
     );
+  });
+
+  // Le bandeau « Notifications désactivées » du calendrier restait affiché, et
+  // l'écran quitté levait une erreur.
+  testWidgets('quitter l’écran pendant l’activation met le reste à jour',
+      (tester) async {
+    final repository = _FakePushSubscriptions(subscribed: false);
+    final gate = repository.gate = Completer<void>();
+    var reads = 0;
+    final container = ProviderContainer(
+      overrides: [
+        pushSubscriptionsRepositoryProvider.overrideWithValue(repository),
+        pushStatusProvider.overrideWith((ref) async {
+          reads += 1;
+          return (supported: true, subscribed: repository.subscribed);
+        }),
+        appPreferencesProvider.overrideWith(
+          (ref) async => const AppPreferences(),
+        ),
+        clubModulesProvider.overrideWith(
+          (ref) async => const ClubModules.allEnabled(),
+        ),
+        isAdminViewProvider.overrideWithValue(false),
+        hasUnseenBadgeProvider.overrideWith((ref) async => false),
+        seasonWrappedStateProvider.overrideWith(
+          (ref) async => const SeasonWrappedState.unavailable(),
+        ),
+        notificationInboxRepositoryProvider.overrideWithValue(_EmptyInbox()),
+      ],
+    );
+    addTearDown(container.dispose);
+    // Le bandeau du calendrier, resté monté sous l'écran des réglages.
+    final banner = container.listen(pushStatusProvider, (_, __) {});
+    addTearDown(banner.close);
+    Widget app(Widget home) => UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(home: home),
+        );
+    await tester.pumpWidget(app(const NotificationSettingsPage()));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Notifications essentielles'),
+          matching: find.byType(Card),
+        ),
+        matching: find.byIcon(Icons.notifications_none_outlined),
+      ),
+    );
+    await tester.pump();
+    expect(repository.enableCalls, 1);
+    await tester.pumpWidget(app(const Text('Calendrier')));
+    final before = reads;
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(reads, before + 1);
+    expect(banner.read().valueOrNull?.subscribed, isTrue);
   });
 
   testWidgets('la coupure générale n’est plus proposée aux administrateurs',
