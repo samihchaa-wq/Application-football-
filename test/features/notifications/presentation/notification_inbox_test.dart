@@ -486,6 +486,27 @@ void main() {
       expect(find.text('Aucune notification pour l’instant'), findsOneWidget);
     });
 
+    testWidgets('petit écran et gros texte : « Réessayer » reste atteignable', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 260)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final inbox = _FakeInbox([_entry(1, 'Revenue')])
+        ..fetchError = StateError('Ta session a expiré. Reconnecte-toi.');
+      await _pumpHistory(tester, inbox);
+      expect(tester.takeException(), isNull);
+      inbox.fetchError = null;
+      await tester.ensureVisible(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Revenue'), findsOneWidget);
+    });
+
     testWidgets('serveur injoignable : message calme et nouvel essai', (
       tester,
     ) async {

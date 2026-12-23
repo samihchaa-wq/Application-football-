@@ -203,6 +203,17 @@ select is(pg_temp.reste('7e340000-0000-0000-0000-000000000001'), array[0, 0, 0, 
 select is(pg_temp.reste('7e340000-0000-0000-0000-000000000002'), (select compte from avant),
   'l''autre match garde tout');
 
+-- Match reporté, même d'une heure d'hiver à une heure d'été.
+update public.matches set meeting_at = (match_date + time '18:30') at time zone 'Europe/Paris'
+where id = '7e340000-0000-0000-0000-000000000002';
+update public.matches set match_date = match_date + 182
+where id = '7e340000-0000-0000-0000-000000000002';
+select results_eq(
+  $$select meeting_at at time zone 'Europe/Paris' from public.matches
+    where id = '7e340000-0000-0000-0000-000000000002'$$,
+  $$select (now() at time zone 'Europe/Paris')::date + 185 + time '18:30'$$,
+  'le rendez-vous suit le match, à la même heure');
+
 -- Dernières rencontres : les cinq plus récentes avant ce match.
 insert into public.historical_match_scores(id, opponent_id, match_date, score_as_grinta,
   score_adverse, match_type)

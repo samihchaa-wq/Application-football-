@@ -71,11 +71,33 @@ void main() {
       );
       expect(find.text('Accueil'), findsOneWidget);
       expect(find.text(stats), findsNothing);
+      if (size.width > 1000) {
+        expect(tester.getTopLeft(find.text('Accueil')).dy, lessThan(150));
+      }
       await tester.tap(find.text('Calendrier'));
       await tester.pumpAndSettle();
       expect(find.text('page /matches'), findsOneWidget);
     });
   }
+
+  // Téléphone tenu en largeur, avec le bandeau « Connexion perdue » en haut : il
+  // reste 251 px, et le bouton « Statistiques » sortait de l'écran.
+  testWidgets('téléphone en largeur et bandeau : le dernier bouton s’atteint',
+      (tester) async {
+    await pumpShell(
+      tester,
+      page: const Text('accueil'),
+      size: const Size(667, 251),
+    );
+    expect(tester.takeException(), isNull);
+    // Le menu commence toujours en haut.
+    expect(tester.getTopLeft(find.byType(Image)).dy, lessThan(40));
+    await tester.ensureVisible(find.text('Statistiques'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Statistiques'));
+    await tester.pumpAndSettle();
+    expect(find.text('page /stats'), findsOneWidget);
+  });
 
   // Sur le web, avec un lecteur d'écran, chaque élément de la page a son double
   // invisible. Si ouvrir une liste de suggestions déplace le double du champ,

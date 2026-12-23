@@ -73,52 +73,74 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
         // Partout dans le module, toucher un nom ouvre la fiche du joueur.
         child: PlayerCardLinkScope(
           enabled: true,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenGutter,
-                  AppSpacing.contentGap,
-                  AppSpacing.screenGutter,
-                  AppSpacing.contentGap,
-                ),
-                child: PfSecondaryTabs<_StatsSection>(
-                  padding: EdgeInsets.zero,
-                  segments: [
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // Téléphone couché, ou bandeau et très gros texte : il ne restait
+              // qu'une ligne au tableau.
+              final short = box.maxHeight < 400;
+              final oneRow = short && box.maxWidth >= 480;
+              final sections = PfSecondaryTabs<_StatsSection>(
+                padding: EdgeInsets.zero,
+                segments: [
+                  const ButtonSegment(
+                    value: _StatsSection.players,
+                    label: Text('Joueurs'),
+                  ),
+                  const ButtonSegment(
+                    value: _StatsSection.team,
+                    label: Text('Équipe'),
+                  ),
+                  if (predictionsEnabled)
                     const ButtonSegment(
-                      value: _StatsSection.players,
-                      label: Text('Joueurs'),
+                      value: _StatsSection.rankings,
+                      label: Text('Prono'),
                     ),
-                    const ButtonSegment(
-                      value: _StatsSection.team,
-                      label: Text('Équipe'),
-                    ),
-                    if (predictionsEnabled)
-                      const ButtonSegment(
-                        value: _StatsSection.rankings,
-                        label: Text('Prono'),
-                      ),
-                  ],
-                  selected: {section},
-                  onSelectionChanged: (value) {
-                    setState(() => _section = value.first);
-                  },
-                ),
-              ),
-              // Même rangée Actuelle / Précédente / Toutes pour les trois onglets.
-              _PeriodTabs(
-                period: _period,
-                onChanged: (value) => setState(() => _period = value),
-              ),
-              Expanded(
-                key: ValueKey<int>(_resetGeneration),
-                child: switch (section) {
-                  _StatsSection.rankings => RankingsPanel(period: _period),
-                  _StatsSection.players => _PlayersPanel(period: _period),
-                  _StatsSection.team => TeamStatisticsPanel(period: _period),
+                ],
+                selected: {section},
+                onSelectionChanged: (value) {
+                  setState(() => _section = value.first);
                 },
-              ),
-            ],
+              );
+              // Même rangée Actuelle / Précédente / Toutes pour les trois
+              // onglets.
+              final periods = _PeriodTabs(
+                period: _period,
+                padding: oneRow ? EdgeInsets.zero : null,
+                onChanged: (value) => setState(() => _period = value),
+              );
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.screenGutter,
+                      AppSpacing.contentGap,
+                      AppSpacing.screenGutter,
+                      AppSpacing.contentGap,
+                    ),
+                    child: oneRow
+                        ? Row(
+                            children: [
+                              Expanded(child: sections),
+                              const SizedBox(width: AppSpacing.sectionGap),
+                              Expanded(child: periods),
+                            ],
+                          )
+                        : sections,
+                  ),
+                  if (!oneRow) periods,
+                  Expanded(
+                    key: ValueKey<int>(_resetGeneration),
+                    child: switch (section) {
+                      _StatsSection.rankings => RankingsPanel(period: _period),
+                      _StatsSection.players =>
+                        _PlayersPanel(period: _period, short: short),
+                      _StatsSection.team =>
+                        TeamStatisticsPanel(period: _period),
+                    },
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -128,15 +150,21 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
 
 /// Les trois périodes en bulles : Actuelle, Précédente, Toutes.
 class _PeriodTabs extends StatelessWidget {
-  const _PeriodTabs({required this.period, required this.onChanged});
+  const _PeriodTabs({
+    required this.period,
+    required this.onChanged,
+    this.padding,
+  });
 
   final StatisticsPeriod period;
+  final EdgeInsetsGeometry? padding;
   final ValueChanged<StatisticsPeriod> onChanged;
 
   @override
   Widget build(BuildContext context) {
     return PfSecondaryTabs<StatisticsPeriod>(
       subtle: true,
+      padding: padding,
       segments: const [
         ButtonSegment(
           value: StatisticsPeriod.current,
@@ -196,9 +224,13 @@ bool statisticsShowsAssistsColumn(StatisticsPeriodData data) {
 }
 
 class _PlayersPanel extends ConsumerStatefulWidget {
-  const _PlayersPanel({required this.period});
+  const _PlayersPanel({required this.period, required this.short});
 
   final StatisticsPeriod period;
+
+  /// Peu de hauteur : la légende laisse sa place au tableau (chaque colonne
+  /// garde son nom complet en appuyant longtemps sur son titre).
+  final bool short;
 
   @override
   ConsumerState<_PlayersPanel> createState() => _PlayersPanelState();
@@ -326,11 +358,11 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
         final pinnedWidth = fullPinnedWidth;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.screenGutter,
             AppSpacing.contentGap,
             AppSpacing.screenGutter,
-            32,
+            widget.short ? AppSpacing.contentGap : 32,
           ),
           child: Column(
             children: [
@@ -362,16 +394,17 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
                   ],
                 ),
               ),
-              Padding(
-                key: const ValueKey('stats-columns-legend'),
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                child: Text(
-                  _playerColumnsLegend(showsAssists: true),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
-                      ),
+              if (!widget.short)
+                Padding(
+                  key: const ValueKey('stats-columns-legend'),
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Text(
+                    _playerColumnsLegend(showsAssists: true),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                  ),
                 ),
-              ),
             ],
           ),
         );

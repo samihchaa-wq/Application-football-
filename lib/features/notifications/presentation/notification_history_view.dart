@@ -215,11 +215,14 @@ class _NotificationHistoryViewState
     final entries = _entries;
     if (entries == null) {
       if (_error != null) {
-        return _HistoryMessage(
-          icon: Icons.cloud_off_outlined,
-          title: 'Historique indisponible',
-          message: humanizeError(_error),
-          onRetry: _load,
+        // Défile : très gros texte sur petit écran, « Réessayer » sortait.
+        return SingleChildScrollView(
+          child: _HistoryMessage(
+            icon: Icons.cloud_off_outlined,
+            title: 'Historique indisponible',
+            message: humanizeError(_error),
+            onRetry: _load,
+          ),
         );
       }
       return const Center(child: PfLoader.inline());

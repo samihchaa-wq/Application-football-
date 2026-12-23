@@ -413,7 +413,11 @@ class _DesktopNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: extended ? 220 : 160,
-      child: Column(
+      height: double.infinity,
+      // Téléphone couché avec un bandeau en haut (« Connexion perdue ») : le
+      // dernier bouton sortait de l'écran.
+      child: SingleChildScrollView(
+          child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -474,7 +478,7 @@ class _DesktopNavigation extends StatelessWidget {
             ),
           ],
         ],
-      ),
+      )),
     );
   }
 }
