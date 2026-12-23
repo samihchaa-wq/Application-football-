@@ -182,7 +182,7 @@ String _fromMessage(String raw) {
   final patterns = <String, String>{
     // Fin de saison refusée : dire quoi faire, pas seulement « impossible ».
     'saison ne peut pas être archivée pendant une fenêtre de correction':
-        'Un match validé il y a moins de 24 h peut encore être corrigé. '
+        'Un match vient d’être validé et peut encore être corrigé. '
             'Tu pourras finir la saison une fois ce délai passé.',
     'données de compétition ne peut pas être rouverte':
         'Cette saison est terminée et ne peut pas être rouverte. '

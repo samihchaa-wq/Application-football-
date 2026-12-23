@@ -519,6 +519,9 @@ select is(
         -- Alerte de tâche planifiée en échec (TA3) : écrit dans la table globale des alertes
         -- éditeur, sans droit pour un compte connecté.
         'private.report_scheduled_task_failure(text,uuid,text,text)',
+        -- Alerte d'anonymisation en échec (D12) : même table globale des alertes
+        -- éditeur, sans droit pour un compte connecté.
+        'private.report_anonymization_failure(uuid,text)',
         -- Purge nocturne des journaux de notifications (NE12) : tâche planifiée, tous clubs.
         'private.purge_notification_journals(timestamp with time zone)',
         -- Effacement de clubs (RG5/RG10) : sans droit pour un compte connecté ;

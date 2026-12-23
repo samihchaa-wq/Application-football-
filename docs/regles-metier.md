@@ -39,7 +39,10 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 - La saison se finit toute seule la nuit du 1er juillet, si l’admin ne l’a pas
   finie avant. Elle attend s’il reste un match à venir après le 30 juin, ou un
   match joué depuis moins de 14 jours dont le résultat manque. Au bout de ces
-  14 jours, un match jamais validé est annulé.
+  14 jours, un match jamais validé est annulé. Dans tous les cas, elle attend
+  la fin de la fenêtre de correction et du vote de l’Homme du match, pour que
+  les titres comptent la dernière élection. Un joueur nommé coach n’est pas
+  dans la course aux titres sportifs, comme dans les « Statistiques Joueurs ».
 - Le calendrier permet d’ouvrir les saisons archivées et d’afficher les anciens résultats en lecture seule.
 - Les résultats importés restent volontairement séparés des matchs modernes afin de ne pas créer de faux pronostics, compositions, Live ou notifications.
 - La saison actuelle peut être ajoutée à un agenda compatible par abonnement (flux `.ics`) : l’agenda se met à jour tout seul, et un match annulé en disparaît. L’ancien export local d’un fichier `.ics` a été retiré.

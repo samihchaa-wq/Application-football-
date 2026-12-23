@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// « Finir la saison » refusé par le serveur : l'administrateur doit savoir
 /// quoi faire, pas seulement que c'est impossible.
 void main() {
-  test('fenêtre de correction : dire d’attendre 24 h', () {
+  test('fenêtre de correction : dire d’attendre, sans durée (réglable par club)', () {
     const error = PostgrestException(
       message: 'Une saison ne peut pas être archivée pendant une fenêtre de '
           'correction de match.',
@@ -13,8 +13,17 @@ void main() {
     );
     expect(
       humanizeError(error),
-      'Un match validé il y a moins de 24 h peut encore être corrigé. '
+      'Un match vient d’être validé et peut encore être corrigé. '
       'Tu pourras finir la saison une fois ce délai passé.',
+    );
+  });
+
+  test('vote de l’Homme du match ouvert : le message du serveur s’affiche', () {
+    const message = 'Le vote de l’Homme du match est encore ouvert. '
+        'Tu pourras finir la saison une fois le vote clos.';
+    expect(
+      humanizeError(const PostgrestException(message: message, code: '22023')),
+      message,
     );
   });
 
