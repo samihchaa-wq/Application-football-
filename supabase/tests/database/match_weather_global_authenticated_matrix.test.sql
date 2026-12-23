@@ -76,6 +76,11 @@ update public.match_weather set fetched_at=timestamptz '2040-01-01 11:30:00+00',
 select is((select count(*) from public.internal_match_weather_candidates('aa300000-0000-0000-0000-000000000002',timestamptz '2040-01-01 12:00:00+00')),1::bigint,'un changement d’adresse force un nouveau géocodage');
 update public.match_weather set geocoded_address='1 rue du Stade, 31000 Toulouse',forecast_for=timestamptz '2040-01-07 11:00:00+00' where match_id='aa300000-0000-0000-0000-000000000002';
 select is((select count(*) from public.internal_match_weather_candidates('aa300000-0000-0000-0000-000000000002',timestamptz '2040-01-01 12:00:00+00')),1::bigint,'un changement d’heure force une nouvelle prévision');
+-- Club qui ouvre ses matchs 14 jours avant : les prévisions s'arrêtent à 8 jours.
+insert into private.club_rules(club_id, key, value)
+values ((select club_id from public.seasons where id='aa100000-0000-0000-0000-000000000001'), 'features_open_days', 14);
+select is((select count(*) from public.internal_match_weather_candidates('aa300000-0000-0000-0000-000000000001',timestamptz '2039-12-29 12:00:00+00')),0::bigint,'ouvert depuis J-14, un match à 10 jours attend d’entrer dans les prévisions');
+select is((select count(*) from public.internal_match_weather_candidates('aa300000-0000-0000-0000-000000000001',timestamptz '2040-01-01 12:00:00+00')),1::bigint,'à 7 jours du match, la météo est demandée');
 select is((select count(*) from cron.job where jobname='match-weather-refresh' and schedule='*/15 * * * *'),1::bigint,'un seul réveil météo serveur est planifié toutes les quinze minutes');
 
 select set_config('request.jwt.claims','{"sub":"aa000000-0000-0000-0000-000000000001","role":"authenticated","aud":"authenticated"}',true);
