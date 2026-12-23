@@ -14,12 +14,21 @@
   - Écran qui annonce une notification : `NotificationSeenMarker` avec son type.
   - Calendrier : la hauteur d'un ancien match est calculée sans l'afficher (`CalendarRowHeights`) ; toute retouche de `CalendarCompactRow` doit la garder juste, un test compare les deux. Sans cela, 350 matchs figent le téléphone ou vident la liste.
   - Lecteur d'écran : pas de `Semantics(excludeSemantics: true, onTap…)` autour d'un bouton (il n'est plus annoncé au clavier) ; état choisi / activé avec `MergeSemantics` + `Semantics(selected ou toggled)` ; ne pas répéter dans `label` un texte déjà affiché dessous (il est lu deux fois) ; pas de bouton dans un bouton.
-  - Fournisseur Riverpod : brancher chaque `ref.watch` à chaque passage, jamais sous condition avant un `ref.onDispose`. Une dépendance branchée au moment où elle change fait échouer la lecture, et seulement dans la version publiée : les tests (mode debug) ne le voient pas. Après une retouche de la connexion ou des réglages du club, ouvrir les adresses « appli fermée » sur un `flutter build web --release`.
+  - Fournisseur Riverpod : brancher chaque `ref.watch` à chaque passage, jamais sous condition avant un `ref.onDispose`. Une dépendance branchée au moment où elle change fait échouer la lecture, et seulement dans la version publiée : les tests (mode debug) ne le voient pas. Après une retouche de la connexion ou des réglages du club, ouvrir les adresses des matchs sur un `flutter build web --release`, sans être connecté puis avec la seule session en mémoire (le profil gardé sur l'appareil masque le défaut).
   - Libellé qui peut déborder : `WordSafeText`, ou `FittedBox` dans un tableau à en-tête collant (`IntrinsicHeight`).
 - Vérifié sur l'application construite et une base locale : arrivée complète d'un club, compte, abonnement et facture (faux Stripe), import de 350 matchs, Live à trois téléphones, coupures, texte à 150 %, 320 px, tablette, ordinateur, lecteur d'écran, fuseau La Réunion, 200 ouvertures en 10 secondes.
 - Non vérifié : réception réelle d'une notification sur un téléphone, Safari / iPhone, vraie page de paiement Stripe.
 - Limites connues : tous les clubs à l'heure de Paris ; un seul match par jour et par club ; deux joueurs avec exactement le même prénom et le même nom sont fusionnés dans « Toutes » (donner un surnom).
-- Reste, côté Samih : vérifier que contact@petitfilet.fr reçoit bien, puis changer l'adresse des factures (poste de contrôle → Caisse) ; finir la vérification d'identité Stripe ; surveillance extérieure du site ; Brevo gratuit limité à 300 e-mails par jour.
+- Reste, côté Samih :
+  - double vérification à activer sur GitHub, Supabase, Stripe, OVH et Brevo (Cloudflare : fait) ;
+  - vérifier que contact@petitfilet.fr reçoit bien, puis changer l'adresse des factures (poste de contrôle → Caisse) ;
+  - Stripe : vérification d'identité, SIRET, événement `refund.failed` à ajouter au webhook, coordonnées publiques à remplacer ;
+  - Cloudflare : SSL/TLS « Full (strict) » et TLS 1.2 au minimum (relevé du 23/12 : « Full » et 1.0) ;
+  - noter la date de fin des jetons Cloudflare et Supabase : les publications et les sauvegardes en dépendent ;
+  - surveillance extérieure du site ; Brevo gratuit limité à 300 e-mails par jour.
+- Ne pas couper les anciennes clés Supabase : `production_backup.yml` et `commercial_restore_drill.yml` lisent encore la clé `service_role`.
+- Choix faits sans règle écrite, à confirmer par Samih : matchs passés comptés dans « Actuelle », les badges et les titres ; coach redevenu joueur qui reprend sa place ; remboursements déduits du livre des recettes (avis d'un comptable) ; délai de réponse du récap compté depuis l'ouverture réelle.
+- Relecture indépendante de la nuit du 23/12 (autre compte) : fichier `relecture-nuit.md` attendu. Vérifier chaque point avant de corriger, et ne fusionner la PR #656 qu'avec l'accord explicite de Samih.
 
 ## Fonctions exposées de la base (06/12/2026, branche claude/project-thread-m2ujkk)
 
