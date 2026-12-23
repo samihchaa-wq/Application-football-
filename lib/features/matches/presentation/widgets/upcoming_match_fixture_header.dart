@@ -13,6 +13,8 @@ class UpcomingMatchFixtureData {
     this.address,
     this.matchType = 'championnat',
     this.championshipRound,
+    this.ownScore,
+    this.opponentScore,
   });
 
   final String status;
@@ -22,6 +24,8 @@ class UpcomingMatchFixtureData {
   final String? address;
   final String matchType;
   final int? championshipRound;
+  final int? ownScore;
+  final int? opponentScore;
 
   bool get isUpcoming => status == 'a_venir';
   bool get isFinished => status == 'termine' || status == 'archive';
@@ -47,13 +51,15 @@ final upcomingMatchFixtureProvider =
     address: core.address,
     matchType: core.matchType,
     championshipRound: core.championshipRound,
+    ownScore: core.ownScore,
+    opponentScore: core.opponentScore,
   );
 });
 
 /// Carte du match au-dessus des onglets de sa fiche, au même gabarit que le
 /// calendrier : date, heure et type, affiche, adresse cliquable. L'onglet Info
-/// ne répète donc plus ces informations. Les matchs terminés ou annulés ne
-/// rendent rien (ils ont leur propre fiche).
+/// ne répète donc plus ces informations. Match terminé, ouvert par une ancienne
+/// notification : son score. Match annulé : rien.
 class UpcomingMatchFixtureHeader extends ConsumerWidget {
   const UpcomingMatchFixtureHeader({
     super.key,
@@ -70,10 +76,7 @@ class UpcomingMatchFixtureHeader extends ConsumerWidget {
     return fixture.maybeWhen(
       data: (data) {
         final kickoffAt = data?.kickoffAt;
-        if (data == null ||
-            kickoffAt == null ||
-            data.isFinished ||
-            data.isCancelled) {
+        if (data == null || kickoffAt == null || data.isCancelled) {
           return const SizedBox.shrink();
         }
         return Padding(
@@ -88,6 +91,9 @@ class UpcomingMatchFixtureHeader extends ConsumerWidget {
               data.matchType,
               data.championshipRound,
             ),
+            homeScore: data.ownIsHome ? data.ownScore : data.opponentScore,
+            awayScore: data.ownIsHome ? data.opponentScore : data.ownScore,
+            finished: data.isFinished,
             address: data.address,
             compact: true,
           ),

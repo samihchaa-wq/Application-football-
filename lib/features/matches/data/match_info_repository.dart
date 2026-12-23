@@ -22,11 +22,17 @@ class MatchCore {
     this.championshipRound,
     this.jerseyNote,
     this.availabilityOpensAt,
+    this.ownScore,
+    this.opponentScore,
   });
 
   final DateTime? kickoffAt;
   final String? address;
   final DateTime? meetingAt;
+
+  /// Score validé. Absents tant que le compte rendu ne l'est pas.
+  final int? ownScore;
+  final int? opponentScore;
 
   /// Ouverture des disponibilités choisie pour ce match. Absente quand le
   /// joueur ne peut pas lire le suivi sportif : la fiche s'ouvre alors à J-6.
@@ -177,6 +183,7 @@ final matchCoreProvider = FutureProvider.family<MatchCore?, String>((
       .select(
         'kickoff_at, match_date, match_time, meeting_at, status, location, address, '
         'opponent_id, match_type, championship_round, jersey_note, opponents(name, address), '
+        'score_as_grinta, score_adverse, '
         'match_sport_workflows(availability_opens_at)',
       )
       .eq('id', matchId)
@@ -212,6 +219,8 @@ final matchCoreProvider = FutureProvider.family<MatchCore?, String>((
     availabilityOpensAt: embeddedAvailabilityOpensAt(
       match['match_sport_workflows'],
     ),
+    ownScore: (match['score_as_grinta'] as num?)?.toInt(),
+    opponentScore: (match['score_adverse'] as num?)?.toInt(),
   );
 });
 

@@ -93,12 +93,17 @@ class FeatureFlagsController extends AsyncNotifier<FeatureFlagsSnapshot> {
   Future<FeatureFlagsSnapshot> build() async {
     final generation = ++_generation;
     _disposed = false;
-    final sessionReady = ref.watch(featureFlagsSessionReadyProvider);
-    _sessionReady = sessionReady;
     // Le booléen peut rester vrai pendant A → B. Cette dépendance annule
     // aussi les abonnements et réponses tardives de l'ancien compte.
-    _sessionIdentity =
-        sessionReady ? ref.watch(clubSessionIdentityProvider) : null;
+    //
+    // Elle est suivie même sans compte : branchée seulement à la connexion,
+    // elle venait de changer, et la version publiée (sans les vérifications du
+    // mode test) annulait la lecture en cours puis la laissait en erreur. Un
+    // lien vers la composition, appli fermée, ouvrait alors les pronos.
+    final identity = ref.watch(clubSessionIdentityProvider);
+    final sessionReady = ref.watch(featureFlagsSessionReadyProvider);
+    _sessionReady = sessionReady;
+    _sessionIdentity = sessionReady ? identity : null;
     _watchRetryTimer?.cancel();
     _configurationTimer?.cancel();
     _watchRetryTimer = null;

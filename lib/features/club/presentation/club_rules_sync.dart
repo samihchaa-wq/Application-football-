@@ -42,12 +42,16 @@ void applyClubRules(List<ClubRule> rules) {
 
 /// Applique le réglage « mode live » du club aux horaires et aux écrans.
 final clubLiveModeSyncProvider = Provider<void>((ref) {
-  // Hors connexion, aucune question au serveur : le live reste « activé ».
+  // Hors connexion, le live reste « activé ». L'option est suivie quand même
+  // (sans compte, elle ne demande rien au serveur) : la brancher seulement à
+  // la connexion ferait échouer cette lecture dans la version publiée, voir
+  // FeatureFlagsController.build.
+  final moduleEnabled =
+      ref.watch(clubModuleEnabledProvider(ClubModule.liveMode));
   final authenticated = ref.watch(
     authControllerProvider.select((state) => state.isAuthenticated),
   );
-  final enabled = !authenticated ||
-      ref.watch(clubModuleEnabledProvider(ClubModule.liveMode));
+  final enabled = !authenticated || moduleEnabled;
   var disposed = false;
   ref.onDispose(() => disposed = true);
   unawaited(
