@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
@@ -104,7 +105,8 @@ class AdminSeasonItem {
   if (days < 0) {
     return (
       text: 'La saison est finie depuis le $endText. Elle va être terminée '
-          'automatiquement.',
+          'automatiquement. Un match joué sans résultat est attendu '
+          '14 jours, puis annulé.',
       urgent: true,
     );
   }
@@ -438,7 +440,8 @@ final adminDashboardProvider = FutureProvider<AdminDashboardData>((ref) async {
 
 /// Raison pour laquelle une saison ne peut pas être finie maintenant, ou null
 /// si c'est possible. Même règle que la base : aucun match en attente et
-/// aucun compte rendu validé depuis moins de 24 h. La base reste juge.
+/// aucun compte rendu encore corrigeable (24 h par défaut, réglable par le
+/// club). La base reste juge.
 String? seasonArchiveBlocker(
   List<Map<String, dynamic>> matches,
   DateTime now,
@@ -460,10 +463,11 @@ String? seasonArchiveBlocker(
     }
   }
   if (lastValidated != null) {
-    final opensAt = lastValidated.add(const Duration(hours: 24));
-    if (opensAt.isAfter(now)) {
+    final window = ClubRules.correctionWindow;
+    if (lastValidated.add(window).isAfter(now)) {
       return 'Impossible pour l’instant : un match vient d’être validé. '
-          'Les corrections restent ouvertes 24 h après la validation.';
+          'Les corrections restent ouvertes ${window.inHours} h après la '
+          'validation.';
     }
   }
   return null;

@@ -42,6 +42,21 @@ select is(
   (select status from public.seasons where id = '9c000000-0000-0000-0000-0000000000a2'),
   'open', 'elle reste ouverte');
 
+-- Dernier match joué le 30 juin au soir, résultat pas encore saisi : la saison
+-- l'attend. Au bout de 14 jours, il est annulé et la saison se finit.
+insert into public.matches (id, season_id, match_date, match_time, location, planned_duration_minutes, status, club_id)
+values ('9c000000-0000-0000-0000-0000000000b4', '9c000000-0000-0000-0000-0000000000a2', date '2096-06-30', '21:00',
+        'domicile', 90, 'a_venir', (select id from test_clubs where label = 'a'));
+select is(private.archive_ended_seasons('2096-07-01 04:10+00'), 0,
+  'le 1er juillet, la saison attend le résultat du match de la veille');
+select is(
+  (select status from public.matches where id = '9c000000-0000-0000-0000-0000000000b4'),
+  'a_venir', 'ce match n''est pas annulé, son résultat reste à saisir');
+select is(private.archive_ended_seasons('2096-07-15 04:10+00'), 1, 'deux semaines après, elle n''attend plus');
+select is(
+  (select status from public.matches where id = '9c000000-0000-0000-0000-0000000000b4'),
+  'annule', 'le match jamais validé est annulé');
+
 select is(
   (select count(*)::int from cron.job where jobname = 'archive-ended-seasons'),
   1, 'la tâche de nuit est planifiée');

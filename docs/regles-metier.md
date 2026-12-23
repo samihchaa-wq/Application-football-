@@ -36,6 +36,10 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 ## Calendrier et historique
 
 - La saison ouverte utilise le cycle complet des matchs.
+- La saison se finit toute seule la nuit du 1er juillet, si l’admin ne l’a pas
+  finie avant. Elle attend s’il reste un match à venir après le 30 juin, ou un
+  match joué depuis moins de 14 jours dont le résultat manque. Au bout de ces
+  14 jours, un match jamais validé est annulé.
 - Le calendrier permet d’ouvrir les saisons archivées et d’afficher les anciens résultats en lecture seule.
 - Les résultats importés restent volontairement séparés des matchs modernes afin de ne pas créer de faux pronostics, compositions, Live ou notifications.
 - La saison actuelle peut être ajoutée à un agenda compatible par abonnement (flux `.ics`) : l’agenda se met à jour tout seul, et un match annulé en disparaît. L’ancien export local d’un fichier `.ics` a été retiré.
@@ -174,6 +178,9 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
   l’adversaire Étoile Rouge. Si plusieurs joueurs correspondent, rien n’est
   deviné.
 - Badges automatiques et manuels.
+- Les badges automatiques se calculent une fois le compte rendu entièrement
+  enregistré, y compris lors d’une correction : jamais avec les nouveaux
+  buteurs et l’ancien score.
 - Photos de profil, de joueur et d’invité.
 - L’accueil (dernier match, série en cours) tient compte des matchs passés
   ajoutés par le club.

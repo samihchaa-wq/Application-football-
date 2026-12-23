@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -138,6 +139,21 @@ void seasonArchiveBlockerTests() {
         },
       ], now),
       isNotNull,
+    );
+  });
+  test('suit la durée de correction choisie par le club', () {
+    final match = [
+      {'status': 'termine', 'result_validated_at': '2026-12-15T02:00:00Z'},
+    ];
+    addTearDown(ClubRules.reset);
+    ClubRules.set({ClubRules.correctionWindowHoursKey: 72});
+    expect(seasonArchiveBlocker(match, now), contains('72 h'));
+    ClubRules.set({ClubRules.correctionWindowHoursKey: 6});
+    expect(
+      seasonArchiveBlocker([
+        {'status': 'termine', 'result_validated_at': '2026-12-17T02:00:00Z'},
+      ], now),
+      isNull,
     );
   });
   test('autorise sinon', () {
