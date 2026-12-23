@@ -168,7 +168,13 @@ class SupabaseGuestPlayersRepository implements GuestPlayersRepository {
     await bucket.uploadBinary(
       path,
       prepared.bytes,
-      fileOptions: FileOptions(contentType: contentType, upsert: false),
+      fileOptions: FileOptions(
+        contentType: contentType,
+        // Chaque envoi prend un nouveau nom : le navigateur peut garder la
+        // photo un an sans jamais afficher l'ancienne.
+        cacheControl: '31536000',
+        upsert: false,
+      ),
     );
     try {
       // L'ancienne photo est supprimée du stockage côté serveur (trigger sur

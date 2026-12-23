@@ -418,7 +418,13 @@ class AuthRepository {
         await bucket.uploadBinary(
           path,
           bytes,
-          fileOptions: FileOptions(contentType: image.mimeType, upsert: true),
+          fileOptions: FileOptions(
+            contentType: image.mimeType,
+            // Chaque photo a son propre nom : le navigateur peut la garder
+            // un an sans jamais afficher l'ancienne.
+            cacheControl: '31536000',
+            upsert: true,
+          ),
         );
       },
     );

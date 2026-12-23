@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -145,6 +146,126 @@ void main() {
     });
   });
 
+  group('signature groupée', () {
+    late List<List<String>> demandes;
+
+    setUp(() {
+      demandes = <List<String>>[];
+    });
+
+    tearDown(() => ProfilePhotoUrlCache.instance.signer = null);
+
+    test('toutes les photos d’un écran partent en une seule demande', () async {
+      final cache = ProfilePhotoUrlCache.instance
+        ..signer = (paths, expiresIn) async {
+          demandes.add(paths);
+          expect(expiresIn, profilePhotoSignedUrlTtl.inSeconds);
+          return [
+            for (final path in paths)
+              SignedUrlSuccess(path: path, signedUrl: 'https://p.test/$path'),
+          ];
+        };
+
+      final urls = await Future.wait([
+        cache.resolve('a/1.png'),
+        cache.resolve('b/2.png'),
+        cache.resolve('/a/1.png'),
+      ]);
+
+      expect(demandes, [
+        ['a/1.png', 'b/2.png'],
+      ]);
+      expect(urls, [
+        'https://p.test/a/1.png',
+        'https://p.test/b/2.png',
+        'https://p.test/a/1.png',
+      ]);
+      // Déjà connue : aucune nouvelle demande.
+      expect(await cache.resolve('b/2.png'), 'https://p.test/b/2.png');
+      expect(demandes, hasLength(1));
+    });
+
+    test('une photo absente n’empêche pas les autres de s’afficher', () async {
+      final cache = ProfilePhotoUrlCache.instance
+        ..signer = (paths, _) async {
+          demandes.add(paths);
+          return [
+            for (final path in paths)
+              if (path == 'a/absente.png')
+                SignedUrlFailure(path: path, error: 'introuvable')
+              else
+                SignedUrlSuccess(path: path, signedUrl: 'https://p.test/$path'),
+          ];
+        };
+
+      final urls = await Future.wait([
+        cache.resolve('a/absente.png'),
+        cache.resolve('b/2.png'),
+      ]);
+
+      expect(urls, [null, 'https://p.test/b/2.png']);
+      expect(cache.isMissing('a/absente.png'), isTrue);
+      expect(cache.isMissing('b/2.png'), isFalse);
+      // L’absente n’est pas redemandée à chaque écran.
+      expect(await cache.resolve('a/absente.png'), isNull);
+      expect(demandes, hasLength(1));
+    });
+
+    test('une coupure réseau laisse les initiales, puis on réessaie', () async {
+      var coupure = true;
+      final cache = ProfilePhotoUrlCache.instance
+        ..signer = (paths, _) async {
+          demandes.add(paths);
+          if (coupure) throw Exception('réseau');
+          return [
+            for (final path in paths)
+              SignedUrlSuccess(path: path, signedUrl: 'https://p.test/$path'),
+          ];
+        };
+
+      expect(await cache.resolve('a/1.png'), isNull);
+      expect(cache.isMissing('a/1.png'), isFalse);
+
+      coupure = false;
+      expect(await cache.resolve('a/1.png'), 'https://p.test/a/1.png');
+      expect(demandes, hasLength(2));
+    });
+
+    test('les adresses gardées par l’ancienne version sont oubliées', () async {
+      final expiresAt = DateTime.now().add(const Duration(hours: 6));
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'profile_photo_signed_urls_v2': jsonEncode(<String, dynamic>{
+          'a/1.png': <String, dynamic>{
+            'url': 'https://p.test/render/image/sign/a/1.png',
+            'expires_at': expiresAt.toIso8601String(),
+          },
+        }),
+      });
+
+      await ProfilePhotoUrlCache.instance.warmUp();
+
+      expect(ProfilePhotoUrlCache.instance.cached('a/1.png'), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('profile_photo_signed_urls_v2'), isNull);
+    });
+  });
+
+  test('aucune image ne passe par le redimensionnement payant de Supabase', () {
+    // L’abonnement comprend 100 images redimensionnées par mois, tous clubs
+    // confondus. Au-delà, avec le plafond de dépenses, Supabase peut couper le
+    // service : l’appli en utilisait 150 en une journée avec deux clubs.
+    final fautifs = [
+      for (final file in Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart')))
+        if (RegExp(r'TransformOptions\(|/render/image/')
+            .hasMatch(file.readAsStringSync()))
+          file.path,
+    ];
+    expect(fautifs, isEmpty);
+  });
+
   group('photo introuvable', () {
     test('un chemin introuvable n’est plus redemandé', () async {
       const path = 'profil/avatar_1.png';
@@ -172,31 +293,6 @@ void main() {
       cache.markMissing('profil/avatar_3.png');
       await cache.clear();
       expect(cache.isMissing('profil/avatar_3.png'), isFalse);
-    });
-
-    test('seule une erreur « fichier introuvable » compte', () {
-      expect(
-        ProfilePhotoUrlCache.isMissingObjectError(
-          const StorageException('Object not found', statusCode: '400'),
-        ),
-        isTrue,
-      );
-      expect(
-        ProfilePhotoUrlCache.isMissingObjectError(
-          const StorageException('Not found', statusCode: '404'),
-        ),
-        isTrue,
-      );
-      expect(
-        ProfilePhotoUrlCache.isMissingObjectError(
-          const StorageException('Failed host lookup'),
-        ),
-        isFalse,
-      );
-      expect(
-        ProfilePhotoUrlCache.isMissingObjectError(Exception('réseau')),
-        isFalse,
-      );
     });
   });
 }

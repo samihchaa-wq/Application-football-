@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -25,24 +26,21 @@ const Duration _renewMargin = Duration(minutes: 10);
 /// On l'oublie pendant ce délai : les initiales restent affichées.
 const Duration profilePhotoMissingRetry = Duration(minutes: 30);
 
-/// Taille demandée au serveur pour les photos affichées (pixels de large).
-///
-/// Les photos d'origine pèsent environ 135 Ko ; l'affichage le plus grand
-/// reste sous 160 px, donc 320 px couvre les écrans à double densité. La
-/// hauteur suit le ratio d'origine.
-const int profilePhotoDisplayWidth = 320;
-
-/// Qualité de compression des photos redimensionnées.
-const int profilePhotoDisplayQuality = 75;
-
-const TransformOptions _displayTransform = TransformOptions(
-  width: profilePhotoDisplayWidth,
-  quality: profilePhotoDisplayQuality,
-  resize: ResizeMode.contain,
-);
-
 /// Clé du cache disque des URLs signées.
-const String profilePhotoSignedUrlsPrefsKey = 'profile_photo_signed_urls_v2';
+const String profilePhotoSignedUrlsPrefsKey = 'profile_photo_signed_urls_v3';
+
+/// Ancien cache disque : ses adresses passaient par le redimensionnement
+/// d'images de Supabase. L'abonnement en comprend 100 par mois, tous clubs
+/// confondus, et l'appli en consommait 150 en une journée avec deux clubs. Les
+/// photos sont déjà enregistrées à la taille d'affichage : le
+/// redimensionnement ne les allégeait pas.
+const String _legacySignedUrlsPrefsKey = 'profile_photo_signed_urls_v2';
+
+/// Signe un lot de photos en une seule demande au serveur.
+typedef ProfilePhotoSigner = Future<List<SignedUrlResult>> Function(
+  List<String> paths,
+  int expiresInSeconds,
+);
 
 /// Cache partagé des URLs signées des photos de profil.
 ///
@@ -53,7 +51,7 @@ const String profilePhotoSignedUrlsPrefsKey = 'profile_photo_signed_urls_v2';
 ///
 /// - une seule signature par photo, réutilisée par tous les avatars ;
 /// - les demandes émises dans la même frame sont regroupées en un seul appel
-///   réseau (`createSignedUrls`) ;
+///   réseau (`createSignedUrlsResult`) ;
 /// - les URLs sont conservées sur l'appareil, donc encore valides au
 ///   redémarrage de l'application : la photo s'affiche alors immédiatement,
 ///   sans attendre le réseau.
@@ -71,6 +69,11 @@ class ProfilePhotoUrlCache {
   final Map<String, DateTime> _missing = <String, DateTime>{};
 
   Timer? _batchTimer;
+
+  /// Remplace la demande au serveur dans les tests.
+  @visibleForTesting
+  ProfilePhotoSigner? signer;
+
   bool _restored = false;
   Future<void>? _restoring;
 
@@ -169,14 +172,12 @@ class ProfilePhotoUrlCache {
     if (path != null) _missing[path] = DateTime.now();
   }
 
-  /// Erreur du stockage qui veut dire « fichier introuvable » (Supabase
-  /// répond 400 « Object not found » ou 404), et non une coupure réseau.
-  static bool isMissingObjectError(Object error) {
-    if (error is! StorageException) return false;
-    final status = error.statusCode;
-    return status == '400' ||
-        status == '404' ||
-        error.message.toLowerCase().contains('not found');
+  Future<List<SignedUrlResult>> _sign(List<String> paths, int expiresIn) {
+    final custom = signer;
+    if (custom != null) return custom(paths, expiresIn);
+    return Supabase.instance.client.storage
+        .from(bucket)
+        .createSignedUrlsResult(paths, expiresIn);
   }
 
   Future<void> _flush() async {
@@ -185,25 +186,19 @@ class ProfilePhotoUrlCache {
     _batch.clear();
     if (paths.isEmpty) return;
 
-    final storage = Supabase.instance.client.storage.from(bucket);
     final signedAt = DateTime.now();
-    final ttl = profilePhotoSignedUrlTtl.inSeconds;
     var resolved = <String, String>{};
     try {
-      // Chaque URL est signée avec sa version redimensionnée : l'API groupée
-      // ne sait pas transformer, donc une demande par photo, en parallèle.
-      await Future.wait(paths.map((path) async {
-        try {
-          resolved[path] = await storage.createSignedUrl(
-            path,
-            ttl,
-            transform: _displayTransform,
-          );
-        } catch (error) {
-          if (!isMissingObjectError(error)) rethrow;
-          markMissing(path);
+      final results = await _sign(paths, profilePhotoSignedUrlTtl.inSeconds);
+      for (final result in results) {
+        switch (result) {
+          case SignedUrlSuccess(:final path, :final signedUrl):
+            resolved[path] = signedUrl;
+          case SignedUrlFailure(:final path):
+            // Aucun fichier à ce chemin (photo supprimée, chemin recopié).
+            markMissing(path);
         }
-      }));
+      }
     } catch (error, stack) {
       // Une signature groupée qui échoue ne doit pas laisser les avatars en
       // attente : on relâche les demandes, les initiales restent affichées.
@@ -229,6 +224,7 @@ class ProfilePhotoUrlCache {
     return _restoring ??= () async {
       try {
         final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(_legacySignedUrlsPrefsKey);
         final raw = prefs.getString(profilePhotoSignedUrlsPrefsKey);
         if (raw != null && raw.isNotEmpty) {
           final decoded = jsonDecode(raw);

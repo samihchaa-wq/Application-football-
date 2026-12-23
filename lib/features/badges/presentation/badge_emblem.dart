@@ -2,13 +2,17 @@ import 'dart:typed_data';
 
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
-import 'package:petit_filet/features/badges/presentation/badge_image_delivery.dart';
 import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 
 const Color kDefaultBadgeColor = Color(0xFF3A4568);
+
+/// Largeur maximale gardée en mémoire pour une illustration : les emblèmes
+/// culminent à environ 123 points, 360 pixels couvrent les écrans les plus
+/// denses.
+const int _maxDecodedWidth = 360;
 
 Color? parseBadgeColor(String? hex) {
   if (hex == null) return null;
@@ -93,7 +97,7 @@ class BadgeEmblem extends StatelessWidget {
     final localBytes = imageBytes;
     final decodedWidth = (size * MediaQuery.devicePixelRatioOf(context))
         .ceil()
-        .clamp(1, kBadgeImageDeliveryWidth)
+        .clamp(1, _maxDecodedWidth)
         .toInt();
     final illustration = localBytes != null && localBytes.isNotEmpty
         ? Image.memory(
@@ -108,8 +112,10 @@ class BadgeEmblem extends StatelessWidget {
           )
         : sourceUrl == null || sourceUrl.isEmpty
             ? fallback
+            // L'image est demandée telle qu'enregistrée (environ 30 Ko), pas
+            // redimensionnée par Supabase : voir profile_photo_urls.dart.
             : Image.network(
-                badgeImageDeliveryUrl(sourceUrl),
+                sourceUrl,
                 width: double.infinity,
                 height: double.infinity,
                 fit: BoxFit.cover,
