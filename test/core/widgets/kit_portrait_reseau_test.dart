@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +15,7 @@ void main() {
   testWidgets(
       'réseau coupé au premier portrait : le suivant retrouve le vrai maillot',
       (tester) async {
+    redrawAfterNewImages();
     var online = false;
     var requests = 0;
     tester.binding.defaultBinaryMessenger.setMockMessageHandler(
@@ -53,6 +55,12 @@ void main() {
     final jersey = await openPortrait();
     expect(jersey.luma, isNotNull, reason: 'réseau revenu : plis');
     expect(jersey.collar, isNotNull, reason: 'réseau revenu : col');
+
+    // Le premier dessin du maillot n'est pas lissé sur le web : il en faut un
+    // second, même si plus rien ne bouge à l'écran.
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    await tester.binding.delayed(const Duration(milliseconds: 100));
+    expect(tester.binding.hasScheduledFrame, isTrue);
 
     // Une fois chargées, elles servent à tous les portraits.
     final loaded = requests;

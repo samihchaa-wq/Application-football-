@@ -2,10 +2,26 @@
 
 **Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
-## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657 à valider)
+## Logos, badges et photos nets (23/12/2026, branche claude/charming-wozniak-wdp44x)
 
-- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 20 migrations, toutes des ajouts (`20261224000000` à `20261224190000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
-- **À publier** : au plus vite pour les images (quota Supabase de 100 images redimensionnées par mois pour toute l'organisation, 150 passées le seul 19/12 ; au-delà, coupure possible de tous les clubs). Et avant : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
+- Signalé par le tour de l'appli fait sur le Mac de Samih : logo du menu de gauche en petits carrés. Le même défaut touchait l'écusson du club, les badges, la page de connexion et toute photo de joueur au moment de son enregistrement.
+- Décidé par Samih le 23/12, sur image avant/après : garder le logo réparé et publier, badges et photos compris.
+- Causes et règles à connaître pour la suite :
+  - `FilterQuality.high` ne vaut que pour agrandir : en réduction il laisse des bords en escalier. Ne rien écrire (réglage par défaut, « medium ») ; `image_sharpness_test.dart` le vérifie pour tout `lib/` ;
+  - `ResizeImage` / `cacheWidth` : sur le web, Flutter réduit sans lisser. Jamais en dessous de la moitié de l'image d'origine (badges : 400 pixels enregistrés, 200 au moins au décodage) ;
+  - sur ordinateur, `DesktopZoom` agrandit la mise en page du téléphone : `MediaQuery.devicePixelRatioOf` compte maintenant cet agrandissement ;
+  - le menu de gauche n'apparaît que dans une fenêtre basse (640 points de haut au plus) ou un téléphone couché ;
+  - sur le web, une image réduite n'est lissée qu'à partir de son **deuxième dessin** (`lib/core/utils/image_redraw.dart`). À l'écran, `redrawAfterNewImages` redessine une fois après l'arrivée d'images ; une image chargée hors du cache de Flutter (le maillot des portraits) doit l'annoncer avec `countNewImage`. Une image à enregistrer (photo, badge) passe par `drawReduced`, qui la dessine deux fois ;
+  - piège de mesure : ne jamais comparer deux réglages sur la même image déjà ouverte, le second dessin est toujours lissé. Une première version de la correction des photos semblait bonne pour cette raison et ne changeait rien. Le contrôle qui fait foi : ajouter une photo dans l'appli et regarder le fichier envoyé (écart avec une réduction parfaite : 14,6 avant, 5,9 après).
+- Les photos déjà enregistrées ne changent pas : seules les prochaines seront plus nettes.
+- Pas essayé sur un vrai iPhone : seulement le même moteur de navigateur (WebKit), et Chrome.
+- Piste non vérifiée : l'image du bilan de saison à partager est elle aussi dessinée une seule fois ; ses logos et photos ont peut-être le même défaut.
+
+## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657)
+
+- **En ligne depuis le 23/12/2026 à 16 h 00 (heure de Paris)**, fusionnée par Samih à 15 h 38, commit de fusion `4474992`. Publié : 20 migrations (268 au total, dernière `20261224190000`), 11 fonctions serveur, site `0.3.3+97-447499204fb8`. Version précédente du site : `25aeaf1`. Liste numérotée des 55 corrections dans la description de la PR.
+- Contrôlé en production juste après, en lecture seule : sauvegarde faite avant ; structure de la base identique à une base neuve (seul écart : deux commentaires dans `admin_update_match_complete_v3`) ; aucune ligne perdue ; statistiques d'AS Grinta identiques au chiffre près ; plus de 1 000 lectures de l'appli rejouées avec un admin et un joueur d'AS Grinta et l'admin de Démo 11, sans nouvelle erreur ; aucune tâche planifiée en échec ; rappel de pronostic de 16 h parti pour Démo 11 ; site ouvert sur un appareil neuf et sur un appareil resté sur l'ancienne version. Tour connecté des fichiers réellement en ligne, avec les demandes au serveur détournées vers la base de démonstration locale : 164 pages ouvertes (admin et joueur, téléphone et ordinateur), aucune vide, aucune demande refusée. Notification « Test » reçue sur l'iPhone de Samih à 16 h 48 avec cette version. Tour fait dans Chrome sur son Mac avec le compte admin de Démo 11 : accueil, calendrier et stats sans erreur.
+- Images : le quota Supabase est de 100 images redimensionnées par mois pour toute l'organisation (150 passées le seul 19/12). La nouvelle appli n'appelle plus ce service ; un appareil encore ouvert sur l'ancienne version l'appelle jusqu'à sa prochaine ouverture. Relevé du 23/12 : 151 images sur 100 pour le cycle qui finit le 11 janvier, bandeau rouge, plafond de dépenses (« Spend Cap ») activé. Décidé par Samih le 23/12 : ne pas payer les 5 $, le plafond reste activé. Le compteur ne monte plus (aucun appel de ce service depuis 13 h 47 UTC, journaux des deux projets lus jusqu'à 16 h 45). Risque restant jusqu'au 11 janvier : Supabase peut restreindre les projets, après un e-mail d'avertissement à l'adresse de facturation. Si cela arrive, désactiver le plafond rétablit le service tout de suite (5 $ à ce moment-là) ; ne pas le réactiver dans les 30 jours, un nouveau dépassement couperait tout sans délai.
 - Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
 - Règles à connaître pour la suite :
   - une table citée par une fonction du rôle `club_scope` doit lui être ouverte (politiques `club_scope_access` + `club_isolation`) : `resultats_des_grands_clubs.test.sql` le vérifie pour toutes ;
@@ -29,7 +45,7 @@
   - téléphone en largeur, très gros texte ou bandeau « Connexion perdue » : il reste parfois 250 points de haut, tout doit défiler ou rétrécir ;
   - un déclencheur `update of colonne` ne part que si la requête nomme cette colonne : citer aussi celles dont elle est déduite (`match_date`, `match_time` → `kickoff_at`) ;
   - ce qui est dessiné avant une page dans la même zone (menu de côté, bandeau) n'existe pas pour un lecteur d'écran, sauf si la page a son propre `Semantics(container: true)`.
-- Pas essayé pour de vrai : iPhone (seulement le même moteur de navigateur, WebKit), Firefox, lecteur d'écran, notification reçue sur un téléphone, page de paiement Stripe.
+- Pas essayé pour de vrai : tour complet sur iPhone (seulement le même moteur de navigateur, WebKit), Firefox, lecteur d'écran, page de paiement Stripe.
 
 ## Vérification complète avant l'arrivée d'autres équipes (22/12/2026, branche claude/charming-wozniak-wdp44x, PR #656)
 

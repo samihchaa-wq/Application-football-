@@ -73,15 +73,9 @@ class PfClubHomeButton extends StatelessWidget {
           child: Align(
             alignment: Alignment.centerLeft,
             child: Image(
-              // Décodé à la taille affichée plutôt qu'en 680 × 741 px.
-              image: ResizeImage.resizeIfNeeded(
-                null,
-                (42 * MediaQuery.devicePixelRatioOf(context)).ceil(),
-                ClubIdentity.crestImage,
-              ),
+              image: ClubIdentity.crestImage,
               height: 42,
               fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
             ),
           ),
         ),

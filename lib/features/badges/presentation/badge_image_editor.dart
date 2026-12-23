@@ -6,6 +6,7 @@ import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
@@ -272,11 +273,11 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
 
     canvas.translate(-visibleRect.left, -visibleRect.top);
     canvas.transform(_controller.value.storage);
-    canvas.drawImageRect(
+    drawReduced(
+      canvas,
       source,
       ui.Rect.fromLTWH(0, 0, source.width.toDouble(), source.height.toDouble()),
       ui.Rect.fromLTWH(left, top, drawWidth, drawHeight),
-      ui.Paint()..filterQuality = ui.FilterQuality.high,
     );
 
     final picture = recorder.endRecording();
@@ -396,7 +397,6 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
                                     child: Image.memory(
                                       bytes,
                                       fit: BoxFit.contain,
-                                      filterQuality: FilterQuality.high,
                                       gaplessPlayback: true,
                                       errorBuilder: (_, __, ___) {
                                         WidgetsBinding.instance

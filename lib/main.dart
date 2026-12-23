@@ -10,6 +10,7 @@ import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/network/failed_reads_observer.dart';
 import 'package:petit_filet/core/network/request_burst_guard.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/pf_animated_crest.dart';
 import 'package:petit_filet/core/widgets/pf_background.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -23,6 +24,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 void main() {
   runZonedGuarded(() {
     WidgetsFlutterBinding.ensureInitialized();
+    redrawAfterNewImages();
     // Le MaterialApp de bootstrap peut normaliser le hash avant que GoRouter
     // ne soit créé. Capturer la destination demandée ici préserve un deep-link
     // ouvert à froid pendant toute l'initialisation Supabase.

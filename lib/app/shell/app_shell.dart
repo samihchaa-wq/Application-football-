@@ -439,7 +439,6 @@ class _DesktopNavigation extends StatelessWidget {
                   width: 40,
                   height: 40,
                   fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
                 ),
                 if (extended) ...[
                   const SizedBox(width: 10),

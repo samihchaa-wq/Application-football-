@@ -58,7 +58,6 @@ class PfAuthSurface extends StatelessWidget {
                                   'assets/images/petit_filet_logo.webp',
                                   height: 150,
                                   fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.high,
                                   excludeFromSemantics: true,
                                 ),
                               ),

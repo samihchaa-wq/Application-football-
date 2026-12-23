@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -35,6 +36,17 @@ Uint8List _cutout(int side) {
           (side / 3) * (side / 3);
       image.setPixelRgba(x, y, 200, 40, 40, inside ? 255 : 0);
     }
+  }
+  return Uint8List.fromList(img.encodePng(image));
+}
+
+/// Rayures d'un pixel : bien réduites, elles se fondent en gris. Celles qui
+/// restent visibles sont des bords en escalier.
+Uint8List _stripes(int side) {
+  final image = img.Image(width: side, height: side);
+  for (final pixel in image) {
+    final value = pixel.x.isEven ? 0 : 255;
+    pixel.setRgb(value, value, value);
   }
   return Uint8List.fromList(img.encodePng(image));
 }
@@ -131,6 +143,16 @@ void main() {
       expect(exported, isNotNull);
     },
   );
+
+  testWidgets('une grande photo est enregistrée sans bords en escalier',
+      (tester) async {
+    final exported = await _crop(tester, _stripes(1200));
+
+    final photo = img.decodeImage(exported!)!;
+    final reds = [for (final pixel in photo) pixel.r];
+    expect(reds.reduce(math.min), greaterThan(90));
+    expect(reds.reduce(math.max), lessThan(165));
+  });
 
   testWidgets('le patron emploie la même couronne que la composition',
       (tester) async {

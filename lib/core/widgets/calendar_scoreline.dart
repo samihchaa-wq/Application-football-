@@ -174,22 +174,14 @@ class CalendarScorelineTeam extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // L'écusson source mesure 680 × 741 px pour un affichage de 32 px : le
-    // décoder à la taille affichée évite de redimensionner une grande image
-    // à chaque image de chaque carte pendant le défilement du calendrier.
-    final crestPixels =
-        (crestSize * MediaQuery.devicePixelRatioOf(context)).ceil();
+    // Pas de ResizeImage : sur le web, Flutter réduit alors l'image sans la
+    // lisser, et l'écusson sortait en escalier (surtout sur iPhone).
     final crest = ExcludeSemantics(
       child: Image(
-        image: ResizeImage.resizeIfNeeded(
-          null,
-          crestPixels,
-          ClubIdentity.crestImage,
-        ),
+        image: ClubIdentity.crestImage,
         width: crestSize,
         height: crestSize,
         fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
       ),
     );
     final label = CalendarTeamName(

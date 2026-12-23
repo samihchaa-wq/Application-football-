@@ -63,7 +63,6 @@ class _PfAnimatedCrestState extends State<PfAnimatedCrest>
       image: ClubIdentity.crestImage,
       width: widget.width,
       fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
     );
 
     if (_reduceMotion) {
