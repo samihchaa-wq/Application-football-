@@ -4,7 +4,7 @@
 
 ## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657 à valider)
 
-- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 19 migrations, toutes des ajouts (`20261224000000` à `20261224180000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
+- **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 20 migrations, toutes des ajouts (`20261224000000` à `20261224190000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
 - **À publier** : au plus vite pour les images (quota Supabase de 100 images redimensionnées par mois pour toute l'organisation, 150 passées le seul 19/12 ; au-delà, coupure possible de tous les clubs). Et avant : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
 - Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
 - Règles à connaître pour la suite :

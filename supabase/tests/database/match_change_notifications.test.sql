@@ -327,10 +327,11 @@ select is(
 -- Match entre nous, modifié depuis l'appli : les mêmes messages
 -- ---------------------------------------------------------------------------
 
-create function pg_temp.edit_internal(p_days integer, p_time time) returns void
+create function pg_temp.edit_internal(p_days integer, p_time time, p_address text default null)
+returns void
 language sql as $function$
   select public.update_internal_match_v3(match.id, match.season_id,
-    (now() at time zone 'Europe/Paris')::date + p_days, p_time, null, match.updated_at)
+    (now() at time zone 'Europe/Paris')::date + p_days, p_time, p_address, match.updated_at)
   from public.matches match
   where match.match_type = 'entre_nous'
     and match.season_id = 'e8200000-0000-0000-0000-000000000001';
@@ -359,6 +360,19 @@ select pg_temp.mark();
 select pg_temp.edit_internal(5, '20:30');
 select is(pg_temp.internal_state(), 'match_rescheduled_date | no_response',
   'match entre nous : la nouvelle date est annoncée et les présences redemandées');
+-- Créé plus tôt que cette opération : sinon une adresse n'est pas une nouveauté.
+update public.matches set created_at = created_at - interval '1 hour'
+where match_type = 'entre_nous' and season_id = 'e8200000-0000-0000-0000-000000000001';
+select pg_temp.mark();
+select pg_temp.edit_internal(5, '21:00', '3 rue du Stade, 31000 Toulouse');
+select results_eq(
+  $$select coalesce(push.body ->> 'log_kind', push.body ->> 'kind')
+    from (select queue.id, convert_from(queue.body, 'UTF8')::jsonb as body
+      from net.http_request_queue queue
+      where queue.id > current_setting('test.marker')::bigint) push
+    where push.body ->> 'kind' <> 'refresh_match_weather' order by push.id$$,
+  $$values ('match_rescheduled_time'), ('match_address_changed')$$,
+  'heure et adresse changées ensemble : les deux sont annoncées');
 
 select * from finish();
 rollback;
