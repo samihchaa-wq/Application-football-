@@ -225,7 +225,7 @@ class _StadiumVideoState extends State<StadiumVideo> {
     }
     if (!ok) {
       // La toile a échoué en route : on la retire, la vidéo atténuée reste.
-      recolor.canvas.remove();
+      recolor.release();
       _recolor = null;
       _log('repeinte interrompue, vidéo atténuée');
       return;
@@ -319,7 +319,12 @@ class _StadiumVideoState extends State<StadiumVideo> {
       // Dernier recours : lecture directe depuis le réseau.
       _log('téléchargement en bloc impossible ($error)');
     }
-    if (!mounted) return;
+    if (!mounted) {
+      // Fermée pendant le téléchargement : la copie en mémoire est rendue.
+      final objectUrl = _objectUrl;
+      if (objectUrl != null) web.URL.revokeObjectURL(objectUrl);
+      return;
+    }
     _video.src = source;
     _sourceSet = true;
     _video.load();
@@ -395,6 +400,7 @@ class _StadiumVideoState extends State<StadiumVideo> {
     if (animationFrame != null) {
       web.window.cancelAnimationFrame(animationFrame);
     }
+    _recolor?.release();
     _recolor = null;
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
