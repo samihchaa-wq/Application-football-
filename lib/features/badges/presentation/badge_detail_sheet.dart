@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 void showBadgeDetailSheet(
   BuildContext context,
   BadgeDef badge, {
+  int? wonYear,
   VoidCallback? onAward,
   bool isFeatured = false,
   bool showLadder = true,
@@ -34,6 +35,7 @@ void showBadgeDetailSheet(
     barrierColor: Colors.black.withValues(alpha: .62),
     builder: (_) => BadgeDetailSheet(
       badge: badge,
+      wonYear: wonYear,
       onAward: onAward,
       isFeatured: isFeatured,
       showLadder: showLadder,
@@ -48,6 +50,7 @@ class BadgeDetailSheet extends ConsumerWidget {
   const BadgeDetailSheet({
     super.key,
     required this.badge,
+    this.wonYear,
     this.onAward,
     this.isFeatured = false,
     this.showLadder = true,
@@ -57,6 +60,9 @@ class BadgeDetailSheet extends ConsumerWidget {
   });
 
   final BadgeDef badge;
+
+  /// Badge du Ballon d'or : année de la victoire de la personne affichée.
+  final int? wonYear;
   final VoidCallback? onAward;
   final bool isFeatured;
   final bool showLadder;
@@ -152,6 +158,7 @@ class BadgeDetailSheet extends ConsumerWidget {
                                 metric: currentBadge.metric,
                                 category: currentBadge.category,
                                 name: currentBadge.name,
+                                year: wonYear,
                               ),
                               showStar: currentBadge.hasStar,
                               size: 123,

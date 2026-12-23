@@ -20,14 +20,16 @@ BadgeDescriptor badgeDescriptorFor({
   String? metric,
   String? category,
   String? name,
+  int? year,
 }) {
   final customName = name?.trim();
   if (code?.startsWith('ballondor_') == true &&
       customName?.isNotEmpty == true) {
-    // Badge du Ballon d'or : nom de la catégorie, année en dessous.
+    // Badge du Ballon d'or : nom de la catégorie, année de la victoire en
+    // dessous (rien quand elle n'est pas connue).
     return BadgeDescriptor(
       customName!.toUpperCase(),
-      '${DateTime.now().year}',
+      year == null ? null : '$year',
       true,
     );
   }

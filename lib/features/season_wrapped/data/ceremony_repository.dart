@@ -249,6 +249,7 @@ class CeremonyCategorySetup {
     required this.hint,
     required this.kind,
     required this.auto,
+    this.year,
   });
 
   factory CeremonyCategorySetup.fromJson(Map<String, dynamic> json) =>
@@ -258,6 +259,7 @@ class CeremonyCategorySetup {
         hint: json['hint']?.toString() ?? '',
         kind: json['kind']?.toString() ?? 'general',
         auto: json['auto'] != false,
+        year: (json['year'] as num?)?.toInt(),
       );
 
   final String key;
@@ -265,6 +267,9 @@ class CeremonyCategorySetup {
   final String hint;
   final String kind;
   final bool auto;
+
+  /// Année de la cérémonie que l'administrateur prépare.
+  final int? year;
 
   static const kindLabels = {
     'attaque': 'Joueurs de champ : buts, passes',

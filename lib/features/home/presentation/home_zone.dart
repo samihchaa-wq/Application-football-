@@ -393,6 +393,7 @@ class _BadgesBody extends ConsumerWidget {
                 metric: b.def.metric,
                 category: b.def.category,
                 name: b.def.name,
+                year: b.wonYear,
               ),
               showStar: b.def.hasStar,
               size: 64,

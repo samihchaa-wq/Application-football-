@@ -85,6 +85,8 @@ d’écart, c’est la production qui fait foi, et ce document doit être corrig
 
 - Pronostics de match ouverts dans la fenêtre active du match jusqu’à T-15.
 - Les pronostics restent privés avant la validation du résultat.
+- Les cotes suivent les résultats du club jusqu’à la fermeture des pronostics du
+  match, puis ne bougent plus.
 - Le multiplicateur / portefeuille **×2 ne fait plus partie du produit actuel**.
 - Les anciennes migrations et certaines signatures de compatibilité peuvent encore contenir des traces de ×2.
 
@@ -180,6 +182,12 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 
 - Le récap porte sur l’année civile : matchs de l’appli et matchs passés, hors
   « match entre nous ». Un club qui n’a que des matchs passés a aussi son récap.
+- Le récap garde l’année où l’administrateur l’ouvre (en janvier ou février,
+  l’année qui vient de finir). Pour l’année suivante, il le ferme puis le
+  rouvre : rien ne change d’année tout seul.
+- La cérémonie montre la dernière année qui a des nominés, sans remonter avant
+  son activation. Une fois le vote terminé, les nominés ne changent plus.
+- Le badge du Ballon d’or porte l’année de la victoire.
 - Il est recalculé quand un de ces matchs, un Homme du match, un badge ou le
   lien d’un joueur avec ses anciens matchs change.
 - Le délai de réponse part du moment où le joueur a pu répondre : ouverture des

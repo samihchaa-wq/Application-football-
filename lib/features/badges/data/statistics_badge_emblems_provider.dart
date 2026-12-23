@@ -38,11 +38,17 @@ final statisticsBadgeEmblemsProvider =
     for (final raw in (rows as List? ?? const []))
       Map<String, dynamic>.from(raw as Map),
   ];
+  final codes = {for (final row in featured) row['code']?.toString() ?? ''};
+  final ballonDorCodes = {
+    for (final code in codes)
+      if (code.startsWith('ballondor_')) code,
+  };
   final customNames = await _customBadgeNames(client, {
-    for (final row in featured)
-      if (row['code']?.toString().startsWith('custom_') == true)
-        row['code'].toString(),
+    for (final code in codes)
+      if (code.startsWith('custom_')) code,
+    ...ballonDorCodes,
   });
+  final wonYears = await _ballonDorYears(client, ballonDorCodes);
   final result = <String, List<StatisticsBadgeEmblemData>>{};
 
   for (final row in featured) {
@@ -64,6 +70,7 @@ final statisticsBadgeEmblemsProvider =
           metric: metric,
           category: category,
           name: customNames[code],
+          year: wonYears[(profileId, code)],
         ),
         hasStar: row['has_star'] == true,
         stars: (row['stars'] as num?)?.toInt() ?? 1,
@@ -74,8 +81,33 @@ final statisticsBadgeEmblemsProvider =
   return result;
 });
 
-/// Le socle d'un badge mystère porte son nom, que `featured_badges` ne renvoie
-/// pas. Il est donc lu à part, et seulement quand un badge mystère est arboré.
+/// Année de la dernière victoire de chaque badge du Ballon d'or arboré.
+/// En cas d'échec, le badge s'affiche sans année.
+Future<Map<(String, String?), int>> _ballonDorYears(
+  SupabaseClient client,
+  Set<String> codes,
+) async {
+  if (codes.isEmpty) return const {};
+  try {
+    final rows = await client
+        .from('year_ceremony_badge_awards')
+        .select('profile_id,badge_code,year')
+        .inFilter('badge_code', codes.toList())
+        .order('year', ascending: true);
+    return {
+      for (final row in rows)
+        if (row['year'] is num)
+          (row['profile_id'].toString(), row['badge_code'].toString()):
+              (row['year'] as num).toInt(),
+    };
+  } catch (_) {
+    return const {};
+  }
+}
+
+/// Le socle d'un badge mystère ou du Ballon d'or porte son nom, que
+/// `featured_badges` ne renvoie pas. Il est donc lu à part, et seulement quand
+/// un de ces badges est arboré.
 /// En cas d'échec, l'emblème garde sa mention générique plutôt que de priver
 /// tout le tableau de ses badges.
 Future<Map<String, String>> _customBadgeNames(

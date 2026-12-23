@@ -182,6 +182,7 @@ class ArmoireBadge {
     this.displayValue,
     this.awardedAt,
     this.stars = 1,
+    this.wonYear,
     this.isNew = false,
     this.knownToClub = false,
   });
@@ -213,6 +214,9 @@ class ArmoireBadge {
   /// Nombre d'étoiles à afficher au-dessus de l'emblème (paliers étoilés
   /// rejouables : une étoile par saison / titre gagné). 1 par défaut.
   final int stars;
+
+  /// Badge du Ballon d'or : année de la dernière victoire.
+  final int? wonYear;
 
   double? get progress => (current != null && target != null && target! > 0)
       ? (current! / target!).clamp(0.0, 1.0)
@@ -320,6 +324,7 @@ Armoire buildArmoire({
   required Map<String, int> metrics,
   required Map<String, int> displayMetrics,
   required Map<String, int> starCounts,
+  Map<String, int> wonYears = const {},
   Set<String> clubEarnedCodes = const {},
 }) {
   final byCode = {for (final b in catalog) b.code: b};
@@ -412,6 +417,7 @@ Armoire buildArmoire({
         displayValue: personalDisplayValue(b),
         awardedAt: earnedAt[b.code],
         stars: starCounts[b.code] ?? 1,
+        wonYear: wonYears[b.code],
         isNew: isNewBadge(b.code),
       ));
     } else if (!b.isBallonDor) {
@@ -438,6 +444,7 @@ Armoire buildArmoire({
       displayValue: personalDisplayValue(def),
       awardedAt: earnedAt[code],
       stars: starCounts[code] ?? 1,
+      wonYear: wonYears[code],
       isNew: isNewBadge(code),
     ));
   }
@@ -483,8 +490,8 @@ class BadgeRepository {
     String profileId, {
     Set<String> clubEarnedCodes = const {},
   }) async {
-    // Les cinq lectures sont indépendantes : elles partent ensemble au lieu
-    // de s'enchaîner (l'armoire attendait cinq allers-retours successifs).
+    // Ces lectures sont indépendantes : elles partent ensemble au lieu de
+    // s'enchaîner (l'armoire attendait autant d'allers-retours successifs).
     final results = await Future.wait<Object?>([
       fetchCatalog(),
       // Badges directement attribués (paliers + custom).
@@ -501,6 +508,7 @@ class BadgeRepository {
         params: {'p_profile_id': profileId},
       ),
       _client.rpc('profile_badge_stars', params: {'p_profile_id': profileId}),
+      fetchBallonDorYears(profileId: profileId),
     ]);
     final catalog = results[0]! as List<BadgeDef>;
     final earnedRows = results[1];
@@ -562,8 +570,30 @@ class BadgeRepository {
       metrics: metrics,
       displayMetrics: displayMetrics,
       starCounts: starCounts,
+      wonYears: results[5]! as Map<String, int>,
       clubEarnedCodes: clubEarnedCodes,
     );
+  }
+
+  /// Dernière année où ce joueur a gagné chaque badge du Ballon d'or. En cas
+  /// d'échec, le badge s'affiche sans année plutôt que de bloquer l'armoire.
+  Future<Map<String, int>> fetchBallonDorYears({
+    required String profileId,
+  }) async {
+    try {
+      final rows = await _client
+          .from('year_ceremony_badge_awards')
+          .select('badge_code,year')
+          .eq('profile_id', profileId)
+          .order('year', ascending: true);
+      return {
+        for (final row in rows)
+          if (row['year'] is num)
+            row['badge_code'].toString(): (row['year'] as num).toInt(),
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Marque un badge comme consulté (fait disparaître sa pastille « nouveau »).

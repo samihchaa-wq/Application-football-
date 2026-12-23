@@ -388,6 +388,7 @@ class _BadgeTile extends ConsumerWidget {
               showBadgeDetailSheet(
                 context,
                 badge.def,
+                wonYear: badge.wonYear,
                 isFeatured: featured,
                 showLadder: false,
                 showHolders: true,
@@ -409,6 +410,7 @@ class _BadgeTile extends ConsumerWidget {
                     metric: badge.def.metric,
                     category: badge.def.category,
                     name: badge.def.name,
+                    year: badge.wonYear,
                   ),
                   showStar: badge.def.hasStar,
                   starCount: badge.stars,
@@ -586,7 +588,11 @@ class _InProgressTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final showProgress = badge.target != null;
     return InkWell(
-      onTap: () => showBadgeDetailSheet(context, badge.def),
+      onTap: () => showBadgeDetailSheet(
+        context,
+        badge.def,
+        wonYear: badge.wonYear,
+      ),
       child: Container(
         padding: const EdgeInsets.all(_tilePadding),
         decoration: BoxDecoration(
@@ -607,6 +613,7 @@ class _InProgressTile extends StatelessWidget {
                   metric: badge.def.metric,
                   category: badge.def.category,
                   name: badge.def.name,
+                  year: badge.wonYear,
                 ),
                 showStar: badge.def.hasStar,
                 starCount: badge.stars,

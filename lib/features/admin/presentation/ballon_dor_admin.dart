@@ -11,6 +11,7 @@ import 'package:petit_filet/features/badges/presentation/badge_image_editor.dart
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// Réglages du Ballon d'or, dans la même section que ceux du récap (Saison) : l'administrateur active la
 /// cérémonie, crée ses catégories, choisit les nominés de chacune et clôture
@@ -256,7 +257,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                       color: kBallonDorBadgeColorHex,
                       descriptor: BadgeDescriptor(
                         labelController.text.trim().toUpperCase(),
-                        '${DateTime.now().year}',
+                        category.year?.toString(),
                         true,
                       ),
                       size: 150,
@@ -428,7 +429,11 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setLocal) => AlertDialog(
-          title: Text('Nominés · ${category.label}'),
+          title: Text(
+            category.year == null
+                ? 'Nominés · ${category.label}'
+                : 'Nominés ${category.year} · ${category.label}',
+          ),
           content: SizedBox(
             width: 320,
             child: ListView(
@@ -472,6 +477,11 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     try {
       await repository.adminSetNominees(category.key, chosen.toList());
       _say('Nominés enregistrés.');
+    } on PostgrestException catch (error) {
+      // Vote terminé : le serveur dit pourquoi la liste ne change plus.
+      _say(
+        error.code == '22023' ? error.message : 'Enregistrement impossible.',
+      );
     } catch (_) {
       _say('Enregistrement impossible.');
     }
