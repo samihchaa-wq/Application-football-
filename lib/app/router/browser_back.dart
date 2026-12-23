@@ -138,7 +138,8 @@ void keepLastPage(GoRouter router) {
 /// s'arrêtait sur une erreur, écran vide.
 RouteMatchList _reopened(RouteMatchList pages) {
   RouteMatchBase reopen(RouteMatchBase page) => switch (page) {
-        ImperativeRouteMatch() => ImperativeRouteMatch(
+        ImperativeRouteMatch() when page.completer.isCompleted =>
+          ImperativeRouteMatch(
             pageKey: page.pageKey,
             matches: page.matches,
             completer: Completer<Object?>(),
