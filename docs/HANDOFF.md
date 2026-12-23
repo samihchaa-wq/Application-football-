@@ -2,10 +2,10 @@
 
 **Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
-## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, nouvelle PR à valider)
+## Seconde relecture complète (23/12/2026, branche claude/charming-wozniak-wdp44x, PR #657 à valider)
 
 - **Rien n'est en ligne** : ne fusionner qu'avec l'accord explicite de Samih. Liste numérotée des corrections dans la description de la PR. 14 migrations, toutes des ajouts (`20261224000000` à `20261224130000`), plus deux fonctions serveur (`send-push`, `stripe-webhook`).
-- **À publier avant** : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
+- **À publier** : au plus vite pour les images (quota Supabase de 100 images redimensionnées par mois pour toute l'organisation, 150 passées le seul 19/12 ; au-delà, coupure possible de tous les clubs). Et avant : le 1er janvier 2027 (Démo 11 : résultats du Ballon d'or), le 2 janvier (résultats du Ballon d'or d'AS Grinta), le 7 janvier (premier match de 2027 : récap de 2026 remplacé) et l'arrivée de tout club de plus de 60 comptes (ses résultats de match seraient refusés).
 - Méthode : chaque défaut est reproduit sur une base neuve, corrigé, puis couvert par un test qui échoue sans la correction. Saisons entières rejouées pour 7 clubs simulés, dont deux de 61 et 96 comptes : aucun écart de chiffre.
 - Règles à connaître pour la suite :
   - une table citée par une fonction du rôle `club_scope` doit lui être ouverte (politiques `club_scope_access` + `club_isolation`) : `resultats_des_grands_clubs.test.sql` le vérifie pour toutes ;
@@ -16,6 +16,10 @@
   - cotes : plus aucun recalcul une fois les pronostics fermés ;
   - export du club : jamais qui a voté pour qui, ni les pronostics des autres avant la fin du match ;
   - météo : seulement à 7 jours du match, une mesure absente reste absente ;
+  - images : jamais de redimensionnement Supabase (`transform`), service payant et plafonné ; les photos sont signées par lots (`createSignedUrls`) ;
+  - le serveur renvoie 1 000 lignes au plus par lecture, sans prévenir : une liste qui grandit avec le club passe par `fetchAllRows` ;
+  - liste d'identifiants dans une adresse (`.in(…)`) : 200 au plus, au-delà la requête est refusée ; envoyer par lots de 100 ;
+  - page quittée pendant un enregistrement : prendre `ProviderScope.containerOf` avant l'attente, et fermer une fenêtre avec `closeWindow` ;
   - bouton placé sous une zone de geste : la zone doit entourer l'écran, pas le recouvrir (sinon elle prend l'appui).
 - Pas essayé pour de vrai : iPhone, notification reçue sur un téléphone, page de paiement Stripe.
 
