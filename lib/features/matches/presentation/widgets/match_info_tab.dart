@@ -69,7 +69,9 @@ class MatchInfoTab extends ConsumerWidget {
                                 SizedBox(
                                   width: 36,
                                   height: 42,
-                                  child: KitJersey(kit: jersey.kit),
+                                  child: ExcludeSemantics(
+                                    child: KitJersey(kit: jersey.kit),
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
                               ],
@@ -252,9 +254,7 @@ class _EncounterChip extends StatelessWidget {
     if (route == null) return chip;
     return Semantics(
       button: true,
-      label: dateLabel == null
-          ? 'Ouvrir ce match'
-          : 'Ouvrir le match du $dateLabel',
+      label: 'Ouvrir ce match',
       child: InkWell(
         onTap: () => context.push(route),
         borderRadius: BorderRadius.circular(8),

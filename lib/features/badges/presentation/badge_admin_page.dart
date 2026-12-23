@@ -169,22 +169,24 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              BadgeEmblem(
-                emoji: badge.emoji,
-                imageUrl: badge.imageUrl,
-                color: badge.color,
-                baremeLabel: baremeLabelFor(
-                  badge.metric,
-                  badge.threshold,
+              ExcludeSemantics(
+                child: BadgeEmblem(
+                  emoji: badge.emoji,
+                  imageUrl: badge.imageUrl,
+                  color: badge.color,
+                  baremeLabel: baremeLabelFor(
+                    badge.metric,
+                    badge.threshold,
+                  ),
+                  descriptor: badgeDescriptorFor(
+                    code: badge.code,
+                    metric: badge.metric,
+                    category: badge.category,
+                    name: badge.name,
+                  ),
+                  showStar: badge.hasStar,
+                  size: 81,
                 ),
-                descriptor: badgeDescriptorFor(
-                  code: badge.code,
-                  metric: badge.metric,
-                  category: badge.category,
-                  name: badge.name,
-                ),
-                showStar: badge.hasStar,
-                size: 81,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -596,22 +598,24 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
         children: [
           Row(
             children: [
-              BadgeEmblem(
-                emoji: widget.badge.emoji,
-                imageUrl: widget.badge.imageUrl,
-                color: widget.badge.color,
-                baremeLabel: baremeLabelFor(
-                  widget.badge.metric,
-                  widget.badge.threshold,
+              ExcludeSemantics(
+                child: BadgeEmblem(
+                  emoji: widget.badge.emoji,
+                  imageUrl: widget.badge.imageUrl,
+                  color: widget.badge.color,
+                  baremeLabel: baremeLabelFor(
+                    widget.badge.metric,
+                    widget.badge.threshold,
+                  ),
+                  descriptor: badgeDescriptorFor(
+                    code: widget.badge.code,
+                    metric: widget.badge.metric,
+                    category: widget.badge.category,
+                    name: widget.badge.name,
+                  ),
+                  showStar: widget.badge.hasStar,
+                  size: 81,
                 ),
-                descriptor: badgeDescriptorFor(
-                  code: widget.badge.code,
-                  metric: widget.badge.metric,
-                  category: widget.badge.category,
-                  name: widget.badge.name,
-                ),
-                showStar: widget.badge.hasStar,
-                size: 81,
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -179,7 +179,6 @@ class _CollapsedWarning extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       container: true,
-      label: title,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Color.alphaBlend(

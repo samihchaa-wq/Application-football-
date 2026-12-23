@@ -104,18 +104,22 @@ class CalendarScoreline extends StatelessWidget {
       );
     }
 
+    // Avec un score, son annonce nomme déjà les deux équipes.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
-          child: CalendarScorelineTeam(
-            name: homeName,
-            isOwnTeam: ownIsHome,
-            isHome: true,
-            color: nameColor,
-            nameSize: nameSize,
-            crestSize: crestSize,
-            limitLines: limitNameLines,
+          child: ExcludeSemantics(
+            excluding: _hasScores,
+            child: CalendarScorelineTeam(
+              name: homeName,
+              isOwnTeam: ownIsHome,
+              isHome: true,
+              color: nameColor,
+              nameSize: nameSize,
+              crestSize: crestSize,
+              limitLines: limitNameLines,
+            ),
           ),
         ),
         Padding(
@@ -123,14 +127,17 @@ class CalendarScoreline extends StatelessWidget {
           child: center,
         ),
         Expanded(
-          child: CalendarScorelineTeam(
-            name: awayName,
-            isOwnTeam: !ownIsHome,
-            isHome: false,
-            color: nameColor,
-            nameSize: nameSize,
-            crestSize: crestSize,
-            limitLines: limitNameLines,
+          child: ExcludeSemantics(
+            excluding: _hasScores,
+            child: CalendarScorelineTeam(
+              name: awayName,
+              isOwnTeam: !ownIsHome,
+              isHome: false,
+              color: nameColor,
+              nameSize: nameSize,
+              crestSize: crestSize,
+              limitLines: limitNameLines,
+            ),
           ),
         ),
       ],

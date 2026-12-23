@@ -169,7 +169,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               child: Semantics(
                                 button: true,
                                 enabled: !busy,
-                                label: photoActionLabel,
                                 child: Material(
                                   color: AppTheme.primary,
                                   shape: const CircleBorder(),

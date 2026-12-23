@@ -36,7 +36,6 @@ class PfEmptyState extends StatelessWidget {
 
     final content = Semantics(
       container: true,
-      label: [title, if (message case final value?) value].join('. '),
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 18 : 24,

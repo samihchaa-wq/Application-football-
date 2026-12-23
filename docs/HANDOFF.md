@@ -13,6 +13,7 @@
   - Page avec saisie : `confirmLeaving` / garde de sortie, y compris bouton Retour, notification touchée et nouvelle version.
   - Écran qui annonce une notification : `NotificationSeenMarker` avec son type.
   - Calendrier : la hauteur d'un ancien match est calculée sans l'afficher (`CalendarRowHeights`) ; toute retouche de `CalendarCompactRow` doit la garder juste, un test compare les deux. Sans cela, 350 matchs figent le téléphone ou vident la liste.
+  - Lecteur d'écran : pas de `Semantics(excludeSemantics: true, onTap…)` autour d'un bouton (il n'est plus annoncé au clavier) ; état choisi / activé avec `MergeSemantics` + `Semantics(selected ou toggled)` ; ne pas répéter dans `label` un texte déjà affiché dessous (il est lu deux fois) ; pas de bouton dans un bouton.
   - Libellé qui peut déborder : `WordSafeText`, ou `FittedBox` dans un tableau à en-tête collant (`IntrinsicHeight`).
 - Vérifié sur l'application construite et une base locale : arrivée complète d'un club, compte, abonnement et facture (faux Stripe), import de 350 matchs, Live à trois téléphones, coupures, texte à 150 %, 320 px, tablette, ordinateur, lecteur d'écran, fuseau La Réunion, 200 ouvertures en 10 secondes.
 - Non vérifié : réception réelle d'une notification sur un téléphone, Safari / iPhone, vraie page de paiement Stripe.

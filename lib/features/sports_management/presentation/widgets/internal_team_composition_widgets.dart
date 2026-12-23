@@ -257,7 +257,11 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                   onTap: assignmentEnabled ? onTap : null,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Center(child: KitJersey(kit: jersey.kit)),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: KitJersey(kit: jersey.kit),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -279,9 +283,11 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                       horizontal: 7,
                       vertical: 3,
                     ),
-                    child: Text(
-                      playerCountLabel,
-                      style: Theme.of(context).textTheme.labelSmall,
+                    child: ExcludeSemantics(
+                      child: Text(
+                        playerCountLabel,
+                        style: Theme.of(context).textTheme.labelSmall,
+                      ),
                     ),
                   ),
                 ),
@@ -305,7 +311,8 @@ class _PaperJerseyAssignmentTile extends StatelessWidget {
                             SizedBox(
                               width: 34,
                               height: 34,
-                              child: KitJersey(kit: option.kit),
+                              child: ExcludeSemantics(
+                                  child: KitJersey(kit: option.kit)),
                             ),
                             const SizedBox(width: 8),
                             Flexible(
@@ -623,7 +630,11 @@ class _JerseyTarget extends StatelessWidget {
                         width: assignmentEnabled ? 2 : 1,
                       ),
                     ),
-                    child: Center(child: KitJersey(kit: jersey.kit)),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: KitJersey(kit: jersey.kit),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -648,7 +659,8 @@ class _JerseyTarget extends StatelessWidget {
                           SizedBox(
                             width: 30,
                             height: 30,
-                            child: KitJersey(kit: option.kit),
+                            child: ExcludeSemantics(
+                                child: KitJersey(kit: option.kit)),
                           ),
                           const SizedBox(width: 8),
                           Flexible(

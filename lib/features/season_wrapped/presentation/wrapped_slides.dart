@@ -1208,26 +1208,28 @@ class _BadgeTile extends StatelessWidget {
             height: hauteurEmbleme,
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: BadgeEmblem(
-                emoji: badge.def.emoji,
-                imageUrl: badge.def.imageUrl,
-                color: badge.def.color,
-                // Le palier qu'il a fallu atteindre, pas le total du jour :
-                // un « Vétéran » se lit à 100 matchs, même si le compteur
-                // affiche 132 depuis.
-                baremeLabel: baremeLabelFor(
-                  badge.def.metric,
-                  badge.def.threshold,
+              child: ExcludeSemantics(
+                child: BadgeEmblem(
+                  emoji: badge.def.emoji,
+                  imageUrl: badge.def.imageUrl,
+                  color: badge.def.color,
+                  // Le palier qu'il a fallu atteindre, pas le total du jour :
+                  // un « Vétéran » se lit à 100 matchs, même si le compteur
+                  // affiche 132 depuis.
+                  baremeLabel: baremeLabelFor(
+                    badge.def.metric,
+                    badge.def.threshold,
+                  ),
+                  descriptor: badgeDescriptorFor(
+                    code: badge.def.code,
+                    metric: badge.def.metric,
+                    category: badge.def.category,
+                    name: badge.def.name,
+                  ),
+                  showStar: badge.def.hasStar,
+                  starCount: badge.stars,
+                  size: embleme,
                 ),
-                descriptor: badgeDescriptorFor(
-                  code: badge.def.code,
-                  metric: badge.def.metric,
-                  category: badge.def.category,
-                  name: badge.def.name,
-                ),
-                showStar: badge.def.hasStar,
-                starCount: badge.stars,
-                size: embleme,
               ),
             ),
           ),

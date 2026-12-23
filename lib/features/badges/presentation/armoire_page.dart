@@ -596,20 +596,22 @@ class _InProgressTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            BadgeEmblem(
-              emoji: badge.def.emoji,
-              imageUrl: badge.def.imageUrl,
-              color: badge.def.color,
-              baremeLabel: badgeValueLabel(badge),
-              descriptor: badgeDescriptorFor(
-                code: badge.def.code,
-                metric: badge.def.metric,
-                category: badge.def.category,
-                name: badge.def.name,
+            ExcludeSemantics(
+              child: BadgeEmblem(
+                emoji: badge.def.emoji,
+                imageUrl: badge.def.imageUrl,
+                color: badge.def.color,
+                baremeLabel: badgeValueLabel(badge),
+                descriptor: badgeDescriptorFor(
+                  code: badge.def.code,
+                  metric: badge.def.metric,
+                  category: badge.def.category,
+                  name: badge.def.name,
+                ),
+                showStar: badge.def.hasStar,
+                starCount: badge.stars,
+                size: emblemSize,
               ),
-              showStar: badge.def.hasStar,
-              starCount: badge.stars,
-              size: emblemSize,
             ),
             const SizedBox(width: _emblemGap),
             Expanded(

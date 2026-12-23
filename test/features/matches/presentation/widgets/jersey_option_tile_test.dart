@@ -53,6 +53,29 @@ void main() {
     );
   }
 
+  testWidgets('lecteur d’écran : nom lu une fois, maillot choisi annoncé',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showPicker(tester, selected: JerseyOption.orange, onChanged: (_) {});
+
+    Matcher tile(String name, {required bool selected}) => matchesSemantics(
+          label: 'Maillot\n$name',
+          isImage: true,
+          isButton: true,
+          hasSelectedState: true,
+          isSelected: selected,
+          isInMutuallyExclusiveGroup: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        );
+    expect(
+        tester.getSemantics(find.text('Ext A')), tile('Ext A', selected: true));
+    expect(tester.getSemantics(find.text('Rouge A')),
+        tile('Rouge A', selected: false));
+    semantics.dispose();
+  });
+
   testWidgets('un seul maillot joueur par tenue, aucun maillot gardien', (
     tester,
   ) async {

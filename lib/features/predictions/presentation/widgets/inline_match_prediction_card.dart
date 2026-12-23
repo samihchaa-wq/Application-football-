@@ -410,8 +410,7 @@ class _HeadToHead extends StatelessWidget {
             scoreOpponent: match.scoreOpponent ?? 0,
             ownIsHome: match.ownIsHome,
             subtitle: dateLabel,
-            semanticLabel:
-                route == null ? null : 'Ouvrir le match du $dateLabel',
+            semanticLabel: 'Ouvrir ce match',
             onTap: route == null ? null : () => context.push(route),
           ),
         ),

@@ -1,4 +1,7 @@
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
+import 'package:petit_filet/core/widgets/incident_error_view.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
+import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_labeled_button.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
@@ -86,6 +89,60 @@ void main() {
       ),
     );
     expect(find.bySemanticsLabel(RegExp('Vérifie')), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('écran vide, panne, score : chaque texte n’est lu qu’une fois',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(app(ListView(
+      children: const [
+        PfEmptyState(
+          icon: Icons.event_busy_outlined,
+          title: 'Aucune indisponibilité',
+          message: 'Tu ne seras pas convoqué.',
+        ),
+        CalendarScoreline(
+          homeName: 'FC Samatan',
+          awayName: 'AS Muret',
+          ownIsHome: true,
+          homeScore: 2,
+          awayScore: 1,
+          finished: true,
+        ),
+        SizedBox(
+          height: 400,
+          child: IncidentErrorView(
+            title: 'Écran indisponible',
+            message: 'Réessaie dans un instant.',
+            incidentReference: 'AB12',
+          ),
+        ),
+      ],
+    )));
+    // L'écran vide apparaît en fondu.
+    await tester.pumpAndSettle();
+
+    final read = <String>[];
+    void visit(SemanticsNode node) {
+      read.addAll(node.label.split('\n').where((line) => line.isNotEmpty));
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    expect(
+      read,
+      unorderedEquals([
+        'Aucune indisponibilité',
+        'Tu ne seras pas convoqué.',
+        'FC Samatan 2, AS Muret 1, victoire',
+        'Écran indisponible',
+        'Réessaie dans un instant.',
+      ]),
+    );
     semantics.dispose();
   });
 

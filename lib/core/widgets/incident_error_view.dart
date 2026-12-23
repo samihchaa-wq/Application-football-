@@ -28,7 +28,6 @@ class IncidentErrorView extends StatelessWidget {
             child: Semantics(
               container: true,
               liveRegion: true,
-              label: '$title. $message. Référence $incidentReference',
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Column(
