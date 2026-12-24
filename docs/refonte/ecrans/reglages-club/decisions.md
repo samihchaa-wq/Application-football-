@@ -56,4 +56,7 @@
 66 à 69. Notifications vote ouvert, résultat, gagnant, badge : enlevés (toujours envoyées si la récompense est activée, chacun peut couper pour soi)
 
 ## Inscriptions
-70. Notification nouvelle inscription : à confirmer
+70. Notification nouvelle inscription : enlevé (toujours envoyée aux admins)
+
+## Bilan
+13 réglages gardés sur 70 : 1, 2, 4, 5, 11, 13, 21, 24, 47, 61, 62, 63, 64.
