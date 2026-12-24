@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,6 +75,27 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitBoite(
+        titre: widget.title,
+        texte: widget.message,
+        contenu: NuitChamp(
+          nom: 'Code à 6 chiffres',
+          controleur: _controller,
+          autofocus: true,
+          clavier: TextInputType.number,
+          remplissage: const [AutofillHints.oneTimeCode],
+          max: 7,
+          formats: [FilteringTextInputFormatter.allow(RegExp('[0-9 ]'))],
+          erreur: _error,
+          surEnvoi: (_) => _submit(),
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
+          NuitBouton.rouge('Valider', occupe: _checking, onTap: _submit),
+        ),
+      );
+    }
     return PfDialogue(
       scrollable: true,
       title: Text(widget.title),

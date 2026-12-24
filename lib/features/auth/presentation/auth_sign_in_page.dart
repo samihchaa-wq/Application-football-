@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
@@ -8,6 +10,8 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+part 'auth_sign_in_nuit.dart';
 
 class AuthSignInPage extends ConsumerStatefulWidget {
   const AuthSignInPage({super.key, this.initialIdentifier});
@@ -25,6 +29,11 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  /// Ce qui manque, sous chaque champ (nouveau design).
+  bool _manque = false;
+
+  void _redessine(VoidCallback f) => setState(f);
+
   @override
   void dispose() {
     _usernameController.dispose();
@@ -36,6 +45,7 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
     if (username.isEmpty || password.isEmpty) {
+      if (NouveauDesign.actif) return setState(() => _manque = true);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Renseigne ton identifiant et ton mot de passe.'),
@@ -59,6 +69,7 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final error = authState.error;
+    if (NouveauDesign.actif) return _nuit(authState);
 
     return PfAuthSurface(
       subtitle: 'L’application de gestion sportive de ton équipe.',
@@ -228,6 +239,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return PfDialogue(
       scrollable: true,
       title: const Text('Mot de passe oublié'),

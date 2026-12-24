@@ -104,6 +104,13 @@ class NuitChamp extends StatelessWidget {
   /// La clé du champ lui-même, pour les essais.
   final Key? champKey;
 
+  /// Sous le champ, aligné sur son nom.
+  static Widget _mot(String mot, [Color couleur = NuitCouleurs.non]) =>
+      Transform.translate(
+        offset: const Offset(-18, 0),
+        child: Text(mot, style: NuitTexte.petit.copyWith(color: couleur)),
+      );
+
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,13 +139,8 @@ class NuitChamp extends StatelessWidget {
               autovalidateMode: valideQuand,
               onChanged: surChange,
               onFieldSubmitted: surEnvoi,
-              errorBuilder: (_, mot) => Transform.translate(
-                offset: const Offset(-18, 0),
-                child: Text(
-                  mot,
-                  style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
-                ),
-              ),
+              // Flutter refuse les deux à la fois.
+              errorBuilder: erreur == null ? (_, mot) => _mot(mot) : null,
               inputFormatters: [
                 if (max != null) LengthLimitingTextInputFormatter(max),
                 ...?formats,
@@ -147,13 +149,8 @@ class NuitChamp extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: exemple,
                 // Alignés sur le nom du champ, pas sur son texte.
-                helper: aide == null
-                    ? null
-                    : Transform.translate(
-                        offset: const Offset(-18, 0),
-                        child: Text(aide!, style: NuitTexte.petit.enGris),
-                      ),
-                errorText: erreur,
+                helper: aide == null ? null : _mot(aide!, NuitCouleurs.gris),
+                error: erreur == null ? null : _mot(erreur!),
                 suffixIcon: fin,
                 prefixIcon: debut,
               ),
@@ -495,6 +492,7 @@ class NuitMotDePasse extends StatefulWidget {
     required this.nom,
     required this.controleur,
     this.neuf = false,
+    this.sansRemplissage = false,
     this.aide,
     this.erreur,
     this.actif = true,
@@ -511,6 +509,9 @@ class NuitMotDePasse extends StatefulWidget {
 
   /// Un mot de passe à inventer, pas celui du compte.
   final bool neuf;
+
+  /// Le gestionnaire de mots de passe ne remplit pas ce champ.
+  final bool sansRemplissage;
   final String? aide;
   final String? erreur;
   final bool actif;
@@ -538,9 +539,13 @@ class _NuitMotDePasseState extends State<NuitMotDePasse> {
         action: widget.action,
         cache: _cache,
         clavier: TextInputType.visiblePassword,
-        remplissage: [
-          widget.neuf ? AutofillHints.newPassword : AutofillHints.password,
-        ],
+        remplissage: widget.sansRemplissage
+            ? null
+            : [
+                widget.neuf
+                    ? AutofillHints.newPassword
+                    : AutofillHints.password,
+              ],
         validateur: widget.validateur,
         surChange: widget.surChange,
         surEnvoi: widget.surEnvoi,

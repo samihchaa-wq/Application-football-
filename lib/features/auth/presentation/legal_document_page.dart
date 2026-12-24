@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,7 @@ class LegalDocumentPage extends ConsumerWidget {
     final terms =
         ref.watch(offerTermsProvider).valueOrNull ?? const OfferTerms();
     final document = legalDocumentBySlug(slug);
+    if (NouveauDesign.actif) return _nuit(context, document, terms);
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -79,6 +81,88 @@ class LegalDocumentPage extends ConsumerWidget {
                 ),
               ),
             ),
+    );
+  }
+
+  Widget _nuit(
+      BuildContext context, LegalDocument? document, OfferTerms offre) {
+    void revient() =>
+        context.canPop() ? context.pop() : context.go('/auth/sign-in');
+    if (document == null) {
+      return NuitPage(
+        titre: 'Document introuvable',
+        surRetour: revient,
+        centre: true,
+        enfants: [
+          NuitSeule(
+            icone: NuitIcones.document,
+            titre: 'Ce document n’existe pas.',
+            bouton: NuitBouton.noir('Revenir', onTap: revient),
+          ),
+        ],
+      );
+    }
+    return NuitPage(
+      // Une page par texte : passer de l'un à l'autre repart du haut.
+      key: ValueKey(document.slug),
+      titre: document.title,
+      surRetour: revient,
+      enfants: [
+        for (final section in document.sections)
+          NuitBulle(
+            titre: section.title,
+            interieur: NuitBulle.dans,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, texte) in section.paragraphs.indexed) ...[
+                  if (i > 0) SizedBox(height: texte.startsWith('• ') ? 8 : 10),
+                  _Paragraphe(offre.apply(texte)),
+                ],
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 14),
+          child: Text(
+            'Version du ${nuitJourEnMots(DateTime.parse(legalVersionOf(document)), annee: true)}',
+            style: NuitTexte.petit.enGris,
+          ),
+        ),
+        NuitBulle(
+          titre: 'Les autres textes',
+          child: NuitLignes([
+            for (final autre in legalDocuments)
+              if (autre.slug != document.slug)
+                NuitLigne(
+                  nom: autre.title,
+                  onTap: () => context.canPop()
+                      ? context.pushReplacement('/legal/${autre.slug}')
+                      : context.go('/legal/${autre.slug}'),
+                ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+/// Un paragraphe qu'on peut copier. « • » en fait un point d'une liste.
+class _Paragraphe extends StatelessWidget {
+  const _Paragraphe(this.texte);
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = NuitTexte.texte.copyWith(height: 24 / 18);
+    if (!texte.startsWith('• ')) return SelectableText(texte, style: style);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 18, child: Text('•', style: style.enGris)),
+        Expanded(child: SelectableText(texte.substring(2), style: style)),
+      ],
     );
   }
 }

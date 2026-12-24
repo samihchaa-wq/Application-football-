@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart'
@@ -8,6 +10,8 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'choose_club_nuit.dart';
 
 /// Compte connecté sans club : le compte n'a pas encore de
 /// club. La personne en rejoint un avec un code d'invitation, ou en crée un.
@@ -34,6 +38,13 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
   bool _submitting = false;
   String? _error;
 
+  /// Nouveau design : l'étape affichée, de 1 à 3, et ce qui manque dessus.
+  int _etape = 1;
+  bool _avance = true;
+  Map<_Champ, String> _fautes = const {};
+
+  void _redessine(VoidCallback f) => setState(f);
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +68,8 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
     _inviteCodeController.text = normalizeInviteCode(code);
     _mode = RegisterMode.join;
     _error = null;
+    _etape = 1;
+    _fautes = const {};
   }
 
   @override
@@ -121,7 +134,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
       // sur l'écran d'attente quand un admin doit valider le compte.
       await ref.read(authControllerProvider.notifier).refreshProfile();
     } on StateError catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) _refuse(error.message);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Le rattachement au club a échoué.');
@@ -131,8 +144,20 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
     }
   }
 
+  void _refuse(String message) => setState(() {
+        _error = message;
+        // Code refusé : retour là où il se corrige.
+        if (NouveauDesign.actif && message.startsWith('Code d’invitation')) {
+          _error = null;
+          _avance = false;
+          _etape = 1;
+          _fautes = {_Champ.code: message};
+        }
+      });
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final create = _mode == RegisterMode.create;
     return PfAuthSurface(
       maxWidth: 760,
