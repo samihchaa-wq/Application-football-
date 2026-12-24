@@ -11,7 +11,6 @@
 .pf-haut .pf-pre{height:240px;border-radius:26px}
 .stage .pf-haut .og{margin:var(--e) 0 0}
 .pf-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 var(--e) var(--e)}
-.pf-g.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pf-t{display:grid;justify-items:center;gap:4px;min-width:0;padding:4px 4px 7px;border-radius:18px;background:var(--ardoise);font-size:var(--petit);line-height:19px;transition:transform .5s var(--ressort),background .2s}
 .pf-t canvas{display:block;width:100%;height:76px;padding:0;border-radius:14px;background:var(--ardoise)}
 .pf-t[aria-pressed=true]{background:var(--rouge);color:#fff;font-weight:500}
@@ -23,19 +22,10 @@
 @media (max-height:700px){.pf-haut .pf-pre{height:176px}}
 .av.ph{border-radius:0;background:none!important}
 .av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
-/* choisir ce qui apparaît : son image ou son avatar */
-.pf-image{padding:14px 10px 10px;border-top:1px solid rgba(255,255,255,.12)}
-.pf-g.t2{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* le visage de l'avatar, au début de sa ligne */
+.stage .pf-av>canvas.av{flex:none;width:52px;height:52px;margin:0 2px 0 -4px}
 /* cadrer son image */
 .pf-cadre{display:grid;place-items:center;height:240px;margin-top:16px;border-radius:20px;background:var(--sol);touch-action:none}
 .pf-cadre .av{width:200px;height:200px}
 .boite .pf-aide{margin:10px 0 18px;text-align:center;color:var(--gris);font-size:var(--petit)}
-.stage .pf-image h3{padding:0 6px 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
-.pf-image .pf-g{margin:0}
-.pf-image .pf-t{background:var(--sol)}
-.pf-image .pf-t[aria-pressed=true]{background:var(--rouge)}
-.pf-v{display:grid;place-items:center;width:100%;height:76px;border-radius:14px;background:var(--sol)}
-.pf-v .av{width:62px;height:62px}
-.pf-image .pf-t canvas.av{height:66px;width:66px;background:none}
-.pf-v>.ico{width:28px;height:28px;color:var(--gris)}
 .av.fo svg{border-radius:50%;filter:none}
