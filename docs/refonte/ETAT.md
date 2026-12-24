@@ -28,8 +28,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 19 | Abonnement et factures | second Claude | validé (`ecrans/abonnement`) |
 | 20 | Saisons | second Claude | validé (`ecrans/saison`) |
 | 21 | Envoyer une notification | second Claude | validé (`ecrans/notifier`) |
-| 22 | Réglages des notifications | second Claude | à faire |
-| 23 | Espace gestionnaire | second Claude | à faire |
+| 22 | Réglages des notifications | second Claude | montré (`ecrans/reglages-notifications`) |
+| 23 | Espace gestionnaire | second Claude | montré (`ecrans/gestionnaire`) |
 | 24 | Connexion | second Claude | validé (`ecrans/connexion`) |
 | 25 | Inscription | second Claude | validé (`ecrans/connexion`) |
 | 26 | Mot de passe oublié ou à changer | second Claude | validé (`ecrans/connexion`) |
