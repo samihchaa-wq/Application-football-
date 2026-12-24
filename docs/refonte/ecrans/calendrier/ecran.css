@@ -1,0 +1,55 @@
+/* ---------- le mois reste en haut pendant qu'on défile ---------- */
+.ca-h{position:sticky;top:0;z-index:2;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px calc(var(--e) + var(--m)) 8px;background:var(--sol)}
+.stage .ca-h{font-size:var(--texte);line-height:24px;font-weight:500}
+.ca-h small{font-size:var(--petit);font-weight:400;color:var(--gris)}
+.ca-mo+.ca-mo,.ca-mo+.ca-sa{margin-top:8px}
+.ca-sa{display:flex;align-items:center;gap:12px;padding:8px calc(var(--e) + var(--m));font-size:var(--petit);color:var(--gris);white-space:nowrap}
+.ca-sa::before,.ca-sa::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.2)}
+/* ---------- un rendez-vous ---------- */
+.ca{--f:var(--marine);--fb:var(--bleu);--fp:#091640;background:var(--f)}
+.ca.am{--f:#1b4f7c;--fb:#27699f;--fp:#123a5e}
+.ca.en{--f:#2a1b57;--fb:#4a3292;--fp:#1b103c}
+.ca.ev{--f:var(--or);--fb:var(--or-b);--fp:#2a2006}
+.ca.an{--f:var(--bordeaux);--fb:var(--bordeaux-b);--fp:#250c11}
+.ca-m{display:block;width:100%;text-align:left}
+.ca-t{display:flex;align-items:center;gap:10px;min-height:36px;padding:5px 10px 5px var(--m);background:var(--fb)}
+div.ca-m .ca-t{padding-right:var(--m)}
+.ca-t b{white-space:nowrap}
+.ca-t i{flex:1;font-style:normal;font-size:var(--petit);line-height:18px;text-align:right;color:#e6ecf8}
+.ca-t .va{flex:none;width:20px;height:20px;margin:0 -2px 0 -6px;transition:transform .5s var(--ressort)}
+.ca-m:active .va{transform:translateX(4px);transition-duration:.08s}
+.ca .qui{min-height:60px;padding:8px var(--m)}
+.ca .seul{text-align:left}
+.ca-s{flex:none;text-align:center;font-size:var(--petit);line-height:17px}
+.ca-s b{display:block;font-size:var(--grand);line-height:27px;white-space:nowrap}
+.ca-s em{font-style:normal}
+.ca-an{flex:none;color:var(--non);font-weight:500}
+.an .cote{color:var(--gris);text-decoration:line-through;text-decoration-thickness:1px}
+.ca .pa{padding:0 10px 10px}
+.ca .pa .p{height:50px}
+.ca-r{padding:0 10px 10px}
+.ca-n{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 10px 10px;min-height:44px;border-radius:16px;background:var(--fp)}
+.ca-n .ico{width:22px;height:22px}
+/* le bas : l'adresse à gauche, la cloche et le crayon toujours à droite */
+.ca-p{display:flex;align-items:center;background:var(--fp)}
+.ca-p>:first-child{flex:1;min-width:0}
+.ca-p .ou{min-height:46px;padding:6px 8px 6px 12px;font-size:var(--petit);line-height:19px;color:#dbe3ec}
+.ca-p .ou .ico:last-child{color:inherit}
+.ca-p .ou span{text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-decoration-thickness:1px;text-underline-offset:4px}
+.ca-i{flex:none;display:grid;place-items:center;width:46px;height:46px;margin:4px 6px 4px 0;border-radius:15px;background:var(--sol);transition:transform .5s var(--ressort),background .2s}
+.ca-i .ico{width:23px;height:23px}
+.ca-i:active{transform:scale(.9);transition-duration:.08s}
+.ca-i[aria-pressed=true]{background:var(--rouge)}
+/* les feuilles, le guide, une page vide */
+.ca-su{color:var(--non)}
+.stage .ca-f{margin-top:22px}
+.ca-c{margin-top:16px}
+.stage .ca-v{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.stage .seule h2+p{color:var(--gris)}
+.dans.ca-g{padding-bottom:4px}
+.ca-e i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--sol);font-style:normal;font-size:var(--petit)}
+.ca-e i .ico{width:20px;height:20px;color:var(--gagne)}
+.ca-e .fait{color:var(--gris)}
+.ca-x{padding:0 var(--m) 8px;text-align:right}
+/* le fond des amicaux est plus clair : le rouge et « VS » aussi */
+.ca .vs{color:#dbe3ec}.ca.am [data-r=perdu]{color:#ff9aa2}

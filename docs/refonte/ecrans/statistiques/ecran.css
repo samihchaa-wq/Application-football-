@@ -1,0 +1,70 @@
+.st-per{padding:0 var(--e);margin-bottom:var(--e)}
+.st-per .seg{background:var(--ardoise)}
+.st-per .seg button{min-height:46px}
+/* ---------- les joueurs : le nom, et ses huit chiffres dessous, bien alignés ---------- */
+.st-c{overflow:clip}
+.st-t{position:sticky;top:0;z-index:2;background:var(--ardoise-b);box-shadow:0 1px var(--sol)}
+.st-t p{padding:8px var(--m) 2px;font-size:var(--petit);line-height:19px;color:#dbe3ec}
+.stage .st-t p b{font-weight:500;color:#fff}
+.st-g{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.st-t button{display:grid;place-items:center;min-height:58px;padding:2px 0;font-size:var(--petit);line-height:16px;text-align:center;color:#dbe3ec;transition:color .2s}
+.st-t [aria-pressed=true]{color:#fff;font-weight:500;box-shadow:inset 0 -3px #fff}
+.st-l{display:block;width:100%;padding:5px 0 0;text-align:left}
+.st-q{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 var(--m) 0 8px}
+.st-q i{flex:none;width:20px;font-style:normal;text-align:right;color:var(--gris);font-variant-numeric:tabular-nums}
+.st-q .av{width:36px;height:36px}
+.st-q strong{font-weight:500;overflow-wrap:anywhere}
+.st-q img{height:36px;width:auto}
+.st-l{position:relative}
+.st-l em{padding-bottom:7px;font-style:normal;text-align:center;color:#dbe3ec;font-variant-numeric:tabular-nums}
+.st-l .tri{background:rgba(255,255,255,.09);color:#fff;font-weight:500}
+.moi{background:#fff;color:#0b0f14}.moi i{color:#3b4653}.moi em,.moi .tri{color:#0b0f14}.moi .tri{background:rgba(11,15,20,.1)}
+/* ---------- l'équipe. Vert, orange, rouge : toujours avec le mot ---------- */
+.st-bi{display:flex;align-items:center;gap:18px;padding:14px}
+.st-r{position:relative;flex:none;width:122px;height:122px}
+.st-r svg{display:block;transform:rotate(-90deg)}
+.st-r circle{fill:none;stroke-width:14}
+.st-r .fond{stroke:rgba(255,255,255,.1)}
+.st-r circle.g{stroke:var(--gagne)}.st-r circle.n{stroke:var(--nul)}.st-r circle.d{stroke:var(--perdu)}
+.st-r p{position:absolute;inset:0;display:grid;align-content:center;font-size:var(--petit);line-height:18px;text-align:center;color:var(--gris)}
+.st-r b{font-size:var(--grand);line-height:28px;color:#fff}
+.st-bi ul{flex:1;min-width:0}
+.st-bi li{display:flex;align-items:center;gap:9px;min-height:38px}
+.st-bi li i,.st-le i{flex:none;width:11px;height:11px;border-radius:50%}
+.g>i{background:var(--gagne)}.n>i{background:var(--nul)}.d>i{background:var(--perdu)}
+.st-bi li span{flex:1}
+.st-bi li em{width:42px;font-style:normal;font-size:var(--petit);text-align:right;color:var(--gris)}
+.st-d{display:flex;align-items:center;gap:6px;margin:0 14px;padding:12px 0 14px;border-top:1px solid rgba(255,255,255,.13)}
+.st-d span{flex:1;font-size:var(--petit);line-height:18px;color:var(--gris);text-wrap:balance}
+.st-d i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#0b0f14;font-style:normal;font-weight:500}
+.st-d .g{background:var(--gagne)}.st-d .n{background:var(--nul)}.st-d .d{background:var(--perdu)}
+.st-bu{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 10px 0}
+.st-bu p,.st-se>div{padding:10px 8px 11px;border-radius:16px;background:var(--sol);text-align:center}
+.st-bu b,.st-se b{display:block;font-size:var(--grand);line-height:30px}
+.st-bu small,.st-se small{display:block;margin-top:3px;font-size:var(--petit);line-height:18px;color:var(--gris);text-wrap:balance}
+.st-bu .g b,.st-df .g,.st-se .g b{color:var(--gagne)}.st-bu .d b,.st-df .d,.st-se .d b{color:var(--perdu)}.st-df .n{color:var(--nul)}
+.st-df{display:flex;justify-content:space-between;padding:13px var(--m) 14px}
+.st-ec{padding:12px 0 12px}
+.st-ec>p{padding:0 var(--m);color:var(--gris);text-wrap:pretty}
+.st-ec .st-ax{padding-top:2px;font-size:var(--petit);text-align:center}
+.st-le{display:flex;flex-wrap:wrap;gap:2px 16px;padding:8px var(--m) 4px;font-size:var(--petit)}
+.st-le span{display:flex;align-items:center;gap:7px}
+/* les écarts sont trop nombreux : le graphique glisse sur le côté, comme aujourd'hui */
+.st-b{overflow:auto hidden;scrollbar-width:none;padding:0 10px}
+.st-b::-webkit-scrollbar{display:none}
+.st-b>div{display:grid;grid-template-columns:repeat(var(--n),minmax(17px,1fr));min-width:100%;width:max-content}
+.st-b>div>div{text-align:center;font-size:var(--petit);line-height:22px}
+.st-b b{display:block;height:22px;font-weight:500}
+.st-b s{display:block;position:relative;height:120px;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.35);text-decoration:none}
+.st-b s i{position:absolute;left:12%;right:12%;bottom:0;height:120px;border-radius:6px 6px 0 0;transform-origin:bottom}
+.st-b .g i{background:var(--gagne)}.st-b .n i{background:var(--nul)}.st-b .d i{background:var(--perdu)}
+.st-b .g span{color:var(--gagne)}.st-b .n span{color:var(--nul)}.st-b .d span{color:var(--perdu)}
+.st-se{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.st-se strong{display:block;font-weight:400;text-wrap:balance}
+.stage .st-v{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.stage .seule h2+p{color:var(--gris)}
+/* la photo du joueur : découpée, sans rond ni fond */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
+.moi .av:not(.ph){background:rgba(11,15,20,.14)}

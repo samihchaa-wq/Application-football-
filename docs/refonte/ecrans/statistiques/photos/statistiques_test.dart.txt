@@ -1,0 +1,107 @@
+// Les photos d'aujourd'hui : les Statistiques, joueurs et équipe.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/features/auth/domain/auth_profile.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
+import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import 'photo_outils.dart';
+
+class _Compte implements AuthRepository {
+  @override
+  Stream<supabase.AuthState> get authStateChanges => const Stream.empty();
+  @override
+  bool get hasSession => true;
+  @override
+  bool get currentUserHasNoClub => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Etat extends AuthController {
+  _Etat() : super(_Compte()) {
+    state = AuthState(
+        isLoading: false, isAuthenticated: true, hasSession: true,
+        profile: AuthProfile(
+            id: 'Karim', username: 'karim.benali', firstName: 'Karim', lastName: 'Benali',
+            role: AuthRole.pronostiqueur, isGoalkeeper: false, isActive: true, mustChangePassword: false));
+  }
+}
+
+PlayerStatistics _j(String n, int j, int g, int nu, int b, int p, int cs, int h) => PlayerStatistics(
+    period: StatisticsPeriod.current, periodLabel: '', rank: 1, displayOrder: 1, playerName: n, profileId: n,
+    isGoalkeeper: n == 'Yanis', matchesPlayed: j, wins: g, draws: nu, losses: j - g - nu,
+    goals: b, assists: p, hdm: h, cleanSheets: 0, teamCleanSheets: cs);
+
+class _Stats implements StatisticsRepository {
+  _Stats(this.vide);
+  final bool vide;
+  @override
+  Future<StatisticsPeriodData> fetchPlayers(StatisticsPeriod period) async => StatisticsPeriodData(
+      period: period, label: '',
+      players: vide ? const [] : [
+        _j('Corentin', 11, 7, 2, 6, 4, 3, 2), _j('Hugo', 11, 7, 2, 2, 3, 3, 1),
+        _j('Karim', 10, 6, 2, 7, 2, 3, 3), _j('Gaël', 10, 6, 2, 5, 1, 3, 1),
+        _j('Pierre-Emmanuel', 10, 6, 1, 0, 2, 2, 0), _j('Yanis', 10, 6, 2, 0, 0, 3, 2),
+        _j('Théo', 10, 6, 2, 1, 5, 3, 1), _j('Margaux', 9, 5, 2, 3, 3, 2, 1),
+        _j('Rayan', 9, 6, 1, 2, 0, 3, 0), _j('Samba', 8, 5, 1, 1, 1, 2, 0),
+        _j('Thomas Ra.', 7, 4, 1, 0, 1, 2, 0), _j('Tiago', 7, 4, 2, 1, 0, 1, 0),
+        _j('Baptiste', 5, 3, 1, 0, 0, 1, 0), _j('Adam', 3, 2, 0, 0, 0, 1, 0),
+      ]);
+  @override
+  Future<TeamStatistics> fetchTeam(StatisticsPeriod period) async {
+    const r = TeamStreak(length: 0, startDate: null, endDate: null);
+    return vide
+        ? TeamStatistics(period: period, periodLabel: '', matchesPlayed: 0, wins: 0, draws: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, recentResults: const [], scoreMarginDistribution: const {}, bestWinStreak: r, bestUnbeatenStreak: r, worstLossStreak: r, worstWinlessStreak: r)
+        : TeamStatistics(
+            period: period, periodLabel: '', matchesPlayed: 11, wins: 7, draws: 2, losses: 2,
+            goalsFor: 28, goalsAgainst: 12, goalDifference: 16,
+            recentResults: const ['V', 'V', 'D', 'N', 'V'],
+            scoreMarginDistribution: const {-2: 1, -1: 1, 0: 2, 1: 2, 2: 2, 3: 1, 4: 1, 6: 1},
+            bestWinStreak: const TeamStreak(length: 4, startDate: '2026-09-13', endDate: '2026-10-11'),
+            bestUnbeatenStreak: const TeamStreak(length: 6, startDate: '2026-09-13', endDate: '2026-11-08'),
+            worstLossStreak: const TeamStreak(length: 1, startDate: '2026-11-22', endDate: '2026-11-22'),
+            worstWinlessStreak: const TeamStreak(length: 2, startDate: '2026-12-06', endDate: '2026-12-13'));
+  }
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+List<Override> _r(bool vide) => [
+      authControllerProvider.overrideWith((ref) => _Etat()),
+      statisticsRepositoryProvider.overrideWithValue(_Stats(vide)),
+      statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
+      clubModulesProvider.overrideWith((ref) async => const ClubModules.allEnabled()),
+    ];
+
+void main() {
+  photographie('statistiques', (t) async {
+    for (final c in ['connectivity', 'connectivity_status']) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          MethodChannel('dev.fluttercommunity.plus/$c'), (m) async => m.method == 'check' ? ['wifi'] : null);
+    }
+    for (final (nom, partie, vide, h) in [
+      ('stats', 'players', false, 845.0), ('stats-vide', 'players', true, 845.0),
+      ('equipe', 'team', false, 845.0), ('equipe-long', 'team', false, 1500.0), ('equipe-vide', 'team', true, 845.0),
+    ]) {
+      telephone(t, h);
+      await t.pumpWidget(appli(
+          Navigator(key: UniqueKey(), onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => StatsHubPage(initialSection: partie))),
+          onglet: 2, reglages: _r(vide)));
+      await attends(t);
+      await photo(t, nom);
+      if (nom == 'stats') {
+        await t.tap(find.text('B'));
+        await attends(t);
+        await photo(t, 'stats-buts');
+      }
+    }
+  });
+}

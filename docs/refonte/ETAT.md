@@ -13,8 +13,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
 | 5 | Composition sur le terrain (avec la vidéo de la compo et le match entre nous) | premier Claude | en cours |
 | 6 | Récap de l'année et Ballon d'or | premier Claude | à faire |
-| 7 | Statistiques | premier Claude | à faire |
-| 8 | Calendrier | premier Claude | à faire |
+| 7 | Statistiques | second Claude (repris du premier) | montré (`ecrans/statistiques`) |
+| 8 | Calendrier | second Claude (repris du premier) | montré (`ecrans/calendrier`) |
 | 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
 | 10 | Armoire à badges | second Claude | validé (`ecrans/joueur-badges`) |
 | 11 | Pronostic | second Claude | validé (`ecrans/pronos-vote`) |
