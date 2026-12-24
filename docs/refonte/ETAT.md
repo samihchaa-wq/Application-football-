@@ -13,8 +13,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
 | 5 | Composition sur le terrain (avec la vidéo de la compo et le match entre nous) | premier Claude | en cours |
 | 6 | Récap de l'année et Ballon d'or | premier Claude | à faire |
-| 7 | Statistiques | second Claude (repris du premier) | montré (`ecrans/statistiques`) |
-| 8 | Calendrier | second Claude (repris du premier) | montré (`ecrans/calendrier`) |
+| 7 | Statistiques | second Claude (repris du premier) | validé (`ecrans/statistiques`) |
+| 8 | Calendrier | second Claude (repris du premier) | validé (`ecrans/calendrier`) |
 | 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
 | 10 | Armoire à badges | second Claude | validé (`ecrans/joueur-badges`) |
 | 11 | Pronostic | second Claude | validé (`ecrans/pronos-vote`) |
@@ -50,7 +50,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 - Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil validé, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Dans Profil, chacun choisit ce que les autres voient : photo avec son fond, photo joueur (fond enlevé, maillot du club) ou avatar. L'avatar choisi remplace la photo **partout**. Avec une photo, il sert seulement à jongler sur l'accueil. Qui n'a rien personnalisé en reçoit un au hasard.
 - Reste à dessiner : l'avatar à la place des photos dans les autres maquettes, et le jongleur de chacun sur l'accueil (premier Claude). Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
 
-## Écrans 9 à 33 : tous validés (second Claude, 24 décembre 2026)
+## Écrans 7 à 33 : tous validés (second Claude, 24 décembre 2026)
 
 - Branche des maquettes : `claude/adoring-noether-snpkhc`.
 - Réglages enlevés ou gardés, un par un : `ecrans/reglages-club/decisions.md` (13 gardés sur 70). Avant de toucher à l'appli : regarder quels clubs ont changé un réglage enlevé.
