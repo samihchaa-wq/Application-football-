@@ -42,4 +42,5 @@
 43, 45, 46. Notifications buts en direct, marqués, encaissés : enlevés (toujours envoyées à qui a activé la cloche du match)
 
 ## Pronostics
-47. Pronostics (oui ou non) : à confirmer
+47. Pronostics (oui ou non) : gardé
+48. Fermeture des pronostics : à confirmer
