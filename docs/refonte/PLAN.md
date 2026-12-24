@@ -27,7 +27,9 @@ Tout ce qui arrive sur `main` est en ligne tout seul, sans validation (20 à 30 
 ## À chaque étape
 
 - Tous les contrôles automatiques de l'appli au vert, plus un essai de chaque écran repris : joueur et responsable, petit téléphone, grand texte, noms longs.
+- **Sur tous les appareils** (demandé par la personne) : iPhone, Android, tablette et ordinateur, du petit écran de 320 points au grand, debout et couché ; navigateurs Safari, Chrome, Firefox et Edge ; appli installée ou ouverte dans le navigateur. Un appareil trop faible pour la 3D reçoit l'avatar en image fixe, sans rien perdre d'autre.
 - Photo de la maquette et photo du vrai écran côte à côte.
+- Essai sur de vrais appareils avant la bascule : l'iPhone de la personne, et au moins un Android prêté par un joueur. Le reste est simulé.
 - La personne essaie sur son iPhone, dans le club de démonstration, puis dit oui.
 
 ## Risques connus
