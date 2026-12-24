@@ -1,0 +1,39 @@
+/* Profil */
+.pf-moi .ligne{padding-top:12px;padding-bottom:12px}
+.pf-moi .ligne>.av{width:64px;height:64px;font-size:var(--texte)}
+.pf-moi strong{font-size:var(--grand);line-height:28px;font-weight:500}
+.pf-moi .noir{width:auto;min-height:46px;padding:4px 16px}
+.pf-champs{display:grid;gap:12px}
+/* la pelouse où l'avatar jongle */
+.pf-pre{position:relative;height:210px;overflow:hidden;background:#277539}
+.pf-pre canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pf-pre.sans{display:grid;place-items:center;padding:0 24px;text-align:center}
+.pf-sous .noir{margin-top:12px}
+/* Mon avatar : la pelouse et les onglets restent en haut, les choix défilent dessous */
+.pf-haut{position:sticky;top:0;z-index:3;margin:0 var(--e);padding-bottom:var(--e);background:var(--sol)}
+.pf-haut .pf-pre{height:240px;border-radius:26px}
+.stage .pf-haut .og{margin:var(--e) 0 0}
+.pf-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 var(--e) var(--e)}
+.pf-g.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pf-t{display:grid;justify-items:center;gap:4px;min-width:0;padding:4px 4px 7px;border-radius:18px;background:var(--ardoise);font-size:var(--petit);line-height:19px;transition:transform .5s var(--ressort),background .2s}
+.pf-t canvas{display:block;width:100%;height:76px;padding:0;border-radius:14px;background:var(--ardoise)}
+.pf-t[aria-pressed=true]{background:var(--rouge);color:#fff;font-weight:500}
+.pf-t[aria-label]{padding:4px}
+.pf-t:active{transform:scale(.95);transition-duration:.08s}
+.pf-oter .ligne{color:var(--encre)}
+.boite .champ+.champ,.boite p+.champ{margin-top:14px}
+.boite .lignes+.choix{margin-top:22px}
+@media (max-height:700px){.pf-haut .pf-pre{height:176px}}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+/* ce que les autres voient : trois images */
+.pf-image{padding:2px 10px 10px}
+.stage .pf-image h3{padding:0 6px 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.pf-image .pf-g{margin:0}
+.pf-image .pf-t{background:var(--sol)}
+.pf-image .pf-t[aria-pressed=true]{background:var(--rouge)}
+.pf-v{display:grid;place-items:center;width:100%;height:76px;border-radius:14px;background:var(--sol)}
+.pf-v .av{width:62px;height:62px}
+.pf-image .pf-t canvas.av{height:66px;width:66px;background:none}
+.pf-v>.ico{width:28px;height:28px;color:var(--gris)}
+.av.fo svg{border-radius:50%;filter:none}

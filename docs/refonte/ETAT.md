@@ -21,7 +21,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 12 | Vote de l'Homme du match | second Claude | montré (`ecrans/pronos-vote`) |
 | 13 | Classement des pronos | second Claude | montré (`ecrans/pronos-vote`) |
 | 14 | Réglages du club | second Claude | à faire |
-| 15 | Profil | second Claude | à faire |
+| 15 | Profil | second Claude | montré (`ecrans/profil`), avec l'avatar |
 | 16 | Identité du club et maillots | second Claude | à faire |
 | 17 | Badges (admin) | second Claude | à faire |
 | 18 | Licences et dépenses | second Claude | à faire |
@@ -47,7 +47,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 - Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
 - Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et des copies de la fiche match, du live et du compte rendu validés (`ecrans/photos-joueurs/faire.py`, `valides/` n'est pas modifié).
 - Reste au premier Claude : Composition (5), dès sa première maquette : `ecrans/photos-joueurs/photos.css` et `a-visages.js` sont prêts.
-- À venir avec Profil (15) : un avatar à personnaliser, qui jongle sur l'accueil.
+- Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil validé, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Dans Profil, chacun choisit ce que les autres voient : photo avec son fond, photo joueur (fond enlevé, maillot du club) ou avatar. L'avatar choisi remplace la photo **partout**. Avec une photo, il sert seulement à jongler sur l'accueil. Qui n'a rien personnalisé en reçoit un au hasard.
+- Reste à dessiner : l'avatar à la place des photos dans les autres maquettes, et le jongleur de chacun sur l'accueil (premier Claude). Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
 
 ## Morceaux communs
 
