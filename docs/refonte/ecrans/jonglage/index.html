@@ -5128,7 +5128,9 @@ PF.terrain={
    else continue;
    const dx=tx-j.x,dy=ty-j.y,l=hyp(dx,dy),sp=vm*Math.min(1,l/3.7),k=Math.min(1,dt*9);
    j.vx+=((l?dx/l:0)*sp-j.vx)*k;j.vy+=((l?dy/l:0)*sp-j.vy)*k;j.x+=j.vx*dt;j.y+=j.vy*dt;
-   if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4&&b.chez!==j)j.arr=0}else{j.arr=0;j.ox=j.oy=0}
+   if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4&&b.chez!==j)j.arr=0;
+    /* il a ramassé le ballon à côté de sa place : il y revient tranquillement en jonglant */
+    if(j.ox&&!(b.chez===j&&(b.m==='perdu'||b.m==='pris'))){const r=hyp(j.ox,j.oy),q=Math.max(0,1-dt*Math.min(2.2,1.1*c.Tj/r));j.ox*=q;j.oy*=q;if(r<.01)j.ox=j.oy=0}}else{j.arr=0;j.ox=j.oy=0}
    const au=b.chez===j||b.vers===j;if(!au&&!j.suite)j.ver=undefined;
    /* il se tourne comme un corps qui a un poids : il s'élance, puis ralentit avant d'arriver, juste à temps pour toucher le ballon. En courant, il regarde devant lui */
    let cib=au&&j.ver!==undefined&&!j.sort?j.ver:vers?Math.atan2(vers[1]-j.y,vers[0]-j.x):j.d;const co=PF.smooth(1.2,2.5,hyp(j.vx,j.vy)/c.Tj);if(co)cib+=ang(Math.atan2(j.vy,j.vx)-cib)*co;
