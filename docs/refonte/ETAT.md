@@ -8,7 +8,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **Les sources de l'accueil et des écrans 2 à 5 sont dans `sources/`.** `python3 docs/refonte/sources/construire.py <dossier> <page.html>` refait chaque page de `valides/` à l'identique (vérifié).
 
-**1. À finir maintenant : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`). Sa règle, mot pour mot :
+**1. En attente de son accord : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`). Sa règle, mot pour mot :
 
 > au départ : renvoie le ballon en une touche ; 25 j : peut faire deux touches ; 50 j : peut faire 3 touches et le renvoyer de la tête, cuisse ; 75 j : peut faire 4 touches et renvoyer tête, cuisse, talon, épaule ; 100 j : peut faire 5 touches, faire un tour du monde, poser sur la nuque, talon, ce que tu veux
 
@@ -16,7 +16,8 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - Demandé : « une maquette où je peux choisir le niveau d'un joueur et s'il est seul ou à plusieurs (2, ça suffit) ». Rien de plus.
 - Fait : tous les gestes, les cinq niveaux, seul et à deux, la page avec ses boutons, la ligne qui dit la touche en cours, la vue « De près ».
 - Vérifié : la règle (`node docs/refonte/ecrans/jonglage/compte.js 100` : jamais plus de touches ni d'autres gestes que le niveau, ballon jamais au sol à deux) ; l'affichage en 393 et 360 de large et sur ordinateur.
-- **Pas fait** : moteur de Safari, « réduire les animations », 3D refusée, téléphone lent, un changement de niveau pendant le jeu. Puis créer l'artefact privé « Niveaux de jonglage », le montrer et demander son accord. **Elle n'a encore rien vu.**
+- Vérifié aussi le 24 décembre 2026 : « Réduire les animations » (tout est figé, un bouton relance), 3D refusée (version simplifiée, qui joue), téléphone quatre fois plus lent, 58 changements de niveau pendant le jeu (la règle tient, le ballon ne se perd jamais).
+- **Montré, attend son accord.** Pas vérifié : moteur de Safari et vrai iPhone.
 - Le panneau du bas est à 99,6 % d'opacité exprès : tout à fait opaque, le haut du terrain n'était plus dessiné.
 - Adresses utiles : `#seul-75`, `#deux-100-25`, `#seul-100-pres`.
 - Rythme réel : un joueur régulier (6 jours par mois) atteint 25 jours en 4 mois environ, 100 en 17 mois. À lui dire.
