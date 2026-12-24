@@ -38,3 +38,5 @@
 36 à 39. Temps de jeu, compteurs de passages, prochaines sorties, couleurs des salves : enlevés (toujours affichés)
 40. Prénoms sans portraits : enlevé (les photos des joueurs restent)
 41. Journal du coach déplié : enlevé (replié, il s’ouvre d’un doigt)
+42 et 44. Notifications coup d'envoi et fin du match : enlevés (toujours envoyées à qui a activé la cloche du match)
+43, 45, 46. Notifications buts en direct, marqués, encaissés : à confirmer
