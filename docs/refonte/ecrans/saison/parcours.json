@@ -1,0 +1,5 @@
+{
+  "saison": ["@finir", "@stats", "@clot", "@ordre", "@ordre,@deplace/2", "@nouvelle", "@pas/jours"],
+  "aucune": ["@cree", "@cree,@creeOk"],
+  "categorie": ["@nomine/Adam Keller", "@supprime", "@nomine/Adam Keller,@retour"]
+}
