@@ -49,4 +49,5 @@
 55 à 58. Calcul des cotes : enlevés (toujours calculées automatiquement, valeurs d'aujourd'hui)
 
 ## Récompenses
-60. Statistiques (oui ou non) : à confirmer
+60. Statistiques (oui ou non) : enlevé (toujours là)
+61 à 63. Homme du match, badges, bilan de fin de saison (oui ou non) : à confirmer
