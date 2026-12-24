@@ -43,4 +43,5 @@
 
 ## Pronostics
 47. Pronostics (oui ou non) : gardé
-48. Fermeture des pronostics : à confirmer
+48. Fermeture des pronostics : enlevé (toujours 15 minutes avant, comme l'ouverture du live)
+49, 50, 59. Rappel de pronostic (heure, match tôt, notification) : à confirmer
