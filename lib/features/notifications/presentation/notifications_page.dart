@@ -35,6 +35,7 @@ class NotificationSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return const NotificationSettingsView();
     return Scaffold(
       appBar: PfAppBar(title: const Text('Notifications')),
       body: const NotificationSettingsView(),
@@ -48,20 +49,35 @@ class NotificationSettingsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> relit() async {
+      ref
+        ..invalidate(pushStatusProvider)
+        ..invalidate(appPreferencesProvider)
+        ..invalidate(adminAvailabilityChangeNotificationProvider);
+      await Future.wait([
+        ref.read(pushStatusProvider.future),
+        ref.read(appPreferencesProvider.future),
+      ]);
+      if (ref.read(isAdminViewProvider)) {
+        await ref.read(adminAvailabilityChangeNotificationProvider.future);
+      }
+    }
+
+    if (NouveauDesign.actif) {
+      return NuitPage(
+        titre: 'Notifications',
+        surTire: relit,
+        enfants: const [
+          // Une pause du club passe avant tout le reste.
+          _AdminResumeNotificationsCard(),
+          _EssentialNotificationsCard(),
+          _OptionalNotificationsCard(),
+          _NotificationActionsRow(),
+        ],
+      );
+    }
     return RefreshIndicator(
-      onRefresh: () async {
-        ref
-          ..invalidate(pushStatusProvider)
-          ..invalidate(appPreferencesProvider)
-          ..invalidate(adminAvailabilityChangeNotificationProvider);
-        await Future.wait([
-          ref.read(pushStatusProvider.future),
-          ref.read(appPreferencesProvider.future),
-        ]);
-        if (ref.read(isAdminViewProvider)) {
-          await ref.read(adminAvailabilityChangeNotificationProvider.future);
-        }
-      },
+      onRefresh: relit,
       // Même taille de texte partout : celle des lignes de la liste des
       // notifications essentielles.
       child: ListTileTheme(
@@ -121,6 +137,85 @@ class _OptionalNotificationsCard extends ConsumerWidget {
         ref.watch(_deviceReceptionProvider) == _DeviceReception.switchedOff
             ? 'Coupées sur cet appareil'
             : null;
+
+    if (NouveauDesign.actif) {
+      const marge = EdgeInsets.fromLTRB(14, 14, 14, 16);
+      return NuitBulle(
+        titre: 'À ton choix',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ref.watch(_deviceReceptionProvider)
+                case _DeviceReception.switchedOff ||
+                    _DeviceReception.unavailable) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Text(
+                  'Coupées sur cet appareil. Tes choix sont gardés.',
+                  style: NuitTexte.texte.enGris,
+                ),
+              ),
+              const Divider(height: 1),
+            ],
+            preferencesAsync.when(
+              skipLoadingOnRefresh: true,
+              loading: () => const Padding(
+                padding: marge,
+                child: Center(child: PfProgressIndicator()),
+              ),
+              error: (_, __) => Padding(
+                padding: marge,
+                child: Text(
+                  'Impossible de charger tes préférences.',
+                  style: NuitTexte.texte,
+                ),
+              ),
+              data: (p) => NuitLignes([
+                if (predictionsEnabled)
+                  _BellToggleTile(
+                    title: 'Rappel pronostic',
+                    value: p.predictionNotifications,
+                    onChanged: (v) => _update(
+                      context,
+                      ref,
+                      p.copyWith(predictionNotifications: v),
+                    ),
+                  ),
+                if (motmEnabled)
+                  _BellToggleTile(
+                    title: 'Vote de l’Homme du match',
+                    value: p.motmVoteNotifications,
+                    onChanged: (v) => _update(
+                      context,
+                      ref,
+                      p.copyWith(motmVoteNotifications: v),
+                    ),
+                  ),
+                _BellToggleTile(
+                  title: 'Composition en ligne',
+                  value: p.compositionNotifications,
+                  onChanged: (v) => _update(
+                    context,
+                    ref,
+                    p.copyWith(compositionNotifications: v),
+                  ),
+                ),
+                if (badgesEnabled)
+                  _BellToggleTile(
+                    title: 'Badge débloqué',
+                    value: p.badgeNotifications,
+                    onChanged: (v) => _updateBadges(context, ref, v),
+                  ),
+              ]),
+            ),
+            if (ref.watch(isAdminViewProvider)) ...[
+              const Divider(height: 1),
+              const _AdminAvailabilityNotificationTile(),
+            ],
+          ],
+        ),
+      );
+    }
 
     return Card(
       child: Padding(
@@ -240,10 +335,12 @@ class _BellToggleTile extends ConsumerStatefulWidget {
     required this.title,
     required this.value,
     required this.onChanged,
+    this.pourAdmins = false,
   });
 
   final String title;
   final bool value;
+  final bool pourAdmins;
 
   /// `null` désactive la cloche.
   final Future<void> Function(bool value)? onChanged;
@@ -271,6 +368,15 @@ class _BellToggleTileState extends ConsumerState<_BellToggleTile> {
         reception == _DeviceReception.unavailable;
     final onChanged = deviceOff ? null : widget.onChanged;
     final active = widget.value && !deviceOff;
+    if (NouveauDesign.actif) {
+      return NuitInterrupteur(
+        texte: widget.title,
+        dit: widget.pourAdmins ? 'Seulement pour les admins' : null,
+        marge: NuitMesures.marge,
+        valeur: active,
+        onChange: onChanged == null || _busy ? null : (_) => _toggle(),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -355,6 +461,7 @@ class _AdminAvailabilityNotificationTileState
       ),
       data: (enabled) => _BellToggleTile(
         title: 'Changement de disponibilité d’un joueur',
+        pourAdmins: true,
         value: enabled,
         onChanged: _updating ? null : _toggle,
       ),
@@ -369,6 +476,27 @@ class _NotificationActionsRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isAdmin = ref.watch(isAdminViewProvider);
 
+    if (NouveauDesign.actif) {
+      return NuitBulle(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (isAdmin) ...[
+              NuitLigne(
+                icone: NuitIcones.annonce,
+                nom: 'Envoyer une notification',
+                onTap: () => context.push('/admin/notification'),
+              ),
+              const Divider(height: 1),
+            ],
+            const Padding(
+              padding: EdgeInsets.all(10),
+              child: _TestPushButton(),
+            ),
+          ],
+        ),
+      );
+    }
     // Test = 1/3 de la largeur, « Envoyer une notification » = 2/3.
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -436,6 +564,17 @@ class _TestPushButtonState extends ConsumerState<_TestPushButton> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      final coupe = switch (ref.watch(_deviceReceptionProvider)) {
+        _DeviceReception.switchedOff || _DeviceReception.unavailable => true,
+        _ => false,
+      };
+      return NuitBouton.noir(
+        'M’envoyer un test',
+        occupe: _sending,
+        onTap: coupe ? null : _send,
+      );
+    }
     return OutlinedButton(
       onPressed: _sending ? null : _send,
       child: _sending
@@ -516,6 +655,31 @@ class _AdminResumeNotificationsCardState
     if (!ref.watch(isAdminViewProvider)) return const SizedBox.shrink();
     final paused = ref.watch(notificationsPausedProvider).valueOrNull;
     if (paused != true) return const SizedBox.shrink();
+    if (NouveauDesign.actif) {
+      return NuitBulle(
+        titre: 'Notifications du club',
+        teinte: NuitTeinte.or,
+        interieur: NuitBulle.dans,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Elles sont en pause. Rien n’est envoyé ni gardé dans '
+              'l’historique : les membres ne retrouveront pas ces messages '
+              'après.',
+              key: const Key('notifications-paused-consequence'),
+              style: NuitTexte.texte,
+            ),
+            const SizedBox(height: 12),
+            NuitBouton.rouge(
+              'Réactiver les notifications du club',
+              occupe: _busy,
+              onTap: _resume,
+            ),
+          ],
+        ),
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -560,12 +724,20 @@ class _EssentialNotificationsCardState
     extends ConsumerState<_EssentialNotificationsCard> {
   bool _busy = false;
 
+  /// Nouveau design : pourquoi l'activation n'a pas marché, sous
+  /// l'interrupteur.
+  String? _faute;
+
   Future<void> _toggle(bool currentlySubscribed) async {
     // L'abonnement prend une à deux secondes : l'écran a pu être quitté, et le
     // bandeau « Notifications désactivées » doit quand même suivre.
     final container = ProviderScope.containerOf(context, listen: false);
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _faute = null;
+    });
     String message;
+    var bloque = false;
     if (currentlySubscribed) {
       message = 'Notifications désactivées sur cet appareil.';
       try {
@@ -581,6 +753,7 @@ class _EssentialNotificationsCardState
         final enabled =
             await ref.read(pushSubscriptionsRepositoryProvider).enable();
         if (!enabled) {
+          bloque = true;
           message = 'Notifications bloquées sur ce téléphone : autorise-les '
               'dans ses réglages, puis réessaie.';
         }
@@ -590,7 +763,11 @@ class _EssentialNotificationsCardState
     }
     container.invalidate(pushStatusProvider);
     if (!mounted) return;
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      if (NouveauDesign.actif && bloque) _faute = message;
+    });
+    if (_faute != null) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -602,6 +779,65 @@ class _EssentialNotificationsCardState
     final supported = status?.supported ?? false;
     final subscribed = supported && status!.subscribed;
     final unavailable = statusAsync.hasError || (status != null && !supported);
+
+    if (NouveauDesign.actif) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NuitBulle(
+            titre: 'Sur cet appareil',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NuitInterrupteur(
+                  texte: 'Recevoir les notifications',
+                  dit: unavailable
+                      ? 'Indisponibles sur cet appareil'
+                      : status == null || subscribed
+                          ? null
+                          : 'Rien ne sonne ici. Tu retrouves tout dans '
+                              'l’historique.',
+                  marge: NuitMesures.marge,
+                  valeur: subscribed,
+                  onChange: supported && !_busy && !statusAsync.isLoading
+                      ? (_) => _toggle(subscribed)
+                      : null,
+                ),
+                if (_faute != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                      child: Text(
+                        _faute!,
+                        style:
+                            NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const NuitBulle(
+            titre: 'Toujours envoyées',
+            child: NuitLignes([
+              NuitLigne(
+                icone: NuitIcones.calendarMonth,
+                nom: 'Ouverture des disponibilités',
+              ),
+              NuitLigne(
+                icone: NuitIcones.groupe,
+                nom: 'Passage en convoqué ou en liste d’attente',
+              ),
+              NuitLigne(
+                icone: NuitIcones.horaire,
+                nom: 'Match annulé, reporté ou modifié',
+              ),
+            ]),
+          ),
+        ],
+      );
+    }
 
     return Card(
       child: Padding(

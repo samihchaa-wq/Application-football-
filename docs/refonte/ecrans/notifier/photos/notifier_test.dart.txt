@@ -41,8 +41,8 @@ void main() {
     ]));
     await attends(t);
     await photo(t, 'notifier');
-    await t.enterText(find.widgetWithText(TextField, 'Titre'), 'Repas du club');
-    await t.enterText(find.widgetWithText(TextField, 'Message'),
+    await t.enterText(find.byType(TextField).at(0), 'Repas du club');
+    await t.enterText(find.byType(TextField).at(1),
         'Rendez-vous samedi à 19h au club-house. Dis-nous si tu viens.');
     await t.tap(find.text('Tout le monde'));
     await attends(t);

@@ -40,6 +40,7 @@ Exemples complets : `unavailability_page.dart` et `unavailability_form_sheet.dar
 | Des boutons | `NuitBouton.rouge` (l'action, une seule à la fois), `NuitBouton.noir`, `NuitDuo`, `NuitIcone`, `NuitReponse` (Présent, Absent) |
 | Des choix | `NuitOnglets`, `NuitTuile`, `NuitCoche`, `NuitInterrupteur` |
 | Des champs | `NuitChamp`, `NuitValeur` (ouvre un choix), `nuitJour`, `NuitMois` |
+| Une photo | `PlayerAvatar` ; `PhotoMembre(profil, nom)` quand l'écran ne connaît que le compte |
 | Une question, une feuille, un mot en bas | `nuitQuestion`, `nuitFeuille`, `nuitFeuilleLibre`, `nuitMot` |
 | Textes, couleurs, icônes, mouvement | `NuitTexte.grand/texte/petit/score` + `.enDemi/.enFort/.enGris`, `NuitCouleurs`, `NuitTeinte`, `NuitIcones`, `NuitMouvement` |
 
@@ -69,12 +70,14 @@ Un fichier appartient à un seul lot.
 
 | Lot | Écrans | Maquettes | Code |
 |---|---|---|---|
-| **A** (branche du socle) | Paramètres, notifications, indisponibilité, erreurs : faits. Reste : réglages du club, maillots, badges (admin), saison, licences, abonnement, notifier, réglages des notifications, profil. Puis accueil et avatars, connexion, gestionnaire | `reglages-club` `identite-maillots` `badges-admin` `saison` `licences` `abonnement` `notifier` `reglages-notifications` `profil` `photos-joueurs` `jonglage` `connexion` `club-conditions` `gestionnaire`, `valides/1` | `core/`, `features/{admin (sauf lots C et D),license,notifications,more,profile,home,auth,platform,club,billing}`, `badge_admin_page.dart` |
+| **A** (branche du socle) | Paramètres, notifications, indisponibilité, erreurs, notifier, réglages des notifications : faits. Reste : réglages du club, maillots, badges (admin), saison, licences, abonnement, profil. Puis accueil et avatars, connexion, gestionnaire | `reglages-club` `identite-maillots` `badges-admin` `saison` `licences` `abonnement` `notifier` `reglages-notifications` `profil` `photos-joueurs` `jonglage` `connexion` `club-conditions` `gestionnaire`, `valides/1` | `core/`, `features/{admin (sauf lots C et D),license,notifications,more,profile,home,auth,platform,club,billing}`, `badge_admin_page.dart` |
 | **B** | Calendrier, statistiques, page d'un joueur et ses badges, récap de saison | `calendrier` `statistiques` `joueur-badges` `recap` | `features/{statistics,season_wrapped}`, `features/badges` (sauf `badge_admin_page.dart`), `player_*.dart` dans `features/players/presentation`, `matches_page.dart`, `calendar_matches_*.dart`, `merged_matches_view.dart`, `calendar_compact_row.dart` |
 | **C** | Fiche d'un match, composition, effectif, membres, liste d'attente, invités | `effectif`, `valides/2`, `valides/5` | `match_details_page.dart` et ses morceaux, `match_detail_header_card.dart`, `features/sports_management/presentation` (sauf le vote et `match_report_page.dart`), `features/weather`, `admin_profile*.dart`, la partie membres de `admin_page.dart`, `club_roster_page.dart`, `players_registry_page.dart`, `member_contact_dialog.dart` |
 | **D** | Live, compte rendu, pronos, vote, créer ou modifier un match, matchs passés, équipes et stades | `pronos-vote` `matchs`, `valides/3`, `valides/4` | `features/match_live`, `features/predictions/presentation` (sauf `merged_matches_view.dart`), `match_form_page.dart`, `calendar_entry_form_page.dart`, `history_*.dart`, `historical_match_detail_page.dart`, `upcoming_match_prediction_page.dart`, `motm_vote_sheet.dart`, `match_goal_actions_editor.dart`, `match_report_page.dart`, `club_teams_stadiums_page.dart`, `club_venues_page.dart`, `opponent_stadium_library_page.dart` |
 
 Pour `features/matches/presentation/widgets` : le lot B a `calendar_*`, `historical_match_card`, `club_start_guide` ; le lot C a `match_info_tab`, `completed_match_composition_card`, `admin_match_options_button`, `upcoming_match_fixture_header`, `match_result_score_chip` ; le lot D a `match_form_*`, `match_wheel_picker`, `match_meeting_time_picker`, `convocation_launch_picker`, `venue_picker_sheet`, `jersey_option_tile`, `season_required_dialog`. Le lot A a `kit_jersey` et `match_availability_selector` (déjà fait).
+
+Déjà fait, à ne pas reprendre : `photo_membre.dart` (lot A).
 
 Un fichier partagé par deux lots, ou absent du tableau : ne pas le modifier, le signaler dans ta note.
 

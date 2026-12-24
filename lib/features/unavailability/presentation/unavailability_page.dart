@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -190,38 +191,53 @@ class _NuitPeriode extends ConsumerWidget {
     final t = formatUnavailabilityPeriod(p.startsOn, p.endsOn);
     final periode = t[0].toUpperCase() + t.substring(1);
     final nom = p.displayName ?? p.firstName ?? p.lastName ?? 'Joueur';
+    final mots = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(club ? nom : periode, style: NuitTexte.texte.enDemi),
+        if (club) Text(periode, style: NuitTexte.texte.enGris),
+        if (p.reason case final raison?) ...[
+          const SizedBox(height: 2),
+          Text(raison, style: NuitTexte.texte.enGris),
+        ],
+        if (club) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Saisie le ${formatUnavailabilityDay(p.createdAt.toClub())}',
+            style: NuitTexte.petit.enGris,
+          ),
+        ] else if (!p.isPast) ...[
+          const SizedBox(height: 12),
+          NuitDuo(
+            NuitBouton.noir(
+              'Annuler',
+              onTap: () => _MyUnavailabilitiesPanel._cancel(context, ref, p),
+            ),
+            NuitBouton.noir(
+              'Modifier',
+              onTap: () => showUnavailabilityFormSheet(context, existing: p),
+            ),
+          ),
+        ],
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(club ? nom : periode, style: NuitTexte.texte.enDemi),
-          if (club) Text(periode, style: NuitTexte.texte.enGris),
-          if (p.reason case final raison?) ...[
-            const SizedBox(height: 2),
-            Text(raison, style: NuitTexte.texte.enGris),
-          ],
-          if (club) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Saisie le ${formatUnavailabilityDay(p.createdAt.toClub())}',
-              style: NuitTexte.petit.enGris,
-            ),
-          ] else if (!p.isPast) ...[
-            const SizedBox(height: 12),
-            NuitDuo(
-              NuitBouton.noir(
-                'Annuler',
-                onTap: () => _MyUnavailabilitiesPanel._cancel(context, ref, p),
-              ),
-              NuitBouton.noir(
-                'Modifier',
-                onTap: () => showUnavailabilityFormSheet(context, existing: p),
-              ),
-            ),
-          ],
-        ],
-      ),
+      child: club
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PlayerAvatar(
+                  photoUrl: p.photoUrl,
+                  name: nom,
+                  lastName: p.lastName,
+                  size: 40,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: mots),
+              ],
+            )
+          : mots,
     );
   }
 }

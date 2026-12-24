@@ -183,10 +183,19 @@ class NuitCoche extends StatelessWidget {
     required this.onChange,
     this.ronde = false,
     this.dit,
+    this.marge = 0,
+    this.avant,
     super.key,
   });
 
   final String texte;
+
+  /// De chaque côté : `NuitMesures.marge` quand la ligne touche les bords de
+  /// sa bulle, dans [NuitLignes].
+  final double marge;
+
+  /// Une photo, avant le texte.
+  final Widget? avant;
   final String? dit;
   final bool valeur;
   final bool ronde;
@@ -205,9 +214,13 @@ class NuitCoche extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 50),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: marge),
                   child: Row(
                     children: [
+                      if (avant != null) ...[
+                        avant!,
+                        const SizedBox(width: 12),
+                      ],
                       Expanded(child: _Mots(texte, dit)),
                       const SizedBox(width: 12),
                       Container(
@@ -248,11 +261,16 @@ class NuitInterrupteur extends StatelessWidget {
     required this.valeur,
     required this.onChange,
     this.dit,
+    this.marge = 0,
     this.aide,
     super.key,
   });
 
   final String texte;
+
+  /// De chaque côté : `NuitMesures.marge` quand la ligne touche les bords de
+  /// sa bulle, dans [NuitLignes].
+  final double marge;
   final String? dit;
 
   /// Une aide faite ailleurs, sous le texte.
@@ -274,7 +292,7 @@ class NuitInterrupteur extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 50),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: EdgeInsets.symmetric(vertical: 6, horizontal: marge),
                 child: Row(
                   children: [
                     Expanded(child: _Mots(texte, dit, aide)),
