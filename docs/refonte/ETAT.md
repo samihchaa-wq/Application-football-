@@ -26,8 +26,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 17 | Badges (admin) | second Claude | validé (`ecrans/badges-admin`) |
 | 18 | Licences et dépenses | second Claude | validé (`ecrans/licences`) |
 | 19 | Abonnement et factures | second Claude | validé (`ecrans/abonnement`) |
-| 20 | Saisons | second Claude | montré (`ecrans/saison`) |
-| 21 | Envoyer une notification | second Claude | montré (`ecrans/notifier`) |
+| 20 | Saisons | second Claude | validé (`ecrans/saison`) |
+| 21 | Envoyer une notification | second Claude | validé (`ecrans/notifier`) |
 | 22 | Réglages des notifications | second Claude | à faire |
 | 23 | Espace gestionnaire | second Claude | à faire |
 | 24 | Connexion | second Claude | validé (`ecrans/connexion`) |
