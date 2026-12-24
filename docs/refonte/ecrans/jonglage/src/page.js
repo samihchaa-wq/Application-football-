@@ -3,7 +3,7 @@
 (function(){
 const {$,$$,terrain:P,niveaux:NIV}=PF;
 const X=PF.choix={n:1,niv:[0,0],pres:0};
-const NOM={pied:'pied',tete:'tête',cuisse:'cuisse',epaule:'épaule',talon:'talon',tour:'tour du monde',nuque:'posé sur la nuque',pose:'posé sur le pied'},ORD=['','1ʳᵉ','2ᵉ','3ᵉ','4ᵉ','5ᵉ'];
+const NOM={pied:'pied',tete:'tête',cuisse:'cuisse',epaule:'épaule',talon:'talon',tour:'tour du monde',nuque:'contrôle de la nuque',pose:'posé sur le pied'},ORD=['','1ʳᵉ','2ᵉ','3ᵉ','4ᵉ','5ᵉ'];
 
 /* --- le terrain suit le choix ------------------------------------------- */
 const {scene,creer,vue,touche,ramasse}=P;
@@ -19,7 +19,8 @@ P.vue=function(){
 const dire=t=>{const p=$('.vif');if(p.textContent!==t)p.textContent=t},qui=(c,j)=>X.n<2?'':c.nous().indexOf(j)?'En bas, ':'En haut, ';
 P.touche=function(j){
   const c=this,b=c.b,n=b.e.n;touche.call(c,j);
-  dire(`${qui(c,j)}${ORD[j.nt]} touche : ${NOM[n]}${b.m==='perdu'?', le ballon tombe':b.m==='air'&&b.vers!==j?', il renvoie':''}`)};
+  if(X.n<2)return dire(NOM[n][0].toUpperCase()+NOM[n].slice(1)+(b.m==='perdu'?', le ballon tombe':''));
+  dire(`${qui(c,j)}${ORD[j.nt]} touche : ${NOM[n]}${b.m==='air'&&b.vers!==j?', il renvoie':''}`)};
 P.ramasse=function(j){ramasse.call(this,j);dire(j.niv<2?'Il ramasse le ballon':'Il remonte le ballon du pied')};
 
 /* un niveau choisi se voit tout de suite : celui qui a le ballon finit sa touche, puis le renvoie ou le perd */
@@ -37,7 +38,7 @@ function montre(){
   $$('.niv').forEach((l,i)=>{l.hidden=i>=X.n;$$('button',l).forEach((b,v)=>b.setAttribute('aria-pressed',v===X.niv[i]))});
   $('.niv .qui').textContent=X.n>1?'En haut':'Niveau';$('.niv .seg').setAttribute('aria-label',X.n>1?'Niveau du joueur du haut':'Niveau du joueur');
   const l=$('.loupe');l.hidden=X.n>1;l.setAttribute('aria-pressed',!!X.pres);
-  const ici=X.niv.slice(0,X.n);$$('.regle li').forEach((l,v)=>l.classList.toggle('ici',ici.includes(v)))}
+  const ici=X.niv.slice(0,X.n);$$('.regle ol').forEach((o,i)=>$$('li',o).forEach((l,v)=>l.classList.toggle('ici',i===X.n-1&&ici.includes(v))))}
 const cle=()=>'#'+(X.n>1?'deux':'seul')+X.niv.slice(0,X.n).map(v=>'-'+NIV[v].j).join('')+(X.pres&&X.n<2?'-pres':'');
 function change(nb){
   montre();try{history.replaceState(null,'',cle())}catch(_){}

@@ -16,7 +16,7 @@ function posture(c,j,o){
   for(const e of L){
    const arr=e.tc-t,q=t-e.tc,f=t-e.tf,G=PF.touches[e.n];
    /* de 0 à 1 : il se prépare a secondes avant de toucher, et revient plus ou moins vite (v) */
-   const w=(a,v=8)=>arr>0?1-smooth(.02,a,arr):f<0?1:Math.exp(-v*f);
+   const w=(a,v=8)=>arr>0?1-smooth(.02,a,arr):f<0?1:relache(f,v*1.7);
    if(e.n==='cuisse'){vers(ja,e.g,w(G.av),JAMBE.cuisse);aller('be',-.13,w(G.av+.1))}
    else if(e.n==='talon'){vers(ja,e.g,w(G.av),JAMBE.talon);aller('be',.36,w(G.av+.16,6));aller('te',.10,w(.4,6))}
    else if(e.n==='epaule'){const k=w(.20,9),creux=arr>0?smooth(.44,.26,arr)*(1-k):0;o.eg=e.g;aller('ga',-e.g*.20,k);o.ga+=e.g*.10*creux;aller('ep',1,k);aller('ro',-e.g*.26,w(.34,7));o.acc+=.035*creux}

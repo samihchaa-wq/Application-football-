@@ -6,6 +6,8 @@ const {lerp,clamp,smooth,Spring}=PF,PI=Math.PI,TAU=PI*2,hyp=Math.hypot,RAYON=9.1
 const COUCHE=60*PI/180,SI=Math.sin(COUCHE),CO=Math.cos(COUCHE),LEV=1.4; /* LEV : les joueurs passent toujours devant ce qui est peint au sol */
 const col=h=>new T.Color(h),rnd=(a,b)=>a+Math.random()*(b-a);
 let R=null; /* un seul rendu pour toute la page */
+/* après un geste, le membre accompagne le ballon un instant, puis revient sans à-coup */
+const relache=(q,v)=>{q=Math.max(0,q)*v;return(1+q)*Math.exp(-q)};
 /*JOUEUR*/
 /*GESTES*/
 
@@ -276,12 +278,17 @@ Object.assign(PF.terrain,{
   c.fig=[...c.j];if(c.traceur)c.fig.push(c.traceur.j);if(c.co)c.fig.push(c.co);if(c.tond)c.fig.push(c.tond.j);
   for(const j of c.fig){const v=hyp(j.vx||0,j.vy||0)/c.Tj,run=smooth(.25,1.5,v),A=clamp(.12+v*.105,0,.52);j.run=lerp(j.run||0,run,Math.min(1,dt*10));j.A=lerp(j.A||0,A,Math.min(1,dt*8));j.fo=(j.fo===undefined?j.ph:j.fo)+Math.min(17,v*PI/(2*Math.max(.16,A)))*dt;
    /* il prépare son geste avant que le ballon arrive */
-   {const L=j.ge||(j.ge=[]);let k=0,ap=0,sa=0,cr=0;j.hoc=0;
-    for(const e of L){const arr=e.tc-t,f=arr>0?0:Math.exp(-8*(t-Math.max(e.tc,e.tf)));
-     if(e.n==='pied'||e.n==='tour'){const w=arr>0?1-smooth(.02,.26,arr):f;if(arr<.26&&(arr>0||w>.05))j.kg3=e.g;k=Math.max(k,w)}
-     else if(e.n==='tete'){sa=Math.max(sa,f*.16,arr>0&&arr<.16?.16-arr:0);if(arr<.42&&arr>.14)cr=1;j.hoc=Math.max(j.hoc,f)}}
-    j.k3=k;j.kg3=j.kg3||j.cote;j.lat=c.dos?c.dos(j):0;j.sa3=sa;j.crs=lerp(j.crs||0,cr,Math.min(1,dt*12));if(L.length)j.ge=L.filter(e=>t<e.tf+1)}
-   const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;if(Math.abs(q)>2)q*=.25;if(hyp(b.x-j.x,b.y-j.y)<.8||b.m==='tenu'&&b.chez===j)q=0;if(j===c.co)q=clamp(q*.6,-.55,.55);j.hd=lerp(j.hd||0,q,Math.min(1,dt*7));
+   {const L=j.ge||(j.ge=[]),kp=[0,0];let sa=0,cr=0;j.hoc=0;
+    for(const e of L){const arr=e.tc-t,f=arr>0?0:relache(t-Math.max(e.tc,e.tf),14);
+     if(e.n==='pied'||e.n==='tour'){const w=arr>0?1-smooth(.02,.32,arr):f,i=e.g>0?1:0;kp[i]=Math.max(kp[i],w)}
+     else if(e.n==='tete'){ /* il fléchit, saute, frappe au plus haut, retombe en amortissant ; la tête recule un peu avant de frapper */
+      sa=Math.max(sa,.16*(1-(arr/.20)*(arr/.20)));if(arr<.46&&arr>.18||arr<-.16&&arr>-.30)cr=arr>0?1:.6;j.hoc+=arr>0?lerp(-.35*smooth(.40,.14,arr),1,smooth(.13,0,arr)):f}}
+    /* une jambe redescend pendant que l'autre monte : on passe par les deux pieds au sol, jamais d'un pied à l'autre d'un coup */
+    j.k3=Math.abs(kp[1]-kp[0]);j.kg3=kp[1]===kp[0]?j.kg3||j.cote:kp[1]>kp[0]?1:-1;j.piv=lerp(j.piv||0,smooth(.9,3.2,Math.abs(j.vd||0))*(1-j.run),Math.min(1,dt*12));j.fo+=j.piv*11*dt;j.lat=c.dos?c.dos(j):0;j.sa3=sa;j.crs=lerp(j.crs||0,cr,Math.min(1,dt*12));if(L.length)j.ge=L.filter(e=>t<e.tf+1)}
+   const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
+   /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
+   j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
+   j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));j.lev=lerp(j.lev||0,.6*smooth(1.35,2.1,b.z/c.Tj),Math.min(1,dt*8));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
    if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.att=j===c.co?(j.attT+=4,j.att===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
@@ -321,7 +328,7 @@ Object.assign(PF.terrain,{
   const ya=c.V.ya.x,cs=Math.cos(ya),sn=Math.sin(ya),ici=(x,z)=>[x*cs-z*sn,x*sn+z*cs],P3=(x,h,z)=>{const[X,Z]=ici(x,z);return pose3(X,h,Z)};for(const m of[G.M,G.B,R.H.M,R.H.B,R.num])m.rotation.y=ya;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
-   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:j.sa3||0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,k:j.k3||0,kg:j.kg3||1,lat:j.lat,cr:j.crs,eq:b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,hoche:j.hoc||0,leve:!seul&&b.z>1.7*c.Tj?.6:0,peau:j.peau,ch:j.ch,cf:j.cf,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:j.sa3||0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,k:j.k3||0,kg:j.kg3||1,lat:j.lat,cr:j.crs,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,hoche:j.hoc||0,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    posture(c,j,o);corps(o);
    if(!seul&&nn<47){{const[r,h,f]=o.axe,q=(coach?.33:.225)*s,l=(coach?.33:.235)*s;m4.set(r[0]*q,h[0]*l,f[0]*q,o.dos[0],r[1]*q,h[1]*l,f[1]*q,o.dos[1],r[2]*q,h[2]*l,f[2]*q,o.dos[2],0,0,0,1);R.num.setMatrixAt(nn,m4)}const T1=j.ten,q=j.oc>.5,k=C(q?'#14211a':T1.n),b=C(q?T1.z:T1.m);R.numC.setXYZW(nn,k.r,k.g,k.b,coach?31:(j.num-1)%31);R.numO.setXYZ(nn,b.r,b.g,b.b);nn++}
    if(trace)machine(G,{x:jx,y:jz,d},s)});

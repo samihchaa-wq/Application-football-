@@ -1,5 +1,5 @@
 // compte.js : fait jouer longtemps sans dessiner, et vérifie la règle : jamais plus de touches que le niveau, seulement les gestes connus,
-// à deux le ballon ne tombe jamais, seul il tombe jusqu'à 75 jours et plus jamais à 100. node compte.js [secondes]
+// à deux le ballon ne tombe jamais ; seul il jongle sans s'arrêter, et le ballon ne tombe qu'au niveau de départ. node compte.js [secondes]
 const A=require('./atelier');const S=+(process.argv[2]||90);
 (async()=>{const b=await A.nav();const p=await A.page(b,__dirname+'/index.html',{hash:'seul',dpr:1});
  const R=await p.evaluate(S=>{
@@ -17,12 +17,12 @@ const A=require('./atelier');const S=+(process.argv[2]||90);
    return{n,niv,nt:J.nt,G,modes,sol,saut:+saut.toFixed(3),ou}};
   for(let v=0;v<5;v++)X.push(essai(1,[v]));for(let a=0;a<5;a++)for(let q=a;q<5;q++)X.push(essai(2,[a,q]));return X},S);
  const N=[[1,['pied']],[2,['pied']],[3,['pied','tete','cuisse']],[4,['pied','tete','cuisse','talon','epaule']],[5,['pied','tete','cuisse','talon','epaule','tour','nuque','pose']]];let mal=0;
- for(const r of R){for(const i of r.niv.map((_,i)=>i)){const v=r.niv[i],G=r.G.filter(g=>g.j===i),seul=r.n===1,h={},fin={},tous={};let maxi=0,inc=0;
-   G.forEach(g=>{h[g.g.length]=(h[g.g.length]||0)+1;maxi=Math.max(maxi,g.g.length);fin[g.g[g.g.length-1]]=(fin[g.g[g.g.length-1]]||0)+1;g.g.forEach(x=>{tous[x]=(tous[x]||0)+1;if(!N[v][1].includes(x))inc++})});
-   const trop=!(seul&&v===4)&&maxi>N[v][0];if(trop||inc)mal++;
-   console.log((seul?'seul':'deux '+r.niv.join('+')).padEnd(9),'niv',v,trop?'TROP':'ok',inc?'INCONNU':'ok','touches',JSON.stringify(h),'renvoi',JSON.stringify(fin),seul||v>2?JSON.stringify(tous):'')}
-  const perdu=!!r.modes.perdu;if(r.n===2&&(perdu||r.sol))mal++,console.log('  !! ballon au sol à deux');if(r.n===1&&(r.niv[0]<4)!==perdu)mal++,console.log('  !! seul : perte inattendue');
+ for(const r of R){const seul=r.n===1,perdu=!!r.modes.perdu;
+  for(const i of r.niv.keys()){const v=r.niv[i],G=r.G.filter(g=>g.j===i),L=r.nt.filter(x=>x[0]===i),tous={},h={};L.forEach(x=>{tous[x[3]]=(tous[x[3]]||0)+1});G.forEach(g=>{h[g.g.length]=(h[g.g.length]||0)+1});
+   const permis=N[v][1].filter(g=>!seul||g!=='pose'),inc=Object.keys(tous).filter(g=>!permis.includes(g)),manque=seul?permis.filter(g=>!tous[g]):[],trop=!seul&&L.some(x=>x[1]>N[v][0]);
+   if(trop||inc.length||manque.length)mal++;
+   console.log((seul?'seul':'deux '+r.niv.join('+')).padEnd(9),'niv',v,trop?'TROP':'ok',inc.length?'INCONNU '+inc:'ok',manque.length?'MANQUE '+manque:'ok',seul?'le plus long '+Math.max(...L.map(x=>x[1])):'touches '+JSON.stringify(h),JSON.stringify(tous))}
+  if(!seul&&(perdu||r.sol))mal++,console.log('  !! ballon au sol à deux');
+  if(seul&&(r.niv[0]>0)===perdu)mal++,console.log('  !! seul : perte inattendue');if(seul&&r.niv[0]&&r.sol)mal++,console.log('  !! seul : ballon au sol');
   console.log('   sol',r.sol,'plus grand saut',r.saut,r.ou,JSON.stringify(r.modes))}
- for(const r of R){for(const[j,k,v,g,m]of r.nt)if(k>N[v][0]||k<1)mal++,console.log('  !! compte',r.niv,k,v);
-  if(r.n===1&&r.niv[0]===4){let av=0,ok=0;for(const[,k,,g]of r.nt){if(k!==(av%5)+1&&av)mal++,console.log('  !! suite',av,k);if((k===5)!==(g==='nuque'&&k===5||g==='pose'))mal++,console.log('  !! pause',k,g);ok+=k===5;av=k}console.log('  seul à 100 jours :',ok,'enchaînements de cinq touches')}}
  console.log(mal?mal+' ANOMALIES':'RÈGLE RESPECTÉE');await b.close()})().catch(e=>{console.log(e.message);process.exit(1)});

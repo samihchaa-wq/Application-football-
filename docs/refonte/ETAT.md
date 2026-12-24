@@ -8,22 +8,25 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **Les sources de l'accueil et des écrans 2 à 5 sont dans `sources/`.** `python3 docs/refonte/sources/construire.py <dossier> <page.html>` refait chaque page de `valides/` à l'identique (vérifié).
 
-**1. En attente de son accord : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`). Sa règle, mot pour mot :
+**1. En attente de son accord : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`), revus après une première validation. Sa règle, mot pour mot. **Seul**, il jongle en continu :
+
+> Niveau 1 : jongle que du pied, mais le fait tomber des fois ; niveau 2 : le fait jamais tomber mais jongle que des pieds ; Niveau 3 : ne le fait jamais tomber et jongle de la tete et de la cuisse aussi ; Niveau 4 : ne la fait jamais tomber et jongle aussi avec le talon et l'épaule ; Niveau 5 : ne la fait jamais tomber et jongle aussi en controle de la nuque et tour du monde
+
+**À plusieurs** :
 
 > au départ : renvoie le ballon en une touche ; 25 j : peut faire deux touches ; 50 j : peut faire 3 touches et le renvoyer de la tête, cuisse ; 75 j : peut faire 4 touches et renvoyer tête, cuisse, talon, épaule ; 100 j : peut faire 5 touches, faire un tour du monde, poser sur la nuque, talon, ce que tu veux
 
 - Les jours sont ceux où le joueur a ouvert l'appli, un par jour au plus ; le niveau ne redescend jamais. But : récompenser ceux qui sont fidèles.
 - Demandé : « une maquette où je peux choisir le niveau d'un joueur et s'il est seul ou à plusieurs (2, ça suffit) ». Rien de plus.
 - Fait : tous les gestes, les cinq niveaux, seul et à deux, la page avec ses boutons, la ligne qui dit la touche en cours, la vue « De près ».
-- Vérifié : la règle (`node docs/refonte/ecrans/jonglage/compte.js 100` : jamais plus de touches ni d'autres gestes que le niveau, ballon jamais au sol à deux) ; l'affichage en 393 et 360 de large et sur ordinateur.
-- Vérifié aussi le 24 décembre 2026 : « Réduire les animations » (tout est figé, un bouton relance), 3D refusée (version simplifiée, qui joue), téléphone quatre fois plus lent, 58 changements de niveau pendant le jeu (la règle tient, le ballon ne se perd jamais).
-- **Montré, attend son accord.** Pas vérifié : moteur de Safari et vrai iPhone.
+- Demandé ensuite : « fluide, naturel, cohérent », quand ils reçoivent, touchent, contrôlent et passent. Fait : ils pivotent avec de l'élan et jamais plus qu'il ne faut, s'ouvrent vers celui à qui ils renvoient, la tête et les bras ne sautent plus d'une position à l'autre, le ballon vole droit, le tour du monde a son poids, le brassard ne clignote plus. **À reprendre dans l'accueil et Profil** (`j.ver`, `oriente`, `relache`).
+- Vérifié : la règle (`compte.js 90`), les à-coups (`fluide.js`), les contacts image par image (`contact.js`, `film.js`), 100 changements de niveau pendant le jeu, « Réduire les animations », 3D refusée, téléphone quatre fois plus lent, 393 et 360 de large, ordinateur. Pas vérifié : moteur de Safari et vrai iPhone.
 - Le panneau du bas est à 99,6 % d'opacité exprès : tout à fait opaque, le haut du terrain n'était plus dessiné.
 - Adresses utiles : `#seul-75`, `#deux-100-25`, `#seul-100-pres`.
 - Rythme réel : un joueur régulier (6 jours par mois) atteint 25 jours en 4 mois environ, 100 en 17 mois. À lui dire.
 - Ne pas mettre de vrai nom de joueur dans l'appli. Les ratés dans le cercle ont été refusés.
 
-**2. Après son oui** : le badge « 25, 50, 75, 100 jours » dans le style des autres (ne pas redessiner ceux qui existent), les niveaux dans la brésilienne complète (14 à 30 joueurs, coach), l'avatar de Profil qui jongle selon le niveau, puis `valides/1-accueil.html`.
+**2. Après son oui** : le badge « 25, 50, 75, 100 jours » dans le style des autres (ne pas redessiner ceux qui existent) : le moule de l'appli (`BadgeEmblem`) avec les couleurs des badges de carrière (#4FA9E8, #1E3A8A, #7C3AED, #1C1C24 avec étoile) ; pas l'image 📅, elle affiche une date en anglais, les niveaux dans la brésilienne complète (14 à 30 joueurs, coach), l'avatar de Profil qui jongle selon le niveau, puis `valides/1-accueil.html`.
 
 **3. Ensuite, à proposer un par un** : le jongleur de chacun (son avatar) sur l'accueil ; l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
 
