@@ -37,4 +37,4 @@
 32 à 35. Corriger, recommencer, reprendre la main, pause : enlevés (toujours là)
 36 à 39. Temps de jeu, compteurs de passages, prochaines sorties, couleurs des salves : enlevés (toujours affichés)
 40. Prénoms sans portraits : enlevé (les photos des joueurs restent)
-41. Journal du coach déplié : à confirmer
+41. Journal du coach déplié : enlevé (replié, il s’ouvre d’un doigt)
