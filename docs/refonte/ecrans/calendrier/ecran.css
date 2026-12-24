@@ -52,4 +52,4 @@ div.ca-m .ca-t{padding-right:var(--m)}
 .ca-e .fait{color:var(--gris)}
 .ca-x{padding:0 var(--m) 8px;text-align:right}
 /* le fond des amicaux est plus clair : le rouge et « VS » aussi */
-.ca .vs{color:#dbe3ec}.ca.am [data-r=perdu]{color:#ff9aa2}
+.ca .qui .vs{color:#fff}.ca.am [data-r=perdu] b,.ca.am [data-r=perdu] em{color:#ffb0b6}

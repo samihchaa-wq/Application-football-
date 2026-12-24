@@ -7,6 +7,7 @@ import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
@@ -74,10 +75,34 @@ class _Stats implements StatisticsRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+List<StatisticsBadgeEmblemData> _b(String code, String emoji, String couleur, String cat,
+        {String? metric, String? v, String? nom, bool star = false, int n = 1}) =>
+    [
+      StatisticsBadgeEmblemData(
+          emoji: emoji, imageUrl: null, color: couleur, valueLabel: v, category: cat, hasStar: star, stars: n,
+          descriptor: badgeDescriptorFor(code: code, metric: metric, category: cat, name: nom))
+    ];
+/// Les badges portés, à droite du nom.
+final _portes = {
+  'Corentin': _b('goals__25', '⚽', '#4FA9E8', 'all_time', metric: 'goals', v: '41'),
+  'Hugo': _b('max_match_goals__3', '🎩', '#F1706E', 'faits_de_jeu', metric: 'max_match_goals'),
+  'Karim': _b('title_top_scorer', '🥇', '#5FC9D9', 'palmares', metric: 'title_top_scorer', star: true, n: 2),
+  'Gaël': _b('goals_season__5', '⚽', '#6E7A86', 'saison', metric: 'goals_season', v: '5'),
+  'Pierre-Emmanuel': _b('matches_played__50', '👟', '#4FA9E8', 'all_time', metric: 'matches_played', v: '58'),
+  'Théo': _b('custom_clutch', '⏱️', '#D7263D', 'faits_de_jeu', nom: 'Clutch'),
+  'Samba': _b('matches_played__50', '👟', '#4FA9E8', 'all_time', metric: 'matches_played', v: '58'),
+};
+
+/// Les emojis, que l'essai n'affiche pas tout seul.
+Widget _e(Widget page) => Builder(
+    builder: (c) => Theme(
+        data: Theme.of(c).copyWith(textTheme: Theme.of(c).textTheme.apply(fontFamilyFallback: const ['Emoji'])),
+        child: page));
+
 List<Override> _r(bool vide) => [
       authControllerProvider.overrideWith((ref) => _Etat()),
       statisticsRepositoryProvider.overrideWithValue(_Stats(vide)),
-      statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
+      statisticsBadgeEmblemsProvider.overrideWith((ref) async => _portes),
       clubModulesProvider.overrideWith((ref) async => const ClubModules.allEnabled()),
     ];
 
@@ -93,7 +118,7 @@ void main() {
     ]) {
       telephone(t, h);
       await t.pumpWidget(appli(
-          Navigator(key: UniqueKey(), onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => StatsHubPage(initialSection: partie))),
+          Navigator(key: UniqueKey(), onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => _e(StatsHubPage(initialSection: partie)))),
           onglet: 2, reglages: _r(vide)));
       await attends(t);
       await photo(t, nom);

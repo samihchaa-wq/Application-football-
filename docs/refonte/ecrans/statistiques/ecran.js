@@ -9,14 +9,17 @@ const L={actuelle:[['Corentin','CO',11,6,4,3,2,7,2,2],['Hugo','HU',11,2,3,3,1,7,
  toutes:[['Pierre-Emmanuel','PI',142,9,2,31,6,78,24,40],['Corentin','CO',118,54,4,28,17,69,19,30],['Hugo','HU',104,21,3,25,8,60,17,27],['Samba','SA',77,12,1,18,3,43,13,21],['Karim','KB',58,41,2,14,9,34,9,15],['Yanis','YA',55,0,0,16,5,32,9,14],['Margaux','MA',30,8,3,7,2,17,5,8],['Théo','TH',10,1,5,3,1,6,2,2]]};
 /* le mot de la colonne, puis son nom entier, écrit en haut du tableau */
 const COL=[['Matchs','Matchs joués'],['Buts','Buts'],['Passes','Passes décisives'],['Clean sheets','Clean sheets, les matchs sans but encaissé'],['Homme du match','Homme du match'],['Gagnés','Matchs gagnés'],['Nuls','Matchs nuls'],['Perdus','Matchs perdus']];
-const PORTE={Karim:'buteur',Hugo:'triple'};
+const PORTE={Corentin:'confirme',Hugo:'triple',Karim:'buteur','Gaël':'p-gachette','Pierre-Emmanuel':'fidele','Théo':'clutch',Samba:'fidele'};
 const sans=(k)=>k===2&&E.p==='precedente';/* les passes n'étaient pas encore suivies */
-const joueurs=()=>{const k=E.tri,v=j=>j[k+2],l=L[E.p].slice().sort((a,b)=>(E.desc?1:-1)*(v(b)-v(a))||a[0].localeCompare(b[0],'fr'));let r=0;
- return`<section class="bloc bu st-c" aria-label="Statistiques des joueurs"><div class="st-t"><p>Classés par <b>${COL[k][1][0].toLowerCase()+COL[k][1].slice(1)}</b></p><div class="st-g">${COL.map(([n],i)=>`<button data-f="trie" data-v="${i}" aria-pressed="${i===k}" type="button">${n}</button>`).join('')}</div></div><ul class="lignes">${l.map((j,i)=>{if(!i||v(l[i-1])!==v(j))r=i+1;const rang=v(j)||!k?r:'–';
- return`<li data-cle="${j[0]}"><button class="st-l${j[0]==='Karim'?' moi':''}" data-f="fiche" data-v="${j[0]}" type="button"><span class="st-q"><i>${sans(k)?'–':rang}</i>${PHOTO(j[0],j[1])}<strong>${j[0]}</strong>${PORTE[j[0]]?`<img src='${window.EMBLEMES[PORTE[j[0]]]}' alt="">`:''}</span><span class="st-g">${COL.map(([n],x)=>`<em class="${x===k?'tri':''}">${sans(x)?'–':j[x+2]}</em>`).join('')}</span></button></li>`}).join('')}</ul></section>`};
+const joueurs=()=>{const k=E.tri,nom=k<0,v=j=>j[k+2],sens=E.desc?1:-1,l=L[E.p].slice().sort((a,b)=>nom?sens*a[0].localeCompare(b[0],'fr'):sens*(v(b)-v(a))||a[0].localeCompare(b[0],'fr'));let r=0;
+ return`<section class="bloc bu st-c" aria-label="Statistiques des joueurs"><div class="st-t"><p>Classés par <b>${nom?'nom':COL[k][1][0].toLowerCase()+COL[k][1].slice(1)}</b></p><div class="st-x"><div class="st-g"><button class="st-q" data-f="trie" data-v="-1" aria-pressed="${nom}" type="button">Joueur</button>${COL.map(([n],i)=>`<button data-f="trie" data-v="${i}" aria-pressed="${i===k}" type="button">${n}</button>`).join('')}</div></div></div><div class="st-x"><ul class="lignes">${l.map((j,i)=>{if(!i||nom||v(l[i-1])!==v(j))r=i+1;const rang=nom||v(j)||!k?r:'–';
+ return`<li data-cle="${j[0]}"><button class="st-g st-l${j[0]==='Karim'?' moi':''}" data-f="fiche" data-v="${j[0]}" type="button"><span class="st-q"><i>${sans(k)?'–':rang}</i>${PHOTO(j[0],j[1])}<strong>${j[0]}</strong>${PORTE[j[0]]?`<img src='${window.EMBLEMES[PORTE[j[0]]]}' alt="">`:''}</span>${COL.map(([n],x)=>`<em class="${x===k?'tri':''}">${sans(x)?'–':j[x+2]}</em>`).join('')}</button></li>`}).join('')}</ul></div></section>`};
+/* les titres et les chiffres glissent ensemble. On voit toujours la moitié de la colonne suivante : on comprend que ça glisse */
+const glisse=F=>{const X=$$('.st-x',F);if(!X.length)return;const w=X[0].clientWidth-$('.st-q',F).offsetWidth,n=Math.max(1,Math.floor(w/46-.5))+.5;$('.st-c',F).style.setProperty('--col',w/n+'px');
+ X.forEach(x=>{x.scrollLeft=E.x||0;x.addEventListener('scroll',()=>{E.x=x.scrollLeft;X.forEach(y=>{if(y!==x&&Math.abs(y.scrollLeft-E.x)>.5)y.scrollLeft=E.x})},{passive:true})})};
 
 /* ================= l'équipe ================= */
-const T={actuelle:{g:7,n:2,p:2,bp:28,bc:12,der:'VNDNV',ec:{'-2':1,'-1':1,0:2,1:2,2:2,3:1,4:1,6:1},se:[[4,'du 13 septembre au 11 octobre 2026'],[6,'du 13 septembre au 8 novembre 2026'],[1,'le 22 novembre 2026'],[2,'du 6 au 13 décembre 2026']]},
+const T={actuelle:{g:7,n:2,p:2,bp:28,bc:12,der:'VVDNV',ec:{'-2':1,'-1':1,0:2,1:2,2:2,3:1,4:1,6:1},se:[[4,'du 13 septembre au 11 octobre 2026'],[6,'du 13 septembre au 8 novembre 2026'],[1,'le 22 novembre 2026'],[2,'du 6 au 13 décembre 2026']]},
  precedente:{g:14,n:4,p:6,bp:55,bc:34,ec:{'-4':1,'-2':2,'-1':3,0:4,1:5,2:4,3:3,4:1,7:1},se:[[5,'du 1er mars au 5 avril 2026'],[8,'du 1er mars au 3 mai 2026'],[2,'du 9 au 16 novembre 2025'],[4,'du 2 au 30 novembre 2025']]},
  toutes:{g:81,n:25,p:42,bp:331,bc:217,ec:{'-7':1,'-5':2,'-4':4,'-3':7,'-2':12,'-1':16,0:25,1:24,2:21,3:14,4:9,5:6,6:4,7:2,9:1},se:[[9,'du 3 mars au 12 mai 2024'],[14,'du 21 janvier au 2 juin 2024'],[4,'du 6 au 27 octobre 2019'],[7,'du 6 octobre au 24 novembre 2019']]}};
 const RIEN={g:0,n:0,p:0,bp:0,bc:0,ec:{},se:[[0,''],[0,''],[0,''],[0,'']]};
@@ -41,7 +44,7 @@ const seule=(i,t,p,b='')=>`<section class="bloc seule">${ico(i)}<h2 class="st-v"
 const page=()=>({titre:'Stats',menu:'stats',actions:ACTS,
  corps:PF.onglets([['joueurs','Joueurs'],['equipe','Équipe'],['prono','Prono']],E.o,'partie','og','Stats')+`<div class="st-per">${PF.onglets(PER,E.p,'periode','seg','Période')}</div>`
  +(E.panne?seule('wifi_off','Statistiques indisponibles','Pas de connexion. Vérifie ton réseau, puis réessaie.','<button class="noir" data-f="reessaie" type="button">Réessayer</button>')
-  :E.o==='equipe'?equipe():E.vide?seule('bar_chart','Pas encore de statistiques',E.p==='precedente'?'Aucune statistique pour la saison précédente.':'Les stats apparaîtront après le premier match validé.'):joueurs())});
+  :E.o==='equipe'?equipe():E.vide?seule('bar_chart','Pas encore de statistiques',E.p==='precedente'?'Aucune statistique pour la saison précédente.':'Les stats apparaîtront après le premier match validé.'):joueurs()),apres:glisse});
 PF.geste('trie',b=>{const k=+b.dataset.v;if(E.tri===k)E.desc=!E.desc;else{E.tri=k;E.desc=true}PF.redessine()});
 PF.geste('periode',b=>{if(E.p!==b.dataset.v){E.p=b.dataset.v;PF.redessine()}});
 PF.geste('partie',b=>{const v=b.dataset.v;if(v===E.o)return;if(v==='prono'){PF.toast('Ouvre le classement des pronos, déjà dessiné.');return}E.o=v;PF.redessine();$('.fc',stage()).scrollTop=0});
@@ -50,7 +53,7 @@ PF.geste('reessaie',()=>{E.panne=0;PF.redessine()});
 [['badges','l’armoire à badges'],['cloche','les notifications'],['reglages','les paramètres']].forEach(([k,n])=>PF.geste('h-'+k,()=>PF.toast(`Ouvre ${n}, comme aujourd’hui.`)));
 
 const S=(groupe,id,nom,avant,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran:page,dit,debut(){E={o:'joueurs',p:'actuelle',tri:0,desc:true,...plus}}});
-S('Les joueurs','stats','La saison','stats',{},["Les huit chiffres sont tous visibles, sans glisser sur le côté. Aucune colonne n'est coupée.","Plus d'abréviations : les mots sont en haut des colonnes, et y restent quand on défile.","Une ligne dit toujours sur quoi on classe. Touche une colonne pour changer, encore une fois pour inverser.","Les photos sont là, et ta ligne est en blanc."]);
+S('Les joueurs','stats','La saison','stats',{},["Une ligne par joueur, comme aujourd'hui. Le joueur reste à gauche, les chiffres glissent vers la droite.","Plus d'abréviations : les mots sont en haut des colonnes, et y restent quand on descend.","Une ligne dit toujours sur quoi on classe. Touche une colonne pour changer, encore une fois pour inverser.","Les photos sont là, et ta ligne est en blanc.","Le badge porté par chaque joueur est à droite, comme aujourd'hui. Les badges ne sont pas redessinés."]);
 S('Les joueurs','stats-buts','Classés par buts','stats-buts',{tri:1},["Un joueur à zéro n'a pas de rang, comme aujourd'hui."]);
 S('Les joueurs','stats-vide','Aucun match joué','stats-vide',{vide:1},["Les mots d'aujourd'hui."]);
 S('Les joueurs','stats-panne','Pas de réseau','stats-vide',{panne:1},["Un bouton pour réessayer."]);
