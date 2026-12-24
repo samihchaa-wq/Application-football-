@@ -15,3 +15,11 @@
 10. Notification composition publiée : enlevé (toujours envoyée)
 
 ## Matchs
+11. Match en direct (oui ou non) : gardé
+12. Météo du match : enlevé (toujours affichée)
+13. Durée d'un match : gardé
+14. Délai de correction du résultat : enlevé (24 heures)
+15. Logo du club dans les affiches : enlevé (toujours affiché)
+16 à 19. Notifications match annulé ou déplacé, annulation, date, horaire : enlevés (toujours envoyées)
+
+## Composition et vidéo
