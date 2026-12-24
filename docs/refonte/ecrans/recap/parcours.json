@@ -1,0 +1,8 @@
+{
+  "debut": ["@touche", "@touche,@touche", "@son", "@ferme"],
+  "fiche": ["@ailleurs"],
+  "vote-accueil": ["@commence", "@commence,@nomme/Yanis,@valide", "@commence,@passe,@passe,@passe"],
+  "vote": ["@nomme/Hugo", "@nomme/Pierre-Emmanuel,@valide"],
+  "vote-fini": ["@modifie/0", "@modifie/2,@nomme/Hugo,@valide"],
+  "resultats": ["@resultats", "@resultats,@devoile", "@resultats,@devoile,@suivante,@devoile"]
+}
