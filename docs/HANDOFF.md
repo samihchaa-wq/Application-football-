@@ -6,9 +6,10 @@
 
 - **Rien n'a changé dans l'appli.** Il n'y a que des maquettes, et un dossier qui permet à deux assistants de dessiner de la même main : `docs/refonte/`.
 - À lire dans l'ordre : `docs/refonte/LISEZ-MOI.md` (règles, DA, méthode, outils), puis `docs/refonte/ETAT.md` (qui fait quel écran, ce qui est validé).
-- Validés : accueil, fiche match, live, compte rendu. Les quatre pages sont dans `docs/refonte/valides/`. En cours : la composition sur le terrain.
-- Partage : écrans 1 à 15 ici, 16 à 33 par un second compte Claude, chacun sur sa branche et dans ses dossiers.
-- Règle : pas de code de l'appli avant un accord explicite, puis un plan. La page vitrine passe en dernier.
+- Validés : l'accueil et les écrans 2 à 33, réunis sur cette branche. Les pages sont dans `docs/refonte/valides/` et `docs/refonte/ecrans/`. En cours : la page vitrine (1), le dernier écran.
+- Partage : accueil et écrans 1 à 5 ici, 6 à 33 par un second compte Claude, qui a fini.
+- Règle : pas de code de l'appli avant un accord explicite, puis un plan.
+- À reprendre avec la personne : le terrain aéré de la composition pour le Live et le compte rendu ; les niveaux de jonglage (rien de décidé). Détail dans `ETAT.md`.
 - Défaut trouvé dans l'appli actuelle, non corrigé : dans le compte rendu, un joueur convoqué ne peut pas être retiré (toucher un remplaçant n'ouvre jamais la question « Retirer … ? »). La maquette lui donne un bouton visible.
 - Pas vérifié : la fluidité des maquettes sur un vrai iPhone.
 

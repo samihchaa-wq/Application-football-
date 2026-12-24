@@ -210,3 +210,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 ## refonte/audit
 
 - [Lot 1 : les 112 problèmes relevés dans l’appli](refonte/audit/lot-1.md) — Texte complet de l’audit commandé par la personne qui pilote le projet, écran par écran. Les mêmes points,…
+
+## refonte/ecrans/reglages-club
+
+- [Réglages du club : ce qu'on garde (décisions prises un par un)](refonte/ecrans/reglages-club/decisions.md) — « Enlevé » = règle fixe pour tous les clubs. Maquette seulement, l'appli n'est pas modifiée.

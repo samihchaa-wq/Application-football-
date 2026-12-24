@@ -4,7 +4,7 @@ Tout pour dessiner un écran dans la nouvelle DA : les règles, la méthode, les
 
 Deux Claude refont le design et la direction artistique (DA) de Petit Filet avec la personne qui pilote le projet. Le résultat doit avoir l'air d'une seule main.
 
-- **Où on en est** : tous les écrans sont validés, sauf la composition (5) et la page vitrine (1), que le premier Claude dessine. Le détail est dans `ETAT.md`.
+- **Où on en est** : tous les écrans sont validés, sauf la page vitrine (1), que le premier Claude dessine. Le détail est dans `ETAT.md`.
 - **Ton travail** : des maquettes, avec un avant / après. **Pas une ligne de l'appli ne change.**
 - **Où tu écris** : seulement dans `docs/refonte/ecrans/<tes écrans>/` et sur tes lignes de `ETAT.md`, sur la branche de ta session.
 
@@ -39,7 +39,7 @@ node docs/refonte/outils/photos.js composants
 
 Regarde ensuite, vraiment, en image :
 
-- les quatre maquettes déjà faites, `valides/1-accueil.html` à `4-compte-rendu.html`. Ouvre-les dans un navigateur en 393 × 852 et photographie-les. C'est le niveau attendu ;
+- les cinq maquettes de référence, `valides/1-accueil.html` à `5-composition.html`. Ouvre-les dans un navigateur en 393 × 852 et photographie-les. C'est le niveau attendu ;
 - le catalogue des morceaux communs, `ecrans/composants` : boutons, choix, bulles, listes, champs, messages, questions, feuilles. **Son code est aussi ton modèle pour écrire un écran** ;
 - l'en-tête de `socle/appli.css` : le sens de chaque couleur et de chaque taille.
 
