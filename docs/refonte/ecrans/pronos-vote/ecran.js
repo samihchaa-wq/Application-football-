@@ -12,14 +12,14 @@ const entete=(milieu,adv,jour,type,bas='')=>{const c=[`<p class="cote">${window.
 /* ================= le prono ================= */
 const COTE=()=>[['Victoire',E.dehors?210:124],['Match nul',E.dehors?305:933],['Défaite',E.dehors?188:1120]];
 const change=()=>E.a!==E.sa||E.b!==E.sb,issue=()=>E.a>E.b?0:E.a===E.b?1:2;
-const etat=()=>E.ferme?'Fermé':E.tot?'Pas encore ouvert':change()&&(E.fait||E.touche)?'À enregistrer':E.fait?'Enregistré':'À saisir';
+const etat=()=>E.ferme?'Fermé':change()&&(E.fait||E.touche)?'À enregistrer':E.fait?'Enregistré':'À saisir';
 const score=()=>E.dehors?`${E.b} – ${E.a}`:`${E.a} – ${E.b}`;
 const montre=()=>E.touche||E.fait;/* rien n'est mis en avant tant qu'on n'a rien choisi */
-const cotes=()=>{const l=COTE().map(([n,v],i)=>`<li class="${montre()&&i===issue()?'ici':''}">${n}<strong>${v} points</strong></li>`);return(E.dehors?l.reverse():l).join('')};
+const cotes=()=>{const l=COTE().map(([n,v],i)=>`<li data-r="${['gagne','nul','perdu'][i]}" class="${montre()&&i===issue()?'ici':''}">${n}<strong>${v} points</strong></li>`);return(E.dehors?l.reverse():l).join('')};
 const LIMITE='Tu peux le changer jusqu’à 9h45, dimanche.';
-const pied=()=>E.ferme?`<p>${E.ferme}</p>`:E.tot?'<p>Disponible à partir du lundi 4 janvier à 12h00.</p>'
+const pied=()=>E.ferme?`<p>${E.ferme}</p>`
  :E.fait&&!change()?`<p>${ico('check')}Prono enregistré</p>`:`<button class="rouge" data-f="enregistre" type="button">Enregistrer ${score().replace(/ /g,NB)}</button>`;
-const compte=(q,nom)=>{const v=E[q],m=E.ferme||E.tot;return`<div class="pv-n"><button data-f="but" data-v="${q}-" type="button" aria-label="Retirer un but pour ${nom}"${m||!v?' disabled':''}>${ico('moins')}</button><b data-q="${q}">${v}</b><button data-f="but" data-v="${q}+" type="button" aria-label="Ajouter un but pour ${nom}"${m?' disabled':''}>${ico('plus')}</button></div>`};
+const compte=(q,nom)=>{const v=E[q],m=E.ferme;return`<div class="pv-n"><button data-f="but" data-v="${q}-" type="button" aria-label="Retirer un but pour ${nom}"${m||!v?' disabled':''}>${ico('moins')}</button><b data-q="${q}">${v}</b><button data-f="but" data-v="${q}+" type="button" aria-label="Ajouter un but pour ${nom}"${m?' disabled':''}>${ico('plus')}</button></div>`};
 const renc=()=>E.jamais?'<section class="bu bloc ren" aria-label="Dernières rencontres"><div class="tete"><h3>Dernières rencontres</h3></div><p>Aucune confrontation précédente.</p></section>'
  :`<section class="bu bloc ren" aria-label="Dernières rencontres"><div class="tete"><h3>Dernières rencontres</h3></div><ul class="cs">${[['20 septembre 2026','3 – 1','gagne','Victoire'],['22 mars 2026','4 – 1','gagne','Victoire'],['5 octobre 2025','0 – 0','nul','Nul']].map(([d,s,r,m])=>`<li><button class="rc" data-f="ailleurs" data-v="ce match" data-r="${r}" type="button"><span>${d}</span><b>${s}</b><em>${m}</em></button></li>`).join('')}</ul></section>`;
 const prono=()=>{const adv=E.long||'AS Montcornu',n=[['a',CLUB],['b',adv]];if(E.dehors)n.reverse();
@@ -28,13 +28,13 @@ const prono=()=>{const adv=E.long||'AS Montcornu',n=[['a',CLUB],['b',adv]];if(E.
  +PF.onglets([['info','Info'],['effectif','Effectif'],['compo','Compo'],['prono','Prono']],'prono','onglet','og','Le match')
  +`<section class="bloc bu" aria-label="Ton prono"><div class="tete"><h3>Ton prono</h3><span class="pv-e${etat()==='Enregistré'?' ok':''}">${etat()}</span></div>
 <div class="pv-s"><span>${n[0][1]}</span><i></i><span>${n[1][1]}</span>${compte(...n[0])}<i>–</i>${compte(...n[1])}</div>
-${E.sanscote?'':`<div class="pv-p"><p>Points à gagner selon le résultat</p><ul class="pv-o">${cotes()}</ul></div>`}<div class="pv-b">${pied()}</div>${E.ferme||E.tot?'':`<p class="pv-l">${LIMITE}</p>`}</section>`+renc()}};
+<div class="pv-p"><p>Points à gagner selon le résultat</p><ul class="pv-o">${cotes()}</ul></div><div class="pv-b">${pied()}</div>${E.ferme?'':`<p class="pv-l">${LIMITE}</p>`}</section>`+renc()}};
 const maj=()=>{const F=stage();['a','b'].forEach(q=>{const b=$(`[data-q=${q}]`,F);if(b.textContent!==String(E[q]))PF.mot(b,String(E[q]),E['s_'+q]);$(`[data-v="${q}-"]`,F).disabled=!E[q]});
  const o=$('.pv-o',F);if(o)$$('li',o).forEach((l,i)=>l.classList.toggle('ici',montre()&&(E.dehors?2-i:i)===issue()));
  const e=$('.pv-e',F);if(e.textContent!==etat())PF.mot(e,etat());e.classList.toggle('ok',etat()==='Enregistré');$('.pv-b',F).innerHTML=pied()};
 PF.geste('but',b=>{const q=b.dataset.v[0],d=b.dataset.v[1]==='+'?1:-1,B=$('[data-q='+q+']',stage());if(B.dataset.v===undefined)B.dataset.v=B.textContent;E[q]=Math.max(0,Math.min(99,E[q]+d));E['s_'+q]=d;E.touche=1;maj()});
 PF.geste('enregistre',()=>{if(E.coupe){E.coupe=0;PF.toast('Connexion interrompue : ton pronostic a peut-être été enregistré. Actualise la page avant de réessayer.');return}E.fait=1;E.sa=E.a;E.sb=E.b;maj();PF.toast('Pronostic enregistré.')});
-const sors=f=>{if(!E.ferme&&!E.tot&&(E.touche&&change()))PF.question('Quitter sans enregistrer'+NB+'?','Ton prono '+score()+' n’est pas enregistré.','Quitter',()=>{E.a=E.sa;E.b=E.sb;E.touche=0;PF.redessine();f()},'Continuer la saisie');else f()};
+const sors=f=>{if(!E.ferme&&(E.touche&&change()))PF.question('Quitter sans enregistrer'+NB+'?','Ton prono '+score()+' n’est pas enregistré.','Quitter',()=>{E.a=E.sa;E.b=E.sb;E.touche=0;PF.redessine();f()},'Continuer la saisie');else f()};
 PF.geste('onglet',b=>{const v=b.dataset.v;if(v!=='prono')sors(()=>PF.toast(`Ouvre l’onglet ${{info:'Info',effectif:'Effectif',compo:'Compo'}[v]}, déjà dessiné.`))});
 
 /* ================= le vote ================= */
@@ -80,11 +80,11 @@ PF.geste('trie',b=>{const k=+b.dataset.v;if(E.tri===k)E.desc=!E.desc;else{E.tri=
 /* ================= les situations ================= */
 const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){E={a:0,b:0,sa:0,sb:0,p:'actuelle',tri:4,desc:true,...plus};if(plus.fait){E.sa=E.a;E.sb=E.b}}});
 const P='Pronostic',V='Homme du match',C='Classement des pronos';
-S(P,'prono','À remplir','prono',prono,{},["Les boutons + et − sont presque trois fois plus grands, et tout tient sans défiler : les dernières rencontres passent sous le prono.","Rien n'est coloré tant que tu n'as rien touché.","« 124 points » : on comprend que ce sont des points à gagner.","L'heure limite est écrite, et le bouton dit le score qu'il enregistre."]);
+S(P,'prono','À remplir','prono',prono,{},["Les boutons + et − sont presque trois fois plus grands, et tout tient sans défiler : les dernières rencontres passent sous le prono.","Rien n'est coloré tant que tu n'as rien touché. Ensuite, le cadre du résultat choisi s'allume : vert si tu fais gagner ton équipe, orange pour un nul, rouge pour une défaite.","« 124 points » : on comprend que ce sont des points à gagner.","L'heure limite est écrite, et le bouton dit le score qu'il enregistre."]);
 S(P,'prono-fait','Déjà enregistré','prono-fait',prono,{a:2,b:1,fait:1},["Change le score : le bouton revient.","Si tu pars sans enregistrer, l'appli demande avant, comme aujourd'hui."]);
 S(P,'prono-dehors','À l’extérieur, nom très long','prono',prono,{dehors:1,long:'Olympique de Saint-Aubin-les-Tilleuls',a:1,b:1,fait:1,jamais:1},["L'équipe qui reçoit est toujours à gauche."]);
-S(P,'prono-sanscote','Club sans cotes','prono',prono,{sanscote:1},["Un réglage du club : pas de points affichés, comme aujourd'hui."]);
-S(P,'prono-tot','Pas encore ouvert','prono',prono,{tot:1},["Une vraie date, au lieu de « J−6 à 12 h, heure de Paris »."]);
+S(P,'prono-nul','Je mise sur un nul','prono-fait',prono,{a:1,b:1,fait:1},["Le cadre du match nul est orange."]);
+S(P,'prono-perdu','Je mise sur une défaite','prono-fait',prono,{a:0,b:2,fait:1},["Le cadre de la défaite est rouge."]);
 S(P,'prono-ferme','Fermé','prono-fait',prono,{a:2,b:1,fait:1,ferme:'Le Live est désormais ouvert.'},["Les mots d'aujourd'hui."]);
 S(P,'prono-coupe','La connexion coupe','prono',prono,{coupe:1,a:2,b:1,touche:1},["Touche « Enregistrer » : l'appli prévient que le prono est peut-être passé."]);
 S(V,'vote','Je vote','vote',match,{},["Une ligne par joueur, buts et passes écrits en mots.","Une seule confirmation, puis le vote est définitif, comme aujourd'hui."]);

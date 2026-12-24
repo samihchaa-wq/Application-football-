@@ -60,3 +60,8 @@
 
 ## Bilan
 13 réglages gardés sur 70 : 1, 2, 4, 5, 11, 13, 21, 24, 47, 61, 62, 63, 64.
+
+## Conséquences sur le prono
+- Plus de « club sans cotes » : les cotes sont toujours calculées. Le match entre nous n'a pas de prono.
+- Plus de « pas encore ouvert » : l'onglet Prono n'apparaît qu'à l'ouverture (réglage 2, à midi). Aujourd'hui, l'admin voit l'onglet avant l'heure : à cacher aussi pour l'admin.
+- Le cadre du résultat choisi s'allume : vert (victoire), orange (nul), rouge (défaite).
