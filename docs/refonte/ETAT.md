@@ -37,9 +37,9 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 28 | Nouvelles conditions | second Claude | validé (`ecrans/club-conditions`) |
 | 29 | Menus Paramètres et Admin | second Claude | validé (`ecrans/parametres-notifications`) |
 | 30 | Notifications (cloche) | second Claude | validé (`ecrans/parametres-notifications`) |
-| 31 | Indisponibilités | second Claude | montré (`ecrans/indisponibilites-erreurs`) |
+| 31 | Indisponibilités | second Claude | validé (`ecrans/indisponibilites-erreurs`) |
 | 32 | Textes légaux | second Claude | validé (`ecrans/club-conditions`) |
-| 33 | Pages d'erreur | second Claude | montré (`ecrans/indisponibilites-erreurs`) |
+| 33 | Pages d'erreur | second Claude | validé (`ecrans/indisponibilites-erreurs`) |
 
 ## Morceaux communs
 
