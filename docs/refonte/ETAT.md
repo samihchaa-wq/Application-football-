@@ -35,8 +35,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 26 | Mot de passe oublié ou à changer | second Claude | validé (`ecrans/connexion`) |
 | 27 | Choix du club | second Claude | validé (`ecrans/club-conditions`) |
 | 28 | Nouvelles conditions | second Claude | validé (`ecrans/club-conditions`) |
-| 29 | Menus Paramètres et Admin | second Claude | à faire |
-| 30 | Notifications (cloche) | second Claude | à faire |
+| 29 | Menus Paramètres et Admin | second Claude | montré (`ecrans/parametres-notifications`) |
+| 30 | Notifications (cloche) | second Claude | montré (`ecrans/parametres-notifications`) |
 | 31 | Indisponibilités | second Claude | à faire |
 | 32 | Textes légaux | second Claude | validé (`ecrans/club-conditions`) |
 | 33 | Pages d'erreur | second Claude | à faire |
