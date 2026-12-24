@@ -1,0 +1,9 @@
+{
+ "effectif":["^400"],"effectif-panne":["@reessaie"],"attente-compte":["@verifie,!1100","@sort"],
+ "demandes":["@neuf","@neuf,@neufOk","@valide/l","@valide/l,@valideOk,!1100","@refuse/m","@onglet/v","@lien"],
+ "membres":["^500","@membre/Adam","@membre/Karim","@membre/Karim,@role/admin"],
+ "membre":["^500","@role/coach","@role/dans","@role/admin","@prenom","@photo","@tel","@hist","@passe","@passe,@oui","@archive","@archive,@oui","@supprime","@supprime,@oui"],
+ "membre-sans":["@relier","@supprime"],
+ "file-admin":["^400","@pas/Baptiste,@pas/Baptiste,!900"],
+ "invites":["^400","@match","@ajoute/Sacha Morin","@retire/Léo Martel","@plus/Enzo Vidal","@plus/Enzo Vidal,@arch","@voirArch","@cree","@cree,@creeOk"]
+}

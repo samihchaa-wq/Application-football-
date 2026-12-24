@@ -47,7 +47,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **L'appli entière en une maquette** (`ecrans/appli`, demandée par la personne, en attente de son avis) : `python3 ecrans/appli/faire.py <dossier>` réunit toutes les maquettes, chaque bouton ouvre le vrai écran suivant, avec le choix Joueur / Responsable. À relancer après chaque changement d'une maquette ; si une situation est ajoutée ou renommée, mettre à jour `ecrans.json`. La sortie n'est pas dans le dépôt.
 
-**Écrans de l'appli sans maquette, à décider** : Effectif du club, Liste d'attente, Invités, Équipes et stades, Matchs passés, création et modification d'un match ou d'un événement, attente de validation par un responsable.
+**Derniers écrans dessinés, en attente d'accord** : `ecrans/effectif` (effectif, demandes, fiche d'un membre, liste d'attente, invités, compte en attente) et `ecrans/matchs` (nouveau match, événement, modification, match passé, import, équipes et stades). Photos de l'appli d'aujourd'hui : `python3 ecrans/matchs/photos/faire.py`, pour les deux. À trancher : la page Invités existe dans l'appli mais aucun bouton n'y mène (les invités s'ajoutent depuis l'onglet Effectif du match). Signalements normaux de `controle.js` dans `matchs` : la roue de l'heure et la feuille d'un poste, qui défilent.
 
 **3. Ensuite, à proposer un par un** : le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
 
@@ -95,6 +95,8 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 | 31 | Indisponibilités | second Claude | validé (`ecrans/indisponibilites-erreurs`) |
 | 32 | Textes légaux | second Claude | validé (`ecrans/club-conditions`) |
 | 33 | Pages d'erreur | second Claude | validé (`ecrans/indisponibilites-erreurs`) |
+| 34 | Effectif, demandes, liste d'attente, invités, compte en attente | second Claude | proposé (`ecrans/effectif`) |
+| 35 | Créer et modifier, matchs passés, équipes et stades | second Claude | proposé (`ecrans/matchs`) |
 
 ## Photos des joueurs (décidé par la personne qui pilote le projet le 24 décembre 2026)
 

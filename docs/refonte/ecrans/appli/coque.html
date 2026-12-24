@@ -84,14 +84,14 @@ const resp=()=>role==='resp';
 /* les écrans, rangés pour la liste */
 const RANGES=[
  ['Tous les jours',[['accueil','Accueil'],['calendrier','Calendrier'],['statistiques','Stats'],['joueur-badges','Fiche joueur, classements, badges'],['pronos-vote','Prono et vote'],['recap','Récap et Ballon d’or']]],
- ['Le match',[['fiche','Info et Effectif'],['compo','Composition'],['live','Live'],['compte-rendu','Compte rendu']]],
- ['Toi',[['parametres-notifications','Paramètres et notifications'],['profil','Profil et avatar'],['reglages-notifications','Réglages des notifications'],['indisponibilites-erreurs','Indisponibilité et erreurs']]],
+ ['Le match',[['fiche','Info et Effectif'],['compo','Composition'],['live','Live'],['compte-rendu','Compte rendu'],['matchs','Créer un match, matchs passés, équipes']]],
+ ['Toi',[['parametres-notifications','Paramètres et notifications'],['profil','Profil et avatar'],['reglages-notifications','Réglages des notifications'],['indisponibilites-erreurs','Indisponibilité et erreurs'],['effectif','Effectif, liste d’attente, invités']]],
  ['Le club, pour un responsable',[['reglages-club','Réglages du club'],['identite-maillots','Identité et maillots'],['saison','Saison'],['licences','Licences et dépenses'],['abonnement','Abonnement'],['badges-admin','Badges'],['notifier','Envoyer une notification']]],
  ['Entrer dans l’appli',[['connexion','Connexion et inscription'],['club-conditions','Choix du club et textes']]],
  ['Petit Filet',[['gestionnaire','Espace gestionnaire']]]];
 /* le nom écrit en haut, quand un même écran a plusieurs onglets */
-const COURT={compo:'Match',live:'Match, Live','joueur-badges':'Fiche et badges','parametres-notifications':'Paramètres'};
-const MANQUE=['Effectif','Liste d’attente','Invités','Équipes et stades','Matchs passés','Nouveau match ou événement'];
+const COURT={compo:'Match',live:'Match, Live','joueur-badges':'Fiche et badges','parametres-notifications':'Paramètres',effectif:'Effectif',matchs:'Matchs'};
+
 const NOM=Object.fromEntries(RANGES.flatMap(r=>r[1]));
 
 /* une phrase des maquettes -> l'écran à ouvrir : [page, situation, options], ou 'retour', ou {manque:'Titre'} */
@@ -104,15 +104,15 @@ function cible(t,b){
  let m;
  if(/arrière|d’avant|^Referme|^Revient|^Retour au/.test(t))return'retour';
  if(m=t.match(/(?:onglet|écran) (Info|Effectif|Compo|Prono|Live)/)){const a=cadres.get('accueil');direct=m[1]==='Live'||m[1]!=='Prono'&&!!a&&/^(rang|direct|mitemps|fin)$/.test(a.id);return match(m[1].toLowerCase())}
- if(/cette étape/.test(t)){if(/Logo/.test(b))return['identite-maillots','identite'];if(/saison/.test(b))return['saison','aucune'];if(/Inviter/.test(b))return['reglages-club','invitation'];return{manque:'Nouveau match'}}
- if(/écran d’attente/.test(t))return{manque:'En attente d’un responsable'};
+ if(/cette étape/.test(t)){if(/Logo/.test(b))return['identite-maillots','identite'];if(/saison/.test(b))return['saison','aucune'];if(/Inviter/.test(b))return['reglages-club','invitation'];return['matchs','nouveau']}
+ if(/écran d’attente/.test(t))return['effectif','attente-compte'];
  if(/Connexion s’ouvre|écran Connexion/.test(t))return['connexion','connexion'];
- if(/création d’un match/.test(t))return{manque:'Nouveau match ou événement'};
- if(/modification (de|du)/.test(t))return{manque:/événement/.test(t)?'Modifier l’événement':'Modifier le match'};
- if(/liste d’attente/.test(t))return{manque:'Liste d’attente'};
- if(/l’effectif/.test(t))return{manque:'Effectif'};
- if(/matchs passés/.test(t))return{manque:'Matchs passés'};
- if(/équipes et les stades/.test(t))return{manque:'Équipes et stades'};
+ if(/création d’un match/.test(t))return['matchs','nouveau'];
+ if(/modification (de|du)/.test(t))return['matchs',/événement/.test(t)?'modifier-evenement':'modifier'];
+ if(/liste d’attente/.test(t))return['effectif',resp()?'file-admin':'file'];
+ if(/l’effectif/.test(t))return['effectif',resp()?'demandes':'effectif'];
+ if(/matchs passés/.test(t))return['matchs','passe'];
+ if(/équipes et les stades/.test(t))return['matchs','equipes'];
  if(/saisie du compte rendu/.test(t))return['compte-rendu','valider'];
  if(/dernier match|compte rendu/.test(t))return['compte-rendu',resp()?'admin':'fini'];
  if(/ce match/.test(t))return['compte-rendu','clos'];
@@ -183,16 +183,15 @@ addEventListener('message',e=>{
  if(m.ouvre){const t=cible(m.ouvre,m.bouton||'');if(t)va(t);else{console.warn('sans écran :',m.ouvre);va({manque:m.ouvre.replace(/^Ouvre |, (comme|déjà).*$/g,'')})}}});
 
 /* ---------- autour du téléphone ---------- */
-$('#liste').innerHTML=RANGES.map(([g,l])=>`<h2>${g}</h2>`+l.map(([p,n])=>`<details><summary>${n}</summary>${ECRANS[p].flatMap(([,s])=>s).map(([id,t])=>`<button type="button" data-p="${p}" data-id="${id}">${t}</button>`).join('')}</details>`).join('')).join('')
- +`<h2>Pas encore de maquette</h2>`+MANQUE.map(n=>`<p class="sans">${n}</p>`).join('');
+$('#liste').innerHTML=RANGES.map(([g,l])=>`<h2>${g}</h2>`+l.map(([p,n])=>`<details><summary>${n}</summary>${ECRANS[p].flatMap(([,s])=>s).map(([id,t])=>`<button type="button" data-p="${p}" data-id="${id}">${t}</button>`).join('')}</details>`).join('')).join('');
 const plie=o=>{$('#liste').hidden=!o;$('#tout').setAttribute('aria-expanded',o)};
 $('#tout').addEventListener('click',()=>plie($('#liste').hidden));
 $('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plie(false);const p=b.dataset.p;direct=p==='live';va([p,b.dataset.id],1)});
 $('#mr').addEventListener('click',()=>va('retour'));
 $$('.qui button').forEach(b=>b.addEventListener('click',()=>{if(role===b.dataset.r)return;role=b.dataset.r;$$('.qui button').forEach(x=>x.setAttribute('aria-pressed',x===b));
  /* le même écran, vu par l'autre, quand il existe ; sinon l'accueil */
- const D=[['calendrier','calendrier-prochain','calendrier-joue'],['parametres-notifications','parametres','parametres-admin'],['profil','profil','profil-admin'],['joueur-badges','armoire','armoire-admin'],['reglages-notifications','joueur','admin'],['indisponibilites-erreurs','indispo','indispo-equipe'],['compo','joueur','publiee'],['live','joueur','encours'],['compte-rendu','fini','admin']],h=pile[pile.length-1],d=D.find(x=>x[0]===h.p);
- if(d&&(h.id===d[1]||h.id===d[2])){h.id=d[resp()?2:1];h.neuf=1;montre()}else if(resp()?0:/reglages-club|identite|saison|licences|abonnement|badges-admin|notifier/.test(h.p))va('accueil')}));
+ const D=[['calendrier','calendrier-prochain','calendrier-joue'],['parametres-notifications','parametres','parametres-admin'],['profil','profil','profil-admin'],['joueur-badges','armoire','armoire-admin'],['reglages-notifications','joueur','admin'],['indisponibilites-erreurs','indispo','indispo-equipe'],['compo','joueur','publiee'],['live','joueur','encours'],['compte-rendu','fini','admin'],['effectif','effectif','membres'],['effectif','file','file-admin']],h=pile[pile.length-1],d=D.find(x=>x[0]===h.p&&(x[1]===h.id||x[2]===h.id))||D.find(x=>x[0]===h.p);
+ if(d&&(h.id===d[1]||h.id===d[2])){h.id=d[resp()?2:1];h.neuf=1;montre()}else if(resp()?0:/reglages-club|identite|saison|licences|abonnement|badges-admin|notifier|matchs|effectif/.test(h.p))va('accueil')}));
 const[p0,id0]=(location.hash||'').slice(1).split('--');
 va(ECRANS[p0]&&ECRANS[p0].some(([,s])=>s.some(x=>x[0]===id0))?[p0,id0]:'accueil');
 }
