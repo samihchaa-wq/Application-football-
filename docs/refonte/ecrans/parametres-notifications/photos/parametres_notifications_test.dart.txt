@@ -144,6 +144,10 @@ void main() {
       _n(1, 'badge', 'Badge débloqué', 'Tu as débloqué « Série de 5 ».',
           DateTime(2026, 12, 20, 21, 10)),
     ]));
+    if (nouveau) {
+      await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
+      await attends(t);
+    }
     await t.tap(find.text('Effacer toutes'));
     await attends(t);
     await photo(t, 'notifications-effacer');

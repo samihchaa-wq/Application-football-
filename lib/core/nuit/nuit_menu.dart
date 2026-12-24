@@ -72,6 +72,7 @@ class NuitMenu extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.only(top: 7, bottom: 5),
                             child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 SizedBox(
                                   height: 32,

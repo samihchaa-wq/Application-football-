@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   }
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => PfDialogue(
       scrollable: true,
       title: const Text('Se déconnecter\u00A0?'),
       content: const Text(

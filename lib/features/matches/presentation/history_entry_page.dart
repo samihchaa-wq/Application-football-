@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -102,7 +103,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     if (_draft.starters.isNotEmpty && code != _draft.formation) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: const Text('Changer de dispositif\u00A0?'),
           content: const Text(
@@ -152,7 +153,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: controller.dispose,
-        child: AlertDialog(
+        child: PfDialogue(
           scrollable: true,
           title: const Text('Ancien joueur'),
           content: TextField(

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,7 +91,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     } else {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => PfDialogue(
           scrollable: true,
           title: Text('Supprimer «\u00A0${expense.label}\u00A0» ?'),
           content: const Text(
@@ -349,7 +350,7 @@ class _LabelDialogState extends State<_LabelDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PfDialogue(
         scrollable: true,
         title: Text(widget.title),
         content: TextField(

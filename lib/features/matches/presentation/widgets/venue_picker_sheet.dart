@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
@@ -137,7 +138,7 @@ class _VenueFormDialogState extends State<VenueFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title:
           Text(widget.initial == null ? 'Nouveau stade' : 'Modifier le stade'),

@@ -165,16 +165,28 @@ class NuitDuo extends StatelessWidget {
   final Widget droite;
 
   @override
-  Widget build(BuildContext context) => IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: gauche),
-            const SizedBox(width: 10),
-            Expanded(child: droite),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // Texte très agrandi sur un petit écran : l'un sous l'autre, aucun mot
+    // coupé en deux.
+    if (media.textScaler.scale(1) > 1.35 && media.size.width < 500) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [gauche, const SizedBox(height: 10), droite],
       );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: gauche),
+          const SizedBox(width: 10),
+          Expanded(child: droite),
+        ],
+      ),
+    );
+  }
 }
 
 /// Une icône seule, en haut d'une page. Son nom est dit au lecteur d'écran.

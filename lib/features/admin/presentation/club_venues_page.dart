@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -101,7 +102,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
   Future<void> _delete(ClubVenue venue) async {
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Supprimer ce stade ?'),
             content: Text(

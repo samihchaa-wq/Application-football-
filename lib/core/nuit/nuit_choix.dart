@@ -6,22 +6,40 @@ import 'package:petit_filet/core/nuit/nuit_style.dart';
 /// [dedans] : le même choix, à l'intérieur d'une bulle.
 class NuitOnglets<T> extends StatelessWidget {
   const NuitOnglets({
-    required this.choix,
+    required List<(T, String)> choix,
     required this.valeur,
     required this.onChange,
     this.dedans = false,
     this.nom,
     super.key,
-  });
+  })  : textes = choix,
+        contenus = null;
 
-  final List<(T, String)> choix;
-  final T valeur;
+  /// Le même choix, avec un contenu fait ailleurs (un texte et son nombre…).
+  const NuitOnglets.libre({
+    required List<(T, Widget)> choix,
+    required this.valeur,
+    required this.onChange,
+    this.dedans = false,
+    this.nom,
+    super.key,
+  })  : contenus = choix,
+        textes = null;
+
+  final List<(T, String)>? textes;
+  final List<(T, Widget)>? contenus;
+  final T? valeur;
   final ValueChanged<T>? onChange;
   final bool dedans;
   final String? nom;
 
   @override
   Widget build(BuildContext context) {
+    final choix = contenus ??
+        [
+          for (final (k, t) in textes!)
+            (k, Text(t, textAlign: TextAlign.center))
+        ];
     final n = choix.length;
     final i = choix.indexWhere((c) => c.$1 == valeur);
     final h = Container(
@@ -77,13 +95,13 @@ class NuitOnglets<T> extends StatelessWidget {
                             horizontal: 4,
                             vertical: 4,
                           ),
-                          child: Text(
-                            t,
+                          child: DefaultTextStyle(
                             textAlign: TextAlign.center,
                             style: k == valeur
                                 ? NuitTexte.texte.enDemi
                                     .copyWith(color: Colors.white)
                                 : NuitTexte.texte.enGris,
+                            child: t,
                           ),
                         ),
                       ),
@@ -230,11 +248,15 @@ class NuitInterrupteur extends StatelessWidget {
     required this.valeur,
     required this.onChange,
     this.dit,
+    this.aide,
     super.key,
   });
 
   final String texte;
   final String? dit;
+
+  /// Une aide faite ailleurs, sous le texte.
+  final Widget? aide;
   final bool valeur;
   final ValueChanged<bool>? onChange;
 
@@ -255,7 +277,7 @@ class NuitInterrupteur extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    Expanded(child: _Mots(texte, dit)),
+                    Expanded(child: _Mots(texte, dit, aide)),
                     const SizedBox(width: 12),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -294,10 +316,11 @@ class NuitInterrupteur extends StatelessWidget {
 }
 
 class _Mots extends StatelessWidget {
-  const _Mots(this.texte, this.dit);
+  const _Mots(this.texte, this.dit, [this.aide]);
 
   final String texte;
   final String? dit;
+  final Widget? aide;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -306,6 +329,7 @@ class _Mots extends StatelessWidget {
         children: [
           Text(texte, style: NuitTexte.texte),
           if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
+          if (aide != null) aide!,
         ],
       );
 }

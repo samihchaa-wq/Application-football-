@@ -78,7 +78,7 @@ class CockpitTile extends StatelessWidget {
                     child: Text(
                       title,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         color: AppTheme.textFaint,
                       ),
@@ -103,7 +103,7 @@ class CockpitTile extends StatelessWidget {
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   color: AppTheme.textFaint,
                 ),
@@ -157,7 +157,7 @@ class CockpitCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
                   title.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     letterSpacing: 1.4,
                     color: AppTheme.textFaint,
@@ -245,7 +245,7 @@ class RingGauge extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textFaint),
+            style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
           ),
         ],
       );

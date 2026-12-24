@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -19,6 +20,8 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Le nouvel écran porte son propre en-tête (la corbeille en dépend).
+    if (NouveauDesign.actif) return const NotificationHistoryView();
     return Scaffold(
       appBar: PfAppBar(title: const Text('Notifications')),
       body: const NotificationHistoryView(),
@@ -131,7 +134,7 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
                 child: Text(
                   deviceNote,
-                  style: const TextStyle(color: AppTheme.textFaint),
+                  style: TextStyle(color: AppTheme.textFaint),
                 ),
               ),
             preferencesAsync.when(
@@ -628,7 +631,7 @@ class _EssentialNotificationsCardState
               ],
             ),
             if (unavailable)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(bottom: 8),
                 child: Text(
                   'Indisponibles sur cet appareil',

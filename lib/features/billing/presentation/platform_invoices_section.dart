@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
@@ -230,7 +231,7 @@ class _InvoiceList extends ConsumerWidget {
     // L'émission attribue des numéros définitifs : on demande confirmation.
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Émettre les factures prêtes\u00A0?'),
             content: const Text(
@@ -357,7 +358,7 @@ class _PendingTile extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Écarter cette facture\u00A0?'),
         content: const Text(
@@ -447,7 +448,7 @@ class _SellerDialogState extends State<_SellerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       title: const Text('Tes coordonnées'),
       content: SingleChildScrollView(
         child: Column(
@@ -562,7 +563,7 @@ class _BuyerDialogState extends State<_BuyerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       title: const Text('Coordonnées du club'),
       content: SingleChildScrollView(
         child: Column(

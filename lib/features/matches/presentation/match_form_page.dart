@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -618,7 +619,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: controller.dispose,
-        child: AlertDialog(
+        child: PfDialogue(
           scrollable: true,
           title: const Text('Nouvel adversaire'),
           content: TextField(
@@ -648,7 +649,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     if (alreadyExists) {
       final createAnyway = await showDialog<bool>(
             context: context,
-            builder: (dialogContext) => AlertDialog(
+            builder: (dialogContext) => PfDialogue(
               scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(

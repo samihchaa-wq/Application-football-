@@ -287,7 +287,7 @@ class _Hero extends ConsumerWidget {
         border: Border.all(
           color: AppTheme.primaryBright.withValues(alpha: .35),
         ),
-        gradient: const RadialGradient(
+        gradient: RadialGradient(
           center: Alignment.topRight,
           radius: 1.4,
           colors: [Color(0xFF4A2A35), AppTheme.surfaceHero, AppTheme.surface],
@@ -575,7 +575,7 @@ class _InlineNote extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppTheme.textFaint),
+        style: TextStyle(color: AppTheme.textFaint),
       ),
     );
   }

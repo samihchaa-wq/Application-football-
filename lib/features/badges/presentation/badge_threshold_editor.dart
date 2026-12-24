@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -101,7 +102,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: Text('Seuil de «\u00A0${widget.badge.name}\u00A0»'),
       content: Column(

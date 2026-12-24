@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -34,6 +36,22 @@ class _UnavailabilityPageState extends ConsumerState<UnavailabilityPage> {
   Widget build(BuildContext context) {
     final isAdminView = ref.watch(isAdminViewProvider);
     final section = isAdminView ? _section : _UnavailabilitySection.mine;
+    if (NouveauDesign.actif) {
+      return _NuitIndisponibilites(
+        club: section == _UnavailabilitySection.club,
+        onglets: isAdminView
+            ? NuitOnglets<_UnavailabilitySection>(
+                choix: const [
+                  (_UnavailabilitySection.mine, 'Moi'),
+                  (_UnavailabilitySection.club, 'Équipe'),
+                ],
+                valeur: section,
+                onChange: (v) => setState(() => _section = v),
+                nom: 'Moi ou l’équipe',
+              )
+            : null,
+      );
+    }
 
     return Scaffold(
       appBar: PfAppBar(
@@ -70,10 +88,148 @@ class _UnavailabilityPageState extends ConsumerState<UnavailabilityPage> {
   }
 }
 
+class _NuitIndisponibilites extends ConsumerWidget {
+  const _NuitIndisponibilites({required this.club, this.onglets});
+
+  final bool club;
+  final Widget? onglets;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final source =
+        club ? clubUnavailabilitiesProvider : myUnavailabilitiesProvider;
+    Future<void> relit() async {
+      ref.invalidate(source);
+      await ref.read(source.future);
+    }
+
+    final contenu = ref.watch(source).when(
+          skipLoadingOnRefresh: true,
+          loading: () => [const PfDelayedReveal(child: NuitSeule.attend())],
+          error: (error, _) => [
+            NuitSeule(
+              icone: NuitIcones.sansReseau,
+              titre: 'Chargement impossible',
+              texte: humanizeError(error),
+              bouton: NuitBouton.noir(
+                'Réessayer',
+                onTap: () => ref.invalidate(source),
+              ),
+            ),
+          ],
+          data: (periodes) => periodes.isEmpty
+              ? [
+                  if (club)
+                    const NuitSeule(
+                      icone: NuitIcones.groupe,
+                      titre: 'Aucune indisponibilité déclarée',
+                      texte: 'Personne n’a signalé d’absence pour le moment.',
+                    )
+                  else
+                    const NuitSeule(
+                      icone: NuitIcones.valide,
+                      titre: 'Aucune indisponibilité',
+                      texte: 'Tu ne seras pas convoqué pendant tes périodes '
+                          'd’absence.',
+                    ),
+                ]
+              : [
+                  // Bordeaux, la couleur des absents, pour ce qui est en cours.
+                  for (final (titre, teinte, garde) in [
+                    (
+                      'En cours',
+                      NuitTeinte.bordeaux,
+                      (PlayerUnavailability p) => p.isCurrent
+                    ),
+                    (
+                      'À venir',
+                      NuitTeinte.ardoise,
+                      (PlayerUnavailability p) => p.isUpcoming
+                    ),
+                    (
+                      'Terminées',
+                      NuitTeinte.ardoise,
+                      (PlayerUnavailability p) => p.isPast
+                    ),
+                  ])
+                    if (periodes.where(garde).toList() case final l
+                        when l.isNotEmpty)
+                      NuitBulle(
+                        titre: titre,
+                        teinte: teinte,
+                        child: NuitLignes([
+                          for (final p in l) _NuitPeriode(p, club: club),
+                        ]),
+                      ),
+                ],
+        );
+    return NuitPage(
+      titre: 'Indisponibilité',
+      surTire: relit,
+      centre:
+          onglets == null && ref.watch(source).valueOrNull?.isEmpty != false,
+      enfants: [if (onglets != null) onglets!, ...contenu],
+      bas: club
+          ? null
+          : NuitBouton.rouge(
+              'Déclarer une indisponibilité',
+              onTap: () => showUnavailabilityFormSheet(context),
+            ),
+    );
+  }
+}
+
+class _NuitPeriode extends ConsumerWidget {
+  const _NuitPeriode(this.p, {required this.club});
+
+  final PlayerUnavailability p;
+  final bool club;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = formatUnavailabilityPeriod(p.startsOn, p.endsOn);
+    final periode = t[0].toUpperCase() + t.substring(1);
+    final nom = p.displayName ?? p.firstName ?? p.lastName ?? 'Joueur';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(club ? nom : periode, style: NuitTexte.texte.enDemi),
+          if (club) Text(periode, style: NuitTexte.texte.enGris),
+          if (p.reason case final raison?) ...[
+            const SizedBox(height: 2),
+            Text(raison, style: NuitTexte.texte.enGris),
+          ],
+          if (club) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Saisie le ${formatUnavailabilityDay(p.createdAt.toClub())}',
+              style: NuitTexte.petit.enGris,
+            ),
+          ] else if (!p.isPast) ...[
+            const SizedBox(height: 12),
+            NuitDuo(
+              NuitBouton.noir(
+                'Annuler',
+                onTap: () => _MyUnavailabilitiesPanel._cancel(context, ref, p),
+              ),
+              NuitBouton.noir(
+                'Modifier',
+                onTap: () => showUnavailabilityFormSheet(context, existing: p),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _MyUnavailabilitiesPanel extends ConsumerWidget {
   const _MyUnavailabilitiesPanel();
 
-  Future<void> _cancel(
+  static Future<void> _cancel(
     BuildContext context,
     WidgetRef ref,
     PlayerUnavailability unavailability,
@@ -84,7 +240,7 @@ class _MyUnavailabilitiesPanel extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Annuler cette indisponibilité\u00A0?'),
         content: Text(

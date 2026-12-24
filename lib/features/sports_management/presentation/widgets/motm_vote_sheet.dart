@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +53,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
     if (_isSubmitting) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: Text('Voter pour $name\u00A0?'),
         content: const Text('Ton vote est définitif.'),

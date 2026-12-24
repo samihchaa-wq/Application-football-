@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -227,7 +228,7 @@ class _ForgotPasswordDialogState extends ConsumerState<ForgotPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: const Text('Mot de passe oublié'),
       // Largeur bornée : sur un grand écran, le texte tenait sur une seule

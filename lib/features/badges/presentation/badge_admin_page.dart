@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -538,7 +539,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
   Future<bool> _confirm(AdminPerson person) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text('Décerner «\u00A0${widget.badge.name}\u00A0» ?'),
         content: Text(

@@ -492,7 +492,7 @@ class ServiceDetail extends StatelessWidget {
           Expanded(
             child: Text(
               report.message ?? '',
-              style: const TextStyle(color: AppTheme.textFaint, fontSize: 13),
+              style: TextStyle(color: AppTheme.textFaint, fontSize: 13),
             ),
           ),
         ]),

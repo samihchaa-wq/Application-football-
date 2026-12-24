@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -67,7 +68,7 @@ class _CopyLinkDialogState extends State<CopyLinkDialog> {
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: Text(widget.title),
       content: Column(

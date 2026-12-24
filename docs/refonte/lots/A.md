@@ -1,0 +1,7 @@
+# Lot A : où ça en est
+
+Fait : socle, interrupteur par club, Paramètres, Notifications (cloche), Indisponibilité, page introuvable, club suspendu, incident, connexion perdue, réponse Présent / Absent.
+
+Pas fait : les autres écrans du lot (voir `../LOTS.md`).
+
+À vérifier : la migration `nouveau_design_par_club` a marché sur une base d'essai réduite (interrupteur, signal, refus d'écriture à un joueur), elle n'est appliquée nulle part. **Elle doit passer avant la mise en ligne de l'appli** : l'appli lit cette colonne au démarrage. Rien n'a été vu sur un vrai téléphone.

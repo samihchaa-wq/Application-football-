@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -76,7 +77,7 @@ class _SeasonRecapSettingsCardState
     final selected = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
+        builder: (dialogContext, updateDialog) => PfDialogue(
           title: const Text('Statistiques du récap'),
           content: SizedBox(
             width: 420,

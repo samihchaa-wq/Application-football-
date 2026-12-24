@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit_style.dart';
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_theme.dart';
 import 'package:flutter/foundation.dart';
@@ -29,8 +30,11 @@ abstract final class AppTheme {
   // Habillage « Nuit » : fond nuit, cartes en relief, rouge vif et ambre,
   // titres et scores en condensée de stade (Oswald).
   static const Color background = Color(0xFF0B0F14);
-  static const Color surface = Color(0xFF141A22);
-  static const Color surfaceHigh = Color(0xFF1F2733);
+  static Color get surface =>
+      NouveauDesign.actif ? NuitTeinte.ardoise.fond : const Color(0xFF141A22);
+  static Color get surfaceHigh => NouveauDesign.actif
+      ? NuitTeinte.ardoise.bandeau
+      : const Color(0xFF1F2733);
   static const Color surfaceHero = Color(0xFF2B1D24);
   static const Color outline = Color(0xFF6B7885);
   static const Color defaultPrimary = Color(0xFFD71932);
@@ -38,14 +42,16 @@ abstract final class AppTheme {
   static const Color defaultAccent = Color(0xFFFFB020);
 
   /// Famille des titres et des scores (condensée de stade).
-  static const String displayFont = 'Oswald';
+  static String get displayFont =>
+      NouveauDesign.actif ? NuitTexte.police : 'Oswald';
 
   static Color _primary = defaultPrimary;
   static Color _primaryBright = defaultPrimaryBright;
   static Color _accent = defaultAccent;
 
   static Color get primary => _primary;
-  static Color get primaryBright => _primaryBright;
+  static Color get primaryBright =>
+      NouveauDesign.actif ? NuitCouleurs.encre : _primaryBright;
   static Color get accent => _accent;
 
   static final ValueNotifier<int> _colorsRevision = ValueNotifier<int>(0);
@@ -149,7 +155,8 @@ abstract final class AppTheme {
   static const Color onErrorContainer = Color(0xFFFFD9DE);
   static const Color textPrimary = Color(0xFFF2F4F7);
   static const Color textSecondary = Color(0xFFC3CBD4);
-  static const Color textFaint = Color(0xFF93A0AD);
+  static Color get textFaint =>
+      NouveauDesign.actif ? NuitCouleurs.gris : const Color(0xFF93A0AD);
 
   // Statuts de disponibilité : convoqué, liste d'attente, absent, sans réponse.
   // Ces quatre couleurs servent de titre de colonne, de bordure et de teinte de
@@ -175,7 +182,7 @@ abstract final class AppTheme {
   static const Color availabilityIn = success;
   static const Color availabilityWaiting = warning;
   static const Color availabilityOut = error;
-  static const Color availabilityUnknown = textFaint;
+  static Color get availabilityUnknown => textFaint;
 
   // Les textes utilisent leur graisse native sans contour artificiel.
   static const List<Shadow> textOutline = [];
@@ -186,22 +193,25 @@ abstract final class AppTheme {
   static const double spaceMd = 16;
   static const double spaceLg = 24;
   static const double radiusSm = 12;
-  static const double radiusMd = 18;
-  static const double radiusLg = 22;
+  static double get radiusMd => NouveauDesign.actif ? 26 : 18;
+  static double get radiusLg => NouveauDesign.actif ? 26 : 22;
 
   static ShapeBorder cardShape({
-    double radius = radiusMd,
+    double? radius,
     Color? borderColor,
     double borderWidth = 1,
   }) =>
       PfCardBorder(
-        radius: radius,
+        radius: radius ?? radiusMd,
         borderColor: borderColor ?? Colors.white.withValues(alpha: .12),
         borderWidth: borderWidth,
       );
 
   /// Relief des cartes : ombre profonde et fine lueur rouge.
-  static List<BoxShadow> get cardShadows => [
+  static List<BoxShadow> get cardShadows =>
+      NouveauDesign.actif ? const [] : _relief;
+
+  static List<BoxShadow> get _relief => [
         BoxShadow(
           color: Colors.black.withValues(alpha: .55),
           blurRadius: 18,
@@ -214,12 +224,12 @@ abstract final class AppTheme {
         ),
       ];
 
-  static const TextStyle _display = TextStyle(
-    fontFamily: displayFont,
-    fontWeight: FontWeight.w500,
-    color: textPrimary,
-    letterSpacing: .8,
-  );
+  static TextStyle get _display => TextStyle(
+        fontFamily: displayFont,
+        fontWeight: FontWeight.w500,
+        color: textPrimary,
+        letterSpacing: .8,
+      );
 
   static const _transitions = PageTransitionsTheme(
     builders: {
@@ -318,7 +328,7 @@ abstract final class AppTheme {
         ),
         labelSmall: base.textTheme.labelSmall?.copyWith(color: textFaint),
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: textPrimary,
@@ -430,9 +440,9 @@ abstract final class AppTheme {
           horizontal: 16,
           vertical: 13,
         ),
-        hintStyle: const TextStyle(color: textFaint),
+        hintStyle: TextStyle(color: textFaint),
         labelStyle: const TextStyle(color: textSecondary),
-        helperStyle: const TextStyle(
+        helperStyle: TextStyle(
           color: textFaint,
           fontSize: 12,
           height: 1.35,
@@ -529,12 +539,12 @@ abstract final class AppTheme {
         backgroundColor: surface,
         indicatorColor: primary.withValues(alpha: .28),
         selectedIconTheme: IconThemeData(color: primaryBright),
-        unselectedIconTheme: const IconThemeData(color: textFaint),
+        unselectedIconTheme: IconThemeData(color: textFaint),
         selectedLabelTextStyle: TextStyle(
           color: primaryBright,
           fontWeight: FontWeight.w500,
         ),
-        unselectedLabelTextStyle: const TextStyle(color: textFaint),
+        unselectedLabelTextStyle: TextStyle(color: textFaint),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: surface,
@@ -543,7 +553,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(radiusLg),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: false,

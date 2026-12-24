@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -43,7 +44,7 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: Text(
         widget.isActive ? 'Équipe créée : ${widget.teamName}' : 'Compte créé',

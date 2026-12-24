@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -713,7 +714,7 @@ class _CompositionPresentationPageState
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Aperçu : personne n’a été prévenu.',
                               maxLines: 2,
                               style: TextStyle(
@@ -725,7 +726,7 @@ class _CompositionPresentationPageState
                               Text(
                                 _videoStatus!.split('\n').first,
                                 maxLines: 2,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppTheme.textFaint,
                                   fontSize: 12,
                                 ),
@@ -753,7 +754,7 @@ class _CompositionPresentationPageState
     if (status == null) return;
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Vidéo du stade'),
         content: SelectableText(status.replaceAll(' · ', '\n')),

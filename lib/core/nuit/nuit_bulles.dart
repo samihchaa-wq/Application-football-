@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
@@ -212,18 +213,60 @@ class NuitLignesFeuille extends StatelessWidget {
   final List<Widget> lignes;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) => Transform.translate(
-          offset: const Offset(-NuitMesures.marge, 0),
-          child: OverflowBox(
-            fit: OverflowBoxFit.deferToChild,
-            alignment: Alignment.topLeft,
-            maxWidth: c.maxWidth + 2 * NuitMesures.marge,
-            minWidth: c.maxWidth + 2 * NuitMesures.marge,
-            child: NuitLignes(lignes),
-          ),
-        ),
+  Widget build(BuildContext context) => _Deborde(
+        marge: NuitMesures.marge,
+        child: NuitLignes(lignes),
       );
+}
+
+/// Déborde de [marge] de chaque côté de sa place.
+class _Deborde extends SingleChildRenderObjectWidget {
+  const _Deborde({required this.marge, required super.child});
+
+  final double marge;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenduDeborde(marge);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenduDeborde renderObject) {
+    renderObject.marge = marge;
+  }
+}
+
+class _RenduDeborde extends RenderShiftedBox {
+  _RenduDeborde(this._marge) : super(null);
+
+  double _marge;
+  set marge(double v) {
+    if (v == _marge) return;
+    _marge = v;
+    markNeedsLayout();
+  }
+
+  @override
+  void performLayout() {
+    final l = constraints.maxWidth;
+    child!.layout(
+      BoxConstraints.tightFor(width: l + 2 * _marge),
+      parentUsesSize: true,
+    );
+    (child!.parentData! as BoxParentData).offset = Offset(-_marge, 0);
+    size = constraints.constrain(Size(l, child!.size.height));
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(width + 2 * _marge);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(width + 2 * _marge);
+
+  // Le doigt compte aussi dans la partie qui déborde.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
 }
 
 /// Une ligne : son icône, son nom, une précision dessous, son état à droite.
@@ -322,36 +365,67 @@ class NuitLigne extends StatelessWidget {
   }
 }
 
-/// Une question d'une ligne, qui demande quelque chose (or) ou informe
+/// Un message : quelque chose à faire (or), ou une simple information
 /// (ardoise).
 class NuitAvis extends StatelessWidget {
   const NuitAvis({
     required this.texte,
+    this.titre,
     this.icone = NuitIcones.alerte,
     this.bouton,
+    this.dessous,
     this.or = true,
+    this.dehors = const EdgeInsets.fromLTRB(
+      NuitMesures.espace,
+      0,
+      NuitMesures.espace,
+      NuitMesures.espace,
+    ),
     super.key,
   });
 
+  final String? titre;
   final String texte;
   final IconData icone;
+
+  /// À droite du texte.
   final Widget? bouton;
+
+  /// Sous le texte.
+  final Widget? dessous;
   final bool or;
+  final EdgeInsets dehors;
 
   @override
   Widget build(BuildContext context) => NuitBulle(
         teinte: or ? NuitTeinte.or : NuitTeinte.ardoise,
-        interieur: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-        child: Row(
+        dehors: dehors,
+        interieur: EdgeInsets.fromLTRB(14, 10, bouton == null ? 14 : 10, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              icone,
-              size: 23,
-              color: or ? NuitCouleurs.ambre : NuitCouleurs.gris,
+            Row(
+              children: [
+                Icon(
+                  icone,
+                  size: 23,
+                  color: or ? NuitCouleurs.ambre : NuitCouleurs.gris,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (titre != null)
+                        Text(titre!, style: NuitTexte.texte.enDemi),
+                      Text(texte, style: NuitTexte.texte),
+                    ],
+                  ),
+                ),
+                if (bouton != null) ...[const SizedBox(width: 10), bouton!],
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Text(texte, style: NuitTexte.texte)),
-            if (bouton != null) ...[const SizedBox(width: 10), bouton!],
+            if (dessous != null) ...[const SizedBox(height: 10), dessous!],
           ],
         ),
       );

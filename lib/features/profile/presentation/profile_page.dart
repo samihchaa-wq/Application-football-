@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
@@ -594,7 +595,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_sending,
-      child: AlertDialog(
+      child: PfDialogue(
         scrollable: true,
         title: const Text('Changer le mot de passe'),
         content: Column(
@@ -762,7 +763,7 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   @override
   Widget build(BuildContext context) {
     final confirmed = widget.confirmedEmail;
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: const Text('Adresse e-mail'),
       content: _sent

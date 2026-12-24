@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -96,6 +97,30 @@ class _PfThinBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Semantics(
+        label: semanticLabel,
+        liveRegion: true,
+        child: ExcludeSemantics(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                NuitAttend(taille: (width ?? 100) < 80 ? 18 : 30),
+                if (message != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    message!,
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.texte.enGris,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     // Center : sans lui, un parent à taille imposée (ex. un bloc de 96 px de
     // haut dans une carte) étirait la barre en énorme gélule.
     final bar = Center(

@@ -50,6 +50,20 @@ enum NuitTeinte {
   const NuitTeinte(this.fond, this.bandeau);
   final Color fond;
   final Color bandeau;
+
+  /// La teinte qui remplace une ancienne couleur de carte : la plus proche.
+  static NuitTeinte proche(Color c) {
+    final h = HSLColor.fromColor(c);
+    if (h.saturation < .22) return ardoise;
+    return switch (h.hue) {
+      < 25 || >= 325 => bordeaux,
+      < 70 => or,
+      < 175 => vert,
+      < 205 => ciel,
+      < 280 => marine,
+      _ => ardoise,
+    };
+  }
 }
 
 /// Trois tailles seulement (24, 18, 15), et 44 pour le score d'un match.

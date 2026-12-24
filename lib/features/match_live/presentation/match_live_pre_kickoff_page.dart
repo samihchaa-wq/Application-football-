@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -367,7 +368,7 @@ class _MatchLivePreKickoffPageState
     if (noStarter) {
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => PfDialogue(
           scrollable: true,
           title: const Text('Aucun titulaire sur le terrain'),
           content: const Text(
@@ -387,7 +388,7 @@ class _MatchLivePreKickoffPageState
     }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Démarrer le match\u00A0?'),
         content: lineup.entriesFor(MatchCompositionZone.field).length == 1

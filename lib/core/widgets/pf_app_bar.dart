@@ -25,8 +25,7 @@ class PfAppBar extends AppBar {
           toolbarHeight: NouveauDesign.actif ? 52 : 60,
           titleSpacing: 0,
           centerTitle: false,
-          flexibleSpace:
-              NouveauDesign.actif ? null : const _HeaderBackdrop(),
+          flexibleSpace: NouveauDesign.actif ? null : const _HeaderBackdrop(),
           title: _PfTitleBar(
             pageName: title,
             actions: actions,
@@ -163,9 +162,12 @@ class _PfTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenGutter,
-      ),
+      // Sans flèche, le nouveau titre s'aligne sur le texte des bulles.
+      padding: NouveauDesign.actif &&
+              !noTitle &&
+              ModalRoute.of(context)?.impliesAppBarDismissal != true
+          ? const EdgeInsets.only(left: 24, right: AppSpacing.screenGutter)
+          : const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
@@ -332,7 +333,7 @@ Future<void> _showProfileLinkDialog(
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
+      builder: (context, setState) => PfDialogue(
         title: Text('Relier $playerName'),
         content: SingleChildScrollView(
           child: Column(
@@ -455,7 +456,7 @@ Future<void> _showProfileLinkDialog(
 Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
   return await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: const Text('Supprimer la liaison\u00A0?'),
           content: Text(
@@ -489,7 +490,7 @@ Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
             builder: (context, setState) {
               final matches = typed.text.trim().toLowerCase() ==
                   player.firstName.trim().toLowerCase();
-              return AlertDialog(
+              return PfDialogue(
                 scrollable: true,
                 title: Text('Supprimer ${player.displayName} ?'),
                 content: Column(
@@ -551,7 +552,7 @@ Future<void> _showPlayerDialog(
     builder: (dialogContext) => DisposeWith(
       onDispose: firstName.dispose,
       child: StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
+        builder: (context, setState) => PfDialogue(
           title: Text(existing == null ? 'Ajouter un joueur' : 'Modifier'),
           content: SingleChildScrollView(
             child: Column(

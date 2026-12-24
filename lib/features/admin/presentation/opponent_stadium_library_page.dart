@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
@@ -114,7 +115,7 @@ class _OpponentStadiumLibraryPageState
   Future<void> _delete(OpponentStadium item) async {
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Supprimer cette équipe\u00A0?'),
             content: Text(

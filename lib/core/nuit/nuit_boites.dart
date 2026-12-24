@@ -85,6 +85,21 @@ Future<T?> nuitFeuille<T>(
   String? texte,
   WidgetBuilder? bas,
 }) =>
+    nuitFeuilleLibre<T>(
+      context,
+      contenu: (context) => _Corps(
+        titre: titre,
+        texte: texte,
+        contenu: Builder(builder: contenu),
+        bas: bas == null ? null : Builder(builder: bas),
+      ),
+    );
+
+/// La même feuille, dont on écrit tout le contenu.
+Future<T?> nuitFeuilleLibre<T>(
+  BuildContext context, {
+  required WidgetBuilder contenu,
+}) =>
     showModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
@@ -100,12 +115,7 @@ Future<T?> nuitFeuille<T>(
           top: false,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
-            child: _Corps(
-              titre: titre,
-              texte: texte,
-              contenu: Builder(builder: contenu),
-              bas: bas == null ? null : Builder(builder: bas),
-            ),
+            child: Builder(builder: contenu),
           ),
         ),
       ),

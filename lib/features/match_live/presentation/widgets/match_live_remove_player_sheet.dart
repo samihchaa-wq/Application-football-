@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
@@ -78,7 +79,7 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => PfDialogue(
       scrollable: true,
       title: Text('Retirer ${chosen.displayName} ?'),
       actions: [

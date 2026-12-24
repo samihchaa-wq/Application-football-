@@ -391,7 +391,7 @@ class _Metrics extends StatelessWidget {
                           Text(value.$2, style: const TextStyle(fontSize: 26)),
                           const SizedBox(height: 4),
                           Text(value.$3,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: AppTheme.textFaint)),
                         ],
                       ),
@@ -413,7 +413,7 @@ class _SectionLabel extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             letterSpacing: 1.5,
             color: AppTheme.textFaint,

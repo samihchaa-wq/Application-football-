@@ -381,7 +381,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                   _ => _more(),
                 },
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Les données sont revérifiées chaque minute et au retour sur cet écran. '
                 'Une mesure manquante n’est jamais remplacée par zéro.',
                 style: TextStyle(color: AppTheme.textFaint, fontSize: 12),
@@ -797,7 +797,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                 detail,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppTheme.textFaint),
+                style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
               ),
           ],
         ),
@@ -929,7 +929,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
                             const SizedBox(height: 8),
                             Text(
                               value.$3,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: AppTheme.textFaint,
                               ),

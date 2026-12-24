@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -433,7 +434,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Future<void> _renewInviteCode() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Changer le code d’invitation\u00A0?'),
         content: const Text(
@@ -527,7 +528,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   void _showInfo(String title, String description) {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         title: Text(title),
         content: SingleChildScrollView(child: Text(description)),
         actions: [
@@ -899,7 +900,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final selected = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
+        builder: (dialogContext, updateDialog) => PfDialogue(
           title: const Text('Statistiques du bilan de fin de saison'),
           content: SizedBox(
             width: 420,
@@ -1026,7 +1027,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
+        builder: (dialogContext, updateDialog) => PfDialogue(
           title: const Text('Qui peut piloter le Live\u00A0?'),
           content: SizedBox(
             width: 420,

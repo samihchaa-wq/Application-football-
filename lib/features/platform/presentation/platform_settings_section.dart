@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -82,7 +83,7 @@ class _OfferCard extends ConsumerWidget {
                 key: const Key('platform-offer-summary'),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Les clubs existants gardent leur tarif (modifiable dans leur '
                 'fiche).',
                 style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
@@ -168,7 +169,7 @@ class _OfferDialogState extends State<_OfferDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PfDialogue(
         title: const Text('Offre'),
         content: SizedBox(
           width: 420,
@@ -197,7 +198,7 @@ class _OfferDialogState extends State<_OfferDialog> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Pense à mettre à jour les conditions d’abonnement si tu '
                   'changes l’offre.',
                   style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
@@ -268,7 +269,7 @@ class _StripeCard extends ConsumerWidget {
               ],
             ],
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Stripe prévient aussi par e-mail en cas de contestation ou '
               'd’échec de livraison. Clés et point de terminaison : voir '
               'docs/STRIPE.md.',

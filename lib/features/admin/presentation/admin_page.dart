@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';

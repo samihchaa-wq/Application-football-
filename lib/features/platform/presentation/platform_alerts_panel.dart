@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -172,7 +173,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
     // Une alerte marquée traitée disparaît de la liste : on confirme.
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Marquer cette alerte comme traitée\u00A0?'),
             content: const Text(

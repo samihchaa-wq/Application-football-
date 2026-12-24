@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/core/widgets/connection_lost_banner.dart';
 import 'package:petit_filet/core/widgets/incident_error_view.dart';
@@ -92,7 +93,10 @@ void main() {
     await t.tap(find.text('Déclarer une indisponibilité'));
     await attends(t);
     await photo(t, 'indispo-form');
-    await t.tap(find.byIcon(Icons.calendar_today_outlined).first);
+    await t.tap((nouveau
+            ? find.byIcon(NuitIcones.calendarMonth)
+            : find.byIcon(Icons.calendar_today_outlined))
+        .at(nouveau ? 1 : 0));
     await attends(t);
     await photo(t, 'indispo-date');
     await pose(_Depot(panne: true));

@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -195,7 +197,7 @@ class _MatchAvailabilitySelectorState
       final targetLabel = _statusLabel(status);
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: Text(
             'Passer de «\u00A0$currentLabel\u00A0» à «\u00A0$targetLabel\u00A0»\u00A0?',
@@ -335,6 +337,54 @@ class _AvailabilityPanel extends StatelessWidget {
     final selectedAbsent =
         availability.status == MatchAvailabilityStatus.absent;
     const secondary = AppTheme.textSecondary;
+
+    if (NouveauDesign.actif) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final present = NuitReponse(
+            texte: 'Présent',
+            icone: NuitIcones.check,
+            couleur: NuitCouleurs.oui,
+            choisi: selectedAvailable,
+            onTap: saving ? null : onAvailable,
+          );
+          final absent = NuitReponse(
+            texte: 'Absent',
+            icone: NuitIcones.close,
+            couleur: NuitCouleurs.non,
+            choisi: selectedAbsent,
+            onTap: saving ? null : onAbsent,
+          );
+          // Texte très agrandi : l'un sous l'autre plutôt que coupé.
+          final place =
+              2 * (51 + 52 * MediaQuery.textScalerOf(context).scale(1));
+          final reponses = constraints.maxWidth < place
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [present, const SizedBox(height: 10), absent],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: present),
+                    const SizedBox(width: 10),
+                    Expanded(child: absent),
+                  ],
+                );
+          if (!showManageShortcut) return reponses;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reponses,
+              const SizedBox(height: 10),
+              NuitDuo(
+                NuitBouton.noir('Effectif', onTap: onOpenEffectif),
+                NuitBouton.noir('Compo', onTap: onOpenComposition),
+              ),
+            ],
+          );
+        },
+      );
+    }
 
     if (compact) {
       // Deux vrais boutons « Présent » / « Absent » qui se partagent toute la

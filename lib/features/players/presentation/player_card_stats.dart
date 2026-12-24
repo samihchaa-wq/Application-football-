@@ -137,7 +137,7 @@ class _StatTile extends StatelessWidget {
         Text(
           label.toUpperCase(),
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             letterSpacing: .5,
             color: AppTheme.textFaint,
@@ -233,7 +233,7 @@ class _RecordCard extends StatelessWidget {
                     if (draws > 0)
                       Expanded(
                         flex: draws,
-                        child: const ColoredBox(color: AppTheme.textFaint),
+                        child: ColoredBox(color: AppTheme.textFaint),
                       ),
                     if (draws > 0 && losses > 0) const SizedBox(width: 2),
                     if (losses > 0)
@@ -341,7 +341,7 @@ class _EvolutionCard extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(
                     'Saison ${last.seasonName} en cours.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppTheme.textFaint,
                     ),

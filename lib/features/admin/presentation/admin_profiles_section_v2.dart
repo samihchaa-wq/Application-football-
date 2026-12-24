@@ -501,7 +501,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                               final granting = profile.role != 'admin';
                               final confirmed = await showDialog<bool>(
                                     context: context,
-                                    builder: (dialogContext) => AlertDialog(
+                                    builder: (dialogContext) => PfDialogue(
                                       scrollable: true,
                                       title: Text(
                                         granting

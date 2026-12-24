@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -294,7 +295,7 @@ class _SubscriptionCard extends ConsumerWidget {
     final container = ProviderScope.containerOf(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text(
             suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?'),
@@ -610,7 +611,7 @@ abstract class _ActionDialogState<T extends StatefulWidget> extends State<T> {
     required String saveLabel,
     required VoidCallback onSave,
   }) =>
-      AlertDialog(
+      PfDialogue(
         title: Text(title),
         content: SizedBox(
           width: 440,
@@ -758,7 +759,7 @@ class _RecordPaymentDialogState
             maxLength: 500,
             decoration: const InputDecoration(labelText: 'Note (facultatif)'),
           ),
-          const Text(
+          Text(
             'Le paiement ouvre une année d’abonnement, à partir de la fin de '
             'l’essai ou de l’année en cours si elle n’est pas finie. Une '
             'facture est créée.',
@@ -948,7 +949,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
   Widget build(BuildContext context) {
     final pending = _pending;
     if (pending != null) {
-      return AlertDialog(
+      return PfDialogue(
         scrollable: true,
         title: const Text('Remboursement en attente'),
         content: Text(pending.message),
@@ -1025,7 +1026,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
             'rembourser intégralement l’année en cours retire cette année.',
           ),
         ),
-        const Text(
+        Text(
           'Un avoir est émis pour la facture du paiement.',
           style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
         ),

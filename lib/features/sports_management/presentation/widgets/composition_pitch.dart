@@ -881,8 +881,7 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
     final hasPhoto = original != null && original.isNotEmpty;
     final url = _resolvedPhotoUrl;
     final showPhoto = hasPhoto && url != null;
-    final visualSize =
-        showPhoto || NouveauDesign.actif ? size : fallbackSize;
+    final visualSize = showPhoto || NouveauDesign.actif ? size : fallbackSize;
     final kit = widget.kit ??
         CompositionKitScope.maybeOf(context) ??
         ClubKits.enabled.firstOrNull ??

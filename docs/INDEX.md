@@ -206,6 +206,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 
 - [Refonte visuelle : où on en est](refonte/ETAT.md) — Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses lignes.
 - [Refonte visuelle : le mode d'emploi, à lire en entier avant de dessiner](refonte/LISEZ-MOI.md) — Tout pour dessiner un écran dans la nouvelle DA : les règles, la méthode, les outils et le partage du travail.
+- [Refonte : passer les écrans dans l'appli, à plusieurs](refonte/LOTS.md) — Le socle est écrit. Il reste à convertir les écrans, un par un. Plusieurs sessions peuvent travailler en…
 - [Plan de mise en ligne du nouveau design](refonte/PLAN.md) — Proposé le 24 décembre 2026. En attente de l'accord de la personne. Pas une ligne de l'appli ne change avant.
 
 ## refonte/audit
@@ -215,3 +216,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 ## refonte/ecrans/reglages-club
 
 - [Réglages du club : ce qu'on garde (décisions prises un par un)](refonte/ecrans/reglages-club/decisions.md) — « Enlevé » = règle fixe pour tous les clubs. Maquette seulement, l'appli n'est pas modifiée.
+
+## refonte/lots
+
+- [Lot A : où ça en est](refonte/lots/A.md) — Fait : socle, interrupteur par club, Paramètres, Notifications (cloche), Indisponibilité, page…

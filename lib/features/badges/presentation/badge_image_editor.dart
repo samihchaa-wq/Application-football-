@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -343,7 +344,7 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
         Color.lerp(widget.badgeColor, Colors.white, .38) ?? widget.badgeColor;
     final bytes = _bytes;
 
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: Text(widget.initialBytes == null ? 'Image du badge' : 'Recadrer'),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),

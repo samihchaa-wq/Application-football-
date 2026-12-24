@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
@@ -61,7 +62,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
     ];
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Envoyer la notification\u00A0?'),
             content: Text(

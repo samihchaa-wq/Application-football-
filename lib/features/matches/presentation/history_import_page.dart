@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -86,7 +87,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     if (_importing || batch == null || entry == null) return;
     final yes = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
+      builder: (dialog) => PfDialogue(
         scrollable: true,
         title: const Text('Importer les matchs\u00A0?'),
         content: Text(

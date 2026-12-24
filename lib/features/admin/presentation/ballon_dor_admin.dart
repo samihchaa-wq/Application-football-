@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -108,7 +109,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final chosen = await showDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
+        builder: (context, setLocal) => PfDialogue(
           scrollable: true,
           title: const Text('Durée du vote'),
           content: Row(
@@ -156,7 +157,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final chosen = await showDialog<int>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
+        builder: (context, setLocal) => PfDialogue(
           scrollable: true,
           title: const Text('Fin du vote et révélation'),
           content: DropdownButtonFormField<int>(
@@ -187,7 +188,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
   Future<void> _close() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Clôturer le vote ?'),
         content: const Text(
@@ -231,7 +232,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           hintController.dispose();
         },
         child: StatefulBuilder(
-          builder: (context, setLocal) => AlertDialog(
+          builder: (context, setLocal) => PfDialogue(
             title: Text(category == null ? 'Nouvelle catégorie' : 'Catégorie'),
             content: SingleChildScrollView(
               child: Column(
@@ -377,7 +378,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
             : '$votes votes donnés dans cette catégorie seront perdus.';
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: Text('Supprimer «\u00A0$label\u00A0» ?'),
         content: Text(
@@ -428,7 +429,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setLocal) => AlertDialog(
+        builder: (context, setLocal) => PfDialogue(
           title: Text(
             category.year == null
                 ? 'Nominés · ${category.label}'

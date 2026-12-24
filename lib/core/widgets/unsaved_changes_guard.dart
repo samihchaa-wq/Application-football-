@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
@@ -10,7 +11,7 @@ Future<bool> confirmDiscardChanges(
 }) async {
   final leave = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => PfDialogue(
       scrollable: true,
       title: Text(title),
       content: Text(message),

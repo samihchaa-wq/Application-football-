@@ -1,5 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
+import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/push/push_client.dart';
@@ -28,6 +32,14 @@ class MorePage extends ConsumerWidget {
     final isAdminView = ref.watch(isAdminViewProvider);
     final sportsEnabled = ref.watch(sportsManagementEnabledProvider);
 
+    if (NouveauDesign.actif) {
+      return _NuitParametres(
+        profile: authState.profile,
+        occupe: authState.isBusy,
+        admin: isAdminView,
+        sports: sportsEnabled,
+      );
+    }
     return Scaffold(
       appBar: PfAppBar(title: const Text('Paramètres')),
       // Marge de la charte (8 px) sur téléphone ; sur grand écran, la page
@@ -174,6 +186,171 @@ class MorePage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _NuitParametres extends ConsumerWidget {
+  const _NuitParametres({
+    required this.profile,
+    required this.occupe,
+    required this.admin,
+    required this.sports,
+  });
+
+  final AuthProfile? profile;
+  final bool occupe;
+  final bool admin;
+  final bool sports;
+
+  /// La période en cours ou la prochaine, sans ouvrir la page.
+  String? _absence(WidgetRef ref) {
+    if (!sports) return null;
+    final aujourdhui = DateUtils.dateOnly(DateTime.now());
+    final periodes =
+        ref.watch(myUnavailabilitiesProvider).valueOrNull?.where((p) {
+              return !p.endsOn.isBefore(aujourdhui);
+            }).toList() ??
+            [];
+    if (periodes.isEmpty) return null;
+    periodes.sort((a, b) => a.startsOn.compareTo(b.startsOn));
+    final p = periodes.first;
+    final t = formatUnavailabilityPeriod(p.startsOn, p.endsOn);
+    return t[0].toUpperCase() + t.substring(1);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nomComplet = profile?.fullName.trim() ?? '';
+    final identifiant = profile?.username?.trim() ?? '';
+    final push = ref.watch(pushStatusProvider).valueOrNull;
+    Widget ligne(
+      IconData icone,
+      String nom,
+      String chemin, {
+      String? dit,
+      String? etat,
+    }) =>
+        NuitLigne(
+          icone: icone,
+          nom: nom,
+          dit: dit,
+          etat: etat,
+          onTap: () => context.push(chemin),
+        );
+
+    return NuitPage(
+      titre: 'Paramètres',
+      enfants: [
+        NuitBulle(
+          child: NuitLigne(
+            avant: PlayerAvatar(
+              photoUrl: profile?.photoUrl,
+              name: profile?.displayName ?? '',
+              lastName: profile?.lastName,
+              isGoalkeeper: profile?.isGoalkeeper == true,
+              size: 48,
+            ),
+            nom: nomComplet.isEmpty ? 'Mon profil' : nomComplet,
+            dit: [
+              if (identifiant.isNotEmpty) '@$identifiant',
+              if (profile != null) profile!.role.label,
+            ].join(' · '),
+            onTap: () => context.push('/profile'),
+          ),
+        ),
+        NuitBulle(
+          titre: 'Mon compte',
+          child: NuitLignes([
+            if (!pushAppInstalled())
+              NuitLigne(
+                key: const Key('more-install-app'),
+                icone: NuitIcones.telephone,
+                nom: 'Installer l’appli sur mon téléphone',
+                onTap: () => showHomeScreenInstallGuide(context),
+              ),
+            ligne(
+              NuitIcones.notifications,
+              'Notifications',
+              '/notification-settings',
+              etat: push == null || !push.supported
+                  ? null
+                  : push.subscribed
+                      ? 'Activées'
+                      : 'Coupées',
+            ),
+            const CalendarSubscriptionTile(),
+            // Les admins ont leur Effectif modifiable plus bas.
+            if (!admin) ligne(NuitIcones.groupe, 'Effectif', '/effectif'),
+            if (sports) ...[
+              ligne(
+                NuitIcones.absence,
+                'Indisponibilité',
+                '/unavailability',
+                dit: _absence(ref),
+              ),
+              ligne(
+                NuitIcones.hourglass,
+                'Liste d’attente',
+                admin ? '/admin/waitlist' : '/waitlist',
+              ),
+            ],
+          ]),
+        ),
+        if (admin)
+          NuitBulle(
+            titre: 'Club',
+            droite: 'Admin',
+            child: NuitLignes([
+              ligne(NuitIcones.settings, 'Réglages du club', '/admin/club'),
+              ligne(NuitIcones.maillot, 'Maillots', '/admin/club/maillots'),
+              ligne(NuitIcones.groupe, 'Effectif', '/admin'),
+              ligne(NuitIcones.drapeau, 'Saison', '/admin/season'),
+              ligne(
+                NuitIcones.journal,
+                'Ajouter des matchs passés',
+                '/admin/history',
+              ),
+              NuitLigne(
+                icone: NuitIcones.stade,
+                nom: 'Équipes et stades',
+                onTap: () =>
+                    _openTeamsStadiums(context, ref, '/admin/stadiums'),
+              ),
+              ligne(NuitIcones.facture, 'Abonnement', '/admin/abonnement'),
+              ligne(NuitIcones.licence, 'Licence', '/admin/licence'),
+            ]),
+          ),
+        NuitBulle(
+          titre: 'Informations légales',
+          child: NuitLignes([
+            ligne(
+              NuitIcones.cadenas,
+              'Confidentialité',
+              '/legal/confidentialite',
+            ),
+            ligne(
+                NuitIcones.document, 'Conditions d’utilisation', '/legal/cgu'),
+            ligne(NuitIcones.info, 'Mentions légales', '/legal/mentions'),
+          ]),
+        ),
+        NuitBulle(
+          interieur: const EdgeInsets.all(10),
+          child: NuitBouton.noir(
+            'Se déconnecter',
+            icone: NuitIcones.sortie,
+            onTap: occupe ? null : () => confirmAndSignOut(context, ref),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 2, 24, 16),
+          child: Text(
+            '${ClubIdentity.name}\nversion ${AppConfig.version}',
+            textAlign: TextAlign.center,
+            style: NuitTexte.petit.enGris,
+          ),
+        ),
+      ],
     );
   }
 }

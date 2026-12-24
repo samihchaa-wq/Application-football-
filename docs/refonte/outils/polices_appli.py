@@ -45,7 +45,10 @@ for k, d in L.items():
     parse_path(d, TransformPen(Cu2QuPen(p, 0.5, reverse_direction=True), Transform(1, 0, 0, -1, 0, 0)))
     G[k] = p.glyph()
 fb.setupGlyf(G)
-fb.setupHorizontalMetrics({g: (960, 0) for g in glyphes})
+# la marge de gauche doit être celle du dessin, sinon l'icône est décalée
+for g in G.values():
+    g.recalcBounds(fb.font['glyf'])
+fb.setupHorizontalMetrics({g: (960, G[g].xMin) for g in glyphes})
 fb.setupHorizontalHeader(ascent=960, descent=0)
 fb.setupNameTable({'familyName': 'NuitIcones', 'styleName': 'Regular'})
 fb.setupOS2(sTypoAscender=960, sTypoDescender=0, usWinAscent=960, usWinDescent=0)

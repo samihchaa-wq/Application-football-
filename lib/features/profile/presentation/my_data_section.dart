@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -135,7 +136,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final canDelete =
         _controller.text.trim().toUpperCase() == deleteAccountConfirmationWord;
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: const Text('Supprimer ton compte\u00A0?'),
       content: Column(

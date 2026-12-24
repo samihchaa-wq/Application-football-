@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -258,7 +259,7 @@ class _CalendarSubscriptionTileState
           ),
           ligne(
             'Changer mon lien',
-            _regenerateCalendarLink,
+            _regenerateLink,
             NuitIcones.suiv,
             dit: 'L’ancien lien ne marchera plus.',
           ),
@@ -363,7 +364,7 @@ class _CalendarSubscriptionTileState
   Future<void> _regenerateLink() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Changer le lien du calendrier\u00A0?'),
         content: const Text(

@@ -1,0 +1,488 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:petit_filet/core/nuit/nuit_boites.dart';
+import 'package:petit_filet/core/nuit/nuit_boutons.dart';
+import 'package:petit_filet/core/nuit/nuit_icones.dart';
+import 'package:petit_filet/core/nuit/nuit_style.dart';
+
+/// Le nom au-dessus, le champ, puis une aide ou l'erreur dessous.
+class NuitCadre extends StatelessWidget {
+  const NuitCadre({
+    required this.nom,
+    required this.child,
+    this.aide,
+    this.erreur,
+    super.key,
+  });
+
+  final String nom;
+  final Widget child;
+  final String? aide;
+  final String? erreur;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Lu avec le champ lui-même : pas deux fois.
+          ExcludeSemantics(child: Text(nom, style: NuitTexte.texte)),
+          const SizedBox(height: 6),
+          child,
+          if (erreur ?? aide case final mot?) ...[
+            const SizedBox(height: 6),
+            Semantics(
+              liveRegion: erreur != null,
+              child: Text(
+                mot,
+                style: erreur == null
+                    ? NuitTexte.petit.enGris
+                    : NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+              ),
+            ),
+          ],
+        ],
+      );
+}
+
+/// Un champ où l'on écrit. Sans [erreur], celle du [validateur] s'affiche.
+class NuitChamp extends StatelessWidget {
+  const NuitChamp({
+    required this.nom,
+    this.controleur,
+    this.aide,
+    this.erreur,
+    this.exemple,
+    this.actif = true,
+    this.lignes = 1,
+    this.max,
+    this.clavier,
+    this.majuscules = TextCapitalization.none,
+    this.action,
+    this.remplissage,
+    this.formats,
+    this.cache = false,
+    this.fin,
+    this.debut,
+    this.focus,
+    this.autofocus = false,
+    this.validateur,
+    this.valideQuand,
+    this.surChange,
+    this.surEnvoi,
+    this.champKey,
+    super.key,
+  });
+
+  final String nom;
+  final TextEditingController? controleur;
+  final String? aide;
+  final String? erreur;
+  final String? exemple;
+  final bool actif;
+
+  /// Plus d'une ligne : le champ grandit avec le texte.
+  final int lignes;
+  final int? max;
+  final TextInputType? clavier;
+  final TextCapitalization majuscules;
+  final TextInputAction? action;
+  final Iterable<String>? remplissage;
+  final List<TextInputFormatter>? formats;
+
+  /// Un mot de passe.
+  final bool cache;
+  final Widget? fin;
+  final Widget? debut;
+  final FocusNode? focus;
+  final bool autofocus;
+  final FormFieldValidator<String>? validateur;
+  final AutovalidateMode? valideQuand;
+  final ValueChanged<String>? surChange;
+  final ValueChanged<String>? surEnvoi;
+
+  /// La clé du champ lui-même, pour les essais.
+  final Key? champKey;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ExcludeSemantics(child: Text(nom, style: NuitTexte.texte)),
+          const SizedBox(height: 6),
+          Semantics(
+            label: nom,
+            child: TextFormField(
+              key: champKey,
+              controller: controleur,
+              enabled: actif,
+              minLines: lignes > 1 ? lignes : null,
+              maxLines: lignes > 1 ? lignes + 6 : 1,
+              keyboardType: clavier,
+              textCapitalization: majuscules,
+              textInputAction: action,
+              autofillHints: remplissage,
+              obscureText: cache,
+              autocorrect: !cache,
+              enableSuggestions: !cache,
+              focusNode: focus,
+              autofocus: autofocus,
+              validator: validateur,
+              autovalidateMode: valideQuand,
+              onChanged: surChange,
+              onFieldSubmitted: surEnvoi,
+              errorBuilder: (_, mot) => Transform.translate(
+                offset: const Offset(-18, 0),
+                child: Text(
+                  mot,
+                  style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                ),
+              ),
+              inputFormatters: [
+                if (max != null) LengthLimitingTextInputFormatter(max),
+                ...?formats,
+              ],
+              style: NuitTexte.texte,
+              decoration: InputDecoration(
+                hintText: exemple,
+                // Alignés sur le nom du champ, pas sur son texte.
+                helper: aide == null
+                    ? null
+                    : Transform.translate(
+                        offset: const Offset(-18, 0),
+                        child: Text(aide!, style: NuitTexte.petit.enGris),
+                      ),
+                errorText: erreur,
+                suffixIcon: fin,
+                prefixIcon: debut,
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
+/// Un champ qu'on ne tape pas : le toucher ouvre un choix (un jour, une heure,
+/// une équipe…).
+class NuitValeur extends StatelessWidget {
+  const NuitValeur({
+    required this.nom,
+    required this.valeur,
+    required this.onTap,
+    this.icone = NuitIcones.bas,
+    this.aide,
+    this.erreur,
+    this.vide = false,
+    super.key,
+  });
+
+  final String nom;
+  final String valeur;
+
+  /// Rien n'est encore choisi : [valeur] est une invitation, en gris.
+  final bool vide;
+  final IconData icone;
+  final String? aide;
+  final String? erreur;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => NuitCadre(
+        nom: nom,
+        aide: aide,
+        erreur: erreur,
+        child: Semantics(
+          container: true,
+          button: true,
+          enabled: onTap != null,
+          label: '$nom : $valeur',
+          excludeSemantics: true,
+          onTap: onTap,
+          child: NuitAppui(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 52),
+              padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+              decoration: BoxDecoration(
+                color: NuitCouleurs.sol,
+                borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+                border: Border.all(
+                  color:
+                      erreur == null ? NuitCouleurs.bord : NuitCouleurs.perdu,
+                  width: erreur == null ? 2 : 3,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      valeur,
+                      style: vide ? NuitTexte.texte.enGris : NuitTexte.texte,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(icone, size: 22, color: NuitCouleurs.gris),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+const _mois = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+const _jours = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+];
+
+/// « 13 février », « 1er mars 2027 » si l'année n'est pas celle en cours.
+String nuitJourEnMots(DateTime d) => '${d.day == 1 ? '1er' : d.day} '
+    '${_mois[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}';
+
+/// Un mois, dont on choisit un jour. Avec une période, elle se voit en entier.
+class NuitMois extends StatefulWidget {
+  const NuitMois({
+    required this.titre,
+    required this.valeur,
+    required this.premier,
+    required this.dernier,
+    required this.surChoix,
+    required this.surAnnule,
+    this.periode,
+    super.key,
+  });
+
+  final String titre;
+  final DateTime valeur;
+  final DateTime premier;
+  final DateTime dernier;
+  final ValueChanged<DateTime> surChoix;
+  final VoidCallback surAnnule;
+
+  /// La période qu'aurait ce jour, une fois choisi.
+  final (DateTime, DateTime) Function(DateTime)? periode;
+
+  @override
+  State<NuitMois> createState() => _NuitMoisState();
+}
+
+class _NuitMoisState extends State<NuitMois> {
+  late final _premier = DateUtils.dateOnly(widget.premier);
+  late final _dernier = DateUtils.dateOnly(widget.dernier);
+  late DateTime _pris = _borne(DateUtils.dateOnly(widget.valeur));
+  late DateTime _vu = DateTime(_pris.year, _pris.month);
+  int _sens = 1;
+
+  DateTime _borne(DateTime d) => d.isBefore(_premier)
+      ? _premier
+      : d.isAfter(_dernier)
+          ? _dernier
+          : d;
+
+  void _change(int sens) => setState(() {
+        _sens = sens;
+        _vu = DateTime(_vu.year, _vu.month + sens);
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final avant = _vu.isAfter(DateTime(_premier.year, _premier.month));
+    final apres = _vu.isBefore(DateTime(_dernier.year, _dernier.month));
+    final nom = '${_mois[_vu.month - 1]} ${_vu.year}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(widget.titre, style: NuitTexte.grand),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            NuitIcone(
+              NuitIcones.prec,
+              nom: 'Mois d’avant',
+              onTap: avant ? () => _change(-1) : null,
+            ),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  nom[0].toUpperCase() + nom.substring(1),
+                  textAlign: TextAlign.center,
+                  style: NuitTexte.texte.enDemi,
+                ),
+              ),
+            ),
+            NuitIcone(
+              NuitIcones.suiv,
+              nom: 'Mois d’après',
+              onTap: apres ? () => _change(1) : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        AnimatedSwitcher(
+          duration: NuitMouvement.dureeDe(
+            context,
+            const Duration(milliseconds: 300),
+          ),
+          switchInCurve: NuitMouvement.doux,
+          switchOutCurve: const Threshold(1),
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(
+              position: Tween(
+                begin: child.key == ValueKey(_vu)
+                    ? Offset(.07 * _sens, 0)
+                    : Offset.zero,
+                end: Offset.zero,
+              ).animate(a),
+              child: child,
+            ),
+          ),
+          layoutBuilder: (actuel, _) => actuel ?? const SizedBox.shrink(),
+          child: KeyedSubtree(key: ValueKey(_vu), child: _grille()),
+        ),
+        const SizedBox(height: 20),
+        NuitDuo(
+          NuitBouton.noir('Annuler', onTap: widget.surAnnule),
+          NuitBouton.rouge(
+            'Choisir le ${nuitJourEnMots(_pris)}',
+            onTap: () => widget.surChoix(_pris),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _grille() {
+    final n = DateUtils.getDaysInMonth(_vu.year, _vu.month);
+    final vide = _vu.weekday - 1;
+    final (du, au) = widget.periode?.call(_pris) ?? (_pris, _pris);
+    Widget jour(int i) {
+      final j = i - vide + 1;
+      if (j < 1 || j > n) return const SizedBox(height: 46);
+      final d = DateTime(_vu.year, _vu.month, j);
+      final possible = !d.isBefore(_premier) && !d.isAfter(_dernier);
+      final pris = d == _pris;
+      final dans = du != au && !d.isBefore(du) && !d.isAfter(au);
+      return Semantics(
+        container: true,
+        button: true,
+        selected: pris,
+        enabled: possible,
+        label: nuitJourEnMots(d),
+        excludeSemantics: true,
+        onTap: possible ? () => setState(() => _pris = d) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: possible ? () => setState(() => _pris = d) : null,
+          child: Container(
+            height: 46,
+            margin: EdgeInsets.zero,
+            alignment: Alignment.center,
+            child: Container(
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: dans ? NuitTeinte.ardoise.bandeau : null,
+                borderRadius: BorderRadius.horizontal(
+                  left: Radius.circular(d == du ? 20 : 0),
+                  right: Radius.circular(d == au ? 20 : 0),
+                ),
+              ),
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: pris ? NuitCouleurs.rouge : null,
+                ),
+                child: Text(
+                  '$j',
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.4),
+                  style: pris
+                      ? NuitTexte.texte.enDemi.copyWith(color: Colors.white)
+                      : possible
+                          ? NuitTexte.texte
+                          : NuitTexte.texte
+                              .copyWith(color: const Color(0xFF8B96A3)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (final j in _jours)
+              Expanded(
+                child: Text(
+                  j[0],
+                  semanticsLabel: j,
+                  textAlign: TextAlign.center,
+                  textScaler: MediaQuery.textScalerOf(context)
+                      .clamp(maxScaleFactor: 1.4),
+                  style: NuitTexte.petit.enGris.copyWith(height: 26 / 15),
+                ),
+              ),
+          ],
+        ),
+        for (var s = 0; s < (vide + n + 6) ~/ 7; s++)
+          Row(
+            children: [
+              for (var i = 0; i < 7; i++) Expanded(child: jour(s * 7 + i)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Le choix d'un jour, dans une feuille à lui. Remplace `showDatePicker`.
+Future<DateTime?> nuitJour(
+  BuildContext context, {
+  required String titre,
+  required DateTime valeur,
+  required DateTime premier,
+  required DateTime dernier,
+}) =>
+    nuitFeuilleLibre<DateTime>(
+      context,
+      contenu: (context) => NuitMois(
+        titre: titre,
+        valeur: valeur,
+        premier: premier,
+        dernier: dernier,
+        surAnnule: () => Navigator.pop(context),
+        surChoix: (d) => Navigator.pop(context, d),
+      ),
+    );
