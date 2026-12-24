@@ -39,4 +39,7 @@
 40. Prénoms sans portraits : enlevé (les photos des joueurs restent)
 41. Journal du coach déplié : enlevé (replié, il s’ouvre d’un doigt)
 42 et 44. Notifications coup d'envoi et fin du match : enlevés (toujours envoyées à qui a activé la cloche du match)
-43, 45, 46. Notifications buts en direct, marqués, encaissés : à confirmer
+43, 45, 46. Notifications buts en direct, marqués, encaissés : enlevés (toujours envoyées à qui a activé la cloche du match)
+
+## Pronostics
+47. Pronostics (oui ou non) : à confirmer
