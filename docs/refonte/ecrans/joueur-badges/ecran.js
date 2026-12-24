@@ -20,19 +20,19 @@ const initiales=n=>{const m=n.split(' ');return m[0][0]+m[m.length-1].split('-')
 const PERIODES=[['saison','Saison'],['avant','Précédente'],['carriere','Carrière']];
 
 /* ================= les badges ================= */
-const GRIS='#66727f',BLEU='#1f6fb8',VIOLET='#7442b3',OR='#9a6c08',ROUGE='#b3182c';
-/* dessin, couleur, nom, ce qu'il faut faire, ce que compte le nombre */
-const B={machine:['couronne',OR,'Machine à buts','Finir meilleur buteur de la saison.','Saison'],triple:['trois',VIOLET,'Triplé','Marquer exactement trois buts au cours d’un même match.','En un match'],
- gachette:['cible',GRIS,'Première gâchette','Marquer 5 buts au cours d’une même saison.','Buts, saison',5],fidele:['maillot',BLEU,'Fidèle','Atteindre 50 matchs joués avec le club.','Matchs, carrière',50],confirme:['ballon',BLEU,'Buteur confirmé','Atteindre 25 buts marqués avec le club.','Buts, carrière',25],
- clutch:['chrono',ROUGE,'Clutch','Marquer le but de la victoire dans les cinq dernières minutes.','En un match'],boucher:['epees',ROUGE,'Le Boucher','Commettre une faute qui donne un penalty à l’adversaire.','En un match'],
- habitue:['present_jour',GRIS,'Habitué','Participer à 15 matchs au cours d’une même saison.','Matchs, saison',15],assidu:['present_jour',BLEU,'Assidu','Participer à 20 matchs au cours d’une même saison.','',20],pilier:['present_jour',VIOLET,'Pilier','Participer à 25 matchs au cours d’une même saison.','',25],incontournable:['present_jour',OR,'Incontournable','Participer à 30 matchs au cours d’une même saison.','',30],
- finisseur:['cible',BLEU,'Finisseur','Marquer 10 buts au cours d’une même saison.','Buts, saison',10],artilleur:['cible',VIOLET,'Artilleur','Marquer 20 buts au cours d’une même saison.','',20],goleador:['cible',OR,'Goleador','Marquer 30 buts au cours d’une même saison.','',30],
- canonnier:['ballon',VIOLET,'Canonnier','Atteindre 50 buts marqués avec le club.','Buts, carrière',50],records:['ballon',OR,'Chasseur de records','Atteindre 75 buts marqués avec le club.','',75]};
+/* nom, ce qu'il faut faire, ce que compte le nombre, à atteindre */
+const B={buteur:['Meilleur buteur','Terminer une saison en étant le joueur ayant marqué le plus grand nombre de buts.','Saison'],triple:['Triplé','Marquer exactement trois buts au cours d’un même match.','En un match'],
+ gachette:['Première gâchette','Marquer 5 buts au cours d’une même saison.','Buts, saison'],fidele:['Fidèle','Atteindre 50 matchs joués avec le club.','Matchs, carrière'],confirme:['Buteur confirmé','Atteindre 25 buts marqués avec le club.','Buts, carrière'],
+ clutch:['Clutch','Marquer le but de la victoire dans les cinq dernières minutes.','En un match'],boucher:['Le Boucher','Commettre une faute qui donne un penalty à l’adversaire.','En un match'],
+ habitue:['Habitué','Participer à 15 matchs au cours d’une même saison.','Matchs, saison',15],assidu:['Assidu','Participer à 20 matchs au cours d’une même saison.'],pilier:['Pilier','Participer à 25 matchs au cours d’une même saison.'],incontournable:['Incontournable','Participer à 30 matchs au cours d’une même saison.'],
+ finisseur:['Finisseur','Marquer 10 buts au cours d’une même saison.','Buts, saison',10],artilleur:['Artilleur','Marquer 20 buts au cours d’une même saison.'],goleador:['Goleador','Marquer 30 buts au cours d’une même saison.'],
+ canonnier:['Canonnier','Atteindre 50 buts marqués avec le club.','Buts, carrière',50],records:['Chasseur de records','Atteindre 75 buts marqués avec le club.']};
 const FAMILLE={habitue:['habitue','assidu','pilier','incontournable'],finisseur:['gachette','finisseur','artilleur','goleador'],canonnier:['confirme','canonnier','records']};
-const GAGNES=[['machine','',2],['triple',''],['gachette',7],['fidele',58],['confirme',41],['clutch','']],COURS=[['habitue',10],['finisseur',7],['canonnier',41]];
-const AUSSI={machine:['Karim'],triple:['Karim','Hugo'],gachette:['Karim','Hugo'],fidele:['Hugo','Karim','Théo'],confirme:['Hugo','Karim'],clutch:['Karim'],boucher:['Yanis']};
-const emb=(k,n='',cl='',et=0)=>`<i class="bd ${cl}" style="--c:${B[k][1]}">${et?`<u>${ico('etoile').repeat(et)}</u>`:''}${ico(B[k][0])}${n!==''?`<b>${n}</b>`:''}${cl.includes('ferme')?`<i class="cad">${ico('cadenas')}</i>`:''}</i>`;
-const gagne=([k,n,et],armoire)=>`<button data-f="badge" data-v="${k}" type="button">${emb(k,n,'',et)}<span>${B[k][2]}${armoire&&E.porte===k?'<small class="porte">Arboré</small>':armoire&&E.neuf===k?'<small class="neuf">Nouveau</small>':`<small>${B[k][4]}</small>`}</span></button>`;
+const GAGNES=['buteur','triple','gachette','fidele','confirme','clutch'],COURS=[['habitue',10],['finisseur',7],['canonnier',41]];
+const AUSSI={buteur:['Karim'],triple:['Karim','Hugo'],gachette:['Karim','Hugo'],fidele:['Hugo','Karim','Théo'],confirme:['Hugo','Karim'],clutch:['Karim'],boucher:['Yanis']};
+/* le badge de l'appli, sans y toucher */
+const emb=(k,cl='')=>`<img class="bd ${cl}" src='${window.EMBLEMES[k]}' alt="">`;
+const gagne=(k,armoire)=>`<button data-f="badge" data-v="${k}" type="button">${emb(k)}<span>${B[k][0]}${armoire&&E.porte===k?'<small class="porte">Arboré</small>':armoire&&E.neuf===k?'<small class="neuf">Nouveau</small>':`<small>${B[k][2]}</small>`}</span></button>`;
 
 /* ================= la fiche ================= */
 const MATCHS=[['Racing Corvenoire','20 décembre','Championnat, domicile','3 – 1','g',2,0,1],['FC Pont-Merlan','13 décembre','Championnat, extérieur','1 – 1','n',0,1],['Olympique de Saint-Aubin-les-Tilleuls','6 décembre','Amical, domicile','0 – 2','p_',0,0],['US Clairval','29 novembre','Championnat, extérieur','0 – 4','g',1,0],['AS Montcornu','22 novembre','Championnat, domicile','2 – 1','g',1,1]];
@@ -49,7 +49,7 @@ const fiche=()=>{
  if(E.rien)return{titre:'Fiche joueur',retour:1,menu:'stats',centre:1,corps:`<section class="bloc seule">${ico('personne')}<h2 class="cx-t">Pas de fiche joueur</h2><p>Ce membre n’a encore joué aucun match avec l’équipe.</p></section>`};
  const j=JOUEURS[E.p][0];
  return{titre:'Fiche joueur',retour:1,menu:'stats',
- corps:`<section class="bloc bu jb-moi"><i class="av">KB</i><span><h2>Karim</h2><p>«&nbsp;Le Renard&nbsp;»</p></span>${E.sansbadge?'':emb('machine','','petit',2)}</section>`
+ corps:`<section class="bloc bu jb-moi"><i class="av">KB</i><span><h2>Karim</h2><p>«&nbsp;Le Renard&nbsp;»</p></span>${E.sansbadge?'':emb('buteur','petit')}</section>`
  +PF.onglets(PERIODES,E.p,'periode','og','Période')
  +(E.neant&&E.p==='saison'?PF.bulle(TITRE.saison,vide('Aucun match sur cette période.')):PF.bulle(TITRE[E.p],chiffres(j))+PF.bulle('Bilan',bilan(j)))
  +(E.p==='carriere'?PF.bulle('Évolution',`<div class="dans"><div class="jb-ev">${Object.entries(EV).map(([k,[t]])=>`<button class="noir" data-f="evolue" data-v="${k}" aria-pressed="${k===E.ev}" type="button">${t}</button>`).join('')}</div><div class="jb-b">${barres()}</div></div>`):'')
@@ -74,19 +74,19 @@ const bloc=(t,n,h,cl='')=>`<section class="bloc bu ${cl}" aria-label="${t}"><div
 const armoire=()=>({titre:'Armoire à badges',retour:1,actions:E.admin?[{f:'gere',nom:'Gérer les badges',ico:'bouclier'}]:[],centre:E.vide,
  corps:E.vide?`<section class="bloc seule">${ico('trophy')}<h2 class="cx-t">Ta collection est vide</h2><p>Joue des matchs pour en décrocher.</p></section>`
  :bloc('Débloqués',GAGNES.length,`<div class="jb-g">${GAGNES.map(b=>gagne(b,1)).join('')}</div>`)
- +bloc('En progression',COURS.length,`<ul class="lignes jb-p">${COURS.map(([k,n])=>`<li><button class="ligne" data-f="paliers" data-v="${k}" type="button">${emb(k,n,'petit')}<span><strong>${B[k][2]}</strong><small>${B[k][3]}</small><span class="jb-jauge"><i style="--n:${n*100/B[k][5]}%"></i>${n} sur ${B[k][5]}</span></span>${ico('suiv','va')}</button></li>`).join('')}</ul>`)
- +bloc('Badges mystères',7,`<div class="jb-g"><button data-f="badge" data-v="clutch" type="button">${emb('clutch')}<span>Clutch</span></button><button data-f="badge" data-v="boucher" type="button">${emb('boucher','','ferme')}<span>Le Boucher</span></button>${`<div><i class="bd mys">${ico('cadenas')}</i><span>Mystère</span></div>`.repeat(5)}</div>`)});
-const tete=k=>{const g=GAGNES.find(x=>x[0]===k);return`<div class="jb-d">${emb(k,g?g[1]:'',g?'grand_':'grand_ ferme',g?g[2]:0)}<span><h2>${B[k][2]}</h2><p>${B[k][3]}</p></span></div>`};
+ +bloc('En progression',COURS.length,`<ul class="lignes jb-p">${COURS.map(([k,n])=>`<li><button class="ligne" data-f="paliers" data-v="${k}" type="button">${emb(k,'petit')}<span><strong>${B[k][0]}</strong><small>${B[k][1]}</small><span class="jb-jauge"><i style="--n:${n*100/B[k][3]}%"></i>${n} sur ${B[k][3]}</span></span>${ico('suiv','va')}</button></li>`).join('')}</ul>`)
+ +bloc('Badges mystères',7,`<div class="jb-g"><button data-f="badge" data-v="clutch" type="button">${emb('clutch')}<span>Clutch</span></button><button data-f="badge" data-v="boucher" type="button">${emb('boucher')}<span>Le Boucher</span></button>${`<div><i class="bd mys">${ico('cadenas')}</i><span>Mystère</span></div>`.repeat(5)}</div>`)});
+const tete=k=>`<div class="jb-d">${emb(k,'grand_')}<span><h2>${B[k][0]}</h2><p>${B[k][1]}</p></span></div>`;
 PF.geste('badge',b=>{const k=b.dataset.v,a=AUSSI[k],moi=E.arm&&k!=='boucher';if(E.neuf===k){E.neuf='';E.relu=1}
  PF.ouvre(`${tete(k)}<div class="jb-q">Obtenu par ${s_(a.length,'joueur')}<ul>${a.map(n=>`<li><i class="av">${n[0]}</i>${n}</li>`).join('')}</ul></div>${moi?`<div class="choix"><button class="noir" data-f="fermeb" type="button">Fermer</button><button class="${E.porte===k?'noir':'rouge'}" data-f="arbore" data-v="${k}" type="button">${E.porte===k?'Ne plus arborer':'Arborer ce badge'}</button></div>`:'<div class="choix un"><button class="noir" data-f="fermeb" type="button">Fermer</button></div>'}`,1)});
 PF.geste('gere',()=>PF.toast('Ouvre la gestion des badges, comme aujourd’hui.'));
 const finb=()=>{PF.ferme();if(E.relu){E.relu=0;PF.redessine()}};
 PF.geste('fermeb',finb);
 PF.geste('arbore',b=>{const k=b.dataset.v,on=E.porte!==k;E.porte=on?k:'';E.relu=0;PF.ferme();PF.redessine();PF.toast(on?'Ce badge est affiché à côté de ton nom.':'Ce badge n’est plus affiché à côté de ton nom.')});
-PF.geste('paliers',b=>{const k=b.dataset.v;PF.ouvre(`<h2>${B[k][4]}</h2><ul class="lignes jb-pal">${FAMILLE[k].map(x=>`<li class="${x===k?'ici':''}"><div class="ligne">${emb(x,B[x][5],'petit')}<span><strong>${B[x][2]}</strong><small>${B[x][3]}</small></span></div></li>`).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`,1)});
+PF.geste('paliers',b=>{const k=b.dataset.v;PF.ouvre(`<h2>${B[k][2]}</h2><ul class="lignes jb-pal">${FAMILLE[k].map(x=>`<li class="${x===k?'ici':''}"><div class="ligne">${emb('p-'+x,'petit')}<span><strong>${B[x][0]}</strong><small>${B[x][1]}</small></span></div></li>`).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`,1)});
 
 /* ================= les situations ================= */
-const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){E={p:'saison',k:'buts',ev:'buts',porte:'machine',neuf:'triple',...plus}}});
+const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){E={p:'saison',k:'buts',ev:'buts',porte:'buteur',neuf:'triple',...plus}}});
 const F_='Fiche joueur',C='Classements',R='Armoire à badges';
 S(F_,'joueur','Sa saison','joueur',fiche,{},["Touche un chiffre : le classement du club s'ouvre, et la flèche te ramène au même endroit.","Le rang garde ses couleurs : or, argent, bronze.","Derniers matchs : les buts et les passes sont écrits en mots, le résultat aussi."]);
 S(F_,'joueur-carriere','Sa carrière','joueur-carriere',fiche,{p:'carriere'},["Évolution : sa meilleure saison est en or, la saison en cours est signalée.","Le choix est montré comme partout : rouge plein."]);
@@ -95,7 +95,7 @@ S(F_,'joueur-rien','Pas de fiche','joueur',fiche,{rien:1},["Un membre qui n'a ja
 S(C,'classement-buts','Les buts','classement-buts',classement,{},["Plus d'abréviations : « Buts » et « Matchs » en toutes lettres.","Le joueur d'où tu viens est en blanc : on le trouve d'un coup d'œil."]);
 S(C,'classement-victoires','Les victoires','classement-victoires',classement,{k:'victoires'},["Ceux qui ont trop peu joué sont à part, et on dit pourquoi."]);
 S(C,'classement-passes','Pas de passes suivies','classement-buts',classement,{k:'passes',p:'avant'},["Avant la saison 2026-2027, l'appli ne comptait pas les passes."]);
-S(R,'armoire','Mes badges','armoire',armoire,{arm:1},["Ce que veut dire un badge est écrit dessous, en taille normale. Avant, c'était dedans, en 7 px.","Plus d'emojis : un dessin par sorte de badge. Habitué et Fidèle ne se ressemblent plus.","« 6 badges » au lieu de « 6 » tout seul."]);
+S(R,'armoire','Mes badges','armoire',armoire,{arm:1},["Les badges sont exactement ceux de l'appli : rien n'a été redessiné.","Ils sont plus grands, trois par ligne au lieu de cinq, et ce qu'ils comptent est aussi écrit dessous.","« 6 badges » au lieu de « 6 » tout seul."]);
 S(R,'armoire-admin','Un responsable','armoire',armoire,{arm:1,admin:1},["Le bouclier, en haut, ouvre la gestion des badges."]);
 S(R,'armoire-vide','Aucun badge','armoire-vide',armoire,{vide:1},["Les mots d'aujourd'hui."]);
 })();

@@ -3,6 +3,6 @@
   "joueur-carriere": ["^800", "@evolue/victoires", "@evolue/moyenne", "@evolue/hdm"],
   "classement-buts": ["@periode/avant", "@periode/carriere", "@fiche", ".l:not(.t):not(.moi)"],
   "classement-victoires": ["@periode/carriere"],
-  "armoire": ["^700", "@badge/machine", "@badge/machine,@arbore", "@badge/triple", "@badge/triple,@arbore", "@badge/boucher", "@paliers/habitue", "@paliers/canonnier", "@paliers/finisseur,@non"],
+  "armoire": ["^700", "@badge/buteur", "@badge/buteur,@arbore", "@badge/triple", "@badge/triple,@arbore", "@badge/boucher", "@paliers/habitue", "@paliers/canonnier", "@paliers/finisseur,@non"],
   "armoire-admin": ["@gere"]
 }

@@ -43,28 +43,18 @@ button.jb-t:active{transform:scale(.95);transition-duration:.08s}
 .jb-f svg{flex:none;width:19px;height:19px}.jb-f .sou{width:26px;height:19px}
 .jb-sc{flex:none;width:62px;text-align:center;font-size:var(--petit);line-height:18px}
 .jb-sc b{display:block;font-size:var(--grand);line-height:28px;white-space:nowrap}
-/* ---------- un badge : sa couleur, un dessin, son nombre. Ce qu'il veut dire est écrit dessous, en taille lisible ---------- */
+/* ---------- les badges : ceux de l'appli, tels quels. Ce qu'ils comptent est aussi écrit dessous, en taille lisible ---------- */
 .jb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:14px 10px 16px}
-.jb-g>button,.jb-g>div{display:grid;align-content:start;justify-items:center;gap:7px;min-width:0;text-align:center;transition:transform .5s var(--ressort)}
+.jb-g>button,.jb-g>div{display:grid;grid-template-rows:134px auto;align-content:start;justify-items:center;gap:7px;min-width:0;text-align:center;transition:transform .5s var(--ressort)}
 .jb-g>button:active{transform:scale(.95);transition-duration:.08s}
 .jb-g span{line-height:19px;text-wrap:balance;overflow-wrap:break-word;max-width:100%}
 .jb-g small{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
 .jb-g small.neuf{color:#fff;font-weight:500}
 .jb-g small.porte{color:#ffc53d}
-.bd{position:relative;flex:none;display:grid;grid-template-rows:1fr auto;width:78px;height:92px;border-radius:18px;overflow:hidden;background:var(--c);color:#fff;font-style:normal;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
-.bd .ico{width:44px;height:44px;place-self:center}
-.bd b{height:27px;line-height:27px;background:rgba(6,9,13,.62);text-align:center}
-.bd u{position:absolute;top:5px;left:0;right:0;display:flex;justify-content:center;gap:1px;text-decoration:none}
-.bd u .ico{width:17px;height:17px;color:#ffd65c}
-.bd:has(u) .ico{margin-top:9px}.bd:has(u) u .ico{margin-top:0}
-.bd.petit{width:60px;height:72px;border-radius:15px}.bd.petit .ico{width:33px;height:33px}
-.bd.petit b{height:24px;line-height:24px}
-.bd.grand_{width:104px;height:124px;border-radius:24px}.bd.grand_ .ico{width:60px;height:60px}.bd.grand_ u .ico{width:22px;height:22px}
-.bd.ferme{background:#39434f;color:#c3cbd4}
-.bd.ferme::after{content:none}
-.bd .cad{position:absolute;right:5px;top:5px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--sol);font-style:normal}
-.bd .cad .ico{width:17px;height:17px;margin:0}
-.bd.mys{background:var(--sol);color:var(--gris)}
+.bd{flex:none;display:block;width:84px;height:auto;align-self:end}
+.bd.petit{width:58px}.bd.grand_{width:112px}
+.bd.mys{display:grid;place-items:center;height:125px;border-radius:16px;background:var(--sol);color:var(--gris)}
+.bd.mys .ico{width:34px;height:34px}
 /* en progression */
 .jb-p .ligne{gap:14px;padding-top:12px;padding-bottom:12px}
 .jb-p strong{display:block;font-weight:500}
@@ -99,8 +89,6 @@ button.jb-t:active{transform:scale(.95);transition-duration:.08s}
 .stage .cx-t{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
 .stage .seule h2+p{color:var(--gris)}
 /* réglages qui doivent passer après les règles du socle */
-.bd.petit u .ico{width:14px;height:14px}
-.bd.petit:has(u)>.ico{margin-top:11px}
 .jb-m .ligne>.jb-sc{flex:none;width:62px}
 .jb-b{align-items:flex-start}
 .jb-pal .ligne{padding-left:var(--m);padding-right:var(--m)}
