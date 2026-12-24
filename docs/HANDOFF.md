@@ -2,6 +2,21 @@
 
 **Actualisé le 24 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
+## Nouveau design : où en est le code (24 décembre 2026)
+
+Branche `claude/adoring-noether-snpkhc`. Rien n'est en ligne, rien n'est
+fusionné, la migration de l'interrupteur n'est appliquée nulle part.
+
+- **Fait (lot A)** : paramètres, notifications, indisponibilité, erreurs,
+  notifier, licences, abonnement, saison et Ballon d'or, réglages du club,
+  coordonnées, identité et maillots, badges (admin), profil. Comparés aux
+  maquettes, et regardés à 320 points avec texte agrandi.
+- **Reste (lot A)** : accueil et avatars 3D (avec la ligne « Mon avatar » du
+  profil), connexion, conditions du club, gestionnaire.
+- **Lots B, C, D** : voir `refonte/LOTS.md`, un par compte d'IA.
+- **Avant d'allumer un club** : migration d'abord, club de démo d'abord, puis
+  vérifier les réglages cachés que le club a changés.
+
 ## Refonte visuelle : maquettes (24/12/2026, branche claude/epic-ptolemy-bxwum6)
 
 - **Rien n'a changé dans l'appli.** Il n'y a que des maquettes, et un dossier qui permet à deux assistants de dessiner de la même main : `docs/refonte/`.

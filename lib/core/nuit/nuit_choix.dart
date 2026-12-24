@@ -41,7 +41,13 @@ class NuitOnglets<T> extends StatelessWidget {
     final choix = contenus ??
         [
           for (final (k, t) in textes!)
-            (k, Text(t, textAlign: TextAlign.center))
+            (
+              k,
+              // Un mot seul rétrécit au lieu de se couper en deux.
+              t.contains(' ')
+                  ? Text(t, textAlign: TextAlign.center)
+                  : FittedBox(fit: BoxFit.scaleDown, child: Text(t)),
+            )
         ];
     final n = choix.length;
     final i = choix.indexWhere((c) => c.$1 == valeur);
@@ -165,11 +171,17 @@ class NuitTuile extends StatelessWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 alignment: Alignment.center,
                 child: child ??
-                    Text(
-                      texte ?? '',
-                      textAlign: TextAlign.center,
-                      style: NuitTexte.texte,
-                    ),
+                    ((texte ?? '').contains(' ')
+                        ? Text(
+                            texte!,
+                            textAlign: TextAlign.center,
+                            style: NuitTexte.texte,
+                          )
+                        // Un mot seul rétrécit au lieu de se couper en deux.
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(texte ?? '', style: NuitTexte.texte),
+                          )),
               ),
             ),
           ),

@@ -162,13 +162,17 @@ void main() {
       await attends(t);
       await photo(t, nom);
       if (ouverte) {
+        await t.ensureVisible(find.text('Joueur de l’année'));
+        await attends(t);
         await t.tap(find.text('Joueur de l’année'));
         await attends(t);
         await photo(t, 'saison-categorie');
         if (nouveau) {
           await t.tap(find.byTooltip('Retour').last);
           await attends(t);
-          await t.tap(find.text('Statistiques affichées'));
+          await t.ensureVisible(find.text('Statistiques affichées'));
+        await attends(t);
+        await t.tap(find.text('Statistiques affichées'));
           await attends(t);
           await photo(t, 'saison-stats');
         }

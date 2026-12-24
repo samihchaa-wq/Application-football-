@@ -498,6 +498,13 @@ class _PageMaillotState extends State<_PageMaillot> {
     );
   }
 
+  List<List<KitPattern>> _rangs(BuildContext context) {
+    const tous = KitPattern.values;
+    final serre = MediaQuery.textScalerOf(context).scale(1) > 1.2 ||
+        MediaQuery.sizeOf(context).width < 340;
+    return serre ? [tous.sublist(0, 2), tous.sublist(2)] : [tous];
+  }
+
   Widget _modele(KitPattern p) {
     final choisi = p == (_gardien ? _kit.goalkeeperPattern : _kit.pattern);
     final essai = _gardien
@@ -649,16 +656,24 @@ class _PageMaillotState extends State<_PageMaillot> {
           NuitBulle(
             titre: 'Modèle $de',
             interieur: const EdgeInsets.all(10),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, p) in KitPattern.values.indexed) ...[
-                    if (i > 0) const SizedBox(width: 8),
-                    _modele(p),
-                  ],
+            child: Column(
+              children: [
+                // Texte agrandi : deux par rangée, pour ne couper aucun mot.
+                for (final (i, rang) in _rangs(context).indexed) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (j, p) in rang.indexed) ...[
+                          if (j > 0) const SizedBox(width: 8),
+                          _modele(p),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
           NuitBulle(
