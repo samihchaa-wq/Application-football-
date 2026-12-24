@@ -45,8 +45,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 
 - Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Les initiales ne servent qu'à un joueur sans photo. **Ni rond ni fond derrière une photo, nulle part** : la tête découpée et le maillot. Seule une image fournie avec un fond le garde, dans un rond. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
 - Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
-- Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et une copie du live validé (`ecrans/live-photos/faire.py`, `valides/` n'est pas modifié).
-- Reste au premier Claude : compte rendu, fiche match et Composition.
+- Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et des copies de la fiche match, du live et du compte rendu validés (`ecrans/photos-joueurs/faire.py`, `valides/` n'est pas modifié).
+- Reste au premier Claude : Composition (5), dès sa première maquette : `ecrans/photos-joueurs/photos.css` et `a-visages.js` sont prêts.
 - À venir avec Profil (15) : un avatar à personnaliser, qui jongle sur l'accueil.
 
 ## Morceaux communs
