@@ -23,3 +23,9 @@
 16 à 19. Notifications match annulé ou déplacé, annulation, date, horaire : enlevés (toujours envoyées)
 
 ## Composition et vidéo
+20. Aide à la simulation : enlevé (bouton toujours là)
+21. Animation vidéo : gardé
+22. Vidéo, lancement automatique : enlevé (toujours automatique à la première visite)
+23. Vidéo, rejouer depuis la notification : enlevé (toujours)
+
+## Direct
