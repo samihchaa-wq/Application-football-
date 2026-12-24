@@ -1,0 +1,1617 @@
+{
+"accueil":[
+[
+"Avant le match",
+[
+[
+"attente",
+"Réponses pas encore ouvertes"
+],
+[
+"ouvert",
+"Réponses ouvertes"
+],
+[
+"present",
+"Tu es présent"
+],
+[
+"veille",
+"La veille du match"
+],
+[
+"jour",
+"Le jour du match"
+],
+[
+"trop",
+"Trop de joueurs"
+],
+[
+"grand",
+"30 places"
+],
+[
+"seul",
+"Un seul joueur"
+],
+[
+"indispo",
+"Tu es indisponible"
+],
+[
+"dehors",
+"Match à l’extérieur"
+]
+]
+],
+[
+"Pendant le match",
+[
+[
+"rang",
+"Un quart d’heure avant"
+],
+[
+"direct",
+"Match en direct"
+],
+[
+"mitemps",
+"Mi-temps"
+],
+[
+"fin",
+"Coup de sifflet final"
+]
+]
+],
+[
+"Après le match",
+[
+[
+"vote",
+"Vote ouvert"
+],
+[
+"aucun",
+"Aucun prochain match"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"longs",
+"Noms et adresse très longs"
+],
+[
+"sept",
+"Date la plus longue"
+],
+[
+"essai",
+"Message d’abonnement"
+],
+[
+"neuf",
+"Club tout neuf"
+],
+[
+"reseau",
+"Pas de réseau"
+],
+[
+"charge",
+"Chargement"
+]
+]
+]
+],
+"fiche":[
+[
+"Info",
+[
+[
+"info",
+"Tu as répondu"
+],
+[
+"meteo",
+"Avec la météo"
+],
+[
+"pas",
+"Tu n’as pas encore répondu"
+],
+[
+"loin",
+"Match amical, encore loin"
+],
+[
+"indispo",
+"Tu es indisponible"
+],
+[
+"longs",
+"Noms et adresse très longs"
+]
+]
+],
+[
+"Effectif",
+[
+[
+"resp",
+"Vu par un responsable"
+],
+[
+"joueur",
+"Vu par un joueur"
+],
+[
+"trop",
+"Trop de joueurs"
+],
+[
+"vide",
+"Personne n’a répondu"
+],
+[
+"verrou",
+"Après le coup d’envoi"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"quart",
+"Un quart d’heure avant"
+],
+[
+"entre",
+"Match entre nous"
+],
+[
+"reseau",
+"Pas de réseau"
+]
+]
+]
+],
+"live":[
+[
+"Avant le match",
+[
+[
+"placer",
+"Le coach place ses joueurs"
+],
+[
+"personne",
+"Personne ne pilote"
+],
+[
+"sanscoach",
+"Aucun coach désigné"
+],
+[
+"avantj",
+"Vu par un joueur"
+]
+]
+],
+[
+"Pendant le match",
+[
+[
+"encours",
+"Le coach pilote"
+],
+[
+"change",
+"Un changement à valider"
+],
+[
+"mitemps",
+"Mi-temps"
+],
+[
+"joueur",
+"Vu par un joueur"
+],
+[
+"autre",
+"Quelqu’un d’autre pilote"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"noms",
+"Prénoms sans portraits"
+],
+[
+"longs",
+"Cinq au milieu, prénoms longs"
+],
+[
+"reseau",
+"Pas de réseau"
+],
+[
+"fini",
+"Match terminé"
+]
+]
+]
+],
+"compte-rendu":[
+[
+"La saisie, par le coach",
+[
+[
+"valider",
+"Juste après le match"
+],
+[
+"faits",
+"Les faits du match"
+],
+[
+"corriger",
+"Corriger plus tard"
+]
+]
+],
+[
+"Le match terminé, vu par tous",
+[
+[
+"fini",
+"Le vote est ouvert"
+],
+[
+"vote",
+"Tu as voté"
+],
+[
+"clos",
+"Le vote est fermé"
+],
+[
+"admin",
+"Vu par un admin"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"ferme",
+"Trop tard pour corriger"
+],
+[
+"sansbut",
+"Aucun but"
+],
+[
+"pasjoue",
+"Match pas encore joué"
+],
+[
+"perdu",
+"Défaite à l’extérieur"
+],
+[
+"inconnu",
+"Un joueur sans nom"
+],
+[
+"longs",
+"Noms très longs, la saisie"
+],
+[
+"longsf",
+"Noms très longs, terminé"
+]
+]
+]
+],
+"compo":[
+[
+"Le coach",
+[
+[
+"vide",
+"Le terrain est vide"
+],
+[
+"prete",
+"L’équipe est placée"
+],
+[
+"publiee",
+"La compo est publiée"
+],
+[
+"verrou",
+"Un quart d’heure avant le match"
+]
+]
+],
+[
+"Les joueurs",
+[
+[
+"video",
+"La vidéo de la compo"
+],
+[
+"joueur",
+"La compo est publiée"
+],
+[
+"rien",
+"Pas encore publiée"
+]
+]
+],
+[
+"Match entre nous",
+[
+[
+"partager",
+"Partager les joueurs"
+],
+[
+"partages",
+"Tout le monde est réparti"
+],
+[
+"terrain",
+"Les placer sur le terrain"
+],
+[
+"nousj",
+"Vu par un joueur"
+],
+[
+"nousrien",
+"Pas encore en ligne"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"longs",
+"Cinq au milieu, prénoms longs"
+],
+[
+"nouslong",
+"Entre nous, noms d’équipe longs"
+]
+]
+]
+],
+"abonnement":[
+[
+"Essai",
+[
+[
+"essai",
+"Essai en cours"
+],
+[
+"essai-bientot",
+"Essai bientôt fini"
+],
+[
+"essai-fini",
+"Essai terminé"
+]
+]
+],
+[
+"Abonné",
+[
+[
+"actif",
+"Abonnement actif"
+],
+[
+"renouveler",
+"À renouveler"
+],
+[
+"termine",
+"Année terminée"
+],
+[
+"avoir",
+"Un remboursement"
+]
+]
+],
+[
+"Paiement",
+[
+[
+"merci",
+"Paiement reçu"
+],
+[
+"annule",
+"Paiement annulé"
+],
+[
+"en-attente",
+"Paiement à régulariser"
+],
+[
+"adresse",
+"Il manque l’adresse"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"contrat",
+"Contrat à accepter"
+],
+[
+"photos-plein",
+"Espace photos presque plein"
+],
+[
+"panne",
+"Chargement impossible"
+]
+]
+]
+],
+"badges-admin":[
+[
+"Les listes",
+[
+[
+"mysteres",
+"Badges mystères"
+],
+[
+"communs",
+"Badges communs"
+]
+]
+],
+[
+"Un badge",
+[
+[
+"badge",
+"Fiche d’un badge"
+],
+[
+"decerner",
+"Décerner un badge"
+],
+[
+"decerne-a-tous",
+"Tout le monde l’a déjà"
+]
+]
+],
+[
+"Créer",
+[
+[
+"creer",
+"Créer un badge"
+]
+]
+]
+],
+"calendrier":[
+[
+"Un joueur",
+[
+[
+"calendrier",
+"Le lendemain du match"
+],
+[
+"calendrier-prochain",
+"Plus tard dans la semaine"
+],
+[
+"calendrier-attente",
+"Résultat en attente"
+],
+[
+"calendrier-direct",
+"Match en direct"
+],
+[
+"calendrier-indispo",
+"Je suis indisponible"
+]
+]
+],
+[
+"Un responsable",
+[
+[
+"calendrier-admin",
+"Un résultat à saisir"
+],
+[
+"calendrier-joue",
+"Supprimer un match joué"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"calendrier-passe",
+"Les anciens matchs"
+],
+[
+"calendrier-neuf",
+"Club tout neuf"
+],
+[
+"calendrier-vide",
+"Aucun match"
+],
+[
+"calendrier-panne",
+"Pas de réseau"
+]
+]
+]
+],
+"club-conditions":[
+[
+"Choix du club",
+[
+[
+"choix",
+"Rejoindre un club"
+],
+[
+"choix-lien",
+"Arrivé par le lien du club"
+],
+[
+"choix-creer",
+"Créer un club"
+],
+[
+"choix-toi",
+"Étape 2 : toi"
+],
+[
+"choix-fin",
+"Étape 3 : âge et conditions"
+],
+[
+"choix-fin-club",
+"Étape 3 : pour un club"
+],
+[
+"choix-refuse",
+"Code refusé"
+]
+]
+],
+[
+"Nouvelles conditions",
+[
+[
+"conditions",
+"Les conditions ont changé"
+],
+[
+"premiere-fois",
+"Première connexion"
+],
+[
+"supprimer",
+"Supprimer mon compte"
+]
+]
+],
+[
+"Textes légaux",
+[
+[
+"texte-cgu",
+"Conditions d’utilisation"
+],
+[
+"texte-confidentialite",
+"Confidentialité"
+],
+[
+"texte-cgv",
+"Abonnement des clubs"
+],
+[
+"texte-donnees-club",
+"Accord sur les données"
+],
+[
+"texte-mentions",
+"Mentions légales"
+],
+[
+"texte-rien",
+"Texte introuvable"
+]
+]
+]
+],
+"connexion":[
+[
+"Connexion",
+[
+[
+"connexion",
+"Se connecter"
+],
+[
+"connexion-refusee",
+"Mauvais mot de passe"
+],
+[
+"connexion-message",
+"Compte supprimé"
+]
+]
+],
+[
+"Inscription",
+[
+[
+"inscription",
+"Rejoindre un club"
+],
+[
+"inscription-lien",
+"Arrivé par le lien du club"
+],
+[
+"inscription-club",
+"Créer un club"
+],
+[
+"inscription-toi",
+"Étape 2 : toi"
+],
+[
+"inscription-secret",
+"Étape 3 : mot de passe"
+],
+[
+"inscription-fin",
+"Étape 4 : âge et conditions"
+],
+[
+"inscription-fin-club",
+"Étape 4 : pour un club"
+],
+[
+"code-refuse",
+"Code refusé"
+],
+[
+"compte-cree",
+"Compte créé"
+],
+[
+"club-cree",
+"Club créé"
+]
+]
+],
+[
+"E-mail à confirmer",
+[
+[
+"email-confirme",
+"Adresse confirmée"
+],
+[
+"email-en-cours",
+"Confirmation en cours"
+],
+[
+"email-invalide",
+"Lien invalide"
+],
+[
+"email-panne",
+"Panne"
+]
+]
+],
+[
+"Mot de passe",
+[
+[
+"oublie",
+"Mot de passe oublié"
+],
+[
+"oublie-envoye",
+"Lien envoyé"
+],
+[
+"nouveau",
+"Mot de passe temporaire"
+],
+[
+"nouveau-lien",
+"Par le lien reçu"
+],
+[
+"nouveau-perime",
+"Lien périmé"
+],
+[
+"nouveau-code",
+"Avec un code de sécurité"
+]
+]
+]
+],
+"gestionnaire":[
+[
+"Accueil et services",
+[
+[
+"accueil",
+"Accueil"
+],
+[
+"calme",
+"Rien à traiter"
+],
+[
+"services",
+"Services"
+],
+[
+"mails",
+"Un service"
+],
+[
+"muets",
+"Services qui ne répondent pas"
+]
+]
+],
+[
+"Les clubs",
+[
+[
+"clubs",
+"Liste des clubs"
+],
+[
+"club",
+"Un club abonné"
+],
+[
+"essai",
+"Un club en mois gratuit"
+],
+[
+"suspendu",
+"Un club suspendu"
+]
+]
+],
+[
+"Risques et plus",
+[
+[
+"risques",
+"Risques"
+],
+[
+"plus",
+"Plus"
+],
+[
+"caisse",
+"Caisse"
+],
+[
+"reglages",
+"Réglages"
+]
+]
+],
+[
+"Les accès",
+[
+[
+"refuse",
+"Accès refusé"
+],
+[
+"panne",
+"Données indisponibles"
+]
+]
+]
+],
+"identite-maillots":[
+[
+"Le club",
+[
+[
+"identite",
+"Nom, écusson et maillots"
+],
+[
+"un-seul",
+"Un seul maillot"
+],
+[
+"supprimes",
+"Un maillot supprimé"
+]
+]
+],
+[
+"Un maillot",
+[
+[
+"maillot",
+"Maillot à domicile"
+],
+[
+"maillot-noir",
+"Maillot noir"
+],
+[
+"maillot-gardien",
+"La tenue du gardien"
+]
+]
+]
+],
+"indisponibilites-erreurs":[
+[
+"Indisponibilité",
+[
+[
+"indispo",
+"Mes périodes"
+],
+[
+"indispo-vide",
+"Aucune période"
+],
+[
+"indispo-form",
+"Déclarer"
+],
+[
+"indispo-date",
+"Choisir un jour"
+],
+[
+"indispo-equipe",
+"L’équipe, vue du responsable"
+],
+[
+"indispo-equipe-vide",
+"L’équipe, personne"
+],
+[
+"indispo-panne",
+"Panne"
+]
+]
+],
+[
+"Erreurs",
+[
+[
+"hors-ligne",
+"Connexion perdue"
+],
+[
+"introuvable",
+"Page introuvable"
+],
+[
+"introuvable-dehors",
+"Introuvable, sans être connecté"
+],
+[
+"suspendu-joueur",
+"Club suspendu, un joueur"
+],
+[
+"suspendu-admin",
+"Club suspendu, un responsable"
+],
+[
+"suspendu-ferme",
+"Club fermé par Petit Filet"
+],
+[
+"incident",
+"Une erreur est survenue"
+]
+]
+]
+],
+"joueur-badges":[
+[
+"Fiche joueur",
+[
+[
+"joueur",
+"Sa saison"
+],
+[
+"joueur-carriere",
+"Sa carrière"
+],
+[
+"joueur-debut",
+"Aucun match, aucun badge"
+],
+[
+"joueur-rien",
+"Pas de fiche"
+]
+]
+],
+[
+"Classements",
+[
+[
+"classement-buts",
+"Les buts"
+],
+[
+"classement-victoires",
+"Les victoires"
+],
+[
+"classement-passes",
+"Pas de passes suivies"
+]
+]
+],
+[
+"Armoire à badges",
+[
+[
+"armoire",
+"Mes badges"
+],
+[
+"armoire-admin",
+"Un responsable"
+],
+[
+"armoire-vide",
+"Aucun badge"
+]
+]
+]
+],
+"licences":[
+[
+"La saison",
+[
+[
+"licences",
+"Tous les joueurs"
+],
+[
+"impayes",
+"Les impayés"
+],
+[
+"licence-seule",
+"Sans autre dépense"
+]
+]
+],
+[
+"Autres cas",
+[
+[
+"a-jour",
+"Tout le monde est à jour"
+],
+[
+"vide",
+"Aucun joueur"
+],
+[
+"sans-saison",
+"Aucune saison ouverte"
+],
+[
+"panne",
+"Chargement impossible"
+]
+]
+]
+],
+"notifier":[
+[
+"Écrire",
+[
+[
+"vide",
+"Rien d’écrit"
+],
+[
+"rempli",
+"Prêt à envoyer"
+],
+[
+"quelques-uns",
+"Quelques personnes"
+],
+[
+"trop-long",
+"Titre trop long"
+]
+]
+]
+],
+"parametres-notifications":[
+[
+"Paramètres",
+[
+[
+"parametres",
+"Un joueur"
+],
+[
+"parametres-admin",
+"Un responsable"
+],
+[
+"parametres-coupees",
+"Notifications coupées"
+],
+[
+"installer",
+"Installer l’appli"
+],
+[
+"calendrier",
+"S’abonner au calendrier"
+]
+]
+],
+[
+"Notifications",
+[
+[
+"notifications",
+"Les messages"
+],
+[
+"notifications-menage",
+"Faire le ménage"
+],
+[
+"notifications-vide",
+"Aucune notification"
+],
+[
+"notifications-panne",
+"Panne"
+]
+]
+]
+],
+"profil":[
+[
+"Mon avatar",
+[
+[
+"avatar",
+"Couleur de peau"
+],
+[
+"avatar-coupe",
+"Coupe de cheveux"
+],
+[
+"avatar-couleur",
+"Couleur de cheveux"
+],
+[
+"avatar-barbe",
+"Barbe"
+]
+]
+],
+[
+"Profil",
+[
+[
+"profil",
+"Un joueur"
+],
+[
+"profil-photo",
+"Image avec son fond"
+],
+[
+"profil-refus",
+"Image refusée"
+],
+[
+"profil-gardien",
+"Un gardien"
+],
+[
+"profil-change",
+"Une information changée"
+],
+[
+"profil-email",
+"E-mail à confirmer"
+],
+[
+"profil-neuf",
+"Sans photo ni e-mail"
+],
+[
+"profil-admin",
+"Un responsable"
+]
+]
+]
+],
+"pronos-vote":[
+[
+"Pronostic",
+[
+[
+"prono",
+"À remplir"
+],
+[
+"prono-fait",
+"Déjà enregistré"
+],
+[
+"prono-dehors",
+"À l’extérieur, nom très long"
+],
+[
+"prono-nul",
+"Je mise sur un nul"
+],
+[
+"prono-perdu",
+"Je mise sur une défaite"
+],
+[
+"prono-ferme",
+"Fermé"
+],
+[
+"prono-coupe",
+"La connexion coupe"
+]
+]
+],
+[
+"Homme du match",
+[
+[
+"vote",
+"Je vote"
+],
+[
+"vote-fait",
+"J’ai déjà voté"
+],
+[
+"vote-fin",
+"Le résultat"
+],
+[
+"vote-absent",
+"Je n’étais pas présent"
+],
+[
+"vote-tot",
+"Pas encore ouvert"
+],
+[
+"vote-panne",
+"Pas de réseau"
+]
+]
+],
+[
+"Classement des pronos",
+[
+[
+"pronos",
+"La saison"
+],
+[
+"pronos-vide",
+"Aucun point"
+]
+]
+]
+],
+"recap":[
+[
+"Récap",
+[
+[
+"debut",
+"Ton année"
+],
+[
+"matchs",
+"Matchs joués"
+],
+[
+"victoires",
+"Victoires avec toi"
+],
+[
+"pourcentage",
+"Pourcentage de victoires"
+],
+[
+"buts",
+"Buts"
+],
+[
+"passes",
+"Passes décisives"
+],
+[
+"homme",
+"Homme du match"
+],
+[
+"cage",
+"Matchs sans encaisser"
+],
+[
+"poste",
+"Ton poste"
+],
+[
+"delai",
+"Délai moyen de réponse"
+],
+[
+"serie",
+"Ta plus longue série"
+],
+[
+"duo",
+"Ton duo gagnant"
+],
+[
+"pronos",
+"Bons pronostics"
+],
+[
+"vote-pour",
+"Ton Homme du match"
+],
+[
+"supporter",
+"Ton premier supporter"
+],
+[
+"badges",
+"Tes badges"
+],
+[
+"onze",
+"Onze type, 4-3-3"
+],
+[
+"fiche",
+"Ta fiche de l’année"
+]
+]
+],
+[
+"Récap, cas particuliers",
+[
+[
+"sans-match",
+"Aucun match"
+],
+[
+"sans-but",
+"Aucun but"
+],
+[
+"sans-poste",
+"Jamais titulaire"
+],
+[
+"sans-reponse",
+"Aucune réponse"
+],
+[
+"deux-duos",
+"Deux duos à égalité"
+],
+[
+"sans-badge",
+"Aucun badge"
+],
+[
+"apercu",
+"Aperçu du responsable"
+],
+[
+"attente",
+"Chargement"
+],
+[
+"pas-encore",
+"Pas encore de bilan"
+],
+[
+"panne",
+"Bilan indisponible"
+]
+]
+],
+[
+"Ballon d’or, le vote",
+[
+[
+"vote-accueil",
+"L’entrée"
+],
+[
+"vote",
+"Je choisis"
+],
+[
+"vote-choisi",
+"J’ai choisi"
+],
+[
+"vote-echec",
+"Pas enregistré"
+],
+[
+"vote-vide",
+"Aucun nominé"
+],
+[
+"vote-fini",
+"J’ai voté"
+],
+[
+"vote-reserve",
+"Je ne peux pas voter"
+],
+[
+"aucune",
+"Pas de cérémonie"
+]
+]
+],
+[
+"Ballon d’or, les résultats",
+[
+[
+"resultats",
+"L’entrée"
+],
+[
+"suspense",
+"Avant de dévoiler"
+],
+[
+"gardien",
+"Un vainqueur"
+],
+[
+"egalite",
+"Une égalité"
+],
+[
+"gagne",
+"J’ai gagné"
+]
+]
+]
+],
+"reglages-club":[
+[
+"Réglages",
+[
+[
+"reglages",
+"Toute la page"
+],
+[
+"reglages-convocations",
+"Convocations"
+],
+[
+"reglages-matchs",
+"Matchs et live"
+],
+[
+"reglages-jeux",
+"Jeux et récompenses"
+],
+[
+"reglages-minimum",
+"Un club qui coupe tout"
+]
+]
+],
+[
+"Le club",
+[
+[
+"coordonnees",
+"Coordonnées"
+],
+[
+"invitation",
+"Code d’invitation"
+],
+[
+"invitation-perimee",
+"Code d’invitation expiré"
+]
+]
+]
+],
+"reglages-notifications":[
+[
+"Un joueur",
+[
+[
+"joueur",
+"Notifications activées"
+],
+[
+"coupees",
+"Coupées sur cet appareil"
+],
+[
+"bloquees",
+"Bloquées par le téléphone"
+],
+[
+"indisponibles",
+"Appareil sans notifications"
+],
+[
+"moins",
+"Pronostics et badges coupés par le club"
+]
+]
+],
+[
+"Un admin",
+[
+[
+"admin",
+"Admin"
+],
+[
+"pause",
+"Club en pause"
+]
+]
+]
+],
+"saison":[
+[
+"La saison",
+[
+[
+"saison",
+"Saison en cours"
+],
+[
+"bientot-finie",
+"Bientôt finie"
+],
+[
+"bloquee",
+"Impossible de finir"
+],
+[
+"aucune",
+"Aucune saison"
+]
+]
+],
+[
+"Le Ballon d’or",
+[
+[
+"sans-ballon",
+"Cérémonie coupée"
+],
+[
+"categorie",
+"Une catégorie"
+],
+[
+"vote-termine",
+"Vote terminé"
+]
+]
+]
+],
+"statistiques":[
+[
+"Les joueurs",
+[
+[
+"stats",
+"La saison"
+],
+[
+"stats-buts",
+"Classés par buts"
+],
+[
+"stats-vide",
+"Aucun match joué"
+],
+[
+"stats-panne",
+"Pas de réseau"
+]
+]
+],
+[
+"L’équipe",
+[
+[
+"equipe",
+"La saison"
+],
+[
+"equipe-debut",
+"Aucun match joué"
+]
+]
+]
+]
+}

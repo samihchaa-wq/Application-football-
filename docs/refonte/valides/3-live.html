@@ -475,14 +475,14 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0}
 
 /* --- avant le match : durée, système, ajouter, retirer, dans l'ordre d'aujourd'hui --- */
 .reg{display:grid;grid-template-columns:86px minmax(0,1fr) 58px 58px;gap:8px;padding:10px;background:var(--ardoise)}
-.cs{position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-height:64px;padding:10px 0 7px 12px;border-radius:16px;background:var(--sol);text-align:left}
-.cs span{font-size:var(--petit);line-height:18px;color:var(--gris)}
-.cs input{width:100%;height:21px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:500}
-.cs input:focus-visible{outline:none}
-.cs:has(input:focus-visible){outline:3px solid #fff;outline-offset:2px}
-.cs b{font-weight:500;line-height:21px}
-.cs em{font-style:normal;font-size:var(--petit);line-height:16px}
-.cs .ico{position:absolute;right:7px;bottom:7px;width:24px;height:24px;color:var(--gris)}
+.cs:not(ul){position:relative;display:flex;flex-direction:column;justify-content:flex-start;min-height:64px;padding:10px 0 7px 12px;border-radius:16px;background:var(--sol);text-align:left}
+.cs:not(ul) span{font-size:var(--petit);line-height:18px;color:var(--gris)}
+.cs:not(ul) input{width:100%;height:21px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:500}
+.cs:not(ul) input:focus-visible{outline:none}
+.cs:not(ul):has(input:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.cs:not(ul) b{font-weight:500;line-height:21px}
+.cs:not(ul) em{font-style:normal;font-size:var(--petit);line-height:16px}
+.cs:not(ul) .ico{position:absolute;right:7px;bottom:7px;width:24px;height:24px;color:var(--gris)}
 
 /* un bouton rond et son mot, comme sur l'accueil */
 .rd{display:grid;grid-template-rows:44px 18px;justify-items:center;align-items:center;gap:2px;min-width:0;font-size:var(--petit);line-height:18px;font-weight:500}

@@ -45,7 +45,11 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - **Jours d'ouverture : l'appli les compte déjà**, un par personne et par jour, de minuit à minuit heure de Paris (`private.profile_daily_visits`, `log_app_visit`), mais seulement depuis le 25 novembre 2026. Rien à ajouter pour les noter ; il faudra seulement permettre à l'appli de lire le total de chacun.
 - Refusé : fêter le passage d'un niveau.
 
-**3. Ensuite, à proposer un par un** : l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
+**L'appli entière en une maquette** (`ecrans/appli`, demandée par la personne, en attente de son avis) : `python3 ecrans/appli/faire.py <dossier>` réunit toutes les maquettes, chaque bouton ouvre le vrai écran suivant, avec le choix Joueur / Responsable. À relancer après chaque changement d'une maquette ; si une situation est ajoutée ou renommée, mettre à jour `ecrans.json`. La sortie n'est pas dans le dépôt.
+
+**Écrans de l'appli sans maquette, à décider** : Effectif du club, Liste d'attente, Invités, Équipes et stades, Matchs passés, création et modification d'un match ou d'un événement, attente de validation par un responsable.
+
+**3. Ensuite, à proposer un par un** : le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
 
 **4. La page vitrine (1), tout à la fin**, quand la personne le dira.
 
