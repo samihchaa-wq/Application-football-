@@ -111,6 +111,20 @@ class _Ceremonie implements CeremonyRepository {
       ),
   ];
   @override
+  Future<CeremonyNominees> adminNominees(String c) async => CeremonyNominees(
+        custom: true,
+        players: [
+          for (final (i, n) in const [
+            'Adam Keller', 'Driss Amrani', 'Hugo Lefort', 'Karim Benali',
+            'Lucas Perrin', 'Maximilien de la Roche-Vauvert', 'Théo Marchand',
+            'Yanis Costa',
+          ].indexed)
+            CeremonyPlayerChoice(id: '$i', name: n, nominated: i.isEven),
+        ],
+      );
+  @override
+  Future<CeremonyState> fetchState() async => const CeremonyState.off();
+  @override
   Future<Map<String, CeremonyBadge>> adminBadges() async => const {};
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -151,6 +165,13 @@ void main() {
         await t.tap(find.text('Joueur de l’année'));
         await attends(t);
         await photo(t, 'saison-categorie');
+        if (nouveau) {
+          await t.tap(find.byTooltip('Retour').last);
+          await attends(t);
+          await t.tap(find.text('Statistiques affichées'));
+          await attends(t);
+          await photo(t, 'saison-stats');
+        }
       }
     }
   });

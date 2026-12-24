@@ -22,6 +22,32 @@ class _SeasonCard extends ConsumerWidget {
     // en taille normale. Avant, « Finir la saison » était le plus gros
     // élément de la page, au-dessus même du nom de la saison.
     if (openSeason == null) {
+      if (NouveauDesign.actif) {
+        return NuitBulle(
+          titre: 'Saison',
+          teinte: NuitTeinte.or,
+          interieur: NuitBulle.dans,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text('Aucune saison ouverte', style: NuitTexte.grand),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Ouvre une saison pour ajouter l’effectif et les matchs.',
+                style: NuitTexte.texte,
+              ),
+              const SizedBox(height: 14),
+              NuitBouton.rouge(
+                'Créer une saison',
+                onTap: () => _createSeason(context, ref),
+              ),
+            ],
+          ),
+        );
+      }
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -43,6 +69,51 @@ class _SeasonCard extends ConsumerWidget {
     // de toute façon ce qui n'est pas permis.
     final blocker =
         ref.watch(seasonArchiveBlockerProvider(openSeason.id)).value;
+    void finir() => _changeStatus(
+          context,
+          ref,
+          openSeason,
+          'archived',
+          title: 'Finir la saison\u00A0?',
+          message: 'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
+              'immédiatement et le classement final figé. '
+              'C’est définitif. Tu pourras ensuite créer une '
+              'nouvelle saison.',
+        );
+    if (NouveauDesign.actif) {
+      final avis = seasonEndNotice(openSeason, DateTime.now());
+      return NuitBulle(
+        titre: 'Saison en cours',
+        teinte: avis?.urgent ?? false ? NuitTeinte.or : NuitTeinte.ardoise,
+        interieur: NuitBulle.dans,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(openSeason.name, style: NuitTexte.grand),
+            ),
+            if (avis != null) ...[
+              const SizedBox(height: 4),
+              Text(avis.text, style: NuitTexte.texte),
+            ],
+            const SizedBox(height: 14),
+            NuitBouton.noir(
+              'Finir la saison',
+              onTap: blocker == null ? finir : null,
+            ),
+            if (blocker != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                blocker,
+                key: const ValueKey('season-archive-blocker'),
+                style: NuitTexte.texte,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -77,20 +148,7 @@ class _SeasonCard extends ConsumerWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.error,
                 ),
-                onPressed: blocker != null
-                    ? null
-                    : () => _changeStatus(
-                          context,
-                          ref,
-                          openSeason,
-                          'archived',
-                          title: 'Finir la saison\u00A0?',
-                          message:
-                              'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
-                              'immédiatement et le classement final figé. '
-                              'C’est définitif. Tu pourras ensuite créer une '
-                              'nouvelle saison.',
-                        ),
+                onPressed: blocker != null ? null : finir,
                 child: const Text('Finir la saison'),
               ),
             ),
@@ -202,6 +260,7 @@ class _NewSeasonDialog extends StatefulWidget {
 class _NewSeasonDialogState extends State<_NewSeasonDialog> {
   late final TextEditingController _controller =
       TextEditingController(text: widget.initialName);
+  bool _vide = false;
 
   @override
   void dispose() {
@@ -214,18 +273,33 @@ class _NewSeasonDialogState extends State<_NewSeasonDialog> {
     return PfDialogue(
       scrollable: true,
       title: const Text('Nouvelle saison'),
-      content: TextField(
-        controller: _controller,
-        decoration: const InputDecoration(labelText: 'Nom de la saison'),
-      ),
+      content: NouveauDesign.actif
+          ? NuitChamp(
+              nom: 'Nom de la saison',
+              controleur: _controller,
+              erreur: _vide ? 'Donne un nom à la saison.' : null,
+              surChange: (_) {
+                if (_vide) setState(() => _vide = false);
+              },
+            )
+          : TextField(
+              controller: _controller,
+              decoration: const InputDecoration(labelText: 'Nom de la saison'),
+            ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Créer'),
+          onPressed: () {
+            if (NouveauDesign.actif && _controller.text.trim().isEmpty) {
+              setState(() => _vide = true);
+            } else {
+              Navigator.pop(context, _controller.text);
+            }
+          },
+          child: Text(NouveauDesign.actif ? 'Créer la saison' : 'Créer'),
         ),
       ],
     );

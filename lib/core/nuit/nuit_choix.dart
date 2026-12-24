@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
@@ -349,5 +352,166 @@ class _Mots extends StatelessWidget {
           if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
           if (aide != null) aide!,
         ],
+      );
+}
+
+/// Enregistre un réglage quand la personne a fini de le changer : un seul
+/// envoi pour cinq appuis, et rien de perdu si elle quitte la page avant.
+class NuitDiffere<T> {
+  NuitDiffere(this._envoie);
+
+  final Future<void> Function(T valeur) _envoie;
+  static const _attente = Duration(milliseconds: 500);
+  Timer? _minuterie;
+  T? _valeur;
+
+  bool get enAttente => _minuterie != null;
+
+  void change(T valeur) {
+    _valeur = valeur;
+    _minuterie?.cancel();
+    _minuterie = Timer(_attente, vide);
+  }
+
+  Future<void> vide() async {
+    if (_minuterie == null) return;
+    _minuterie!.cancel();
+    _minuterie = null;
+    await _envoie(_valeur as T);
+  }
+}
+
+/// Un nombre avec moins et plus. [enregistre] n'est appelé qu'une fois la
+/// personne arrêtée ; s'il échoue, le nombre revient à [valeur].
+class NuitPas extends StatefulWidget {
+  const NuitPas({
+    required this.nom,
+    required this.dit,
+    required this.valeur,
+    required this.enregistre,
+    this.valeurs = const [],
+    this.min = 0,
+    this.max = 0,
+    this.pas = 1,
+    this.montre,
+    super.key,
+  });
+
+  final String nom;
+  final String Function(int v) dit;
+  final int valeur;
+  final Future<void> Function(int v) enregistre;
+
+  /// Les seules valeurs possibles ; sinon de [min] à [max], de [pas] en [pas].
+  final List<int> valeurs;
+  final int min;
+  final int max;
+  final int pas;
+  final String Function(int v)? montre;
+
+  @override
+  State<NuitPas> createState() => _NuitPasState();
+}
+
+class _NuitPasState extends State<NuitPas> {
+  late int _v = widget.valeur;
+  late final NuitDiffere<int> _differe = NuitDiffere((v) async {
+    await widget.enregistre(v);
+    if (mounted && !_differe.enAttente) setState(() => _v = widget.valeur);
+  });
+
+  @override
+  void didUpdateWidget(NuitPas ancien) {
+    super.didUpdateWidget(ancien);
+    if (ancien.valeur != widget.valeur && !_differe.enAttente) {
+      _v = widget.valeur;
+    }
+  }
+
+  @override
+  void dispose() {
+    // Après la fermeture de la page : elle ne doit plus se redessiner.
+    scheduleMicrotask(_differe.vide);
+    super.dispose();
+  }
+
+  /// La valeur d'à côté, ou rien au bout.
+  int? _voisin(int sens) {
+    if (widget.valeurs.isNotEmpty) {
+      return sens > 0
+          ? widget.valeurs.where((v) => v > _v).firstOrNull
+          : widget.valeurs.where((v) => v < _v).lastOrNull;
+    }
+    final v = _v + sens * widget.pas;
+    if (v < widget.min) return _v > widget.min ? widget.min : null;
+    if (v > widget.max) return _v < widget.max ? widget.max : null;
+    return v;
+  }
+
+  Widget _bouton(IconData icone, String dit, int sens) {
+    final v = _voisin(sens);
+    return Semantics(
+      button: true,
+      enabled: v != null,
+      label: '$dit, ${widget.nom}',
+      excludeSemantics: true,
+      onTap: v == null ? null : () => _change(v),
+      child: Tooltip(
+        message: dit,
+        child: NuitAppui(
+          onTap: v == null ? null : () => _change(v),
+          child: Opacity(
+            opacity: v == null ? .35 : 1,
+            child: SizedBox(
+              width: 44,
+              height: 46,
+              child: Icon(icone, size: 24),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _change(int v) {
+    setState(() => _v = v);
+    _differe.change(v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 9),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: _Mots(widget.nom, widget.dit(_v), null),
+              ),
+            ),
+            const SizedBox(width: 12),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: NuitCouleurs.sol,
+                borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _bouton(NuitIcones.moins, 'Moins', -1),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 40),
+                    child: Text(
+                      widget.montre?.call(_v) ?? '$_v',
+                      textAlign: TextAlign.center,
+                      style: NuitTexte.texte.enDemi,
+                    ),
+                  ),
+                  _bouton(NuitIcones.plus, 'Plus', 1),
+                ],
+              ),
+            ),
+          ],
+        ),
       );
 }
