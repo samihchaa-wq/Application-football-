@@ -29,3 +29,12 @@
 23. Vidéo, rejouer depuis la notification : enlevé (toujours)
 
 ## Direct
+24. Qui pilote le direct : gardé
+25. Saisir les buteurs : enlevé (toujours possible)
+26. Saisir les passeurs : enlevé (toujours possible)
+27. Buts contre leur camp adverses : enlevé (toujours possible)
+28 à 31. Remplacements, dispositif, ajouter, retirer du banc : enlevés (toujours là)
+32 à 35. Corriger, recommencer, reprendre la main, pause : enlevés (toujours là)
+36 à 39. Temps de jeu, compteurs de passages, prochaines sorties, couleurs des salves : enlevés (toujours affichés)
+40. Prénoms sans portraits : enlevé (les photos des joueurs restent)
+41. Journal du coach déplié : à confirmer
