@@ -31,8 +31,10 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **2. En cours.** Une étape à la fois :
 
-- **Badge « 10, 20, 50, 100 jours » : montré, attend son accord**, dans l'armoire (`ecrans/joueur-badges`). C'est le moule de l'appli photographié tel quel (`photos/badge_jours_test.dart.txt`), image 🤹 (pas 📅 : elle affiche une date en anglais), couleurs des badges de carrière. Noms : Apprenti jongleur, Jongleur, Technicien, Magicien du ballon.
-- Puis les niveaux et l'avatar de chacun dans la brésilienne complète de l'accueil (14 à 30 joueurs, coach), avec le cercle vert et **le prénom quand on touche un avatar** (demandé) ; l'avatar de Profil qui jongle selon le niveau ; enfin `valides/1-accueil.html`.
+- **Badge « 10, 20, 50, 100 jours » : validé le 24 décembre 2026**, dans l'armoire (`ecrans/joueur-badges`). C'est le moule de l'appli photographié tel quel (`photos/badge_jours_test.dart.txt`), image 🤹 (pas 📅 : elle affiche une date en anglais), couleurs des badges de carrière. Noms : Apprenti jongleur, Jongleur, Technicien, Magicien du ballon.
+- **Accueil avec les avatars : montré, attend son accord** (`ecrans/accueil-avatars`, `node essai.js <dossier>` pour tout revérifier). Chaque joueur est un avatar et joue selon ses jours ; le tien entre avec son cercle vert quand tu réponds Présent, attend au bord s'il n'y a plus de place, et c'est lui qui part si tu réponds Absent (avant : un joueur au hasard). Toucher un avatar montre son prénom, toucher la pelouse ailleurs ouvre toujours le match. Après son accord : `sources/1-accueil` et `valides/1-accueil.html`.
+- Ensuite : l'avatar de Profil qui jongle selon le niveau.
+- **Jours d'ouverture : l'appli les compte déjà**, un par personne et par jour, de minuit à minuit heure de Paris (`private.profile_daily_visits`, `log_app_visit`), mais seulement depuis le 25 novembre 2026. Rien à ajouter pour les noter ; il faudra seulement permettre à l'appli de lire le total de chacun.
 - Refusé : fêter le passage d'un niveau.
 
 **3. Ensuite, à proposer un par un** : l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
