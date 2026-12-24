@@ -363,6 +363,7 @@ class NuitDiffere<T> {
   final Future<void> Function(T valeur) _envoie;
   static const _attente = Duration(milliseconds: 500);
   Timer? _minuterie;
+  Future<void> _enCours = Future.value();
   T? _valeur;
 
   bool get enAttente => _minuterie != null;
@@ -377,7 +378,9 @@ class NuitDiffere<T> {
     if (_minuterie == null) return;
     _minuterie!.cancel();
     _minuterie = null;
-    await _envoie(_valeur as T);
+    // L'un après l'autre : le dernier choix gagne toujours.
+    final v = _valeur as T;
+    await (_enCours = _enCours.then((_) => _envoie(v)));
   }
 }
 

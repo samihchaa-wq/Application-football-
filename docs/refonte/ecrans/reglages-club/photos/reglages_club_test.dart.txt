@@ -128,12 +128,14 @@ void main() {
       await photo(t, nom);
     }
 
-    await prend('reglages', null, 852);
+    await prend('reglages', null, nouveau ? 1900 : 852);
+    if (!nouveau) {
     await prend('reglages-convocations', 'squad', 1500);
     await prend('reglages-matchs', 'matches', 1500);
     await prend('reglages-live', 'live', 2600);
     await prend('reglages-pronostics', 'predictions', 2200);
     await prend('reglages-recompenses', 'rewards', 1900);
+    }
     await prend('reglages-coordonnees', 'contact', 1300);
     await prend('reglages-invitation', 'members', 1100, expire: true);
   });

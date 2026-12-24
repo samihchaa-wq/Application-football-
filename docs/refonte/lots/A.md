@@ -1,6 +1,6 @@
 # Lot A : où ça en est
 
-Fait : socle, interrupteur par club, Paramètres, Notifications (cloche), Indisponibilité, page introuvable, club suspendu, incident, connexion perdue, réponse Présent / Absent, envoyer une notification, réglages des notifications, licences et dépenses, abonnement, saison et Ballon d’or.
+Fait : socle, interrupteur par club, Paramètres, Notifications (cloche), Indisponibilité, page introuvable, club suspendu, incident, connexion perdue, réponse Présent / Absent, envoyer une notification, réglages des notifications, licences et dépenses, abonnement, saison et Ballon d’or, réglages du club, identité et maillots.
 
 Pas fait : les autres écrans du lot (voir `../LOTS.md`).
 

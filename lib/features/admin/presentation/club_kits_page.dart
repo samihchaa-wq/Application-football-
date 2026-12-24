@@ -1,3 +1,7 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'dart:convert';
 
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -10,6 +14,8 @@ import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dar
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'club_kits_nuit.dart';
 
 /// Maillots du club, réservés aux administrateurs : ajout libre de maillots,
 /// chacun avec les couleurs des joueurs et du gardien, et proposé ou non
@@ -51,10 +57,22 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   bool _saving = false;
   late String _savedKits;
 
+  // Nouveau design : l'identité du club est sur la même page.
+  Club? _club;
+  final _nom = TextEditingController();
+  final _court = TextEditingController();
+  String? _fauteNom;
+  String? _fauteCourt;
+  bool _panne = false;
+  bool _envoieLogo = false;
+
+  void _redessine(VoidCallback change) => setState(change);
+
   @override
   void initState() {
     super.initState();
     _savedKits = _snapshot();
+    if (NouveauDesign.actif) _lisClub();
   }
 
   List<ClubKit> get _currentKits => [
@@ -70,12 +88,14 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
     for (final controller in _labels) {
       controller.dispose();
     }
+    _nom.dispose();
+    _court.dispose();
     super.dispose();
   }
 
   void _update(int index, ClubKit kit) => setState(() => _kits[index] = kit);
 
-  void _addKit() {
+  ClubKit _newKit() {
     var serial = _kits.length;
     JerseyOption? slot;
     do {
@@ -90,7 +110,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
     final kit = template.copyWith(
         label: 'Maillot ${_kits.where((k) => !k.archived).length + 1}');
     // copyWith conserve le slot : on crée une nouvelle tenue avec son ID.
-    final created = ClubKit(
+    return ClubKit(
       slot: slot!,
       label: kit.label,
       body: kit.body,
@@ -101,6 +121,10 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
       goalkeeperPattern: kit.goalkeeperPattern,
       enabled: true,
     );
+  }
+
+  void _addKit() {
+    final created = _newKit();
     setState(() {
       _kits.add(created);
       _labels.add(TextEditingController(text: created.label));
@@ -124,27 +148,29 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
         _kits[index] = _kits[index].copyWith(archived: false, enabled: true);
       });
 
-  Future<void> _save() async {
+  Future<bool> _save([String done = 'Maillots enregistrés.']) async {
     final kits = _currentKits;
     if (kits.any((kit) => kit.label.isEmpty)) {
       _showMessage('Donne un nom à chaque maillot.');
-      return;
+      return false;
     }
     if (!kits.any((kit) => kit.enabled)) {
       _showMessage('Au moins un maillot doit être proposé.');
-      return;
+      return false;
     }
     setState(() => _saving = true);
     try {
       final saved = await ref.read(clubRepositoryProvider).updateKits(kits);
       ClubKits.setFromJson([for (final kit in saved) kit.toJson()]);
       refreshClubConfiguration(ref.invalidate);
-      if (!mounted) return;
+      if (!mounted) return true;
       setState(() => _kits = List.of(saved));
       _savedKits = _snapshot();
-      _showMessage('Maillots enregistrés.');
+      _showMessage(done);
+      return true;
     } catch (_) {
       if (mounted) _showMessage('Les maillots n’ont pas pu être enregistrés.');
+      return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -160,8 +186,9 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(
       saving: _saving,
-      hasChanges: () => _snapshot() != _savedKits,
-      child: _page(context),
+      hasChanges: () =>
+          _snapshot() != _savedKits || (NouveauDesign.actif && _identiteChange),
+      child: NouveauDesign.actif ? _nuit() : _page(context),
     );
   }
 

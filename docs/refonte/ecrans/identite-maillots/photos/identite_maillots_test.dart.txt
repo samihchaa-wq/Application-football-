@@ -66,9 +66,15 @@ void main() {
         appli(const ClubKitsPage(), onglet: 0, reglages: r));
     await attends(t);
     await photo(t, 'maillots');
+    if (nouveau) {
+      await t.tap(find.text('Extérieur'));
+      await attends(t);
+      await photo(t, 'maillots-noir');
+    } else {
     await t.drag(find.byType(ListView).first, const Offset(0, -900));
     await attends(t);
     await photo(t, 'maillots-noir');
+    }
     ClubKits.reset();
   });
 }

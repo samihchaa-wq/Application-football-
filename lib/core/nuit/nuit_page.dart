@@ -11,6 +11,7 @@ class NuitPage extends StatefulWidget {
     required this.titre,
     this.enfants = const [],
     this.corps,
+    this.fixe,
     this.retour = true,
     this.surRetour,
     this.actions = const [],
@@ -26,6 +27,9 @@ class NuitPage extends StatefulWidget {
   /// Le contenu, l'un sous l'autre. [corps] le remplace pour une longue liste.
   final List<Widget> enfants;
   final Widget? corps;
+
+  /// Reste sous le titre pendant que le contenu défile.
+  final Widget? fixe;
 
   /// La flèche : une page qu'on a ouverte. Sinon, l'accueil d'un onglet.
   final bool retour;
@@ -105,6 +109,7 @@ class _NuitPageState extends State<NuitPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _entete(),
+                if (widget.fixe != null) widget.fixe!,
                 Expanded(
                   child: Stack(
                     fit: StackFit.expand,
