@@ -1,0 +1,287 @@
+// Les photos d'aujourd'hui : fiche joueur, classement d'une statistique, armoire à badges.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
+import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
+import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/badges/domain/badge_admin_access.dart';
+import 'package:petit_filet/features/badges/presentation/armoire_page.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
+import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
+import 'package:petit_filet/features/players/presentation/player_card_page.dart';
+import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
+import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
+
+import 'photo_outils.dart';
+
+const _cle = (profileId: 'p1', fullName: 'Karim Benali', isGoalkeeper: false);
+
+PlayerStatistics _j(StatisticsPeriod p, String nom, int j, int v, int n, int b,
+        int pd, int hdm, [String? id]) =>
+    PlayerStatistics(
+      period: p,
+      periodLabel: '',
+      rank: 1,
+      displayOrder: 1,
+      playerName: nom.split(' ').first,
+      fullName: nom,
+      profileId: id,
+      isGoalkeeper: false,
+      matchesPlayed: j,
+      wins: v,
+      draws: n,
+      losses: j - v - n,
+      goals: b,
+      assists: pd,
+      hdm: hdm,
+      cleanSheets: 0,
+    );
+
+List<PlayerStatistics> _effectif(StatisticsPeriod p) => switch (p) {
+      StatisticsPeriod.allTime => [
+          _j(p, 'Karim Benali', 58, 34, 9, 41, 6, 9, 'p1'),
+          _j(p, 'Hugo Lefort', 71, 42, 12, 45, 2, 7),
+          _j(p, 'Théo Marchand', 90, 52, 14, 12, 5, 4),
+        ],
+      StatisticsPeriod.previous => [
+          _j(p, 'Karim Benali', 22, 13, 3, 17, 0, 4, 'p1'),
+          _j(p, 'Hugo Lefort', 20, 12, 3, 14, 0, 3),
+        ],
+      _ => [
+          _j(p, 'Karim Benali', 10, 6, 2, 7, 2, 3, 'p1'),
+          _j(p, 'Hugo Lefort', 9, 6, 1, 9, 1, 2),
+          _j(p, 'Théo Marchand', 10, 6, 2, 4, 5, 1),
+          _j(p, 'Maximilien Roche-Vauvert', 9, 5, 2, 4, 3, 0),
+          _j(p, 'Driss Amrani', 8, 5, 1, 3, 0, 1),
+          _j(p, 'Yanis Costa', 7, 4, 1, 2, 4, 0),
+          _j(p, 'Lucas Perrin', 9, 5, 2, 1, 1, 0),
+          _j(p, 'Mathis Garnier', 6, 3, 1, 1, 0, 0),
+          _j(p, 'Adam Keller', 3, 3, 0, 1, 0, 0),
+          _j(p, 'Noé Vasseur', 8, 4, 2, 0, 1, 0),
+          _j(p, 'Enzo Moretti', 2, 1, 0, 0, 0, 0),
+        ],
+    };
+
+PlayerMatchLine _m(String nom, DateTime d, int nous, int eux,
+        {bool chez = true, int b = 0, int p = 0, bool h = false,
+        String type = 'championnat'}) =>
+    PlayerMatchLine(
+      matchId: nom,
+      date: d,
+      opponentName: nom,
+      ownScore: nous,
+      opponentScore: eux,
+      isHome: chez,
+      matchType: type,
+      goals: b,
+      assists: p,
+      isManOfTheMatch: h,
+    );
+
+BadgeDef _b(String code, String nom, String dit, String emoji, String? couleur,
+        {String cat = 'saison', String? metric, int? seuil, bool star = false,
+        bool secret = false}) =>
+    BadgeDef(
+      code: code,
+      name: nom,
+      description: dit,
+      emoji: emoji,
+      imageUrl: null,
+      color: couleur,
+      family: 'joueur',
+      kind: 'tier',
+      category: cat,
+      metric: metric,
+      threshold: seuil,
+      sortOrder: 1,
+      hasStar: star,
+      secret: secret,
+    );
+
+final _gachette = _b('goals_season__5', 'Première gâchette',
+    'Marquer 5 buts au cours d’une même saison.', '⚽', '#8A939C',
+    metric: 'goals_season', seuil: 5);
+final _fidele = _b('matches_played__50', 'Fidèle',
+    'Atteindre 50 matchs joués avec le club.', '👟', '#4AA3F0',
+    cat: 'all_time', metric: 'matches_played', seuil: 50);
+final _triple = _b('max_match_goals__3', 'Triplé',
+    'Marquer exactement trois buts au cours d’un même match.', '🎩', '#8E5BD0',
+    cat: 'faits_de_jeu', metric: 'max_match_goals');
+final _machine = _b('title_top_scorer', 'Machine à buts',
+    'Finir meilleur buteur de la saison.', '👑', '#C9971C',
+    cat: 'palmares', metric: 'title_top_scorer', star: true);
+final _confirme = _b('goals__25', 'Buteur confirmé',
+    'Atteindre 25 buts marqués avec le club.', '⚽', '#4AA3F0',
+    cat: 'all_time', metric: 'goals', seuil: 25);
+final _clutch = _b('custom_clutch', 'Clutch',
+    'Marquer le but de la victoire dans les cinq dernières minutes.', '⏱️',
+    '#D7263D',
+    cat: 'faits_de_jeu', secret: true);
+final _boucher = _b('custom_boucher', 'Le Boucher',
+    'Commettre une faute qui donne un penalty à l’adversaire.', '🔪', '#D7263D',
+    cat: 'faits_de_jeu', secret: true);
+
+ArmoireBadge _a(BadgeDef d, BadgeState s,
+        {int? c, int? t, int? v, bool neuf = false, bool connu = false,
+        int etoiles = 1}) =>
+    ArmoireBadge(
+      def: d,
+      state: s,
+      current: c,
+      target: t,
+      displayValue: v,
+      isNew: neuf,
+      knownToClub: connu,
+      stars: etoiles,
+    );
+
+final _gagnes = [
+  _a(_machine, BadgeState.validated, etoiles: 2),
+  _a(_triple, BadgeState.validated, neuf: true),
+  _a(_gachette, BadgeState.validated, v: 7),
+  _a(_fidele, BadgeState.validated, v: 58),
+  _a(_confirme, BadgeState.validated, v: 41),
+  _a(_clutch, BadgeState.validated),
+];
+
+final _armoire = Armoire(
+  validated: _gagnes,
+  inProgress: [
+    _a(
+        _b('matches_played_season__15', 'Habitué',
+            'Participer à 15 matchs au cours d’une même saison.', '👟',
+            '#8A939C',
+            metric: 'matches_played_season', seuil: 15),
+        BadgeState.inProgress, c: 10, t: 15, v: 10),
+    _a(
+        _b('goals_season__10', 'Finisseur',
+            'Marquer 10 buts au cours d’une même saison.', '⚽', '#4AA3F0',
+            metric: 'goals_season', seuil: 10),
+        BadgeState.inProgress, c: 7, t: 10, v: 7),
+    _a(
+        _b('goals__50', 'Canonnier', 'Atteindre 50 buts marqués avec le club.',
+            '⚽', '#8E5BD0',
+            cat: 'all_time', metric: 'goals', seuil: 50),
+        BadgeState.inProgress, c: 41, t: 50, v: 41),
+  ],
+  locked: [
+    _a(_boucher, BadgeState.locked, connu: true),
+    for (var i = 0; i < 5; i++)
+      _a(_b('custom_x$i', 'x', '', '❓', null, secret: true), BadgeState.locked),
+  ],
+);
+
+List<Override> _r({bool vide = false}) => [
+      clubModulesProvider
+          .overrideWith((ref) async => const ClubModules.allEnabled()),
+      for (final p in StatisticsPeriod.values) ...[
+        statisticsPeriodProvider(p).overrideWith((ref) async =>
+            StatisticsPeriodData(
+                period: p, label: p.fallbackLabel, players: _effectif(p))),
+      ],
+      playerCardDetailsProvider(_cle)
+          .overrideWith((ref) async => PlayerCardDetails(
+                firstName: 'Karim',
+                nickname: 'Le Renard',
+                photoUrl: null,
+                profileId: 'p1',
+                recentMatches: [
+                  _m('Racing Corvenoire', DateTime(2026, 12, 20), 3, 1,
+                      b: 2, h: true),
+                  _m('FC Pont-Merlan', DateTime(2026, 12, 13), 1, 1,
+                      chez: false, p: 1),
+                  _m('Olympique de Saint-Aubin-les-Tilleuls',
+                      DateTime(2026, 12, 6), 0, 2,
+                      type: 'amical'),
+                  _m('US Clairval', DateTime(2026, 11, 29), 4, 0,
+                      b: 1, chez: false),
+                  _m('AS Montcornu', DateTime(2026, 11, 22), 2, 1, b: 1, p: 1),
+                ],
+              )),
+      playerSeasonStatsProvider(_cle).overrideWith((ref) async => const [
+            PlayerSeasonStats(
+                seasonName: '2024-2025', isCurrent: false, matchesPlayed: 26,
+                wins: 15, draws: 4, losses: 7, goals: 17, hdm: 2),
+            PlayerSeasonStats(
+                seasonName: '2025-2026', isCurrent: false, matchesPlayed: 22,
+                wins: 13, draws: 3, losses: 6, goals: 17, hdm: 4),
+            PlayerSeasonStats(
+                seasonName: '2026-2027', isCurrent: true, matchesPlayed: 10,
+                wins: 6, draws: 2, losses: 2, goals: 7, hdm: 3),
+          ]),
+      statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
+      playerCardBadgesProvider('p1').overrideWith((ref) async => _gagnes),
+      myArmoireProvider.overrideWith((ref) async => vide
+          ? const Armoire(validated: [], inProgress: [], locked: [])
+          : _armoire),
+      myFeaturedCodesProvider.overrideWith((ref) async => {'title_top_scorer'}),
+      badgeCatalogProvider.overrideWith((ref) async => <BadgeDef>[]),
+      badgeHoldersProvider.overrideWith((ref) async => {
+            'max_match_goals__3': const [
+              BadgeHolder(profileId: 'p1', name: 'Karim'),
+              BadgeHolder(profileId: 'p2', name: 'Hugo'),
+            ],
+            'title_top_scorer': const [
+              BadgeHolder(profileId: 'p1', name: 'Karim'),
+            ],
+          }),
+      isAdminViewProvider.overrideWithValue(false),
+      canManageBadgesProvider.overrideWithValue(false),
+      teamStatisticsPeriodProvider
+          .overrideWith((ref, p) async => throw StateError('non lu')),
+    ];
+
+/// Les emojis, que l'essai n'affiche pas tout seul.
+Widget _e(Widget page) => Builder(
+    builder: (c) => Theme(
+        data: Theme.of(c).copyWith(
+            textTheme: Theme.of(c)
+                .textTheme
+                .apply(fontFamilyFallback: const ['Emoji'])),
+        child: page));
+
+void main() {
+  photographie('joueur', (t) async {
+    telephone(t, 1500);
+    await t.pumpWidget(appli(_e(const PlayerCardPage(playerKey: _cle)),
+        onglet: 2, reglages: _r()));
+    await attends(t);
+    await photo(t, 'joueur');
+    await t.tap(find.text('Carrière'));
+    await attends(t);
+    await photo(t, 'joueur-carriere');
+  });
+  photographie('classement', (t) async {
+    telephone(t);
+    for (final s in [PlayerStat.goals, PlayerStat.winRate]) {
+      await t.pumpWidget(appli(
+          PlayerStatRankingPage(
+              stat: s,
+              initialPeriod: StatisticsPeriod.current,
+              playerKey: _cle),
+          onglet: 2,
+          reglages: _r()));
+      await attends(t);
+      await photo(t, 'classement-${s.slug}');
+    }
+  });
+  photographie('armoire', (t) async {
+    telephone(t, 1300);
+    await t.pumpWidget(appli(_e(const ArmoirePage()), onglet: 0, reglages: _r()));
+    await attends(t);
+    await photo(t, 'armoire');
+    telephone(t);
+    await t.pumpWidget(
+        appli(_e(const ArmoirePage()), onglet: 0, reglages: _r(vide: true)));
+    await attends(t);
+    await photo(t, 'armoire-vide');
+    await t.pumpWidget(appli(_e(const ArmoirePage()), onglet: 0, reglages: _r()));
+    await attends(t);
+    await t.tap(find.text('👑'));
+    await attends(t);
+    await photo(t, 'armoire-badge');
+  });
+}
