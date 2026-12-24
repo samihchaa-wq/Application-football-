@@ -52,4 +52,5 @@
 60. Statistiques (oui ou non) : enlevé (toujours là)
 61 à 63. Homme du match, badges, bilan de fin de saison (oui ou non) : gardés
 64. Durée du vote : gardé (24 heures au départ)
-65. Voter pour soi : à confirmer
+65. Voter pour soi : enlevé (toujours interdit)
+66 à 69. Notifications vote ouvert, résultat, gagnant, badge : à confirmer
