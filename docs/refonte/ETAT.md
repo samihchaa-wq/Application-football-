@@ -17,9 +17,9 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 8 | Calendrier | premier Claude | à faire |
 | 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
 | 10 | Armoire à badges | second Claude | validé (`ecrans/joueur-badges`) |
-| 11 | Pronostic | second Claude | en cours |
-| 12 | Vote de l'Homme du match | second Claude | en cours |
-| 13 | Classement des pronos | second Claude | en cours |
+| 11 | Pronostic | second Claude | montré (`ecrans/pronos-vote`) |
+| 12 | Vote de l'Homme du match | second Claude | montré (`ecrans/pronos-vote`) |
+| 13 | Classement des pronos | second Claude | montré (`ecrans/pronos-vote`) |
 | 14 | Réglages du club | second Claude | à faire |
 | 15 | Profil | second Claude | à faire |
 | 16 | Identité du club et maillots | second Claude | à faire |
