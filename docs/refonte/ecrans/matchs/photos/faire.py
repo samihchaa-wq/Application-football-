@@ -16,7 +16,8 @@ F = 'package:petit_filet/features/'
 def ecrit(nom, source, imports, corps):
     s = (A / 'features' / source).read_text()
     assert 'void main() {' in s
-    s = s.replace('void main() {', 'void essais() {', 1).replace("'Samih'", "'Franck'").replace("'Grinta'", "'Test'")
+    s = s.replace('void main() {', 'void essais() {', 1).replace("'Grinta'", "'Test'")
+    s = re.sub(r"firstName: 'Sam\w+',(\s+)lastName: 'Test'", r"firstName: 'Franck',\1lastName: 'Test'", s)
     plus = [f"import '{i}';" for i in imports + ['photo_outils.dart']]
     deja = re.findall(r"^import '([^']+)'", s, re.M)
     t = '\n'.join(p for p in plus if p.split("'")[1] not in deja)
