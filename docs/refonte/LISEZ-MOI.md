@@ -4,7 +4,7 @@ Tout pour dessiner un écran dans la nouvelle DA : les règles, la méthode, les
 
 Deux Claude refont le design et la direction artistique (DA) de Petit Filet avec la personne qui pilote le projet. Le résultat doit avoir l'air d'une seule main.
 
-- **Où on en est** : tous les écrans sont validés, sauf la page vitrine (1), que le premier Claude dessine. Le détail est dans `ETAT.md`.
+- **Où on en est** : tous les écrans sont validés, sauf la page vitrine (1). Le premier Claude s'arrête : le second reprend tout. Commence par « Relais » dans `ETAT.md`.
 - **Ton travail** : des maquettes, avec un avant / après. **Pas une ligne de l'appli ne change.**
 - **Où tu écris** : seulement dans `docs/refonte/ecrans/<tes écrans>/` et sur tes lignes de `ETAT.md`, sur la branche de ta session.
 
@@ -149,7 +149,7 @@ Un nom seul : même dossier que la ligne ou la case d'avant. Un écran sans poin
 
 ## 7. Travailler à deux sans se gêner
 
-- Le premier Claude est le seul à toucher à `socle/`, `outils/`, `avant/`, `valides/` et `audit/`. Quand le socle change, il reconstruit toutes les pages et vérifie, image par image, que rien n'a bougé.
+- Depuis le 24 décembre 2026, le second Claude reprend aussi ce qui suit. Le premier Claude était le seul à toucher à `socle/`, `outils/`, `avant/`, `valides/` et `audit/`. Quand le socle change, il reconstruit toutes les pages et vérifie, image par image, que rien n'a bougé.
 - Il te manque un morceau commun : écris-le dans le `.css` de ton écran, avec le commentaire `/* à remonter dans le socle */`.
 - Pour récupérer ses nouveautés : `git fetch origin claude/epic-ptolemy-bxwum6 && git merge --no-edit FETCH_HEAD`.
 - Le dépôt est **public** : rien de personnel, aucun vrai nom de joueur ou de club, aucun lien d'artefact, aucune clé.

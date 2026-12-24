@@ -2,12 +2,42 @@
 
 Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses lignes.
 
+## Relais : à lire en premier (24 décembre 2026)
+
+Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socle/`, `outils/`, `valides/` et `sources/` compris. Pas une ligne de l'appli ne change avant un accord, puis un plan. Une étape à la fois, puis son oui.
+
+**Les sources de l'accueil et des écrans 2 à 5 sont dans `sources/`.** `python3 docs/refonte/sources/construire.py <dossier> <page.html>` refait chaque page de `valides/` à l'identique (vérifié).
+
+**1. À finir maintenant : les niveaux de jonglage** (`ecrans/jonglage`, sources dans `src/`). Sa règle, mot pour mot :
+
+> au départ : renvoie le ballon en une touche ; 25 j : peut faire deux touches ; 50 j : peut faire 3 touches et le renvoyer de la tête, cuisse ; 75 j : peut faire 4 touches et renvoyer tête, cuisse, talon, épaule ; 100 j : peut faire 5 touches, faire un tour du monde, poser sur la nuque, talon, ce que tu veux
+
+- Les jours sont ceux où le joueur a ouvert l'appli, un par jour au plus ; le niveau ne redescend jamais. But : récompenser ceux qui sont fidèles.
+- Demandé : « une maquette où je peux choisir le niveau d'un joueur et s'il est seul ou à plusieurs (2, ça suffit) ». Rien de plus.
+- Fait : tous les gestes, les cinq niveaux, seul et à deux, la page avec ses boutons, la ligne qui dit la touche en cours, la vue « De près ».
+- Vérifié : la règle (`node docs/refonte/ecrans/jonglage/compte.js 100` : jamais plus de touches ni d'autres gestes que le niveau, ballon jamais au sol à deux) ; l'affichage en 393 et 360 de large et sur ordinateur.
+- **Pas fait** : moteur de Safari, « réduire les animations », 3D refusée, téléphone lent, un changement de niveau pendant le jeu. Puis créer l'artefact privé « Niveaux de jonglage », le montrer et demander son accord. **Elle n'a encore rien vu.**
+- Le panneau du bas est à 99,6 % d'opacité exprès : tout à fait opaque, le haut du terrain n'était plus dessiné.
+- Adresses utiles : `#seul-75`, `#deux-100-25`, `#seul-100-pres`.
+- Rythme réel : un joueur régulier (6 jours par mois) atteint 25 jours en 4 mois environ, 100 en 17 mois. À lui dire.
+- Ne pas mettre de vrai nom de joueur dans l'appli. Les ratés dans le cercle ont été refusés.
+
+**2. Après son oui** : le badge « 25, 50, 75, 100 jours » dans le style des autres (ne pas redessiner ceux qui existent), les niveaux dans la brésilienne complète (14 à 30 joueurs, coach), l'avatar de Profil qui jongle selon le niveau, puis `valides/1-accueil.html`.
+
+**3. Ensuite, à proposer un par un** : le jongleur de chacun (son avatar) sur l'accueil ; l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
+
+**4. La page vitrine (1), tout à la fin**, quand la personne le dira.
+
+**5. Avant le code** : plan et accord. Penser à une phrase dans les textes légaux sur les jours d'ouverture (déjà comptés par l'appli).
+
+## Les écrans
+
 États : **à faire**, **en cours**, **montré** (attend l'accord), **validé**.
 
 | N° | Écran | Qui | État |
 |---|---|---|---|
 | | Accueil de l'appli | premier Claude | validé (`valides/1-accueil.html`) |
-| 1 | Page vitrine (pub) | premier Claude | à faire, tout à la fin : la personne veut finir le reste avant |
+| 1 | Page vitrine (pub) | second Claude | à faire, tout à la fin : la personne veut finir le reste avant |
 | 2 | Fiche match et ses onglets | premier Claude | validé (`valides/2-fiche-match.html`) |
 | 3 | Live du match | premier Claude | validé (`valides/3-live.html`) |
 | 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
@@ -59,7 +89,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 
 ## Avant la page vitrine : ce qui reste à voir avec la personne
 
-- Niveaux de jonglage à débloquer : son idée, en discussion. Rien n'est décidé, ne rien dessiner avant.
+- Niveaux de jonglage : règle donnée, maquette à finir (« Relais », en haut).
 - Le jongleur de chacun sur l'accueil (son avatar), et l'avatar à la place de la photo dans les autres maquettes, pour qui l'a choisi.
 - Le terrain aéré de la composition pour le Live et le compte rendu, déjà validés avec des ronds plus grands. Les joueurs de côté y sont aussi à écarter de la ligne de touche (point 51).
 

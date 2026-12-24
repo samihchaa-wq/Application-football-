@@ -8,8 +8,9 @@
 - À lire dans l'ordre : `docs/refonte/LISEZ-MOI.md` (règles, DA, méthode, outils), puis `docs/refonte/ETAT.md` (qui fait quel écran, ce qui est validé).
 - Validés : l'accueil et les écrans 2 à 33, réunis sur cette branche. Les pages sont dans `docs/refonte/valides/` et `docs/refonte/ecrans/`. La page vitrine (1) se fait tout à la fin, quand le reste est fini.
 - Partage : accueil et écrans 1 à 5 ici, 6 à 33 par un second compte Claude, qui a fini.
+- **Relais du 24/12/2026 : le second Claude reprend tout.** Commencer par « Relais » dans `docs/refonte/ETAT.md` ; première tâche, finir la maquette des niveaux de jonglage (`docs/refonte/ecrans/jonglage`). Sources de l'accueil et des écrans 2 à 5 : `docs/refonte/sources/`.
 - Règle : pas de code de l'appli avant un accord explicite, puis un plan.
-- À voir avec la personne avant la vitrine : les niveaux de jonglage (rien de décidé) ; l'avatar de chacun sur l'accueil et à la place des photos ; le terrain aéré de la composition pour le Live et le compte rendu. Détail dans `ETAT.md`.
+- À voir avec la personne avant la vitrine : les niveaux de jonglage (règle donnée, maquette presque finie) ; l'avatar de chacun sur l'accueil et à la place des photos ; le terrain aéré de la composition pour le Live et le compte rendu. Détail dans `ETAT.md`.
 - Défaut trouvé dans l'appli actuelle, non corrigé : dans le compte rendu, un joueur convoqué ne peut pas être retiré (toucher un remplaçant n'ouvre jamais la question « Retirer … ? »). La maquette lui donne un bouton visible.
 - Pas vérifié : la fluidité des maquettes sur un vrai iPhone.
 
