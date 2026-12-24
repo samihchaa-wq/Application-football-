@@ -43,7 +43,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 
 ## Photos des joueurs (décidé par la personne qui pilote le projet le 24 décembre 2026)
 
-- Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Les initiales ne servent qu'à un joueur sans photo. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
+- Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Les initiales ne servent qu'à un joueur sans photo. **Ni rond ni fond derrière une photo, nulle part** : la tête découpée et le maillot. Seule une image fournie avec un fond le garde, dans un rond. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
 - Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
 - Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et une copie du live validé (`ecrans/live-photos/faire.py`, `valides/` n'est pas modifié).
 - Reste au premier Claude : compte rendu, fiche match et Composition.

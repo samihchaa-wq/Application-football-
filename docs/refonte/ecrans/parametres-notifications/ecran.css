@@ -28,6 +28,7 @@
 .seule>.cx-tour{width:30px;height:30px;margin:0 auto 10px}
 @keyframes cx-tour{to{transform:rotate(1turn)}}
 
-/* la photo du joueur */
-.av.ph{overflow:hidden;background:none}
-.av.ph svg{width:100%;height:100%}
+/* la photo du joueur : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
