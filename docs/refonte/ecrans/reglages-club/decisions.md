@@ -1,0 +1,17 @@
+# Réglages du club : ce qu'on garde (décisions prises un par un)
+
+« Enlevé » = règle fixe pour tous les clubs. Maquette seulement, l'appli n'est pas modifiée.
+
+## Effectif et convocations
+1. Convoqués par défaut : gardé
+2. Ouverture avant le match (jours) : gardé
+3. Heure d'ouverture : enlevé (toujours midi)
+4. Liste d'attente, qui passe en premier : gardé
+5. Priorité des +1 : gardé
+6. Notification disponibilités ouvertes : enlevé (toujours envoyée)
+7. Notification convocation et liste d'attente : enlevé (toujours envoyée)
+8. Notification promotion en convoqué : enlevé (toujours envoyée)
+9. Notification passage en attente : enlevé (toujours envoyée)
+10. Notification composition publiée : enlevé (toujours envoyée)
+
+## Matchs
