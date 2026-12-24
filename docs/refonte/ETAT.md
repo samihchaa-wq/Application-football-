@@ -15,11 +15,11 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 6 | Récap de l'année et Ballon d'or | premier Claude | à faire |
 | 7 | Statistiques | premier Claude | à faire |
 | 8 | Calendrier | premier Claude | à faire |
-| 9 | Fiche joueur et classements | second Claude | montré (`ecrans/joueur-badges`) |
-| 10 | Armoire à badges | second Claude | montré (`ecrans/joueur-badges`) |
-| 11 | Pronostic | second Claude | à faire |
-| 12 | Vote de l'Homme du match | second Claude | à faire |
-| 13 | Classement des pronos | second Claude | à faire |
+| 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
+| 10 | Armoire à badges | second Claude | validé (`ecrans/joueur-badges`) |
+| 11 | Pronostic | second Claude | en cours |
+| 12 | Vote de l'Homme du match | second Claude | en cours |
+| 13 | Classement des pronos | second Claude | en cours |
 | 14 | Réglages du club | second Claude | à faire |
 | 15 | Profil | second Claude | à faire |
 | 16 | Identité du club et maillots | second Claude | à faire |
