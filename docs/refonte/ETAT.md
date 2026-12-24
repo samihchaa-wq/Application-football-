@@ -7,7 +7,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | N° | Écran | Qui | État |
 |---|---|---|---|
 | | Accueil de l'appli | premier Claude | validé (`valides/1-accueil.html`) |
-| 1 | Page vitrine (pub) | premier Claude | en cours : elle montre les écrans validés |
+| 1 | Page vitrine (pub) | premier Claude | à faire, tout à la fin : la personne veut finir le reste avant |
 | 2 | Fiche match et ses onglets | premier Claude | validé (`valides/2-fiche-match.html`) |
 | 3 | Live du match | premier Claude | validé (`valides/3-live.html`) |
 | 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
@@ -56,12 +56,16 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 - Toucher une place fait monter les remplaçants sous le pouce ; la place libre suivante s'allume toute seule.
 - **Vidéo : le grand stade de nuit reste** (point 56 de l'audit abandonné), avec supporters, tifo, drapeaux, fumigènes et confettis, redessiné en direct. Il prend **les couleurs du maillot choisi pour ce match**, même le deuxième ou le troisième ; l'écusson du tifo est celui du club. Il s'allège tout seul sur un téléphone lent.
 - Entre nous : le nom de l'équipe suit la couleur de son maillot (« Les Rouges ») tant que le coach n'en écrit pas un autre.
-- À voir avec la personne : le même terrain aéré pour le Live et le compte rendu, déjà validés avec des ronds plus grands. Les joueurs de côté y sont aussi à écarter de la ligne de touche (point 51).
-- Niveaux de jonglage à débloquer : une idée de la personne, à réfléchir avec elle. Rien n'est décidé, ne rien dessiner avant.
+
+## Avant la page vitrine : ce qui reste à voir avec la personne
+
+- Niveaux de jonglage à débloquer : son idée, en discussion. Rien n'est décidé, ne rien dessiner avant.
+- Le jongleur de chacun sur l'accueil (son avatar), et l'avatar à la place de la photo dans les autres maquettes, pour qui l'a choisi.
+- Le terrain aéré de la composition pour le Live et le compte rendu, déjà validés avec des ronds plus grands. Les joueurs de côté y sont aussi à écarter de la ligne de touche (point 51).
 
 ## Écrans 6 à 33 : tous validés (second Claude, 24 décembre 2026)
 
-- Ces écrans sont réunis avec les autres sur la branche `claude/epic-ptolemy-bxwum6`. Il ne reste que la page vitrine (1).
+- Ces écrans sont réunis avec les autres sur la branche `claude/epic-ptolemy-bxwum6`. Il ne reste que la page vitrine (1), après les points ci-dessus.
 - Chaque dossier de `ecrans/` : `index.html` s'ouvre tel quel, `ecran.js` et `ecran.css` sont la source, `photos/` refait les photos de l'appli d'aujourd'hui, `avant/` les garde.
 - Vérifié le 24 décembre 2026 : les 20 pages se reconstruisent à l'identique et passent `controle.js` en 393 × 852. Signalements normaux : `recap` (chiffres géants voulus), `statistiques` (colonnes qui défilent sur le côté), `calendrier` (mois collé en haut), `pronos-vote`, `profil` et `identite-maillots` (listes qui défilent).
 - Ses retours, à garder partout : photo du joueur sans rond ni fond ; badges à droite du nom dans Statistiques ; une seule ligne par joueur, quitte à défiler sur le côté ; ne jamais redessiner les badges ; on ne vote pas pour soi ; mot de passe de 12 caractères ; le cadre de la cote prend sa couleur quand on pronostique la victoire de son équipe.
