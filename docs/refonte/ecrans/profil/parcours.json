@@ -3,8 +3,9 @@
   "avatar-coupe": ["@prend/5", "@prend/5,@partie/ch", "@prend/11"],
   "avatar-couleur": ["@prend/5"],
   "avatar-barbe": ["@prend/2", "@partie/peau"],
-  "profil": ["@avatar", "@photo", "@type/simple", "@type/avatar", "@mail", "@mail,@envoie", "@passe", "@passe,@modifie", "@supprime", "@supprime,@efface", "@donnees"],
+  "profil": ["@photo", "@photo,@pose", "@avatar", "@type/avatar", "@mail", "@mail,@envoie", "@passe", "@passe,@modifie", "@supprime", "@supprime,@efface", "@donnees"],
   "profil-change": ["@enregistre", "@retour", "@retour,@oui"],
   "profil-email": ["@mail", "@mail,@envoie"],
-  "profil-neuf": ["@type/joueur", "@type/avatar", "@mail", "@mail,@envoie"]
+  "profil-neuf": ["@type/image", "@type/image,@pose", "@type/avatar", "@mail", "@mail,@envoie"],
+  "profil-photo": ["@photo", "@photo,@pose"]
 }

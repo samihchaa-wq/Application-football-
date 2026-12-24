@@ -4,10 +4,35 @@
 (function(){
 const {lerp,clamp,Spring}=PF,TAU=Math.PI*2,PI=Math.PI,hyp=Math.hypot,RAYON=9.15;
 const rnd=(a,b)=>a+Math.random()*(b-a);
+/* un angle ramené entre un demi-tour à gauche et un demi-tour à droite ; un angle v gardé à moins de q autour de a */
+const ang=a=>((a+PI)%TAU+TAU)%TAU-PI,autour=(v,a,q)=>a+clamp(ang(v-a),-q,q);
 /* les joueurs : peau, cheveux, coiffure (dessinées dans joueur.src.js), chaussures, taille, numéro */
 const PERSOS=[['#f1c39c','#5b3821',10,'#ffd23c',1,9],['#7b4b2e','#2a1f1a',4,'#ffffff',1.02,7],['#dba278','#33241c',11,'#ff7a2e',1.03,4],['#f6d2b3','#c9963f',3,'#5cc8ff',.96,10],['#925e3c','#2a1f1a',9,'#ffffff',1.02,11],['#f4cba8','#b04a22',1,'#1d2622',1.04,1],['#c98c61','#2a1f1a',8,'#ffd23c',.98,8],['#f0c4a0','#8d8d8d',2,'#1d2622',1,5],['#6e432b','#2a1f1a',0,'#ff7a2e',1.03,6],['#cf9468','#3a2417',7,'#ffffff',.95,14],['#f5cfae','#2e2622',6,'#5cc8ff',1,2],['#9a6644','#2a1f1a',2,'#ffffff',1.02,3],['#dca67d','#5b3821',5,'#ffd23c',.97,17],['#74472d','#2a1f1a',1,'#5cc8ff',.98,12],['#f3c8a3','#c9963f',0,'#ff7a2e',1.01,15],['#c78a60','#2e2622',10,'#ffffff',1,13],['#925e3c','#2a1f1a',3,'#1d2622',.96,18],['#f1c39c','#5b3821',11,'#ffd23c',1.03,16],['#7b4b2e','#2a1f1a',7,'#ffffff',.96,20],['#dba278','#33241c',6,'#ff7a2e',1,19]];
-/* où le ballon est touché : distance devant le joueur, hauteur (pour un joueur d'un mètre cinquante) */
-const PIED=[.46,.47],TETE=[.19,1.56],PESE=12.5,PLAT=.5;
+/* les prénoms, inventés : dans l'appli, c'est le nom affiché de chacun. Toucher un avatar le montre */
+const PRENOMS=['Théo','Moussa','Hugo','Louis','Ibrahim','Victor','Karim','Bruno','Samba','Adam','Paul','Yanis','Lucas','Omar','Maxime','Rayan','Kévin','Antoine','Malik','Nolan','Gabin','Sofiane','Mathis','Amadou','Jules','Enzo','Bilal','Simon','Idriss','Arthur','Noé','Walid','Tom','Marius','Ismaël','Romain'];
+/* ton avatar : le même que dans la maquette de Profil. Il a 14 jours d'ouverture, comme dans celle des badges : deuxième niveau */
+const TOI={toi:1,nom:'Toi',peau:'#dba278',cf:0,ch:'#1c1614',ba:4,sh:'#ffd23c',gr:1,niv:1,gb:false,cap:false};
+const PESE=12.5,PLAT=.5;
+/* --- jongler : le niveau d'un joueur suit le nombre de jours où il a ouvert l'appli (j) ---
+   n : à plusieurs, le plus de touches qu'il enchaîne avant de renvoyer ; g : les gestes qu'il connaît.
+   Seul, il jongle sans s'arrêter : au départ le ballon tombe parfois, dès 10 jours il ne tombe plus jamais */
+const NIVEAUX=PF.niveaux=[{j:0,n:1,g:['pied']},{j:10,n:2,g:['pied']},{j:20,n:3,g:['pied','tete','cuisse']},{j:50,n:4,g:['pied','tete','cuisse','talon','epaule']},{j:100,n:5,g:['pied','tete','cuisse','talon','epaule','tour','nuque','pose']}];
+/* où chaque geste rencontre le ballon, pour un joueur d'un mètre cinquante. u : devant lui ; v : du côté de la jambe ou de l'épaule qui joue ; z : le bas du ballon.
+   av : le temps qu'il lui faut pour se préparer. pr : 1 il se met de profil, 0 de face ou de dos, pour que le geste se voie. tient : combien de temps il garde le ballon posé */
+const TOUCHES=PF.touches={
+ pied:{u:.46,v:.09,z:.47,av:.26},
+ tete:{u:.19,v:0,z:1.56,av:.42},
+ cuisse:{u:.28,v:.115,z:.77,av:.30,pr:1},
+ epaule:{u:.02,v:.235,z:1.07,av:.34,pr:0},
+ talon:{u:-.44,v:.12,z:.52,av:.22,pr:1},
+ tour:{u:.40,v:.09,z:.47,av:.26,pr:0},
+ nuque:{u:.235,v:0,z:.933,av:.36,pr:1,tient:1.15},
+ pose:{u:.47,v:.10,z:.46,av:.30,pr:1,tient:.95}};
+/* après chaque geste, ceux qui peuvent suivre sans que le ballon fasse un détour impossible */
+const SUITES={pied:['pied','cuisse','tete','epaule','talon','nuque','tour','pose'],cuisse:['pied','cuisse','tete','epaule','talon','pose'],tete:['pied','cuisse','tete','epaule','talon','nuque','pose'],
+ epaule:['pied','cuisse','tete','epaule','pose'],talon:['pied','cuisse','tete','epaule'],tour:['pied'],nuque:['talon','pied','cuisse'],pose:['pied','cuisse','tete','epaule','talon','nuque','tour']};
+/* ceux avec lesquels on peut renvoyer, et ceux avec lesquels on peut recevoir */
+const RENVOI=['pied','tete','cuisse','talon','epaule'],ACCUEIL=['pied','tete','cuisse','epaule','nuque'];
 /* sa place au repos, quand personne ne le touche */
 const REPOS=5.9;
 
@@ -48,7 +73,7 @@ PF.terrain={
 
  /* --- les joueurs ---------------------------------------------------------- */
  creer(x,y,o={}){const c=this,k=c.k++,[peau,ch,cf,sh,gr,num]=PERSOS[k%20],g=k===5;
-  const j=Object.assign({x,y,vx:0,vy:0,d:rnd(0,TAU),peau,ch,cf,sh,gr,num:k<20?num:k+1,gb:g,cap:k===8,ten:g?c.kit.g:c.kit.j,w:0,ph:k*1.7,pied:0,tete:0,cote:k%2?1:-1,s:new Spring(1,240,14),p:null,role:'',vm:24},o);c.j.push(j);return j},
+  const j=Object.assign({x,y,vx:0,vy:0,d:rnd(0,TAU),nom:PRENOMS[k%PRENOMS.length],peau,ch,cf,ba:cf===2||cf===11?4:0,sh,gr,num:k<20?num:k+1,gb:g,cap:k===8,ten:g?c.kit.g:c.kit.j,w:0,ph:k*1.7,ge:[],niv:[1,2,0,3,1,2,4,1,0,2,3,1,2,0,1,4,2,1,3,0][k%20],cote:k%2?1:-1,s:new Spring(1,240,14),p:null,role:'',vm:24},o);if(j.toi)j.ten=c.kit.j;c.j.push(j);return j},
  nous(){return this.j.filter(j=>!j.sort)},
  /* le maillot choisi pour ce match. S'il change sous nos yeux, les joueurs l'enfilent l'un après l'autre, en faisant le tour du cercle */
  habille(k,vite){const c=this;if(c.kit===k)return;c.kit=k;c.j.slice().sort((a,b)=>Math.atan2(a.y,a.x)-Math.atan2(b.y,b.x)).forEach((j,i)=>{const n=j.gb?k.g:k.j;if(vite)j.ten=n;else{j.tenN=n;j.tenT=c.t+i*.05}})},
@@ -66,9 +91,9 @@ PF.terrain={
  xy(p){return[Math.cos(p.a)*RAYON,Math.sin(p.a)*RAYON]},
  prend(j,p){j.p=p;p.q=j;j.role='rond';j.cha=0},
  /* un joueur entre : à une place libre, sinon sur la liste d'attente */
- arrive(w=0,j){
+ arrive(w=0,j,o){
   const c=this,p=c.ordre.find(q=>!q.q),n=c.k;
-  if(!j){let e;if(p){const[x,y]=c.xy(p);e=c.bord(x>=0?1:-1,y*.8)}else e=c.bord(c.bordLibre(),3);j=c.creer(e[0]+Math.sign(e[0])*(n%4)*1.6,e[1],{w:c.t+w,d:e[0]>0?PI:0})}
+  if(!j){let e;if(p){const[x,y]=c.xy(p);e=c.bord(x>=0?1:-1,y*.8)}else e=c.bord(c.bordLibre(),3);j=c.creer(e[0]+Math.sign(e[0])*(n%4)*1.6,e[1],Object.assign({w:c.t+w,d:e[0]>0?PI:0},o))}
   if(p)c.prend(j,p);else c.auBord(j);return j},
  /* la liste d'attente : chacun va du côté où il y a le moins de monde, et n'en change plus */
  bordLibre(){const n=g=>this.file.filter(j=>j.bd===g).length+(g<0&&this.cp?1:0);return n(1)>n(-1)?-1:1},
@@ -95,18 +120,16 @@ PF.terrain={
   return[x,c.W/2+x*v.pxm-.32*s*v.pxm>66?3.8:Math.min(3.8,(z.y+z.h-2*PF.rac.y-9-v.cy)/v.pxm)]},
  leCoach(dt){
   const c=this,la=c.cp&&c.mode==='cercle';let q=c.co;if(!q&&!la)return;
-  if(!q)q=c.co={role:'coach',x:-c.demi()-2,y:c.placeCoach()[1],vx:0,vy:0,d:0,ph:2.3,s:{x:1},gr:1.07,cote:1,pied:0,tete:0,cha:0,peau:'#c98c61',cf:12,sh:'#1d2622',att:4};
+  if(!q)q=c.co={role:'coach',x:-c.demi()-2,y:c.placeCoach()[1],vx:0,vy:0,d:0,ph:2.3,ge:[],s:{x:1},gr:1.07,cote:1,cha:0,peau:'#c98c61',cf:12,sh:'#1d2622',att:4};
   q.ten=PF.survet(c.kit.j); /* son survêtement suit le maillot du match */
   const[tx,ty]=la?c.placeCoach():[-c.demi()-2.5,q.y],dx=tx-q.x,dy=ty-q.y,l=hyp(dx,dy),v=la?Math.min(clamp(c.demi()*.18,3,4),l*1.8):c.mode==='cercle'?4.4:Math.max(8,c.demi()*.9),k=Math.min(1,dt*6);
   if(!la&&l<.9){c.co=null;return}
   q.vx+=((l?dx/l:0)*v-q.vx)*k;q.vy+=((l?dy/l:0)*v-q.vy)*k;q.x+=q.vx*dt;q.y+=q.vy*dt;
   const cap=hyp(q.vx,q.vy)>.9?Math.atan2(q.vy,q.vx):-.95;q.d+=((((cap-q.d+PI)%TAU)+TAU)%TAU-PI)*Math.min(1,dt*4)},
- /* Présent : un joueur de plus entre, comme n'importe quel autre. Aucun ne te représente : c.moi ne sert qu'à savoir
-    si ta réponse est sur la liste d'attente. Absent après Présent : un joueur, n'importe lequel, s'en va */
- venir(){this.moi=this.arrive()},
- partir(){
-  const c=this,m=c.moi;c.moi=null;if(!m)return;if(!m.sort&&m.role==='file'){c.sortir(m);return}
-  const o=c.nous().filter(j=>j.role==='rond'&&j!==c.b.chez&&j!==c.b.vers);if(o.length)c.sortir(o[Math.random()*o.length|0]);c.entre()},
+ /* Présent : ton avatar entre, avec son cercle vert ; à toi seul il est montré. S'il n'y a plus de place, il attend au bord.
+    Absent après Présent : c'est lui qui s'en va, et le premier de la liste d'attente prend sa place */
+ venir(w=0){if(!this.moi)this.moi=this.arrive(w,0,TOI)},
+ partir(){const c=this,m=c.moi;c.moi=null;if(!m||m.sort)return;c.sortir(m);c.entre()},
 
  /* --- aucun match en vue : il tond, l'herbe repousse derrière lui, il recommence -------- */
  tondre(dt){
@@ -126,33 +149,96 @@ PF.terrain={
  /* --- la brésilienne : le ballon ne touche jamais le sol --------------------- */
  prets(){return this.j.filter(j=>j.role==='rond'&&!j.sort&&j.arr)},
  /* vu de dos, un joueur jongle sur le côté : son corps ne cache jamais le ballon. 0 de face, 1 de dos */
- dos(j){return PF.smooth(.2,.75,-Math.sin(j.d))},
- /* le point où ce joueur touchera le ballon : au bout du pied, ou sur le front */
- vise(j,t){const s=this.Tj*j.gr,q=t?0:this.dos(j),u=t?TETE[0]:lerp(PIED[0],.12,q),v=t?0:lerp(.09,.50,q)*j.cote;return[j.x+(Math.cos(j.d)*u-Math.sin(j.d)*v)*s,j.y+(Math.sin(j.d)*u+Math.cos(j.d)*v)*s*PLAT]},
- lance(j,T,tete,meme){const c=this,b=c.b,z1=(tete?TETE[1]:PIED[1])*c.Tj*j.gr,g=PESE*c.Tj;Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,z1,tt:tete,T,t:0,g,vz:(z1-b.z)/T+g*T/2,vers:j,chez:null,meme,ec:(Math.random()-.5)*(meme?.16:.34)*c.Tj,da:meme?-5:9});const v=c.vise(j,tete);b.dir=Math.atan2(v[1]-b.y,v[0]-b.x)},
+ dos(j,d=j.d){return PF.smooth(.2,.75,-Math.sin(d))},
+ /* le point où ce geste rencontre le ballon. g : du côté droit (1) ou gauche (-1) */
+ vise(j,n='pied',g=j.cote,d=j.d){const c=this,G=TOUCHES[n],q=n==='pied'||n==='tour'?c.dos(j,d):0;return c.pres(j,lerp(G.u,.12,q),lerp(G.v,.50,q)*g,d)},
+ pres(j,u,v,d=j.d){const s=this.Tj*j.gr,C=Math.cos(d),S=Math.sin(d);return[j.x+(C*u-S*v)*s,j.y+(S*u+C*v)*s*PLAT]},
+ /* vers où il se tourne pour son prochain geste. Il ne pivote jamais plus qu'il ne faut : il garde son orientation quand le geste s'y voit déjà.
+    Pour une passe reçue, il part de face à celui qui l'envoie ; pour sa dernière touche, il s'ouvre vers celui à qui il renvoie */
+ oriente(j,n,meme){
+  const c=this,b=c.b,q=meme&&j.suite&&!j.suite.length&&!j.serie?b.cible=c.suivant(j):null,v=meme?j.ver===undefined?j.d:j.ver:Math.atan2(b.y-j.y,b.x-j.x),P=q||{x:0,y:0},a=Math.atan2(P.y-j.y,P.x-j.x),face=j.y<=0?PI/2:-PI/2;
+  if(n==='epaule')return autour(v,face,.55);
+  if(n==='tour')return autour(v,face,.7);
+  if(TOUCHES[n].pr===1){const k=Math.cos(v),x=(P.x-j.x)*(n==='talon'?-1:1),d=Math.abs(k)>.3?k:x||1;return autour(v,d>0?0:PI,n==='cuisse'?.75:.5)}
+  return meme?v+clamp(ang(a-v),-(q?1.25:.6),q?1.25:.6):v},
+ /* le ballon part vers un joueur, qui le touchera avec ce geste dans T secondes */
+ lance(j,T,n='pied',meme=0,g=0,pes=PESE){
+  const c=this,b=c.b,G=TOUCHES[n],z1=G.z*c.Tj*j.gr,p=pes*c.Tj;if(b.vers&&b.e&&b.e.tc>c.t)b.vers.ge=b.vers.ge.filter(e=>e!==b.e); /* celui qui se préparait à le toucher arrête son geste */
+  /* il se tourne pour que le geste se voie */
+  j.ver=c.oriente(j,n,meme);
+  if(!g)g=G.pr===1?(Math.cos(j.ver)>0?1:-1):n==='epaule'?j.ep=-(j.ep||1):j.cote;
+  b.e={n,g,tc:c.t+T,tf:1e9};j.ge.push(b.e);
+  Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,ec:(Math.random()-.5)*(meme?.16:.34)*c.Tj,da:meme?-5:9,dos:0});const v=c.vise(j,n,g,j.ver);b.dir=Math.atan2(v[1]-b.y,v[0]-b.x)},
  pose(x,y){Object.assign(this.b,{m:'va',px:x,py:y,vers:null,chez:null})},
  suivant(j){const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));return o[Math.random()*o.length|0]||null},
- passe(j){const c=this,b=c.b,q=c.suivant(j);if(!q)return false;
-  b.hist=[j,...b.hist].slice(0,2);c.lance(q,.86+hyp(q.x-b.x,q.y-b.y)/40+Math.random()*.18,Math.random()<.34?1:0,0);return true},
+ passe(j){const c=this,b=c.b,P=c.prets(),q=b.cible&&b.cible!==j&&P.includes(b.cible)?b.cible:c.suivant(j);b.cible=null;if(!q)return false;
+  b.hist=[j,...b.hist].slice(0,2);j.suite=null;j.ver=undefined;c.lance(q,.86+hyp(q.x-b.x,q.y-b.y)/40+Math.random()*.18,c.accueil(q),0);return true},
  /* le joueur visé s'en va : le ballon change de direction, ou retombe */
- relance(s){const c=this,b=c.b,q=c.mode==='cercle'&&c.suivant(s);if(q)c.lance(q,.8+hyp(q.x-b.x,q.y-b.y)/32,0,0);else if(b.m!=='horl'){b.m='tombe';b.vers=b.chez=null;b.v=0}},
- touche(j){const c=this,b=c.b,P=c.prets().length;b.chez=j;if(!b.meme)j.reste=P<2?99:b.tt?0:Math.random()*3|0;if(j.reste>3&&P>1)j.reste=0;
-  if(b.tt)j.tete=1;else{j.pied=1;j.kp=j.cote;if(c.dos(j)<.5)j.cote=-j.cote}
-  if(j.reste>0||!c.passe(j)){j.reste--;const seul=P<2;c.lance(j,seul?(Math.random()<.22?1.05:rnd(.52,.74)):rnd(.52,.68),seul&&Math.random()<.2?1:0,1)}},
+ relance(s){const c=this,b=c.b,q=c.mode==='cercle'&&c.suivant(s);if(q)c.lance(q,.8+hyp(q.x-b.x,q.y-b.y)/32);else if(b.m!=='horl'){b.m='tombe';b.vers=b.chez=null;b.v=0}},
+ /* un tirage au sort où chaque choix a son poids */
+ tire(L,poids){let s=0;const P=L.map(x=>s+=poids(x)),x=Math.random()*s;return L[P.findIndex(p=>x<p)]},
+ /* le geste avec lequel il reçoit une passe */
+ accueil(j){const N=NIVEAUX[j.niv];return this.tire(ACCUEIL.filter(n=>N.g.includes(n)),n=>n==='nuque'?.35:n==='epaule'?.7:1)},
+ /* son enchaînement, une fois le ballon reçu : ses touches suivantes, la dernière renvoie. Il va le plus souvent jusqu'au bout de ce qu'il sait faire,
+    et montre d'abord ce que son niveau a de nouveau */
+ phrase(j,a){
+  const N=NIVEAUX[j.niv],R=Math.random(),n=Math.max(1,N.n-(R<.66?0:R<.88?1:2)),W={pied:1,cuisse:1.5,tete:1.3,epaule:2,talon:2.4,tour:3,nuque:2.6,pose:0};let L;
+  /* à 100 jours, chaque enchaînement montre un tour du monde ou le ballon posé sur la nuque, une fois sur deux chacun */
+  const clou=j.niv>3&&n>3&&a!=='nuque'?Math.random()<.5?'tour':'nuque':'';
+  for(let k=0;k<40;k++){
+   L=[];let x=a;
+   for(let i=1;i<n;i++){const fin=i===n-1,o=SUITES[x].filter(y=>N.g.includes(y)&&(y!==x||y==='pied')&&(y==='pied'||!L.includes(y))&&(!fin||RENVOI.includes(y)));if(!o.length){L=null;break}L.push(x=this.tire(o,y=>fin&&y==='pied'?.3:W[y]))}
+   if(L&&(!clou||L.includes(clou)))break}
+  return L||Array(n-1).fill('pied')},
+ /* seul : son prochain jongle. Un geste pas vu depuis longtemps a plus de chances de revenir, et le pied revient entre les autres.
+    Le tour du monde et la nuque, plus longs, sont toujours séparés de quelques jongles */
+ seul(j,a){
+  const N=NIVEAUX[j.niv],V=j.vus||(j.vus={}),k=j.nt||0,o=SUITES[a].filter(y=>N.g.includes(y)&&y!=='pose'&&(y!==a||y==='pied'));
+  const n=this.tire(o,y=>{const d=V[y]===undefined?k+4:k-V[y];return y==='pied'?4:y==='tour'||y==='nuque'?d>8?8:0:.35+Math.min(9,d)*.4});V[n]=k;return n},
+ /* le temps de vol d'un geste au suivant : le ballon passe au-dessus de la tête quand il va dans son dos ou en revient */
+ vol(a,b,z0){const B=TOUCHES[b],h=(a==='talon'||b==='talon'||b==='nuque'?1.92:b==='tete'?1.98:b==='epaule'||a==='epaule'?1.72:a==='nuque'?1.78:Math.max(z0,B.z)+.52)+Math.random()*.16;
+  return Math.sqrt(2*(Math.max(h,z0+.1)-z0)/PESE)+Math.sqrt(2*(h-B.z)/PESE)},
+ touche(j){
+  const c=this,b=c.b,e=b.e,G=TOUCHES[e.n];b.chez=j;e.tc=e.tf=c.t;
+  if(e.n==='pied'&&c.dos(j)<.5)j.cote=-e.g;
+  if(c.prets().length<2){if(!j.serie){j.serie=1;j.nt=0;j.vus=null;j.tient=8+Math.random()*9|0}j.suite=null}
+  else if(!b.meme||!j.suite||j.serie){j.serie=0;j.suite=c.phrase(j,e.n);j.nt=0}j.nt++; /* nt : sa première touche, sa deuxième… */
+  if(G.tient){e.tf=c.t+G.tient;b.m='tenu';return} /* il le garde posé un instant */
+  c.enchaine(j)},
+ /* la touche suivante : pour lui, ou il renvoie */
+ enchaine(j){
+  const c=this,b=c.b,e=b.e,s=c.Tj*j.gr;let n=j.suite&&j.suite.shift();
+  if(!n){if(c.passe(j))return;if(!j.niv&&j.nt>=j.tient)return c.perd(j);n=c.seul(j,e.n)}
+  if(e.n==='tour'){e.T=.58;c.lance(j,.58,n,1,e.g,PESE*.52);return} /* le ballon monte un peu, le temps que le pied en fasse le tour */
+  if(e.n==='nuque'&&n==='talon'){e.tf=c.t+.40;c.lance(j,.60,n,1);b.dos=1;return} /* il roule dans le dos, qui reste penché, puis tombe sur le talon */
+  if(e.n==='nuque')e.tf=c.t+.09; /* le ballon part d'abord, puis il se redresse */
+  c.lance(j,c.vol(e.n,n,b.z/s),n,1)},
+
+ /* --- seul, au départ, il perd parfois le ballon --------------------------------
+    Sa dernière touche part de travers, d'un côté puis de l'autre de sa place. Le ballon rebondit, il va le chercher, il recommence */
+ perd(j){
+  const c=this,b=c.b,s=c.Tj*j.gr,[x,y]=c.xy(j.p),k=j.rate=-(j.rate||(x>0?1:-1)),T=.86,X=x+k*(.62+Math.random()*.22)*s,Y=y+(.10+Math.random()*.16)*s,g=PESE*c.Tj;
+  Object.assign(b,{m:'perdu',chez:j,vers:null,vx:(X-b.x)/T,vy:(Y-b.y)/T,v:(0-b.z)/T+g*T/2,va:c.t+.42,da:7,dir:Math.atan2(Y-b.y,X-b.x)});j.suite=null;j.serie=0;j.ver=undefined},
+ /* il s'est arrêté à côté du ballon : au début il le ramasse à la main, plus tard il le remonte du pied */
+ ramasse(j){
+  const c=this,b=c.b,main=j.niv<2,[x,y]=c.xy(j.p),d=main?1.30:.86;j.ox=j.x-x;j.oy=j.y-y;
+  const s=c.Tj*j.gr,X=(b.x-j.x)/s,Z=(b.y-j.y)/PLAT/s,C=Math.cos(j.d),S=Math.sin(j.d);
+  b.e={n:main?'main':'leve',g:Math.cos(j.d)>0?1:-1,t0:c.t,d,tc:c.t,tf:c.t+d,u:X*C+Z*S,v:-X*S+Z*C};j.ge.push(b.e);b.m='pris'},
 
  /* --- changer de scène --------------------------------------------------------- */
  scene(m,o={}){
   const c=this,was=c.mode,b=c.b;c.mode=m;c.evt=[];
   if(m==='horloge')c.entreHorloge(was,o);
   else{c.eau=0;c.coupB=null;b.dep=null;if(b.m==='horl'){b.m='sol';b.z=0}
-   if(m==='vide'){c.nous().forEach(j=>c.sortir(j));c.moi=null;c.rond(0);c.pose(0,REPOS);c.traceur=o.trace?c.traceur&&!c.traceur.part?c.traceur:{}:null}
+   if(m==='vide'){c.moi=null;c.nous().forEach(j=>c.sortir(j));c.rond(0);c.pose(0,REPOS);c.traceur=o.trace?c.traceur&&!c.traceur.part?c.traceur:{}:null}
    else{
     if(c.traceur){if(c.traceur.vite)c.traceur.part=1;else c.traceur=null}
     if(was!=='cercle'){c.nous().forEach(j=>{j.role='';j.p=null});c.places=[];c.file=[]}
     c.rond(o.places);c.nous().filter(j=>!j.p&&!c.file.includes(j)).forEach(j=>c.arrive(0,j));
-    const tot=o.n+(o.att||0)+(o.plus||0),la=c.nous();
+    if(!o.plus&&c.moi)c.partir();
+    const tot=o.n+(o.att||0),la=c.nous().filter(j=>!j.toi);
     if(la.length>tot)la.slice(tot).forEach(j=>c.sortir(j));
-    for(let i=la.length;i<tot;i++)c.arrive(.15+.05*(i-la.length));c.entre();c.moi=o.plus?c.file[c.file.length-1]||c.nous()[0]:null;
+    for(let i=la.length;i<tot;i++)c.arrive(.15+.05*(i-la.length));c.entre();if(o.plus)c.venir(.15+.05*Math.max(0,tot-la.length));
     if(b.m!=='air')c.pose(0,REPOS);b.pret=c.t+(was===m?.2:1.1)}}
   if(o.tond)c.tond=c.tond&&!c.tond.part?c.tond:{d:TONTE.heure(Date.now()/1000)};else if(c.tond)c.tond.part=1;
   c.arcT=o.trace||1;if(o.trace&&c.arc>o.trace)c.arc=0;
@@ -173,15 +259,25 @@ PF.terrain={
    if(j.tenT&&t>j.tenT){j.tenT=0;j.ten=j.tenN;j.s.x=.84}
    if(t<j.w)continue;let tx,ty,vm=24,vers=null;
    if(j.sort){tx=j.ex;ty=j.ey;vm=20}
-   else if(j.role==='rond'&&j.p){const[x,y]=c.xy(j.p),w=j.arr?.12:0;tx=x+Math.cos(t*1.3+j.ph)*w;ty=y+Math.sin(t*1.7+j.ph)*w;if(b.vers===j&&b.m==='air'){tx+=Math.cos(j.d+1.57)*b.ec;ty+=Math.sin(j.d+1.57)*b.ec}
-    vers=b.chez===j||(b.vers===j&&b.meme)?[0,0]:[b.x,b.y]}
+   else if(j.role==='rond'&&j.p){const[x,y]=c.xy(j.p),w=j.arr?.12:0;tx=x+(j.ox||0)+Math.cos(t*1.3+j.ph)*w;ty=y+(j.oy||0)+Math.sin(t*1.7+j.ph)*w;if(b.vers===j&&b.m==='air'){tx+=Math.cos(j.ver+1.57)*b.ec;ty+=Math.sin(j.ver+1.57)*b.ec}
+    /* sans le ballon, le corps s'ouvre vers celui qui l'a ou va l'avoir, et la tête fait le reste */
+    const q=b.vers||b.chez;vers=q===j?[0,0]:q&&q.role==='rond'?[q.x*.6,q.y*.6]:[b.x,b.y];
+    if(b.chez===j&&b.m==='perdu'){vers=[b.x,b.y];tx=j.x;ty=j.y;if(t>b.va){ /* il va le chercher, et s'arrête juste à côté */
+      if(j.ver===undefined)j.ver=b.x+b.vx*.5>j.x?.42:PI-.42;const p=c.pres({x:b.x,y:b.y,d:j.ver,gr:j.gr},-.37,-.10*(Math.cos(j.ver)>0?1:-1));tx=p[0];ty=p[1];vm=13}}
+    else if(b.chez===j&&b.m==='pris'){tx=j.x;ty=j.y}}
    else if(j.role==='file'){const p=c.placeFile(j);tx=p[0]+Math.cos(t*1.1+j.ph)*.08;ty=p[1]+Math.sin(t*1.4+j.ph)*.08;vers=[b.x,b.y]}
    else continue;
    const dx=tx-j.x,dy=ty-j.y,l=hyp(dx,dy),sp=vm*Math.min(1,l/3.7),k=Math.min(1,dt*9);
    j.vx+=((l?dx/l:0)*sp-j.vx)*k;j.vy+=((l?dy/l:0)*sp-j.vy)*k;j.x+=j.vx*dt;j.y+=j.vy*dt;
-   if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4)j.arr=0}else j.arr=0;
-   const cib=hyp(j.vx,j.vy)>1.45*c.Tj?Math.atan2(j.vy,j.vx):vers?Math.atan2(vers[1]-j.y,vers[0]-j.x):j.d;j.d+=((((cib-j.d+PI)%TAU)+TAU)%TAU-PI)*Math.min(1,dt*9);
-   j.pied*=Math.exp(-8*dt);j.tete*=Math.exp(-8*dt);j.s.step(dt)}
+   if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4&&b.chez!==j)j.arr=0;
+    /* il a ramassé le ballon à côté de sa place : il y revient tranquillement en jonglant */
+    if(j.ox&&!(b.chez===j&&(b.m==='perdu'||b.m==='pris'))){const r=hyp(j.ox,j.oy),q=Math.max(0,1-dt*Math.min(2.2,1.1*c.Tj/r));j.ox*=q;j.oy*=q;if(r<.01)j.ox=j.oy=0}}else{j.arr=0;j.ox=j.oy=0}
+   const au=b.chez===j||b.vers===j;if(!au&&!j.suite)j.ver=undefined;
+   /* il se tourne comme un corps qui a un poids : il s'élance, puis ralentit avant d'arriver, juste à temps pour toucher le ballon. En courant, il regarde devant lui */
+   let cib=au&&j.ver!==undefined&&!j.sort?j.ver:vers?Math.atan2(vers[1]-j.y,vers[0]-j.x):j.d;const co=PF.smooth(1.2,2.5,hyp(j.vx,j.vy)/c.Tj);if(co)cib+=ang(Math.atan2(j.vy,j.vx)-cib)*co;
+   const w=au?10.5:6.5;j.vd=clamp((j.vd||0)+(ang(cib-j.d)*w*w-2*w*(j.vd||0))*dt,-9,9);j.d+=j.vd*dt;
+   if(b.chez===j&&b.m==='perdu'&&t>b.va&&!b.z&&l<.16*c.Tj&&hyp(b.vx,b.vy)<.5*c.Tj)c.ramasse(j);
+   j.s.step(dt)}
   c.j=c.j.filter(j=>!(j.sort&&hyp(j.ex-j.x,j.ey-j.y)<2));
   c.leCoach(dt);c.tondre(dt);c.volBallon(dt);
   /* texte à la craie : on efface, on attend que la caméra se pose, on repeint */
@@ -190,9 +286,22 @@ PF.terrain={
   c.anime3(dt);c.apres&&c.apres(dt)},
  volBallon(dt){
   const c=this,b=c.b,t=c.t;b.vu=clamp(b.vu+(c.balle?dt*4:-dt*5));
-  if(b.m==='sol'){if(c.mode==='cercle'&&t>(b.pret||0)){const q=c.prets()[0];if(q){c.lance(q,.7+hyp(q.x-b.x,q.y-b.y)/32,0,0)}}}
-  else if(b.m==='air'){b.t+=dt;const f=clamp(b.t/b.T),j=b.vers,v=c.vise(j,b.tt);b.x=lerp(b.x0,v[0],f);b.y=lerp(b.y0,v[1],f);b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
+  if(b.m==='sol'){if(c.mode==='cercle'&&t>(b.pret||0)){const q=c.prets()[0];if(q){c.lance(q,.7+hyp(q.x-b.x,q.y-b.y)/32)}}}
+  else if(b.m==='air'){b.t+=dt;const f=clamp(b.t/b.T),j=b.vers,v=c.vise(j,b.e.n,b.e.g,j.ver===undefined?j.d:j.ver+ang(j.d-j.ver)*PF.smooth(.5,1,f));b.x=lerp(b.x0,v[0],f);b.y=lerp(b.y0,v[1],f);b.p=lerp(b.p0,(v[1]-j.y)/PLAT,f);b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
+   if(b.dos){const q=clamp(f/.72),k=Math.pow(q,1.7),r=clamp((f-.72)/.28),p=c.pres(j,lerp(lerp(.235,-.26,k),TOUCHES.talon.u,r),TOUCHES.talon.v*b.e.g*f);b.x=p[0];b.y=p[1];b.p=(p[1]-j.y)/PLAT;b.z=lerp(lerp(.933,.70,k),TOUCHES.talon.z,r*r*.5+r*.5)*c.Tj*j.gr}
    if(b.t>=b.T){b.z=b.z1;if(!j.sort&&j.role==='rond'&&c.mode==='cercle')c.touche(j);else c.relance(j)}else if(j.sort)c.relance(j)}
+  else if(b.m==='tenu'){ /* posé sur la nuque ou sur le pied : il tremble un peu, sans tomber */
+   const j=b.chez,e=b.e,G=TOUCHES[e.n],q=t-e.tc,a=Math.min(1,q*3)*Math.min(1,Math.max(0,e.tf-t)*5),v=c.pres(j,G.u+Math.sin(q*6.1)*.012*a,(G.v+Math.sin(q*4.3+1)*.014*a)*e.g);
+   b.x=v[0];b.y=v[1];b.p=(b.y-j.y)/PLAT;b.z=(G.z-(e.n==='nuque'?.06:.10)*Math.exp(-6*q)*Math.sin(Math.min(PI,q*9))-(e.n==='nuque'?.05:-.02)*PF.smooth(.16,0,e.tf-t))*c.Tj*j.gr;b.a+=Math.cos(q*6.1)*.5*dt*a;
+   if(j.sort||j.role!=='rond'||c.mode!=='cercle')c.relance(j);else if(t>=e.tf)c.enchaine(j)}
+  else if(b.m==='perdu'){ /* il rebondit, roule et s'arrête */
+   const j=b.chez,l=hyp(b.vx,b.vy);b.v-=PESE*c.Tj*dt;b.z+=b.v*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=(.6+l/c.Tj)*dt*3.4;b.p=(b.y-j.y)/PLAT;
+   if(b.z<=0){b.z=0;b.v=b.v<-1.5*c.Tj?-b.v*.50:0;if(b.v){b.vx*=.62;b.vy*=.62}}if(!b.z&&!b.v){const f=Math.exp(-3.2*dt);b.vx*=f;b.vy*=f}
+   if(j.sort||j.role!=='rond'||c.mode!=='cercle')c.relance(j)}
+  else if(b.m==='pris'){ /* ramassé à la main, puis lâché sur le pied ; ou ramené sous la semelle et remonté du pied */
+   const j=b.chez,e=b.e,p=clamp((t-e.t0)/e.d),k=PF.smooth(0,.22,p),S=PF.smooth,u=e.n==='main'?lerp(lerp(e.u,.37,k),.30,S(.42,.74,p)):lerp(lerp(e.u,.37,k),.17,S(.30,.62,p)),v=c.pres(j,u,lerp(e.v,.10*e.g,k)*(e.n==='main'?1-S(.42,.74,p)*.1:1));
+   b.a+=(e.n==='main'?0:-hyp(v[0]-b.x,v[1]-b.y)/(.14*c.Tj));b.x=v[0];b.y=v[1];b.p=(b.y-j.y)/PLAT;b.z=e.n==='main'?S(.42,.74,p)*.80*c.Tj*j.gr:0;
+   if(j.sort||j.role!=='rond'||c.mode!=='cercle')c.relance(j);else if(p>=1){j.suite=null;b.meme=0;if(e.n==='main')c.lance(j,.25,'pied',1,e.g,PESE);else c.lance(j,.60,'pied',1,e.g);j.suite=null}}
   else if(b.m==='va'){const k=Math.min(1,dt*4),d=hyp(b.px-b.x,b.py-b.y);b.dir=Math.atan2(b.py-b.y,b.px-b.x);b.a+=d*dt*3;b.x=lerp(b.x,b.px,k);b.y=lerp(b.y,b.py,k);b.z=lerp(b.z,0,Math.min(1,dt*7));if(d<.08&&b.z<.05){b.m='sol';b.z=0}}
   else if(b.m==='tombe'){const g=PESE*2*c.Tj;b.v-=g*dt;b.z+=b.v*dt;if(b.z<0){b.z=0;b.v=Math.abs(b.v)*.5;if(b.v<.5*c.Tj){b.v=0;c.pose(0,REPOS)}}b.x=lerp(b.x,0,dt*1.4);b.y=lerp(b.y,REPOS,dt*1.4);b.a+=3*dt}},
 };

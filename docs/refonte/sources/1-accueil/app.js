@@ -40,6 +40,7 @@ ${RACS.map(([k,t])=>`<button class="rac sans" data-k="${k}" data-va="${t}" type=
 <section class="guide bloc" aria-label="Bien démarrer"><div class="gt"><h2>Bien démarrer</h2><span class="gn">0/4</span></div><p>Quatre étapes pour lancer ton club, dans cet ordre.</p><ol>${ETAPES.map(t=>`<li><button data-va="cette étape" type="button"><i>${ico('check')}</i><span>${t}</span></button></li>`).join('')}</ol><button class="masquer" type="button">Masquer le guide</button></section>
 <section class="der bloc" aria-label="Dernier match"><button class="t" data-va="le dernier match" type="button"><span class="dt">Dernier match</span><span class="dd"></span><span class="dc"></span></button><p class="r"><span class="da nom"></span><strong></strong><span class="db nom"></span></p><button class="ad" data-va="l’adresse" type="button">${ico('location_on')}<span></span></button><button class="rouge voter" type="button">Voter pour l’HDM</button></section>
 </div>
+<div class="qui" aria-hidden="true"></div>
 <nav class="nav" aria-label="Écrans"><span class="blob"></span><button data-tab="accueil" aria-current="page" type="button">${ico('home')}<span>Accueil</span></button><button data-tab="calendrier" type="button">${ico('calendar_month')}<span>Calendrier</span></button><button data-tab="stats" type="button">${ico('bar_chart')}<span>Stats</span></button></nav>
 <div class="toast" role="status"></div>`;
 
@@ -143,7 +144,8 @@ function etat(id,doux){
     noms();raccourcis();
   },!doux);
   /* ta réponse : gardée quand on suit la vie du match, effacée quand on choisit une autre situation */
-  if(e.zone!=='pa'||!doux){c.rep=c.moi=null;stage.dataset.rep='';$$('.p',stage).forEach(p=>p.setAttribute('aria-pressed',false))}
+  if(e.zone!=='pa'||!doux){c.rep=null;stage.dataset.rep='';$$('.p',stage).forEach(p=>p.setAttribute('aria-pressed',false))}
+  if(e.moi&&!c.rep){c.rep=stage.dataset.rep='present';$('.p.oui',stage).setAttribute('aria-pressed',true)}
   /* le terrain : on mesure d'abord la place libre, les joueurs entrent par ses bords */
   c.mesure();c.habille(PF.maillots()[e.maillot||0],!doux);scene();
   if(e.charge){const boucle=()=>{if(E!==e)return;c.traitS.set(0);c.traitS.t=1;c.dans(2.6,boucle)};boucle()}
@@ -197,7 +199,7 @@ function temps(dt){c.chrono=vie?Math.min(c.mt===2?5400:2700,c.chrono+dt*(c.mt===
 const GESTES={
  ouvrir(){if(c.arcT===1)return;c.arcT=1;const ici=E;c.traceur&&(c.traceur.vite=1);c.dans(1.6,()=>E===ici&&etat('ouvert',1))},
  plus(){c.arrive(0);textes();avis()},
- moins(){const o=c.nous().filter(j=>j.role==='rond');if(!o.length)return;c.sortir(o[Math.random()*o.length|0]);c.entre();textes();avis()},
+ moins(){const o=c.nous().filter(j=>j.role==='rond'&&!j.toi);if(!o.length)return;c.sortir(o[Math.random()*o.length|0]);c.entre();textes();avis()},
  coach(){c.cp=!c.cp;textes();outils()},
  /* si l'appareil demande moins d'animations, chaque appui montre le terrain dix minutes plus tard */
  vite(){const q=c.tond;if(PF.still)q.d=PF.tonte.heure(Date.now()/1000+600*(q.n=(q.n||0)+1));else q.vite=!q.vite;outils()},
@@ -220,6 +222,21 @@ const FILM=[[0,()=>etat('attente')],[5.5,()=>GESTES.ouvrir()],[11,()=>repondre('
 function jouer(){if(!c)return;if(vie){arret();return}vie={t:0,i:0};bouton()}
 function arret(){if(!vie)return;vie=null;bouton()}
 function bouton(){$$('.vie').forEach(b=>{const t=vie?'Arrêter':'Voir la vie du match';b.classList.toggle('en',!!vie);b.setAttribute('aria-label',t);b.innerHTML=`${ico(vie?'pause':'play')}<span>${t}</span><i></i>`})}
+/* toucher un avatar : son prénom s'affiche au-dessus de sa tête et le suit, le temps de le lire. Le toucher encore le retire.
+   On prend le plus proche du doigt, dans un rond de 44 px au moins, tant que ce n'est pas un bouton */
+let nomme=null;
+function vise(x,y){
+  let m=null,d=1e9;for(const j of[...c.j,c.co]){if(!j||j.sort||j.w&&c.t<j.w)continue;const h=1.5*c.Tj*(j.gr||1),[a,b]=c.S(j.x,j.y,h*.5),k=c.V.pxm.x,l=Math.max(0,Math.abs(y-b)-h*.30*k),q=Math.hypot(x-a,l);if(q<Math.max(22,.36*c.Tj*k)&&q<d){d=q;m=j}}
+  return m}
+function nommer(j){
+  const q=$('.qui',stage),la=j&&!(nomme&&nomme.j===j);nomme=null;if(!la){q.classList.remove('la');return}
+  nomme={j,fin:performance.now()+2600};q.textContent=j===c.co?'Coach':j.nom;if(!PF.still&&j.s.step)j.s.x=.8;$('.lu',stage).textContent=q.textContent;suit();q.classList.add('la');anime(q,[{scale:.7,opacity:0},{scale:1,opacity:1}],{duration:260});
+  if(PF.still)setTimeout(()=>{if(nomme&&nomme.j===j)nommer(null)},2600)}
+/* le prénom suit son joueur, sans jamais sortir de l'écran */
+function suit(){
+  if(!nomme)return;const{j,fin}=nomme,q=$('.qui',stage);if(j.sort||j===c.co&&!c.cp||performance.now()>fin){nommer(null);return}
+  const a=$('.pro',stage).getBoundingClientRect(),s=stage.getBoundingClientRect(),[x,y]=c.S(j.x,j.y,1.86*c.Tj*(j.gr||1)),X=a.left-s.left+x,w=q.offsetWidth/2+8;
+  q.style.translate=`calc(${(q.style.setProperty('--d',PF.clamp(X-PF.clamp(X,w,stage.clientWidth-w),22-w,w-22)+'px'),PF.clamp(X,w,stage.clientWidth-w))}px - 50%) calc(${Math.max(a.top-s.top+y,40)}px - 100% - 3px)`}
 function film(dt){if(!vie)return;vie.t+=dt;while(vie&&vie.i<FILM.length&&vie.t>=FILM[vie.i][0])FILM[vie.i++][1]();if(vie)$$('.vie i').forEach(i=>i.style.transform=`scaleX(${Math.min(1,vie.t/FILM[FILM.length-1][0])})`)}
 
 function repondre(r){if(E.zone!=='pa'||c.rep===r)return;c.rep=r;stage.dataset.rep=r;$$('.p',stage).forEach(p=>p.setAttribute('aria-pressed',p.dataset.rep===r));if(r==='present')c.venir();else c.partir();textes();avis()}
@@ -232,7 +249,7 @@ function onglet(t){const va=q=>{$$('.nav button',stage).forEach(n=>n.dataset.tab
 function titreH(){const h=$('.hd h1',stage);h.style.fontSize='';h.style.width='max-content';h.style.flex='none';const w=h.offsetWidth;h.style.width=h.style.flex='';const libre=stage.clientWidth-8-$('.acts',stage).offsetWidth;if(w>libre)h.style.fontSize=parseFloat(getComputedStyle(h).fontSize)*libre/w+'px'}
 
 function monter(id){
-  cancelAnimationFrame(raf);clearTimeout(garde);raf=0;stage.className='stage c-bres';stage.innerHTML=ecran();pose=0;
+  cancelAnimationFrame(raf);clearTimeout(garde);raf=0;stage.className='stage c-bres';stage.innerHTML=ecran();pose=0;nomme=null;
   c=Object.create(PF.terrain);c.ecran=[stage.clientWidth,stage.clientHeight];c.W=$('.pro',stage).clientWidth;c.H=c.ecran[1]-$('.hd',stage).offsetHeight-$('.nav',stage).offsetHeight;c.sc=[0,0];c.chrono=0;E=null;c.blob=new PF.Blob(stage,60,32,7);
   titreH();
   try{
@@ -240,7 +257,7 @@ function monter(id){
     /* un but : le mot est peint à la place du score, puis le nouveau score */
     c.surBut=n=>{c.sc[n?0:1]++;const m=Math.min(c.mt===2?90:45,Math.floor(c.chrono/60)+1),dit=m+(m<2?'ʳᵉ':'ᵉ')+' minute',q=E,qui=n?BUTEURS[(c.sc[0]-1)%BUTEURS.length]:null;
       c.txt.n=[n?'But !':'But adverse','',n?`${qui}, ${dit}`:dit];$('.lu',stage).textContent=`${c.txt.n[0]} ${c.txt.n[2]}. Score : ${scoreTxt()}`;c.dans(n?2.9:2.2,()=>{if(E===q)textes()});if(n)c.confettis(110)};
-    c.apres=dt=>{c.blob.step(dt);film(dt);if(E.court)temps(dt);if(E.scene==='horloge')aiguille();c.chronoTxt=E.hb==='chrono'?mm():''};
+    c.apres=dt=>{suit();c.blob.step(dt);film(dt);if(E.court)temps(dt);if(E.scene==='horloge')aiguille();c.chronoTxt=E.hb==='chrono'?mm():''};
     etat(id);c.monteCam();c.tjS.set(c.taille());/* les lignes se tracent à l'ouverture, sauf pendant un match : elles sont déjà peintes */if(E.scene!=='horloge'){const t=c.traitS.t;c.traitS.set(0);c.traitS.t=t}c.step(1/60);c.draw()}catch(e){panne(e);return}
   const q=$('#simple'),m=PF.trois.secours&&PF.trois.R.raison;q.hidden=!PF.trois.secours;q.querySelector('span').textContent=m?` Message à me copier : ${m}`:'';run();
 }
@@ -261,7 +278,8 @@ PF.start=()=>{
   stage.addEventListener('click',e=>{
     if(!c)return;const b=e.target.closest('button');
     /* toucher le bloc n'importe où ouvre le match, comme aujourd'hui */
-    if(!b){const L=pages(E);if(L.length&&e.target.closest('.pro'))ouvre(L.includes('live')?'Live':'Info')}
+    if(!b){const r=$('.pro',stage).getBoundingClientRect(),j=e.target.closest('.pro')&&E.scene==='cercle'&&vise(e.clientX-r.left,e.clientY-r.top);if(j){nommer(j);return}if(nomme){nommer(null);return}
+      const L=pages(E);if(L.length&&e.target.closest('.pro'))ouvre(L.includes('live')?'Live':'Info')}
     else if(b.dataset.va)ouvre(b.dataset.va);
     else if(b.dataset.rep)repondre(b.dataset.rep);else if(b.dataset.tab)onglet(b.dataset.tab);
     else if(b.classList.contains('voter'))voter();else if(b.classList.contains('retry')){etat('charge');c.dans(1.9,()=>etat('ouvert'))}
@@ -271,6 +289,6 @@ PF.start=()=>{
   if(PF.still){const b=$('#bouger');b.hidden=false;b.querySelector('button').addEventListener('click',()=>{PF.still=false;document.documentElement.classList.remove('calme');b.hidden=true;monter(E.id)})}
   let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(c&&(stage.clientWidth!==c.ecran[0]||Math.abs(stage.clientHeight-c.ecran[1])>1))monter(E.id)},180)});
   const fonts=['600 40px "Sofia Sans Condensed"','400 17px "Sofia Sans Condensed"','400 17px "Barlow Semi Condensed"','500 17px "Barlow Semi Condensed"'];
-  Promise.race([Promise.all(fonts.map(f=>document.fonts.load(f,'10h00'))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(()=>monter((location.hash||'').slice(1)||'ouvert'));
+  Promise.race([Promise.all(fonts.map(f=>document.fonts.load(f,'10h00'))),new Promise(r=>setTimeout(r,1200))]).catch(()=>{}).then(()=>monter((location.hash||'').slice(1)||'present'));
 };
 })();

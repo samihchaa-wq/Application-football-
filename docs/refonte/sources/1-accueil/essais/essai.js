@@ -1,7 +1,7 @@
 // essai.js <dossier de sortie> : photographie l'accueil avec les avatars et vérifie : réponse, liste d'attente, prénoms, bords de l'écran
 const A=require('./atelier');const S=process.argv[2]||'.';
 (async()=>{const b=await A.nav(),err=[];let ko=0;const dit=(n,ok,x='')=>{if(!ok)ko++;console.log(ok?'ok ':'NON',n,x)};
- const ouvre=(hash,o={})=>A.page(b,__dirname+'/index.html',Object.assign({hash,h:927,w:390,err},o));
+ const ouvre=(hash,o={})=>A.page(b,__dirname+'/../../../valides/1-accueil.html',Object.assign({hash,h:927,w:390,err},o));
  const photo=async(p,n)=>{await p.evaluate(()=>C.draw());await p.locator('.stage').screenshot({path:`${S}/${n}.png`})};
  const etat=p=>p.evaluate(()=>({n:C.nous().filter(j=>j.role==='rond').length,file:C.file.length,toi:C.nous().filter(j=>j.toi).length,moi:C.moi&&C.moi.role,rep:document.querySelector('.p.oui').getAttribute('aria-pressed')}));
  let p=await ouvre('present');await p.evaluate(()=>pas(900));let e=await etat(p);dit('présent',e.n===15&&e.toi===1&&e.rep==='true',JSON.stringify(e));await photo(p,'present');

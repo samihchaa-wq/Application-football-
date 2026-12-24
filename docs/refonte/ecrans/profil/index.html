@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Profil et avatar</title>
-<meta name="claude:search" content="Maquette à essayer de l&#x27;écran Profil de l&#x27;application de football Petit Filet, avec l&#x27;avatar du joueur : couleur de peau, coupe et couleur de cheveux, barbe. L&#x27;avatar jongle en direct pendant qu&#x27;on le modifie. On choisit une situation et on compare avec l&#x27;écran d&#x27;aujourd&#x27;hui.">
+<meta name="claude:search" content="Maquette à essayer de l&#x27;écran Profil de l&#x27;application de football Petit Filet, avec l&#x27;avatar du joueur : couleur de peau, coupe et couleur de cheveux, barbe. Le visage de l&#x27;avatar change dès qu&#x27;on touche un choix. On choisit une situation et on compare avec l&#x27;écran d&#x27;aujourd&#x27;hui.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>/* page.css */
 /* page.css : la page autour du téléphone. Elle ne fait pas partie de l'appli : choisir une situation, comparer avant et après, lire ce qui change.
@@ -341,12 +341,9 @@ button.ligne{padding-right:9px}
 .pf-moi strong{font-size:var(--grand);line-height:28px;font-weight:500}
 .pf-moi .noir{width:auto;min-height:46px;padding:4px 16px}
 .pf-champs{display:grid;gap:12px}
-/* la pelouse où l'avatar jongle */
-.pf-pre{position:relative;height:210px;overflow:hidden;background:#277539}
-.pf-pre canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pf-pre.sans{display:grid;place-items:center;padding:0 24px;text-align:center}
-.pf-sous .noir{margin-top:12px}
-/* Mon avatar : la pelouse et les onglets restent en haut, les choix défilent dessous */
+/* le visage de l'avatar, en grand */
+.pf-pre{display:block;width:100%;height:210px;background:var(--ardoise)}
+/* Mon avatar : le visage et les onglets restent en haut, les choix défilent dessous */
 .pf-haut{position:sticky;top:0;z-index:3;margin:0 var(--e);padding-bottom:var(--e);background:var(--sol)}
 .pf-haut .pf-pre{height:240px;border-radius:26px}
 .stage .pf-haut .og{margin:var(--e) 0 0}
@@ -363,8 +360,13 @@ button.ligne{padding-right:9px}
 @media (max-height:700px){.pf-haut .pf-pre{height:176px}}
 .av.ph{border-radius:0;background:none!important}
 .av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
-/* ce que les autres voient : trois images */
-.pf-image{padding:2px 10px 10px}
+/* choisir ce qui apparaît : son image ou son avatar */
+.pf-image{padding:14px 10px 10px;border-top:1px solid rgba(255,255,255,.12)}
+.pf-g.t2{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* cadrer son image */
+.pf-cadre{display:grid;place-items:center;height:240px;margin-top:16px;border-radius:20px;background:var(--sol);touch-action:none}
+.pf-cadre .av{width:200px;height:200px}
+.boite .pf-aide{margin:10px 0 18px;text-align:center;color:var(--gris);font-size:var(--petit)}
 .stage .pf-image h3{padding:0 6px 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
 .pf-image .pf-g{margin:0}
 .pf-image .pf-t{background:var(--sol)}
@@ -4852,6 +4854,8 @@ const T=window.TROIS,{lerp,clamp,smooth}=PF,PI=Math.PI,TAU=PI*2,hyp=Math.hypot;
 const COUCHE=60*PI/180,SI=Math.sin(COUCHE),CO=Math.cos(COUCHE),LEV=1.4; /* LEV : les joueurs passent toujours devant ce qui est peint au sol */
 const col=h=>new T.Color(h),rnd=(a,b)=>a+Math.random()*(b-a);
 let R=null; /* un seul rendu pour toute la page */
+/* après un geste, le membre accompagne le ballon un instant, puis revient sans à-coup */
+const relache=(q,v)=>{q=Math.max(0,q)*v;return(1+q)*Math.exp(-q)};
 /* ---------- pièces arrondies --------------------------------------------------------------------------
    Une silhouette est faite de cônes à bouts ronds (ou plats) entre deux points. Tous les joueurs tiennent dans deux
    objets : le corps, et la tête, plus finement arrondie. Une deuxième passe dessine le contour sombre. */
@@ -4928,37 +4932,44 @@ function corps(o){
   const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
   const seg=(a,b,ra,rb,c,plat=1,bout=1,trait=1,mo=0,c2=0)=>pose(G,a,b,ra,rb,c,plat,bout,trait,mo,c2);
   const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*Math.max(0,Math.sin(t*7+o.id))*.05,ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
-  const res=Math.sin(t*2+o.id)*.5+.5,bob=rb+run*Math.abs(Math.sin(ph))*.045,cr=(o.cr||0)*.12+rep*(w[0]+w[2])*.025,hip=HA-run*.03+bob-cr-k*.015,lean=.02+run*.13+(o.lean||0)-k*.07;
-  const sw=Math.sin(ph)*run,bas=[ap*(1-k)+k*-kg*(.045+.04*(o.lat||0))+Math.sin(t*1.1+o.id)*.010*(1-run),hip,0],cou=[bas[0]*.4,hip+.43+res*.006,lean],tw=sw*.09;
-  const ep=g=>[cou[0]+g*.170,cou[1]-.060,cou[2]-g*tw];
+  const res=Math.sin(t*2+o.id)*.5+.5,bob=rb+run*Math.abs(Math.sin(ph))*.045,cr=(o.cr||0)*.12+rep*(w[0]+w[2])*.025,hip=HA-run*.03+bob-cr-k*.015-(o.acc||0),lean=.02+run*.13+(o.lean||0)-k*.07;
+  const sw=Math.sin(ph)*run,bas=[ap*(1-k)+k*-kg*(.045+.04*(o.lat||0))+Math.sin(t*1.1+o.id)*.010*(1-run),hip,-.12*Math.sin(o.be||0)],tw=sw*.09;
+  /* le buste. be : penché en avant, ga : penché vers sa droite. X : un point du buste, compté depuis le cou (à droite, vers la tête, devant) */
+  const cB=Math.cos(o.be||0),sB=Math.sin(o.be||0),cG=Math.cos(o.ga||0),sG=Math.sin(o.ga||0),cou=[bas[0]*.4+.43*sG,hip+.43*cB*cG+res*.006,lean+bas[2]+.43*sB*cG];
+  const X=(r,h,f)=>[cou[0]+r*cG+h*sG,cou[1]-r*sG*cB+h*cB*cG-f*sB,cou[2]-r*sG*sB+h*sB*cG+f*cB];
+  const ep=g=>X(g*.170,-.060+(g===o.eg?(o.ep||0)*.045:0),-g*tw);
   const T1=o.ten,cha=o.cha>.5,m=C(T1.m),mf=C(T1.f),sh=C(T1.s),pe=C(o.peau),to=cha?C(T1.z):m,cl=CODE(C(T1.l||T1.m)),cb=CODE(C(T1.b)),cs=CODE(o.sh===BLANC?C('#b9c4cf'):TEINTE(o.sh,1.72));
   /* jambes : cuisse, short à ourlet droit, tibia, chaussette, chaussure */
   for(const g of[-1,1]){
     const q=ph+(g>0?PI:0);let fx=g*(.105+.02*(1-run)),ff=Math.cos(q)*A*.82*run,fh=.052+Math.max(0,-Math.sin(q))*run*(.09+A*.42);ff-=run*.04;
-    fh+=rb*.9;ff+=g*.035*(1-run)*(1-k)*(1+.6*w[1]);fx+=g*.03*rep*(.6+w[0]+w[3]*.5+w[4]*.7)*(1-k);
+    fh+=rb*.9+Math.max(0,-Math.sin(q))*(o.piv||0)*.075*(g===kg?1-k:1);ff+=g*.035*(1-run)*(1-k)*(1+.6*w[1]);fx+=g*.03*rep*(.6+w[0]+w[3]*.5+w[4]*.7)*(1-k);
     const la=g===kg?k*(o.lat||0):0;if(k>.01&&g===kg){ff=lerp(ff,lerp(.33+k*.06,.06,o.lat||0),k);fh=lerp(fh,.09+(o.haut||.34)*k,k);fx=lerp(fx,g*lerp(.09,.38,o.lat||0),k)}
     if(o.y>.02){ff-=.08*g;fh+=Math.min(.16,o.y*.5)}
     if(o.assis){fx=g*.185;fh=.30;ff=.38}
-    const h0=[bas[0]+g*.080,hip-.01,0],an=genou(h0[0],h0[1],h0[2],fx,fh+.02,ff,CU,TI,lerp(g*.14,g*.9,la),o.assis?1.4:0,lerp(1,.45,la)),ge=P0.slice(),ha=[h0[0],h0[1]+.02,h0[2]],mi=mel(h0,ge,.76);
+    let kr=lerp(g*.14,g*.9,la),kh=o.assis?1.4:0,kf=lerp(1,.45,la);const J=o.jb&&o.jb[g>0?1:0],jw=J?J.w:0; /* une jambe qui joue autrement que du pied */
+    if(jw){fx=lerp(fx,g*J.r,jw);fh=lerp(fh,J.h,jw);ff=lerp(ff,J.f,jw);kr=lerp(kr,g*J.gr,jw);kh=lerp(kh,J.gh,jw);kf=lerp(kf,J.gf,jw)}
+    const h0=[bas[0]+g*.080,hip-.01,bas[2]],an=genou(h0[0],h0[1],h0[2],fx,fh+.02,ff,CU,TI,kr,kh,kf),ge=P0.slice(),ha=[h0[0],h0[1]+.02,h0[2]],mi=mel(h0,ge,.76);
     if(o.coach){seg(ha,ge,.100,.086,sh,1,1,1,g>0?8:9,cl);seg(ge,mel(ge,an,.95),.086,.082,sh,1,.35,1,g>0?8:9,cl)} /* un pantalon */
     else{seg(mel(h0,ge,.5),ge,.080,.067,pe);seg(ge,an,.066,.052,pe);
      seg(ha,mi,.086,.121,sh,1,.35,1,g>0?8:9,cl);
      seg(mel(ge,an,.24),an,.076,.061,C(T1.c),1,.4,1,7,cb)}
     const pt=clamp(Math.max(0,-Math.sin(q))*run,0,1)*.09,ta=[an[0],an[1]-.018,an[2]-.028],po=[an[0]+g*.014,an[1]-.028-pt,an[2]+.120];
+    if(jw){const a=[an[0]+g*J.pr,an[1]+J.ph,an[2]+J.pf],b=[an[0]-g*J.pr*.23,an[1]-J.ph*.23,an[2]-J.pf*.23];for(let i=0;i<3;i++){po[i]=lerp(po[i],a[i],jw);ta[i]=lerp(ta[i],b[i],jw)}}
     seg(ta,po,.064,.055,C(o.sh),1,1,1,10,cs)}
   /* maillot : porté par-dessus le short. Le torse porte le motif ; le col et le bas des manches, la deuxième couleur */
   seg([bas[0]-.040,hip+.020,0],[bas[0]+.040,hip+.020,0],.120,.120,sh,.92);
-  const v0=[bas[0],hip+.050,.0],v1=[cou[0],cou[1]-.110,cou[2]];
+  const v0=[bas[0]+.05*sG,hip+.05*cB*cG,bas[2]+.05*sB*cG],v1=X(0,-.110,0);
   seg(v0,v1,o.coach?.180:.170,o.coach?.182:.174,to,.80,.60,1,cha?5:T1.p||4,cha?0xffffff:T1.p?CODE(mf):CODE(TEINTE(T1.m,.86)));
   /* bras : manche à revers, avant-bras, main ; le capitaine porte le brassard */
   for(const g of[-1,1]){const e=ep(g),q=ph+(g>0?0:PI),cf=Math.cos(q)*A*.75*run;
-    let mx=g*(.262-run*.02+k*.10+res*.008),mh=lerp(cou[1]-.365,cou[1]-.215+Math.max(0,cf)*.26,run),mf2=lerp(.055,.09+cf*.72,run);mh+=k*.15;
+    let mx=g*(.262-run*.02+k*.10+res*.008),mh=lerp(cou[1]-.365,cou[1]-.215+Math.max(0,cf)*.26,run),mf2=lerp(.055,.09+cf*.72,run)+.31*sB;mh+=k*.15;
     if(rep&&k<.4){let r=1,X=0,Y=0,Z=0;const vers=(p,x,y,z)=>{p*=rep;r-=p;X+=p*x;Y+=p*y;Z+=p*z}; /* où va la main, selon l'attitude */
      vers(.6*(w[0]+w[2]),g*.305,cou[1]-.285+Math.sin(t*2.6+o.id+g)*.02,.13);vers(.92*w[1],g*.190,hip+.075,.060);vers(w[3],-g*.075,cou[1]-.19-(g>0?.03:0),.21+(g>0?.03:0));vers(w[4],g*.165,hip+.050,.110);
      mx=mx*r+X;mh=mh*r+Y;mf2=mf2*r+Z}
     if(o.eq){mx=lerp(mx,g*(.37+Math.sin(t*2.1+o.id+g)*.02),o.eq*(1-run));mh=lerp(mh,cou[1]-.17+Math.sin(t*3+o.id*2+g)*.03,o.eq*(1-run))}
     if(o.pousse){mx=g*.15;mh=.70;mf2=.33}
     if(o.assis){mx=g*.12;mh=.80;mf2=.30}
+    const M=o.ma&&o.ma[g>0?1:0];if(M&&M.w){mx=lerp(mx,g*M.r,M.w);mh=lerp(mh,M.h,M.w);mf2=lerp(mf2,M.f,M.w)}
     const ma=genou(e[0],e[1],e[2],mx,mh,mf2,BR,BR,g*.5,-.5,-.8),co=P0.slice();
     if(o.coach){seg(e,co,.088,.070,m,1,1,1,g>0?8:9,CODE(mf));seg(co,ma,.068,.058,m,1,.5)} /* une veste */
     else{seg(mel(e,co,.55),co,.055,.052,o.gant?m:pe);seg(co,ma,.053,.042,o.gant?m:pe);
@@ -4966,15 +4977,17 @@ function corps(o){
     if(o.cap&&g<0&&fin)seg(mel(e,co,.30),mel(e,co,.54),.098,.098,C(T1.a),1,.1,0);
     if(o.gant)seg(ma,[ma[0],ma[1]-.02,ma[2]+.03],.066,.062,C('#f4f6f5'));else if(!o.coach||w[4]*rep<.6)seg(ma,[ma[0]+g*.004,ma[1]-.014,ma[2]+.022],.053,.047,pe)}
   /* tête : elle suit le ballon des yeux */
-  const hd=o.hd===undefined?0:clamp(o.hd,-1.1,1.1),ca=Math.cos(hd),sa=Math.sin(hd),in_=(o.hoche||0)-(o.leve||0),hc=[cou[0],cou[1]+.215,cou[2]+.012+(o.hoche||0)*.07],
-   H=(r,h,f)=>{const c=1-Math.abs(in_)*.12,h2=h*c-in_*f*.6,f2=f*c+in_*h*.6;return[hc[0]+r*ca+f2*sa,hc[1]+h2,hc[2]-r*sa+f2*ca]};
+  const hd=o.hd===undefined?0:clamp(o.hd,-1.1,1.1),ca=Math.cos(hd),sa=Math.sin(hd),in_=(o.hoche||0)-(o.leve||0);
+  /* te : le cou penché en avant ; tp : le visage tourné vers le sol ; ro : la tête penchée sur le côté */
+  const cT=Math.cos(o.te||0),sT=Math.sin(o.te||0),cP=Math.cos(o.tp||0),sP=Math.sin(o.tp||0),cR=Math.cos(o.ro||0),sR=Math.sin(o.ro||0),hc=[cou[0]+.215*sR,cou[1]+.215*cT*cR,cou[2]+.012+(o.hoche||0)*.07+.215*sT],
+   H=(r,h,f)=>{const c=1-Math.abs(in_)*.12,h1=h*c-in_*f*.6,f1=f*c+in_*h*.6,h2=h1*cP-f1*sP,f2=f1*cP+h1*sP,r3=r*cR+h2*sR,h3=h2*cR-r*sR;return[hc[0]+r3*ca+f2*sa,hc[1]+h3,hc[2]-r3*sa+f2*ca]};
   const tet=(a,b,ra,rb,c,plat=1,bout=1,trait=1)=>pose(R.H,a,b,ra,rb,c,plat,bout,trait);
-  seg([cou[0],cou[1]-.05,cou[2]],[hc[0],hc[1]-.10,hc[2]],.070,.066,TEINTE(o.peau,.84));
-  if(!cha)seg([cou[0],cou[1]-.046,cou[2]+.002],[cou[0],cou[1]+(o.coach?.034:-.010),cou[2]+.004],.101,o.coach?.100:.086,mf,1,.25,.6);
+  seg(X(0,-.05,0),[hc[0]-.10*sR,hc[1]-.10*cT,hc[2]-.10*sT],.070,.066,TEINTE(o.peau,.84));
+  if(!cha)seg(X(0,-.046,.002),X(0,o.coach?.034:-.010,.004),.101,o.coach?.100:.086,mf,1,.25,.6);
   tet(H(0,-.050,.014),H(0,.030,-.004),.186,.214,pe);
   for(const g of[-1,1]){seg(H(g*.204,-.012,-.008),H(g*.208,.018,-.012),.036,.043,pe);if(fin)seg(H(g*.226,-.002,.006),H(g*.228,.010,.004),.018,.021,TEINTE(o.peau,.80),1,1,0)}
   coiffure(tet,H,o);
-  if(fin)visage(seg,tet,H,o,cou,C(T1.n),cha);
+  if(fin)visage(seg,tet,H,o,X,C(T1.n),cha);
   /* le numéro : au milieu du dos, incliné comme lui. o.dos : le point ; o.axe : vers la droite, vers le haut, vers l'arrière */
   const dh=v1[1]-v0[1],df=v1[2]-v0[2],dl=hyp(dh,df),ah=dh/dl,af=df/dl,vers=(r,h,f)=>{const dz=Rz*r+Fz*f;return[Rx*r+Fx*f,h*CO+dz*SI,dz*CO-h*SI]};
   o.dos=W(lerp(v0[0],v1[0],.66),v0[1]+dh*.66+af*.143,v0[2]+df*.66-ah*.143);o.axe=[vers(1,0,0),vers(0,ah,af),vers(0,af,-ah)];
@@ -4983,7 +4996,7 @@ function corps(o){
 /* ---------- le visage : pensé pour être lu de loin, vu un peu d'en haut -------------------------------- */
 /* la surface de la peau, à r de l'axe et à la hauteur h : tout y est posé, rien ne flotte ni ne s'enfonce */
 const PEAU=(r,h)=>{const a=.0346-r*r-(h+.050)*(h+.050),b=.0458-r*r-(h-.030)*(h-.030);return Math.max(a>0?.014+Math.sqrt(a):0,b>0?-.004+Math.sqrt(b):0)+.001};
-function visage(seg,tet,H,o,cou,bl,cha){
+function visage(seg,tet,H,o,X,bl,cha){
   const t=o.t,V=(r,h,e=0)=>H(r,h,PEAU(r,h)+e),noir=C('#17100c'),cil=(t*.31+o.id*.37)%1<.035,so=C(o.ch==='#c9963f'?'#8a6535':o.ch==='#8d8d8d'?'#666a6c':'#17100c'),lev=C('#5c211b');
   for(const g of[-1,1]){
     if(cil)seg(V(g*.054,.022,.002),V(g*.102,.022,.002),.0085,.0085,noir,1,1,0);
@@ -4994,7 +5007,7 @@ function visage(seg,tet,H,o,cou,bl,cha){
   const y=-.066,q=o.cf===2||o.cf===11?.020:.001;
   seg(V(-.040,y+.010,q),V(-.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(-.014,y-.002,q),V(.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(.014,y-.002,q),V(.040,y+.010,q),.0085,.0085,lev,1,1,0);
   /* l'écusson du club, sur le cœur */
-  if(!cha)seg([cou[0]-.072,cou[1]-.142,cou[2]+.130],[cou[0]-.072,cou[1]-.168,cou[2]+.132],.023,.012,bl,.5,1,0);
+  if(!cha)seg(X(-.072,-.142,.130),X(-.072,-.168,.132),.023,.012,bl,.5,1,0);
 }
 
 /* ---------- douze coiffures, et la casquette du coach -------------------------------------------------------------------------------
@@ -5030,130 +5043,25 @@ function coiffure(tet,H,o){
   pousse();
 }
 
-
-/* ---------- le sol : tonte, brins dessinés un par un, lignes à la craie, texte peint ---------------- */
-const SOL=`varying vec2 vSol;uniform sampler2D uTexte;uniform vec4 uTxt,uTrait;uniform vec3 uVertA,uVertB;uniform vec2 uOnde,uFait;uniform float uLw,uTrou,uArc,uTemps,uTxtP,uPx;uniform vec2 uCap;uniform vec3 uTond;
-float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float ligne(float d,float aa){return 1.-smoothstep(uLw-aa,uLw+aa,abs(d));}
-/* le vent : de longues vagues qui traversent le terrain et couchent les brins */
-float vent(vec2 p){return sin(p.x*.16+p.y*.07-uTemps*.55+sin(p.y*.11+uTemps*.17)*.9);}
-/* des brins effilés, un par case, la pointe vers le haut de l'écran. Renvoie (couverture, ton) */
-vec2 brins(vec2 p,vec2 pas,float g,float aa,float large,float ve){
-  vec2 q=p/pas,i0=floor(q),m=vec2(0.,.5);
-  for(int y=0;y<2;y++)for(int x=-1;x<2;x++){
-    vec2 i=i0+vec2(float(x),float(y)),r=h2(i+g);vec2 d=p-(i+vec2(r.x,.35+r.y*.6))*pas;
-    float L=pas.y*(.70+.65*r.y),t=clamp(-d.y/L,0.,1.),pen=((r.x-.5)*.55+ve*.22)*L,w=(1.-t)*large;
-    float a=step(0.,-d.y)*step(-d.y,L)*(1.-smoothstep(w-aa,w+aa,abs(d.x-pen*t*t)));
-    if(a>m.x)m=vec2(a,h1(i*1.7+g));}
-  return m;}
-/* ce qui est déjà tracé, de 0 à 1 : ligne du milieu, rond central, tour du terrain, surfaces */
-float craie(vec2 p,float aa){
-  float c=0.;vec2 q=abs(p);float mil=uTrait.x,rond=uTrait.y,tour=uTrait.z,surf=uTrait.w,use=mix(1.,.30,uFait.y);
-  if(mil>0.)c=max(c,use*ligne(p.y,aa)*step(mix(34.,uTrou,mil),q.x)*step(q.x,34.+uLw));
-  float r=length(p),an=fract(atan(p.x,-p.y)/6.2831853+1.),fait=uFait.x>.0005?1.-smoothstep(uFait.x-.002,uFait.x+.0005,an):0.;
-  if(rond>0.)c=max(c,mix(use,1.,fait)*ligne(r-9.15,aa)*step(an,uArc*rond));
-  if(tour>0.){vec2 d=q-vec2(34.,52.5);float dd=length(max(d,0.))+min(max(d.x,d.y),0.);
-    float pos=(q.x*q.y>0.)?(abs(d.x)<abs(d.y)?(.4+.6*(1.-q.y/52.5)):(.4*q.x/34.)):0.;c=max(c,ligne(dd,aa)*step(pos,tour*1.001));}
-  if(surf>0.){vec2 g=vec2(q.x,52.5-q.y);float s=surf*1.25,fin=smoothstep(.75,1.,surf);
-    vec2 d=vec2(g.x-20.16,g.y-16.5);float a=max(d.x,d.y);c=max(c,ligne(a,aa)*step(0.,g.y)*step((d.x>d.y?g.y:36.66-g.x)/36.66,s));
-    d=vec2(g.x-9.16,g.y-5.5);a=max(d.x,d.y);c=max(c,ligne(a,aa)*step(0.,g.y)*step((d.x>d.y?g.y:14.66-g.x)/14.66,s));
-    float k=length(g-vec2(0.,11.));c=max(c,ligne(k-9.15,aa)*step(16.5,g.y)*fin);c=max(c,(1.-smoothstep(uLw*1.9-aa,uLw*1.9+aa,k))*fin);
-    k=length(vec2(34.-q.x,g.y));c=max(c,ligne(k-1.3,aa)*step(q.x,34.)*step(0.,g.y)*fin);}
-  return c;}
-float herbe(vec2 P){return 1.;}vec2 haute(vec2 P,vec2 pas,float g,float aa,float ve){return vec2(0.);}vec2 fleurs(vec2 P,float aa,float ve){return vec2(0.);}
-float texteSol(vec2 p){vec2 u=vec2(p.x,p.y-uTxt.z)/uTxt.x*.5+.5;
-  float t=texture2D(uTexte,vec2(u.x,1.-u.y)).r;vec2 d=step(vec2(0.),u)*step(u,vec2(1.));
-  float w=1.-smoothstep(uTxtP*1.2-.07,uTxtP*1.2,u.x+h1(floor(p*5.))*.09);
-  return t*d.x*d.y*w*uTxt.w;}
-void main(){
-  vec2 p=vSol;float px=uPx,aa=max(fwidth(p.x)+fwidth(p.y),.004)*.5,pres=1.-smoothstep(.13,.24,px),loin=smoothstep(.17,.26,px);
-  float ve=vent(p)+uOnde.y*3.*exp(-pow((length(p)-uOnde.x)/1.4,2.));
-  /* la tonte croisée, comme sur les beaux terrains ; de loin, on ne garde que les grandes bandes */
-  float ba=smoothstep(-.03,.03,sin(p.y*.55411)),bb=smoothstep(-.03,.03,sin(p.x*.55411+.9));
-  vec3 c=mix(uVertA,uVertB,mix(ba,ba*.74+bb*.26,pres));
-  vec2 b1=vec2(0.,.5),b2=vec2(0.,.5),P=vec2(-p.y,p.x);float so=uTond.y,brin=0.;
-  /* le terrain qu'on tond : des bandes nettes là où il vient de passer, une herbe plus sombre ailleurs */
-  if(so>0.){float b=step(mod(floor((P.y+38.)/5.4286),2.),.5);c=mix(c,mix(mix(uVertA,uVertB,b),mix(uVertA,uVertB,.34)*vec3(1.,.97,.86),smoothstep(0.,.62,herbe(P))*.9),so);}
-  /* tout le terrain à l'écran : les mêmes brins, dessinés plus grands, toujours la pointe vers le haut */
-  if(loin>.01){float e=mix(.27,.6,so);vec2 g=vec2(p.x*uCap.x-p.y*uCap.y,p.x*uCap.y+p.y*uCap.x)*e;b1=brins(g,vec2(.52,1.02),3.,aa*e,.062,ve);b2=brins(g+vec2(.21,.37),vec2(.41,.70),41.,aa*e,.045,ve);
-    c*=1.+loin*(b2.x*(b2.y-.52)*.20+b1.x*(b1.y-.47)*.26);}
-  if(pres>.01){b1=brins(p,vec2(.52,1.02),3.,aa,.062,ve);b2=brins(p+vec2(.21,.37),vec2(.41,.70),41.,aa,.045,ve);
-    c*=1.+pres*(b2.x*(b2.y-.52)*.20);c*=1.+pres*(b1.x*(b1.y-.47)*.30);
-    /* çà et là, une touffe plus claire */
-    vec2 ti=floor(p/2.7),tr=h2(ti+91.);if(tr.x<.34){vec2 d=p-(ti+.25+.5*vec2(tr.y,fract(tr.x*17.)))*2.7;float m=0.;
-      for(int i=-2;i<3;i++){float k=float(i),L=.62-.09*abs(k),t=clamp(-d.y/L,0.,1.);m=max(m,step(0.,-d.y)*step(-d.y,L)*(1.-smoothstep((1.-t)*.055-aa,(1.-t)*.055+aa,abs(d.x-(k*.17+ve*.05)*t*t*1.5-k*.030))));}
-      c=mix(c,c*1.34,m*pres*.8);}}
-  c*=1.+.035*ve*pres;
-  if(so>0.){float bas=so*smoothstep(uTond.z,uTond.z+7.,P.y);vec2 a=haute(P,vec2(.95,2.4),1.,aa,ve),b=haute(P,vec2(.86,2.),-1.,aa,ve);
-    c=mix(c,mix(uVertA*.80,uVertB*1.22,b.y),b.x*bas*.60);c=mix(c,mix(uVertA*.82,uVertB*1.44,a.y*a.y),a.x*bas*.80);brin=bas*a.x;}
-  /* la peinture blanche suit les brins : son bord est taillé dans l'herbe */
-  vec2 co=pres*vec2((b1.y-.5)*.10,.07)*b1.x;
-  float bl=max(craie(p+co*.30,aa*1.1),texteSol(p+co*.40));
-  /* l'herbe haute passe devant les lignes : la tondeuse les dégage */
-  if(so>0.){bl=max(bl,so*(1.-smoothstep(uLw*2.-aa,uLw*2.+aa,length(p))))*(1.-.88*brin);}
-  c=mix(c,vec3(1.)*(1.-pres*(.045*b1.x+.03*b2.x*b2.y)),bl);
-  if(so>0.){vec2 f=fleurs(P,aa*1.2,ve)*so;c=mix(c,vec3(.98),f.x);c=mix(c,vec3(1.,.62,.05),f.y);}
-  c*=1.+uOnde.y*.7*exp(-pow((length(p)-uOnde.x)/1.25,2.));
-  gl_FragColor=vec4(c,1.);
-  #include <colorspace_fragment>
-}`;
-function ballon(){ /* vingt faces blanches, douze noires, coutures */
-  const g=1.618034,F=[];for(let k=0;k<3;k++)for(const s of[1,-1])for(const t of[1,-1]){const a=[0,s,t*g];F.push([a[k%3],a[(k+1)%3],a[(k+2)%3],1/2.327,1])}
-  for(const a of[1,-1])for(const b of[1,-1])for(const c of[1,-1])F.push([a,b,c,1/2.267,0]);for(let k=0;k<3;k++)for(const s of[1,-1])for(const t of[1,-1]){const a=[0,s*g,t/g];F.push([a[k%3],a[(k+1)%3],a[(k+2)%3],1/2.267,0])}
-  F.forEach(c=>{const l=hyp(c[0],c[1],c[2]);c[0]/=l;c[1]/=l;c[2]/=l});
-  const W=512,Hh=256,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d'),I=x.createImageData(W,Hh),d=I.data;
-  for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const v=j/Hh*PI,uu=i/W*TAU,X=-Math.cos(uu)*Math.sin(v),Yy=Math.cos(v),Zz=Math.sin(uu)*Math.sin(v);let b=-9,b2=-9,p=0;for(const c of F){const q=(X*c[0]+Yy*c[1]+Zz*c[2])*c[3];if(q>b){b2=b;b=q;p=c[4]}else if(q>b2)b2=q}
-    const co=clamp((.016-(b-b2))/.008),a=lerp(p?24:252,40,co*.9),o=(j*W+i)*4;d[o]=a;d[o+1]=a+(p?4:0);d[o+2]=a+(p?8:0);d[o+3]=255}
-  x.putImageData(I,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const s=new T.SphereGeometry(1,28,20);
-  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
-  const b=new T.Mesh(s,new T.MeshBasicMaterial({color:'#17241b',side:T.BackSide}));R.ballon=m;R.ballonB=b;R.sc.add(m,b)}
-/* ---------- le joueur seul : il jongle, vu de face -------------------------------------------------------
-   PF.avatar.montre(endroit, a) : il jongle dans cet endroit. PF.avatar.tetes(liste) : le même, en portrait, dessiné sur des canevas.
-   a = {peau, ch, cf, ba} : peau, couleur et coupe de cheveux, barbe */
-const COTE=.47,GR=12.5;let A=null,lieu=null,mt=0,avantT=0,ten;
-const b={},j={};
+/* ---------- son visage, en image fixe ------------------------------------------------------------------
+   PF.visages(liste) : des portraits, [[canevas, a], …]. Sans fond : juste la tête et le haut du maillot.
+   a = {peau, ch, cf, ba} : peau, couleur et coupe de cheveux, barbe ; gb : 1 s'il est gardien, il porte alors le maillot de gardien */
+let ten,gants;
 function pret(){
  if(R!==null)return R;
  try{
-  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
-  const gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);cam.position.set(0,100,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);
-  const V=x=>({value:x}),vide=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);vide.needsUpdate=true;
-  R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(0,0,0,0)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.1),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.05),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
-  R.sol=new T.Mesh(new T.PlaneGeometry(200,200).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));R.sol.renderOrder=-1;sc.add(R.sol);
-  R.G=pieces(260,20,5);R.H=pieces(120,26,9);for(const q of[R.G,R.H])sc.add(q.M,q.B);ballon();gl.setClearColor(0,0);
+  const cv=document.createElement('canvas'),gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);cam.up.set(0,0,-1);cam.position.set(0,100,0);cam.lookAt(0,0,0);
+  R={cv,gl,sc,cam};R.G=pieces(260,20,5);R.H=pieces(120,26,9);for(const q of[R.G,R.H])sc.add(q.M,q.B);gl.setClearColor(0,0);
+  ten=PF.tenue('#d71932','#ffffff');gants=PF.tenue('#ffc21f','#1d2622',0,1);
   cv.addEventListener('webglcontextlost',e=>e.preventDefault());
  }catch(e){R=false;console.warn('avatar',e)}
- ten=R&&PF.tenue('#d71932','#ffffff');return R}
-/* le cadre : largeur et hauteur en pixels, p pixels par mètre, (x, z) au milieu */
-function cadre(w,h,d,p,x,z){const{gl,cam}=R;gl.setPixelRatio(d);gl.setSize(w,h,false);cam.position.set(x,100,z);cam.projectionMatrix.makeOrthographic(-w/2/p,w/2/p,h/2/p,-h/2/p,.1,200);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();TRAIT.value=1.15/p;R.u.uPx.value=1/p}
-const joueur=(a,o)=>{R.G.vide();R.H.vide();corps(Object.assign({x:0,z:0,y:0,d:PI/2,s:1,t:0,id:1,sh:'#ffd23c',ten,fin:true,aw:[1,0,0,0,0]},a,o));R.G.fin();R.H.fin()};
-
-/* --- jongler : pied droit, pied gauche, et la tête de temps en temps --- */
-const S=4; /* sa taille à l'écran est réglée par le cadre ; S donne la même finesse d'herbe qu'à l'accueil */
-const but=t=>t?[0,.19*.5*S,1.56*S]:[-j.cote*.09*S,.46*.5*S,COTE*S];
-function lance(){const tete=j.reste--<=0;if(tete)j.reste=4+Math.random()*4|0;const v=but(tete),T=tete?.80:.50+Math.random()*.14,g=GR*S;Object.assign(b,{x0:b.x,y0:b.y,z0:b.z,v,T,t:0,g,vz:(v[2]-b.z)/T+g*T/2,tt:tete})}
-function debut(){Object.assign(j,{cote:1,kp:1,pied:0,tete:0,reste:3,hd:0});const v=but(0);Object.assign(b,{x:v[0],y:v[1],z:v[2],a:.6});lance()}
-function pas(dt){b.t+=dt;const f=clamp(b.t/b.T);b.x=lerp(b.x0,b.v[0],f);b.y=lerp(b.y0,b.v[1],f);b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a-=5*dt;
- if(b.t>=b.T){if(b.tt)j.tete=1;else{j.pied=1;j.kp=j.cote;j.cote=-j.cote}[b.x,b.y,b.z]=b.v;lance()}
- j.pied*=Math.exp(-8*dt);j.tete*=Math.exp(-8*dt)}
-function dessine(){
- const r=lieu.getBoundingClientRect(),w=Math.round(lieu.clientWidth),h=Math.round(lieu.clientHeight);if(!w||!h)return;
- const p=h/(2.42*S*SI);cadre(w,h,Math.min(3,devicePixelRatio||1),p,0,-(1.06*S+LEV*0)*SI);
- R.sol.visible=R.ballon.visible=R.ballonB.visible=true;R.u.uTemps.value=mt;
- const arr=b.T-b.t,k=Math.max(j.pied,!b.tt?1-smooth(.02,.26,arr):0);
- joueur(A,{s:S,t:mt,id:0,k,kg:j.pied>.05&&!(arr<.26)?j.kp:j.cote,lat:0,eq:1,hoche:j.tete,leve:b.z>1.7*S?.6:0,hd:Math.sin(mt*.7)*.16});
- const rb=.125*S,H=rb+b.z;R.ballon.position.set(b.x,H*CO+LEV+.02,b.y-H*SI);R.ballon.position.y+=4;/* toujours devant lui */R.ballon.scale.setScalar(rb);R.ballon.rotation.set(b.a,0,0);R.ballonB.position.copy(R.ballon.position);R.ballonB.scale.setScalar(rb+TRAIT.value);
- R.gl.render(R.sc,R.cam)}
-function tour(n){if(!lieu)return;if(!lieu.isConnected){lieu=null;return}const dt=Math.min(.05,(n-avantT)/1000||.016);avantT=n;if(!document.hidden){mt+=dt;pas(dt);dessine()}requestAnimationFrame(tour)}
-PF.avatar={
- montre(e,a){A=a;const marche=!!lieu;lieu=e;if(!pret()){e.innerHTML='<p>Ton avatar ne peut pas s’afficher sur ce téléphone.</p>';e.classList.add('sans');lieu=null;return}
-  if(!b.v)debut();e.prepend(R.cv);if(PF.still){b.t=b.T*.5;pas(0);dessine();return}dessine();if(!marche){avantT=performance.now();requestAnimationFrame(tour)}},
- change(a){A=a;if(lieu&&PF.still)dessine()},
- /* des portraits : [[canevas, a], …]. Sans fond : juste la tête et le haut du maillot */
- tetes(L){if(!pret())return;const d=Math.min(3,devicePixelRatio||1);R.sol.visible=R.ballon.visible=R.ballonB.visible=false;
-  for(const[c,a]of L){const w=c.clientWidth||76,h=c.clientHeight||76;cadre(w,h,d,h/.74,0,-1.30*SI);joueur(a,{s:1,hd:-.22,leve:.45});R.gl.render(R.sc,R.cam);c.width=w*d;c.height=h*d;c.getContext('2d').drawImage(R.cv,0,0)}
-  if(lieu)dessine()}};
+ return R}
+/* le cadre : largeur et hauteur en pixels, p pixels par mètre, z au milieu */
+function cadre(w,h,d,p,z){const{gl,cam}=R;gl.setPixelRatio(d);gl.setSize(w,h,false);cam.position.set(0,100,z);cam.projectionMatrix.makeOrthographic(-w/2/p,w/2/p,h/2/p,-h/2/p,.1,200);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();TRAIT.value=1.15/p}
+PF.visages=L=>{if(!pret())return;const d=Math.min(3,devicePixelRatio||1);
+ for(const[c,a]of L){const w=c.clientWidth||76,h=c.clientHeight||76;cadre(w,h,d,h/.74,-1.30*SI);
+  R.G.vide();R.H.vide();corps(Object.assign({x:0,z:0,y:0,d:PI/2,s:1,t:0,id:1,sh:'#ffd23c',ten:a.gb?gants:ten,gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},a));R.G.fin();R.H.fin();
+  R.gl.render(R.sc,R.cam);c.width=w*d;c.height=h*d;c.getContext('2d').drawImage(R.cv,0,0)}};
 })();
 </script>
 <script>/* a-visages.js */
@@ -5197,20 +5105,19 @@ const pareil=(a,b)=>Object.keys(CHOIX).every(k=>a[k]===b[k]);
 
 /* ================= Profil ================= */
 const CH=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['surnom','Surnom (optionnel)','nickname'],['tel','Téléphone (optionnel)','tel']];
-/* les trois images possibles. Sans choix : les initiales */
-const TYPES=[['simple','Photo'],['joueur','Photo joueur'],['avatar','Avatar']];
-const image=k=>k==='avatar'?'<canvas class="av ph" aria-hidden="true"></canvas>':k?PHOTO('Karim Benali','KB',k==='simple'):'<i class="av">KB</i>';
+/* deux visages possibles : son image (gardée avec son fond, ou sans fond avec le maillot du club) ou son avatar. Sans choix : les initiales */
+const TYPES=[['image','Mon image'],['avatar','Mon avatar']];
+const image=k=>k==='avatar'?'<canvas class="av ph" aria-hidden="true"></canvas>':k&&E.photo?PHOTO('Karim Benali','KB',E.photo==='simple'):'<i class="av">KB</i>';
 const nomme=()=>`${E.v.prenom} ${E.v.nom}`;
 const profil=()=>({titre:'Profil',retour:()=>change()?quitte(()=>PF.toast('Revient en arrière, comme aujourd’hui.')):PF.toast('Revient en arrière, comme aujourd’hui.'),
  corps:(E.mail==='attente'?`<section class="bloc av2">${ico('mail')}<p>Confirme ton e-mail pour pouvoir retrouver ton compte.</p><button class="noir" data-f="mail" type="button">Voir</button></section>`:'')
  +`<section class="bloc bu pf-moi" aria-label="Toi"><div class="ligne">${image(E.type)}<span><strong>${nomme()}</strong><small>@karim.benali</small><small>${E.admin?'Admin':'Joueur'}</small></span></div>
-  <div class="pf-image"><h3 id="pf-i">Ce que les autres voient</h3><div class="pf-g t3" role="group" aria-labelledby="pf-i">${TYPES.map(([k,n])=>`<button class="pf-t" data-f="type" data-v="${k}" aria-pressed="${E.type===k}" type="button"><span class="pf-v">${k==='avatar'||E.photo?image(k):ico('ajouter')}</span><span>${n}</span></button>`).join('')}</div></div>
-  ${E.type==='simple'||E.type==='joueur'?`<ul class="lignes"><li></li>${PF.ligne({ico:'photo',nom:'Changer ma photo',f:'photo'})}</ul>`:''}</section>`
- +`<section class="bloc bu" aria-label="Mon avatar"><div class="tete"><h3>Mon avatar</h3></div><div class="pf-pre"></div><div class="dans pf-sous"><p>${E.hasard?'Tiré au hasard pour toi. ':''}${E.type==='avatar'?'Il te représente partout dans l’appli, et jongle sur l’accueil.':'Il jongle sur l’accueil.'}</p><button class="noir" data-f="avatar" type="button">${ico('palette')}Personnaliser mon avatar</button></div></section>`
+  <ul class="lignes"><li></li>${PF.ligne({ico:'photo',nom:'Insérer une image',f:'photo'})}${PF.ligne({ico:'palette',nom:'Personnaliser mon avatar',dit:E.hasard?'Tiré au hasard pour toi. Il jongle sur l’accueil.':'Il jongle sur l’accueil.',f:'avatar'})}</ul>
+  <div class="pf-image"><h3 id="pf-i">Choisir ce qui apparaît</h3><div class="pf-g t2" role="group" aria-labelledby="pf-i">${TYPES.map(([k,n])=>`<button class="pf-t" data-f="type" data-v="${k}" aria-pressed="${E.type===k}" type="button"><span class="pf-v">${k==='avatar'||E.photo?image(k):ico('ajouter')}</span><span>${n}</span></button>`).join('')}</div></div></section>`
  +PF.bulle('Mes informations',`<div class="dans pf-champs">${CH.map(([id,nom,remplir])=>PF.champ({id,nom,remplir,valeur:E.s[id],type:id==='tel'?'tel':'text',aide:id==='tel'?'Visible seulement par les administrateurs du club.':''})).join('')}</div>`)
  +PF.bulle('Mon compte',`<ul class="lignes">${PF.ligne({ico:'mail',nom:'E-mail',dit:E.mail?'karim@exemple.fr':'Pour retrouver ton compte si tu perds ton mot de passe.',etat:{attente:'À confirmer',ok:'Confirmé'}[E.mail]||'Ajouter',f:'mail'})}${PF.ligne({ico:'cle',nom:'Changer le mot de passe',f:'passe'})}</ul>`)
  +PF.bulle('Mes données',`<ul class="lignes">${PF.ligne({ico:'telecharger',nom:'Télécharger mes données',f:'donnees'})}${PF.ligne({ico:'poubelle',nom:'Supprimer mon compte',f:'supprime'})}</ul>`),
- apres(F){PF.avatar.montre($('.pf-pre',F),E.a);PF.avatar.tetes($$('canvas.av',F).map(c=>[c,E.a]));bas()}});
+ apres(F){PF.visages($$('canvas.av',F).map(c=>[c,E.a]));bas()}});
 const change=()=>CH.some(([k])=>E.s[k].trim()!==E.v[k]);
 /* « Enregistrer » arrive en bas dès qu'une information change, et repart quand il n'y a plus rien à enregistrer */
 function bas(){const f=$('.ecr',stage()),r=$('.rep',f),o=change();if(o===!!r)return;
@@ -5223,10 +5130,14 @@ PF.geste('enregistre',()=>{
  if(ko)return;E.v=s;E.s={...s};document.activeElement&&document.activeElement.blur();PF.redessine();PF.toast('Profil enregistré.')});
 const quitte=f=>PF.question('Quitter sans enregistrer&nbsp;?','Tes changements seront perdus.','Quitter',f,'Rester');
 
-/* choisir son image : elle change tout de suite, partout. L'avatar, lui, jongle toujours */
-const DIT={simple:'Ta photo s’affiche partout, avec son fond.',joueur:'Ta photo s’affiche partout, sans son fond, avec le maillot du club.',avatar:'Ton avatar s’affiche partout à la place de ta photo.'};
-PF.geste('type',b=>{const k=b.dataset.v;if(k===E.type)return;const neuf=k!=='avatar'&&!E.photo;if(neuf)E.photo=1;E.type=k;PF.redessine();PF.toast(neuf?'Tes photos s’ouvrent, comme aujourd’hui.':DIT[k])});
-PF.geste('photo',()=>PF.toast('Tes photos s’ouvrent, comme aujourd’hui.'));
+/* choisir ce qui apparaît : ça change tout de suite, partout. Sans image, « Mon image » propose d'en insérer une */
+const DIT={image:'Ton image s’affiche partout.',avatar:'Ton avatar s’affiche partout.'};
+PF.geste('type',b=>{const k=b.dataset.v;if(k===E.type)return;if(k==='image'&&!E.photo)return inserer();E.type=k;PF.redessine();PF.toast(DIT[k])});
+/* insérer une image : le téléphone ouvre les photos, puis on cadre. L'appli voit seule si l'image a un fond : sans fond, elle ajoute le maillot du club.
+   Une seule image est gardée. Dans la maquette, une image avec fond et une sans fond arrivent à tour de rôle */
+const inserer=()=>{E.neuve=E.photo==='simple'?'joueur':'simple';PF.ouvre(`<h2>Cadrer ton image</h2><p>${E.neuve==='simple'?'Elle sera affichée avec son fond, dans un rond.':'Elle n’a pas de fond : le maillot du club est ajouté.'}</p><div class="pf-cadre">${PHOTO('Karim Benali','KB',E.neuve==='simple')}</div><p class="pf-aide">Déplace l’image, et pince pour zoomer.</p><div class="choix"><button class="noir" data-f="non" type="button">Annuler</button><button class="rouge" data-f="pose" type="button">Utiliser</button></div>`,1)};
+PF.geste('photo',inserer);
+PF.geste('pose',()=>{E.photo=E.neuve;E.type='image';PF.ferme();PF.redessine();PF.toast('Image enregistrée. Elle s’affiche partout.')});
 
 /* l'e-mail */
 const mail=()=>PF.ouvre(`<h2>Adresse e-mail</h2><p>${E.mail==='ok'?'Adresse confirmée. Si tu la remplaces, elle reste active jusqu’à la confirmation de la nouvelle.':E.mail?'Un lien t’a été envoyé. Ouvre-le pour confirmer ton adresse. Rien reçu&nbsp;? Regarde dans les courriers indésirables.':'Elle sert à retrouver ton compte si tu perds ton mot de passe. Un lien de confirmation te sera envoyé.'}</p>${PF.champ({id:'mail',nom:'Adresse e-mail',type:'email',valeur:E.mail?'karim@exemple.fr':'',remplir:'email'})}<div class="pf-mdp">${E.mail==='attente'?'':mdp()}</div><div class="choix"><button class="noir" data-f="non" type="button">Annuler</button><button class="rouge" data-f="envoie" type="button">${E.mail==='attente'?'Renvoyer le lien':'Envoyer le lien'}</button></div>`,1);
@@ -5248,30 +5159,32 @@ PF.geste('efface',()=>{if(PF.valeur('mot').trim()!=='SUPPRIMER')return PF.faute(
 /* ================= Mon avatar ================= */
 const grille=()=>{const k=E.o,[,L]=CHOIX[k];return`<div class="pf-g${k==='ba'?' t3':''}" data-k="${k}" role="group" aria-label="${CHOIX[k][0]}">${L.map(([v,n],i)=>`<button class="pf-t" data-f="prend" data-v="${i}" aria-pressed="${E.b[k]===v}"${k==='peau'?` aria-label="${n}"`:''} type="button"><canvas aria-hidden="true"></canvas>${k==='peau'?'':`<span>${n}</span>`}</button>`).join('')}</div>`};
 /* chaque case montre sa propre tête, avec ce choix-là. Pour la peau, sans la barbe : on voit mieux la couleur */
-const tetes=()=>{const L=CHOIX[E.o][1];PF.avatar.tetes($$('.pf-t canvas',stage()).map((c,i)=>[c,{...E.b,...(E.o==='peau'?{ba:0}:{}),[E.o]:L[i][0]}]))};
+const tetes=()=>{const L=CHOIX[E.o][1];PF.visages($$('.pf-t canvas',stage()).map((c,i)=>[c,{...E.b,...(E.o==='peau'?{ba:0}:{}),[E.o]:L[i][0]}]))};
+/* son visage en grand : il change dès qu'on touche une case */
 const avatar=()=>({titre:'Mon avatar',retour:()=>pareil(E.a,E.b)?PF.page(profil,-1):quitte(()=>PF.page(profil,-1)),
- corps:`<div class="pf-haut"><div class="pf-pre"></div>${PF.onglets(Object.entries(CHOIX).map(([k,[n]])=>[k,n]),E.o,'partie','og','Ce que tu changes')}</div><div class="pf-choix">${grille()}</div>`,
+ corps:`<div class="pf-haut"><canvas class="pf-pre" role="img" aria-label="Ton avatar"></canvas>${PF.onglets(Object.entries(CHOIX).map(([k,[n]])=>[k,n]),E.o,'partie','og','Ce que tu changes')}</div><div class="pf-choix">${grille()}</div>`,
  bas:`<button class="rouge" data-f="garde" type="button"${pareil(E.a,E.b)?' disabled':''}>Enregistrer mon avatar</button>`,
- apres(F){PF.avatar.montre($('.pf-pre',F),E.b);tetes()}});
+ apres(F){PF.visages([[$('.pf-pre',F),E.b]]);tetes()}});
 PF.geste('avatar',()=>{E.b={...E.a};E.o='peau';PF.page(avatar,1)});
 PF.geste('partie',b=>{if(b.dataset.v===E.o)return;E.o=b.dataset.v;PF.choisit(b);const c=$('.pf-choix',stage());c.innerHTML=grille();$('.fc',stage()).scrollTop=0;tetes();PF.anime(c,[{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:260})});
-PF.geste('prend',b=>{E.b={...E.b,[E.o]:CHOIX[E.o][1][b.dataset.v][0]};$$('.pf-t',b.parentNode).forEach(n=>n.setAttribute('aria-pressed',n===b));PF.avatar.change(E.b);$('.rep .rouge',stage()).disabled=pareil(E.a,E.b)});
+PF.geste('prend',b=>{E.b={...E.b,[E.o]:CHOIX[E.o][1][b.dataset.v][0]};$$('.pf-t',b.parentNode).forEach(n=>n.setAttribute('aria-pressed',n===b));PF.visages([[$('.pf-pre',stage()),E.b]]);$('.rep .rouge',stage()).disabled=pareil(E.a,E.b)});
 PF.geste('garde',()=>{E.a=E.b;E.hasard=0;PF.page(profil,-1);PF.toast(E.type==='avatar'?'Avatar enregistré. Il change partout.':'Avatar enregistré. C’est lui qui jongle sur l’accueil.')});
 
 /* ================= les situations ================= */
 const V={prenom:'Karim',nom:'Benali',surnom:'',tel:'06 00 00 00 00'};
-const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){const v={...V,...plus.v};E={photo:1,type:'joueur',mail:'ok',a:{...LUI},b:{...plus.a||LUI},o:'peau',...plus,v,s:{...v,...plus.s}}}});
+const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){const v={...V,...plus.v};E={photo:'joueur',type:'image',mail:'ok',a:{...LUI},b:{...plus.a||LUI},o:'peau',...plus,v,s:{...v,...plus.s}}}});
 const A='Mon avatar',B='Profil';
-S(A,'avatar','Couleur de peau','',avatar,{},["Nouveau. Le joueur jongle pendant que tu le modifies : c'est celui de l'accueil.","Chaque case montre une tête avec ce choix. Ce qui est choisi est en rouge.","Rien n'est gardé tant que tu n'as pas touché « Enregistrer mon avatar »."]);
+S(A,'avatar','Couleur de peau','',avatar,{},["Nouveau. Le visage change dès que tu touches une case. C'est ce joueur qui jongle sur l'accueil.","Chaque case montre une tête avec ce choix. Ce qui est choisi est en rouge.","Rien n'est gardé tant que tu n'as pas touché « Enregistrer mon avatar »."]);
 S(A,'avatar-coupe','Coupe de cheveux','',avatar,{o:'cf'},["Les douze coupes sont celles des joueurs de l'accueil."]);
 S(A,'avatar-couleur','Couleur de cheveux','',avatar,{o:'ch'},["La barbe prend la même couleur que les cheveux."]);
 S(A,'avatar-barbe','Barbe','',avatar,{o:'ba'},["Séparée de la coupe : on peut être rasé avec une barbe, ou l'inverse."]);
-S(B,'profil','Un joueur','profil',profil,{},["On choisit ce que les autres voient : sa photo, sa photo découpée avec le maillot, ou son avatar.","L'avatar jongle toujours sur l'accueil, même quand on préfère sa photo.","« Enregistrer » n'est plus coincé au milieu : il arrive en bas quand tu changes quelque chose.","Il n'y a plus quatre boutons rouges à la suite."]);
-S(B,'profil-photo','Photo avec son fond','profil',profil,{type:'simple'},["Seule image qui garde son fond : elle est dans un rond."]);
-S(B,'profil-avatar','L’avatar à la place de la photo','profil',profil,{type:'avatar'},["L'avatar remplace la photo partout : listes, matchs, live, compte rendu, votes."]);
+S(B,'profil','Un joueur','profil',profil,{},["Trois choses, dans l'ordre : insérer une image, personnaliser son avatar, choisir ce qui apparaît.","Avant, il fallait dire « Type joueur » ou « Autre » avant de choisir sa photo. Maintenant l'appli voit seule si l'image a un fond : sans fond, elle ajoute le maillot du club.","L'avatar jongle toujours sur l'accueil, même quand c'est ton image qui apparaît.","« Enregistrer » n'est plus coincé au milieu : il arrive en bas quand tu changes quelque chose.","Il n'y a plus quatre boutons rouges à la suite."]);
+S(B,'profil-gardien','Un gardien','profil',profil,{type:'avatar',a:{...LUI,gb:1}},["Si ton club t'a noté gardien, ton avatar porte le maillot de gardien, ici et partout."]);
+S(B,'profil-photo','Image avec son fond','profil',profil,{photo:'simple'},["Une image avec un fond est mise dans un rond."]);
+S(B,'profil-avatar','L’avatar apparaît','profil',profil,{type:'avatar'},["L'avatar remplace l'image partout : listes, matchs, live, compte rendu, votes."]);
 S(B,'profil-change','Une information changée','profil',profil,{s:{surnom:'Kiki'}},["Si tu pars sans enregistrer, l'appli te prévient, comme aujourd'hui."]);
 S(B,'profil-email','E-mail à confirmer','profil-email',profil,{mail:'attente'},["Avant, c'était caché dans un bouton. C'est maintenant écrit en haut, avec quoi faire."]);
-S(B,'profil-neuf','Sans photo ni e-mail','profil-neuf',profil,{photo:0,type:'',hasard:1,a:{peau:'#875336',cf:9,ch:'#1c1614',ba:0},mail:'',v:{tel:''}},["Un avatar est tiré au hasard : tout le monde en a un qui jongle dès l'inscription.","Sans photo ni choix, tu gardes tes initiales dans les listes. Elles viennent du nom affiché, plus du surnom."]);
+S(B,'profil-neuf','Sans image ni e-mail','profil-neuf',profil,{photo:0,type:'',hasard:1,a:{peau:'#875336',cf:9,ch:'#1c1614',ba:0},mail:'',v:{tel:''}},["Un avatar est tiré au hasard : tout le monde en a un qui jongle dès l'inscription.","Sans image ni choix, tu gardes tes initiales dans les listes. Elles viennent du nom affiché, plus du surnom."]);
 S(B,'profil-admin','Un responsable','profil',profil,{admin:1},["Le même écran, avec « Admin » sous le nom. « Utilisateur » devient « Joueur »."]);
 })();
 </script>

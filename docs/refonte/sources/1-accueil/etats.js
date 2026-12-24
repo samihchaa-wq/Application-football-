@@ -18,20 +18,25 @@ E('attente',0,'Réponses pas encore ouvertes',{scene:'vide',o:{trace:.7},zone:'o
 E('ouvert',0,'Réponses ouvertes',{scene:'cercle',o:ROND,outils:TOUT,dit:[
  "Quatre boutons ronds ouvrent Info, Effectif, Compo et Prono. Toucher ce bloc n'importe où ailleurs ouvre aussi le match. Ces écrans restent ceux d'aujourd'hui.",
  "Prono est rouge tant que ton pronostic n'est pas rempli : il remplace le bouton « Pronostiquer ».",
+ "Chaque joueur est l'avatar de quelqu'un, choisi dans son Profil. Touche-le : son prénom s'affiche.",
  "Les joueurs portent le maillot que l'admin a choisi pour ce match. Sans choix : celui par défaut du club, sinon le rouge.",
  "Un cercle en pointillés est une place libre. Le nombre exact est dans Effectif.",
  "S'il s'est mis présent, le coach observe, un peu en retrait. Il ne prend la place de personne."]});
-E('veille',0,'La veille du match',{scene:'cercle',o:ROND,ha:'Demain<br>10 janvier',outils:[],dit:[
+E('present',0,'Tu es présent',{scene:'cercle',o:ROND,moi:1,outils:TOUT,dit:[
+ "Ton avatar est entré sur la pelouse, dans un cercle vert. Chacun ne voit que le sien. Si tu réponds Absent, c'est ton avatar qui s'en va.",
+ "Touche un joueur : son prénom s'affiche au-dessus de lui. Toucher la pelouse ailleurs ouvre toujours le match.",
+ "Chacun joue selon ses jours d'ouverture de l'appli : une touche au départ, puis deux dès 10 jours, trois dès 20, quatre dès 50, cinq dès 100, avec de nouveaux gestes."]});
+E('veille',0,'La veille du match',{scene:'cercle',o:ROND,moi:1,ha:'Demain<br>10 janvier',outils:[],dit:[
  "« Demain » remplace « Dimanche », comme dans l'appli actuelle."]});
-E('jour',0,'Le jour du match',{scene:'cercle',o:{places:16,n:15,coach:1},ha:'Aujourd’hui<br>10 janvier',info:'Rendez-vous à 09h30',outils:[],dit:[
+E('jour',0,'Le jour du match',{scene:'cercle',o:{places:16,n:14,coach:1},moi:1,ha:'Aujourd’hui<br>10 janvier',info:'Rendez-vous à 09h30',outils:[],dit:[
  "« Aujourd'hui » remplace « Dimanche », comme dans l'appli actuelle.",
  "L'heure de rendez-vous s'affiche sous l'adresse, ce jour-là seulement."]});
 E('trop',0,'Trop de joueurs',{scene:'cercle',o:{places:16,n:16,att:3,coach:1},outils:ALLER,dit:[
- "Les seize convoqués jouent. Les autres attendent au bord, en chasuble."]});
+ "Les seize convoqués jouent. Les autres attendent au bord, en chasuble. Si tu réponds Présent, ton avatar attend avec eux."]});
 E('grand',0,'30 places',{scene:'cercle',o:{places:30,n:26,coach:1},outils:ALLER,dit:[
  "Un seul cercle, avec des joueurs plus petits."]});
 E('seul',0,'Un seul joueur',{scene:'cercle',o:{places:16,n:1},outils:ALLER,dit:[
- "Il jongle. À deux, ils se font des passes."]});
+ "Il jongle selon son niveau : au départ le ballon tombe parfois, dès 10 jours il ne tombe plus. À deux, ils se font des passes."]});
 E('indispo',0,'Tu es indisponible',{scene:'cercle',o:ROND,zone:'indispo',outils:[],dit:[
  "Les autres jouent sans toi. Le message de l'appli remplace les boutons."]});
 E('dehors',0,'Match à l’extérieur',{maillot:1,scene:'cercle',o:ROND,dehors:1,eq:['US Carvannes','ES Valbrume'],comp:'Championnat · J13',txt:'15h00',ha:'Dimanche<br>17 janvier',adr:'Stade Émile-Roux, 12 route du Moulin',

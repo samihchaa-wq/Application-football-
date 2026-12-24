@@ -151,3 +151,9 @@
 .guide.court p,.court .fait{display:none}
 
 .calme .c-bres .ico,.calme .c-bres i::after{animation:none!important}
+
+/* le prénom d'un avatar qu'on vient de toucher, au-dessus de sa tête */
+.qui{position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .18s;font-size:15px;font-weight:600;line-height:20px;color:#fff;white-space:nowrap;padding:3px 10px;border-radius:13px;background:#0b0f14}
+.qui.la{opacity:1}
+/* la pointe montre de qui on parle, même quand les joueurs se touchent */
+.qui::after{content:"";position:absolute;left:calc(50% + var(--d,0px));top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top-color:#0b0f14;border-bottom:0}

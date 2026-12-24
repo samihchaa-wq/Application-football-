@@ -1,46 +1,19 @@
-/* ---------- le joueur seul : il jongle, vu de face -------------------------------------------------------
-   PF.avatar.montre(endroit, a) : il jongle dans cet endroit. PF.avatar.tetes(liste) : le même, en portrait, dessiné sur des canevas.
-   a = {peau, ch, cf, ba} : peau, couleur et coupe de cheveux, barbe */
-const COTE=.47,GR=12.5;let A=null,lieu=null,mt=0,avantT=0,ten;
-const b={},j={};
+/* ---------- son visage, en image fixe ------------------------------------------------------------------
+   PF.visages(liste) : des portraits, [[canevas, a], …]. Sans fond : juste la tête et le haut du maillot.
+   a = {peau, ch, cf, ba} : peau, couleur et coupe de cheveux, barbe ; gb : 1 s'il est gardien, il porte alors le maillot de gardien */
+let ten,gants;
 function pret(){
  if(R!==null)return R;
  try{
-  const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
-  const gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);cam.position.set(0,100,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);
-  const V=x=>({value:x}),vide=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);vide.needsUpdate=true;
-  R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(0,0,0,0)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.1),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.05),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
-  R.sol=new T.Mesh(new T.PlaneGeometry(200,200).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));R.sol.renderOrder=-1;sc.add(R.sol);
-  R.G=pieces(260,20,5);R.H=pieces(120,26,9);for(const q of[R.G,R.H])sc.add(q.M,q.B);ballon();gl.setClearColor(0,0);
+  const cv=document.createElement('canvas'),gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);cam.up.set(0,0,-1);cam.position.set(0,100,0);cam.lookAt(0,0,0);
+  R={cv,gl,sc,cam};R.G=pieces(260,20,5);R.H=pieces(120,26,9);for(const q of[R.G,R.H])sc.add(q.M,q.B);gl.setClearColor(0,0);
+  ten=PF.tenue('#d71932','#ffffff');gants=PF.tenue('#ffc21f','#1d2622',0,1);
   cv.addEventListener('webglcontextlost',e=>e.preventDefault());
  }catch(e){R=false;console.warn('avatar',e)}
- ten=R&&PF.tenue('#d71932','#ffffff');return R}
-/* le cadre : largeur et hauteur en pixels, p pixels par mètre, (x, z) au milieu */
-function cadre(w,h,d,p,x,z){const{gl,cam}=R;gl.setPixelRatio(d);gl.setSize(w,h,false);cam.position.set(x,100,z);cam.projectionMatrix.makeOrthographic(-w/2/p,w/2/p,h/2/p,-h/2/p,.1,200);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();TRAIT.value=1.15/p;R.u.uPx.value=1/p}
-const joueur=(a,o)=>{R.G.vide();R.H.vide();corps(Object.assign({x:0,z:0,y:0,d:PI/2,s:1,t:0,id:1,sh:'#ffd23c',ten,fin:true,aw:[1,0,0,0,0]},a,o));R.G.fin();R.H.fin()};
-
-/* --- jongler : pied droit, pied gauche, et la tête de temps en temps --- */
-const S=4; /* sa taille à l'écran est réglée par le cadre ; S donne la même finesse d'herbe qu'à l'accueil */
-const but=t=>t?[0,.19*.5*S,1.56*S]:[-j.cote*.09*S,.46*.5*S,COTE*S];
-function lance(){const tete=j.reste--<=0;if(tete)j.reste=4+Math.random()*4|0;const v=but(tete),T=tete?.80:.50+Math.random()*.14,g=GR*S;Object.assign(b,{x0:b.x,y0:b.y,z0:b.z,v,T,t:0,g,vz:(v[2]-b.z)/T+g*T/2,tt:tete})}
-function debut(){Object.assign(j,{cote:1,kp:1,pied:0,tete:0,reste:3,hd:0});const v=but(0);Object.assign(b,{x:v[0],y:v[1],z:v[2],a:.6});lance()}
-function pas(dt){b.t+=dt;const f=clamp(b.t/b.T);b.x=lerp(b.x0,b.v[0],f);b.y=lerp(b.y0,b.v[1],f);b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a-=5*dt;
- if(b.t>=b.T){if(b.tt)j.tete=1;else{j.pied=1;j.kp=j.cote;j.cote=-j.cote}[b.x,b.y,b.z]=b.v;lance()}
- j.pied*=Math.exp(-8*dt);j.tete*=Math.exp(-8*dt)}
-function dessine(){
- const r=lieu.getBoundingClientRect(),w=Math.round(lieu.clientWidth),h=Math.round(lieu.clientHeight);if(!w||!h)return;
- const p=h/(2.42*S*SI);cadre(w,h,Math.min(3,devicePixelRatio||1),p,0,-(1.06*S+LEV*0)*SI);
- R.sol.visible=R.ballon.visible=R.ballonB.visible=true;R.u.uTemps.value=mt;
- const arr=b.T-b.t,k=Math.max(j.pied,!b.tt?1-smooth(.02,.26,arr):0);
- joueur(A,{s:S,t:mt,id:0,k,kg:j.pied>.05&&!(arr<.26)?j.kp:j.cote,lat:0,eq:1,hoche:j.tete,leve:b.z>1.7*S?.6:0,hd:Math.sin(mt*.7)*.16});
- const rb=.125*S,H=rb+b.z;R.ballon.position.set(b.x,H*CO+LEV+.02,b.y-H*SI);R.ballon.position.y+=4;/* toujours devant lui */R.ballon.scale.setScalar(rb);R.ballon.rotation.set(b.a,0,0);R.ballonB.position.copy(R.ballon.position);R.ballonB.scale.setScalar(rb+TRAIT.value);
- R.gl.render(R.sc,R.cam)}
-function tour(n){if(!lieu)return;if(!lieu.isConnected){lieu=null;return}const dt=Math.min(.05,(n-avantT)/1000||.016);avantT=n;if(!document.hidden){mt+=dt;pas(dt);dessine()}requestAnimationFrame(tour)}
-PF.avatar={
- montre(e,a){A=a;const marche=!!lieu;lieu=e;if(!pret()){e.innerHTML='<p>Ton avatar ne peut pas s’afficher sur ce téléphone.</p>';e.classList.add('sans');lieu=null;return}
-  if(!b.v)debut();e.prepend(R.cv);if(PF.still){b.t=b.T*.5;pas(0);dessine();return}dessine();if(!marche){avantT=performance.now();requestAnimationFrame(tour)}},
- change(a){A=a;if(lieu&&PF.still)dessine()},
- /* des portraits : [[canevas, a], …]. Sans fond : juste la tête et le haut du maillot */
- tetes(L){if(!pret())return;const d=Math.min(3,devicePixelRatio||1);R.sol.visible=R.ballon.visible=R.ballonB.visible=false;
-  for(const[c,a]of L){const w=c.clientWidth||76,h=c.clientHeight||76;cadre(w,h,d,h/.74,0,-1.30*SI);joueur(a,{s:1,hd:-.22,leve:.45});R.gl.render(R.sc,R.cam);c.width=w*d;c.height=h*d;c.getContext('2d').drawImage(R.cv,0,0)}
-  if(lieu)dessine()}};
+ return R}
+/* le cadre : largeur et hauteur en pixels, p pixels par mètre, z au milieu */
+function cadre(w,h,d,p,z){const{gl,cam}=R;gl.setPixelRatio(d);gl.setSize(w,h,false);cam.position.set(0,100,z);cam.projectionMatrix.makeOrthographic(-w/2/p,w/2/p,h/2/p,-h/2/p,.1,200);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();TRAIT.value=1.15/p}
+PF.visages=L=>{if(!pret())return;const d=Math.min(3,devicePixelRatio||1);
+ for(const[c,a]of L){const w=c.clientWidth||76,h=c.clientHeight||76;cadre(w,h,d,h/.74,-1.30*SI);
+  R.G.vide();R.H.vide();corps(Object.assign({x:0,z:0,y:0,d:PI/2,s:1,t:0,id:1,sh:'#ffd23c',ten:a.gb?gants:ten,gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},a));R.G.fin();R.H.fin();
+  R.gl.render(R.sc,R.cam);c.width=w*d;c.height=h*d;c.getContext('2d').drawImage(R.cv,0,0)}};
