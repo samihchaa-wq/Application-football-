@@ -488,3 +488,71 @@ Future<DateTime?> nuitJour(
         surChoix: (d) => Navigator.pop(context, d),
       ),
     );
+
+/// Un mot de passe, avec l'œil pour le voir.
+class NuitMotDePasse extends StatefulWidget {
+  const NuitMotDePasse({
+    required this.nom,
+    required this.controleur,
+    this.neuf = false,
+    this.aide,
+    this.erreur,
+    this.actif = true,
+    this.action = TextInputAction.next,
+    this.surChange,
+    this.surEnvoi,
+    this.validateur,
+    this.champKey,
+    super.key,
+  });
+
+  final String nom;
+  final TextEditingController controleur;
+
+  /// Un mot de passe à inventer, pas celui du compte.
+  final bool neuf;
+  final String? aide;
+  final String? erreur;
+  final bool actif;
+  final TextInputAction action;
+  final ValueChanged<String>? surChange;
+  final ValueChanged<String>? surEnvoi;
+  final FormFieldValidator<String>? validateur;
+  final Key? champKey;
+
+  @override
+  State<NuitMotDePasse> createState() => _NuitMotDePasseState();
+}
+
+class _NuitMotDePasseState extends State<NuitMotDePasse> {
+  bool _cache = true;
+
+  @override
+  Widget build(BuildContext context) => NuitChamp(
+        champKey: widget.champKey,
+        nom: widget.nom,
+        controleur: widget.controleur,
+        aide: widget.aide,
+        erreur: widget.erreur,
+        actif: widget.actif,
+        action: widget.action,
+        cache: _cache,
+        clavier: TextInputType.visiblePassword,
+        remplissage: [
+          widget.neuf ? AutofillHints.newPassword : AutofillHints.password,
+        ],
+        validateur: widget.validateur,
+        surChange: widget.surChange,
+        surEnvoi: widget.surEnvoi,
+        fin: IconButton(
+          tooltip:
+              _cache ? 'Afficher le mot de passe' : 'Masquer le mot de passe',
+          onPressed: () => setState(() => _cache = !_cache),
+          icon: Icon(
+            _cache ? NuitIcones.oeil : NuitIcones.oeilNon,
+            size: 23,
+            color: NuitCouleurs.gris,
+          ),
+        ),
+      );
+}

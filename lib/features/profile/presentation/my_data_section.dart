@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -80,6 +81,27 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitBulle(
+        titre: 'Mes données',
+        child: NuitLignes([
+          NuitLigne(
+            key: const Key('profile-export-data'),
+            icone: NuitIcones.telecharger,
+            nom: 'Télécharger mes données',
+            occupe: _exporting,
+            onTap: _export,
+          ),
+          NuitLigne(
+            key: const Key('profile-delete-account'),
+            icone: NuitIcones.poubelle,
+            nom: 'Supprimer mon compte',
+            occupe: _deleting,
+            onTap: _delete,
+          ),
+        ]),
+      );
+    }
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,6 +158,33 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final canDelete =
         _controller.text.trim().toUpperCase() == deleteAccountConfirmationWord;
+    if (NouveauDesign.actif) {
+      return NuitBoite(
+        titre: 'Supprimer ton compte\u00A0?',
+        texte: 'Ton compte, ta photo, tes pronostics et tes préférences seront '
+            'effacés. Dans l’historique des matchs déjà joués, ton nom est '
+            'remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
+            'statistiques restent. Cette action est définitive.',
+        contenu: NuitChamp(
+          champKey: const Key('delete-account-confirmation'),
+          nom: 'Écris $deleteAccountConfirmationWord',
+          controleur: _controller,
+          majuscules: TextCapitalization.characters,
+          surChange: (_) => setState(() {}),
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir(
+            'Annuler',
+            onTap: () => Navigator.pop(context, false),
+          ),
+          NuitBouton.rouge(
+            'Supprimer',
+            key: const Key('delete-account-confirm'),
+            onTap: canDelete ? () => Navigator.pop(context, true) : null,
+          ),
+        ),
+      );
+    }
     return PfDialogue(
       scrollable: true,
       title: const Text('Supprimer ton compte\u00A0?'),

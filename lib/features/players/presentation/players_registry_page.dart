@@ -252,11 +252,12 @@ Future<void> _chooseRosterPhoto(
   required String seasonId,
   required RosterPlayer player,
 }) async {
-  final mode = await choosePlayerPhotoMode(
+  final choisi = await choosePlayerPhotoMode(
     context,
     current: PlayerPhotoMode.fromPhotoUrl(player.photoUrl),
   );
-  if (mode == null || !context.mounted) return;
+  if (choisi == null || !context.mounted) return;
+  var mode = choisi;
   final file = await ImagePicker().pickImage(source: ImageSource.gallery);
   if (file == null) return;
   final bytes = await file.readAsBytes();
@@ -267,6 +268,7 @@ Future<void> _chooseRosterPhoto(
     mode: mode,
     requireTransparent: mode == PlayerPhotoMode.player,
     isGoalkeeper: player.isGoalkeeper,
+    surMode: (m) => mode = m,
   );
   if (cropped == null || !context.mounted) return;
   try {

@@ -57,7 +57,7 @@ class _Donnees implements PersonalDataRepository {
 void main() {
   photographie('profil', (t) async {
     Future<void> prend(String nom, String? ok, String? attente, String? tel) async {
-      telephone(t, 900);
+      telephone(t, nouveau ? 1150 : 900);
       await t.pumpWidget(appli(ProfilePage(key: ValueKey(nom)), onglet: 0, reglages: <Override>[
         authControllerProvider.overrideWith((ref) => _Etat(ok, attente)),
         personalDataRepositoryProvider.overrideWithValue(_Donnees(tel)),
@@ -71,5 +71,19 @@ void main() {
     await prend('profil-email', null, 'karim@exemple.fr', '06 00 00 00 00');
     await t.pumpWidget(const SizedBox());
     await prend('profil-neuf', null, null, null);
+    if (!nouveau) return;
+    for (final (ligne, nom) in [
+      ('E-mail', 'profil-mail'),
+      ('Changer le mot de passe', 'profil-passe'),
+      ('Supprimer mon compte', 'profil-supprime'),
+    ]) {
+      await t.ensureVisible(find.text(ligne));
+      await attends(t);
+      await t.tap(find.text(ligne));
+      await attends(t);
+      await photo(t, nom);
+      await t.tap(find.text('Annuler'));
+      await attends(t);
+    }
   });
 }
