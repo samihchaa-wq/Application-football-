@@ -256,8 +256,10 @@ const _jours = [
 ];
 
 /// « 13 février », « 1er mars 2027 » si l'année n'est pas celle en cours.
-String nuitJourEnMots(DateTime d) => '${d.day == 1 ? '1er' : d.day} '
-    '${_mois[d.month - 1]}${d.year == DateTime.now().year ? '' : ' ${d.year}'}';
+String nuitJourEnMots(DateTime d, {bool annee = false}) =>
+    '${d.day == 1 ? '1er' : d.day} '
+    '${_mois[d.month - 1]}'
+    '${!annee && d.year == DateTime.now().year ? '' : ' ${d.year}'}';
 
 /// Un mois, dont on choisit un jour. Avec une période, elle se voit en entier.
 class NuitMois extends StatefulWidget {
