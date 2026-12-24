@@ -30,9 +30,9 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 21 | Envoyer une notification | second Claude | à faire |
 | 22 | Réglages des notifications | second Claude | à faire |
 | 23 | Espace gestionnaire | second Claude | à faire |
-| 24 | Connexion | second Claude | montré (`ecrans/connexion`) |
-| 25 | Inscription | second Claude | montré (`ecrans/connexion`) |
-| 26 | Mot de passe oublié ou à changer | second Claude | montré (`ecrans/connexion`) |
+| 24 | Connexion | second Claude | validé (`ecrans/connexion`) |
+| 25 | Inscription | second Claude | validé (`ecrans/connexion`) |
+| 26 | Mot de passe oublié ou à changer | second Claude | validé (`ecrans/connexion`) |
 | 27 | Choix du club | second Claude | à faire |
 | 28 | Nouvelles conditions | second Claude | à faire |
 | 29 | Menus Paramètres et Admin | second Claude | à faire |
@@ -44,6 +44,6 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 ## Morceaux communs
 
 - Validés avec les quatre écrans : boutons, choix, bulles, listes, messages, questions, feuilles, menu du bas.
-- À faire valider avec Connexion : champ de texte, message d'erreur sous le champ, lien souligné, traits d'étapes.
+- Validés avec Connexion : champ de texte, message d'erreur sous le champ, lien souligné, traits d'étapes.
 
 Aucun de ces écrans n'est encore dans l'appli : ce sont des maquettes. Le passage dans l'appli viendra ensuite, avec un plan et un accord à part.
