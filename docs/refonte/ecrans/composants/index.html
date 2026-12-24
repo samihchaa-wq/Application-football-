@@ -232,6 +232,8 @@ button.tete .ico{width:24px;height:24px;margin:0 -4px 0 6px;transition:transform
 .coche i .ico{width:20px;height:20px;transform:scale(0);transition:transform .4s var(--ressort)}
 .coche[aria-checked=true] i{background:var(--rouge);box-shadow:none}
 .coche[aria-checked=true] i .ico{transform:none}
+/* une seule réponse possible : la même case, mais ronde */
+.coche[role=radio] i{border-radius:50%}
 .gard i{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--sol);transition:background .2s}
 .gard i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .4s var(--ressort),background .2s}
 .gard[aria-checked=true] i{background:var(--rouge)}
@@ -253,6 +255,10 @@ button.ligne{padding-right:9px}
 .voir .ico{width:22px;height:22px;color:var(--gris)}
 /* un joueur : ses initiales dans un rond */
 .av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);font-style:normal;font-size:var(--petit);line-height:1;font-weight:500;letter-spacing:.02em}
+/* la photo d'un joueur, avec PHOTO(nom, initiales) : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres. Seule une image fournie avec un fond le garde, dans un rond */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
 
 /* ============ les messages ============ */
 /* quelque chose à faire : or. Une simple information : ardoise */
@@ -270,6 +276,14 @@ button.ligne{padding-right:9px}
 /* un mot en bas de l'écran, quelques secondes. Au-dessus du menu, ou du bouton rouge du bas */
 .toast{position:absolute;left:50%;bottom:calc(var(--bas,0px) + 16px);z-index:6;width:max-content;max-width:calc(100% - 40px);transform:translate(-50%,24px);background:#f2f4f7;color:#0b0f14;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;text-align:center;text-wrap:balance;transition:transform .45s var(--ressort),opacity .15s}
 .toast.la{opacity:1;transform:translate(-50%,0)}
+/* le même, avec un bouton : « Annuler » */
+.toast.barre{display:flex;align-items:center;gap:14px;padding:2px 6px 2px 18px;pointer-events:auto;text-align:left}
+.barre button{flex:none;min-height:46px;padding:0 12px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+/* un travail en cours, dans un bouton ou à la place d'une icône */
+.attend{flex:none;display:block;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:attend .8s linear infinite}
+.seule>.attend{width:30px;height:30px;margin:0 auto 10px;border-width:3px}
+@keyframes attend{to{transform:rotate(1turn)}}
+.stage .occupe:disabled{opacity:1}
 /* une question au milieu, ou une feuille qui monte du bas */
 .voile{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:0 20px;background:rgba(4,7,10,.66)}
 .voile.bas-f{align-items:flex-end;padding:0}
@@ -288,8 +302,7 @@ button.ligne{padding-right:9px}
 .nav [aria-current]{color:#fff;font-weight:500}
 .nav .blob{position:absolute;left:0;top:7px;width:60px;height:32px;border-radius:16px;background:var(--rouge)}
 
-/* ============ à faire valider avec l'écran Connexion ============
-   Aucun des écrans validés n'a de vrai formulaire. Voici ce que je propose, à partir des points 1, 2, 3, 8 et 9 de l'audit. */
+/* ============ les formulaires, validés avec l'écran Connexion ============ */
 /* un champ : son nom au-dessus, jamais dedans ; un tour qui se voit (contraste 4) ; blanc quand on écrit ; ce qui ne va pas est écrit dessous */
 .champ{display:block;margin-top:14px}
 .champ:first-child{margin-top:0}
@@ -310,6 +323,19 @@ button.ligne{padding-right:9px}
 .pas-a-pas{display:flex;gap:6px;margin:2px calc(var(--e) + var(--m)) 16px}
 .pas-a-pas i{flex:1;height:4px;border-radius:2px;background:var(--ardoise-b);transition:background .3s}
 .pas-a-pas i.fait{background:#fff}
+/* la même chose en mots, au-dessus des traits : « Étape 1 sur 3 » */
+.etape-n{margin:2px calc(var(--e) + var(--m)) 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+/* les règles du mot de passe, cochées pendant qu'on écrit */
+.stage .regles{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:11px 0 18px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.regles li{display:flex;align-items:center;gap:7px}
+.regles i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--bord);color:var(--sol);transition:background .2s,box-shadow .2s}
+.regles i .ico{width:14px;height:14px;transform:scale(0);transition:transform .4s var(--ressort)}
+.regles .ok{color:var(--encre)}
+.regles .ok i{background:var(--oui);box-shadow:none}
+.regles .ok .ico{transform:none}
+</style>
+<style>/* ecran.css */
+.co-j .av{width:44px;height:44px}
 </style>
 </head>
 <body>
@@ -541,6 +567,29 @@ addEventListener('error',panne);addEventListener('unhandledrejection',panne);
 PF.monte=monte;PF.recadre=()=>{if(P)PF.redessine()};
 })();
 </script>
+<script>/* a-visages.js */
+/* Les photos des joueurs, comme dans l'appli : la tête découpée, avec le maillot du club. Visages dessinés, personne de réel.
+   PHOTO(nom, initiales) : ni rond ni fond derrière le joueur, nulle part. Seul un joueur qui a fourni une image avec un fond la garde, dans un rond (FOND).
+   Un joueur sans photo garde ses initiales. */
+(function(){
+const PEAU=[['#f2c9a8','#dfa984'],['#e3ae85','#c98d63'],['#c68a5e','#a86d44'],['#96603c','#7a4a2c'],['#6b432b','#52311e']],
+ POIL=['#1d1613','#3b2619','#6b4426','#a9793f','#8d3f1f','#8b8783'];
+/* peau, cheveux, coupe, barbe, 1 = gardien */
+const QUI={Corentin:[0,2,'meche',0],Aurélien:[0,3,'court',1],Gaël:[0,4,'boucle',2],Hugo:[1,1,'meche',0],Margaux:[0,2,'queue',0],Élodie:[0,3,'queue',0],'Pierre-Emmanuel':[0,5,'court',2],Rayan:[2,0,'boucle',1],'Thomas Ra.':[1,2,'court',1],'Thomas Pe.':[0,1,'rase',2],Tiago:[1,0,'meche',1],Yanis:[2,0,'court',0,1],Karim:[2,0,'court',2],'Karim Benali':[2,0,'court',2],Théo:[0,3,'boucle',0],Baptiste:[0,1,'court',0],Driss:[2,0,'rase',2],Franck:[3,0,'rase',1],Adam:[3,0,'boucle',0],Mehdi:[1,0,'court',1]},
+ FOND=['Thomas Pe.','Théo'],
+ SANS=['Samba','Nassim','Franck'];
+const CHEVEUX={
+ court:'<path d="M19.500 26c-1.500-11 4-17 12.500-17s14 6 12.500 17c-.8-5-2.200-8-4.500-9.500-5 1.500-11 1.500-16 0-2.300 1.500-3.700 4.500-4.500 9.500Z"/>',
+ meche:'<path d="M19.300 27C17 14 23 7.500 33 8c8.500.4 13.500 7 11.700 19-.8-4-2-7-4-9-6 1-11-.5-14.500-3-1.500 4-5.500 6-6.900 12Z"/>',
+ boucle:'<path d="M19 28c-3.500-3-3.500-7.500-1-10-.5-4 3-7.500 6.500-7.500C27 7 33 6.500 36 9c4-.5 8 2.500 8.500 6.500 3 3 3.500 9 .5 12.500-.5-4-1.500-7-3.500-9.500-2 .8-4 .3-5.500-1-2.500 1.500-5.500 1.500-8 0-1.500 1.300-3.500 1.800-5.500 1-2 2.500-3 5.500-3.500 9.500Z"/>',
+ rase:'<path opacity=".55" d="M19.800 25C19 14.500 24 10 32 10s13 4.500 12.200 15c-1-4.500-2.500-7-4.700-8.500-5 1-10 1-15 0-2.200 1.500-3.700 4-4.700 8.500Z"/>',
+ queue:'<path d="M19.200 30C16.500 15 22.500 8 32 8s15.500 7 12.800 22c-.6-5.500-2.300-9.500-4.800-12-5 .5-9-.8-12-3-2 5-6.500 7-8.800 15Z"/>'};
+const n_=t=>[...t].reduce((h,c)=>(h*31+c.codePointAt(0))>>>0,7);
+window.PHOTO=(nom,ini)=>{const p=nom.trim().split(' ')[0];if(SANS.includes(p))return`<i class="av">${ini}</i>`;
+ const h=n_(p),q=QUI[nom]||QUI[p]||[h%5,(h>>3)%4,['court','meche','boucle','rase'][(h>>5)%4],(h>>7)%3],[pe,po,coupe,barbe,gb]=q,[c,o]=PEAU[pe],k=POIL[po],fo=FOND.includes(nom);
+ return`<i class="av ph${fo?' fo':''}"><svg viewBox="${fo?'0 0 64 64':'4 6 56 58'}" aria-hidden="true">${fo?'<path fill="#8fb3cf" d="M0 0h64v38H0z"/><path fill="#5f8a4c" d="M0 38h64v26H0z"/>':''}${coupe==='queue'?`<path fill="${k}" d="M42 14c8 3 9 16 5 27-3 3-6 1-6-2 3-8 3-16 1-25Z"/>`:''}<path fill="${o}" d="M25.500 36h13v13c-2 5-11 5-13 0Z"/><path style="fill:${gb?'var(--g1,#e8b91f)':'var(--c1,#d71932)'}" d="M4 64c.5-10 5-14 21-17.500 2 5.500 12 5.500 14 0C55 50 59.500 54 60 64Z"/><path fill="none" stroke="#fff" stroke-width="2.400" d="M24.300 46.700c2 7.300 13.400 7.300 15.400 0"/><ellipse cx="19.500" cy="28.500" rx="2.400" ry="3.600" fill="${o}"/><ellipse cx="44.500" cy="28.500" rx="2.400" ry="3.600" fill="${o}"/><path fill="${c}" d="M20 24c0-9 5-13 12-13s12 4 12 13c0 10-5 18.500-12 18.500S20 34 20 24Z"/>${barbe?`<path fill="${k}" opacity="${barbe===2?.9:.32}" d="M20.200 27c.6 9.500 5.200 16.800 11.800 16.800S43.200 36.500 43.800 27c-1.300 4-2.600 5.800-4.800 6.200-2.500-1.400-4.500-1.700-7-1.700s-4.500.3-7 1.700c-2.200-.4-3.500-2.200-4.800-6.200Z"/>`:''}<path fill="none" stroke="${k}" stroke-width="1.700" stroke-linecap="round" d="M24.300 23.200q2.500-1.500 5 0M34.700 23.200q2.500-1.500 5 0"/><g fill="#1b1512"><circle cx="27" cy="26.400" r="1.500"/><circle cx="37" cy="26.400" r="1.500"/></g><path fill="none" stroke="${o}" stroke-width="1.600" stroke-linecap="round" d="M32.300 26.500l-1.300 4.700h2.200"/><path fill="none" stroke="${pe>2?'#3a1c14':'#9c4b3c'}" stroke-width="1.700" stroke-linecap="round" d="M28.300 35.600q3.700 2.600 7.400 0"/><g fill="${k}">${CHEVEUX[coupe]}</g></svg></i>`};
+})();
+</script>
 <script>/* ecran.js */
 /* Le catalogue des morceaux communs, et un exemple de la façon d'écrire un écran.
    Une fonction par page ; l'état dans un seul objet ; un geste change l'état, puis PF.redessine(). */
@@ -555,12 +604,15 @@ const boutons=()=>({titre:'Boutons et choix',retour:revient,
  +PF.bulle('Des boutons',`<div class="dans gr2"><button class="noir" data-f="ailleurs" data-v="un autre écran" type="button">${ico('ajouter')}Ajouter</button><button class="noir" type="button" disabled>${ico('modifier')}Modifier</button></div>`)
  +PF.bulle('Un choix dans une bulle',`<div class="dans">${PF.onglets([['toutes','Toutes'],['moi','Pour moi']],E.seg,'segment','seg','Lesquelles')}</div>`)
  +PF.bulle('Ta réponse',`<div class="dans pa"><button class="p oui" data-f="repond" data-v="oui" aria-pressed="${E.rep==='oui'}" type="button">${ico('check')}<span>Présent</span></button><button class="p non" data-f="repond" data-v="non" aria-pressed="${E.rep==='non'}" type="button">${ico('close')}<span>Absent</span></button></div>`,'vert')
- +PF.bulle('Oui ou non',`<div class="dans"><button class="gard" data-f="coche" role="switch" aria-checked="true" type="button"><span>Rappel la veille du match</span><i></i></button><button class="coche" data-f="coche" role="checkbox" aria-checked="false" type="button"><span>J’accepte les conditions d’utilisation</span><i>${ico('check')}</i></button></div>`),
+ +PF.bulle('Oui ou non',`<div class="dans"><button class="gard" data-f="coche" role="switch" aria-checked="true" type="button"><span>Rappel la veille du match</span><i></i></button><button class="coche" data-f="coche" role="checkbox" aria-checked="false" type="button"><span>J’accepte les conditions d’utilisation</span><i>${ico('check')}</i></button></div>`)
+ +PF.bulle('Une seule réponse possible',`<div class="dans" role="radiogroup" aria-label="Une seule réponse possible">${[['rejoindre','Rejoindre mon club'],['creer','Créer mon club']].map(([k,n])=>`<button class="coche" data-f="un" data-v="${k}" role="radio" aria-checked="${E.un===k}" type="button"><span>${n}</span><i>${ico('check')}</i></button>`).join('')}</div>`),
  bas:'<button class="rouge" data-f="enregistre" type="button">Enregistrer</button>'});
 PF.geste('onglet',b=>{E.onglet=b.dataset.v;PF.choisit(b)});
 PF.geste('segment',b=>{E.seg=b.dataset.v;PF.choisit(b)});
 PF.geste('repond',b=>{E.rep=b.dataset.v;PF.$$('.p',b.parentNode).forEach(n=>n.setAttribute('aria-pressed',n===b))});
-PF.geste('enregistre',()=>PF.toast('C’est enregistré.'));
+PF.geste('un',b=>{E.un=b.dataset.v;PF.$$('[role=radio]',b.parentNode).forEach(n=>n.setAttribute('aria-checked',n===b))});
+/* un travail en cours : le bouton garde sa place, il tourne, il ne se touche plus */
+PF.geste('enregistre',b=>{b.disabled=true;b.classList.add('occupe');b.innerHTML='<i class="attend"></i>Enregistrement';setTimeout(()=>{if(!b.isConnected)return;b.disabled=false;b.classList.remove('occupe');b.textContent='Enregistrer';PF.toast('C’est enregistré.')},1400)});
 
 /* ---------- bulles et listes ---------- */
 const petite=(t,h,c)=>`<section class="bu ${c||''}" aria-label="${t}"><div class="tete"><h3>${t}</h3></div>${h}</section>`;
@@ -570,12 +622,16 @@ const listes=()=>({titre:'Bulles et listes',retour:revient,
  +`<section class="bloc bu match"><button class="tete" data-f="deplie" aria-expanded="true" type="button"><h3>Une bulle qui se déplie</h3>${ico('bas')}</button><div class="pli"><div><ul class="lignes">${PF.ligne({nom:'Une ligne sans bouton',etat:'son état'})}${PF.ligne({nom:'Une autre',dit:'et sa précision',etat:'3 – 1'})}</ul></div></div></section>`
  +`<div class="duo">${petite('Rendez-vous','<p class="dans">09h15</p>')}${petite('À compléter','<p class="dans">Or</p>','or')}</div>`
  +`<div class="duo">${petite('Absents','<p class="dans">Bordeaux</p>','bord')}${petite('Météo','<p class="dans">Bleu nuit</p>','ciel')}</div>`
+ +PF.bulle('Des joueurs',`<ul class="lignes co-j">${[['Corentin','CO','Une photo, découpée : ni rond ni fond'],['Samba','SA','Pas de photo : ses initiales'],['Thomas Pe.','TP','Une image fournie avec un fond']].map(([n,i,d])=>`<li><div class="ligne">${PHOTO(n,i)}<span>${n}<small>${d}</small></span></div></li>`).join('')}</ul>`)
  +`<button class="bloc voir" data-f="ailleurs" data-v="la suite" type="button"><span>Une seule ligne, dans sa bulle</span>${ico('suiv')}</button>`});
 
 /* ---------- un formulaire, avant la connexion : ni menu, ni titre ---------- */
+const REGLES=[[/.{12}/,'12 caractères'],[/[a-z]/,'Une minuscule'],[/[A-Z]/,'Une majuscule'],[/\d/,'Un chiffre']];
+const regles=()=>`<ul class="regles">${REGLES.map(([x,n])=>`<li><i>${ico('check')}</i>${n}</li>`).join('')}</ul>`;
+document.addEventListener('input',e=>{if(e.target.id==='c-mdp')REGLES.forEach(([x],i)=>PF.$$('.regles li')[i].classList.toggle('ok',x.test(e.target.value)))});
 const formulaire=()=>({menu:null,centre:1,
- corps:'<div class="pas-a-pas" role="img" aria-label="Étape 1 sur 3"><i class="fait"></i><i></i><i></i></div>'
- +PF.bulle('',`<div class="dans">${PF.champ({id:'nom',nom:'E-mail ou identifiant',valeur:E.nom,remplir:'username',clavier:'email'})}${PF.champ({id:'mdp',nom:'Mot de passe',type:'password',aide:'8 caractères au moins.',remplir:'current-password'})}<button class="lien" data-f="ailleurs" data-v="la page « Mot de passe oublié »" type="button">Mot de passe oublié&nbsp;?</button><div class="choix un"><button class="rouge" data-f="connecte" type="button">Se connecter</button></div></div>`)});
+ corps:'<p class="etape-n">Étape 1 sur 3</p><div class="pas-a-pas" aria-hidden="true"><i class="fait"></i><i></i><i></i></div>'
+ +PF.bulle('',`<div class="dans">${PF.champ({id:'nom',nom:'E-mail ou identifiant',valeur:E.nom,remplir:'username',clavier:'email'})}${PF.champ({id:'mdp',nom:'Mot de passe',type:'password',remplir:'new-password'})}${regles()}<button class="lien" data-f="ailleurs" data-v="la page « Mot de passe oublié »" type="button">Mot de passe oublié&nbsp;?</button><div class="choix un"><button class="rouge" data-f="connecte" type="button">Se connecter</button></div></div>`)});
 PF.geste('connecte',()=>{PF.faute('nom');PF.faute('mdp');E.nom=PF.net(PF.valeur('nom'));const m=PF.valeur('mdp');if(!m)PF.faute('mdp','Écris ton mot de passe.');if(!E.nom)PF.faute('nom','Écris ton e-mail ou ton identifiant.');if(E.nom&&m)PF.page(bravo,1)});
 const bravo=()=>({menu:null,centre:1,corps:`<section class="bloc seule">${ico('check')}<p>C’est bon.</p><p>La page suivante arrive de la droite. Quand on revient, de la gauche.</p><button class="noir" data-f="revient" type="button">Revenir</button></section>`});
 PF.geste('revient',()=>PF.page(formulaire,-1));
@@ -586,14 +642,16 @@ const messages=()=>({titre:'Messages',actions:[{f:'ailleurs',nom:'Notifications'
  corps:(E.liste.length?PF.bulle('Une liste',`<ul class="lignes">${E.liste.map(n=>`<li data-cle="${n}"><div class="ligne"><i class="av">${n.slice(0,2).toUpperCase()}</i><span>${n}</span><button class="act" data-f="retire" data-v="${n}" type="button" aria-label="Retirer ${n}">${ico('close')}</button></div></li>`).join('')}</ul>`):`<section class="bloc seule">${ico('groupe')}<p>La liste est vide.</p><button class="noir" data-f="remet" type="button">Remettre</button></section>`)
  +PF.bulle('Ce qui s’ouvre','<div class="dans gr2"><button class="noir" data-f="mot" type="button">Un mot en bas</button><button class="noir" data-f="feuille" type="button">Une feuille</button></div>')
  +`<section class="bloc av2 gr">${ico('info')}<p>Une information, sans rien à faire.</p></section>`});
-PF.geste('retire',b=>{const n=b.dataset.v;PF.question(`Retirer ${n} ?`,'Le bouton rouge dit toujours ce qui va se passer.',`Retirer ${n}`,()=>{E.liste=E.liste.filter(x=>x!==n);PF.redessine();PF.toast(`${n} est retiré.`)})});
-PF.geste('remet',()=>{E.liste=TOUS;PF.redessine()});
+PF.geste('retire',b=>{const n=b.dataset.v;PF.question(`Retirer ${n} ?`,'Le bouton rouge dit toujours ce qui va se passer.',`Retirer ${n}`,()=>{E.liste=E.liste.filter(x=>x!==n);PF.redessine();annule(`${n} est retiré.`)})});
+/* un mot en bas, avec un bouton : on peut revenir en arrière */
+const annule=m=>{PF.toast(m);const t=PF.$('.toast');t.classList.add('barre');t.insertAdjacentHTML('beforeend','<button data-f="remet" type="button">Annuler</button>')};
+PF.geste('remet',()=>{E.liste=TOUS;PF.$('.toast').classList.remove('la','barre');PF.redessine()});
 PF.geste('mot',()=>PF.toast('C’est enregistré.'));
 PF.geste('feuille',()=>PF.ouvre(`<h2>Choisir une équipe</h2><ul class="lignes">${['Équipe A','Équipe B'].map(n=>PF.ligne({nom:n,f:'choisie',v:n})).join('')}</ul>`,1));
 PF.geste('choisie',b=>{PF.ferme();PF.toast(`${b.dataset.v} est choisie.`)});
 
 /* ---------- les situations ---------- */
-const debut=()=>{E={onglet:'un',seg:'toutes',rep:'',nom:'',liste:TOUS}};
+const debut=()=>{E={onglet:'un',seg:'toutes',rep:'',un:'rejoindre',nom:'',liste:TOUS}};
 const S=(id,groupe,nom,ecran,dit)=>PF.situation({id,groupe,nom,debut,ecran,dit});
 S('boutons','Déjà validé','Boutons et choix',boutons,[
  "Un seul bouton rouge à la fois : ce que la page sert à faire. Il reste en bas, sous le pouce. Les autres boutons sont noirs.",
@@ -607,7 +665,7 @@ S('messages','Déjà validé','Messages, questions et feuilles',messages,[
  "Une question reprend les mots de l'appli. Son bouton rouge dit ce qui va se passer, jamais « OK ».",
  "Retire quelqu'un : la ligne s'en va et les autres glissent à leur place.",
  "Liste vide ou panne : une phrase, ce qu'on peut faire, un bouton."]);
-S('formulaire','À faire valider avec l’écran Connexion','Un formulaire',formulaire,[
+S('formulaire','Déjà validé','Un formulaire',formulaire,[
  "Le nom du champ est au-dessus, jamais dedans. Le tour se voit dehors (contraste 4).",
  "Ce qui ne va pas est écrit sous le champ, et s'efface dès qu'on corrige. Essaie « Se connecter » sans rien écrire.",
  "Un lien est blanc et souligné : le rose ressemblait à une erreur.",

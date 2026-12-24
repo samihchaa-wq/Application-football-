@@ -232,6 +232,8 @@ button.tete .ico{width:24px;height:24px;margin:0 -4px 0 6px;transition:transform
 .coche i .ico{width:20px;height:20px;transform:scale(0);transition:transform .4s var(--ressort)}
 .coche[aria-checked=true] i{background:var(--rouge);box-shadow:none}
 .coche[aria-checked=true] i .ico{transform:none}
+/* une seule réponse possible : la même case, mais ronde */
+.coche[role=radio] i{border-radius:50%}
 .gard i{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--sol);transition:background .2s}
 .gard i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .4s var(--ressort),background .2s}
 .gard[aria-checked=true] i{background:var(--rouge)}
@@ -253,6 +255,10 @@ button.ligne{padding-right:9px}
 .voir .ico{width:22px;height:22px;color:var(--gris)}
 /* un joueur : ses initiales dans un rond */
 .av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);font-style:normal;font-size:var(--petit);line-height:1;font-weight:500;letter-spacing:.02em}
+/* la photo d'un joueur, avec PHOTO(nom, initiales) : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres. Seule une image fournie avec un fond le garde, dans un rond */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
 
 /* ============ les messages ============ */
 /* quelque chose à faire : or. Une simple information : ardoise */
@@ -270,6 +276,14 @@ button.ligne{padding-right:9px}
 /* un mot en bas de l'écran, quelques secondes. Au-dessus du menu, ou du bouton rouge du bas */
 .toast{position:absolute;left:50%;bottom:calc(var(--bas,0px) + 16px);z-index:6;width:max-content;max-width:calc(100% - 40px);transform:translate(-50%,24px);background:#f2f4f7;color:#0b0f14;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;text-align:center;text-wrap:balance;transition:transform .45s var(--ressort),opacity .15s}
 .toast.la{opacity:1;transform:translate(-50%,0)}
+/* le même, avec un bouton : « Annuler » */
+.toast.barre{display:flex;align-items:center;gap:14px;padding:2px 6px 2px 18px;pointer-events:auto;text-align:left}
+.barre button{flex:none;min-height:46px;padding:0 12px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+/* un travail en cours, dans un bouton ou à la place d'une icône */
+.attend{flex:none;display:block;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:attend .8s linear infinite}
+.seule>.attend{width:30px;height:30px;margin:0 auto 10px;border-width:3px}
+@keyframes attend{to{transform:rotate(1turn)}}
+.stage .occupe:disabled{opacity:1}
 /* une question au milieu, ou une feuille qui monte du bas */
 .voile{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:0 20px;background:rgba(4,7,10,.66)}
 .voile.bas-f{align-items:flex-end;padding:0}
@@ -288,8 +302,7 @@ button.ligne{padding-right:9px}
 .nav [aria-current]{color:#fff;font-weight:500}
 .nav .blob{position:absolute;left:0;top:7px;width:60px;height:32px;border-radius:16px;background:var(--rouge)}
 
-/* ============ à faire valider avec l'écran Connexion ============
-   Aucun des écrans validés n'a de vrai formulaire. Voici ce que je propose, à partir des points 1, 2, 3, 8 et 9 de l'audit. */
+/* ============ les formulaires, validés avec l'écran Connexion ============ */
 /* un champ : son nom au-dessus, jamais dedans ; un tour qui se voit (contraste 4) ; blanc quand on écrit ; ce qui ne va pas est écrit dessous */
 .champ{display:block;margin-top:14px}
 .champ:first-child{margin-top:0}
@@ -310,6 +323,16 @@ button.ligne{padding-right:9px}
 .pas-a-pas{display:flex;gap:6px;margin:2px calc(var(--e) + var(--m)) 16px}
 .pas-a-pas i{flex:1;height:4px;border-radius:2px;background:var(--ardoise-b);transition:background .3s}
 .pas-a-pas i.fait{background:#fff}
+/* la même chose en mots, au-dessus des traits : « Étape 1 sur 3 » */
+.etape-n{margin:2px calc(var(--e) + var(--m)) 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+/* les règles du mot de passe, cochées pendant qu'on écrit */
+.stage .regles{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:11px 0 18px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.regles li{display:flex;align-items:center;gap:7px}
+.regles i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--bord);color:var(--sol);transition:background .2s,box-shadow .2s}
+.regles i .ico{width:14px;height:14px;transform:scale(0);transition:transform .4s var(--ressort)}
+.regles .ok{color:var(--encre)}
+.regles .ok i{background:var(--oui);box-shadow:none}
+.regles .ok .ico{transform:none}
 </style>
 <style>/* ecran.css */
 /* Abonnement et factures */

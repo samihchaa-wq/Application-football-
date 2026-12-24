@@ -65,7 +65,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 ## Morceaux communs
 
 - Validés avec les quatre écrans : boutons, choix, bulles, listes, messages, questions, feuilles, menu du bas.
-- À remonter dans `socle/` (cherche « à remonter dans le socle ») : chargement en cours, étapes, règles du mot de passe et choix unique (`connexion`), message du bas avec un bouton (`parametres-notifications`), photo du joueur (`recap`, ou `photos-joueurs/photos.css`).
+- Remontés dans `socle/` le 24 décembre 2026, et montrés dans `ecrans/composants` : chargement en cours (`attend`, `occupe`), étape écrite (`etape-n`), règles du mot de passe (`regles`), choix unique (`coche` rond), message du bas avec un bouton (`toast barre`), photo du joueur (`av ph`, avec `a-visages.js`). Les écrans déjà validés gardent leur copie. Les 19 pages ont été reconstruites : aucune image n'a changé.
 - Validés avec Connexion : champ de texte, message d'erreur sous le champ, lien souligné, traits d'étapes.
 
 Aucun de ces écrans n'est encore dans l'appli : ce sont des maquettes. Le passage dans l'appli viendra ensuite, avec un plan et un accord à part.

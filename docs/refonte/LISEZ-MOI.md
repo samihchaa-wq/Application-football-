@@ -2,9 +2,9 @@
 
 Tout pour dessiner un écran dans la nouvelle DA : les règles, la méthode, les outils et le partage du travail.
 
-Tu es sans doute le second Claude, appelé en renfort. Un premier Claude refait le design et la direction artistique (DA) de Petit Filet avec la personne qui pilote le projet. Quatre écrans sont dessinés. Tu en prends d'autres, et le résultat doit avoir l'air d'une seule main.
+Deux Claude refont le design et la direction artistique (DA) de Petit Filet avec la personne qui pilote le projet. Le résultat doit avoir l'air d'une seule main.
 
-- **Ton lot** : les écrans simples, 24 à 33, puis les écrans moyens, 16 à 23. Le détail et l'avancement sont dans `ETAT.md`.
+- **Où on en est** : tous les écrans sont validés, sauf la composition (5) et la page vitrine (1), que le premier Claude dessine. Le détail est dans `ETAT.md`.
 - **Ton travail** : des maquettes, avec un avant / après. **Pas une ligne de l'appli ne change.**
 - **Où tu écris** : seulement dans `docs/refonte/ecrans/<tes écrans>/` et sur tes lignes de `ETAT.md`, sur la branche de ta session.
 
@@ -24,7 +24,7 @@ Ses règles, avec ses mots :
 8. **Rien de coupé, rien qui rapetisse.** Date en entier, mois en entier, « 10h00 » et jamais « 10:00 ». Un nom d'équipe très long passe à la ligne.
 9. **L'appli « paraît morte, on dirait un fichier excel »** : elle veut des animations. Mais « est-ce que tout ça ne va pas être trop lourd ? ». Donc une ou deux animations utiles par écran, qui montrent ce qui vient de changer, et rien qui bouge au repos.
 10. **On garde les mots de l'appli.** Pas de blague, pas de slogan, pas de texte en plus, sauf si un point de l'audit le demande (le point 7, par exemple : dire où trouver le code d'invitation).
-11. Le terrain et les joueurs en 3D ne vivent que sur l'accueil et les écrans de match. **Pas de terrain, de ballon ni de personnage en décor ailleurs.** Un joueur se montre par ses initiales dans un rond : personne ne doit représenter la personne qui tient le téléphone.
+11. Le terrain et les joueurs en 3D ne vivent que sur l'accueil et les écrans de match. **Pas de terrain, de ballon ni de personnage en décor ailleurs.** **Un joueur se montre par sa photo, découpée, sans rond ni fond** ; ses initiales dans un rond s'il n'en a pas, son avatar s'il l'a choisi (décision du 24 décembre 2026, dans `ETAT.md`).
 12. Les boutons rouges restent rouges pour tous les clubs (point 106 abandonné).
 
 Tu es attendu autonome (« sans que j'aie à te guider constamment, mais avec mon accord ») : décide les détails seul, ne pose que les questions dont la réponse change le dessin, et recommande toujours un choix.
@@ -109,9 +109,9 @@ Interdit : dégradés de décoration, ombres portées grises, majuscules espacé
 
 9. **Après son oui** : mets `ETAT.md` à jour, valide et pousse sur la branche de ta session. Pas de pull request, sauf si elle en demande une. Si elle veut un changement, corrige et remontre.
 
-## 5. Les écrans à faire
+## 5. Les écrans, et leur code dans l'appli
 
-Commence par Connexion, Inscription et Mot de passe ensemble : ils partagent les champs, et ces champs n'ont **pas encore été validés** (voir `ecrans/composants`, « Un formulaire »). Dis-le à la personne. Une fois validés, ils serviront partout.
+Tous ceux du tableau sont validés. Il sert maintenant à retrouver, pour chaque maquette, le code de l'écran et ses fausses données.
 
 | N° | Écran | Audit | Code de l'écran (`lib/…`) | Fausses données (`test/…`) |
 |---|---|---|---|---|
@@ -149,7 +149,7 @@ Un nom seul : même dossier que la ligne ou la case d'avant. Un écran sans poin
 
 ## 7. Travailler à deux sans se gêner
 
-- Le premier Claude fait les écrans clés et importants (1 à 15). Il est le seul à toucher à `socle/`, `outils/`, `avant/`, `valides/` et `audit/`.
+- Le premier Claude est le seul à toucher à `socle/`, `outils/`, `avant/`, `valides/` et `audit/`. Quand le socle change, il reconstruit toutes les pages et vérifie, image par image, que rien n'a bougé.
 - Il te manque un morceau commun : écris-le dans le `.css` de ton écran, avec le commentaire `/* à remonter dans le socle */`.
 - Pour récupérer ses nouveautés : `git fetch origin claude/epic-ptolemy-bxwum6 && git merge --no-edit FETCH_HEAD`.
 - Le dépôt est **public** : rien de personnel, aucun vrai nom de joueur ou de club, aucun lien d'artefact, aucune clé.
