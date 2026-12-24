@@ -17,7 +17,6 @@ const pareil=(a,b)=>Object.keys(CHOIX).every(k=>a[k]===b[k]);
 /* ================= Profil ================= */
 const CH=[['prenom','Prénom','given-name'],['nom','Nom','family-name'],['surnom','Surnom (optionnel)','nickname'],['tel','Téléphone (optionnel)','tel']];
 /* sa photo : avec son fond (dans un rond), ou sans fond avec le maillot du club. Sans photo : la silhouette d'un joueur, partout dans l'appli */
-const SILHOUETTE='<i class="av ph"><svg viewBox="4 6 56 58" aria-hidden="true"><g fill="#8a95a3"><path d="M25.500 36h13v13c-2 5-11 5-13 0Z"/><path d="M4 64c.5-10 5-14 21-17.500 2 3 12 3 14 0C55 50 59.500 54 60 64Z"/><ellipse cx="32" cy="26" rx="12.500" ry="15.500"/></g></svg></i>';
 const image=k=>k?PHOTO('Karim Benali','KB',k==='simple'):SILHOUETTE;
 const nomme=()=>`${E.v.prenom} ${E.v.nom}`;
 const profil=()=>({titre:'Profil',retour:()=>change()?quitte(()=>PF.toast('Revient en arrière, comme aujourd’hui.')):PF.toast('Revient en arrière, comme aujourd’hui.'),

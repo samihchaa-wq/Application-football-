@@ -34,10 +34,10 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - **Badge « 10, 20, 50, 100 jours » : validé le 24 décembre 2026**, dans l'armoire (`ecrans/joueur-badges`). C'est le moule de l'appli photographié tel quel (`photos/badge_jours_test.dart.txt`), image 🤹 (pas 📅 : elle affiche une date en anglais), couleurs des badges de carrière. Noms : Apprenti jongleur, Jongleur, Technicien, Magicien du ballon.
 - **Accueil avec les avatars : validé le 24 décembre 2026.** Il est dans `sources/1-accueil` et `valides/1-accueil.html` (`node sources/1-accueil/essais/essai.js <dossier>` pour tout revérifier). Chaque joueur est un avatar et joue selon ses jours ; le tien entre avec son cercle vert quand tu réponds Présent, attend au bord s'il n'y a plus de place, et c'est lui qui part si tu réponds Absent. Toucher un avatar montre son prénom, toucher la pelouse ailleurs ouvre toujours le match.
 - **Le gardien porte le maillot de gardien** (demandé). L'appli sait déjà qui est gardien : la case « Gardien » du joueur ; dans une composition, c'est le poste occupé qui compte. Sur l'accueil et dans Profil : la case.
-- **Profil refait à sa demande : montré, attend son accord** (`ecrans/profil`). Ses règles, qui remplacent tout ce qui est écrit avant sur l'avatar :
+- **Profil : validé le 24 décembre 2026** (`ecrans/profil`). Ses règles :
   - L'avatar ne sert qu'à l'accueil. Il ne remplace jamais la photo, ni dans la composition ni ailleurs. Donc plus rien à changer pour lui dans les autres maquettes.
   - Deux façons de mettre sa photo : une image avec fond, ou une image sans fond (le maillot du club se met par-dessus).
-  - Sans photo : la silhouette d'un joueur, partout, à la place des initiales. Dessinée dans Profil ; reste à la mettre dans les autres maquettes.
+  - Sans photo : la silhouette d'un joueur, partout, à la place des initiales. Mise dans toutes les maquettes (`SILHOUETTE`, dans `a-visages.js`).
   - Avatar pas personnalisé : celui de base, le même pour tous (plus de tirage au hasard).
   - Plus de jongleur dans Profil : seulement le visage, en image fixe.
 - Photo aujourd'hui dans l'appli : « Type joueur » (fond transparent obligatoire, maillot ajouté) ou « Autre » (photo libre), puis la galerie, puis le cadrage. Une seule photo est gardée. La maquette garde ce fonctionnement, avec des mots plus clairs.
@@ -94,12 +94,12 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 ## Photos des joueurs (décidé par la personne qui pilote le projet le 24 décembre 2026)
 
-- Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Les initiales ne servent qu'à un joueur sans photo. **Ni rond ni fond derrière une photo, nulle part** : la tête découpée et le maillot. Seule une image fournie avec un fond le garde, dans un rond. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
+- Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Un joueur sans photo a une silhouette grise (plus d'initiales). **Ni rond ni fond derrière une photo, nulle part** : la tête découpée et le maillot. Seule une image fournie avec un fond le garde, dans un rond. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
 - Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
 - Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et des copies de la fiche match, du live et du compte rendu validés (`ecrans/photos-joueurs/faire.py`, `valides/` n'est pas modifié).
 - La Composition (5) montre les photos elle aussi.
-- Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil validé, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Dans Profil, chacun choisit ce que les autres voient : photo avec son fond, photo joueur (fond enlevé, maillot du club) ou avatar. L'avatar choisi remplace la photo **partout**. Avec une photo, il sert seulement à jongler sur l'accueil. Qui n'a rien personnalisé en reçoit un au hasard.
-- Reste à dessiner : l'avatar à la place des photos dans les autres maquettes, et le jongleur de chacun sur l'accueil (premier Claude). Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
+- Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Il ne sert qu'à l'accueil et ne remplace jamais la photo. Pas personnalisé : celui de base.
+- Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
 
 ## Composition (5) : ce que la personne a décidé (24 décembre 2026)
 
@@ -111,7 +111,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 ## Avant la page vitrine : ce qui reste à voir avec la personne
 
 - Niveaux de jonglage : règle donnée, maquette à finir (« Relais », en haut).
-- Le jongleur de chacun sur l'accueil (son avatar), et l'avatar à la place de la photo dans les autres maquettes, pour qui l'a choisi.
+- Le jongleur de chacun sur l'accueil (son avatar) : fait et validé.
 - Le terrain aéré de la composition pour le Live et le compte rendu, déjà validés avec des ronds plus grands. Les joueurs de côté y sont aussi à écarter de la ligne de touche (point 51).
 
 ## Écrans 6 à 33 : tous validés (second Claude, 24 décembre 2026)

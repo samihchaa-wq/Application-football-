@@ -8,8 +8,8 @@ CASE = ('<i class="av" aria-hidden="true">${j.i}</i>', '${PHOTO(j.n,j.i)}')
 PION = ('<i class="pion" aria-hidden="true">${J[id].i}</i>', '${PION(id,J[id].i)}')
 VOIX = ("""<i class="pion${A.J[n]&&A.J[n].g?' g':''}" aria-hidden="true">${A.J[n]?A.J[n].i:''}</i>""", "${PION(n,A.J[n]?A.J[n].i:'')}")
 for nom, changes in {
-    '2-fiche-match': [CASE, ('Sans photo, le rond est toujours de la même couleur.', 'La photo de chaque joueur, sans rond ni fond. Sans photo, il garde ses initiales.')],
-    '3-live': [CASE, PION, ("Avec une photo, elle prend la place des initiales, comme aujourd'hui.", "La photo de chaque joueur. Ni rond ni fond, sauf pour Thomas Pe., qui a fourni une image avec un fond. Samba et Nassim n'ont pas de photo : ils gardent leurs initiales.")],
+    '2-fiche-match': [CASE, ('Sans photo, le rond est toujours de la même couleur.', 'La photo de chaque joueur, sans rond ni fond. Sans photo, une silhouette.')],
+    '3-live': [CASE, PION, ("Avec une photo, elle prend la place des initiales, comme aujourd'hui.", "La photo de chaque joueur. Ni rond ni fond, sauf pour Thomas Pe., qui a fourni une image avec un fond. Samba et Nassim n'ont pas de photo : une silhouette les remplace.")],
     '4-compte-rendu': [CASE, PION, VOIX],
 }.items():
     s = (ici.parent.parent / f'valides/{nom}.html').read_text()

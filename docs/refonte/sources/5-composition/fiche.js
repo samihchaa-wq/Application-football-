@@ -58,7 +58,7 @@ const compte=b=>b==='conv'?G.conv.filter(i=>!J[i].coach).length:G[b].length;
 function peupler(){
  J={};N={};G={conv:[],att:[],abs:[],sans:[]};choisi=null;limite=K.fi.limite||14;
  for(const b in K.fi.eff)for(const [n,i,o] of K.fi.eff[b]){J[n]=Object.assign({n,i,fois:0},o);G[b].push(n)}}
-/* une case : les initiales (ou la photo), le prénom, et le mot « Coach » sous celui du coach */
+/* une case : la photo, le prénom, et le mot « Coach » sous celui du coach */
 function case_(id,b){
  const j=J[id];let n=N[id];if(!n){n=N[id]=document.createElement('li');n.dataset.j=id}
  const r=resp(),cl=b==='sans'&&r&&!j.coach,cle=[cl,j.fois,r].join();if(n.cle===cle)return n;n.cle=cle;n.className='jo';

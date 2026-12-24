@@ -29,7 +29,7 @@ const listes=()=>({titre:'Bulles et listes',retour:revient,
  +`<section class="bloc bu match"><button class="tete" data-f="deplie" aria-expanded="true" type="button"><h3>Une bulle qui se déplie</h3>${ico('bas')}</button><div class="pli"><div><ul class="lignes">${PF.ligne({nom:'Une ligne sans bouton',etat:'son état'})}${PF.ligne({nom:'Une autre',dit:'et sa précision',etat:'3 – 1'})}</ul></div></div></section>`
  +`<div class="duo">${petite('Rendez-vous','<p class="dans">09h15</p>')}${petite('À compléter','<p class="dans">Or</p>','or')}</div>`
  +`<div class="duo">${petite('Absents','<p class="dans">Bordeaux</p>','bord')}${petite('Météo','<p class="dans">Bleu nuit</p>','ciel')}</div>`
- +PF.bulle('Des joueurs',`<ul class="lignes co-j">${[['Corentin','CO','Une photo, découpée : ni rond ni fond'],['Samba','SA','Pas de photo : ses initiales'],['Thomas Pe.','TP','Une image fournie avec un fond']].map(([n,i,d])=>`<li><div class="ligne">${PHOTO(n,i)}<span>${n}<small>${d}</small></span></div></li>`).join('')}</ul>`)
+ +PF.bulle('Des joueurs',`<ul class="lignes co-j">${[['Corentin','CO','Une photo, découpée : ni rond ni fond'],['Samba','SA','Pas de photo : une silhouette'],['Thomas Pe.','TP','Une image fournie avec un fond']].map(([n,i,d])=>`<li><div class="ligne">${PHOTO(n,i)}<span>${n}<small>${d}</small></span></div></li>`).join('')}</ul>`)
  +`<button class="bloc voir" data-f="ailleurs" data-v="la suite" type="button"><span>Une seule ligne, dans sa bulle</span>${ico('suiv')}</button>`});
 
 /* ---------- un formulaire, avant la connexion : ni menu, ni titre ---------- */
@@ -46,7 +46,7 @@ PF.geste('revient',()=>PF.page(formulaire,-1));
 /* ---------- messages, questions et feuilles ---------- */
 const TOUS=['Corentin','Margaux','Tiago'];
 const messages=()=>({titre:'Messages',actions:[{f:'ailleurs',nom:'Notifications',ico:'notifications',n:'9+'},{f:'ailleurs',nom:'Paramètres',ico:'settings'}],
- corps:(E.liste.length?PF.bulle('Une liste',`<ul class="lignes">${E.liste.map(n=>`<li data-cle="${n}"><div class="ligne"><i class="av">${n.slice(0,2).toUpperCase()}</i><span>${n}</span><button class="act" data-f="retire" data-v="${n}" type="button" aria-label="Retirer ${n}">${ico('close')}</button></div></li>`).join('')}</ul>`):`<section class="bloc seule">${ico('groupe')}<p>La liste est vide.</p><button class="noir" data-f="remet" type="button">Remettre</button></section>`)
+ corps:(E.liste.length?PF.bulle('Une liste',`<ul class="lignes">${E.liste.map(n=>`<li data-cle="${n}"><div class="ligne">${PHOTO(n)}<span>${n}</span><button class="act" data-f="retire" data-v="${n}" type="button" aria-label="Retirer ${n}">${ico('close')}</button></div></li>`).join('')}</ul>`):`<section class="bloc seule">${ico('groupe')}<p>La liste est vide.</p><button class="noir" data-f="remet" type="button">Remettre</button></section>`)
  +PF.bulle('Ce qui s’ouvre','<div class="dans gr2"><button class="noir" data-f="mot" type="button">Un mot en bas</button><button class="noir" data-f="feuille" type="button">Une feuille</button></div>')
  +`<section class="bloc av2 gr">${ico('info')}<p>Une information, sans rien à faire.</p></section>`});
 PF.geste('retire',b=>{const n=b.dataset.v;PF.question(`Retirer ${n} ?`,'Le bouton rouge dit toujours ce qui va se passer.',`Retirer ${n}`,()=>{E.liste=E.liste.filter(x=>x!==n);PF.redessine();annule(`${n} est retiré.`)})});

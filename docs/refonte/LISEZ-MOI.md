@@ -24,7 +24,7 @@ Ses règles, avec ses mots :
 8. **Rien de coupé, rien qui rapetisse.** Date en entier, mois en entier, « 10h00 » et jamais « 10:00 ». Un nom d'équipe très long passe à la ligne.
 9. **L'appli « paraît morte, on dirait un fichier excel »** : elle veut des animations. Mais « est-ce que tout ça ne va pas être trop lourd ? ». Donc une ou deux animations utiles par écran, qui montrent ce qui vient de changer, et rien qui bouge au repos.
 10. **On garde les mots de l'appli.** Pas de blague, pas de slogan, pas de texte en plus, sauf si un point de l'audit le demande (le point 7, par exemple : dire où trouver le code d'invitation).
-11. Le terrain et les joueurs en 3D ne vivent que sur l'accueil et les écrans de match. **Pas de terrain, de ballon ni de personnage en décor ailleurs.** **Un joueur se montre par sa photo, découpée, sans rond ni fond** ; ses initiales dans un rond s'il n'en a pas, son avatar s'il l'a choisi (décision du 24 décembre 2026, dans `ETAT.md`).
+11. Le terrain et les joueurs en 3D ne vivent que sur l'accueil et les écrans de match. **Pas de terrain, de ballon ni de personnage en décor ailleurs.** **Un joueur se montre par sa photo, découpée, sans rond ni fond** ; une silhouette grise s'il n'en a pas ; l'avatar ne sert qu'à l'accueil (décision du 24 décembre 2026, dans `ETAT.md`).
 12. Les boutons rouges restent rouges pour tous les clubs (point 106 abandonné).
 
 Tu es attendu autonome (« sans que j'aie à te guider constamment, mais avec mon accord ») : décide les détails seul, ne pose que les questions dont la réponse change le dessin, et recommande toujours un choix.
