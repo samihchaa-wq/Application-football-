@@ -206,6 +206,7 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 
 - [Refonte visuelle : où on en est](refonte/ETAT.md) — Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses lignes.
 - [Refonte visuelle : le mode d'emploi, à lire en entier avant de dessiner](refonte/LISEZ-MOI.md) — Tout pour dessiner un écran dans la nouvelle DA : les règles, la méthode, les outils et le partage du travail.
+- [Plan de mise en ligne du nouveau design](refonte/PLAN.md) — Proposé le 24 décembre 2026. En attente de l'accord de la personne. Pas une ligne de l'appli ne change avant.
 
 ## refonte/audit
 

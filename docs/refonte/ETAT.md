@@ -45,7 +45,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - **Jours d'ouverture : l'appli les compte déjà**, un par personne et par jour, de minuit à minuit heure de Paris (`private.profile_daily_visits`, `log_app_visit`), mais seulement depuis le 25 novembre 2026. Rien à ajouter pour les noter ; il faudra seulement permettre à l'appli de lire le total de chacun.
 - Refusé : fêter le passage d'un niveau.
 
-**L'appli entière en une maquette** (`ecrans/appli`, demandée par la personne, en attente de son avis) : `python3 ecrans/appli/faire.py <dossier>` réunit toutes les maquettes, chaque bouton ouvre le vrai écran suivant, avec le choix Joueur / Responsable. À relancer après chaque changement d'une maquette ; si une situation est ajoutée ou renommée, mettre à jour `ecrans.json`. La sortie n'est pas dans le dépôt.
+**L'appli entière en une maquette** (`ecrans/appli`, demandée par la personne) : `python3 ecrans/appli/faire.py <dossier>` réunit toutes les maquettes, chaque bouton ouvre le vrai écran suivant, avec le choix Joueur / Responsable. À relancer après chaque changement d'une maquette ; si une situation est ajoutée ou renommée, mettre à jour `ecrans.json`. La sortie n'est pas dans le dépôt.
 
 **Derniers écrans dessinés, validés** : `ecrans/effectif` (effectif, demandes, fiche d'un membre, liste d'attente, invités, compte en attente) et `ecrans/matchs` (nouveau match, événement, modification, match passé, import, équipes et stades). Photos de l'appli d'aujourd'hui : `python3 ecrans/matchs/photos/faire.py`, pour les deux. À trancher : la page Invités existe dans l'appli mais aucun bouton n'y mène (les invités s'ajoutent depuis l'onglet Effectif du match). Signalements normaux de `controle.js` dans `matchs` : la roue de l'heure et la feuille d'un poste, qui défilent.
 
@@ -53,7 +53,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **4. La page vitrine (1), tout à la fin**, quand la personne le dira.
 
-**5. Avant le code** : plan et accord. Penser à une phrase dans les textes légaux sur les jours d'ouverture (déjà comptés par l'appli).
+**5. Avant le code** : le plan est écrit (`PLAN.md`), en attente de l'accord de la personne. Penser à une phrase dans les textes légaux sur les jours d'ouverture (déjà comptés par l'appli).
 
 ## Les écrans
 
