@@ -26,10 +26,13 @@ const B={buteur:['Meilleur buteur','Terminer une saison en étant le joueur ayan
  clutch:['Clutch','Marquer le but de la victoire dans les cinq dernières minutes.','En un match'],boucher:['Le Boucher','Commettre une faute qui donne un penalty à l’adversaire.','En un match'],
  habitue:['Habitué','Participer à 15 matchs au cours d’une même saison.','Matchs, saison',15],assidu:['Assidu','Participer à 20 matchs au cours d’une même saison.'],pilier:['Pilier','Participer à 25 matchs au cours d’une même saison.'],incontournable:['Incontournable','Participer à 30 matchs au cours d’une même saison.'],
  finisseur:['Finisseur','Marquer 10 buts au cours d’une même saison.','Buts, saison',10],artilleur:['Artilleur','Marquer 20 buts au cours d’une même saison.'],goleador:['Goleador','Marquer 30 buts au cours d’une même saison.'],
- canonnier:['Canonnier','Atteindre 50 buts marqués avec le club.','Buts, carrière',50],records:['Chasseur de records','Atteindre 75 buts marqués avec le club.']};
-const FAMILLE={habitue:['habitue','assidu','pilier','incontournable'],finisseur:['gachette','finisseur','artilleur','goleador'],canonnier:['confirme','canonnier','records']};
-const GAGNES=['buteur','triple','gachette','fidele','confirme','clutch'],COURS=[['habitue',10],['finisseur',7],['canonnier',41]];
-const AUSSI={buteur:['Karim'],triple:['Karim','Hugo'],gachette:['Karim','Hugo'],fidele:['Hugo','Karim','Théo'],confirme:['Hugo','Karim'],clutch:['Karim'],boucher:['Yanis']};
+ canonnier:['Canonnier','Atteindre 50 buts marqués avec le club.','Buts, carrière',50],records:['Chasseur de records','Atteindre 75 buts marqués avec le club.'],
+ /* les jours où il a ouvert l'appli, un par jour au plus : chaque palier apprend de nouveaux gestes à son avatar */
+ j10:['Apprenti jongleur','Ouvrir l’appli 10 jours différents. Ton avatar ne fait plus tomber le ballon.','Jours sur l’appli'],j20:['Jongleur','Ouvrir l’appli 20 jours différents. Ton avatar jongle aussi de la tête et de la cuisse.','Jours sur l’appli',20],
+ j50:['Technicien','Ouvrir l’appli 50 jours différents. Ton avatar jongle aussi du talon et de l’épaule.'],j100:['Magicien du ballon','Ouvrir l’appli 100 jours différents. Ton avatar apprend le contrôle de la nuque et le tour du monde.']};
+const FAMILLE={habitue:['habitue','assidu','pilier','incontournable'],finisseur:['gachette','finisseur','artilleur','goleador'],canonnier:['confirme','canonnier','records'],j20:['j10','j20','j50','j100']};
+const GAGNES=['buteur','triple','gachette','fidele','confirme','clutch','j10'],COURS=[['j20',14],['habitue',10],['finisseur',7],['canonnier',41]];
+const AUSSI={buteur:['Karim'],triple:['Karim','Hugo'],gachette:['Karim','Hugo'],fidele:['Hugo','Karim','Théo'],confirme:['Hugo','Karim'],clutch:['Karim'],boucher:['Yanis'],j10:['Karim','Hugo','Théo','Yanis']};
 /* le badge de l'appli, sans y toucher */
 const emb=(k,cl='')=>`<img class="bd ${cl}" src='${window.EMBLEMES[k]}' alt="">`;
 const gagne=(k,armoire)=>`<button data-f="badge" data-v="${k}" type="button">${emb(k)}<span>${B[k][0]}${armoire&&E.porte===k?'<small class="porte">Arboré</small>':armoire&&E.neuf===k?'<small class="neuf">Nouveau</small>':`<small>${B[k][2]}</small>`}</span></button>`;
@@ -95,7 +98,7 @@ S(F_,'joueur-rien','Pas de fiche','joueur',fiche,{rien:1},["Un membre qui n'a ja
 S(C,'classement-buts','Les buts','classement-buts',classement,{},["Plus d'abréviations : « Buts » et « Matchs » en toutes lettres.","Le joueur d'où tu viens est en blanc : on le trouve d'un coup d'œil."]);
 S(C,'classement-victoires','Les victoires','classement-victoires',classement,{k:'victoires'},["Ceux qui ont trop peu joué sont à part, et on dit pourquoi."]);
 S(C,'classement-passes','Pas de passes suivies','classement-buts',classement,{k:'passes',p:'avant'},["Avant la saison 2026-2027, l'appli ne comptait pas les passes."]);
-S(R,'armoire','Mes badges','armoire',armoire,{arm:1},["Les badges sont exactement ceux de l'appli : rien n'a été redessiné.","Ils sont plus grands, trois par ligne au lieu de cinq, et ce qu'ils comptent est aussi écrit dessous.","« 6 badges » au lieu de « 6 » tout seul."]);
+S(R,'armoire','Mes badges','armoire',armoire,{arm:1},["Nouveau : le badge des jours sur l'appli. Touche « Jongleur » pour voir ses quatre paliers.","Les badges sont exactement ceux de l'appli : rien n'a été redessiné.","Ils sont plus grands, trois par ligne au lieu de cinq, et ce qu'ils comptent est aussi écrit dessous.","« 7 badges » au lieu du chiffre tout seul."]);
 S(R,'armoire-admin','Un responsable','armoire',armoire,{arm:1,admin:1},["Le bouclier, en haut, ouvre la gestion des badges."]);
 S(R,'armoire-vide','Aucun badge','armoire-vide',armoire,{vide:1},["Les mots d'aujourd'hui."]);
 })();

@@ -11,8 +11,8 @@ const PERSOS=[['#f1c39c','#5b3821',10,'#ffd23c',1,9],['#7b4b2e','#2a1f1a',4,'#ff
 const PESE=12.5,PLAT=.5;
 /* --- jongler : le niveau d'un joueur suit le nombre de jours où il a ouvert l'appli (j) ---
    n : à plusieurs, le plus de touches qu'il enchaîne avant de renvoyer ; g : les gestes qu'il connaît.
-   Seul, il jongle sans s'arrêter : au départ le ballon tombe parfois, dès 25 jours il ne tombe plus jamais */
-const NIVEAUX=PF.niveaux=[{j:0,n:1,g:['pied']},{j:25,n:2,g:['pied']},{j:50,n:3,g:['pied','tete','cuisse']},{j:75,n:4,g:['pied','tete','cuisse','talon','epaule']},{j:100,n:5,g:['pied','tete','cuisse','talon','epaule','tour','nuque','pose']}];
+   Seul, il jongle sans s'arrêter : au départ le ballon tombe parfois, dès 10 jours il ne tombe plus jamais */
+const NIVEAUX=PF.niveaux=[{j:0,n:1,g:['pied']},{j:10,n:2,g:['pied']},{j:20,n:3,g:['pied','tete','cuisse']},{j:50,n:4,g:['pied','tete','cuisse','talon','epaule']},{j:100,n:5,g:['pied','tete','cuisse','talon','epaule','tour','nuque','pose']}];
 /* où chaque geste rencontre le ballon, pour un joueur d'un mètre cinquante. u : devant lui ; v : du côté de la jambe ou de l'épaule qui joue ; z : le bas du ballon.
    av : le temps qu'il lui faut pour se préparer. pr : 1 il se met de profil, 0 de face ou de dos, pour que le geste se voie. tient : combien de temps il garde le ballon posé */
 const TOUCHES=PF.touches={

@@ -45,7 +45,7 @@ function change(nb){
   if(!PF.current()){PF.monter(PF.id());return}
   if(nb)PF.etat(PF.id(),1);PF.pose();if(PF.still)PF.settle()}
 PF.id=()=>X.n>1?'deux':'seul';
-/* l'adresse de la page peut porter un choix : #seul-75, #deux-100-25 */
+/* l'adresse de la page peut porter un choix : #seul-50, #deux-100-10 */
 function lire(){
   const m=(location.hash||'').slice(1).split('-');if(m[0]!=='seul'&&m[0]!=='deux')return;X.n=m[0]==='deux'?2:1;
   for(let i=0;i<X.n;i++){const v=NIV.findIndex(q=>q.j===+m[i+1]);if(v>=0)X.niv[i]=v}X.pres=m.includes('pres')?1:0}

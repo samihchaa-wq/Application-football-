@@ -16,6 +16,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 > au départ : renvoie le ballon en une touche ; 25 j : peut faire deux touches ; 50 j : peut faire 3 touches et le renvoyer de la tête, cuisse ; 75 j : peut faire 4 touches et renvoyer tête, cuisse, talon, épaule ; 100 j : peut faire 5 touches, faire un tour du monde, poser sur la nuque, talon, ce que tu veux
 
+- **Paliers décidés ensuite : 10, 20, 50 et 100 jours**, à la place de 25, 50, 75 et 100 (les deux règles ci-dessus gardent leurs gestes, dans l'ordre).
 - Les jours sont ceux où le joueur a ouvert l'appli, un par jour au plus ; le niveau ne redescend jamais. But : récompenser ceux qui sont fidèles.
 - Demandé : « une maquette où je peux choisir le niveau d'un joueur et s'il est seul ou à plusieurs (2, ça suffit) ». Rien de plus.
 - Fait : tous les gestes, les cinq niveaux, seul et à deux, la page avec ses boutons, la ligne qui dit la touche en cours, la vue « De près ».
@@ -24,13 +25,17 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 - Demandé ensuite, **validé** : « un petit cercle vert autour de celui de chacun des utilisateurs ». Compris ainsi : chacun voit le cercle autour de son avatar à lui, et de lui seul (`toi` dans `creer`). Cercle plein, du vert de « Présent », bordé de sombre ; les places libres restent en pointillé blanc. Avant sa réponse, ou absent, pas de cercle puisque son avatar n'est pas là. `foule.js` le montre à 16 et 30 joueurs. À mettre aussi dans l'accueil.
 - Corrigé : après avoir ramassé le ballon, il revient à sa place en 2 secondes (`place.js`) ; avant, il restait décalé, même quand un second joueur arrivait.
 - Le panneau du bas est à 99,6 % d'opacité exprès : tout à fait opaque, le haut du terrain n'était plus dessiné.
-- Adresses utiles : `#seul-75`, `#deux-100-25`, `#seul-100-pres`.
-- Rythme réel : un joueur régulier (6 jours par mois) atteint 25 jours en 4 mois environ, 100 en 17 mois. À lui dire.
+- Adresses utiles : `#seul-50`, `#deux-100-10`, `#seul-100-pres`.
+- Rythme réel : un joueur régulier (6 jours par mois) atteint 10 jours en moins de 2 mois, 20 en 3 mois et demi environ, 50 en 8 mois, 100 en 17 mois.
 - Ne pas mettre de vrai nom de joueur dans l'appli. Les ratés dans le cercle ont été refusés.
 
-**2. Après son oui** : le badge « 25, 50, 75, 100 jours » dans le style des autres (ne pas redessiner ceux qui existent) : le moule de l'appli (`BadgeEmblem`) avec les couleurs des badges de carrière (#4FA9E8, #1E3A8A, #7C3AED, #1C1C24 avec étoile) ; pas l'image 📅, elle affiche une date en anglais, les niveaux dans la brésilienne complète (14 à 30 joueurs, coach), l'avatar de Profil qui jongle selon le niveau, puis `valides/1-accueil.html`.
+**2. En cours.** Une étape à la fois :
 
-**3. Ensuite, à proposer un par un** : le jongleur de chacun (son avatar) sur l'accueil ; l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
+- **Badge « 10, 20, 50, 100 jours » : montré, attend son accord**, dans l'armoire (`ecrans/joueur-badges`). C'est le moule de l'appli photographié tel quel (`photos/badge_jours_test.dart.txt`), image 🤹 (pas 📅 : elle affiche une date en anglais), couleurs des badges de carrière. Noms : Apprenti jongleur, Jongleur, Technicien, Magicien du ballon.
+- Puis les niveaux et l'avatar de chacun dans la brésilienne complète de l'accueil (14 à 30 joueurs, coach), avec le cercle vert et **le prénom quand on touche un avatar** (demandé) ; l'avatar de Profil qui jongle selon le niveau ; enfin `valides/1-accueil.html`.
+- Refusé : fêter le passage d'un niveau.
+
+**3. Ensuite, à proposer un par un** : l'avatar à la place de la photo dans les autres maquettes ; le terrain aéré de la composition pour le Live et le compte rendu (point 51) ; « Utilisateur » ou « Joueur », à accorder.
 
 **4. La page vitrine (1), tout à la fin**, quand la personne le dira.
 
