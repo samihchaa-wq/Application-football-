@@ -44,4 +44,5 @@
 ## Pronostics
 47. Pronostics (oui ou non) : gardé
 48. Fermeture des pronostics : enlevé (toujours 15 minutes avant, comme l'ouverture du live)
-49, 50, 59. Rappel de pronostic (heure, match tôt, notification) : à confirmer
+49, 50, 59. Rappel de pronostic (heure, match tôt, notification) : enlevés (16h, ou 60 minutes avant la fermeture si le match est plus tôt ; toujours envoyé, chacun peut le couper pour soi)
+51 à 54. Barème des points : à confirmer
