@@ -17,9 +17,9 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 8 | Calendrier | premier Claude | à faire |
 | 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
 | 10 | Armoire à badges | second Claude | validé (`ecrans/joueur-badges`) |
-| 11 | Pronostic | second Claude | montré (`ecrans/pronos-vote`) |
-| 12 | Vote de l'Homme du match | second Claude | montré (`ecrans/pronos-vote`) |
-| 13 | Classement des pronos | second Claude | montré (`ecrans/pronos-vote`) |
+| 11 | Pronostic | second Claude | validé (`ecrans/pronos-vote`) |
+| 12 | Vote de l'Homme du match | second Claude | validé (`ecrans/pronos-vote`) |
+| 13 | Classement des pronos | second Claude | validé (`ecrans/pronos-vote`) |
 | 14 | Réglages du club | second Claude | validé (`ecrans/reglages-club`), 13 réglages gardés sur 70 (`decisions.md`) |
 | 15 | Profil | second Claude | **validé** (`ecrans/profil`), avec l'avatar |
 | 16 | Identité du club et maillots | second Claude | validé (`ecrans/identite-maillots`) |
@@ -49,6 +49,13 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 - Reste au premier Claude : Composition (5), dès sa première maquette : `ecrans/photos-joueurs/photos.css` et `a-visages.js` sont prêts.
 - Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil validé, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Dans Profil, chacun choisit ce que les autres voient : photo avec son fond, photo joueur (fond enlevé, maillot du club) ou avatar. L'avatar choisi remplace la photo **partout**. Avec une photo, il sert seulement à jongler sur l'accueil. Qui n'a rien personnalisé en reçoit un au hasard.
 - Reste à dessiner : l'avatar à la place des photos dans les autres maquettes, et le jongleur de chacun sur l'accueil (premier Claude). Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
+
+## Écrans 9 à 33 : tous validés (second Claude, 24 décembre 2026)
+
+- Branche des maquettes : `claude/adoring-noether-snpkhc`.
+- Réglages enlevés ou gardés, un par un : `ecrans/reglages-club/decisions.md` (13 gardés sur 70). Avant de toucher à l'appli : regarder quels clubs ont changé un réglage enlevé.
+- Prono : plus de cas « sans cotes » ni « pas encore ouvert ». L'onglet Prono est à cacher aussi à l'admin avant l'ouverture.
+- Rien n'a été essayé sur un vrai iPhone.
 
 ## Morceaux communs
 
