@@ -10,7 +10,10 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
+import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -120,6 +123,7 @@ Future<void> pumpHome(
   Size size = const Size(390, 844),
   double scale = 1,
   Duration availabilityOpensIn = const Duration(days: -1),
+  bool canRespond = true,
   String convocationState = 'published',
   NotificationHistoryEntry? notification,
   bool notificationError = false,
@@ -208,7 +212,7 @@ Future<void> pumpHome(
             availabilityState: 'open',
             opensAt: now.add(availabilityOpensIn),
             kickoffAt: now.add(const Duration(hours: 3)),
-            canRespond: true,
+            canRespond: canRespond,
             compositionState: 'draft',
           ),
         ),
@@ -223,6 +227,8 @@ Future<void> pumpHome(
             'players': players,
           }),
         ),
+        matchKitSnapshotProvider.overrideWith((ref, id) async => null),
+        avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
         lastNotificationProvider.overrideWith((ref) async {
           if (notificationError) throw StateError('x');
           return notification;
@@ -793,5 +799,78 @@ void main() {
     expect(streaks.wins, 2);
     expect(streaks.unbeaten, 3);
     expect(teamStreaks(const []).wins, 0);
+  });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    testWidgets('réponses ouvertes : les quatre écrans et la réponse',
+        (tester) async {
+      await pumpHome(tester, [
+        m('1', past, true, 3, 1, 'FC Booster', 'termine', address: lastAddr),
+        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
+            'a_venir',
+            address: addr),
+      ]);
+      expect(tester.takeException(), isNull);
+      for (final t in ['Info', 'Effectif', 'Compo', 'Prono', 'Présent']) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(find.text(addr), findsOneWidget);
+      expect(find.text('3 – 1'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('10 joueurs sur 14 places')),
+          findsOneWidget);
+    });
+
+    testWidgets('pas encore ouvert : seul Info, et quand ça ouvre',
+        (tester) async {
+      await pumpHome(
+        tester,
+        [
+          m('2', now.add(const Duration(days: 9)), true, null, null,
+              'TOAC Foot', 'a_venir',
+              address: addr),
+        ],
+        availabilityOpensIn: const Duration(days: 3),
+        canRespond: false,
+      );
+      expect(find.text('Info'), findsOneWidget);
+      expect(find.text('Compo'), findsNothing);
+      expect(find.text('Présent'), findsNothing);
+      expect(find.textContaining('Ouverture le'), findsOneWidget);
+    });
+
+    testWidgets('aucun match, et réseau coupé', (tester) async {
+      await pumpHome(tester, const []);
+      expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      final fake = Fake(const [], error: 'x');
+      await pumpHome(tester, const [], fake: fake);
+      final avant = fake.loads;
+      await tester.tap(find.text('Réessayer'));
+      expect(fake.loads, avant + 1);
+    });
+
+    testWidgets('petit téléphone, texte très agrandi : rien ne déborde',
+        (tester) async {
+      await pumpHome(
+        tester,
+        [
+          m('1', past, false, 0, 2, 'Association Sportive de la Vallée',
+              'termine',
+              address: lastAddr),
+          m('2', now.add(const Duration(days: 4)), false, null, null,
+              'Association Sportive et Culturelle de la Vallée', 'a_venir',
+              address: addr),
+        ],
+        vote: vote('open'),
+        size: const Size(320, 568),
+        scale: 2,
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+          find.text('Voter pour l’HDM', skipOffstage: false), findsOneWidget);
+    });
   });
 }

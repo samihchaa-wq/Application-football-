@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
+
+enum _Partie { peau, coupe, couleur, barbe }
+
+/// « Mon avatar » : le visage en grand, et ce qu'on peut changer. Rien n'est
+/// gardé tant qu'on n'a pas enregistré.
+class MonAvatarPage extends ConsumerStatefulWidget {
+  const MonAvatarPage({required this.depart, required this.gardien, super.key});
+
+  final Avatar depart;
+  final bool gardien;
+
+  @override
+  ConsumerState<MonAvatarPage> createState() => _MonAvatarPageState();
+}
+
+class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
+  late Avatar _choisi = widget.depart;
+  _Partie _partie = _Partie.peau;
+  bool _occupe = false;
+
+  bool get _change => _choisi != widget.depart;
+
+  Future<void> _quitte() async {
+    if (_occupe) return;
+    final part = !_change ||
+        await nuitQuestion(
+          context,
+          titre: 'Quitter sans enregistrer ?',
+          texte: 'Tes changements seront perdus.',
+          oui: 'Quitter',
+          non: 'Rester',
+        );
+    if (part && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _garde() async {
+    setState(() => _occupe = true);
+    try {
+      await ref.read(avatarRepositoryProvider).garde(_choisi);
+      ref
+        ..invalidate(monAvatarProvider)
+        ..invalidate(avatarsDuMatchProvider);
+      if (!mounted) return;
+      nuitMot(
+          context, 'Avatar enregistré. C’est lui qui jongle sur l’accueil.');
+      Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _occupe = false);
+      nuitMot(context, humanizeError(error));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bas = MediaQuery.sizeOf(context).height < 700;
+    return PopScope(
+      canPop: !_change && !_occupe,
+      onPopInvokedWithResult: (parti, _) {
+        if (!parti) _quitte();
+      },
+      child: NuitPage(
+        titre: 'Mon avatar',
+        surRetour: _quitte,
+        fixe: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            NuitMesures.espace,
+            0,
+            NuitMesures.espace,
+            NuitMesures.espace,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                image: true,
+                label: 'Ton avatar',
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: NuitTeinte.ardoise.fond,
+                    borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+                  ),
+                  child: VisageAvatar(
+                    avatar: _choisi,
+                    hauteur: bas ? 176 : 240,
+                    gardien: widget.gardien,
+                  ),
+                ),
+              ),
+              const SizedBox(height: NuitMesures.espace),
+              NuitOnglets<_Partie>(
+                nom: 'Ce que tu changes',
+                valeur: _partie,
+                dedans: true,
+                onChange: (p) => setState(() => _partie = p),
+                choix: const [
+                  (_Partie.peau, 'Peau'),
+                  (_Partie.coupe, 'Coupe'),
+                  (_Partie.couleur, 'Couleur'),
+                  (_Partie.barbe, 'Barbe'),
+                ],
+              ),
+            ],
+          ),
+        ),
+        enfants: [_grille()],
+        bas: NuitBouton.rouge(
+          'Enregistrer mon avatar',
+          occupe: _occupe,
+          onTap: _change ? _garde : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _grille() {
+    final cases = switch (_partie) {
+      // Pour la peau, sans la barbe : on voit mieux la couleur.
+      _Partie.peau => [
+          for (final (i, c) in Avatar.peaux.indexed)
+            _case(c.$2, _choisi.copyWith(peau: i), i == _choisi.peau,
+                montre: _choisi.copyWith(peau: i, barbe: 0), ecrit: false),
+        ],
+      _Partie.coupe => [
+          for (final (i, c) in Avatar.coupes.indexed)
+            _case(c.$2, _choisi.copyWith(coupe: i), i == _choisi.coupe),
+        ],
+      _Partie.couleur => [
+          for (final (i, c) in Avatar.teintes.indexed)
+            _case(c.$2, _choisi.copyWith(cheveux: i), i == _choisi.cheveux),
+        ],
+      _Partie.barbe => [
+          for (final (i, c) in Avatar.barbes.indexed)
+            _case(c, _choisi.copyWith(barbe: i), i == _choisi.barbe),
+        ],
+    };
+    return LayoutBuilder(
+      builder: (context, c) {
+        const ecart = 8.0;
+        final large = c.maxWidth - 2 * NuitMesures.espace;
+        // Une case garde la place de son mot, même en grand texte.
+        final mini = 78 * MediaQuery.textScalerOf(context).scale(1);
+        final n = ((large + ecart) / (mini + ecart))
+            .floor()
+            .clamp(2, _partie == _Partie.barbe ? 3 : 4);
+        final l = (large - ecart * (n - 1)) / n;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            NuitMesures.espace,
+            0,
+            NuitMesures.espace,
+            NuitMesures.espace,
+          ),
+          child: Wrap(
+            spacing: ecart,
+            runSpacing: ecart,
+            children: [
+              for (final w in cases) SizedBox(width: l - .01, child: w)
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _case(
+    String nom,
+    Avatar avatar,
+    bool choisi, {
+    Avatar? montre,
+    bool ecrit = true,
+  }) =>
+      Semantics(
+        key: ValueKey('$_partie $nom'),
+        container: true,
+        button: true,
+        selected: choisi,
+        label: nom,
+        child: NuitAppui(
+          rayon: 18,
+          onTap: _occupe ? null : () => setState(() => _choisi = avatar),
+          child: ExcludeSemantics(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: EdgeInsets.fromLTRB(4, 4, 4, ecrit ? 7 : 4),
+              decoration: BoxDecoration(
+                color: choisi ? NuitCouleurs.rouge : NuitTeinte.ardoise.fond,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: NuitTeinte.ardoise.fond,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: VisageAvatar(
+                      avatar: montre ?? avatar,
+                      hauteur: 76,
+                      gardien: widget.gardien,
+                    ),
+                  ),
+                  if (ecrit) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      nom,
+                      textAlign: TextAlign.center,
+                      style: choisi
+                          ? NuitTexte.petit.enDemi.copyWith(color: Colors.white)
+                          : NuitTexte.petit,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
