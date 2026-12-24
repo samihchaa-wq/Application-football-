@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
@@ -21,10 +22,11 @@ class PfAppBar extends AppBar {
     super.bottom,
     super.leading,
   }) : super(
-          toolbarHeight: 60,
+          toolbarHeight: NouveauDesign.actif ? 52 : 60,
           titleSpacing: 0,
           centerTitle: false,
-          flexibleSpace: const _HeaderBackdrop(),
+          flexibleSpace:
+              NouveauDesign.actif ? null : const _HeaderBackdrop(),
           title: _PfTitleBar(
             pageName: title,
             actions: actions,
@@ -173,10 +175,12 @@ class _PfTitleBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.left,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: -.3,
-                    ),
+                style: NouveauDesign.actif
+                    ? NuitTexte.grand
+                    : Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: -.3,
+                        ),
                 child: pageName,
               ),
             ),

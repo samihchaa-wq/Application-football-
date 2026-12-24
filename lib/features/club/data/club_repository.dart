@@ -25,6 +25,7 @@ class Club {
     this.logoPath,
     this.kits,
     this.timezone,
+    this.nouveauDesign = false,
   });
 
   factory Club.fromJson(Map<String, dynamic> json) => Club(
@@ -40,6 +41,7 @@ class Club {
         logoPath: json['logo_path'] as String?,
         kits: json['kits'],
         timezone: json['timezone'] as String?,
+        nouveauDesign: json['nouveau_design'] == true,
       );
 
   final String id;
@@ -65,6 +67,9 @@ class Club {
   /// Fuseau du club (« Europe/Paris ») : toutes les heures s'affichent et se
   /// saisissent dans ce fuseau. Null : Paris.
   final String? timezone;
+
+  /// Ce club voit le nouveau design de l'appli.
+  final bool nouveauDesign;
 
   /// Lien d'inscription à partager : il ouvre la page d'inscription avec le
   /// code du club déjà rempli.
@@ -316,7 +321,7 @@ class ClubRepository {
         final row = await _client
             .from('clubs')
             .select(
-              'id,name,short_name,invite_code,invite_code_expires_at,primary_color,secondary_color,logo_path,kits,timezone',
+              'id,name,short_name,invite_code,invite_code_expires_at,primary_color,secondary_color,logo_path,kits,timezone,nouveau_design',
             )
             .single();
         return Club.fromJson(row);

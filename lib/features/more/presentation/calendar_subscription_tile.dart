@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -61,6 +62,15 @@ class _CalendarSubscriptionTileState
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitLigne(
+        key: const ValueKey('calendar-subscription-settings'),
+        icone: NuitIcones.calendarMonth,
+        nom: 'Synchroniser mon calendrier',
+        occupe: _subscribing,
+        onTap: _subscribeCurrentSeason,
+      );
+    }
     return ListTile(
       key: const ValueKey('calendar-subscription-settings'),
       title: const Text('Synchroniser mon calendrier'),
@@ -196,7 +206,70 @@ class _CalendarSubscriptionTileState
     );
   }
 
+  Future<void> _copyLink(Uri httpsUri) async {
+    final copied = await _copyCalendarLink(httpsUri);
+    if (!mounted) return;
+    if (copied) return nuitMot(context, 'Lien du calendrier copié.');
+    _showActionMessage(
+      'Copie impossible sur cet appareil. La page d’abonnement affiche le lien.',
+      actionLabel: 'Ouvrir',
+      onAction: () => _openSubscribePage(httpsUri),
+    );
+  }
+
+  Future<void> _nuitChoix(Uri httpsUri) async {
+    final action = await nuitFeuille<Future<void> Function()>(
+      context,
+      titre: 'S’abonner au calendrier',
+      contenu: (context) {
+        Widget ligne(
+          String nom,
+          Future<void> Function() action,
+          IconData icone, {
+          String? dit,
+        }) =>
+            NuitLigne(
+              nom: nom,
+              dit: dit,
+              iconeFin: icone,
+              chevron: dit == null,
+              onTap: () => Navigator.pop(context, action),
+            );
+        return NuitLignesFeuille([
+          ligne(
+            'Apple Calendrier',
+            () => _openAppleCalendar(httpsUri),
+            NuitIcones.suiv,
+          ),
+          ligne(
+            'Google Agenda',
+            () => _useGoogleCalendar(httpsUri),
+            NuitIcones.copier,
+          ),
+          ligne(
+            'Outlook',
+            () => _useOutlookCalendar(httpsUri),
+            NuitIcones.copier,
+          ),
+          ligne(
+            'Copier le lien du calendrier',
+            () => _copyLink(httpsUri),
+            NuitIcones.copier,
+          ),
+          ligne(
+            'Changer mon lien',
+            _regenerateCalendarLink,
+            NuitIcones.suiv,
+            dit: 'L’ancien lien ne marchera plus.',
+          ),
+        ]);
+      },
+    );
+    await action?.call();
+  }
+
   Future<void> _showCalendarSubscriptionChoices(Uri httpsUri) async {
+    if (NouveauDesign.actif) return _nuitChoix(httpsUri);
     await showModalBottomSheet<void>(
       context: context,
       // Au-dessus de la barre de navigation du bas, sinon elle masque la fin

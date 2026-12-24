@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/nuit/nuit_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
@@ -219,7 +221,19 @@ abstract final class AppTheme {
     letterSpacing: .8,
   );
 
+  static const _transitions = PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: _PfPageTransitionsBuilder(),
+      TargetPlatform.iOS: _PfPageTransitionsBuilder(),
+      TargetPlatform.macOS: _PfPageTransitionsBuilder(),
+      TargetPlatform.windows: _PfPageTransitionsBuilder(),
+      TargetPlatform.linux: _PfPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: _PfPageTransitionsBuilder(),
+    },
+  );
+
   static ThemeData get light {
+    if (NouveauDesign.actif) return nuitTheme(_transitions);
     final scheme = ColorScheme.dark(
       primary: primary,
       onPrimary: onPrimaryButton,
@@ -256,16 +270,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: Colors.transparent,
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: _PfPageTransitionsBuilder(),
-          TargetPlatform.iOS: _PfPageTransitionsBuilder(),
-          TargetPlatform.macOS: _PfPageTransitionsBuilder(),
-          TargetPlatform.windows: _PfPageTransitionsBuilder(),
-          TargetPlatform.linux: _PfPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: _PfPageTransitionsBuilder(),
-        },
-      ),
+      pageTransitionsTheme: _transitions,
     );
 
     return base.copyWith(
