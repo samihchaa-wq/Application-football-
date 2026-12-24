@@ -12,7 +12,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 3 | Live du match | premier Claude | validé (`valides/3-live.html`) |
 | 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
 | 5 | Composition sur le terrain (avec la vidéo de la compo et le match entre nous) | premier Claude | en cours |
-| 6 | Récap de l'année et Ballon d'or | second Claude (repris du premier) | montré, en attente (`ecrans/recap`) |
+| 6 | Récap de l'année et Ballon d'or | second Claude (repris du premier) | validé (`ecrans/recap`) |
 | 7 | Statistiques | second Claude (repris du premier) | validé (`ecrans/statistiques`) |
 | 8 | Calendrier | second Claude (repris du premier) | validé (`ecrans/calendrier`) |
 | 9 | Fiche joueur et classements | second Claude | validé (`ecrans/joueur-badges`) |
@@ -50,9 +50,14 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 - Avatar (`ecrans/profil`) : c'est le personnage 3D de l'accueil validé, avec sa peau, sa coupe, sa couleur de cheveux et sa barbe au choix. Dans Profil, chacun choisit ce que les autres voient : photo avec son fond, photo joueur (fond enlevé, maillot du club) ou avatar. L'avatar choisi remplace la photo **partout**. Avec une photo, il sert seulement à jongler sur l'accueil. Qui n'a rien personnalisé en reçoit un au hasard.
 - Reste à dessiner : l'avatar à la place des photos dans les autres maquettes, et le jongleur de chacun sur l'accueil (premier Claude). Paramètres écrit encore « Utilisateur », Profil écrit « Joueur » : à accorder.
 
-## Écrans 7 à 33 : tous validés (second Claude, 24 décembre 2026)
+## Écrans 6 à 33 : tous validés (second Claude, 24 décembre 2026)
 
-- Branche des maquettes : `claude/adoring-noether-snpkhc`.
+- **Pour le premier Claude, commence ici** : `git fetch origin claude/adoring-noether-snpkhc && git merge --no-edit FETCH_HEAD`. Cette branche part de ta dernière version : aucun conflit tant que tu n'as rien poussé depuis. `socle/`, `outils/`, `avant/`, `valides/` et `audit/` n'ont pas bougé.
+- Il te reste la Composition (5), puis la page vitrine (1). La personne ne veut pas que le second Claude touche à la Composition.
+- Chaque dossier de `ecrans/` : `index.html` s'ouvre tel quel, `ecran.js` et `ecran.css` sont la source, `photos/` refait les photos de l'appli d'aujourd'hui, `avant/` les garde.
+- Vérifié le 24 décembre 2026 : les 20 pages se reconstruisent à l'identique et passent `controle.js` en 393 × 852. Signalements normaux : `recap` (chiffres géants voulus), `statistiques` (colonnes qui défilent sur le côté), `calendrier` (mois collé en haut), `pronos-vote`, `profil` et `identite-maillots` (listes qui défilent).
+- Ses retours, à garder partout : photo du joueur sans rond ni fond ; badges à droite du nom dans Statistiques ; une seule ligne par joueur, quitte à défiler sur le côté ; ne jamais redessiner les badges ; on ne vote pas pour soi ; mot de passe de 12 caractères ; le cadre de la cote prend sa couleur quand on pronostique la victoire de son équipe.
+- Taille en plus, seulement dans `recap` : le chiffre géant de chaque écran (140 à 220 px), et 44 px pour un nom.
 - Réglages enlevés ou gardés, un par un : `ecrans/reglages-club/decisions.md` (13 gardés sur 70). Avant de toucher à l'appli : regarder quels clubs ont changé un réglage enlevé.
 - Prono : plus de cas « sans cotes » ni « pas encore ouvert ». L'onglet Prono est à cacher aussi à l'admin avant l'ouverture.
 - Rien n'a été essayé sur un vrai iPhone.
@@ -60,6 +65,7 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 ## Morceaux communs
 
 - Validés avec les quatre écrans : boutons, choix, bulles, listes, messages, questions, feuilles, menu du bas.
+- À remonter dans `socle/` (cherche « à remonter dans le socle ») : chargement en cours, étapes, règles du mot de passe et choix unique (`connexion`), message du bas avec un bouton (`parametres-notifications`), photo du joueur (`recap`, ou `photos-joueurs/photos.css`).
 - Validés avec Connexion : champ de texte, message d'erreur sous le champ, lien souligné, traits d'étapes.
 
 Aucun de ces écrans n'est encore dans l'appli : ce sont des maquettes. Le passage dans l'appli viendra ensuite, avec un plan et un accord à part.
