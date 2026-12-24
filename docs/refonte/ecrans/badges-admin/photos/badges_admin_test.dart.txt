@@ -112,6 +112,24 @@ void main() {
     await t.tap(find.text('Finisseur').first);
     await attends(t);
     await photo(t, 'badges-fiche');
+    if (nouveau) {
+      await t.tap(find.text('Nombre à atteindre'));
+      await attends(t);
+      await photo(t, 'badges-seuil');
+      await t.tap(find.text('Annuler'));
+      await attends(t);
+      await t.tap(find.text('Décerner ce badge'));
+      await attends(t);
+      await photo(t, 'badges-decerner');
+      for (var i = 0; i < 2; i++) {
+        await t.tap(find.byTooltip('Retour').last);
+        await attends(t);
+      }
+      await t.tap(find.text('Créer'));
+      await attends(t);
+      await photo(t, 'badges-creer');
+      return;
+    }
     await t.tap(find.text('Seuil : 10'));
     await attends(t);
     await photo(t, 'badges-seuil');

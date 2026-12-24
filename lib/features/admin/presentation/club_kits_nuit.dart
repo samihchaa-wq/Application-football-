@@ -530,6 +530,7 @@ class _PageMaillotState extends State<_PageMaillot> {
               children: [
                 SizedBox(
                   width: 42,
+                  height: 49,
                   child: KitJersey(kit: essai, isGoalkeeper: _gardien),
                 ),
                 const SizedBox(height: 6),

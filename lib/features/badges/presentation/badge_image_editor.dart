@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -135,6 +136,14 @@ class _BadgeImageEditorButtonState
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif && !widget.compact) {
+      return NuitLigne(
+        icone: NuitIcones.photo,
+        nom: 'Image du badge',
+        occupe: _busy,
+        onTap: _editImage,
+      );
+    }
     final hasImage = widget.badge.imageUrl?.trim().isNotEmpty == true;
     final tooltip = hasImage ? 'Recadrer l’image' : 'Ajouter une image';
     final icon = hasImage ? Icons.crop_outlined : Icons.photo_camera_outlined;

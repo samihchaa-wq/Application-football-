@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
@@ -12,28 +13,63 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Action d'administration : changer le nombre à atteindre pour un badge à
 /// paliers (par exemple 50 buts → 40 buts), pour le club seulement.
 class BadgeThresholdEditorButton extends StatelessWidget {
-  const BadgeThresholdEditorButton({super.key, required this.badge});
+  const BadgeThresholdEditorButton({
+    super.key,
+    required this.badge,
+    this.compte = 'Nombre à atteindre',
+    this.min = 1,
+    this.max = 10000,
+  });
 
   final BadgeDef badge;
 
+  /// Ce que le badge compte, et les nombres permis entre ses voisins
+  /// (nouveau design : l'ancien écran laisse le serveur refuser).
+  final String compte;
+  final int min;
+  final int max;
+
   @override
   Widget build(BuildContext context) {
+    void ouvre() => showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _BadgeThresholdDialog(
+            badge: badge,
+            compte: compte,
+            min: min,
+            max: max,
+          ),
+        );
+    if (NouveauDesign.actif) {
+      return NuitLigne(
+        key: const Key('badge-threshold-edit'),
+        icone: NuitIcones.trophy,
+        nom: 'Nombre à atteindre',
+        etat: '${badge.threshold}',
+        onTap: ouvre,
+      );
+    }
     return OutlinedButton(
       key: const Key('badge-threshold-edit'),
-      onPressed: () => showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _BadgeThresholdDialog(badge: badge),
-      ),
+      onPressed: ouvre,
       child: Text('Seuil : ${badge.threshold}'),
     );
   }
 }
 
 class _BadgeThresholdDialog extends ConsumerStatefulWidget {
-  const _BadgeThresholdDialog({required this.badge});
+  const _BadgeThresholdDialog({
+    required this.badge,
+    required this.compte,
+    required this.min,
+    required this.max,
+  });
 
   final BadgeDef badge;
+  final String compte;
+  final int min;
+  final int max;
 
   @override
   ConsumerState<_BadgeThresholdDialog> createState() =>
@@ -65,8 +101,8 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
     final value = _parsed;
     return !_saving &&
         value != null &&
-        value >= 1 &&
-        value <= 10000 &&
+        value >= widget.min &&
+        value <= widget.max &&
         value != widget.badge.threshold;
   }
 
@@ -89,7 +125,13 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
       final messenger = ScaffoldMessenger.of(context);
       closeWindow(context);
       messenger.showSnackBar(
-        SnackBar(content: Text('Nouveau seuil : $value.')),
+        SnackBar(
+          content: Text(
+            NouveauDesign.actif
+                ? 'Nouveau nombre à atteindre : $value.'
+                : 'Nouveau seuil : $value.',
+          ),
+        ),
       );
     } catch (error) {
       if (!mounted) return;
@@ -102,6 +144,48 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      final libre = widget.max >= 10000;
+      final v = _parsed;
+      final hors = v == null || v < widget.min || v > widget.max;
+      return NuitBoite(
+        titre: 'Nombre à atteindre',
+        texte: 'Plus bas, ceux qui l’atteignent gagnent le badge tout de '
+            'suite. Plus haut, personne ne perd un badge déjà gagné.',
+        contenu: NuitChamp(
+          champKey: const Key('badge-threshold-field'),
+          nom: widget.compte,
+          controleur: _value,
+          actif: !_saving,
+          clavier: TextInputType.number,
+          formats: [FilteringTextInputFormatter.digitsOnly],
+          aide: libre
+              ? widget.min == 1
+                  ? null
+                  : '${widget.min} ou plus, à cause du palier d’avant.'
+              : 'Entre ${widget.min} et ${widget.max}, à cause des paliers '
+                  'voisins.',
+          erreur: !hors
+              ? null
+              : libre
+                  ? 'Choisis un nombre à partir de ${widget.min}.'
+                  : 'Choisis un nombre entre ${widget.min} et '
+                      '${widget.max}.',
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir(
+            'Annuler',
+            onTap: _saving ? null : () => Navigator.of(context).pop(),
+          ),
+          NuitBouton.rouge(
+            'Enregistrer',
+            key: const Key('badge-threshold-save'),
+            occupe: _saving,
+            onTap: _canSave ? _save : null,
+          ),
+        ),
+      );
+    }
     return PfDialogue(
       scrollable: true,
       title: Text('Seuil de «\u00A0${widget.badge.name}\u00A0»'),

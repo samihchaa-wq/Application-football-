@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
@@ -19,12 +20,20 @@ class BadgeTextEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void ouvre() => showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => _BadgeTextDialog(badge: badge),
+        );
+    if (NouveauDesign.actif) {
+      return NuitLigne(
+        icone: NuitIcones.modifier,
+        nom: 'Nom et descriptif',
+        onTap: ouvre,
+      );
+    }
     return OutlinedButton(
-      onPressed: () => showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _BadgeTextDialog(badge: badge),
-      ),
+      onPressed: ouvre,
       child: const Text('Texte'),
     );
   }
@@ -102,6 +111,45 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitBoite(
+        titre: 'Nom et descriptif',
+        contenu: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NuitChamp(
+              nom: 'Nom',
+              controleur: _name,
+              actif: !_saving,
+              max: _maxNameLength,
+              majuscules: TextCapitalization.sentences,
+              erreur:
+                  _name.text.trim().isEmpty ? 'Donne un nom au badge.' : null,
+            ),
+            const SizedBox(height: 14),
+            NuitChamp(
+              nom: 'Descriptif',
+              controleur: _description,
+              actif: !_saving,
+              lignes: 5,
+              max: _maxDescriptionLength,
+              majuscules: TextCapitalization.sentences,
+            ),
+          ],
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir(
+            'Annuler',
+            onTap: _saving ? null : () => Navigator.of(context).pop(),
+          ),
+          NuitBouton.rouge(
+            'Enregistrer',
+            occupe: _saving,
+            onTap: _canSave ? _save : null,
+          ),
+        ),
+      );
+    }
     return PfDialogue(
       title: const Text('Modifier le badge'),
       content: SingleChildScrollView(
