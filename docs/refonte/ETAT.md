@@ -22,8 +22,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 13 | Classement des pronos | second Claude | montré (`ecrans/pronos-vote`) |
 | 14 | Réglages du club | second Claude | validé (`ecrans/reglages-club`), 13 réglages gardés sur 70 (`decisions.md`) |
 | 15 | Profil | second Claude | **validé** (`ecrans/profil`), avec l'avatar |
-| 16 | Identité du club et maillots | second Claude | montré (`ecrans/identite-maillots`) |
-| 17 | Badges (admin) | second Claude | montré (`ecrans/badges-admin`) |
+| 16 | Identité du club et maillots | second Claude | validé (`ecrans/identite-maillots`) |
+| 17 | Badges (admin) | second Claude | validé (`ecrans/badges-admin`) |
 | 18 | Licences et dépenses | second Claude | à faire |
 | 19 | Abonnement et factures | second Claude | à faire |
 | 20 | Saisons | second Claude | à faire |
