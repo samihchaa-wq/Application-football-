@@ -71,7 +71,10 @@ class _MatchAvailabilitySelectorState
     return availability.when(
       loading: () => widget.compact
           ? const SizedBox(width: 86, height: 40, child: PfLoader.inline())
-          : const SizedBox(height: 96, child: PfLoader.inline()),
+          : SizedBox(
+              height: NouveauDesign.actif ? 54 : 96,
+              child: const PfLoader.inline(),
+            ),
       error: (_, __) => widget.compact
           ? IconButton(
               tooltip: 'Ta disponibilité est indisponible. Réessayer',
@@ -651,6 +654,33 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
     final period = starts == null || ends == null
         ? null
         : formatUnavailabilityPeriod(starts, ends);
+
+    if (NouveauDesign.actif) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0x75062A14),
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              period == null
+                  ? 'Tu es déclaré indisponible'
+                  : 'Tu es déclaré indisponible $period',
+              style: NuitTexte.texte.enFort,
+            ),
+            if (availability.unavailabilityReason case final reason?)
+              Text(reason, style: NuitTexte.texte),
+            Text(
+              'Modifie ou annule ta période dans Paramètres.',
+              style: NuitTexte.texte,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Card(
       margin: EdgeInsets.zero,

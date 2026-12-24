@@ -235,14 +235,21 @@ List<Widget> _homeActions(BuildContext context, bool labeled) => [
       const SeasonWrappedEntryButton(),
       BadgeTrophyButton(showLabel: labeled),
       if (!labeled) ...[
-        const SizedBox(width: 2),
+        if (!NouveauDesign.actif) const SizedBox(width: 2),
         const NotificationInboxButton(),
       ],
-      const SizedBox(width: 2),
+      if (!NouveauDesign.actif) const SizedBox(width: 2),
       _settingsButton(context, labeled),
     ];
 
 Widget _settingsButton(BuildContext context, bool labeled) {
+  if (NouveauDesign.actif && !labeled) {
+    return NuitIcone(
+      NuitIcones.settings,
+      nom: 'Paramètres',
+      onTap: () => context.push('/more'),
+    );
+  }
   final button = IconButton(
     tooltip: 'Paramètres',
     iconSize: 27,
