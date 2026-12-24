@@ -30,9 +30,9 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 21 | Envoyer une notification | second Claude | à faire |
 | 22 | Réglages des notifications | second Claude | à faire |
 | 23 | Espace gestionnaire | second Claude | à faire |
-| 24 | Connexion | second Claude | à faire, en premier |
-| 25 | Inscription | second Claude | à faire, avec Connexion |
-| 26 | Mot de passe oublié ou à changer | second Claude | à faire, avec Connexion |
+| 24 | Connexion | second Claude | montré (`ecrans/connexion`) |
+| 25 | Inscription | second Claude | montré (`ecrans/connexion`) |
+| 26 | Mot de passe oublié ou à changer | second Claude | montré (`ecrans/connexion`) |
 | 27 | Choix du club | second Claude | à faire |
 | 28 | Nouvelles conditions | second Claude | à faire |
 | 29 | Menus Paramètres et Admin | second Claude | à faire |

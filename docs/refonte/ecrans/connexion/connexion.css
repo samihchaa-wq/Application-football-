@@ -1,0 +1,36 @@
+/* Le logo est en dehors de la bulle et prend la place libre : plus de vide en haut et en bas (point 4) */
+.fc>.cx-haut{flex:1 1 300px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:22px 24px;text-align:center}
+.cx-haut p{color:var(--gris);text-wrap:balance}
+.cx-logo{flex:0 1 230px;min-height:0;width:100%;background:url(logo.webp) center/contain no-repeat}
+.cx-logo.petit{flex:none;height:112px;margin:0 0 14px}
+.cx-oubli{display:flex;justify-content:flex-end;margin:4px 0 6px}
+.cx-deux{display:grid;gap:10px}
+.cx-centre{display:flex;justify-content:center}
+.stage .cx-t{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.cx-id{margin:10px 0 12px;font-size:var(--grand);line-height:30px;font-weight:500;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.stage .dans>.cx-id{color:var(--encre)}
+.cx-suite{margin-top:16px}
+.dans>p+.champ,.dans>.seg+p{margin-top:14px}
+/* à remonter dans le socle : un travail en cours, dans un bouton ou à la place d'une icône */
+.cx-tour{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:cx-tour .8s linear infinite}
+.seule>.cx-tour{width:30px;height:30px;margin:0 auto 10px;border-width:3px}
+@keyframes cx-tour{to{transform:rotate(1turn)}}
+.stage .cx-occupe:disabled{opacity:1}
+/* à remonter dans le socle : l'étape écrite au-dessus des traits */
+.cx-pas{margin:2px calc(var(--e) + var(--m)) 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.pas-a-pas i{overflow:hidden}
+/* à remonter dans le socle : les règles du mot de passe, cochées pendant qu'on écrit */
+.stage .cx-regles{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:11px 0 18px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.cx-regles li{display:flex;align-items:center;gap:7px}
+.cx-regles i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--bord);color:var(--sol);transition:background .2s,box-shadow .2s}
+.cx-regles i .ico{width:14px;height:14px;transform:scale(0);transition:transform .4s var(--ressort)}
+.cx-regles .ok{color:var(--encre)}
+.cx-regles .ok i{background:var(--oui);box-shadow:none}
+.cx-regles .ok .ico{transform:none}
+/* à remonter dans le socle : une seule réponse possible. Comme la case à cocher, mais ronde */
+.coche[role=radio] i{border-radius:50%}
+.cx-choix .faute{margin:2px 0 6px}
+.cx-lire{display:grid;justify-items:start;padding-top:2px}
+.cx-lire .lien{text-align:left}
+/* « e-mail » et « ouvre-le » ne se coupent pas au trait d’union */
+.cx-nc{white-space:nowrap}
