@@ -10,8 +10,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 1 | Page vitrine (pub) | premier Claude | à faire, en dernier : elle montrera les écrans validés |
 | 2 | Fiche match et ses onglets | premier Claude | validé (`valides/2-fiche-match.html`) |
 | 3 | Live du match | premier Claude | validé (`valides/3-live.html`) |
-| 4 | Compte rendu | premier Claude | montré (`valides/4-compte-rendu.html`) |
-| 5 | Composition sur le terrain | premier Claude | à faire |
+| 4 | Compte rendu | premier Claude | validé (`valides/4-compte-rendu.html`) |
+| 5 | Composition sur le terrain (avec la vidéo de la compo et le match entre nous) | premier Claude | en cours |
 | 6 | Récap de l'année et Ballon d'or | premier Claude | à faire |
 | 7 | Statistiques | premier Claude | à faire |
 | 8 | Calendrier | premier Claude | à faire |
