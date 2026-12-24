@@ -27,3 +27,7 @@
 .cx-tour{display:block;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:cx-tour .8s linear infinite}
 .seule>.cx-tour{width:30px;height:30px;margin:0 auto 10px}
 @keyframes cx-tour{to{transform:rotate(1turn)}}
+
+/* la photo du joueur */
+.av.ph{overflow:hidden;background:none}
+.av.ph svg{width:100%;height:100%}

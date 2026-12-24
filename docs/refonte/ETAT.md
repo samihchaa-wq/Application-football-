@@ -41,6 +41,14 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 32 | Textes légaux | second Claude | validé (`ecrans/club-conditions`) |
 | 33 | Pages d'erreur | second Claude | validé (`ecrans/indisponibilites-erreurs`) |
 
+## Photos des joueurs (décidé par la personne qui pilote le projet le 24 décembre 2026)
+
+- Un joueur se montre par sa photo partout où l'appli en montre une aujourd'hui. Les initiales ne servent qu'à un joueur sans photo. Cela remplace la règle 11 du LISEZ-MOI sur ce point.
+- Dans les maquettes : visages dessinés, avec `ecrans/pronos-vote/a-visages.js` (`PHOTO(nom, initiales)`). Jamais de vraie photo dans le dépôt, il est public.
+- Fait par le second Claude : vote, fiche joueur, classements, indisponibilités, Paramètres, et une copie du live validé (`ecrans/live-photos/faire.py`, `valides/` n'est pas modifié).
+- Reste au premier Claude : compte rendu, fiche match et Composition.
+- À venir avec Profil (15) : un avatar à personnaliser, qui jongle sur l'accueil.
+
 ## Morceaux communs
 
 - Validés avec les quatre écrans : boutons, choix, bulles, listes, messages, questions, feuilles, menu du bas.

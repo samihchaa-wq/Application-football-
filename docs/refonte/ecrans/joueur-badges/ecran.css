@@ -92,3 +92,7 @@ button.jb-t:active{transform:scale(.95);transition-duration:.08s}
 .jb-m .ligne>.jb-sc{flex:none;width:62px}
 .jb-b{align-items:flex-start}
 .jb-pal .ligne{padding-left:var(--m);padding-right:var(--m)}
+
+/* la photo du joueur */
+.av.ph{overflow:hidden;background:none}
+.av.ph svg{width:100%;height:100%}

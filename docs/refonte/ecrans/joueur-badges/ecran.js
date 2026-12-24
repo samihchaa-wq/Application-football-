@@ -49,7 +49,7 @@ const fiche=()=>{
  if(E.rien)return{titre:'Fiche joueur',retour:1,menu:'stats',centre:1,corps:`<section class="bloc seule">${ico('personne')}<h2 class="cx-t">Pas de fiche joueur</h2><p>Ce membre n’a encore joué aucun match avec l’équipe.</p></section>`};
  const j=JOUEURS[E.p][0];
  return{titre:'Fiche joueur',retour:1,menu:'stats',
- corps:`<section class="bloc bu jb-moi"><i class="av">KB</i><span><h2>Karim</h2><p>«&nbsp;Le Renard&nbsp;»</p></span>${E.sansbadge?'':emb('buteur','petit')}</section>`
+ corps:`<section class="bloc bu jb-moi">${PHOTO('Karim Benali','KB')}<span><h2>Karim</h2><p>«&nbsp;Le Renard&nbsp;»</p></span>${E.sansbadge?'':emb('buteur','petit')}</section>`
  +PF.onglets(PERIODES,E.p,'periode','og','Période')
  +(E.neant&&E.p==='saison'?PF.bulle(TITRE.saison,vide('Aucun match sur cette période.')):PF.bulle(TITRE[E.p],chiffres(j))+PF.bulle('Bilan',bilan(j)))
  +(E.p==='carriere'?PF.bulle('Évolution',`<div class="dans"><div class="jb-ev">${Object.entries(EV).map(([k,[t]])=>`<button class="noir" data-f="evolue" data-v="${k}" aria-pressed="${k===E.ev}" type="button">${t}</button>`).join('')}</div><div class="jb-b">${barres()}</div></div>`):'')
@@ -62,7 +62,7 @@ PF.geste('evolue',b=>{E.ev=b.dataset.v;$$('[data-f=evolue]',stage()).forEach(n=>
 /* ================= le classement ================= */
 PF.geste('classement',b=>{E.y0=$('.fc',stage()).scrollTop;E.de=1;E.k=b.dataset.v;E.vu=0;PF.page(classement,1)});
 const classement=()=>{const [nom,col,val,dit,moy]=ST[E.k],sans=E.k==='matchs',pas=E.k==='passes'&&E.p==='avant',l=classe(E.k,E.p);let coupe=0;
- const rang=([r,j])=>{const moi=j[0]==='Karim Benali',h=`<i>${r||'–'}</i><i class="av">${initiales(j[0])}</i><span>${j[0].split(' ')[0]}</span><b>${dit(val(j))}</b>${sans?'':`<em>${j[1]}</em>`}`,av=!r&&!coupe?(coupe=1,`<li class="jb-note">Pas classés : moins de ${MINI[E.p]} matchs</li>`):'';return`${av}<li><button class="l${moi?' moi':''}" data-f="${moi?'fiche':'ailleurs'}" data-v="la fiche de ${j[0].split(' ')[0]}" type="button">${h}</button></li>`};
+ const rang=([r,j])=>{const moi=j[0]==='Karim Benali',h=`<i>${r||'–'}</i>${PHOTO(j[0],initiales(j[0]))}<span>${j[0].split(' ')[0]}</span><b>${dit(val(j))}</b>${sans?'':`<em>${j[1]}</em>`}`,av=!r&&!coupe?(coupe=1,`<li class="jb-note">Pas classés : moins de ${MINI[E.p]} matchs</li>`):'';return`${av}<li><button class="l${moi?' moi':''}" data-f="${moi?'fiche':'ailleurs'}" data-v="la fiche de ${j[0].split(' ')[0]}" type="button">${h}</button></li>`};
  return{titre:nom,menu:'stats',retour:E.de?()=>{E.y=E.y0;E.de=0;PF.page(fiche,-1)}:1,
  corps:PF.onglets(PERIODES,E.p,'periode','og','Période')+(pas?`<section class="bloc seule">${ico('bar_chart')}<h2 class="cx-t">Pas de passes décisives</h2><p>Les passes décisives n’étaient pas encore suivies sur cette période.</p></section>`
   :`<section class="bloc bu jb-cl${sans?' sans':''}" aria-label="Classement"><div class="l t"><span>Joueur</span><b>${col}</b>${sans?'':'<em>Matchs</em>'}</div><ul class="lignes">${l.map(rang).join('')}</ul></section>`),
@@ -78,7 +78,7 @@ const armoire=()=>({titre:'Armoire à badges',retour:1,actions:E.admin?[{f:'gere
  +bloc('Badges mystères',7,`<div class="jb-g"><button data-f="badge" data-v="clutch" type="button">${emb('clutch')}<span>Clutch</span></button><button data-f="badge" data-v="boucher" type="button">${emb('boucher')}<span>Le Boucher</span></button>${`<div><i class="bd mys">${ico('cadenas')}</i><span>Mystère</span></div>`.repeat(5)}</div>`)});
 const tete=k=>`<div class="jb-d">${emb(k,'grand_')}<span><h2>${B[k][0]}</h2><p>${B[k][1]}</p></span></div>`;
 PF.geste('badge',b=>{const k=b.dataset.v,a=AUSSI[k],moi=E.arm&&k!=='boucher';if(E.neuf===k){E.neuf='';E.relu=1}
- PF.ouvre(`${tete(k)}<div class="jb-q">Obtenu par ${s_(a.length,'joueur')}<ul>${a.map(n=>`<li><i class="av">${n[0]}</i>${n}</li>`).join('')}</ul></div>${moi?`<div class="choix"><button class="noir" data-f="fermeb" type="button">Fermer</button><button class="${E.porte===k?'noir':'rouge'}" data-f="arbore" data-v="${k}" type="button">${E.porte===k?'Ne plus arborer':'Arborer ce badge'}</button></div>`:'<div class="choix un"><button class="noir" data-f="fermeb" type="button">Fermer</button></div>'}`,1)});
+ PF.ouvre(`${tete(k)}<div class="jb-q">Obtenu par ${s_(a.length,'joueur')}<ul>${a.map(n=>`<li>${PHOTO(n,n[0])}${n}</li>`).join('')}</ul></div>${moi?`<div class="choix"><button class="noir" data-f="fermeb" type="button">Fermer</button><button class="${E.porte===k?'noir':'rouge'}" data-f="arbore" data-v="${k}" type="button">${E.porte===k?'Ne plus arborer':'Arborer ce badge'}</button></div>`:'<div class="choix un"><button class="noir" data-f="fermeb" type="button">Fermer</button></div>'}`,1)});
 PF.geste('gere',()=>PF.toast('Ouvre la gestion des badges, comme aujourd’hui.'));
 const finb=()=>{PF.ferme();if(E.relu){E.relu=0;PF.redessine()}};
 PF.geste('fermeb',finb);

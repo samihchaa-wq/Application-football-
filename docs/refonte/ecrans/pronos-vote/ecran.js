@@ -50,13 +50,13 @@ const feuille=()=>{let h;
  if(E.panne)h=`<p class="pv-m">Vote indisponible pour le moment.</p><div class="choix"><button class="noir" data-f="non" type="button">Fermer</button><button class="rouge" data-f="reessaie" type="button">Réessayer</button></div>`;
  else if(E.pasouvert)h=note('Le vote s’ouvre après la validation du compte rendu.');
  else if(E.absent)h=note('Seuls les présents votent. Toi, tu regardes.');
- else if(E.clos){let r=0;h=`<ul class="lignes pv-v">${VOIX.map(([n,i,v],k)=>{if(!k||VOIX[k-1][2]!==v)r=k+1;return`<li><div class="ligne"><i class="rg">${r}</i><i class="av">${i}</i><span>${n}</span>${k?'':D.COURONNE.replace('<svg','<svg class="cou"')}<span class="vx">${v}${NB}voix</span></div></li>`}).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`}
+ else if(E.clos){let r=0;h=`<ul class="lignes pv-v">${VOIX.map(([n,i,v],k)=>{if(!k||VOIX[k-1][2]!==v)r=k+1;return`<li><div class="ligne"><i class="rg">${r}</i>${PHOTO(n,i)}<span>${n}</span>${k?'':D.COURONNE.replace('<svg','<svg class="cou"')}<span class="vx">${v}${NB}voix</span></div></li>`}).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`}
  else if(E.vote)h=note(`<b>${ico('check')}Vote enregistré</b>${FERME}`);
- else h=`<p>${FERME}</p><ul class="lignes pv-v">${J.map(([n,i,b,p,inv])=>`<li><button class="ligne" data-f="choisit" data-v="${n}" type="button"><i class="av">${i}</i><span>${n}${inv?'<small>Invité</small>':''}</span>${b||p?`<span class="pv-f">${b?`<span>${D.BALLE}${s_(b,'but')}</span>`:''}${p?`<span>${D.CRAMPON}${s_(p,'passe')}</span>`:''}</span>`:''}</button></li>`).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`;
+ else h=`<p>${FERME}</p><ul class="lignes pv-v">${J.map(([n,i,b,p,inv])=>`<li><button class="ligne" data-f="choisit" data-v="${n}" type="button">${PHOTO(n,i)}<span>${n}${inv?'<small>Invité</small>':''}</span>${b||p?`<span class="pv-f">${b?`<span>${D.BALLE}${s_(b,'but')}</span>`:''}${p?`<span>${D.CRAMPON}${s_(p,'passe')}</span>`:''}</span>`:''}</button></li>`).join('')}</ul><div class="choix un"><button class="noir" data-f="non" type="button">Fermer</button></div>`;
  PF.ouvre(`<h2>Homme du match</h2>${h}`,1)};
 PF.geste('vote',()=>feuille());
 PF.geste('reessaie',()=>{E.panne=0;feuille()});
-PF.geste('choisit',b=>{const n=b.dataset.v,j=J.find(x=>x[0]===n);E.haut=$('.boite',stage()).scrollTop;PF.ouvre(`<div class="pv-w"><i class="av">${j[1]}</i><h2>Voter pour ${n}${NB}?</h2></div><p class="pv-m">Ton vote est définitif.</p><div class="choix"><button class="noir" data-f="reviens" type="button">Annuler</button><button class="rouge" data-f="vote-oui" type="button">Voter</button></div>`,1)});
+PF.geste('choisit',b=>{const n=b.dataset.v,j=J.find(x=>x[0]===n);E.haut=$('.boite',stage()).scrollTop;PF.ouvre(`<div class="pv-w">${PHOTO(n,j[1])}<h2>Voter pour ${n}${NB}?</h2></div><p class="pv-m">Ton vote est définitif.</p><div class="choix"><button class="noir" data-f="reviens" type="button">Annuler</button><button class="rouge" data-f="vote-oui" type="button">Voter</button></div>`,1)});
 PF.geste('reviens',()=>{feuille();$('.voile:last-of-type .boite',stage()).scrollTop=E.haut||0});
 PF.geste('vote-oui',()=>{E.vote=1;PF.ferme();PF.redessine();PF.toast('Vote enregistré.')});
 

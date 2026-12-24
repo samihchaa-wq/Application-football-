@@ -18,7 +18,7 @@ const CLUB=[{id:'k',n:'Karim Benali',i:'KB',du:'2026-12-21',au:'2026-12-27',r:'V
 const TITRES=['En cours','À venir','Terminées'],TEINTE=['bord','',''];
 const groupes=(l,f)=>[0,1,2].map(k=>{const g=l.filter(p=>etat(p)===k).sort((x,y)=>k===2?(x.du<y.du?1:-1):(x.du<y.du?-1:1));return g.length?`<section class="bloc bu ${TEINTE[k]}" aria-label="${TITRES[k]}" data-cle="g${k}"><div class="tete"><h3>${TITRES[k]}</h3></div><ul class="lignes ip-l">${g.map(p=>f(p,k)).join('')}</ul></section>`:''}).join('');
 const mienne=(p,k)=>`<li data-cle="${p.id}"><h4>${maj(periode(p))}</h4>${p.r?`<p>${p.r}</p>`:''}${k<2?`<div class="gr2"><button class="noir" data-f="annule" data-v="${p.id}" type="button">Annuler</button><button class="noir" data-f="modifie" data-v="${p.id}" type="button">Modifier</button></div>`:''}</li>`;
-const sienne=p=>`<li class="ip-q"><i class="av">${p.i}</i><span><h4>${p.n}</h4><p>${maj(periode(p))}</p>${p.r?`<p>${p.r}</p>`:''}<small>Saisie le ${jour(p.s)}</small></span></li>`;
+const sienne=p=>`<li class="ip-q">${PHOTO(p.n,p.i)}<span><h4>${p.n}</h4><p>${maj(periode(p))}</p>${p.r?`<p>${p.r}</p>`:''}<small>Saisie le ${jour(p.s)}</small></span></li>`;
 const seule=(i,t,d,b='')=>`<section class="bloc seule" role="status">${i}<h2 class="cx-t">${t}</h2>${d?`<p>${d}</p>`:''}${b}</section>`;
 const indispo=()=>{
  const club=E.admin&&E.onglet==='club',l=club?E.club:E.moi;
