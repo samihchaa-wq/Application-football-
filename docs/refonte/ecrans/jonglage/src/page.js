@@ -10,7 +10,7 @@ const {scene,creer,vue,touche,ramasse}=P;
 /* ici, la réponse Présent ou Absent ne change pas le nombre de joueurs : c'est « Seul » ou « À deux » qui le fixe */
 P.venir=P.partir=()=>{};P.scene=function(m,o){scene.call(this,m,Object.assign({},o,{plus:0}))};
 /* les deux joueurs restent les mêmes d'un essai à l'autre */
-P.creer=function(x,y,o){const i=this.k=this.nous().length;return creer.call(this,x,y,Object.assign({niv:X.niv[i]||0},o))};
+P.creer=function(x,y,o){const i=this.k=this.nous().length;return creer.call(this,x,y,Object.assign({niv:X.niv[i]||0,toi:!i},o))};
 /* de près : la vue s'approche de sa place, sans le suivre quand il va chercher le ballon */
 P.vue=function(){
   const c=this,v=vue.call(c),j=X.pres&&X.n<2&&c.mode==='cercle'&&c.nous()[0];if(!j||!j.p)return v;

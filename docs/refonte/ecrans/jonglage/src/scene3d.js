@@ -366,10 +366,16 @@ function buts(){ /* poteaux ronds et filet */
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(new Float32Array(pt.flat()),3));const li=new T.LineSegments(geo,new T.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.62}));li.frustumCulled=false;g.add(li);
     cy([-W,0,0],[-W,H,0]);cy([W,0,0],[W,H,0]);cy([-W,H,0],[W,H,0]);g.position.set(0,LEV,dir*52.5);R.sc.add(g);return g})}
 
-function anneaux(){ /* les places libres, en pointillé sur l'herbe */
+/* le vert de « Présent » */
+const VERT='#43e894';
+function anneaux(){ /* les places libres, en pointillé sur l'herbe ; et sous ton joueur, un cercle plein bordé de sombre (opacité de 2 à 3) */
   const N=40,g=new T.PlaneGeometry(2,2).rotateX(-PI/2),a=new T.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('aC',a);
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:R.u.uTemps},vertexShader:'attribute vec4 aC;varying vec4 c;varying vec2 p;void main(){c=aC;p=position.xz;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec4 c;varying vec2 p;uniform float t;void main(){float r=length(p),w=fwidth(r)*1.1,an=smoothstep(.77-w,.77,r)*(1.-smoothstep(.95,.95+w,r)),a=atan(p.y,p.x)/6.2831853*10.+t*.35;
+   fragmentShader:`varying vec4 c;varying vec2 p;uniform float t;void main(){float r=length(p),w=fwidth(r)*1.1;
+     if(c.a>1.5){float b=smoothstep(.62-w,.62+w,r)*(1.-smoothstep(1.-2.*w,1.,r)),v=smoothstep(.72-w,.72+w,r)*(1.-smoothstep(.90-w,.90+w,r));gl_FragColor=vec4(mix(vec3(.004,.03,.012),c.rgb,v),(c.a-2.)*max(b*.62,v));
+#include <colorspace_fragment>
+     return;}
+     float an=smoothstep(.77-w,.77,r)*(1.-smoothstep(.95,.95+w,r)),a=atan(p.y,p.x)/6.2831853*10.+t*.35;
      gl_FragColor=vec4(c.rgb,c.a*an*(1.-smoothstep(.27,.33,abs(fract(a)-.5))));\n#include <colorspace_fragment>\n}`});
   const M=R.ann=new T.InstancedMesh(g,m,N);M.frustumCulled=false;M.renderOrder=2;R.sc.add(M);R.annC=a}
 
@@ -561,6 +567,7 @@ Object.assign(PF.terrain,{
   G.fin();R.H.fin();R.num.count=nn;R.num.instanceMatrix.needsUpdate=true;R.numC.needsUpdate=R.numO.needsUpdate=true;
   /* anneaux : les places libres */
   let na=0;const pose=(x,z,r,h,a)=>{if(na>=40)return;m4.makeScale(r,1,r);m4.setPosition(x,.05,z);R.ann.setMatrixAt(na,m4);const q=C(h);R.annC.setXYZW(na,q.r,q.g,q.b,a);na++};
+  for(const j of c.j)if(j.toi&&!(j.w&&t<j.w)&&!j.sort){const e=.17*c.Tj;pose(j.x-e*sn,j.y-e*cs,.53*c.Tj*(j.gr||1)*Math.max(.04,j.s.x),VERT,2+clamp(j.s.x))}
   if(c.mode==='cercle'){const ap=clamp(c.t*4.5-.9);c.places.forEach((p,i)=>{if(!p.q){const[x,z]=c.xy(p);pose(x,z,Math.min(TAU*RAYON/c.places.length*.40,1.08)*(1+.05*Math.sin(t*3+i)),'#ffffff',ap*.98)}})}
   R.ann.count=na;R.ann.instanceMatrix.needsUpdate=true;R.annC.needsUpdate=true;
   /* ballon */
@@ -642,6 +649,7 @@ PF.terrain.aplat=function(){
   if(!c.vueLarge){x.lineCap='butt';for(const g of[-1,1])trait([[g*H,0],[g*(to>.02?34:40),0]],l,use);arc(RAYON,-PI/2,-PI/2+TAU*c.arc*clamp(c.traitS.x*1.3),l,use);if(c.fait>.001)arc(RAYON,-PI/2,-PI/2+TAU*c.fait,l,'#fff');x.lineCap='round';
    c.peindre();x.globalCompositeOperation='screen';x.globalAlpha=c.txt.a||c.txt.ha?clamp(c.txt.p):0;x.drawImage(c.cvT,-GT,-GT+(c.dz||0),2*GT,2*GT);x.globalCompositeOperation='source-over';x.globalAlpha=1}
   if(c.mode==='cercle')for(const p of c.places)if(!p.q){const[X,Y]=c.xy(p);x.save();x.translate(X,Y);x.rotate(c.t*.2);x.setLineDash([.38,.32]);arc(.9,0,TAU,.16,'#fff');x.restore()}
+  for(const j of c.j)if(j.toi&&!(j.w&&c.t<j.w)&&!j.sort){x.save();x.translate(j.x-.06*c.Tj*s,j.y-.06*c.Tj*o);const r=.43*c.Tj*(j.gr||1);arc(r,0,TAU,.24*c.Tj,'rgba(6,30,14,.6)');arc(r,0,TAU,.11*c.Tj,VERT);x.restore()}
   if(c.eauS>.02)for(const g of[-1,1]){const a=c.t*TAU/EAU.tour,por=Math.min(EAU.r,Math.max(2,(c.V.cy.x-c.zone.y-2*PF.rac.y-8)/k));x.save();x.translate(g*EAU.x,-.6);for(let i=1;i<9;i++){x.beginPath();x.moveTo(0,0);x.arc(0,0,por*c.eauS*(1-.03*i),a-.07*i,a+.03);x.fillStyle='rgba(235,248,250,.055)';x.fill()}x.restore();for(const[r,h]of[[.55,NOIR],[.3,'#ffc21f']]){x.beginPath();x.arc(g*EAU.x,-.2,r,0,TAU);x.fillStyle=h;x.fill()}}
   /* les joueurs et le ballon, du plus loin au plus proche */
   x.setTransform(q,0,0,q,0,0);const b=c.b,tracteur=j=>{ /* de profil ; quand il tourne, il se replie comme une carte */
