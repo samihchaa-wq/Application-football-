@@ -1,0 +1,49 @@
+# Refonte visuelle : où on en est
+
+Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses lignes.
+
+États : **à faire**, **en cours**, **montré** (attend l'accord), **validé**.
+
+| N° | Écran | Qui | État |
+|---|---|---|---|
+| | Accueil de l'appli | premier Claude | validé (`valides/1-accueil.html`) |
+| 1 | Page vitrine (pub) | premier Claude | à faire, en dernier : elle montrera les écrans validés |
+| 2 | Fiche match et ses onglets | premier Claude | validé (`valides/2-fiche-match.html`) |
+| 3 | Live du match | premier Claude | validé (`valides/3-live.html`) |
+| 4 | Compte rendu | premier Claude | montré (`valides/4-compte-rendu.html`) |
+| 5 | Composition sur le terrain | premier Claude | à faire |
+| 6 | Récap de l'année et Ballon d'or | premier Claude | à faire |
+| 7 | Statistiques | premier Claude | à faire |
+| 8 | Calendrier | premier Claude | à faire |
+| 9 | Fiche joueur et classements | premier Claude | à faire |
+| 10 | Armoire à badges | premier Claude | à faire |
+| 11 | Pronostic | premier Claude | à faire |
+| 12 | Vote de l'Homme du match | premier Claude | à faire |
+| 13 | Classement des pronos | premier Claude | à faire |
+| 14 | Réglages du club | premier Claude | à faire |
+| 15 | Profil | premier Claude | à faire |
+| 16 | Identité du club et maillots | second Claude | à faire |
+| 17 | Badges (admin) | second Claude | à faire |
+| 18 | Licences et dépenses | second Claude | à faire |
+| 19 | Abonnement et factures | second Claude | à faire |
+| 20 | Saisons | second Claude | à faire |
+| 21 | Envoyer une notification | second Claude | à faire |
+| 22 | Réglages des notifications | second Claude | à faire |
+| 23 | Espace gestionnaire | second Claude | à faire |
+| 24 | Connexion | second Claude | à faire, en premier |
+| 25 | Inscription | second Claude | à faire, avec Connexion |
+| 26 | Mot de passe oublié ou à changer | second Claude | à faire, avec Connexion |
+| 27 | Choix du club | second Claude | à faire |
+| 28 | Nouvelles conditions | second Claude | à faire |
+| 29 | Menus Paramètres et Admin | second Claude | à faire |
+| 30 | Notifications (cloche) | second Claude | à faire |
+| 31 | Indisponibilités | second Claude | à faire |
+| 32 | Textes légaux | second Claude | à faire |
+| 33 | Pages d'erreur | second Claude | à faire |
+
+## Morceaux communs
+
+- Validés avec les quatre écrans : boutons, choix, bulles, listes, messages, questions, feuilles, menu du bas.
+- À faire valider avec Connexion : champ de texte, message d'erreur sous le champ, lien souligné, traits d'étapes.
+
+Aucun de ces écrans n'est encore dans l'appli : ce sont des maquettes. Le passage dans l'appli viendra ensuite, avec un plan et un accord à part.

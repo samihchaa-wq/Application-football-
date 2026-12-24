@@ -1,6 +1,16 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 24 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+
+## Refonte visuelle : maquettes (24/12/2026, branche claude/epic-ptolemy-bxwum6)
+
+- **Rien n'a changé dans l'appli.** Il n'y a que des maquettes, et un dossier qui permet à deux assistants de dessiner de la même main : `docs/refonte/`.
+- À lire dans l'ordre : `docs/refonte/LISEZ-MOI.md` (règles, DA, méthode, outils), puis `docs/refonte/ETAT.md` (qui fait quel écran, ce qui est validé).
+- Validés : accueil, fiche match, live. Montré, en attente d'accord : compte rendu. Les quatre pages sont dans `docs/refonte/valides/`.
+- Partage : écrans 1 à 15 ici, 16 à 33 par un second compte Claude, chacun sur sa branche et dans ses dossiers.
+- Règle : pas de code de l'appli avant un accord explicite, puis un plan. La page vitrine passe en dernier.
+- Défaut trouvé dans l'appli actuelle, non corrigé : dans le compte rendu, un joueur convoqué ne peut pas être retiré (toucher un remplaçant n'ouvre jamais la question « Retirer … ? »). La maquette lui donne un bouton visible.
+- Pas vérifié : la fluidité des maquettes sur un vrai iPhone.
 
 ## Logos, badges et photos nets (23/12/2026, branche claude/charming-wozniak-wdp44x)
 

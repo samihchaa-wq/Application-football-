@@ -1,0 +1,214 @@
+/* appli.css : la direction artistique de l'appli, telle que validée sur l'accueil, la fiche match, le Live et le compte rendu.
+   Mêmes noms de classes que ces quatre maquettes : un morceau peut passer de l'une à l'autre.
+
+   L'écriture n'a que trois tailles : --grand (24) les titres, --texte (18) tout ce qui se lit ou se touche, --petit (15) les bandeaux et les précisions.
+   Seule exception, le score d'un match (44). Fine partout (400), 500 pour un titre ou ce qui est ouvert, 600 pour la date, l'heure, le score
+   et les boutons rouges. Rien n'est plus gras. Un texte ne rapetisse jamais pour tenir : il passe à la ligne.
+
+   Les couleurs. Le fond est presque noir, une bulle par sujet, un bandeau plus clair en haut de chaque bulle.
+   Ardoise : ce qui n'a pas de couleur à soi. Bleu marine : un match. Vert : ta réponse, les convoqués. Or : à compléter, en attente.
+   Bordeaux : les absents. Bleu nuit : la météo. Rouge : ce qui se fait maintenant, et ce qui est choisi. Noir : un autre bouton, une case. */
+.stage{
+  --sol:#0b0f14;--encre:#f2f4f7;--gris:#c3cbd4;
+  --ardoise:#1f2733;--ardoise-b:#364152;
+  --marine:#0f2557;--bleu:#1d3f8a;
+  --vert:#0d3420;--vert-b:#165c35;--sapin:#0f4526;
+  --or:#3d2f0a;--or-b:#6a4c0b;
+  --bordeaux:#36141b;--bordeaux-b:#742231;
+  --ciel:#12333f;--ciel-b:#1c5365;
+  --rouge:#d71932;--ambre:#ffb020;
+  --gagne:#34c98a;--nul:#ffb020;--perdu:#ff5a6a; /* victoire, nul, défaite : toujours avec le mot à côté */
+  --oui:#43e894;--non:#ff7480;                   /* présent, absent */
+  --bord:#7f8c99;                                /* le tour d'une case à cocher ou d'un champ : contraste 4 avec l'ardoise */
+  --e:10px; /* l'espace entre les bulles, le même partout */
+  --m:14px; /* la marge à l'intérieur d'une bulle */
+  --doux:cubic-bezier(.2,.9,.25,1);
+  --grand:24px;--texte:18px;--petit:15px;
+  background:var(--sol);color:var(--encre);font-family:"Sofia Sans Condensed",sans-serif;font-size:var(--texte);line-height:21px;font-weight:400;
+}
+.stage b{font-weight:600}
+.stage ul,.stage ol{list-style:none;margin:0;padding:0}
+.stage h2,.stage h3{font-size:inherit;line-height:inherit;font-weight:500}
+.stage :focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* au doigt, rien n'est entouré d'avance : un contour ferait croire que le choix est déjà fait. Il ne sert qu'au clavier */
+.doigt .stage :focus-visible:not(input,textarea){outline:none}
+.calme .stage *,.calme .stage *::before,.calme .stage *::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+
+/* ============ la page ============ */
+.ecr{flex:1 1 0;min-height:0;position:relative;display:flex;flex-direction:column}
+/* une page d'accueil d'onglet : son titre en grand, ses icônes à droite, sans mots dessous (leur nom est dit au lecteur d'écran) */
+.hd{flex:none;height:52px;display:flex;align-items:center}
+.hd h1{flex:1 1 0;min-width:0;padding-left:calc(var(--e) + var(--m));font-size:var(--grand);line-height:52px;font-weight:500;white-space:nowrap}
+.acts{display:flex;gap:4px;padding-right:calc(var(--e) + 4px)}
+.act{position:relative;flex:none;width:46px;height:46px;display:grid;place-items:center}
+.act .ico{width:27px;height:27px;transition:transform .5s var(--ressort)}
+.act:active .ico{transform:scale(.9);transition-duration:.08s}
+.act i{position:absolute;top:3px;left:24px;min-width:23px;height:18px;border-radius:9px;padding:0 5px;background:var(--rouge);color:#fff;font-style:normal;font-weight:600;font-size:var(--petit);line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--sol)}
+/* une page qu'on ouvre : la flèche pour revenir, puis son titre */
+.fh{flex:none;position:relative;z-index:1;min-height:52px;display:flex;align-items:center;padding-right:calc(var(--e) + 4px)}
+.fh h1{flex:1;min-width:0;font-size:var(--grand);line-height:28px;font-weight:500;text-wrap:balance}
+/* ce qui défile s'éteint doucement avant d'arriver sous le titre */
+.fh::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(var(--sol),rgba(11,15,20,0));opacity:0;transition:opacity .2s;pointer-events:none}
+.defile .fh::after{opacity:1}
+.retour{flex:none;width:44px;height:48px;margin-left:12px;display:grid;place-items:center}
+.retour .ico{width:27px;height:27px;transition:transform .5s var(--ressort)}
+.retour:active .ico{transform:translateX(-4px);transition-duration:.08s}
+/* le contenu défile ; .centre le met au milieu quand il est plus court que l'écran */
+.fc{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;display:flex;flex-direction:column}
+.fc::-webkit-scrollbar{display:none}
+.fc>*{flex:none}
+.fc.centre::before,.fc.centre::after{content:"";flex:1 0 0}
+/* le bouton principal d'une page reste en bas, sous le pouce */
+.rep{flex:none;position:relative;padding:10px;background:var(--ardoise)}
+.rep::before{content:"";position:absolute;left:calc(-1*var(--e));right:calc(-1*var(--e));bottom:100%;height:18px;background:linear-gradient(rgba(11,15,20,0),var(--sol));pointer-events:none}
+
+/* ============ les bulles ============ */
+.bloc{flex:none;margin:0 var(--e) var(--e);border-radius:26px}
+.bu{overflow:hidden;background:var(--ardoise)}
+.tete{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px var(--m);background:var(--ardoise-b);font-size:var(--petit);line-height:19px;text-align:left}
+.bu.match{background:var(--marine)}.bu.match>.tete{background:var(--bleu)}
+.bu.vert{background:var(--vert)}.bu.vert>.tete{background:var(--vert-b)}
+.bu.or{background:var(--or)}.bu.or>.tete{background:var(--or-b)}
+.bu.bord{background:var(--bordeaux)}.bu.bord>.tete{background:var(--bordeaux-b)}
+.bu.ciel{background:var(--ciel)}.bu.ciel>.tete{background:var(--ciel-b)}
+.dans{padding:12px var(--m) 14px} /* un texte ou un formulaire dans une bulle */
+.dans>p{color:var(--gris);text-wrap:pretty}
+.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--e);margin:0 var(--e) var(--e)} /* deux petites bulles côte à côte */
+.duo>*{min-width:0;border-radius:26px}
+/* une bulle qui se déplie : <button class="tete" aria-expanded> puis <div class="pli"><div>…</div></div> */
+button.tete{align-items:center;width:100%;height:44px;font-size:var(--texte)}
+button.tete h3{flex:1}
+button.tete .ico{width:24px;height:24px;margin:0 -4px 0 6px;transition:transform .35s var(--doux)}
+.tete[aria-expanded=true] .ico{transform:rotate(180deg)}
+.pli{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s var(--doux)}
+.pli>*{min-height:0;overflow:hidden}
+.tete[aria-expanded=false]+.pli{grid-template-rows:0fr}
+.tete[aria-expanded=false]+.pli>*{visibility:hidden;transition:visibility 0s .35s}
+
+/* ============ les boutons ============ */
+/* rouge : l'action de la page, une seule à la fois. Noir : les autres */
+.rouge,.noir{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;padding:6px 14px;border-radius:16px;line-height:20px;text-align:center;transition:transform .5s var(--ressort),opacity .2s}
+.rouge{background:var(--rouge);color:#fff;font-weight:600}
+.noir{background:var(--sol)}
+.rouge:active,.noir:active{transform:scale(.96);transition-duration:.08s}
+.rouge:disabled,.noir:disabled{opacity:.42;cursor:default}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px} /* noir à gauche pour renoncer, rouge à droite */
+.choix.un{grid-template-columns:1fr}
+/* un bouton rond et son mot */
+.rd{display:grid;grid-template-rows:44px 18px;justify-items:center;align-items:center;gap:2px;min-width:0;font-size:var(--petit);line-height:18px;font-weight:500}
+.rd i{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:22px;background:var(--sol);transition:transform .4s var(--ressort)}
+.rd .ico{width:25px;height:25px}
+.rd:active i{transform:scale(.9);transition-duration:.08s}
+.rd:disabled{opacity:.42;cursor:default}
+/* Présent, Absent : le mot en vert ou en rouge sur du noir. Choisi, la couleur remplit le bouton depuis le doigt et le mot devient noir */
+.pa{display:flex;gap:10px}
+.p{position:relative;overflow:hidden;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:54px;border-radius:16px;background:var(--sol);font-weight:600;transition:transform .5s var(--ressort),color .15s}
+.p::before{content:"";position:absolute;left:var(--px,50%);top:var(--py,50%);width:2px;height:2px;margin:-1px;border-radius:50%;opacity:0;transform:scale(0)}
+.p>*{position:relative}
+.p:active{transform:scale(.96);transition-duration:.08s}
+.p .ico{stroke:currentColor;stroke-width:20;stroke-linejoin:round}
+.oui{color:var(--oui)}.non{color:var(--non)}
+.oui::before{background:var(--oui)}.non::before{background:var(--non)}
+.p[aria-pressed=true]{color:#000}
+.p[aria-pressed=true]::before{opacity:1;transform:scale(420);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+
+/* ============ choisir ============ */
+/* une seule façon de montrer ce qui est choisi : le rouge plein. Là où l'on peut poser ce qu'on a choisi : un tour blanc */
+.og{position:relative;flex:none;display:flex;height:50px;margin:0 var(--e) var(--e);padding:0 5px;border-radius:25px;background:var(--ardoise)}
+.og button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:50px;color:var(--gris);transition:color .2s}
+.og [aria-selected=true]{color:#fff;font-weight:500}
+.pil{position:absolute;left:0;top:5px;height:40px;border-radius:20px;background:var(--rouge)}
+/* le même choix à l'intérieur d'une bulle */
+.seg{position:relative;display:flex;padding:0 4px;border-radius:24px;background:var(--sol)}
+.seg button{position:relative;z-index:1;flex:1 1 0;min-width:0;min-height:52px;padding:4px 6px;line-height:20px;color:var(--gris);transition:color .2s}
+.seg [aria-selected=true]{color:#fff;font-weight:500}
+.seg .pil{top:4px;height:calc(100% - 8px)}
+/* des boutons noirs dont un ou plusieurs passent au rouge */
+.gr2,.gr3{display:grid;gap:8px}
+.gr2{grid-template-columns:1fr 1fr}.gr3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gr2 [aria-pressed=true],.gr3 [aria-pressed=true]{background:var(--rouge);color:#fff}
+/* une case à cocher, un interrupteur : toute la ligne se touche */
+.coche,.gard{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:6px 0;text-align:left}
+.coche span,.gard span{flex:1;min-width:0;text-wrap:pretty}
+.coche i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--bord)}
+.coche i .ico{width:20px;height:20px;transform:scale(0);transition:transform .4s var(--ressort)}
+.coche[aria-checked=true] i{background:var(--rouge);box-shadow:none}
+.coche[aria-checked=true] i .ico{transform:none}
+.gard i{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--sol);transition:background .2s}
+.gard i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .4s var(--ressort),background .2s}
+.gard[aria-checked=true] i{background:var(--rouge)}
+.gard[aria-checked=true] i::after{background:#fff;transform:translateX(20px)}
+
+/* ============ les listes ============ */
+/* une ligne : son icône, son nom, une précision dessous, son état à droite. Le chevron veut dire « ça ouvre quelque chose » */
+.lignes>li+li{border-top:1px solid rgba(255,255,255,.13)}
+.ligne{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px var(--m);text-align:left}
+button.ligne{padding-right:9px}
+.ligne>.ico{width:24px;height:24px}
+.ligne>span{flex:1;min-width:0;text-wrap:pretty}
+.ligne small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ligne em{flex:none;max-width:45%;font-style:normal;text-align:right;color:var(--gris)}
+.ligne>.ico.va{width:22px;height:22px;color:var(--gris);transition:transform .5s var(--ressort)}
+.ligne:active>.ico.va{transform:translateX(4px);transition-duration:.08s}
+/* une seule ligne, dans sa propre bulle */
+.voir{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 2*var(--e));min-height:50px;padding:6px 9px 6px var(--m);background:var(--ardoise);text-align:left}
+.voir .ico{width:22px;height:22px;color:var(--gris)}
+/* un joueur : ses initiales dans un rond */
+.av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);font-style:normal;font-size:var(--petit);line-height:1;font-weight:500;letter-spacing:.02em}
+
+/* ============ les messages ============ */
+/* quelque chose à faire : or. Une simple information : ardoise */
+.av2{display:flex;align-items:center;gap:10px;padding:10px 10px 10px var(--m);background:var(--or)}
+.av2 p{flex:1;min-width:0;line-height:20px;text-wrap:pretty}
+.av2 .ico{width:23px;height:23px;color:var(--ambre)}
+.av2 .rouge,.av2 .noir{flex:none;width:auto;min-height:46px;padding:4px 17px}
+.av2.gr{background:var(--ardoise)}.av2.gr .ico{color:var(--gris)}
+/* rien à montrer, une panne : une phrase, ce qu'on peut faire, un bouton */
+.seule{padding:22px var(--m);background:var(--ardoise);text-align:center}
+.seule>.ico:first-child{width:30px;height:30px;margin:0 auto 8px}
+.seule p{text-wrap:balance}
+.seule p+p{margin-top:6px;color:var(--gris)}
+.seule .rouge,.seule .noir{width:auto;min-width:200px;margin:14px auto 0;padding:0 24px}
+/* un mot en bas de l'écran, quelques secondes. Au-dessus du menu, ou du bouton rouge du bas */
+.toast{position:absolute;left:50%;bottom:calc(var(--bas,0px) + 16px);z-index:6;width:max-content;max-width:calc(100% - 40px);transform:translate(-50%,24px);background:#f2f4f7;color:#0b0f14;font-weight:500;padding:11px 18px;border-radius:12px;opacity:0;pointer-events:none;text-align:center;text-wrap:balance;transition:transform .45s var(--ressort),opacity .15s}
+.toast.la{opacity:1;transform:translate(-50%,0)}
+/* une question au milieu, ou une feuille qui monte du bas */
+.voile{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:0 20px;background:rgba(4,7,10,.66)}
+.voile.bas-f{align-items:flex-end;padding:0}
+.boite{width:100%;max-height:calc(100% - 44px);padding:20px;border-radius:26px;background:var(--ardoise);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.boite::-webkit-scrollbar{display:none}
+.bas-f .boite{padding:20px 20px 22px;border-radius:26px 26px 0 0}
+.boite h2{font-size:var(--grand);line-height:28px;font-weight:500;text-wrap:balance}
+.boite h2+p{margin-top:8px;color:var(--gris);text-wrap:pretty}
+.boite .lignes{margin:10px calc(-1*var(--m)) -8px}
+
+/* ============ le menu du bas ============ */
+.nav{flex:none;position:relative;z-index:3;display:flex;height:62px;padding:0 var(--m);background:var(--ardoise);color:var(--gris)}
+.nav button{position:relative;flex:1;display:grid;grid-template-rows:32px 18px;align-content:center;justify-items:center;align-items:center;font-size:var(--petit);line-height:18px;transition:color .2s}
+.nav .ico{width:25px;height:25px;transition:transform .5s var(--ressort)}
+.nav button:active .ico{transform:scale(.9);transition-duration:.08s}
+.nav [aria-current]{color:#fff;font-weight:500}
+.nav .blob{position:absolute;left:0;top:7px;width:60px;height:32px;border-radius:16px;background:var(--rouge)}
+
+/* ============ à faire valider avec l'écran Connexion ============
+   Aucun des écrans validés n'a de vrai formulaire. Voici ce que je propose, à partir des points 1, 2, 3, 8 et 9 de l'audit. */
+/* un champ : son nom au-dessus, jamais dedans ; un tour qui se voit (contraste 4) ; blanc quand on écrit ; ce qui ne va pas est écrit dessous */
+.champ{display:block;margin-top:14px}
+.champ:first-child{margin-top:0}
+.champ>span{display:block;line-height:20px}
+.champ small,.faute{display:block;margin-top:6px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.champ .z{position:relative;display:flex;margin-top:6px}
+.champ input,.champ textarea{flex:1;min-width:0;width:100%;height:52px;margin:0;padding:0 var(--m);border:0;border-radius:16px;background:var(--sol);color:var(--encre);font:inherit;box-shadow:inset 0 0 0 2px var(--bord);transition:box-shadow .15s;user-select:text;-webkit-user-select:text;-webkit-appearance:none;appearance:none}
+.champ textarea{height:auto;min-height:96px;padding:12px var(--m);resize:none}
+.champ input::placeholder,.champ textarea::placeholder{color:var(--gris);opacity:1}
+.champ input:focus,.champ textarea:focus{outline:none;box-shadow:inset 0 0 0 3px #fff}
+.champ .oeil{position:absolute;right:4px;top:4px;width:44px;height:44px;display:grid;place-items:center;border-radius:14px}
+.champ:has(.oeil) input{padding-right:50px}
+.champ.ko input,.champ.ko textarea{box-shadow:inset 0 0 0 3px var(--perdu)}
+.faute{color:var(--non)}
+/* un lien : souligné, blanc. Le rose ressemble trop à une erreur */
+.lien{min-height:44px;padding:0 2px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+/* où on en est dans un formulaire en plusieurs pages */
+.pas-a-pas{display:flex;gap:6px;margin:2px calc(var(--e) + var(--m)) 16px}
+.pas-a-pas i{flex:1;height:4px;border-radius:2px;background:var(--ardoise-b);transition:background .3s}
+.pas-a-pas i.fait{background:#fff}
