@@ -24,8 +24,8 @@ Les 33 écrans, qui les dessine et ce qui est validé. Chacun ne modifie que ses
 | 15 | Profil | second Claude | **validé** (`ecrans/profil`), avec l'avatar |
 | 16 | Identité du club et maillots | second Claude | validé (`ecrans/identite-maillots`) |
 | 17 | Badges (admin) | second Claude | validé (`ecrans/badges-admin`) |
-| 18 | Licences et dépenses | second Claude | à faire |
-| 19 | Abonnement et factures | second Claude | à faire |
+| 18 | Licences et dépenses | second Claude | montré (`ecrans/licences`) |
+| 19 | Abonnement et factures | second Claude | montré (`ecrans/abonnement`) |
 | 20 | Saisons | second Claude | à faire |
 | 21 | Envoyer une notification | second Claude | à faire |
 | 22 | Réglages des notifications | second Claude | à faire |

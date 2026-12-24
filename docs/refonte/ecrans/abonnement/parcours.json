@@ -1,0 +1,7 @@
+{
+  "essai": ["@paie"],
+  "actif": ["@telecharge/La facture"],
+  "merci": ["@relit"],
+  "contrat": ["@accepte", "@accord", "@accord,@accepte"],
+  "panne": ["@relit"]
+}
