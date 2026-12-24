@@ -23,11 +23,10 @@ const rien='<p class="bloc bu ef-rien" role="status" hidden>Aucun joueur à ce n
 
 /* ================= la liste, vue par un joueur ================= */
 const NOMS=['Adam','Aurélien','Baptiste','Corentin','Driss','Franck','Gaël','Hugo','Karim','Margaux','Pierre-Emmanuel','Rayan','Samba','Théo','Thomas Pe.','Thomas Ra.','Tiago','Yanis'];
-const MOI='Corentin';
-const joueurs=()=>NOMS.map(n=>({n,gardien:n==='Yanis',coach:n==='Franck',tel:n===MOI?'06 00 00 00 12':''}));
+const joueurs=()=>NOMS.map(n=>({n,gardien:n==='Yanis',coach:n==='Franck'}));
 const effectif=()=>({titre:'Effectif',retour:1,centre:!E.l.length,corps:E.panne===2?seule('<i class="attend"></i>','Un instant…',''):E.panne?seule(ico('sans_reseau'),'Chargement impossible','L’effectif n’a pas pu s’ouvrir. Réessaie.','<button class="noir" data-f="reessaie" type="button">Réessayer</button>')
  :!E.l.length?seule(ico('groupe'),'Effectif vide','Les joueurs apparaîtront ici dès qu’un responsable aura validé leur compte.')
- :cherche('Chercher un joueur')+PF.bulle(s(E.l.length,'joueur'),`<ul class="lignes">${E.l.map(p=>`<li data-nom="${p.n}"><div class="ef-l">${tete(p.n)}<span>${p.n}${role(p).length?`<small>${role(p).join(' · ')}</small>`:''}${p.tel?`<small>${p.tel}, visible par toi et les responsables</small>`:''}</span></div></li>`).join('')}</ul>`)+rien});
+ :cherche('Chercher un joueur')+PF.bulle(s(E.l.length,'joueur'),`<ul class="lignes">${E.l.map(p=>`<li data-nom="${p.n}"><div class="ef-l">${tete(p.n)}<span>${p.n}${role(p).length?`<small>${role(p).join(' · ')}</small>`:''}</span></div></li>`).join('')}</ul>`)+rien});
 PF.geste('reessaie',()=>{E.panne=2;PF.redessine();clearTimeout(attente);attente=setTimeout(()=>{E.panne=0;if(!E.l.length)E.l=joueurs();PF.redessine()},900)});
 
 /* ================= les membres, vus par un responsable ================= */
@@ -128,7 +127,7 @@ PF.geste('sort',()=>PF.question('Se déconnecter'+NB+'?','','Se déconnecter',()
 const S=(groupe,id,nom,avant,ecran,plus,dit)=>PF.situation({id,groupe,nom,avant,ecran,dit,debut(){clearTimeout(attente);clearTimeout(glisse);const x=typeof plus==='function'?plus():plus;E={l:MEMBRES(),a:VENIR(),o:'v',f:FILE(),g:G(),m:'5',ecran,...x}}});
 const qui=n=>()=>{const l=MEMBRES();return{l,p:l.find(p=>p.n===n)}};
 const J='Un joueur',R='Un responsable',W='Liste d’attente',I='Invités';
-S(J,'effectif','Effectif','effectif',effectif,()=>({l:joueurs()}),['Le nombre de joueurs et une recherche : pratique à trente.','Deux joueurs du même prénom ne se confondent plus.']);
+S(J,'effectif','Effectif','effectif',effectif,()=>({l:joueurs()}),['Le nombre de joueurs et une recherche : pratique à trente.','Deux joueurs du même prénom ne se confondent plus.','Aucun numéro dans la liste : un joueur voit le sien dans son Profil.']);
 S(J,'effectif-vide','Effectif vide','effectif',effectif,{l:[]},[]);
 S(J,'effectif-panne','Pas de réseau','effectif',effectif,{l:[],panne:1},[]);
 S(J,'attente-compte','Compte en attente','compte-attente',attend,{},['Les mots d’aujourd’hui.']);
