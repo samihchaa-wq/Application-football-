@@ -105,7 +105,7 @@ void main() {
 """)
 S = 'package:petit_filet/features/sports_management/'
 M = 'package:petit_filet/features/matches/'
-m['ecrit']('fiche', 'sports_management/presentation/admin_squad_plan_visual_review_test.dart', [
+BASE = ('sports_management/presentation/admin_squad_plan_visual_review_test.dart', [
     'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart',
     'package:petit_filet/features/auth/presentation/auth_state.dart',
     'package:petit_filet/features/club/data/club_repository.dart',
@@ -118,6 +118,8 @@ m['ecrit']('fiche', 'sports_management/presentation/admin_squad_plan_visual_revi
     S + 'presentation/widgets/match_availability_board_card.dart',
     S + 'presentation/match_lineup_page.dart', S + 'data/match_availability_board_repository.dart',
     'package:go_router/go_router.dart', 'package:flutter/services.dart',
+    S + 'data/internal_match_composition_repository.dart', S + 'domain/internal_match_composition.dart',
+    S + 'data/player_identity_repository.dart', S + 'domain/player_position_profiles.dart', S + 'domain/football_formation.dart',
     S + 'data/sport_match_finalization_repository.dart', S + 'domain/sport_match_finalization.dart',
 ], """
 final _j = DateTime.now().toUtc();
@@ -172,8 +174,31 @@ MatchConvocations _toutes({int limite = 14, bool vide = false, bool verrou = fal
 
 MatchAvailability _dispo({String s = 'no_response', bool peut = true, DateTime? fin}) => MatchAvailability(matchId: _matchId, participantId: 'p', seasonPlayerId: 's', isEligible: true, status: MatchAvailabilityStatus.values.firstWhere((v) => v.name == s, orElse: () => MatchAvailabilityStatus.noResponse), privateComment: null, updatedAt: null, availabilityState: 'open', opensAt: DateTime.now().subtract(const Duration(days: 3)), kickoffAt: _quand, canRespond: peut && fin == null, compositionState: 'draft', unavailabilityEndsOn: fin, unavailabilityReason: fin == null ? null : 'Vacances');
 
+/// [n] joueurs sur le terrain, les autres sur le banc.
+MatchComposition _feuille(int n, {bool publiee = false}) {
+  final slots = formationForCode('4-2-1-3').slots;
+  return MatchComposition(matchId: _matchId, formationCode: '4-2-1-3', status: publiee ? 'published' : 'draft', version: publiee ? 1 : 0, hasUnpublishedChanges: false, squadSizeExceptionApproved: false, publishedAt: publiee ? DateTime.now() : null, entries: [
+    for (final (i, j) in [..._conv, 'Léo'].indexed)
+      MatchCompositionEntry(participantId: j, seasonPlayerId: j, guestPlayerId: j == 'Léo' ? j : null, displayName: j, isGuest: j == 'Léo', isGoalkeeper: i == 0, zone: i < n ? MatchCompositionZone.field : MatchCompositionZone.bench, x: i < n ? slots[i].position.dx : null, y: i < n ? slots[i].position.dy : null, slotLabel: i < n ? slots[i].label : null, sortOrder: i, availabilityStatus: 'available', convocationStatus: 'convoked', selectionStatus: i < n ? 'starter' : 'substitute'),
+  ]);
+}
+
+class _Entre implements InternalMatchCompositionRepository {
+  _Entre(this.c);
+  InternalMatchComposition? c;
+  @override
+  Future<InternalMatchComposition?> fetch(String matchId) async => c;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Match entre nous : les [a] premiers à l'équipe 1, les [b] suivants à la 2.
+InternalMatchComposition _nous(int a, int b, {bool ligne = false, bool long = false}) => InternalMatchComposition(matchId: _matchId, team1Name: long ? 'Les anciens du mardi soir et leurs cousins' : 'Équipe 1', team2Name: 'Équipe 2', team1JerseyId: 'france', online: ligne, entries: [
+  for (final (i, j) in [..._conv, 'Léo'].indexed) InternalCompositionEntry(participantId: j, seasonPlayerId: j, displayName: j, isGuest: false, isGoalkeeper: i == 0, teamNo: i < a ? 1 : i < a + b ? 2 : null, sortOrder: i),
+]);
+
 void main() {
-  Future<void> ouvre(WidgetTester t, {bool admin = true, String onglet = 'info', MatchConvocations? c, String type = 'championnat', bool chezNous = true, DateTime? quand, bool panne = false, bool rencontres = true, String? maillot = 'france', MatchAvailability? moi, double? h}) async {
+  Future<void> ouvre(WidgetTester t, {bool admin = true, String onglet = 'info', MatchConvocations? c, String type = 'championnat', bool chezNous = true, DateTime? quand, bool panne = false, bool rencontres = true, String? maillot = 'france', MatchAvailability? moi, double? h, _FakeMatchCompositionRepository? feuille, InternalMatchComposition? nous}) async {
     telephone(t, h ?? 852);
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('dev.fluttercommunity.plus/connectivity'), (_) async => ['wifi']);
     t.binding.defaultBinaryMessenger.setMockStreamHandler(const EventChannel('dev.fluttercommunity.plus/connectivity_status'), MockStreamHandler.inline(onListen: (_, e) {}));
@@ -184,7 +209,10 @@ void main() {
     c ??= _toutes(nous: type == 'entre_nous');
     await t.pumpWidget(appli(admin ? AdminSquadPlanPage(initialMatchId: _matchId, initialStep: onglet, showPredictionStep: true) : const MatchLineupPage(matchId: _matchId), reglages: [
       sportWaitlistRepositoryProvider.overrideWithValue(_Rappels(c, c.players.where((p) => p.availabilityStatus == 'no_response').length, type == 'entre_nous')),
-      matchCompositionRepositoryProvider.overrideWithValue(_FakeMatchCompositionRepository()),
+      matchCompositionRepositoryProvider.overrideWithValue(feuille ?? _FakeMatchCompositionRepository()),
+      publishedMatchCompositionProvider(_matchId).overrideWith((ref) async => feuille?.saved),
+      internalMatchCompositionRepositoryProvider.overrideWithValue(_Entre(nous)),
+      playerPositionArchiveProvider.overrideWith((ref) async => {for (final (i, n) in _conv.indexed) n: PlayerPositionProfile(displayName: n, appearances: 9, totalWeight: 9, samples: [PlayerPositionSample(i < 4 ? 'DC' : i < 8 ? 'MC' : 'BU', 9)])}),
       sportMatchFinalizationRepositoryProvider.overrideWithValue(_Fin()),
       sportsManagementEnabledProvider.overrideWithValue(true),
       isAdminViewProvider.overrideWithValue(admin),
@@ -205,6 +233,8 @@ void main() {
     }
   }
 
+""")
+m['ecrit']('fiche', *BASE[:2], BASE[2] + """
   photographie('info', (t) async {
     await ouvre(t, admin: false);
     await photo(t, 'f-info');
@@ -260,6 +290,79 @@ void main() {
   photographie('entre nous', (t) async {
     await ouvre(t, onglet: 'effectif', type: 'entre_nous');
     await photo(t, 'f-nous');
+  });
+}
+""")
+m['ecrit']('compo', *BASE[:2], BASE[2] + """
+  Future<void> touche(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f.first);
+    await t.pump();
+    await t.tap(f.first, warnIfMissed: false);
+    await attends(t);
+  }
+  Finder dit(String d) => find.bySemanticsLabel(RegExp(d));
+
+  _FakeMatchCompositionRepository repo(int n, {bool publiee = false}) => _FakeMatchCompositionRepository(saved: _feuille(n, publiee: publiee), benchHistory: const FinishedBenchHistory(counts: {'Thomas Pe.': 3, 'Léo': 1, 'Théo': 2}, benchedLastTime: {'Thomas Pe.'}));
+
+  photographie('compo vide', (t) async {
+    await ouvre(t, onglet: 'composition', feuille: repo(0));
+    await photo(t, 'c-vide');
+    await touche(t, dit('Dispositif'));
+    await photo(t, 'c-dispositif');
+  });
+  photographie('compo prete', (t) async {
+    await ouvre(t, onglet: 'composition', feuille: repo(11), h: 1150);
+    await photo(t, 'c-prete');
+    await touche(t, find.text('Hugo'));
+    await photo(t, 'c-joueur');
+  });
+  photographie('compo place', (t) async {
+    await ouvre(t, onglet: 'composition', feuille: repo(8));
+    await touche(t, dit('poste libre'));
+    await photo(t, 'c-place');
+  });
+  photographie('compo publiee', (t) async {
+    await ouvre(t, onglet: 'composition', feuille: repo(11, publiee: true), h: 1150);
+    await photo(t, 'c-publiee');
+  });
+  photographie('compo verrou', (t) async {
+    await ouvre(t, onglet: 'composition', feuille: repo(11, publiee: true), c: _toutes(verrou: true));
+    await photo(t, 'c-verrou');
+  });
+  photographie('compo joueur', (t) async {
+    await ouvre(t, admin: false, onglet: 'composition', feuille: repo(11, publiee: true), h: 1100);
+    await photo(t, 'c-lecture');
+  });
+  photographie('compo rien', (t) async {
+    await ouvre(t, admin: false, onglet: 'composition');
+    await photo(t, 'c-rien');
+  });
+  photographie('nous partage', (t) async {
+    await ouvre(t, onglet: 'composition', type: 'entre_nous', nous: _nous(4, 3, long: true), h: 1300);
+    await photo(t, 'n-partage');
+    await touche(t, find.text('Théo'));
+    await photo(t, 'n-choisi');
+  });
+  photographie('nous reparti', (t) async {
+    await ouvre(t, onglet: 'composition', type: 'entre_nous', nous: _nous(7, 6), h: 1000);
+    await photo(t, 'n-reparti');
+    await touche(t, dit('Changer le maillot'));
+    await photo(t, 'n-maillots');
+  });
+  photographie('nous terrain', (t) async {
+    await ouvre(t, onglet: 'composition', type: 'entre_nous', nous: _nous(7, 6), h: 1150);
+    await touche(t, dit('Sur terrain'));
+    await photo(t, 'n-terrain');
+    await touche(t, dit('poste libre'));
+    await photo(t, 'n-place');
+  });
+  photographie('nous joueur', (t) async {
+    await ouvre(t, admin: false, onglet: 'composition', type: 'entre_nous', nous: _nous(7, 5, ligne: true), h: 1100);
+    await photo(t, 'n-lecture');
+  });
+  photographie('nous rien', (t) async {
+    await ouvre(t, admin: false, onglet: 'composition', type: 'entre_nous', nous: _nous(0, 0));
+    await photo(t, 'n-rien');
   });
 }
 """)

@@ -24,6 +24,8 @@ import 'package:petit_filet/features/sports_management/data/match_composition_re
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
@@ -406,6 +408,7 @@ class PublishedLineupPreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lineup = ref.watch(publishedMatchCompositionProvider(matchId));
+    if (NouveauDesign.actif && !fallbackToEffectif) return _nuit(ref, lineup);
     return Padding(
       padding: EdgeInsets.only(top: topSpacing, bottom: bottomSpacing),
       child: lineup.when(
@@ -543,4 +546,25 @@ class PublishedLineupPreview extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _nuit(WidgetRef ref, AsyncValue<MatchComposition?> lineup) =>
+      lineup.when(
+        loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
+        error: (_, __) => NuitPanne(
+          texte: 'Composition momentanément indisponible.',
+          surReessaie: () =>
+              ref.invalidate(publishedMatchCompositionProvider(matchId)),
+        ),
+        data: (composition) => composition == null
+            ? PhraseNuit(emptyMessage ?? 'Composition non publiée.')
+            : CompoPublieeNuit(
+                matchId: matchId,
+                onze: alignFieldToFormation(
+                  composition.formationCode,
+                  composition.entriesFor(MatchCompositionZone.field),
+                ),
+                banc: composition.entriesFor(MatchCompositionZone.bench),
+                landing: landing,
+              ),
+      );
 }

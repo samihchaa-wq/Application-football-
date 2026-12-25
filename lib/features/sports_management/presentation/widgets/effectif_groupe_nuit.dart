@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 
 /// L'effectif d'un match dans le nouveau design : une bulle par groupe, les
@@ -403,7 +404,10 @@ class _VolsNuitState extends State<VolsNuit> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 620),
     );
-    final etiquette = JoueurNuit(
+    // Le vol est dessiné hors de la page : il emporte la tenue du match.
+    final kit =
+        context.getInheritedWidgetOfExactType<CompositionKitScope>()?.kit;
+    Widget etiquette = JoueurNuit(
       id: '',
       nom: joueur.nom,
       photoUrl: joueur.photoUrl,
@@ -411,6 +415,9 @@ class _VolsNuitState extends State<VolsNuit> with TickerProviderStateMixin {
       gardien: joueur.gardien,
       coach: joueur.coach,
     );
+    if (kit != null) {
+      etiquette = CompositionKitScope(kit: kit, child: etiquette);
+    }
     final entree = OverlayEntry(
       builder: (context) => AnimatedBuilder(
         animation: va,

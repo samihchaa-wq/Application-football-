@@ -12,8 +12,8 @@ import 'package:petit_filet/features/sports_management/presentation/match_availa
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 
 /// Le cadre d'une fiche de match dans le nouveau design : « Match » en haut,
-/// tout défile dessous, et la réponse du joueur reste en bas.
-class FicheNuit extends StatelessWidget {
+/// tout défile dessous, et ce qu'il y a à faire reste en bas.
+class FicheNuit extends StatefulWidget {
   const FicheNuit({
     required this.enfants,
     this.fenetre,
@@ -27,8 +27,23 @@ class FicheNuit extends StatelessWidget {
   final List<Widget> enfants;
   final RefreshCallback? surTire;
 
-  /// Reste en bas de l'écran.
+  /// Reste en bas de l'écran. Un onglet peut aussi y mettre le sien : voir
+  /// [BasNuit].
   final Widget? bas;
+
+  @override
+  State<FicheNuit> createState() => _FicheNuitState();
+}
+
+class _FicheNuitState extends State<FicheNuit> {
+  /// Le bas que montre l'onglet ouvert, et qui l'a mis.
+  final _bas = ValueNotifier<(Object, Widget)?>(null);
+
+  @override
+  void dispose() {
+    _bas.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => NuitPage(
@@ -39,32 +54,155 @@ class FicheNuit extends StatelessWidget {
           final fait = await Navigator.of(context).maybePop();
           if (!fait && context.mounted) context.go('/matches');
         },
-        surTire: surTire,
+        surTire: widget.surTire,
         corps: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(
-                  bottom:
-                      bas == null ? MediaQuery.paddingOf(context).bottom : 0,
-                ),
-                children: [
-                  if (fenetre != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: NuitMesures.espace,
+              child: ValueListenableBuilder(
+                valueListenable: _bas,
+                builder: (context, bas, _) => ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    bottom: widget.bas == null && bas == null
+                        ? MediaQuery.paddingOf(context).bottom
+                        : 0,
+                  ),
+                  children: [
+                    if (widget.fenetre != null)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: NuitMesures.espace,
+                        ),
+                        child: widget.fenetre,
                       ),
-                      child: fenetre,
-                    ),
-                  ...enfants,
-                ],
+                    ...widget.enfants,
+                  ],
+                ),
               ),
             ),
-            if (bas != null) bas!,
+            if (widget.bas != null) widget.bas!,
+            ValueListenableBuilder(
+              valueListenable: _bas,
+              builder: (context, bas, _) => BarreNuit(child: bas?.$2),
+            ),
           ],
         ),
+      );
+}
+
+/// Ce que l'onglet ouvert met en bas de la fiche. Hors d'une fiche, ou quand
+/// l'onglet est caché : dessous, ou rien.
+class BasNuit extends StatefulWidget {
+  const BasNuit({required this.bas, required this.child, super.key});
+
+  final Widget? bas;
+  final Widget child;
+
+  @override
+  State<BasNuit> createState() => _BasNuitState();
+}
+
+class _BasNuitState extends State<BasNuit> {
+  _FicheNuitState? _fiche;
+  final _moi = Object();
+
+  void _montre(Widget? bas) {
+    final fiche = _fiche;
+    if (fiche == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!fiche.mounted) return;
+      if (mounted && bas != null) {
+        fiche._bas.value = (_moi, bas);
+      } else if (identical(fiche._bas.value?.$1, _moi)) {
+        fiche._bas.value = null;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _montre(null);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _fiche = context.findAncestorStateOfType<_FicheNuitState>();
+    if (_fiche == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [widget.child, BarreNuit(child: widget.bas)],
+      );
+    }
+    _montre(Visibility.of(context) ? widget.bas : null);
+    return widget.child;
+  }
+}
+
+/// La bulle qui reste en bas de l'écran. Elle grandit ou s'en va sans que la
+/// page saute.
+class BarreNuit extends StatelessWidget {
+  const BarreNuit({
+    required this.child,
+    this.teinte = NuitTeinte.ardoise,
+    super.key,
+  });
+
+  final Widget? child;
+  final NuitTeinte teinte;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+        duration: NuitMouvement.dureeDe(context),
+        curve: NuitMouvement.doux,
+        alignment: Alignment.topCenter,
+        child: child == null
+            ? const SizedBox(width: double.infinity)
+            : SafeArea(
+                top: false,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // Ce qui défile s'efface juste avant la bulle.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: -18,
+                      height: 18,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                NuitCouleurs.sol.withValues(alpha: 0),
+                                NuitCouleurs.sol,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(
+                        NuitMesures.espace,
+                        0,
+                        NuitMesures.espace,
+                        NuitMesures.espace,
+                      ),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: teinte.fond,
+                        borderRadius:
+                            BorderRadius.circular(NuitMesures.rayonBulle),
+                      ),
+                      child: child,
+                    ),
+                  ],
+                ),
+              ),
       );
 }
 
@@ -142,60 +280,8 @@ class MaReponseNuit extends ConsumerWidget {
   final String matchId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final contenu = _contenu(ref);
-    return AnimatedSize(
-      duration: NuitMouvement.dureeDe(context),
-      curve: NuitMouvement.doux,
-      alignment: Alignment.topCenter,
-      child: contenu == null
-          ? const SizedBox(width: double.infinity)
-          : SafeArea(
-              top: false,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  // Ce qui défile s'efface juste avant la bulle.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: -18,
-                    height: 18,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              NuitCouleurs.sol.withValues(alpha: 0),
-                              NuitCouleurs.sol,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(
-                      NuitMesures.espace,
-                      0,
-                      NuitMesures.espace,
-                      NuitMesures.espace,
-                    ),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: NuitTeinte.vert.fond,
-                      borderRadius:
-                          BorderRadius.circular(NuitMesures.rayonBulle),
-                    ),
-                    child: contenu,
-                  ),
-                ],
-              ),
-            ),
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) =>
+      BarreNuit(teinte: NuitTeinte.vert, child: _contenu(ref));
 
   Widget? _contenu(WidgetRef ref) {
     if (!ref.watch(sportsManagementEnabledProvider)) return null;

@@ -108,11 +108,15 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     super.deactivate();
   }
 
+  /// Nouveau design : le joueur ou la place touchée sur le terrain.
+  final _choix = ChoixNuit();
+
   @override
   void dispose() {
     _effectifAutosave?.cancel();
     _clearEffectifTapSelection();
     _limitController.dispose();
+    _choix.dispose();
     super.dispose();
   }
 

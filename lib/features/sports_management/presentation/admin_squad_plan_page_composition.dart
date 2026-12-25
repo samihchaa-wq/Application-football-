@@ -369,8 +369,10 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       final confirmed = await _confirmAction(
         title: 'Simuler une composition',
         content: Text(
-          'Les ${composition.fieldCount} joueurs déjà placés sur le terrain '
-          'seront repositionnés. Le dispositif '
+          '${NouveauDesign.actif && composition.fieldCount == 1 ? 'Le joueur '
+              'déjà placé sur le terrain sera repositionné' : 'Les '
+              '${composition.fieldCount} joueurs déjà placés sur le terrain '
+              'seront repositionnés'}. Le dispositif '
           '${formationForCode(composition.formationCode).code} est conservé.',
         ),
         actionLabel: 'Simuler',
@@ -393,7 +395,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         simulation.bench[index].participantId: index,
     };
 
-    _updateState(() {
+    void place() {
       _composition = composition.copyWith(
         entries: [
           for (final entry in composition.entries)
@@ -415,7 +417,18 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         ],
       );
       _compositionDirty = true;
-    });
+    }
+
+    if (!NouveauDesign.actif) return _updateState(place);
+    // D'abord tout le terrain à l'écran, ensuite chacun rejoint sa place,
+    // l'un après l'autre.
+    _choix.annule();
+    await _choix.cadre();
+    if (!mounted || !identical(_composition, composition)) return;
+    _choix.bouge(
+      () => _updateState(place),
+      pas: const Duration(milliseconds: 90),
+    );
   }
 
   MatchComposition _compositionReadyToSave() {
@@ -805,8 +818,11 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         !_postMatch &&
         !_editingPublishedComposition) {
       _scheduleCompositionVideoAutoplay(field, bench);
-      return _buildPublishedCompositionPreview(field, bench);
+      return NouveauDesign.actif
+          ? _publieeNuit(field, bench)
+          : _buildPublishedCompositionPreview(field, bench);
     }
+    if (NouveauDesign.actif) return _prepareNuit(composition, field, bench);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1017,6 +1033,147 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             ),
           ),
       ],
+    );
+  }
+
+  /// Le bas de l'écran quand la composition ne se modifie plus que dans le
+  /// Live.
+  Widget get _verrouNuit => VerrouNuit(
+        surLive: () => _updateState(() => _step = _AdminStep.live),
+      );
+
+  Widget _publieeNuit(
+    List<MatchCompositionEntry> field,
+    List<MatchCompositionEntry> bench,
+  ) {
+    return BasNuit(
+      bas: _locked
+          ? _verrouNuit
+          : _compositionLocked
+              ? null
+              : NuitBouton.noir(
+                  'Modifier la composition',
+                  onTap: () => _updateState(
+                    () => _editingPublishedComposition = true,
+                  ),
+                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          HautPublieNuit(
+            code: formationForCode(_composition?.formationCode).code,
+            coach: true,
+            surVideo: field.isEmpty ||
+                    !ClubRules.enabled(ClubFeature.compositionVideo)
+                ? null
+                : () => _previewCompositionVideo(
+                      field,
+                      bench,
+                      landing: _publishedLanding,
+                    ),
+          ),
+          CompoPublieeNuit(
+            matchId: _selectedMatchId,
+            onze: alignFieldToFormation(_composition?.formationCode, field),
+            banc: bench,
+            landing: _publishedLanding,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _prepareNuit(
+    MatchComposition composition,
+    List<MatchCompositionEntry> field,
+    List<MatchCompositionEntry> bench,
+  ) {
+    final code = formationForCode(composition.formationCode).code;
+    final slots = formationForCode(composition.formationCode).slots;
+    final equipe = EquipeNuit(
+      places: slots,
+      onze: formationEntriesBySlot(slots, field),
+      banc: bench,
+      fois: _postMatch ? const {} : _finishedBenchCounts,
+      derniers: _postMatch ? const {} : _benchedLastTime,
+      surPlace: _compositionLocked ? null : _dropOnSlot,
+      surBanc: _compositionLocked ? null : _moveToBench,
+    );
+    return MatchCompositionKitScope(
+      matchId: _selectedMatchId,
+      child: Builder(
+        builder: (context) {
+          final kit = CompositionKitScope.maybeOf(context);
+          return BasNuit(
+            bas: _locked && !_postMatch
+                ? _verrouNuit
+                : ListenableBuilder(
+                    listenable: _choix,
+                    builder: (context, enregistre) => _choix.ouvert
+                        ? ChoixBasNuit(choix: _choix, equipe: equipe, kit: kit)
+                        : enregistre!,
+                    child: _enregistreNuit(field, bench),
+                  ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                HautPrepareNuit(
+                  code: code,
+                  simulation: !_postMatch,
+                  surDispositif: _compositionLocked
+                      ? null
+                      : (code) {
+                          _choix
+                            ..annule()
+                            ..bouge(() => _applyFormation(code));
+                        },
+                  // Reste appuyable quand la compo est verrouillée : l'appui
+                  // explique pourquoi rien ne se passe.
+                  surSimule: _busy ||
+                          !ClubRules.enabled(ClubFeature.compositionSimulation)
+                      ? null
+                      : _simulateComposition,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: NuitMesures.espace,
+                  ),
+                  child: TerrainNuit(equipe: equipe, choix: _choix),
+                ),
+                BancNuit(equipe: equipe, choix: _choix),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _enregistreNuit(
+    List<MatchCompositionEntry> field,
+    List<MatchCompositionEntry> bench,
+  ) {
+    final enregistre = NuitBouton.rouge(
+      'Enregistrer',
+      occupe: _busy,
+      onTap:
+          _compositionLocked || !_compositionDirty ? null : _persistComposition,
+    );
+    if (_postMatch) return enregistre;
+    return BasDeuxNuit(
+      gauche: NuitBouton.noir(
+        'Aperçu',
+        icone: NuitIcones.play,
+        large: false,
+        onTap: field.isEmpty || !ClubRules.enabled(ClubFeature.compositionVideo)
+            ? null
+            : () => _previewCompositionVideo(
+                  field,
+                  bench,
+                  returnToPage: true,
+                ),
+      ),
+      droite: enregistre,
     );
   }
 }
