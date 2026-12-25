@@ -1,4 +1,6 @@
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
@@ -117,6 +119,18 @@ class CompletedCompositionCard extends StatelessWidget {
         onPlayerTap: onPlayerTap,
       );
     }
+    if (NouveauDesign.actif) {
+      return PresentsNuit([
+        for (final p in fallbackPlayers)
+          (
+            nom: p.name,
+            photo: p.photoUrl,
+            initiale: p.lastInitial,
+            buts: p.goals,
+            couronne: p.isMotm,
+          ),
+      ]);
+    }
 
     return Card(
       child: Padding(
@@ -159,6 +173,13 @@ class _MpgCompletedCard extends StatelessWidget {
       composition.formationCode,
       composition.entriesFor(MatchCompositionZone.field),
     );
+    if (NouveauDesign.actif) {
+      return CompoTermineeNuit(
+        onze: field,
+        banc: bench,
+        surJoueur: onPlayerTap,
+      );
+    }
     final hasVacantSlots = field.any((entry) => entry.isVacant);
     return Card(
       // Marges latérales réduites : l'espace gagné agrandit le terrain.

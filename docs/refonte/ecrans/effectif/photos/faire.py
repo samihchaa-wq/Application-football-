@@ -395,3 +395,50 @@ m['ecrit']('compo', *BASE[:2], BASE[2] + """
   });
 }
 """)
+m['ecrit']('termine', 'matches/presentation/match_termine_nuit_test.dart', [], """
+void main() {
+  Future<void> ouvre(WidgetTester t, List<Override> reglages) async {
+    telephone(t);
+    await t.pumpWidget(appli(const MatchDetailsPage(matchId: _id), onglet: 1, reglages: reglages));
+    await attends(t);
+  }
+
+  photographie('termine', (t) async {
+    await ouvre(t, _reglages(admin: true));
+    await photo(t, 't-clos');
+    for (final (mot, nom) in [('Faits du match', 't-faits'), ('Votes de l’Homme du match', 't-votes'), ('Prono', 't-pronos')]) {
+      await Scrollable.ensureVisible(t.element(find.text(mot)), alignment: .3);
+      await attends(t);
+      await t.tap(find.text(mot));
+      await attends(t);
+      await Scrollable.ensureVisible(t.element(find.text(mot)), alignment: .1);
+      await attends(t);
+      await photo(t, nom);
+    }
+    await t.ensureVisible(find.text('Modifier les statistiques'));
+    await attends(t);
+    await photo(t, 't-bas');
+    await finDuDelai(t);
+  });
+  photographie('options', (t) async {
+    telephone(t);
+    final m = MatchModel(id: _id, seasonId: 's', opponentId: 'o', isHome: true, plannedDurationMinutes: 90, ownScore: null, opponentScore: null, kickoffAt: DateTime.now().subtract(const Duration(hours: 3)), status: 'a_venir', opponentName: 'FC Pont-Merlan');
+    await t.pumpWidget(appli(Scaffold(body: Center(child: AdminMatchOptionsButton(match: m))), onglet: 1, reglages: const []));
+    await attends(t);
+    await t.tap(find.byTooltip('Options du match'));
+    await attends(t);
+    await photo(t, 'o-feuille');
+    await t.tap(find.text('Supprimer définitivement'));
+    await attends(t);
+    await photo(t, 'o-supprime');
+  });
+  photographie('vote', (t) async {
+    await ouvre(t, _reglages(ouvert: true));
+    await photo(t, 't-vote');
+  });
+  photographie('annule', (t) async {
+    await ouvre(t, _reglages(details: _details(status: 'annule')));
+    await photo(t, 't-annule');
+  });
+}
+""")

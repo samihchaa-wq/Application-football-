@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
@@ -119,19 +123,155 @@ class MatchDetailsPage extends ConsumerWidget {
       }
     });
 
+    Future<void> refresh() async {
+      await ref.read(featureFlagsControllerProvider.notifier).refresh();
+      ref
+        ..invalidate(matchDetailsProvider(matchId))
+        ..invalidate(publishedMatchCompositionProvider(matchId))
+        ..invalidate(matchGoalActionsProvider(matchId))
+        ..invalidate(sportMotmVoteProvider(matchId));
+      await ref.read(matchDetailsProvider(matchId).future);
+    }
+
+    bool liveOpen(MatchDetailsData details) =>
+        details.matchType != 'entre_nous' &&
+        isMatchDirectShortcutVisible(
+          status: details.status,
+          kickoffAt: details.kickoffAt,
+        );
+
+    // Le vote et le classement ne concernent qu'un match validé.
+    final details = detailsAsync.valueOrNull;
+    final vote = details != null &&
+            details.isValidated &&
+            !details.isCancelled &&
+            sportsEnabled &&
+            motmEnabled
+        ? ref.watch(sportMotmVoteProvider(matchId)).valueOrNull
+        : null;
+    final motmActionLabel = vote != null && vote.isOpen && vote.isEligibleVoter
+        ? (vote.hasVoted ? 'Vote enregistré' : 'Voter pour l’Homme du match')
+        : null;
+
+    /// Ce qui suit la fenêtre d'un match validé.
+    List<Widget> termine(MatchDetailsData details, {required double ecart}) => [
+          _CompletedCompositionCard(
+            matchId: matchId,
+            sportsEnabled: sportsEnabled,
+          ),
+          _CompletedFactsSection(
+            matchId: matchId,
+            sportsEnabled: sportsEnabled,
+            ownIsHome: details.location == 'domicile',
+          ),
+          if (vote != null && vote.isClosed && vote.winners.isNotEmpty)
+            _MotmVotesCard(matchId: matchId, vote: vote),
+          if (predictionsEnabled && details.predictions.isNotEmpty) ...[
+            SizedBox(height: ecart),
+            _PredictionsTable(
+              matchId: matchId,
+              predictions: details.predictions,
+              actualOwn: details.scoreOwn ?? 0,
+              actualOpponent: details.scoreOpponent ?? 0,
+              isHome: details.location == 'domicile',
+              currentProfileId: currentProfileId,
+            ),
+          ],
+          if (isAdmin) ...[
+            SizedBox(height: ecart),
+            _PostgameAdminActions(
+              details: details,
+              matchId: matchId,
+              sportsEnabled: sportsEnabled,
+            ),
+          ],
+        ];
+
+    if (NouveauDesign.actif) {
+      return detailsAsync.when(
+        loading: () => FicheNuit(
+          surTire: refresh,
+          enfants: [
+            const SizedBox(height: 120),
+            if (offline)
+              const NuitSeule(
+                key: Key('match-offline'),
+                icone: NuitIcones.sansReseau,
+                titre: 'Indisponible hors ligne',
+                texte: 'Ce match s’affichera dès le retour du réseau.',
+              )
+            else
+              const NuitSeule.attend(),
+          ],
+        ),
+        error: (error, _) => FicheNuit(
+          surTire: refresh,
+          enfants: [
+            const SizedBox(height: 60),
+            if (error is MatchNotFoundException)
+              NuitSeule(
+                key: const Key('match-not-found'),
+                icone: NuitIcones.absence,
+                titre: error.message,
+                texte: 'Il a peut-être été supprimé, ou le lien est '
+                    'incorrect.',
+                bouton: NuitBouton.rouge(
+                  'Retour au calendrier',
+                  onTap: () => context.go('/matches'),
+                ),
+              )
+            else
+              PfInlineErrorRetry(
+                message: humanizeError(error),
+                onRetry: () => ref.invalidate(matchDetailsProvider(matchId)),
+              ),
+          ],
+        ),
+        data: (details) => FicheNuit(
+          surTire: refresh,
+          fenetre: Padding(
+            padding: const EdgeInsets.only(bottom: NuitMesures.espace),
+            child: details.isValidated && !details.isCancelled
+                ? _CompletedHeader(
+                    details: details,
+                    motmActionLabel: motmActionLabel,
+                    onMotmTap: () => showMotmVoteSheet(context, matchId),
+                  )
+                : _UpcomingHeader(details: details),
+          ),
+          enfants: [
+            if (details.isCancelled)
+              const CancelledMatchBanner()
+            else if (details.isValidated)
+              // D'un seul bloc : rien ne se recharge quand on remonte.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: termine(details, ecart: 0),
+              )
+            else if (sportsEnabled)
+              _UpcomingModules(
+                matchId: matchId,
+                isAdmin: isAdmin,
+                liveOpen: liveOpen(details),
+              )
+            else if (!sportsKnown)
+              const NuitSeule.attend()
+            else
+              const NuitAvis(
+                texte: 'Gestion sportive indisponible.',
+                icone: NuitIcones.info,
+                or: false,
+              ),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
-          onRefresh: () async {
-            await ref.read(featureFlagsControllerProvider.notifier).refresh();
-            ref
-              ..invalidate(matchDetailsProvider(matchId))
-              ..invalidate(publishedMatchCompositionProvider(matchId))
-              ..invalidate(matchGoalActionsProvider(matchId))
-              ..invalidate(sportMotmVoteProvider(matchId));
-            await ref.read(matchDetailsProvider(matchId).future);
-          },
+          onRefresh: refresh,
           child: detailsAsync.when(
             loading: () => MatchSheetListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -204,11 +344,7 @@ class MatchDetailsPage extends ConsumerWidget {
                       _UpcomingModules(
                         matchId: matchId,
                         isAdmin: isAdmin,
-                        liveOpen: details.matchType != 'entre_nous' &&
-                            isMatchDirectShortcutVisible(
-                              status: details.status,
-                              kickoffAt: details.kickoffAt,
-                            ),
+                        liveOpen: liveOpen(details),
                       )
                     else if (!sportsKnown)
                       const Padding(
@@ -226,78 +362,18 @@ class MatchDetailsPage extends ConsumerWidget {
                 );
               }
 
-              final vote = sportsEnabled && motmEnabled
-                  ? ref.watch(sportMotmVoteProvider(matchId)).valueOrNull
-                  : null;
-              final motmActionLabel =
-                  vote != null && vote.isOpen && vote.isEligibleVoter
-                      ? (vote.hasVoted
-                          ? 'Vote enregistré'
-                          : 'Voter pour l’Homme du match')
-                      : null;
               return MatchSheetListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
                   MatchSheetTopRow(
                     bottomSpacing: 0,
-                    header: MatchDetailHeaderCard(
-                      homeName: details.location == 'domicile'
-                          ? ClubIdentity.name
-                          : details.opponentName,
-                      awayName: details.location == 'domicile'
-                          ? details.opponentName
-                          : ClubIdentity.name,
-                      ownIsHome: details.location == 'domicile',
-                      homeScore: details.location == 'domicile'
-                          ? details.scoreOwn ?? 0
-                          : details.scoreOpponent ?? 0,
-                      awayScore: details.location == 'domicile'
-                          ? details.scoreOpponent ?? 0
-                          : details.scoreOwn ?? 0,
-                      finished: true,
-                      kickoffAt: details.kickoffAt,
-                      matchType: details.matchType,
-                      typeLabel: calendarMatchTypeLabel(
-                        details.matchType,
-                        details.championshipRound,
-                      ),
-                      address: details.address,
-                      motmActionLabel: motmActionLabel,
-                      onMotmTap: motmActionLabel == null
-                          ? null
-                          : () => showMotmVoteSheet(context, matchId),
-                      compact: true,
-                    ),
-                  ),
-                  _CompletedCompositionCard(
-                    matchId: matchId,
-                    sportsEnabled: sportsEnabled,
-                  ),
-                  _CompletedFactsSection(
-                    matchId: matchId,
-                    sportsEnabled: sportsEnabled,
-                  ),
-                  if (vote != null && vote.isClosed && vote.winners.isNotEmpty)
-                    _MotmVotesCard(matchId: matchId, vote: vote),
-                  if (predictionsEnabled && details.predictions.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    _PredictionsTable(
-                      matchId: matchId,
-                      predictions: details.predictions,
-                      actualOwn: details.scoreOwn ?? 0,
-                      actualOpponent: details.scoreOpponent ?? 0,
-                      isHome: details.location == 'domicile',
-                      currentProfileId: currentProfileId,
-                    ),
-                  ],
-                  if (isAdmin) ...[
-                    const SizedBox(height: 16),
-                    _PostgameAdminActions(
+                    header: _CompletedHeader(
                       details: details,
-                      matchId: matchId,
-                      sportsEnabled: sportsEnabled,
+                      motmActionLabel: motmActionLabel,
+                      onMotmTap: () => showMotmVoteSheet(context, matchId),
                     ),
-                  ],
+                  ),
+                  ...termine(details, ecart: 16),
                 ],
               );
             },
@@ -350,12 +426,13 @@ class _PostgameAdminActions extends ConsumerWidget {
   final bool sportsEnabled;
 
   Widget _actions(BuildContext context, DateTime deadline) {
+    void modifie() => context.push('/matches/$matchId/finalize');
+    const texte = 'Modifier les statistiques';
     return _PostgameDeadlineGate(
       deadline: deadline,
-      child: FilledButton(
-        onPressed: () => context.push('/matches/$matchId/finalize'),
-        child: const Text('Modifier les statistiques'),
-      ),
+      child: NouveauDesign.actif
+          ? LigneBoutonNuit(texte, onTap: modifie)
+          : FilledButton(onPressed: modifie, child: const Text(texte)),
     );
   }
 
@@ -461,6 +538,47 @@ class _PostgameDeadlineGateState extends State<_PostgameDeadlineGate> {
   }
 }
 
+/// La fenêtre d'un match validé : le score, et le vote tant qu'il est ouvert.
+class _CompletedHeader extends StatelessWidget {
+  const _CompletedHeader({
+    required this.details,
+    required this.motmActionLabel,
+    required this.onMotmTap,
+  });
+
+  final MatchDetailsData details;
+  final String? motmActionLabel;
+  final VoidCallback onMotmTap;
+
+  @override
+  Widget build(BuildContext context) => MatchDetailHeaderCard(
+        homeName: details.location == 'domicile'
+            ? ClubIdentity.name
+            : details.opponentName,
+        awayName: details.location == 'domicile'
+            ? details.opponentName
+            : ClubIdentity.name,
+        ownIsHome: details.location == 'domicile',
+        homeScore: details.location == 'domicile'
+            ? details.scoreOwn ?? 0
+            : details.scoreOpponent ?? 0,
+        awayScore: details.location == 'domicile'
+            ? details.scoreOpponent ?? 0
+            : details.scoreOwn ?? 0,
+        finished: true,
+        kickoffAt: details.kickoffAt,
+        matchType: details.matchType,
+        typeLabel: calendarMatchTypeLabel(
+          details.matchType,
+          details.championshipRound,
+        ),
+        address: details.address,
+        motmActionLabel: motmActionLabel,
+        onMotmTap: motmActionLabel == null ? null : onMotmTap,
+        compact: true,
+      );
+}
+
 class _UpcomingHeader extends StatelessWidget {
   const _UpcomingHeader({required this.details});
 
@@ -515,15 +633,31 @@ class _UpcomingModules extends ConsumerWidget {
       showEffectif = published.effectif;
       showComposition = published.composition;
     }
+    void ouvre(String section) {
+      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
+      // débloque sur iPhone.
+      if (section == 'composition' && !isAdmin) primeStadiumVideo();
+      context.push(
+        isAdmin
+            ? '/matches/$matchId/composition?step=$section'
+            : '/matches/$matchId/lineup?section=$section',
+      );
+    }
+
+    if (NouveauDesign.actif) {
+      return Column(
+        children: [
+          if (liveOpen)
+            LigneBoutonNuit('Suivre le Live', onTap: () => ouvre('live')),
+          if (showEffectif)
+            LigneBoutonNuit('Effectif', onTap: () => ouvre('effectif')),
+          if (showComposition)
+            LigneBoutonNuit('Composition', onTap: () => ouvre('composition')),
+        ],
+      );
+    }
     final live = liveOpen
-        ? _MatchModule(
-            title: 'Suivre le Live',
-            onTap: () => context.push(
-              isAdmin
-                  ? '/matches/$matchId/composition?step=live'
-                  : '/matches/$matchId/lineup?section=live',
-            ),
-          )
+        ? _MatchModule(title: 'Suivre le Live', onTap: () => ouvre('live'))
         : null;
     if (!showEffectif && !showComposition) {
       return live ?? const SizedBox.shrink();
@@ -534,24 +668,11 @@ class _UpcomingModules extends ConsumerWidget {
         final compact = constraints.maxWidth < 520;
         final effectif = _MatchModule(
           title: 'Effectif',
-          onTap: () => context.push(
-            isAdmin
-                ? '/matches/$matchId/composition?step=effectif'
-                : '/matches/$matchId/lineup?section=effectif',
-          ),
+          onTap: () => ouvre('effectif'),
         );
         final composition = _MatchModule(
           title: 'Composition',
-          onTap: () {
-            // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
-            // débloque sur iPhone.
-            if (!isAdmin) primeStadiumVideo();
-            context.push(
-              isAdmin
-                  ? '/matches/$matchId/composition?step=composition'
-                  : '/matches/$matchId/lineup?section=composition',
-            );
-          },
+          onTap: () => ouvre('composition'),
         );
         final modules = [
           if (showEffectif) effectif,
@@ -614,6 +735,16 @@ class CancelledMatchBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const titre = 'Match annulé';
+    const texte = 'Ce match n’aura pas lieu. Pronostics, effectif, '
+        'composition et Live sont fermés.';
+    if (NouveauDesign.actif) {
+      return const NuitAvis(
+        titre: titre,
+        texte: texte,
+        icone: NuitIcones.evenementNon,
+      );
+    }
     return Semantics(
       container: true,
       child: Container(
@@ -631,16 +762,13 @@ class CancelledMatchBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Match annulé',
+                    titre,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: AppTheme.error,
                         ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Ce match n’aura pas lieu. Pronostics, effectif, '
-                    'composition et Live sont fermés.',
-                  ),
+                  const Text(texte),
                 ],
               ),
             ),
@@ -705,10 +833,12 @@ class _CompletedFactsSection extends ConsumerWidget {
   const _CompletedFactsSection({
     required this.matchId,
     required this.sportsEnabled,
+    required this.ownIsHome,
   });
 
   final String matchId;
   final bool sportsEnabled;
+  final bool ownIsHome;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -717,6 +847,19 @@ class _CompletedFactsSection extends ConsumerWidget {
     // n'a rien à afficher.
     final goals = ref.watch(matchGoalActionsProvider(matchId)).valueOrNull;
     if (goals == null || goals.isEmpty) return const SizedBox.shrink();
+    if (NouveauDesign.actif) {
+      return FaitsNuit(
+        buts: goals,
+        noms: ref
+                .watch(publishedMatchCompositionProvider(matchId))
+                .valueOrNull
+                ?.namesByParticipant ??
+            const {},
+        chezNous:
+            ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ??
+                ownIsHome,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: MatchFaitsDuMatchCard(matchId: matchId),
@@ -776,7 +919,9 @@ class _CompletedCompositionCard extends ConsumerWidget {
     if (composition == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 16),
+      padding: NouveauDesign.actif
+          ? const EdgeInsets.symmetric(horizontal: NuitMesures.espace)
+          : const EdgeInsets.only(top: 16),
       child: MatchCompositionKitScope(
         matchId: matchId,
         child: CompletedCompositionCard(
@@ -828,7 +973,14 @@ class _MotmVotesCard extends ConsumerWidget {
       });
     if (ranked.isEmpty) return const SizedBox.shrink();
 
-    final rows = <Widget>[];
+    final classes = <({
+      int rang,
+      String nom,
+      String? photo,
+      String? initiale,
+      bool gardien,
+      int voix,
+    })>[];
     var rank = 0;
     int? previousVotes;
     for (var i = 0; i < ranked.length; i++) {
@@ -838,7 +990,19 @@ class _MotmVotesCard extends ConsumerWidget {
       final name = entry?.displayName ?? candidate.displayName;
       if (votes != previousVotes) rank = i + 1;
       previousVotes = votes;
-      rows.add(
+      classes.add((
+        rang: rank,
+        nom: name,
+        photo: entry?.photoUrl,
+        initiale: entry?.lastInitial,
+        gardien: candidate.isGoalkeeper,
+        voix: votes,
+      ));
+    }
+    if (NouveauDesign.actif) return VotesNuit(classes);
+
+    final rows = [
+      for (final c in classes)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
@@ -846,25 +1010,24 @@ class _MotmVotesCard extends ConsumerWidget {
               SizedBox(
                 width: 28,
                 child: Text(
-                  '$rank',
+                  '${c.rang}',
                   style: const TextStyle(color: AppTheme.textSecondary),
                 ),
               ),
               PlayerAvatar(
-                photoUrl: entry?.photoUrl,
-                name: name,
-                lastName: entry?.lastInitial,
-                isGoalkeeper: candidate.isGoalkeeper,
+                photoUrl: c.photo,
+                name: c.nom,
+                lastName: c.initiale,
+                isGoalkeeper: c.gardien,
                 size: 36,
               ),
               const SizedBox(width: 12),
-              Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
-              Text('$votes voix'),
+              Expanded(child: Text(c.nom, overflow: TextOverflow.ellipsis)),
+              Text('${c.voix} voix'),
             ],
           ),
         ),
-      );
-    }
+    ];
 
     return Padding(
       padding: const EdgeInsets.only(top: 16),
@@ -899,21 +1062,29 @@ class _PredictionsTable extends StatelessWidget {
 
   /// Couleur de l'encadré selon le multiplicateur du barème
   /// (voir PredictionScoring) : violet ×2, or ×1,5, vert ×1, rien à 0.
-  Color? _colorFor(MatchPredictionResult prediction) {
-    if (prediction.points <= 0) return null;
+  Color? _colorFor(MatchPredictionResult prediction) =>
+      switch (_rangDe(prediction)) {
+        RangProno.exact => const Color(0xFF9B6CFF),
+        RangProno.proche => AppTheme.reward,
+        RangProno.vainqueur => AppTheme.success,
+        RangProno.rien => null,
+      };
+
+  RangProno _rangDe(MatchPredictionResult prediction) {
+    if (prediction.points <= 0) return RangProno.rien;
     final exact = prediction.scoreOwn == actualOwn &&
         prediction.scoreOpponent == actualOpponent;
-    if (exact) return const Color(0xFF9B6CFF);
+    if (exact) return RangProno.exact;
     final correctWinner =
         _result(prediction.scoreOwn, prediction.scoreOpponent) ==
             _result(actualOwn, actualOpponent);
-    if (!correctWinner) return null;
+    if (!correctWinner) return RangProno.rien;
     final sameGap = prediction.scoreOwn - prediction.scoreOpponent ==
         actualOwn - actualOpponent;
     final oneTeamExact = prediction.scoreOwn == actualOwn ||
         prediction.scoreOpponent == actualOpponent;
-    if (sameGap || oneTeamExact) return AppTheme.reward;
-    return AppTheme.success;
+    if (sameGap || oneTeamExact) return RangProno.proche;
+    return RangProno.vainqueur;
   }
 
   Widget _predictionRow(
@@ -973,6 +1144,19 @@ class _PredictionsTable extends StatelessWidget {
         ),
       );
 
+    if (NouveauDesign.actif) {
+      return PronosNuit([
+        for (final p in sortedPredictions)
+          (
+            rang: _rangDe(p),
+            nom: p.name,
+            score: isHome
+                ? '${p.scoreOwn} – ${p.scoreOpponent}'
+                : '${p.scoreOpponent} – ${p.scoreOwn}',
+            points: AppFormats.points(p.points),
+          ),
+      ]);
+    }
     return CollapsibleSectionCard(
       storageKey: 'match-$matchId-prono',
       title: 'Prono',

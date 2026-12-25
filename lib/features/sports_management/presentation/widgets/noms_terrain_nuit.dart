@@ -9,6 +9,7 @@ class NomTerrain {
     this.deuxLignes,
     this.buts,
     this.passes,
+    this.couronne = false,
   });
 
   /// Le milieu de sa photo.
@@ -23,13 +24,19 @@ class NomTerrain {
   final double? buts;
   final double? passes;
 
+  /// L'Homme du match : une couronne au-dessus de sa photo.
+  final bool couronne;
+
   /// Le résultat : où écrire le nom, sur combien de lignes, et de quel côté
   /// de la photo vont les repères.
   Rect get place => Rect.fromLTWH(_l, _y, _w, _h);
   bool get surDeuxLignes => _formes[_f].deux;
-  bool get aDroite => _marque && _cote == 1;
+  bool get aDroite => (buts != null || passes != null) && _cote == 1;
 
-  bool get _marque => buts != null || passes != null;
+  /// Du milieu de la photo au bord des repères.
+  double get ecart => couronne ? 14 : 11;
+
+  bool get _marque => buts != null || passes != null || couronne;
   double _l = 0, _y = 0, _w = 0, _h = 0, _dx = 0, _gene = 0;
   int _f = 0, _cote = 0;
   List<int> _cotes = const [0];
@@ -84,7 +91,10 @@ void rangeNoms(
     b
       .._cotes = [
         for (final d in const [0, 1])
-          if (d == 1 ? x + 13 + math.min(m, 30) <= w : x - 13 - m >= 0) d,
+          if (d == 1
+              ? x + b.ecart + 2 + math.min(m, 30) <= w
+              : x - b.ecart - 2 - m >= 0)
+            d,
       ]
       .._repres = [
         for (final d in const [0, 1])
@@ -95,8 +105,19 @@ void rangeNoms(
             ])
               d == 1
                   ? Rect.fromLTRB(
-                      x + 9, haut, x + 11 + math.min(l, 30), haut + 22)
-                  : Rect.fromLTRB(x - 11 - l, haut, x - 9, haut + 22),
+                      x + b.ecart - 2,
+                      haut,
+                      x + b.ecart + math.min(l, 30),
+                      haut + 22,
+                    )
+                  : Rect.fromLTRB(
+                      x - b.ecart - l,
+                      haut,
+                      x - b.ecart + 2,
+                      haut + 22,
+                    ),
+            if (b.couronne)
+              Rect.fromLTRB(x - 14, c - rayon - 15, x + 14, c - rayon + 4),
           ],
       ]
       .._cote = b._cotes.isEmpty ? 1 : b._cotes.first;
@@ -124,7 +145,14 @@ void rangeNoms(
       .._h = t.height;
     final c = b.centre.dy;
     final y = f.dessus
-        ? c - b._h - rayon - (b.buts != null ? 8 : 3)
+        ? c -
+            b._h -
+            rayon -
+            (b.couronne
+                ? 17
+                : b.buts != null
+                    ? 8
+                    : 3)
         : c + rayon + 3 - f.monte;
     b
       .._y = math.max(3.0, math.min(h - 3 - b._h, y))

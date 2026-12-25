@@ -12,6 +12,7 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/noms_terrain_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
 part 'terrain_nuit_choix.dart';
 part 'terrain_nuit_pelouse.dart';
@@ -30,12 +31,16 @@ class EquipeNuit {
     this.derniers = const {},
     this.surPlace,
     this.surBanc,
+    this.surJoueur,
     this.retirer = false,
   });
 
   /// Une équipe à lire : chacun là où il a été placé.
-  EquipeNuit.lecture(List<MatchCompositionEntry> onze, {this.banc = const []})
-      : places = [
+  EquipeNuit.lecture(
+    List<MatchCompositionEntry> onze, {
+    this.banc = const [],
+    this.surJoueur,
+  })  : places = [
           for (final e in onze)
             FootballFormationSlot(
               label: e.slotLabel ?? '',
@@ -64,6 +69,9 @@ class EquipeNuit {
   /// le banc. Rien : on ne fait que regarder.
   final void Function(MatchCompositionEntry, FootballFormationSlot)? surPlace;
   final ValueChanged<MatchCompositionEntry>? surBanc;
+
+  /// Une équipe à lire : ouvre la fiche du joueur touché.
+  final ValueChanged<MatchCompositionEntry>? surJoueur;
 
   /// Entre nous, à onze ou moins, il n'y a pas de banc : on retire.
   final bool retirer;
@@ -207,14 +215,14 @@ class TerrainNuit extends StatelessWidget {
                 child: _cible(
                   context,
                   equipe.places[i],
-                  _PlaceLibre(
-                    poste: equipe.places[i].label,
-                    choisie: touche == i,
-                    vise: un && choix.joueur != null,
-                    onTap: equipe.modifiable
-                        ? () => choix!.touchePlace(equipe, i)
-                        : null,
-                  ),
+                  equipe.modifiable
+                      ? _PlaceLibre(
+                          poste: equipe.places[i].label,
+                          choisie: touche == i,
+                          vise: un && choix.joueur != null,
+                          onTap: () => choix!.touchePlace(equipe, i),
+                        )
+                      : NomPerdu(taille: p),
                 ),
               ),
         for (final i in presents)
@@ -233,6 +241,13 @@ class TerrainNuit extends StatelessWidget {
             ),
           ),
         for (final i in presents)
+          ...ReperesNuit.autour(
+            equipe.onze[i]!,
+            centres[i],
+            p,
+            aDroite: noms[i]!.aDroite,
+          ),
+        for (final i in presents)
           AnimatedPositioned(
             key: ValueKey('nom-${equipe.onze[i]!.participantId}'),
             duration: duree,
@@ -246,9 +261,7 @@ class TerrainNuit extends StatelessWidget {
               id: equipe.onze[i]!.participantId,
               child: GestureDetector(
                 excludeFromSemantics: true,
-                onTap: equipe.modifiable
-                    ? () => choix!.touchePlace(equipe, i)
-                    : null,
+                onTap: _toucher(i),
                 child: NomSurPelouse(
                   equipe.onze[i]!.displayName.trim(),
                   deux: noms[i]!.surDeuxLignes,
@@ -260,6 +273,12 @@ class TerrainNuit extends StatelessWidget {
       ],
     );
   }
+
+  VoidCallback? _toucher(int i) => equipe.modifiable
+      ? () => choix!.touchePlace(equipe, i)
+      : equipe.surJoueur == null
+          ? null
+          : () => equipe.surJoueur!(equipe.onze[i]!);
 
   Widget _cible(
     BuildContext context,
@@ -307,21 +326,20 @@ class TerrainNuit extends StatelessWidget {
         taille: p,
         child: Semantics(
           container: true,
-          button: equipe.modifiable,
+          button: _toucher(i) != null,
           selected: choisi,
           label: [
             e.displayName.trim(),
             if (poste.isNotEmpty) poste,
             if (fois > 0)
               _ditFois(fois, equipe.derniers.contains(e.participantId)),
+            ...ReperesNuit.dit(e),
           ].join(', '),
-          onTap: equipe.modifiable ? () => choix!.touchePlace(equipe, i) : null,
+          onTap: _toucher(i),
           child: ExcludeSemantics(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: equipe.modifiable
-                  ? () => choix!.touchePlace(equipe, i)
-                  : null,
+              onTap: _toucher(i),
               child: photo,
             ),
           ),
@@ -361,7 +379,14 @@ class TerrainNuit extends StatelessWidget {
       }
       return (Size(un.width + 13, un.height), deux);
     });
-    return NomTerrain(centre: centre, uneLigne: un, deuxLignes: deux);
+    return NomTerrain(
+      centre: centre,
+      uneLigne: un,
+      deuxLignes: deux,
+      buts: ReperesNuit.largeur(21, e.goals),
+      passes: ReperesNuit.largeur(28, e.assists),
+      couronne: e.isMotm,
+    );
   }
 }
 
@@ -471,15 +496,14 @@ class _PlaceLibre extends StatelessWidget {
   final String poste;
   final bool choisie;
   final bool vise;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
         container: true,
-        button: onTap != null,
+        button: true,
         selected: choisie,
-        label:
-            poste.isEmpty ? 'Poste sans joueur connu' : '$poste, poste libre',
+        label: '$poste, poste libre',
         child: NuitAppui(
           onTap: onTap,
           rayon: 24,
@@ -492,31 +516,29 @@ class _PlaceLibre extends StatelessWidget {
                   fond: choisie ? NuitCouleurs.rouge : const Color(0xFF1F6533),
                   plein: choisie || vise,
                 ),
-                child: onTap == null
-                    ? null
-                    : Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const SizedBox(
-                                height: 13,
-                                child: Icon(
-                                  NuitIcones.plus,
-                                  size: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              Text(
-                                poste,
-                                style: NuitTexte.petit.enDemi
-                                    .copyWith(height: 1, color: Colors.white),
-                              ),
-                            ],
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          height: 13,
+                          child: Icon(
+                            NuitIcones.plus,
+                            size: 16,
+                            color: Colors.white,
                           ),
                         ),
-                      ),
+                        Text(
+                          poste,
+                          style: NuitTexte.petit.enDemi
+                              .copyWith(height: 1, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
