@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -24,6 +25,7 @@ import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_info_tab.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
@@ -50,11 +52,13 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/effectif_avatar_grid.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/effectif_groupe_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/internal_team_composition_view.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_composition_video.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -62,6 +66,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 part 'admin_squad_plan_page_state.dart';
 part 'admin_squad_plan_page_effectif.dart';
 part 'admin_squad_plan_effectif_roster.dart';
+part 'admin_squad_plan_effectif_nuit.dart';
 part 'admin_squad_plan_page_composition.dart';
 part 'admin_squad_plan_page_widgets.dart';
 

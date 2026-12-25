@@ -497,28 +497,33 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     // bandeau du match. Tirer l'écran vers le bas recharge la fiche.
     return UnsavedChangesGuard(
       hasChanges: () => _compositionDirty && !_busy,
-      child: Scaffold(
-        body: SafeArea(bottom: false, child: _buildBody()),
-      ),
+      child: NouveauDesign.actif
+          ? _buildBody()
+          : Scaffold(body: SafeArea(bottom: false, child: _buildBody())),
     );
   }
 
   Widget _buildBody() {
-    Widget withBackArrow(Widget child) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(
-                0,
-                AppSpacing.sectionGap,
-                AppSpacing.screenGutter,
-                0,
+    Widget withBackArrow(Widget child) => NouveauDesign.actif
+        ? FicheNuit(surTire: _refreshMatches, enfants: [child])
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  0,
+                  AppSpacing.sectionGap,
+                  AppSpacing.screenGutter,
+                  0,
+                ),
+                child: MatchSheetTopRow(bottomSpacing: 0),
               ),
-              child: MatchSheetTopRow(bottomSpacing: 0),
-            ),
-            Expanded(child: Center(child: child)),
-          ],
-        );
+              Expanded(child: Center(child: child)),
+            ],
+          );
+    if (_loading && NouveauDesign.actif) {
+      return withBackArrow(const PfDelayedReveal(child: NuitSeule.attend()));
+    }
     if (_loading) return withBackArrow(const PfProgressIndicator());
     if (_matches.isEmpty && _error != null) {
       // Sans ce cas, une coupure réseau affichait « Aucun match disponible ».
@@ -560,6 +565,75 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     final showInternalTeams = isInternal && step == _AdminStep.composition;
     _internalTeamsOpened |= showInternalTeams;
 
+    final steps = <(_AdminStep, String)>[
+      (_AdminStep.info, 'Info'),
+      if (!tooFarAway) (_AdminStep.effectif, 'Effectif'),
+      if (!tooFarAway) (_AdminStep.composition, 'Compo'),
+      if (!isInternal && !tooFarAway && !liveTooEarly)
+        (_AdminStep.live, 'Live'),
+      if (widget.showPredictionStep &&
+          !isInternal &&
+          !tooFarAway &&
+          !predictionClosed)
+        (_AdminStep.prediction, 'Prono'),
+    ];
+    // Chaque onglet a sa clé : la barre de chargement, qui s'insère
+    // au-dessus dès qu'un joueur répond, faisait repartir de zéro ce que
+    // l'admin était en train de saisir.
+    final panels = <Widget>[
+      if (_internalTeamsOpened && isInternal && _selectedMatchId != null)
+        Visibility(
+          key: const ValueKey('internal-teams'),
+          visible: showInternalTeams,
+          maintainState: true,
+          child: InternalTeamCompositionView(
+            matchId: _selectedMatchId!,
+            editable: !_locked,
+          ),
+        ),
+      if (_selectedMatchId != null && !showInternalTeams)
+        KeyedSubtree(
+          key: ValueKey(step),
+          child: _buildStep(step, _selectedMatchId!, isInternal),
+        ),
+    ];
+
+    if (NouveauDesign.actif) {
+      return FicheNuit(
+        surTire: _refreshMatches,
+        fenetre: _selectedMatchId == null
+            ? null
+            : UpcomingMatchFixtureHeader(
+                matchId: _selectedMatchId!,
+                bottomSpacing: NuitMesures.espace,
+              ),
+        bas: _selectedMatchId == null || step != _AdminStep.info
+            ? null
+            : MaReponseNuit(matchId: _selectedMatchId!),
+        enfants: [
+          // Trop tôt : il n'y a qu'Info, donc aucun onglet.
+          if (steps.length > 1)
+            NuitOnglets<_AdminStep>(
+              nom: 'Le match',
+              choix: steps,
+              valeur: step,
+              onChange: (value) {
+                if (!_busy) _selectStep(value);
+              },
+            ),
+          if (_error != null)
+            NuitAvis(texte: _error!, icone: NuitIcones.erreur),
+          GlisseOnglet(
+            onglet: step.index,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: panels,
+            ),
+          ),
+        ],
+      );
+    }
+
     // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
     // Effectif / Compo restent accessibles.
     return RefreshIndicator(
@@ -584,30 +658,8 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           SegmentedButton<_AdminStep>(
             showSelectedIcon: false,
             segments: [
-              const ButtonSegment(value: _AdminStep.info, label: Text('Info')),
-              if (!tooFarAway)
-                const ButtonSegment(
-                  value: _AdminStep.effectif,
-                  label: Text('Effectif'),
-                ),
-              if (!tooFarAway)
-                const ButtonSegment(
-                  value: _AdminStep.composition,
-                  label: Text('Compo'),
-                ),
-              if (!isInternal && !tooFarAway && !liveTooEarly)
-                const ButtonSegment(
-                  value: _AdminStep.live,
-                  label: Text('Live'),
-                ),
-              if (widget.showPredictionStep &&
-                  !isInternal &&
-                  !tooFarAway &&
-                  !predictionClosed)
-                const ButtonSegment(
-                  value: _AdminStep.prediction,
-                  label: Text('Prono'),
-                ),
+              for (final (value, label) in steps)
+                ButtonSegment(value: value, label: Text(label)),
             ],
             selected: {step},
             onSelectionChanged:
@@ -622,24 +674,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
             Text(_error!),
           ],
           const SizedBox(height: AppSpacing.sectionGap),
-          // Chaque onglet a sa clé : la barre de chargement, qui s'insère
-          // au-dessus dès qu'un joueur répond, faisait repartir de zéro ce que
-          // l'admin était en train de saisir.
-          if (_internalTeamsOpened && isInternal && _selectedMatchId != null)
-            Visibility(
-              key: const ValueKey('internal-teams'),
-              visible: showInternalTeams,
-              maintainState: true,
-              child: InternalTeamCompositionView(
-                matchId: _selectedMatchId!,
-                editable: !_locked,
-              ),
-            ),
-          if (_selectedMatchId != null && !showInternalTeams)
-            KeyedSubtree(
-              key: ValueKey(step),
-              child: _buildStep(step, _selectedMatchId!, isInternal),
-            ),
+          ...panels,
         ],
       ),
     );
@@ -662,6 +697,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     if (_error != null) return const SizedBox.shrink();
     // Effectif et composition se chargent encore : sans ceci, la page restait
     // vide, sans aucun signe de chargement.
+    if (NouveauDesign.actif) {
+      return const PfDelayedReveal(child: NuitSeule.attend());
+    }
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
       child: Center(child: PfProgressIndicator()),

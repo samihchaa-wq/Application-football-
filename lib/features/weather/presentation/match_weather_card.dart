@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/features/weather/data/match_weather_repository.dart';
@@ -36,6 +37,7 @@ class MatchWeatherCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    if (NouveauDesign.actif) return _MeteoNuit(weather);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: _WeatherBody(weather: weather),
@@ -233,6 +235,109 @@ class _WeatherBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// La météo dans le nouveau design : les mêmes chiffres, à la même place.
+class _MeteoNuit extends StatelessWidget {
+  const _MeteoNuit(this.weather);
+
+  final MatchWeather weather;
+
+  @override
+  Widget build(BuildContext context) {
+    final mesures = [
+      if (weather.precipitationProbability case final v?)
+        (NuitIcones.goutte, 'Pluie', '$v %'),
+      if (weather.windSpeed case final v?)
+        (NuitIcones.vent, 'Vent', '${_number(v)} km/h'),
+      if (weather.humidity case final v?)
+        (NuitIcones.humidite, 'Humidité', '$v %'),
+      if (weather.windGusts case final v?)
+        (NuitIcones.rafales, 'Rafales', '${_number(v)} km/h'),
+    ];
+    // Texte agrandi : une mesure par ligne.
+    final seule = MediaQuery.textScalerOf(context).scale(1) > 1.35 &&
+        MediaQuery.sizeOf(context).width < 500;
+    final n = seule ? 1 : 2;
+    Widget deux(List<Widget> cases) => seule
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: cases,
+          )
+        : Row(
+            spacing: 28,
+            children: [
+              for (final c in cases) Expanded(child: c),
+              if (cases.length < n) const Spacer(),
+            ],
+          );
+    return NuitBulle(
+      titre: 'Météo au coup d’envoi',
+      teinte: NuitTeinte.ciel,
+      interieur: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          deux([
+            Row(
+              spacing: 10,
+              children: [
+                Icon(
+                  _icone(weather.weatherCode),
+                  size: 42,
+                  color: NuitCouleurs.encre,
+                ),
+                if (weather.temperature case final t?)
+                  Text('${_number(t)}°C', style: NuitTexte.grand),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _weatherLabel(weather.weatherCode),
+                  style: NuitTexte.texte,
+                ),
+                if (weather.apparentTemperature case final t?)
+                  Text(
+                    'Ressenti ${_number(t)}°C',
+                    style: NuitTexte.texte.enGris,
+                  ),
+              ],
+            ),
+          ]),
+          const SizedBox(height: 8),
+          for (var i = 0; i < mesures.length; i += n)
+            deux([
+              for (final (icone, nom, valeur) in mesures.skip(i).take(n))
+                Container(
+                  constraints: const BoxConstraints(minHeight: 32),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: NuitCouleurs.trait)),
+                  ),
+                  child: Row(
+                    spacing: 7,
+                    children: [
+                      Icon(icone, size: 19, color: NuitCouleurs.gris),
+                      Expanded(child: Text(nom, style: NuitTexte.texte.enGris)),
+                      Text(valeur, style: NuitTexte.texte),
+                    ],
+                  ),
+                ),
+            ]),
+        ],
+      ),
+    );
+  }
+
+  /// Trois dessins dans la maquette (nuage, éclaircie, pluie). Les autres
+  /// temps gardent le leur.
+  static IconData _icone(int? code) => switch (code) {
+        1 || 2 => NuitIcones.cielEclaircie,
+        null || 3 => NuitIcones.cielNuage,
+        final c when _isRain(c) => NuitIcones.cielPluie,
+        _ => _weatherIcon(code),
+      };
 }
 
 class _Metric extends StatelessWidget {

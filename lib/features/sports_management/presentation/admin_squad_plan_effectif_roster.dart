@@ -67,6 +67,21 @@ class _EffectifAvatarColumn extends StatelessWidget {
           },
           builder: (context, candidates, rejected) {
             final highlightedTarget = candidates.isNotEmpty || canTapTarget;
+            // Le groupe où le joueur est déjà n'est pas une destination.
+            final ailleurs = !players.any(
+              (p) => p.participantId == selectedPlayer?.participantId,
+            );
+            if (NouveauDesign.actif) {
+              return _touchable(
+                actif: canTapTarget && ailleurs,
+                owner: owner,
+                matchId: matchId,
+                child: _groupeNuit(
+                  context,
+                  ici: candidates.isNotEmpty || (canTapTarget && ailleurs),
+                ),
+              );
+            }
             final section = EffectifSectionFrame(
               title: title,
               countLabel: countCoachApart
@@ -100,25 +115,40 @@ class _EffectifAvatarColumn extends StatelessWidget {
                     ),
             );
 
-            if (!canTapTarget) return section;
-            return PfTapTarget(
-              isZone: true,
-              semanticLabel: 'Placer le joueur sélectionné : $title',
-              onTap: () {
-                if (owner == null) return;
-                final selected = _EffectifTapSelection.selectedFor(
-                  owner: owner,
-                  matchId: matchId,
-                );
-                if (selected == null || !_canAccept(selected)) return;
-                onAccept?.call(selected);
-                _EffectifTapSelection.clear();
-              },
+            return _touchable(
+              actif: canTapTarget,
+              owner: owner,
+              matchId: matchId,
               child: section,
             );
           },
         );
       },
+    );
+  }
+
+  /// Un joueur est sélectionné : toute la section le reçoit d'un toucher.
+  Widget _touchable({
+    required bool actif,
+    required _AdminSquadPlanPageState? owner,
+    required String? matchId,
+    required Widget child,
+  }) {
+    if (!actif) return child;
+    return PfTapTarget(
+      isZone: true,
+      semanticLabel: 'Placer le joueur sélectionné : $title',
+      onTap: () {
+        if (owner == null) return;
+        final selected = _EffectifTapSelection.selectedFor(
+          owner: owner,
+          matchId: matchId,
+        );
+        if (selected == null || !_canAccept(selected)) return;
+        onAccept?.call(selected);
+        _EffectifTapSelection.clear();
+      },
+      child: child,
     );
   }
 }
@@ -212,25 +242,33 @@ class _EffectifAvatarGrid extends StatelessWidget {
         // Le coach ne se déplace pas d'une colonne à l'autre : il n'y a
         // aucune décision d'effectif à prendre pour lui, sa réponse décide.
         if (draggable && !player.isGuest && !player.isCoach) {
-          final autoScroll = DragAutoScroller(context);
-          content = LongPressDraggable<ConvocationPlayer>(
-            data: player,
-            feedback: Material(
-              type: MaterialType.transparency,
-              child: SizedBox(width: 122, child: tile),
-            ),
-            childWhenDragging: Opacity(opacity: .30, child: tile),
-            onDragUpdate: (details) =>
-                autoScroll.update(details.globalPosition),
-            onDragEnd: (_) => autoScroll.stop(),
-            onDraggableCanceled: (_, __) => autoScroll.stop(),
-            child: content,
-          );
+          content = _deplacable(context, player, tile: tile, child: content);
         }
         return content;
       },
     );
   }
+}
+
+Widget _deplacable(
+  BuildContext context,
+  ConvocationPlayer player, {
+  required Widget tile,
+  required Widget child,
+}) {
+  final autoScroll = DragAutoScroller(context);
+  return LongPressDraggable<ConvocationPlayer>(
+    data: player,
+    feedback: Material(
+      type: MaterialType.transparency,
+      child: SizedBox(width: 122, child: tile),
+    ),
+    childWhenDragging: Opacity(opacity: .30, child: tile),
+    onDragUpdate: (details) => autoScroll.update(details.globalPosition),
+    onDragEnd: (_) => autoScroll.stop(),
+    onDraggableCanceled: (_, __) => autoScroll.stop(),
+    child: child,
+  );
 }
 
 class _EffectifAvatarPlayerTile extends StatelessWidget {

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/effectif_avatar_grid.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/effectif_groupe_nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,6 +100,15 @@ class MatchAvailabilityBoardContent extends StatelessWidget {
     final coaches = convoked.where((player) => player.isCoach).length;
     final overLimit =
         !isInternal && convoked.length - coaches > board.squadSizeLimit;
+    if (NouveauDesign.actif) {
+      return _nuit(
+        convoques: convoked,
+        absents: absent,
+        sansReponse: noResponse,
+        coachs: coaches,
+        trop: overLimit,
+      );
+    }
     // Même disposition que la page des admins : un encadré d'en-tête, puis
     // les colonnes en pleine largeur, pour que les prénoms aient la même
     // place.
@@ -181,6 +192,87 @@ class MatchAvailabilityBoardContent extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+extension on MatchAvailabilityBoardContent {
+  Widget _nuit({
+    required List<MatchAvailabilityBoardPlayer> convoques,
+    required List<MatchAvailabilityBoardPlayer> absents,
+    required List<MatchAvailabilityBoardPlayer> sansReponse,
+    required int coachs,
+    required bool trop,
+  }) {
+    // Les groupes vides ne s'affichent pas, sauf les convoqués.
+    final groupes = [
+      ('Convoqués', NuitTeinte.vert, convoques, convoques.length - coachs),
+      if (!isInternal && board.waitlisted.isNotEmpty)
+        (
+          'Liste d’attente',
+          NuitTeinte.or,
+          board.waitlisted,
+          board.waitlisted.length
+        ),
+      if (absents.isNotEmpty)
+        ('Absents', NuitTeinte.bordeaux, absents, absents.length),
+      if (sansReponse.isNotEmpty)
+        ('Sans réponse', NuitTeinte.ardoise, sansReponse, sansReponse.length),
+    ];
+    return VolsNuit(
+      groupes: {
+        for (final (titre, _, joueurs, _) in groupes)
+          for (final j in joueurs) j.participantId: titre,
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NuitBulle(
+            interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 12,
+                  children: [
+                    Text('Effectif', style: NuitTexte.texte.enDemi),
+                    if (!isInternal)
+                      Text(
+                        'Limite indicative : ${board.squadSizeLimit}',
+                        style: NuitTexte.texte.enGris,
+                      ),
+                  ],
+                ),
+                if (trop)
+                  const AvertiNuit(
+                    'La limite indicative est dépassée',
+                    marge: EdgeInsets.only(top: 8),
+                  ),
+              ],
+            ),
+          ),
+          for (final (titre, teinte, joueurs, nombre) in groupes)
+            GroupeNuit(
+              key: ValueKey(titre),
+              titre: titre,
+              nombre: nombre,
+              teinte: teinte,
+              joueurs: [
+                for (final j in joueurs)
+                  JoueurNuit(
+                    key: ValueKey('board-player-${j.participantId}'),
+                    id: j.participantId,
+                    nom: j.firstNameOnly,
+                    nomDeFamille: j.lastName,
+                    photoUrl: j.photoUrl,
+                    gardien: j.isGoalkeeper,
+                    coach: j.isCoach,
+                  ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }
