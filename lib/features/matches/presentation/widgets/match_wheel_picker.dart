@@ -32,7 +32,11 @@ class MatchWheelPicker {
     if (NouveauDesign.actif) {
       return nuitJour(
         context,
-        titre: title == 'Date' ? 'Quel jour\u00A0?' : title,
+        titre: switch (title) {
+          'Date' => 'Quel jour\u00A0?',
+          'Date du match' => 'Quand s’est joué ce match\u00A0?',
+          _ => title,
+        },
         valeur: initial,
         premier: minimum,
         dernier: maximum,

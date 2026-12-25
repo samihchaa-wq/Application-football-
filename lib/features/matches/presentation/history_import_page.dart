@@ -1,4 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -14,7 +16,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Choix local et prévisualisation du fichier, sans transfert avant accord.
 class HistoryImportPage extends ConsumerStatefulWidget {
-  const HistoryImportPage({super.key});
+  const HistoryImportPage({
+    this.choisit = pickHistoryJsonFile,
+    super.key,
+  });
+
+  /// Ouvre le choix du fichier ; les essais en donnent un tout prêt.
+  final Future<HistorySelectedFile?> Function() choisit;
 
   @override
   ConsumerState<HistoryImportPage> createState() => _HistoryImportPageState();
@@ -58,7 +66,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final entry = _entry;
     if (entry == null || _importing) return;
     try {
-      final selected = await pickHistoryJsonFile();
+      final selected = await widget.choisit();
       if (selected == null || !mounted) return;
       final parsed = HistoryImportBatch.parse(
         selected.content,
@@ -75,8 +83,12 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       setState(() {
         _batch = null;
         _fileName = null;
-        _error =
-            error is FormatException ? error.message : humanizeError(error);
+        _error = NouveauDesign.actif && error is FormatException
+            ? 'Ce fichier n’a pas la bonne forme. Redemande-le à ton IA avec '
+                'le message copié.'
+            : error is FormatException
+                ? error.message
+                : humanizeError(error);
       });
     }
   }
@@ -85,27 +97,31 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final batch = _batch;
     final entry = _entry;
     if (_importing || batch == null || entry == null) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (dialog) => PfDialogue(
-        scrollable: true,
-        title: const Text('Importer les matchs\u00A0?'),
-        content: Text(
-          'Ajouter ${_matches(batch.count)} à ton équipe\u00A0? '
-          'Ceux déjà présents seront ignorés. Si un match existe déjà avec '
-          'd’autres informations, rien n’est importé.',
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Annuler')),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Importer')),
-        ],
-      ),
-    );
-    if (yes != true || !mounted) return;
+    // Nouveau design : la liste vérifiée et le bouton qui dit combien de
+    // matchs partent font déjà office de confirmation.
+    final yes = NouveauDesign.actif ||
+        await showDialog<bool>(
+              context: context,
+              builder: (dialog) => PfDialogue(
+                scrollable: true,
+                title: const Text('Importer les matchs\u00A0?'),
+                content: Text(
+                  'Ajouter ${_matches(batch.count)} à ton équipe\u00A0? '
+                  'Ceux déjà présents seront ignorés. Si un match existe déjà avec '
+                  'd’autres informations, rien n’est importé.',
+                ),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Annuler')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Importer')),
+                ],
+              ),
+            ) ==
+            true;
+    if (!yes || !mounted) return;
     setState(() => _importing = true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -123,6 +139,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
         _fileName = null;
         _error = null;
       });
+      if (NouveauDesign.actif) nuitMot(context, _result!);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = frenchDates(humanizeError(error)));
@@ -137,12 +154,139 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   Future<void> _copyPrompt() => copyLinkOrShow(
         context,
         link: _prompt,
-        title: 'Prompt',
-        copiedMessage: 'Prompt copié. Colle-le dans ton IA.',
+        title: NouveauDesign.actif ? 'Message à copier' : 'Prompt',
+        copiedMessage: NouveauDesign.actif
+            ? 'Message copié. Colle-le dans ton IA.'
+            : 'Prompt copié. Colle-le dans ton IA.',
       );
+
+  Widget _nuit() {
+    final batch = _batch;
+    const dedans = EdgeInsets.fromLTRB(14, 4, 14, 14);
+    return NuitPage(
+      titre: 'Importer l’historique',
+      centre: _loading || _entry == null,
+      bas: batch == null
+          ? null
+          : NuitBouton.rouge(
+              _importing
+                  ? 'Import en cours…'
+                  : 'Importer ${_matches(batch.count)}',
+              key: const Key('history-import-confirm'),
+              occupe: _importing,
+              onTap: _import,
+            ),
+      enfants: _loading
+          ? const [NuitSeule.attend()]
+          : _entry == null
+              ? [
+                  NuitSeule(
+                    icone: NuitIcones.sansReseau,
+                    titre: 'Chargement impossible',
+                    texte: _error,
+                    bouton: NuitBouton.noir(
+                      'Réessayer',
+                      onTap: () {
+                        setState(() => _loading = true);
+                        _load();
+                      },
+                    ),
+                  ),
+                ]
+              : [
+                  NuitBulle(
+                    titre: '1. Préparer le fichier',
+                    interieur: dedans,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Copie ce message, colle-le dans une IA avec tes '
+                          'anciens matchs. Elle te rend un fichier.',
+                          style: NuitTexte.texte,
+                        ),
+                        const SizedBox(height: 10),
+                        NuitBouton.noir(
+                          'Copier le message',
+                          key: const Key('history-import-copy-prompt'),
+                          icone: NuitIcones.copier,
+                          onTap: _copyPrompt,
+                        ),
+                      ],
+                    ),
+                  ),
+                  NuitBulle(
+                    titre: '2. Choisir le fichier',
+                    interieur: dedans,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          '400 matchs au plus. Rien n’est envoyé avant ta '
+                          'confirmation.',
+                          style: NuitTexte.texte,
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                _error!,
+                                style: NuitTexte.petit
+                                    .copyWith(color: NuitCouleurs.perdu),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        NuitBouton.noir(
+                          batch == null
+                              ? 'Choisir le fichier'
+                              : 'Choisir un autre fichier',
+                          key: const Key('history-import-select'),
+                          icone: NuitIcones.document,
+                          onTap: _importing ? null : _chooseFile,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (batch != null)
+                    NuitBulle(
+                      titre: '3. Vérifier avant d’importer',
+                      teinte: NuitTeinte.marine,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          NuitLignes([
+                            for (final m in batch.matches.take(20))
+                              NuitLigne(
+                                nom: '${m['opponent']}',
+                                dit: _jour('${m['date']}'),
+                                etat:
+                                    '${m['score_for']} à ${m['score_against']}',
+                              ),
+                          ]),
+                          NuitPrecision(
+                            '${batch.count > 20 ? 'Et ${batch.count - 20} '
+                                '${AppFormats.plural(batch.count - 20, 'autre')}. ' : ''}'
+                            'Les matchs déjà présents seront ignorés.',
+                            haut: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+    );
+  }
+
+  static String _jour(String iso) {
+    final d = DateTime.parse(iso);
+    return '${d.day == 1 ? '1er' : d.day} ${nuitMois[d.month - 1]} ${d.year}';
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final batch = _batch;
     final theme = Theme.of(context);
     return Scaffold(

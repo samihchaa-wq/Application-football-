@@ -1,4 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -32,6 +34,7 @@ class HistoricalMatchDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(historicalMatchDetailProvider(matchId));
     final loadedDetail = detailAsync.valueOrNull;
+    if (NouveauDesign.actif) return _nuit(ref, detailAsync);
 
     return Scaffold(
       body: SafeArea(
@@ -87,6 +90,57 @@ class HistoricalMatchDetailPage extends ConsumerWidget {
       ),
     );
   }
+
+  /// La même fiche dans le cadre du nouveau design. La fenêtre du match et le
+  /// terrain sont ceux de toutes les fiches : ils suivent d'eux-mêmes.
+  Widget _nuit(
+    WidgetRef ref,
+    AsyncValue<HistoricalMatchDetail?> detail,
+  ) {
+    const cote = EdgeInsets.symmetric(horizontal: NuitMesures.espace);
+    return NuitPage(
+      titre: 'Match',
+      surTire: () async {
+        ref.invalidate(historicalMatchDetailProvider(matchId));
+        await ref.read(historicalMatchDetailProvider(matchId).future);
+      },
+      enfants: [
+        Padding(
+          padding: cote,
+          child: _HistoricalMatchHeaderSection(
+            matchId: matchId,
+            initialMatch: initialMatch,
+            detail: detail.valueOrNull,
+          ),
+        ),
+        detail.when(
+          loading: () => const NuitSeule.attend(),
+          error: (error, _) => NuitSeule(
+            icone: NuitIcones.sansReseau,
+            titre: 'Chargement impossible',
+            texte: humanizeError(error),
+            bouton: NuitBouton.noir(
+              'Réessayer',
+              onTap: () =>
+                  ref.invalidate(historicalMatchDetailProvider(matchId)),
+            ),
+          ),
+          data: (d) => d == null || d.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: cote,
+                  child: _HistoricalMatchDetailBody(
+                    matchId: matchId,
+                    detail: d,
+                  ),
+                ),
+        ),
+        if (ref.watch(isAdminViewProvider) &&
+            _archiveExists(ref, matchId, initialMatch))
+          _DeleteHistoricalMatchButton(matchId: matchId),
+      ],
+    );
+  }
 }
 
 /// Le match figure dans les archives. Ouvert depuis une liste, il est connu
@@ -123,14 +177,23 @@ class _HistoricalMatchHeaderSection extends ConsumerWidget {
         padding: EdgeInsets.only(top: 40),
         child: Center(child: PfProgressIndicator()),
       ),
-      error: (error, _) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(humanizeError(error)),
-        ),
-      ),
+      error: (error, _) => NouveauDesign.actif
+          ? NuitAvis(texte: humanizeError(error))
+          : Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(humanizeError(error)),
+              ),
+            ),
       data: (all) {
         final found = all.where((m) => m.id == matchId).firstOrNull;
+        if (found == null && NouveauDesign.actif) {
+          return const NuitSeule(
+            icone: NuitIcones.calendarMonth,
+            titre: 'Match introuvable',
+            texte: 'Il n’est plus dans les archives.',
+          );
+        }
         if (found == null) {
           return const Card(
             child: Padding(
@@ -163,9 +226,14 @@ class _HistoricalMatchHeaderSection extends ConsumerWidget {
           compact: true,
         ),
         if (!match.hasKnownVenue)
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text('Domicile / extérieur non renseigné'),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: NouveauDesign.actif
+                ? Text(
+                    'Domicile ou extérieur\u00A0: non renseigné',
+                    style: NuitTexte.petit.enGris,
+                  )
+                : const Text('Domicile / extérieur non renseigné'),
           ),
       ],
     );
@@ -338,28 +406,36 @@ class _DeleteHistoricalMatchButtonState
   bool _busy = false;
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => PfDialogue(
-        scrollable: true,
-        title: const Text('Supprimer ce match\u00A0?'),
-        content: const Text(
-          'Il disparaît de l’historique et des statistiques. '
-          'Tu pourras le saisir à nouveau.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            style: PfButtonStyles.danger,
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = NouveauDesign.actif
+        ? await nuitQuestion(
+            context,
+            titre: 'Supprimer ce match\u00A0?',
+            texte: 'Il disparaît de l’historique et des statistiques. Tu '
+                'pourras le saisir à nouveau.',
+            oui: 'Supprimer le match',
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => PfDialogue(
+              scrollable: true,
+              title: const Text('Supprimer ce match\u00A0?'),
+              content: const Text(
+                'Il disparaît de l’historique et des statistiques. '
+                'Tu pourras le saisir à nouveau.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  style: PfButtonStyles.danger,
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Supprimer'),
+                ),
+              ],
+            ),
+          );
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -386,6 +462,14 @@ class _DeleteHistoricalMatchButtonState
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitBoutonPage(
+        'Supprimer le match',
+        key: const Key('historical-match-delete'),
+        dehors: const EdgeInsets.fromLTRB(10, 16, 10, 10),
+        onTap: _busy ? null : _delete,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Center(

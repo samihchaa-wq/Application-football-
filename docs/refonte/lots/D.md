@@ -6,3 +6,6 @@
   - en modification, le nombre de convoqués et la saison d'un événement ne se changent plus ici (la maquette ne les montre pas). Leur valeur est gardée. Le nombre de convoqués se change toujours dans l'onglet « Effectif » du match ;
   - changer « Domicile » en « Extérieur » ne change pas le maillot tout seul (l'appli ne le fait pas aujourd'hui).
   À vérifier sur un vrai téléphone : les roues de l'heure sous le doigt.
+- Ajouter un match passé, importer l'historique : fait. Les dispositifs sont ceux de l'appli (« 4-3-3 offensif »…), plus nombreux que sur la maquette. L'import part dès qu'on touche « Importer 42 matchs », sans deuxième question, comme la maquette.
+- Fiche d'un match archivé : le cadre, les messages et « Supprimer le match » sont faits. La fenêtre du match et la liste des joueurs viennent du lot C : elles changeront quand les branches seront réunies.
+  À vérifier sur un vrai téléphone : le choix du fichier à importer (essayé ici avec un faux fichier).
