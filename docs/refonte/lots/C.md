@@ -12,9 +12,9 @@ Tout a été comparé aux maquettes en photos à 393 px, puis à 320 px avec un 
 - **Match terminé** : fait (score, vote, terrain et banc, légende, faits du match, votes, pronos, « Modifier les statistiques »), et aussi match annulé, introuvable, hors ligne. À vérifier sur un vrai téléphone : la couronne posée sur une vraie photo.
 - **Options d'un match** (le crayon) : fait, une feuille qui monte du bas, avec le mot à taper pour supprimer un match joué.
 
-## À décider avec la personne
+## Décidé par la personne (25 décembre 2026)
 
-- Match terminé : la maquette 4 garde le banc à gauche du terrain, il est fait ainsi. La Composition (5), validée après, l'a refusé et met les remplaçants dessous. `ETAT.md` laisse la question ouverte pour le compte rendu et le Live.
+- Match terminé : le banc reste à gauche du terrain, comme dans la maquette 4. Dans la Composition (5), les remplaçants restent dessous.
 
 ## Pour les autres lots
 
