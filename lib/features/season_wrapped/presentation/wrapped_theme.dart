@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -410,6 +411,20 @@ class WrappedRankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: Text(
+          _label(context),
+          style: NuitTexte.texte.enDemi
+              .copyWith(color: NuitCouleurs.sol, height: 22 / 18),
+        ),
+      );
+    }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: size * .8, vertical: size * .3),
       decoration: BoxDecoration(
@@ -417,7 +432,7 @@ class WrappedRankBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        _label(context),
+        _label(context).toUpperCase(),
         style: TextStyle(
           fontFamily: WrappedType.display,
           fontSize: size,
@@ -432,9 +447,9 @@ class WrappedRankBadge extends StatelessWidget {
 
   String _label(BuildContext context) {
     final total = outOf ?? WrappedRosterSize.of(context);
-    final base = wrappedOrdinal(rank).toUpperCase();
+    final base = wrappedOrdinal(rank);
     return total != null && total >= rank && total > 1
-        ? '$base SUR $total'
+        ? '$base sur $total'
         : base;
   }
 }

@@ -29,3 +29,13 @@ Fait : la fiche (période, six chiffres et leurs rangs, bilan, évolution, derni
 Pas fait : les badges « jours sur l'appli » (Apprenti jongleur, Jongleur…). L'appli ne compte pas les jours où on l'ouvre : il faut d'abord les enregistrer dans la base.
 
 À vérifier sur un vrai téléphone : les vraies photos et les vraies images des badges, et le retour d'un classement au même endroit de la fiche.
+
+## Récap de l'année et cérémonie du Ballon d'or
+
+Fait : les dix-huit écrans du récap et leurs cas particuliers (aucun match, aucun but, jamais titulaire, aucune réponse, duos à égalité, aucun badge, aperçu, attente, panne), la fiche partagée, le vote et le dévoilement, comparés aux maquettes en photos à 390 px, puis à 320 px avec un texte à 160 %.
+
+Ce qui change avec le nouveau design : l'image partagée est la nouvelle fiche ; changer un vote depuis la liste ramène à la liste au lieu de refaire les catégories suivantes, comme dans la maquette.
+
+Pas fait : rien.
+
+À vérifier sur un vrai téléphone : le partage de l'image, la musique, les vraies photos et les vraies images des trophées.

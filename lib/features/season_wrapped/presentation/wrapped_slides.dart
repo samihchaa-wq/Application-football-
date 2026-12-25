@@ -1,9 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
+import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_ink_pitch.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
@@ -11,6 +17,9 @@ import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.d
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_viz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+
+part 'wrapped_slides_nuit.dart';
 
 /// Les écrans du récap, dans l'ordre de lecture.
 ///
@@ -38,6 +47,11 @@ enum WrappedSlideKind {
   xi,
   closing,
 }
+
+const _aucunMatch = 'Aucun match joué';
+const _aucuneReponse = 'Aucune réponse enregistrée';
+const _jamaisAligne = 'Jamais aligné au coup d’envoi';
+const _aucunBadge = 'Aucun badge cette année';
 
 /// Première année où les passes décisives et les pronostics sont suivis
 /// depuis le 1er janvier. Avant, le suivi n'a commencé qu'en septembre : les
@@ -81,6 +95,39 @@ List<WrappedSlideKind> wrappedSlidePlan(SeasonWrapped wrapped, int statsMask) {
   ];
 }
 
+/// Le titre d'un écran.
+String wrappedSlideTitle(WrappedSlideKind kind, SeasonWrapped wrapped) {
+  bool several(String? names) => splitTiedNames(names).length > 1;
+  return switch (kind) {
+    WrappedSlideKind.opening => 'Ton année',
+    WrappedSlideKind.matches => 'Matchs joués',
+    WrappedSlideKind.results => 'Victoires avec toi',
+    WrappedSlideKind.winRate => 'Pourcentage de victoires',
+    WrappedSlideKind.goals => 'Buts',
+    WrappedSlideKind.assists => 'Passes décisives',
+    WrappedSlideKind.motm => 'Homme du match',
+    WrappedSlideKind.cleanSheets => 'Matchs sans encaisser',
+    WrappedSlideKind.position => 'Ton poste',
+    WrappedSlideKind.responsiveness => wrapped.avgResponseHours == null
+        ? 'Réactivité'
+        : 'Délai moyen de réponse',
+    WrappedSlideKind.streak => 'Ta plus longue série',
+    WrappedSlideKind.duo =>
+      several(wrapped.duoName) ? 'Tes duos gagnants' : 'Ton duo gagnant',
+    WrappedSlideKind.predictions => 'Bons pronostics',
+    WrappedSlideKind.votedFor =>
+      several(wrapped.votedName) ? 'Tes Hommes du match' : 'Ton Homme du match',
+    WrappedSlideKind.fan => several(wrapped.fanName)
+        ? 'Tes premiers supporters'
+        : 'Ton premier supporter',
+    WrappedSlideKind.badges => 'Tes badges',
+    WrappedSlideKind.xi => (wrapped.xi?.formation ?? '').isEmpty
+        ? 'Onze type de l’année'
+        : 'Onze type · ${wrapped.xi!.formation}',
+    WrappedSlideKind.closing => 'Ta fiche de l’année',
+  };
+}
+
 /// L'habillage de chaque écran : des couleurs fortes qui changent d'un écran
 /// à l'autre, violet pour ouvrir et fermer.
 List<WrappedSkin> wrappedSlideSkins(SeasonWrapped wrapped, int statsMask) {
@@ -101,6 +148,7 @@ List<Widget> buildWrappedSlides({
 
   Widget build(int i) {
     final skin = skins[i];
+    final label = wrappedSlideTitle(plan[i], wrapped);
     return switch (plan[i]) {
       WrappedSlideKind.opening => _OpeningSlide(
           skin: skin,
@@ -110,7 +158,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.matches => _FigureSlide(
           skin: skin,
-          label: 'Matchs joués',
+          kind: plan[i],
+          label: label,
           value: wrapped.matchesPlayed,
           rank: wrapped.matchesPlayedRank,
           icon: Icons.event_available_rounded,
@@ -122,7 +171,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.results => _FigureSlide(
           skin: skin,
-          label: 'Victoires avec toi',
+          kind: plan[i],
+          label: label,
           value: wrapped.wins,
           rank: null,
           icon: Icons.emoji_events_rounded,
@@ -133,7 +183,8 @@ List<Widget> buildWrappedSlides({
       WrappedSlideKind.winRate => _WinRateSlide(skin: skin, wrapped: wrapped),
       WrappedSlideKind.goals => _FigureSlide(
           skin: skin,
-          label: 'Buts',
+          kind: plan[i],
+          label: label,
           value: wrapped.goals,
           rank: wrapped.goalsRank,
           icon: Icons.sports_soccer_rounded,
@@ -150,7 +201,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.assists => _FigureSlide(
           skin: skin,
-          label: 'Passes décisives',
+          kind: plan[i],
+          label: label,
           value: wrapped.assists,
           rank: wrapped.assistsRank,
           icon: Icons.alt_route_rounded,
@@ -158,7 +210,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.motm => _FigureSlide(
           skin: skin,
-          label: 'Homme du match',
+          kind: plan[i],
+          label: label,
           value: wrapped.motm,
           rank: wrapped.motmRank,
           icon: Icons.star_rounded,
@@ -170,7 +223,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.cleanSheets => _FigureSlide(
           skin: skin,
-          label: 'Matchs sans encaisser',
+          kind: plan[i],
+          label: label,
           value: wrapped.cleanMatches,
           rank: wrapped.cleanMatchesRank,
           icon: Icons.shield_rounded,
@@ -183,7 +237,8 @@ List<Widget> buildWrappedSlides({
         _ResponsivenessSlide(skin: skin, wrapped: wrapped),
       WrappedSlideKind.streak => _FigureSlide(
           skin: skin,
-          label: 'Ta plus longue série',
+          kind: plan[i],
+          label: label,
           value: wrapped.longestStreak,
           rank: wrapped.streakRank,
           icon: Icons.local_fire_department_rounded,
@@ -194,9 +249,7 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.duo => _PersonSlide(
           skin: skin,
-          label: splitTiedNames(wrapped.duoName).length > 1
-              ? 'Tes duos gagnants'
-              : 'Ton duo gagnant',
+          label: label,
           name: wrapped.duoName ?? '',
           photo: wrapped.duoPhoto,
           mePhoto: playerPhoto,
@@ -218,7 +271,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.predictions => _FigureSlide(
           skin: skin,
-          label: 'Bons pronostics',
+          kind: plan[i],
+          label: label,
           value: wrapped.predGood,
           rank: null,
           icon: Icons.psychology_rounded,
@@ -229,9 +283,7 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.votedFor => _PersonSlide(
           skin: skin,
-          label: splitTiedNames(wrapped.votedName).length > 1
-              ? 'Tes Hommes du match'
-              : 'Ton Homme du match',
+          label: label,
           name: wrapped.votedName ?? '',
           photo: wrapped.votedPhoto,
           caption: splitTiedNames(wrapped.votedName).length > 1
@@ -244,9 +296,7 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.fan => _PersonSlide(
           skin: skin,
-          label: splitTiedNames(wrapped.fanName).length > 1
-              ? 'Tes premiers supporters'
-              : 'Ton premier supporter',
+          label: label,
           name: wrapped.fanName ?? '',
           photo: wrapped.fanPhoto,
           caption: splitTiedNames(wrapped.fanName).length > 1
@@ -257,7 +307,8 @@ List<Widget> buildWrappedSlides({
         ),
       WrappedSlideKind.badges =>
         _BadgesSlide(skin: skin, wrapped: wrapped, preview: preview),
-      WrappedSlideKind.xi => _XiSlide(skin: skin, xi: wrapped.xi!),
+      WrappedSlideKind.xi =>
+        _XiSlide(skin: skin, label: label, xi: wrapped.xi!),
       WrappedSlideKind.closing => _ClosingSlide(
           skin: skin,
           wrapped: wrapped,
@@ -517,13 +568,23 @@ class _OpeningSlide extends StatelessWidget {
   final String? playerName;
   final String? playerPhoto;
 
+  String get _phrase {
+    final name = (playerName ?? '').trim();
+    return name.isEmpty
+        ? 'C’est l’heure du bilan.'
+        : '$name, c’est l’heure du bilan.';
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final name = (playerName ?? '').trim();
     return _SlideFrame(
       skin: skin,
       watermark: Icons.sports_soccer_rounded,
-      top: _SlideLabel(text: 'Ton année', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.opening, wrapped),
+          skin: skin),
       middle: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -556,9 +617,7 @@ class _OpeningSlide extends StatelessWidget {
       bottom: WrappedReveal(
         delay: const Duration(milliseconds: 1000),
         child: Text(
-          name.isEmpty
-              ? 'C’est l’heure du bilan.'
-              : '$name, c’est l’heure du bilan.',
+          _phrase,
           style: WrappedType.title(skin.text, size: 36).copyWith(height: 1.08),
         ),
       ),
@@ -570,6 +629,7 @@ class _OpeningSlide extends StatelessWidget {
 class _FigureSlide extends StatelessWidget {
   const _FigureSlide({
     required this.skin,
+    required this.kind,
     required this.label,
     required this.value,
     required this.rank,
@@ -579,6 +639,7 @@ class _FigureSlide extends StatelessWidget {
 
   final WrappedSkin skin;
   final String label;
+  final WrappedSlideKind kind;
   final num value;
   final int? rank;
   final String caption;
@@ -586,6 +647,7 @@ class _FigureSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return _SlideFrame(
       skin: skin,
       watermark: icon,
@@ -604,23 +666,30 @@ class _WinRateSlide extends StatelessWidget {
   final WrappedSkin skin;
   final SeasonWrapped wrapped;
 
+  String get _phrase => wrapped.winPct == null
+      ? 'Il faut au moins une feuille de match pour en calculer un.'
+      : 'De victoires quand tu joues.';
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final winPct = wrapped.winPct;
 
     if (winPct == null) {
       return _SlideFrame(
         skin: skin,
-        top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
+        top: _SlideLabel(
+            text: wrappedSlideTitle(WrappedSlideKind.winRate, wrapped),
+            skin: skin),
         middle: WrappedReveal(
           delay: const Duration(milliseconds: 200),
           child: Text(
-            'Aucun match joué',
+            _aucunMatch,
             style: WrappedType.title(skin.figure, size: 52),
           ),
         ),
         bottom: _Caption(
-          text: 'Il faut au moins une feuille de match pour en calculer un.',
+          text: _phrase,
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -631,11 +700,13 @@ class _WinRateSlide extends StatelessWidget {
     return _SlideFrame(
       skin: skin,
       watermark: Icons.trending_up_rounded,
-      top: _SlideLabel(text: 'Pourcentage de victoires', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.winRate, wrapped),
+          skin: skin),
       middle:
           _GiantFigure(value: winPct.round(), skin: skin, suffix: '\u00A0%'),
       bottom: _Caption(
-        text: 'De victoires quand tu joues.',
+        text: _phrase,
         skin: skin,
         rank: wrapped.winPctRank,
         outOf: wrapped.winPctPool,
@@ -685,6 +756,7 @@ class _PersonSlide extends StatelessWidget {
     final tiedNames = splitTiedNames(name);
     final tied = tiedNames.length > 1;
     final tiedPhotos = splitTiedPhotos(photo);
+    if (NouveauDesign.actif) return _nuit(tiedNames, tiedPhotos);
     final groupSize = tiedNames.length + (WrappedPhoto.shows(mine) ? 1 : 0);
     // Tous les ex æquo tiennent sur une ligne.
     final tiedPhotoSize =
@@ -796,6 +868,7 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     // Le texte du bouton suit la luminosité de son fond : blanc sur un fond
     // sombre ou vif, encre foncée sur un fond clair.
     final shareInk = skin.badge.computeLuminance() > .5
@@ -805,7 +878,9 @@ class _ClosingSlide extends StatelessWidget {
     return _SlideFrame(
       skin: skin,
       watermark: Icons.emoji_events_rounded,
-      top: _SlideLabel(text: 'Ta fiche de l’année', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.closing, wrapped),
+          skin: skin),
       // La fiche récapitulative : c'est exactement l'image qui se partage.
       middle: WrappedReveal(
         delay: const Duration(milliseconds: 200),
@@ -878,25 +953,32 @@ class _ResponsivenessSlide extends StatelessWidget {
   final WrappedSkin skin;
   final SeasonWrapped wrapped;
 
+  String get _phrase => wrapped.avgResponseHours == null
+      ? 'Les disponibilités ouvrent '
+          '${wrappedOpenDelayLabel(ClubRules.featuresOpenDays)} '
+          'avant chaque match. Réponds vite pour figurer ici.'
+      : 'En moyenne, entre l’ouverture des disponibilités et ta réponse.';
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final hours = wrapped.avgResponseHours;
 
     if (hours == null) {
       return _SlideFrame(
         skin: skin,
-        top: _SlideLabel(text: 'Réactivité', skin: skin),
+        top: _SlideLabel(
+            text: wrappedSlideTitle(WrappedSlideKind.responsiveness, wrapped),
+            skin: skin),
         middle: WrappedReveal(
           delay: const Duration(milliseconds: 200),
           child: Text(
-            'Aucune réponse enregistrée',
+            _aucuneReponse,
             style: WrappedType.title(skin.figure, size: 52),
           ),
         ),
         bottom: _Caption(
-          text: 'Les disponibilités ouvrent '
-              '${wrappedOpenDelayLabel(ClubRules.featuresOpenDays)} '
-              'avant chaque match. Réponds vite pour figurer ici.',
+          text: _phrase,
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -909,7 +991,9 @@ class _ResponsivenessSlide extends StatelessWidget {
 
     return _SlideFrame(
       skin: skin,
-      top: _SlideLabel(text: 'Délai moyen de réponse', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.responsiveness, wrapped),
+          skin: skin),
       middle: minutes == null
           ? _GiantFigure(
               value: delay.figure,
@@ -927,8 +1011,7 @@ class _ResponsivenessSlide extends StatelessWidget {
               ),
             ),
       bottom: _Caption(
-        text: 'En moyenne, entre l’ouverture des disponibilités '
-            'et ta réponse.',
+        text: _phrase,
         skin: skin,
         rank: wrapped.avgResponseRank,
         outOf: wrapped.avgResponsePool,
@@ -943,24 +1026,35 @@ class _PositionSlide extends StatelessWidget {
   final WrappedSkin skin;
   final SeasonWrapped wrapped;
 
+  String get _phrase => switch (wrapped.versatility) {
+        _ when wrapped.positionShares.isEmpty =>
+          'Tu n’apparais dans aucune composition de départ.',
+        0 || 1 => 'Un seul poste. Le coach sait où te trouver.',
+        2 => 'Deux postes différents cette année.',
+        _ => '${wrapped.versatility} postes différents. Couteau suisse.',
+      };
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final positions = wrapped.positionShares;
     final reduced = wrappedReducedMotion(context);
 
     if (positions.isEmpty) {
       return _SlideFrame(
         skin: skin,
-        top: _SlideLabel(text: 'Ton poste', skin: skin),
+        top: _SlideLabel(
+            text: wrappedSlideTitle(WrappedSlideKind.position, wrapped),
+            skin: skin),
         middle: WrappedReveal(
           delay: const Duration(milliseconds: 160),
           child: Text(
-            'Jamais aligné au coup d’envoi',
+            _jamaisAligne,
             style: WrappedType.title(skin.figure, size: 40),
           ),
         ),
         bottom: _Caption(
-          text: 'Tu n’apparais dans aucune composition de départ.',
+          text: _phrase,
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -970,7 +1064,9 @@ class _PositionSlide extends StatelessWidget {
 
     return _SlideFrame(
       skin: skin,
-      top: _SlideLabel(text: 'Ton poste', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.position, wrapped),
+          skin: skin),
       middle: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -1017,11 +1113,7 @@ class _PositionSlide extends StatelessWidget {
         ],
       ),
       bottom: _Caption(
-        text: switch (wrapped.versatility) {
-          0 || 1 => 'Un seul poste. Le coach sait où te trouver.',
-          2 => 'Deux postes différents cette année.',
-          _ => '${wrapped.versatility} postes différents. Couteau suisse.',
-        },
+        text: _phrase,
         skin: skin,
         rank: wrapped.versatilityRank,
         delay: const Duration(milliseconds: 1700),
@@ -1040,6 +1132,13 @@ class _BadgesSlide extends ConsumerWidget {
   final WrappedSkin skin;
   final SeasonWrapped wrapped;
   final bool preview;
+
+  String _phrase(int total) => switch (total) {
+        0 => 'Ils se décrochent en jouant, en marquant, en gardant ta cage '
+            'inviolée.',
+        1 => 'Décroché cette année.',
+        _ => 'Décrochés cette année, du premier au dernier.',
+      };
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1069,20 +1168,23 @@ class _BadgesSlide extends ConsumerWidget {
 
     final total = preview ? vignettes.length : wrapped.badges.length;
 
+    if (NouveauDesign.actif) return _nuit(total, vignettes, sansVignette);
+
     if (total == 0) {
       return _SlideFrame(
         skin: skin,
-        top: _SlideLabel(text: 'Tes badges', skin: skin),
+        top: _SlideLabel(
+            text: wrappedSlideTitle(WrappedSlideKind.badges, wrapped),
+            skin: skin),
         middle: WrappedReveal(
           delay: const Duration(milliseconds: 200),
           child: Text(
-            'Aucun badge cette année',
+            _aucunBadge,
             style: WrappedType.title(skin.figure, size: 46),
           ),
         ),
         bottom: _Caption(
-          text: 'Ils se décrochent en jouant, en marquant, en gardant ta cage '
-              'inviolée.',
+          text: _phrase(total),
           skin: skin,
           rank: null,
           delay: const Duration(milliseconds: 700),
@@ -1097,7 +1199,9 @@ class _BadgesSlide extends ConsumerWidget {
     return _SlideFrame(
       skin: skin,
       fill: true,
-      top: _SlideLabel(text: 'Tes badges', skin: skin),
+      top: _SlideLabel(
+          text: wrappedSlideTitle(WrappedSlideKind.badges, wrapped),
+          skin: skin),
       middle: LayoutBuilder(
         builder: (context, boite) => FittedBox(
           fit: BoxFit.scaleDown,
@@ -1125,9 +1229,7 @@ class _BadgesSlide extends ConsumerWidget {
         ),
       ),
       bottom: _Caption(
-        text: total == 1
-            ? 'Décroché cette année.'
-            : 'Décrochés cette année, du premier au dernier.',
+        text: _phrase(total),
         skin: skin,
         rank: null,
         delay: const Duration(milliseconds: 1500),
@@ -1371,9 +1473,14 @@ class WrappedRecapLine extends StatelessWidget {
 /// Le onze type de l'année : un terrain, onze joueurs, et pour chacun son taux
 /// de victoire au poste.
 class _XiSlide extends StatelessWidget {
-  const _XiSlide({required this.skin, required this.xi});
+  const _XiSlide({
+    required this.skin,
+    required this.label,
+    required this.xi,
+  });
 
   final WrappedSkin skin;
+  final String label;
   final WrappedXi xi;
 
   static const _edgeFamilies = {'Arrière latéral', 'Ailier'};
@@ -1408,15 +1515,14 @@ class _XiSlide extends StatelessWidget {
       _line(const ['Arrière latéral', 'Défenseur central']),
       _line(const ['Gardien']),
     ].where((line) => line.isNotEmpty).toList();
+    if (NouveauDesign.actif) return _nuit(context, lines);
 
     return _SlideFrame(
       skin: skin,
       fill: true,
       watermark: Icons.groups_rounded,
       top: _SlideLabel(
-        text: xi.formation.isEmpty
-            ? 'Onze type de l’année'
-            : 'Onze type · ${xi.formation}',
+        text: label,
         skin: skin,
       ),
       middle: WrappedReveal(

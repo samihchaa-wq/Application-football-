@@ -1,12 +1,14 @@
 import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/wrapped_music.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
@@ -17,6 +19,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+
+part 'season_wrapped_nuit.dart';
 
 /// Bilan personnel de la saison qui vient de se terminer.
 ///
@@ -56,6 +60,7 @@ class SeasonWrappedPage extends ConsumerWidget {
         loading: () => const _WrappedLoading(),
         error: (_, __) => const _WrappedMessage(
           icon: Icons.cloud_off_outlined,
+          iconeNuit: NuitIcones.rcNuage,
           title: 'Bilan indisponible',
           message: 'Ton bilan n’a pas pu être chargé. Réessaie plus tard.',
         ),
@@ -63,6 +68,7 @@ class SeasonWrappedPage extends ConsumerWidget {
           if (data == null) {
             return const _WrappedMessage(
               icon: Icons.description_outlined,
+              iconeNuit: NuitIcones.rcDoc,
               title: 'Pas encore de bilan',
               message: 'Ton bilan apparaîtra à la fin de l’année.',
             );
@@ -79,6 +85,11 @@ class _WrappedLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return const _SeulNuit(
+        NuitSeule.attend(titre: 'Préparation de ton bilan'),
+      );
+    }
     return const Stack(
       children: [
         Center(
@@ -101,16 +112,23 @@ class _WrappedLoading extends StatelessWidget {
 class _WrappedMessage extends StatelessWidget {
   const _WrappedMessage({
     required this.icon,
+    required this.iconeNuit,
     required this.title,
     required this.message,
   });
 
   final IconData icon;
+  final IconData iconeNuit;
   final String title;
   final String message;
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return _SeulNuit(
+        NuitSeule(icone: iconeNuit, titre: title, texte: message),
+      );
+    }
     return WrappedBackdrop(
       skin: WrappedSkin.night,
       child: SafeArea(
@@ -393,24 +411,27 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     final playerPhoto = ref.watch(wrappedPlayerPhotoProvider);
     final statsMask = ClubRules.wrappedStatsMask;
     final skin = wrappedSlideSkins(widget.wrapped, statsMask)[_index];
+    void share() => _shareSheet(
+          SeasonWrappedFullShareSheet(
+            wrapped: widget.wrapped,
+            playerName: playerName,
+            statsMask: statsMask,
+          ),
+        );
     final slides = buildWrappedSlides(
       wrapped: widget.wrapped,
       playerName: playerName,
       playerPhoto: playerPhoto,
-      onShare: () => _shareSheet(
-        SeasonWrappedFullShareSheet(
-          wrapped: widget.wrapped,
-          playerName: playerName,
-          statsMask: statsMask,
-        ),
-      ),
+      onShare: share,
       preview: widget.preview,
       statsMask: statsMask,
     );
 
     return WrappedRosterSize(
       size: widget.wrapped.rosterSize,
-      child: _PhoneFrame(child: _storyStack(context, skin, slides)),
+      child: NouveauDesign.actif
+          ? _nuit(context, slides, share)
+          : _PhoneFrame(child: _storyStack(context, skin, slides)),
     );
   }
 
@@ -425,25 +446,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
         // préchargée jouerait ses animations hors champ.
         Positioned.fill(
           child: _withGestures(
-            AnimatedSwitcher(
-              duration: wrappedReducedMotion(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 320),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(.04, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey<int>(_index),
-                child: slides[_index],
-              ),
-            ),
+            _passage(context, slides),
           ),
         ),
         Positioned.fill(child: _buildSemanticsLayer()),
@@ -472,23 +475,46 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
             ),
           ),
         ),
-        if (_sheetBeingCaptured != null)
-          Positioned(
-            left: -kSeasonWrappedShareWidth * 4,
-            top: 0,
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                key: _captureKey,
-                child: _CaptureHost(
-                  playerName: _capturedName,
-                  child: _sheetBeingCaptured!,
-                ),
-              ),
-            ),
-          ),
+        if (_sheetBeingCaptured != null) _horsEcran(),
       ],
     );
   }
+
+  Widget _passage(BuildContext context, List<Widget> slides) =>
+      AnimatedSwitcher(
+        duration: wrappedReducedMotion(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 320),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(.04, 0),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: KeyedSubtree(
+          key: ValueKey<int>(_index),
+          child: slides[_index],
+        ),
+      );
+
+  /// La feuille à photographier, dessinée hors de l'écran.
+  Widget _horsEcran() => Positioned(
+        left: -kSeasonWrappedShareWidth * 4,
+        top: 0,
+        child: IgnorePointer(
+          child: RepaintBoundary(
+            key: _captureKey,
+            child: _CaptureHost(
+              playerName: _capturedName,
+              child: _sheetBeingCaptured!,
+            ),
+          ),
+        ),
+      );
 
   /// Toucher le tiers gauche recule, le reste avance ; maintenir l'appui met
   /// en pause.
@@ -557,9 +583,10 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 /// centré à pleine hauteur, au lieu de s'étirer en paysage (texte collé à
 /// gauche, 60 % de vide).
 class _PhoneFrame extends StatelessWidget {
-  const _PhoneFrame({required this.child});
+  const _PhoneFrame({required this.child, this.fond});
 
   final Widget child;
+  final Color? fond;
 
   static const double _w = 390;
   static const double _h = 844;
@@ -569,8 +596,10 @@ class _PhoneFrame extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         if (!c.hasBoundedHeight || c.maxWidth < c.maxHeight * .75) return child;
+        // Téléphone couché : réduit à cette hauteur, plus rien ne se lirait.
+        if (NouveauDesign.actif && c.maxHeight < 600) return child;
         return ColoredBox(
-          color: AppTheme.background,
+          color: fond ?? AppTheme.background,
           child: Center(
             child: AspectRatio(
               aspectRatio: _w / _h,
