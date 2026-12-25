@@ -13,6 +13,7 @@ class NuitOnglets<T> extends StatelessWidget {
     required this.valeur,
     required this.onChange,
     this.dedans = false,
+    this.hauteur = 50,
     this.nom,
     super.key,
   })  : textes = choix,
@@ -24,6 +25,7 @@ class NuitOnglets<T> extends StatelessWidget {
     required this.valeur,
     required this.onChange,
     this.dedans = false,
+    this.hauteur = 50,
     this.nom,
     super.key,
   })  : contenus = choix,
@@ -34,6 +36,9 @@ class NuitOnglets<T> extends StatelessWidget {
   final T? valeur;
   final ValueChanged<T>? onChange;
   final bool dedans;
+
+  /// Une seconde rangée, sous une première, est un peu plus basse.
+  final double hauteur;
   final String? nom;
 
   @override
@@ -97,7 +102,7 @@ class NuitOnglets<T> extends StatelessWidget {
                         onTap: onChange == null ? null : () => onChange!(k),
                         child: Container(
                           constraints: BoxConstraints(
-                            minHeight: dedans ? 52 : 50,
+                            minHeight: dedans ? 52 : hauteur,
                           ),
                           alignment: Alignment.center,
                           padding: const EdgeInsets.symmetric(

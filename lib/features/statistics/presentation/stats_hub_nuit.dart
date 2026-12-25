@@ -39,6 +39,7 @@ extension _PageNuit on _StatsHubPageState {
                         ),
                         NuitOnglets(
                           nom: 'Période',
+                          hauteur: 46,
                           choix: const [
                             (StatisticsPeriod.current, 'Actuelle'),
                             (StatisticsPeriod.previous, 'Précédente'),
