@@ -146,7 +146,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
                       children: [
                         Text(
                           'Impossible de charger l’identité du club.',
-                          style: NuitTexte.texte,
+                          style: NuitTexte.texte.enGris,
                         ),
                         const SizedBox(height: 12),
                         NuitBouton.noir('Réessayer', onTap: _lisClub),
@@ -236,7 +236,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
               ]),
               const Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.all(10),
+                padding: NuitBulle.dans,
                 child: NuitBouton.noir(
                   'Ajouter un maillot',
                   key: const ValueKey('club-kits-add'),

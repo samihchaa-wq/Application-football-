@@ -9,14 +9,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_admin_page.dart';
-import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 
 import 'photo_outils.dart';
 
 BadgeDef _b(String code, String nom, String dit, String emoji, String? couleur,
-        {String cat = 'saison', String? metric, int? seuil, bool star = false,
-        bool secret = false, String? regle, bool auto = false,
+        {String cat = 'saison',
+        String? metric,
+        int? seuil,
+        bool star = false,
+        bool secret = false,
+        String? regle,
+        bool auto = false,
         String kind = 'tier'}) =>
     BadgeDef(
       code: code,
@@ -37,21 +41,41 @@ BadgeDef _b(String code, String nom, String dit, String emoji, String? couleur,
       autoRule: regle,
     );
 
-
 const _faits = 'faits_de_jeu';
 final _mysteres = [
-  _b('custom_boulette', 'La Boulette',
+  _b(
+      'custom_boulette',
+      'La Boulette',
       'Envoyer involontairement le ballon dans les cages de sa propre équipe.',
-      '🫣', '#D7263D', cat: _faits, kind: 'custom'),
-  _b('custom_boucher', 'Le Boucher',
-      'Commettre une faute entraînant un penalty pour l’équipe adverse.', '🔪',
-      '#D7263D', cat: _faits, kind: 'custom'),
-  _b('custom_plongeur', 'Le Plongeur',
+      '🫣',
+      '#D7263D',
+      cat: _faits,
+      kind: 'custom'),
+  _b(
+      'custom_boucher',
+      'Le Boucher',
+      'Commettre une faute entraînant un penalty pour l’équipe adverse.',
+      '🔪',
+      '#D7263D',
+      cat: _faits,
+      kind: 'custom'),
+  _b(
+      'custom_plongeur',
+      'Le Plongeur',
       'Subir une faute dans la surface permettant à son équipe d’obtenir un penalty.',
-      '🤿', '#D7263D', cat: _faits, kind: 'custom'),
-  _b('custom_clutch', 'Clutch',
+      '🤿',
+      '#D7263D',
+      cat: _faits,
+      kind: 'custom'),
+  _b(
+      'custom_clutch',
+      'Clutch',
       'Marquer dans les dernières minutes le but qui offre définitivement la victoire à son équipe.',
-      '🥵', '#D7263D', cat: _faits, kind: 'custom', regle: 'clutch'),
+      '🥵',
+      '#D7263D',
+      cat: _faits,
+      kind: 'custom',
+      regle: 'clutch'),
 ];
 final _communs = [
   _b('role_goalkeeper', 'Gardien',
@@ -102,8 +126,8 @@ Widget _e(Widget page) => Builder(
 void main() {
   photographie('badges', (t) async {
     telephone(t);
-    await t.pumpWidget(
-        appli(_e(const BadgeAdminPage()), onglet: 0, reglages: _r));
+    await t
+        .pumpWidget(appli(_e(const BadgeAdminPage()), onglet: 0, reglages: _r));
     await attends(t);
     await photo(t, 'badges-mysteres');
     await t.tap(find.text('Communs'));

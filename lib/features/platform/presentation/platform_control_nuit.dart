@@ -540,6 +540,7 @@ extension _Nuit on _PlatformControlPageState {
               key: const Key('platform-club-sort'),
               nom: 'Trier par',
               etat: _nomTri(_sort),
+              couleurEtat: NuitCouleurs.encre,
               onTap: _trie,
             ),
           ],
@@ -612,7 +613,16 @@ extension _Nuit on _PlatformControlPageState {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text(_euros(t.amountDueCents), style: NuitTexte.texte),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .3,
+                  ),
+                  child: Text(
+                    _euros(t.amountDueCents),
+                    textAlign: TextAlign.right,
+                    style: NuitTexte.texte,
+                  ),
+                ),
                 const SizedBox(width: 12),
                 const Icon(NuitIcones.suiv, size: 22, color: NuitCouleurs.gris),
               ],

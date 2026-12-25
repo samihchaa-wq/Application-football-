@@ -387,6 +387,13 @@ class _NuitMessage extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onTap;
 
+  /// Le serveur écrit « du 10/01 » : ici, « du 10 janvier ».
+  String get _corps => entry.body.replaceAllMapped(
+        RegExp(r'\bdu (\d{2})/(0[1-9]|1[0-2])(?![/\d])'),
+        (m) => 'du ${AppFormats.dayOfMonth(int.parse(m[1]!))} '
+            '${nuitMois[int.parse(m[2]!) - 1]}',
+      );
+
   static IconData _icone(String genre) => switch (genre) {
         _ when genre.startsWith('availability') => NuitIcones.calendarMonth,
         _ when genre.contains('jersey') => NuitIcones.maillot,
@@ -413,39 +420,44 @@ class _NuitMessage extends StatelessWidget {
     final d = entry.createdAt;
     final quand = '${AppFormats.weekdayLong(d)} '
         '${AppFormats.dayOfMonth(d.day)} ${AppFormats.monthLong(d).toLowerCase()}, '
-        '${AppFormats.hourMinute(d)}';
+        '${AppFormats.time(d)}';
     final ligne = Padding(
       padding:
           EdgeInsets.fromLTRB(14, 10, menage || onTap != null ? 9 : 14, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
+          // L'icône reste en face du titre, la flèche au milieu.
           Icon(_icone(entry.kind)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(entry.title, style: NuitTexte.texte.enDemi),
-                if (entry.body.isNotEmpty)
-                  Text(entry.body, style: NuitTexte.texte),
-                const SizedBox(height: 2),
-                Text(
-                  quand[0].toUpperCase() + quand.substring(1),
-                  style: NuitTexte.petit.enGris,
+          Row(
+            children: [
+              const SizedBox(width: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.title, style: NuitTexte.texte.enDemi),
+                    if (entry.body.isNotEmpty)
+                      Text(_corps, style: NuitTexte.texte.enGris),
+                    const SizedBox(height: 2),
+                    Text(
+                      quand[0].toUpperCase() + quand.substring(1),
+                      style: NuitTexte.petit.enGris,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              if (menage)
+                NuitIcone(
+                  NuitIcones.poubelle,
+                  nom: 'Supprimer : ${entry.title}',
+                  onTap: onDelete,
+                )
+              else if (onTap != null)
+                const Icon(NuitIcones.suiv, size: 22, color: NuitCouleurs.gris),
+            ],
           ),
-          const SizedBox(width: 12),
-          if (menage)
-            NuitIcone(
-              NuitIcones.poubelle,
-              nom: 'Supprimer : ${entry.title}',
-              onTap: onDelete,
-            )
-          else if (onTap != null)
-            const Icon(NuitIcones.suiv, size: 22, color: NuitCouleurs.gris),
         ],
       ),
     );

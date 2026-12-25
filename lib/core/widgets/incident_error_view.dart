@@ -34,7 +34,7 @@ class IncidentErrorView extends StatelessWidget {
                     SelectableText(
                       'Référence : $incidentReference',
                       textAlign: TextAlign.center,
-                      style: NuitTexte.petit,
+                      style: NuitTexte.petit.enGris,
                     ),
                     if (onRetry != null) ...[
                       const SizedBox(height: 14),

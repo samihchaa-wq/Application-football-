@@ -541,7 +541,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
                     child: Text(
                       'Crée une première catégorie, puis choisis ses nominés.',
-                      style: NuitTexte.texte,
+                      style: NuitTexte.texte.enGris,
                     ),
                   )
                 else ...[
@@ -736,7 +736,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
             ? const Center(child: PfProgressIndicator())
             : Text(
                 'Impossible de charger la cérémonie.',
-                style: NuitTexte.texte,
+                style: NuitTexte.texte.enGris,
               ),
       );
     }
@@ -905,7 +905,7 @@ class _LigneOrdre extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(nom, style: NuitTexte.texte),
+                  Text(nom, style: NuitTexte.texte.enGris),
                   if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
                 ],
               ),
@@ -1114,7 +1114,7 @@ class _PageCategorieState extends State<_PageCategorie> {
                     child: Text(
                       'Le vote ${widget.clos} est terminé\u00A0: ses nominés '
                       'ne changent plus.',
-                      style: NuitTexte.texte,
+                      style: NuitTexte.texte.enGris,
                     ),
                   ),
                   const Divider(height: 1),
@@ -1125,7 +1125,8 @@ class _PageCategorieState extends State<_PageCategorie> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Liste indisponible.', style: NuitTexte.texte),
+                        Text('Liste indisponible.',
+                            style: NuitTexte.texte.enGris),
                         const SizedBox(height: 12),
                         NuitBouton.noir('Réessayer', onTap: _lit),
                       ],
@@ -1141,7 +1142,7 @@ class _PageCategorieState extends State<_PageCategorie> {
                     padding: NuitBulle.dans,
                     child: Text(
                       _clos ? 'Aucun nominé.' : 'Aucun joueur à proposer.',
-                      style: NuitTexte.texte,
+                      style: NuitTexte.texte.enGris,
                     ),
                   )
                 else
@@ -1200,7 +1201,7 @@ class _PageCategorieState extends State<_PageCategorie> {
                         Text(
                           'Il reprend le nom et la description de la '
                           'catégorie.',
-                          style: NuitTexte.texte,
+                          style: NuitTexte.texte.enGris,
                         ),
                         const SizedBox(height: 12),
                         NuitBouton.noir(

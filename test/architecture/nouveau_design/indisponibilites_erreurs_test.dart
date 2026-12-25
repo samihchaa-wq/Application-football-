@@ -65,7 +65,8 @@ Widget _seule(Widget page) => Navigator(
 void main() {
   photographie('indisponibilites', (t) async {
     telephone(t);
-    Future<void> pose(_Depot d, {bool admin = false, bool coupe = false}) async {
+    Future<void> pose(_Depot d,
+        {bool admin = false, bool coupe = false}) async {
       const page = UnavailabilityPage();
       await t.pumpWidget(appli(
         coupe

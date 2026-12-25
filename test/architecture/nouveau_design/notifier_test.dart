@@ -21,8 +21,8 @@ AdminProfileItem _p(String prenom, String nom, [String role = 'joueur']) =>
 void main() {
   photographie('notifier', (t) async {
     telephone(t);
-    await t.pumpWidget(
-        appli(const AdminNotificationPage(), onglet: 0, reglages: [
+    await t
+        .pumpWidget(appli(const AdminNotificationPage(), onglet: 0, reglages: [
       adminDashboardProvider.overrideWith((ref) async => AdminDashboardData(
             profiles: [
               _p('Adam', 'Keller'),

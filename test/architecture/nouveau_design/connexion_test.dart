@@ -101,19 +101,6 @@ void main() {
       await attends(t);
       await photo(t, n);
     }
-    await t.pumpWidget(
-        appli(const AuthRegisterPage(initialInviteCode: 'ABCDEFGH')));
-    await attends(t);
-    await t.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
-    await t.enterText(find.widgetWithText(TextField, 'Nom'), 'Benali');
-    await t.enterText(
-        find.byKey(const Key('register-email')), 'karim@example.com');
-    await t.enterText(
-        find.widgetWithText(TextField, 'Mot de passe'), 'motdepasse2026');
-    await t.tap(find.byKey(const Key('register-age-15-or-more')));
-    await t.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await attends(t);
-    await photo(t, 'inscription-erreur');
   });
 
   photographie('succes', (t) async {

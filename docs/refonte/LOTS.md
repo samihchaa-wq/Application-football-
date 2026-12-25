@@ -59,7 +59,7 @@ cd /tmp/refonte/appli
 NOUVEAU=1 SORTIE=/tmp/refonte/neuf flutter test --no-pub test/photos/<nom>_test.dart
 ```
 
-Les fausses données sont prêtes : `docs/refonte/ecrans/<nom>/photos/`. Sans `NOUVEAU=1`, c'est l'ancien dessin. `LARGEUR=320 TEXTE=1.6` : petit téléphone et texte agrandi, à vérifier pour chaque écran (rien de coupé, rien qui déborde).
+Les fausses données sont prêtes : `docs/refonte/ecrans/<nom>/photos/`. `NOUVEAU=0` : l'ancien dessin. Celles du lot A sont devenues de vrais essais : `test/architecture/nouveau_design/`. `LARGEUR=320 TEXTE=1.6` : petit téléphone et texte agrandi, à vérifier pour chaque écran (rien de coupé, rien qui déborde).
 
 ### Avant de pousser
 

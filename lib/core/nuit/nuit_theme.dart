@@ -58,6 +58,8 @@ ThemeData nuitTheme(PageTransitionsTheme transitions) {
   const hauteur = Size(64, 50);
 
   OutlineInputBorder tour(Color c, double l) => OutlineInputBorder(
+        // Le texte part de la même marge que le reste de la bulle.
+        gapPadding: 0,
         borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
         borderSide: BorderSide(color: c, width: l),
       );
@@ -187,7 +189,7 @@ ThemeData nuitTheme(PageTransitionsTheme transitions) {
       fillColor: sol,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: NuitMesures.marge,
-        vertical: 15,
+        vertical: 15.5,
       ),
       hintStyle: texte.enGris,
       labelStyle: texte.enGris,

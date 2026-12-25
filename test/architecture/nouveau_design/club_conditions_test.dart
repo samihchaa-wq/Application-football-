@@ -1,13 +1,11 @@
 // Les photos d'aujourd'hui : Choix du club, Nouvelles conditions, Textes légaux.
 // Avant de les prendre, remplacer dans la copie les coordonnées de l'éditeur : elles n'ont rien à faire sur une image.
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/accept_updated_terms_page.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/auth/presentation/choose_club_page.dart';
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
 import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:petit_filet/features/legal/domain/offer_terms.dart';
@@ -58,19 +56,6 @@ AuthState _membre(String? version) => AuthState(
     );
 
 void main() {
-  photographie('choix', (t) async {
-    telephone(t, 1400);
-    await t.pumpWidget(appli(const ChooseClubPage(), reglages: _r()));
-    await attends(t);
-    await photo(t, 'choix');
-    await t.tap(find.text('Rejoindre le club'));
-    await attends(t);
-    await photo(t, 'choix-erreur');
-    await t.tap(find.text('Créer un club'));
-    await attends(t);
-    await photo(t, 'choix-creer');
-  });
-
   photographie('conditions', (t) async {
     for (final (nom, v) in [
       ('conditions', '2000-01-01'),

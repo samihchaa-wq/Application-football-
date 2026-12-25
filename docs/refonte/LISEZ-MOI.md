@@ -78,7 +78,7 @@ Interdit : dégradés de décoration, ombres portées grises, majuscules espacé
    cd /tmp/refonte/appli && flutter test --no-pub test/photos/photo_connexion_test.dart
    ```
 
-   Le dépôt ne bouge pas : tout se passe dans une copie. `avant/photo_connexion_test.dart.txt` est le modèle ; il marche tel quel. Écris les tiens dans `ecrans/<écran>/photos/<écran>_test.dart.txt`, avec les fausses données des essais du même écran (tableau plus bas), puis relance `preparer.sh` : il les copie au bon endroit.
+   Le dépôt ne bouge pas : tout se passe dans une copie. `test/architecture/nouveau_design/photo_connexion_test.dart` est le modèle ; il marche tel quel. Écris les tiens dans `ecrans/<écran>/photos/<écran>_test.dart.txt`, avec les fausses données des essais du même écran (tableau plus bas), puis relance `preparer.sh` : il les copie au bon endroit.
 
 2. **Lire** les points de l'audit de cet écran, puis les points 107 à 112 (« Partout dans l'appli »). Lire le code de l'écran pour n'oublier aucun état ni aucun bouton.
 

@@ -1,7 +1,6 @@
 // Les photos d'aujourd'hui : Paramètres, puis Notifications (les réglages).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -28,23 +27,24 @@ void main() {
     ]) {
       telephone(t);
       await t.pumpWidget(const SizedBox());
-      await t.pumpWidget(
-          appli(const NotificationSettingsPage(), onglet: 0, reglages: <Override>[
-        pushStatusProvider
-            .overrideWith((ref) async => (supported: true, subscribed: recoit)),
-        appPreferencesProvider
-            .overrideWith((ref) async => const AppPreferences()),
-        clubModulesProvider
-            .overrideWith((ref) async => const ClubModules.allEnabled()),
-        isAdminViewProvider.overrideWithValue(admin),
-        adminAvailabilityChangeNotificationProvider
-            .overrideWith((ref) async => true),
-        notificationsPausedProvider.overrideWith((ref) async => pause),
-        hasUnseenBadgeProvider.overrideWith((ref) async => false),
-        seasonWrappedStateProvider.overrideWith(
-            (ref) async => const SeasonWrappedState.unavailable()),
-        notificationInboxRepositoryProvider.overrideWithValue(_Boite()),
-      ]));
+      await t.pumpWidget(appli(const NotificationSettingsPage(),
+          onglet: 0,
+          reglages: <Override>[
+            pushStatusProvider.overrideWith(
+                (ref) async => (supported: true, subscribed: recoit)),
+            appPreferencesProvider
+                .overrideWith((ref) async => const AppPreferences()),
+            clubModulesProvider
+                .overrideWith((ref) async => const ClubModules.allEnabled()),
+            isAdminViewProvider.overrideWithValue(admin),
+            adminAvailabilityChangeNotificationProvider
+                .overrideWith((ref) async => true),
+            notificationsPausedProvider.overrideWith((ref) async => pause),
+            hasUnseenBadgeProvider.overrideWith((ref) async => false),
+            seasonWrappedStateProvider.overrideWith(
+                (ref) async => const SeasonWrappedState.unavailable()),
+            notificationInboxRepositoryProvider.overrideWithValue(_Boite()),
+          ]));
       await attends(t);
       await photo(t, nom);
     }

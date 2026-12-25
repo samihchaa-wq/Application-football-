@@ -35,7 +35,7 @@ class _ReglagesNuit extends ConsumerWidget {
                       children: [
                         Text(
                           'Les clubs déjà inscrits gardent leur tarif.',
-                          style: NuitTexte.texte,
+                          style: NuitTexte.texte.enGris,
                         ),
                         const SizedBox(height: 8),
                         NuitBouton.noir(

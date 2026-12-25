@@ -25,7 +25,6 @@ class _Controller extends AuthController {
       needsClub: true,
     );
   }
-
 }
 
 class _Repository implements AuthRepository {
@@ -44,7 +43,6 @@ class _Repository implements AuthRepository {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
-
 
 final _la = DateTime.utc(2026, 12, 24, 9, 30);
 DateTime _j(int n) => _la.add(Duration(days: n));
@@ -168,8 +166,7 @@ final _services = PlatformServices(fetchedAt: _la, reports: {
     'open_pulls': 1
   }),
   'gmail': const ServiceReport(
-      status: ServiceStatus.notConfigured,
-      message: 'Gmail : pas encore relié'),
+      status: ServiceStatus.notConfigured, message: 'Gmail : pas encore relié'),
 });
 
 Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
@@ -298,8 +295,8 @@ Future<void> _nouveau(
   Future<void> Function([double h]) ouvre,
   Future<void> Function(Finder f) touche,
 ) async {
-  Finder rub(String nom) => find.descendant(
-      of: find.byType(NuitMenu), matching: find.text(nom));
+  Finder rub(String nom) =>
+      find.descendant(of: find.byType(NuitMenu), matching: find.text(nom));
   await ouvre(1900);
   await photo(t, 'gest-accueil');
   await touche(find.text('Paiement en échec'));

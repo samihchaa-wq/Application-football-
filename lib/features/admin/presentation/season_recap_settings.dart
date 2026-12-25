@@ -161,7 +161,7 @@ class _SeasonRecapSettingsCardState
         child: _failed
             ? Text(
                 'Impossible de charger les réglages du récap.',
-                style: NuitTexte.texte,
+                style: NuitTexte.texte.enGris,
               )
             : _rules.isEmpty
                 ? const Center(child: PfProgressIndicator())

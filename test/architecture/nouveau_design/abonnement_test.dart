@@ -1,7 +1,5 @@
 // Les photos d'aujourd'hui : abonnement du club, contrat, espace photos et factures.
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/admin/presentation/club_subscription_page.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
@@ -65,10 +63,11 @@ void main() {
                 : const ClubContract()),
             clubStorageUsageProvider.overrideWith((ref) async =>
                 const ClubStorageUsage(
-                    usedBytes: 50 * 1024 * 1024, quotaBytes: 200 * 1024 * 1024)),
+                    usedBytes: 50 * 1024 * 1024,
+                    quotaBytes: 200 * 1024 * 1024)),
             clubCreditNotesProvider.overrideWith((ref) async => const []),
-            clubInvoicesProvider.overrideWith((ref) async =>
-                abo.state == ClubSubscriptionState.active
+            clubInvoicesProvider.overrideWith(
+                (ref) async => abo.state == ClubSubscriptionState.active
                     ? [
                         Invoice.fromJson(const {
                           'id': 'f',

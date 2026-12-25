@@ -1,6 +1,9 @@
-// photo_outils.dart : photographie un écran de l'appli d'aujourd'hui, avec de fausses données, sans serveur.
-// Ce fichier ne vit que dans la copie de travail (/tmp/refonte/appli/test/photos). Il est rangé en .txt dans le dépôt pour que
-// l'analyse et les essais de l'appli l'ignorent.
+// Chaque écran du nouveau design, ouvert avec de fausses données, sur deux
+// téléphones : un courant, et un petit avec un texte agrandi. L'essai échoue si
+// quelque chose déborde ou se casse.
+//
+// Avec SORTIE=<dossier>, il enregistre aussi les photos, à comparer aux
+// maquettes de docs/refonte. NOUVEAU=0 : l'ancien dessin.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -19,16 +22,25 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 
 const _cle = Key('photo');
 
-/// LARGEUR=320 TEXTE=1.6 : un petit téléphone, un texte agrandi.
-final double _largeur =
-    double.parse(Platform.environment['LARGEUR'] ?? '390');
-final double _texte = double.parse(Platform.environment['TEXTE'] ?? '1');
+final _env = Platform.environment;
+double _largeur = 390;
+double _texte = 1;
 
-/// NOUVEAU=1 : les mêmes photos, avec le nouveau design allumé.
-final bool nouveau = Platform.environment['NOUVEAU'] == '1';
+/// NOUVEAU=0 : les mêmes écrans, avec l'ancien dessin.
+final bool nouveau = _env['NOUVEAU'] != '0';
 
-/// Où vont les photos : /tmp/refonte/avant, ou $SORTIE.
-final String _sortie = Platform.environment['SORTIE'] ?? '/tmp/refonte/avant';
+/// Où vont les photos ; sans lui, on vérifie seulement.
+final String? _sortie = _env['SORTIE'];
+
+/// LARGEUR=320 TEXTE=1.6 : un seul téléphone, au choix. Une photo : 390.
+final List<(double, double)> _telephones = [
+  if (_env['LARGEUR'] != null || _env['TEXTE'] != null || _sortie != null)
+    (
+      double.parse(_env['LARGEUR'] ?? '390'),
+      double.parse(_env['TEXTE'] ?? '1'),
+    )
+  else ...[(390, 1), (320, 1.6)],
+];
 
 /// Les écritures de l'appli. Roboto et les icônes viennent de Flutter, comme dans le navigateur.
 Future<void> _polices() async {
@@ -41,7 +53,13 @@ Future<void> _polices() async {
   }
 
   final flutter = File(Platform.resolvedExecutable)
-      .parent.parent.parent.parent.parent.parent.path;
+      .parent
+      .parent
+      .parent
+      .parent
+      .parent
+      .parent
+      .path;
   final polices =
       '${Platform.environment['FLUTTER_ROOT'] ?? flutter}/bin/cache/artifacts/material_fonts';
   // Une seule épaisseur de Roboto, comme en ligne (point 108 de l'audit).
@@ -49,10 +67,9 @@ Future<void> _polices() async {
     await charge(f, ['$polices/Roboto-Regular.ttf']);
   }
   await charge('MaterialIcons', ['$polices/MaterialIcons-Regular.otf']);
+  await charge('Emoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
   await charge(
-      'Emoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
-  await charge('Lora',
-      ['assets/fonts/Lora-Regular.ttf', 'assets/fonts/Lora-Bold.ttf']);
+      'Lora', ['assets/fonts/Lora-Regular.ttf', 'assets/fonts/Lora-Bold.ttf']);
   await charge('NuitIcones', ['assets/fonts/NuitIcones.ttf']);
   await charge('SofiaSansCondensed', [
     for (final e in ['Regular', 'Medium', 'SemiBold'])
@@ -68,7 +85,18 @@ Future<void> _polices() async {
 
 /// Un essai qui sert à photographier. Le club s'appelle toujours pareil : c'est le faux club de l'audit.
 void photographie(String nom, Future<void> Function(WidgetTester t) corps) {
+  for (final (largeur, texte) in _telephones) {
+    _photographie('$nom, $largeur points, texte ×$texte', (t) {
+      _largeur = largeur;
+      _texte = texte;
+      return corps(t);
+    });
+  }
+}
+
+void _photographie(String nom, Future<void> Function(WidgetTester t) corps) {
   testWidgets(nom, (t) async {
+    addTearDown(() => NouveauDesign.regle(actif: false));
     await t.runAsync(_polices);
     ClubIdentity.set(
       name: 'Étoile Sportive de Valbrume-Tilleuls',
@@ -145,8 +173,8 @@ Widget appli(Widget page, {List<Override> reglages = const [], int? onglet}) {
         routerConfig: router,
         // L'appli agrandit tous ses textes de 10 % (plus avec le nouveau design).
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(_texte * (nouveau ? 1 : 1.10))),
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(_texte * (nouveau ? 1 : 1.10))),
           child: ColoredBox(color: AppTheme.background, child: child),
         ),
       ),
@@ -167,14 +195,18 @@ Future<void> attends(WidgetTester t, [int dixiemes = 14]) async {
   }
 }
 
-/// Enregistre /tmp/refonte/avant/[nom].png, deux fois plus fin que l'écran (780 px de large).
+/// Rien ne déborde. Avec SORTIE, enregistre [nom].png, deux fois plus fin que
+/// l'écran.
 Future<void> photo(WidgetTester t, String nom) async {
   await t.pump();
+  expect(t.takeException(), isNull, reason: nom);
+  final sortie = _sortie;
+  if (sortie == null) return;
   final b = t.renderObject<RenderRepaintBoundary>(find.byKey(_cle));
   await t.runAsync(() async {
     final image = await b.toImage(pixelRatio: 2);
     final o = await image.toByteData(format: ui.ImageByteFormat.png);
-    Directory(_sortie).createSync(recursive: true);
-    File('$_sortie/$nom.png').writeAsBytesSync(o!.buffer.asUint8List());
+    Directory(sortie).createSync(recursive: true);
+    File('$sortie/$nom.png').writeAsBytesSync(o!.buffer.asUint8List());
   });
 }

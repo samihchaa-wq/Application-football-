@@ -147,7 +147,7 @@ class ClubInvoicesList extends ConsumerWidget {
           key: key,
           nom: nom,
           dit: dit,
-          etat: formatInvoiceAmount(prix),
+          etat: formatEuros(prix),
           couleurEtat: NuitCouleurs.encre,
           iconeFin: NuitIcones.telecharger,
           onTap: onTap,
@@ -156,7 +156,7 @@ class ClubInvoicesList extends ConsumerWidget {
     final avoirs = creditNotes.valueOrNull ?? const <CreditNote>[];
     Widget mot(String texte) => Padding(
           padding: NuitBulle.dans,
-          child: Text(texte, style: NuitTexte.texte),
+          child: Text(texte, style: NuitTexte.texte.enGris),
         );
     final morceaux = [
       if (needsAddress)
@@ -168,7 +168,7 @@ class ClubInvoicesList extends ConsumerWidget {
               Text(
                 'Ton paiement est enregistré. Il manque l’adresse postale du '
                 'club pour créer la facture.',
-                style: NuitTexte.texte,
+                style: NuitTexte.texte.enGris,
               ),
               const SizedBox(height: 12),
               NuitBouton.noir(

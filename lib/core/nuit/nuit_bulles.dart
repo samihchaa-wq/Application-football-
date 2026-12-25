@@ -89,7 +89,16 @@ class NuitBandeau extends StatelessWidget {
             ),
             if (droite != null) ...[
               const SizedBox(width: 12),
-              Text(droite!, style: NuitTexte.petit),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .45,
+                ),
+                child: Text(
+                  droite!,
+                  textAlign: TextAlign.right,
+                  style: NuitTexte.petit,
+                ),
+              ),
             ],
           ],
         ),
@@ -424,7 +433,13 @@ class NuitAvis extends StatelessWidget {
                     children: [
                       if (titre != null)
                         Text(titre!, style: NuitTexte.texte.enDemi),
-                      Text(texte, style: NuitTexte.texte),
+                      // Sous un titre, le texte est une précision.
+                      Text(
+                        texte,
+                        style: titre == null
+                            ? NuitTexte.texte
+                            : NuitTexte.petit.enGris,
+                      ),
                     ],
                   ),
                 ),

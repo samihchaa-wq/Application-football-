@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart';
 import 'package:petit_filet/features/admin/presentation/club_settings_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -12,7 +11,6 @@ import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'photo_outils.dart';
 
 class _Club implements ClubRepository {
-  
   @override
   Future<Club> fetchMyClub() async => Club(
       id: 'c',
@@ -30,8 +28,8 @@ class _Club implements ClubRepository {
   @override
   Future<int> fetchUsualSquadSize() async => 14;
   @override
-  Future<ClubContact> fetchContact() async => const ClubContact(
-      contactName: 'Franck Morel', email: 'club@exemple.fr');
+  Future<ClubContact> fetchContact() async =>
+      const ClubContact(contactName: 'Franck Morel', email: 'club@exemple.fr');
   @override
   String? logoUrl(Club club) => null;
   @override
@@ -51,19 +49,30 @@ void main() {
     await photo(t, 'identite');
     ClubKits.setFromJson([
       for (final k in [
-        ClubKit(slot: JerseyOption.france, label: 'Domicile', body: _rouge,
-            trim: _blanc, enabled: true),
-        ClubKit(slot: JerseyOption.orange, label: 'Extérieur', body: _noir,
-            trim: _rouge, enabled: true),
-        ClubKit(slot: JerseyOption.blue, label: 'Troisième', body: _nuit,
-            trim: _blanc, enabled: false),
+        ClubKit(
+            slot: JerseyOption.france,
+            label: 'Domicile',
+            body: _rouge,
+            trim: _blanc,
+            enabled: true),
+        ClubKit(
+            slot: JerseyOption.orange,
+            label: 'Extérieur',
+            body: _noir,
+            trim: _rouge,
+            enabled: true),
+        ClubKit(
+            slot: JerseyOption.blue,
+            label: 'Troisième',
+            body: _nuit,
+            trim: _blanc,
+            enabled: false),
       ])
         k.toJson()
     ]);
     telephone(t, 1500);
     await t.pumpWidget(const SizedBox());
-    await t.pumpWidget(
-        appli(const ClubKitsPage(), onglet: 0, reglages: r));
+    await t.pumpWidget(appli(const ClubKitsPage(), onglet: 0, reglages: r));
     await attends(t);
     await photo(t, 'maillots');
     if (nouveau) {
@@ -71,9 +80,9 @@ void main() {
       await attends(t);
       await photo(t, 'maillots-noir');
     } else {
-    await t.drag(find.byType(ListView).first, const Offset(0, -900));
-    await attends(t);
-    await photo(t, 'maillots-noir');
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await attends(t);
+      await photo(t, 'maillots-noir');
     }
     ClubKits.reset();
   });

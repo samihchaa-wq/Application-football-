@@ -224,7 +224,7 @@ List<_Service> _lesServices(
         : r.isOk
             ? lit(r)
             : r.isNotConfigured
-                ? ('À relier', 'Pas encore branché', CockpitKind.unknown)
+                ? ('Non reliée', 'Pas encore branchée', CockpitKind.unknown)
                 : ('Indisponible', 'N’a pas répondu', CockpitKind.unknown);
     return (
       id: id,
@@ -466,7 +466,7 @@ class GestService extends StatelessWidget {
               : r.isNotConfigured
                   ? 'Ce service n’est pas encore relié au poste de contrôle.'
                   : 'Ce service n’a pas répondu. Réessaie dans un instant.',
-          style: NuitTexte.texte,
+          style: NuitTexte.texte.enGris,
         ),
       );
 

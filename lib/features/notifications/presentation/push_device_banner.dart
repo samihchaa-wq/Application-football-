@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/push/home_screen_install.dart';
 import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -271,6 +272,16 @@ Future<void> showHomeScreenInstallGuide(
   InstallPlatform? platform,
 }) {
   final detected = platform ?? pushInstallPlatform();
+  if (NouveauDesign.actif) {
+    return nuitFeuilleLibre<void>(
+      context,
+      contenu: (_) => _InstallGuideSheet(
+        initial: detected == InstallPlatform.android
+            ? InstallPlatform.android
+            : InstallPlatform.iphone,
+      ),
+    );
+  }
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -301,11 +312,96 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
     if (outcome == 'accepted') closeWindow(context);
   }
 
+  Widget _nuit(List<String> gestes, bool installe) {
+    final compris = Navigator.of(context).pop;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            'Installer l’appli sur ton téléphone',
+            style: NuitTexte.grand,
+          ),
+        ),
+        const SizedBox(height: 14),
+        NuitOnglets<InstallPlatform>(
+          key: const Key('install-guide-platform'),
+          nom: 'Ton téléphone',
+          dedans: true,
+          choix: const [
+            (InstallPlatform.iphone, 'iPhone'),
+            (InstallPlatform.android, 'Android'),
+          ],
+          valeur: _platform,
+          onChange: (v) => setState(() => _platform = v),
+        ),
+        const SizedBox(height: 4),
+        for (final (i, geste) in gestes.indexed)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: MediaQuery.textScalerOf(context).scale(28),
+                  height: MediaQuery.textScalerOf(context).scale(28),
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(
+                    color: NuitCouleurs.sol,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text('${i + 1}', style: NuitTexte.texte.enDemi),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(geste, style: NuitTexte.texte),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        if (installe) ...[
+          NuitBouton.rouge(
+            'Installer maintenant',
+            key: const Key('install-guide-now'),
+            onTap: _installNow,
+          ),
+          const SizedBox(height: 8),
+          NuitBouton.noir('J’ai compris', onTap: compris),
+        ] else
+          NuitBouton.rouge('J’ai compris', onTap: compris),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final android = _platform == InstallPlatform.android;
     final canPrompt = android && pushCanPromptInstall();
+
+    final gestes = android
+        ? [
+            'Dans Chrome, touche le menu ⋮ en haut à droite.',
+            'Choisis «\u00a0Installer l’application\u00a0» (ou «\u00a0Ajouter '
+                'à l’écran d’accueil\u00a0»), puis confirme.',
+            'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
+                'notifications.',
+          ]
+        : [
+            'Dans Safari, touche le bouton Partager, en bas de l’écran.',
+            'Fais défiler et choisis «\u00a0Sur l’écran d’accueil\u00a0», '
+                'puis «\u00a0Ajouter\u00a0».',
+            'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
+                'notifications.',
+          ];
+
+    if (NouveauDesign.actif) return _nuit(gestes, canPrompt);
 
     Widget step(int number, String text) {
       return Padding(
@@ -330,39 +426,9 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
       );
     }
 
-    final steps = android
-        ? [
-            step(
-              1,
-              'Dans Chrome, touche le menu ⋮ en haut à droite.',
-            ),
-            step(
-              2,
-              'Choisis «\u00a0Installer l’application\u00a0» (ou «\u00a0Ajouter '
-              'à l’écran d’accueil\u00a0»), puis confirme.',
-            ),
-            step(
-              3,
-              'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
-              'notifications.',
-            ),
-          ]
-        : [
-            step(
-              1,
-              'Dans Safari, touche le bouton Partager, en bas de l’écran.',
-            ),
-            step(
-              2,
-              'Fais défiler et choisis «\u00a0Sur l’écran d’accueil\u00a0», '
-              'puis «\u00a0Ajouter\u00a0».',
-            ),
-            step(
-              3,
-              'Ouvre l’appli depuis sa nouvelle icône, puis accepte les '
-              'notifications.',
-            ),
-          ];
+    final steps = [
+      for (final (i, g) in gestes.indexed) step(i + 1, g),
+    ];
 
     // Défilable : sur un petit téléphone (ou avec un grand texte), les trois
     // gestes et les boutons dépassent la hauteur de la feuille.

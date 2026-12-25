@@ -157,7 +157,7 @@ extension _VendeurNuit on PlatformSellerCard {
                     : 'Incomplètes. Les factures attendent ton nom, ton '
                         'adresse, ton SIRET et ton e-mail.',
             key: const Key('platform-invoice-settings-status'),
-            style: NuitTexte.texte,
+            style: NuitTexte.texte.enGris,
           ),
           if (v != null) ...[
             const SizedBox(height: 8),

@@ -4,13 +4,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_page.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
-import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
@@ -21,7 +18,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'wrapped_music',
     label: 'Bilan de saison : musique',
-    description: 'Jouer la musique pendant le bilan de fin de saison. Chaque joueur peut toujours couper le son.',
+    description:
+        'Jouer la musique pendant le bilan de fin de saison. Chaque joueur peut toujours couper le son.',
     unit: 'bool',
     group: 'Bilan de saison',
     defaultValue: 1,
@@ -32,7 +30,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'wrapped_stats_mask',
     label: 'Bilan de saison : statistiques affichées',
-    description: 'Choisir les statistiques du bilan : matchs, résultats, pourcentage de victoires, buts, Homme du match, matchs sans encaisser, postes et polyvalence, réactivité et badges. Une catégorie minimum.',
+    description:
+        'Choisir les statistiques du bilan : matchs, résultats, pourcentage de victoires, buts, Homme du match, matchs sans encaisser, postes et polyvalence, réactivité et badges. Une catégorie minimum.',
     unit: 'mask',
     group: 'Bilan de saison',
     defaultValue: 511,
@@ -43,7 +42,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'year_wrapped_open_now',
     label: 'Récap de l’année : ouvrir dès maintenant',
-    description: 'Rend le récap de l’année en cours visible tout de suite, même s’il reste des matchs à jouer. Il se met à jour après chaque compte rendu de match. Désactivé : il s’ouvre après le dernier match de l’année.',
+    description:
+        'Rend le récap de l’année en cours visible tout de suite, même s’il reste des matchs à jouer. Il se met à jour après chaque compte rendu de match. Désactivé : il s’ouvre après le dernier match de l’année.',
     unit: 'bool',
     group: 'Bilan de saison',
     defaultValue: 0,
@@ -54,7 +54,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'year_ceremony_enabled',
     label: 'Cérémonie Ballon d’or',
-    description: 'Active la cérémonie : chaque joueur vote pour les nominés des catégories que tu crées. Désactivé par défaut.',
+    description:
+        'Active la cérémonie : chaque joueur vote pour les nominés des catégories que tu crées. Désactivé par défaut.',
     unit: 'bool',
     group: 'Bilan de saison',
     defaultValue: 0,
@@ -65,7 +66,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'year_ceremony_days',
     label: 'Cérémonie : durée du vote',
-    description: 'Combien de jours le vote reste ouvert. L’administrateur peut aussi clôturer plus tôt.',
+    description:
+        'Combien de jours le vote reste ouvert. L’administrateur peut aussi clôturer plus tôt.',
     unit: 'jours',
     group: 'Bilan de saison',
     defaultValue: 7,
@@ -76,7 +78,8 @@ const _regles = <ClubRule>[
   ClubRule(
     key: 'year_ceremony_end_hour',
     label: 'Cérémonie : heure de fin du vote',
-    description: 'Heure (en France) à laquelle le vote se termine et les résultats sont dévoilés.',
+    description:
+        'Heure (en France) à laquelle le vote se termine et les résultats sont dévoilés.',
     unit: 'h',
     group: 'Bilan de saison',
     defaultValue: 20,
@@ -96,27 +99,32 @@ class _Club implements ClubRepository {
 class _Ceremonie implements CeremonyRepository {
   @override
   Future<List<CeremonyCategorySetup>> adminSetup() async => [
-    for (final (k, n, d) in const [
-      ('g', 'But de l’année', 'Le plus beau but marqué cette année'),
-      ('e', 'Révélation', 'Celui qu’on n’attendait pas'),
-      ('m', 'Joueur de l’année', ''),
-    ])
-      CeremonyCategorySetup(
-        key: k,
-        label: n,
-        hint: d,
-        kind: 'general',
-        auto: false,
-        year: 2026,
-      ),
-  ];
+        for (final (k, n, d) in const [
+          ('g', 'But de l’année', 'Le plus beau but marqué cette année'),
+          ('e', 'Révélation', 'Celui qu’on n’attendait pas'),
+          ('m', 'Joueur de l’année', ''),
+        ])
+          CeremonyCategorySetup(
+            key: k,
+            label: n,
+            hint: d,
+            kind: 'general',
+            auto: false,
+            year: 2026,
+          ),
+      ];
   @override
   Future<CeremonyNominees> adminNominees(String c) async => CeremonyNominees(
         custom: true,
         players: [
           for (final (i, n) in const [
-            'Adam Keller', 'Driss Amrani', 'Hugo Lefort', 'Karim Benali',
-            'Lucas Perrin', 'Maximilien de la Roche-Vauvert', 'Théo Marchand',
+            'Adam Keller',
+            'Driss Amrani',
+            'Hugo Lefort',
+            'Karim Benali',
+            'Lucas Perrin',
+            'Maximilien de la Roche-Vauvert',
+            'Théo Marchand',
             'Yanis Costa',
           ].indexed)
             CeremonyPlayerChoice(id: '$i', name: n, nominated: i.isEven),
@@ -171,8 +179,8 @@ void main() {
           await t.tap(find.byTooltip('Retour').last);
           await attends(t);
           await t.ensureVisible(find.text('Statistiques affichées'));
-        await attends(t);
-        await t.tap(find.text('Statistiques affichées'));
+          await attends(t);
+          await t.tap(find.text('Statistiques affichées'));
           await attends(t);
           await photo(t, 'saison-stats');
         }
@@ -193,7 +201,8 @@ void main() {
           Builder(
             builder: (c) => Theme(
               data: Theme.of(c).copyWith(
-                textTheme: Theme.of(c).textTheme
+                textTheme: Theme.of(c)
+                    .textTheme
                     .apply(fontFamilyFallback: const ['Emoji']),
               ),
               child: Material(

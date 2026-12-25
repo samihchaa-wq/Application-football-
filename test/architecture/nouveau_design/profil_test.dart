@@ -56,12 +56,15 @@ class _Donnees implements PersonalDataRepository {
 
 void main() {
   photographie('profil', (t) async {
-    Future<void> prend(String nom, String? ok, String? attente, String? tel) async {
+    Future<void> prend(
+        String nom, String? ok, String? attente, String? tel) async {
       telephone(t, nouveau ? 1150 : 900);
-      await t.pumpWidget(appli(ProfilePage(key: ValueKey(nom)), onglet: 0, reglages: <Override>[
-        authControllerProvider.overrideWith((ref) => _Etat(ok, attente)),
-        personalDataRepositoryProvider.overrideWithValue(_Donnees(tel)),
-      ]));
+      await t.pumpWidget(appli(ProfilePage(key: ValueKey(nom)),
+          onglet: 0,
+          reglages: <Override>[
+            authControllerProvider.overrideWith((ref) => _Etat(ok, attente)),
+            personalDataRepositoryProvider.overrideWithValue(_Donnees(tel)),
+          ]));
       await attends(t);
       await photo(t, nom);
     }

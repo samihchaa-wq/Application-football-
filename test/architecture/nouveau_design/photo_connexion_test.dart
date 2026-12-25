@@ -30,7 +30,9 @@ class _Connexion extends AuthController {
 
 Widget _page([String erreur = '']) => appli(
       const AuthSignInPage(),
-      reglages: [authControllerProvider.overrideWith((ref) => _Connexion(erreur))],
+      reglages: [
+        authControllerProvider.overrideWith((ref) => _Connexion(erreur))
+      ],
     );
 
 void main() {

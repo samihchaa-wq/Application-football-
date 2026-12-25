@@ -1,10 +1,11 @@
 // Les photos d'aujourd'hui : Paramètres (joueur, responsable) et Notifications (cloche).
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -62,8 +63,9 @@ class _Boite implements NotificationInboxRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-NotificationHistoryEntry _n(int id, String kind, String titre, String texte,
-        DateTime d, {bool lu = true}) =>
+NotificationHistoryEntry _n(
+        int id, String kind, String titre, String texte, DateTime d,
+        {bool lu = true}) =>
     NotificationHistoryEntry(
       id: id,
       kind: kind,
@@ -77,6 +79,14 @@ NotificationHistoryEntry _n(int id, String kind, String titre, String texte,
 List<Override> _r(AuthRole role) => [
       authControllerProvider.overrideWith((ref) => _Etat(role)),
       sportsManagementEnabledProvider.overrideWithValue(true),
+      supabaseClientProvider.overrideWithValue(
+        supabase.SupabaseClient('https://exemple.supabase.co', 'x',
+            authOptions:
+                const supabase.AuthClientOptions(autoRefreshToken: false)),
+      ),
+      clubSubscriptionProvider.overrideWith(
+        (ref) async => ClubSubscription.fromJson(const {'state': 'active'}),
+      ),
       calendarSubscriptionLinkProvider
           .overrideWithValue(() async => Uri.parse('https://example.com/x')),
     ];
@@ -121,29 +131,50 @@ void main() {
     }
 
     // Les cinq messages de la capture de l'audit. L'appli lit ces heures comme de l'UTC : une de moins ici.
-    await prend('notifications', _Boite([
-      _n(1, 'availability_open', 'Disponibilité',
-          'Es-tu disponible pour le match du 10/01 contre AS Montcornu à 10h00 ?',
-          DateTime(2027, 1, 8, 17, 38)),
-      _n(2, 'composition', 'Les compositions sont en ligne',
-          'Les compositions du match entre nous du 13/01 sont prêtes.',
-          DateTime(2027, 1, 8, 15, 7)),
-      _n(3, 'custom', 'Galette du club', 'Rendez-vous au club-house à 19h30.',
-          DateTime(2027, 1, 8, 14, 57), lu: false),
-      _n(4, 'motm', 'Fin du match',
-          'Étoile Sportive de Valbrume-Tilleuls 3 - 1 Racing Corvenoire\n'
-              'Pense à voter pour l’Homme du match.',
-          DateTime(2026, 12, 20, 14, 44)),
-      _n(5, 'convocation', 'Tu es convoqué',
-          'Ta place est confirmée pour le match du 20/12 contre Racing Corvenoire.',
-          DateTime(2026, 12, 19, 14, 23)),
-    ]));
+    await prend(
+        'notifications',
+        _Boite([
+          _n(
+              1,
+              'availability_open',
+              'Disponibilité',
+              'Es-tu disponible pour le match du 10/01 contre AS Montcornu à 10h00 ?',
+              DateTime(2027, 1, 8, 17, 38)),
+          _n(
+              2,
+              'composition',
+              'Les compositions sont en ligne',
+              'Les compositions du match entre nous du 13/01 sont prêtes.',
+              DateTime(2027, 1, 8, 15, 7)),
+          _n(
+              3,
+              'custom',
+              'Galette du club',
+              'Rendez-vous au club-house à 19h30.',
+              DateTime(2027, 1, 8, 14, 57),
+              lu: false),
+          _n(
+              4,
+              'motm',
+              'Fin du match',
+              'Étoile Sportive de Valbrume-Tilleuls 3 - 1 Racing Corvenoire\n'
+                  'Pense à voter pour l’Homme du match.',
+              DateTime(2026, 12, 20, 14, 44)),
+          _n(
+              5,
+              'convocation',
+              'Tu es convoqué',
+              'Ta place est confirmée pour le match du 20/12 contre Racing Corvenoire.',
+              DateTime(2026, 12, 19, 14, 23)),
+        ]));
     await prend('notifications-vide', _Boite([]));
     await prend('notifications-panne', _Boite([], panne: true));
-    await prend('notifications-effacer', _Boite([
-      _n(1, 'badge', 'Badge débloqué', 'Tu as débloqué « Série de 5 ».',
-          DateTime(2026, 12, 20, 21, 10)),
-    ]));
+    await prend(
+        'notifications-effacer',
+        _Boite([
+          _n(1, 'badge', 'Badge débloqué', 'Tu as débloqué « Série de 5 ».',
+              DateTime(2026, 12, 20, 21, 10)),
+        ]));
     if (nouveau) {
       await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
       await attends(t);

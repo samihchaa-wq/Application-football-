@@ -5,6 +5,7 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
@@ -305,7 +306,19 @@ class _NuitParametres extends ConsumerWidget {
               ligne(NuitIcones.settings, 'Réglages du club', '/admin/club'),
               ligne(NuitIcones.maillot, 'Maillots', '/admin/club/maillots'),
               ligne(NuitIcones.groupe, 'Effectif', '/admin'),
-              ligne(NuitIcones.drapeau, 'Saison', '/admin/season'),
+              ligne(
+                NuitIcones.drapeau,
+                'Saison',
+                '/admin/season',
+                etat: ref.watch(
+                  matchesControllerProvider.select(
+                    (s) => s.seasons
+                        .where((x) => x['status'] == 'open')
+                        .map((x) => x['name']?.toString())
+                        .firstOrNull,
+                  ),
+                ),
+              ),
               ligne(
                 NuitIcones.journal,
                 'Ajouter des matchs passés',
@@ -317,7 +330,24 @@ class _NuitParametres extends ConsumerWidget {
                 onTap: () =>
                     _openTeamsStadiums(context, ref, '/admin/stadiums'),
               ),
-              ligne(NuitIcones.facture, 'Abonnement', '/admin/abonnement'),
+              ligne(
+                NuitIcones.facture,
+                'Abonnement',
+                '/admin/abonnement',
+                etat: switch (ref.watch(
+                  clubSubscriptionProvider.select((s) => s.valueOrNull?.state),
+                )) {
+                  null => null,
+                  ClubSubscriptionState.trial ||
+                  ClubSubscriptionState.trialEnding =>
+                    'Essai',
+                  ClubSubscriptionState.toPay ||
+                  ClubSubscriptionState.pastDue =>
+                    'À payer',
+                  ClubSubscriptionState.active => 'Actif',
+                  ClubSubscriptionState.canceled => 'Arrêté',
+                },
+              ),
               ligne(NuitIcones.licence, 'Licence', '/admin/licence'),
             ]),
           ),

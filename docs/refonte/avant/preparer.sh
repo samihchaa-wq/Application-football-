@@ -21,6 +21,7 @@ for f, a, b in [('lib/core/theme/app_theme.dart', r'const TextStyle\((?=fontSize
     print(f, ':', n, 'endroits')
 PY
 mkdir -p "$COPIE/test/photos"
-for f in "$ICI"/*.dart.txt "$DEPOT"/docs/refonte/ecrans/*/photos/*.dart.txt; do [ -e "$f" ] && cp "$f" "$COPIE/test/photos/$(basename "${f%.txt}")"; done
+cp "$DEPOT"/test/architecture/nouveau_design/*.dart "$COPIE/test/photos/"
+for f in "$DEPOT"/docs/refonte/ecrans/*/photos/*.dart.txt; do [ -e "$f" ] && cp "$f" "$COPIE/test/photos/$(basename "${f%.txt}")"; done
 (cd "$COPIE" && flutter pub get >/dev/null)
-echo "Prêt : cd $COPIE && flutter test --no-pub test/photos/photo_connexion_test.dart"
+echo "Prêt : cd $COPIE && SORTIE=/tmp/refonte/avant NOUVEAU=0 flutter test --no-pub test/photos/photo_connexion_test.dart"

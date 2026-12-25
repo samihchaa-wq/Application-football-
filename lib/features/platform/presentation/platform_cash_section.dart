@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
-import 'package:petit_filet/features/platform/presentation/cockpit_widgets.dart';
 import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
 import 'dart:convert';
 import 'dart:typed_data';
