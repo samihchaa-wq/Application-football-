@@ -89,7 +89,7 @@ class FicheAnneeNuit extends StatelessWidget {
                 child: Text(
                   s.isRanked ? wrappedOrdinal(s.rank!) : '',
                   textAlign: TextAlign.right,
-                  style: NuitTexte.petit,
+                  style: NuitTexte.petit.copyWith(height: 22 / 15),
                 ),
               ),
             ],

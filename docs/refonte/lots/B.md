@@ -13,6 +13,7 @@ Ce qui dépend des autres lots :
 - **Lot D**, `pronos_hub_page.dart` : ouvrir `CalendrierNuit(focusMatchId: …)` quand la catégorie est « matchs ». D'ici là, un bouton « Nouvel événement » reste au-dessus de la liste, au lieu du « + » en haut.
 - **Lot C**, `admin_match_options_button.dart` : le crayon ouvre encore l'ancien menu, la maquette veut une feuille en bas.
 - **Lot A**, `NuitPage` : à 320 px et 160 %, le titre « Calendrier » se coupe au milieu du mot.
+- **Lot A**, `NuitOnglets` : dans Stats, les onglets de période font 50 px de haut, la maquette dit 46. `NuitSeule` : le texte n'est pas réparti sur deux lignes égales.
 
 ## Statistiques
 

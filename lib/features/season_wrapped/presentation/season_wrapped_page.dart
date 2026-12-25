@@ -86,9 +86,7 @@ class _WrappedLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (NouveauDesign.actif) {
-      return const _SeulNuit(
-        NuitSeule.attend(titre: 'Préparation de ton bilan'),
-      );
+      return const _SeulNuit(titre: 'Préparation de ton bilan');
     }
     return const Stack(
       children: [
@@ -125,9 +123,7 @@ class _WrappedMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (NouveauDesign.actif) {
-      return _SeulNuit(
-        NuitSeule(icone: iconeNuit, titre: title, texte: message),
-      );
+      return _SeulNuit(icone: iconeNuit, titre: title, texte: message);
     }
     return WrappedBackdrop(
       skin: WrappedSkin.night,

@@ -2,9 +2,11 @@ part of 'season_wrapped_page.dart';
 
 /// Rien à montrer pour l'instant : on attend, pas encore de bilan, une panne.
 class _SeulNuit extends StatelessWidget {
-  const _SeulNuit(this.message);
+  const _SeulNuit({required this.titre, this.icone, this.texte});
 
-  final Widget message;
+  final String titre;
+  final IconData? icone;
+  final String? texte;
 
   @override
   Widget build(BuildContext context) => NuitPage(
@@ -18,7 +20,37 @@ class _SeulNuit extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ],
-        enfants: [message],
+        enfants: [
+          Semantics(
+            liveRegion: true,
+            child: NuitBulle(
+              interieur:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+              child: Column(
+                children: [
+                  if (icone == null)
+                    const NuitAttend(taille: 27)
+                  else
+                    Icon(icone, size: 30),
+                  const SizedBox(height: 10),
+                  Text(
+                    titre,
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.texte,
+                  ),
+                  if (texte != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      texte!,
+                      textAlign: TextAlign.center,
+                      style: NuitTexte.texte.enGris,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
       );
 }
 

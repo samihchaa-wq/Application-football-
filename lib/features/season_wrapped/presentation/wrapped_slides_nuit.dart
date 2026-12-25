@@ -30,8 +30,11 @@ class _CadreNuit extends StatelessWidget {
     required this.milieu,
     required this.bas,
     this.fond,
+    this.haut = 14,
   });
 
+  /// Le même air que sous le milieu, pour qu'il tombe au centre.
+  final double haut;
   final Widget milieu;
   final Widget bas;
   final IconData? fond;
@@ -61,7 +64,7 @@ class _CadreNuit extends StatelessWidget {
           marge: EdgeInsets.fromLTRB(24, 0, 24, 26 + securite),
           // Le milieu à égale distance du haut et de la phrase.
           pose: MainAxisAlignment.spaceBetween,
-          enfants: [const SizedBox(height: 14), milieu, bas],
+          enfants: [SizedBox(height: haut), milieu, bas],
         ),
       ],
     );
@@ -350,6 +353,7 @@ extension _PosteNuit on _PositionSlide {
       );
     }
     return _CadreNuit(
+      haut: 0,
       milieu: Center(
         child: SizedBox(
           width: 250,
@@ -427,7 +431,8 @@ class _TerrainNuit extends CustomPainter {
     final x = size.width / 250, y = size.height / 333;
     final trait = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5
+      // Le trait grossit avec le terrain.
+      ..strokeWidth = 1.5 * (x + y) / 2
       ..color = Colors.white.withValues(alpha: .42);
     Rect r(double g, double h, double d, double b) =>
         Rect.fromLTRB(g * x, h * y, d * x, b * y);
