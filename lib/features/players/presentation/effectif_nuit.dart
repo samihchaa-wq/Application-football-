@@ -214,6 +214,113 @@ class NuitBoutonArdoise extends StatelessWidget {
       );
 }
 
+/// Le texte est très agrandi sur un petit écran : les boutons d'une ligne
+/// passent dessous, pour qu'aucun nom ne soit coupé en deux.
+bool boutonsDessous(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return media.textScaler.scale(1) > 1.35 && media.size.width < 500;
+}
+
+/// Une personne et ses boutons.
+class NuitLigneBoutons extends StatelessWidget {
+  const NuitLigneBoutons({
+    required this.avant,
+    required this.nom,
+    required this.boutons,
+    this.dit,
+    super.key,
+  });
+
+  final Widget avant;
+  final String nom;
+  final String? dit;
+  final List<Widget> boutons;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!boutonsDessous(context)) {
+      return NuitLigne(
+        avant: avant,
+        nom: nom,
+        dit: dit,
+        apres: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 12,
+          children: boutons,
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NuitLigne(avant: avant, nom: nom, dit: dit),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            children: boutons,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Un petit bouton noir au bout d'une ligne : un mot, ou une icône.
+class NuitBoutonLigne extends StatelessWidget {
+  const NuitBoutonLigne(
+    this.nom, {
+    required this.onTap,
+    this.icone,
+    this.lecture,
+    super.key,
+  });
+
+  final String nom;
+  final IconData? icone;
+
+  /// Ce que dit le lecteur d'écran : « Retirer Léo », pas seulement
+  /// « Retirer ».
+  final String? lecture;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        button: true,
+        enabled: onTap != null,
+        label: lecture ?? nom,
+        child: Opacity(
+          opacity: onTap == null ? .42 : 1,
+          child: NuitAppui(
+            onTap: onTap,
+            child: ExcludeSemantics(
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 46, minWidth: 46),
+                padding: EdgeInsets.symmetric(
+                  horizontal: icone == null ? 15 : 0,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: NuitCouleurs.sol,
+                  borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: icone == null
+                      ? Text(nom, style: NuitTexte.texte)
+                      : Icon(icone, size: 23),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 /// La lecture a échoué : une phrase et un bouton.
 class NuitPanne extends StatelessWidget {
   const NuitPanne({required this.texte, required this.surReessaie, super.key});

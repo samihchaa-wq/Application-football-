@@ -62,3 +62,44 @@ void main() {
   });
 }
 """)
+m['ecrit']('invites_plus', 'sports_management/presentation/admin_guests_page_test.dart', [], """
+class _Venus extends _FakeGuests {
+  @override
+  Future<GuestCatalog> fetchCatalog({bool includeArchived = false}) async => const GuestCatalog(guests: [
+        GuestPlayer(id: 'g1', firstName: 'Léo', lastName: 'Martel', displayName: 'Léo Martel', isGoalkeeper: false, isReusable: true),
+        GuestPlayer(id: 'g2', firstName: 'Sacha', lastName: 'Morin', displayName: 'Sacha Morin', isGoalkeeper: true, isReusable: true),
+        GuestPlayer(id: 'g3', firstName: 'Pierre-Emmanuel', lastName: 'Vidal', displayName: 'Pierre-Emmanuel Vidal', isGoalkeeper: false, isReusable: true),
+        GuestPlayer(id: 'g4', firstName: 'Noé', lastName: 'Castel', displayName: 'Noé Castel', isGoalkeeper: false, isReusable: false),
+      ]);
+}
+
+void main() {
+  photographie('invites', (t) async {
+    telephone(t);
+    final g = _Venus();
+    await g.addExistingGuest(matchId: 'm1', guestPlayerId: 'g1');
+    await t.pumpWidget(appli(const AdminGuestsPage(), onglet: 1, reglages: [
+      sportWaitlistRepositoryProvider.overrideWithValue(_FakeWaitlist([for (final (i, n, j) in [('m1', 'AS Montcornu', 10), ('m2', 'Olympique de Saint-Aubin-les-Tilleuls', 17)]) AdminSportMatch(id: i, opponentName: n, kickoffAt: DateTime(2027, 1, j, 10))])),
+      guestPlayersRepositoryProvider.overrideWithValue(g),
+    ]));
+    await attends(t);
+    await photo(t, 'i-page');
+    await t.tap(find.text('AS Montcornu'));
+    await attends(t);
+    await photo(t, 'i-match');
+    await t.tap(find.text('Fermer'));
+    await attends(t);
+    await t.ensureVisible(find.byIcon(NuitIcones.plusDe).last);
+    await attends(t);
+    await photo(t, 'i-bas');
+    await t.tap(find.byIcon(NuitIcones.plusDe).last);
+    await attends(t);
+    await photo(t, 'i-options');
+    await t.tap(find.text('Fermer'));
+    await attends(t);
+    await t.tap(find.text('Créer un invité'));
+    await attends(t);
+    await photo(t, 'i-creer');
+  });
+}
+""")
