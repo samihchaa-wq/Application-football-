@@ -390,4 +390,24 @@ void main() {
     expect(find.text('Fin'), findsNothing);
     expect(find.text('Faits du match'), findsOneWidget);
   });
+
+  photographie('un long banc : le terrain reste à l’écran', (t) async {
+    if (!nouveau) return;
+    final depot = _Depot('running', moi: true)
+      ..banc = [for (var i = 1; i <= 14; i++) 'Remplaçant $i']
+      ..fois = const {}
+      ..vide = true;
+    await ouvre(t, depot, hauteur: 700);
+    // Texte très agrandi : le banc est sous le terrain, rien à suivre.
+    if (t.getTopLeft(banc('Remplaçant 1')).dy >
+        t.getBottomLeft(joueur('Yanis')).dy) {
+      return;
+    }
+    await touche(t, banc('Remplaçant 14'));
+    await photo(t, 'live-long-banc');
+    expect(joueur('Corentin').hitTestable(), findsOneWidget);
+    await t.tap(joueur('Corentin'));
+    await attends(t);
+    expect(find.text('Changement en attente'), findsOneWidget);
+  });
 }
