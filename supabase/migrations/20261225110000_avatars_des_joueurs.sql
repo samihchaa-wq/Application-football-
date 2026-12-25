@@ -22,6 +22,10 @@ comment on table public.profile_avatars is
 
 alter table public.profile_avatars enable row level security;
 revoke all on public.profile_avatars from public, anon, authenticated;
+create policy active_authenticated_profile_only on public.profile_avatars
+  as restrictive for all to authenticated
+  using ((select private.is_active_profile()))
+  with check ((select private.is_active_profile()));
 create policy club_isolation on public.profile_avatars
   as restrictive for all to public
   using (club_id = (select private.current_club_id()))
@@ -43,6 +47,7 @@ as $$
   )
   from public.profile_avatars avatar
   where avatar.profile_id = (select private.uid())
+    and (select private.is_active_profile())
 $$;
 alter function public.get_my_avatar() owner to club_scope;
 revoke all on function public.get_my_avatar() from public, anon;

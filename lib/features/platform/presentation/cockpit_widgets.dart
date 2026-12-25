@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 
 /// État d'un indicateur : vert, orange, rouge, ou « pas mesuré ».
@@ -223,49 +224,92 @@ class RingGauge extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 84,
+          height: 84,
+          child: CustomPaint(
+            painter: _RingPainter(fraction.clamp(0, 1).toDouble(), color),
+            child: Center(
+              child: Text(
+                center,
+                style: const TextStyle(
+                  fontSize: 15,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+        ),
+      ],
+    );
+  }
+
+  Widget _nuit() => Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 84,
-            height: 84,
+          SizedBox.square(
+            dimension: 76,
             child: CustomPaint(
-              painter: _RingPainter(fraction.clamp(0, 1).toDouble(), color),
+              painter: _RingPainter(
+                fraction.clamp(0, 1).toDouble(),
+                color,
+                fond: NuitCouleurs.sol,
+                trait: 7,
+              ),
               child: Center(
-                child: Text(
-                  center,
-                  style: const TextStyle(
-                    fontSize: 15,
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(center, style: NuitTexte.petit.enDemi),
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+            style: NuitTexte.petit.enGris,
           ),
         ],
       );
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.fraction, this.color);
+  _RingPainter(
+    this.fraction,
+    this.color, {
+    this.fond = Colors.white12,
+    this.trait = 8,
+  });
+
+  final Color fond;
+  final double trait;
 
   final double fraction;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 8.0;
+    final stroke = trait;
     final rect = Offset.zero & size;
     final arc = rect.deflate(stroke / 2);
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..color = Colors.white12;
+      ..color = fond;
     canvas.drawArc(arc, 0, math.pi * 2, false, track);
     if (fraction <= 0) return;
     final paint = Paint()

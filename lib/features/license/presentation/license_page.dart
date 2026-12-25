@@ -269,7 +269,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
               ]),
               const Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.all(10),
+                padding: NuitBulle.dans,
                 child: NuitBouton.noir(
                   'Ajouter une dépense',
                   icone: NuitIcones.ajouter,

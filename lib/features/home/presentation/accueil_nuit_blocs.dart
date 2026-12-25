@@ -454,6 +454,7 @@ class _Equipes extends StatelessWidget {
     }
     final uneLigne = taille != null;
     var gauche = libre / 2;
+    var tient = uneLigne;
     if (!uneLigne) {
       // Le mot le plus long doit tenir ; deux noms longs se partagent la
       // place selon leur longueur.
@@ -474,11 +475,22 @@ class _Equipes extends StatelessWidget {
                 : libre * (a / (a + b)).clamp(.36, .64);
         if (ma + mb <= libre) {
           gauche = gauche.clamp(ma, libre - mb);
+          tient = true;
           break;
         }
       }
     }
     final s = style.copyWith(fontSize: taille, height: 1.14);
+    if (!tient) {
+      // Texte très agrandi : l'une sous l'autre plutôt qu'un mot coupé.
+      return Column(
+        children: [
+          Text(aGauche, textAlign: TextAlign.center, style: s),
+          DefaultTextStyle.merge(style: s, child: milieu),
+          Text(aDroite, textAlign: TextAlign.center, style: s),
+        ],
+      );
+    }
     Widget equipe(String nom, {required bool droite, required bool notre}) {
       final lignes = uneLigne
           ? nom
@@ -706,12 +718,13 @@ class _TeteDernier extends StatelessWidget {
           );
         }
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [
-              titre,
-              const SizedBox(width: 8),
-              Expanded(child: type)
-            ]),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [titre, if (competition.isNotEmpty) type],
+            ),
             Text(
               date,
               textAlign: TextAlign.center,

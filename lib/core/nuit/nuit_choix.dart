@@ -227,9 +227,13 @@ class NuitCoche extends StatelessWidget {
             child: Opacity(
               opacity: onChange == null ? .42 : 1,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 50),
+                // Dans une liste, la ligne respire un peu plus.
+                constraints: BoxConstraints(minHeight: marge > 0 ? 58 : 50),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6, horizontal: marge),
+                  padding: EdgeInsets.symmetric(
+                    vertical: marge > 0 ? 7 : 6,
+                    horizontal: marge,
+                  ),
                   child: Row(
                     children: [
                       if (avant != null) ...[
@@ -305,9 +309,12 @@ class NuitInterrupteur extends StatelessWidget {
           child: Opacity(
             opacity: onChange == null ? .42 : 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 50),
+              constraints: BoxConstraints(minHeight: marge > 0 ? 58 : 50),
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 6, horizontal: marge),
+                padding: EdgeInsets.symmetric(
+                  vertical: marge > 0 ? 9 : 6,
+                  horizontal: marge,
+                ),
                 child: Row(
                   children: [
                     Expanded(child: _Mots(texte, dit, aide)),

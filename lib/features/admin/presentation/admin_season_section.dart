@@ -37,7 +37,7 @@ class _SeasonCard extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 'Ouvre une saison pour ajouter l’effectif et les matchs.',
-                style: NuitTexte.texte,
+                style: NuitTexte.texte.enGris,
               ),
               const SizedBox(height: 14),
               NuitBouton.rouge(
@@ -95,7 +95,13 @@ class _SeasonCard extends ConsumerWidget {
             ),
             if (avis != null) ...[
               const SizedBox(height: 4),
-              Text(avis.text, style: NuitTexte.texte),
+              Text(
+                avis.text.replaceFirst(
+                  'le jour suivant si tu ne la finis pas avant',
+                  'le lendemain',
+                ),
+                style: NuitTexte.texte.enGris,
+              ),
             ],
             const SizedBox(height: 14),
             NuitBouton.noir(
@@ -107,7 +113,7 @@ class _SeasonCard extends ConsumerWidget {
               Text(
                 blocker,
                 key: const ValueKey('season-archive-blocker'),
-                style: NuitTexte.texte,
+                style: NuitTexte.texte.enGris,
               ),
             ],
           ],

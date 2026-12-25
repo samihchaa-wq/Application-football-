@@ -5,7 +5,7 @@ import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
-/// Le nom au-dessus, le champ, puis une aide ou l'erreur dessous.
+/// Le nom et l'aide au-dessus, le champ, puis l'erreur dessous.
 class NuitCadre extends StatelessWidget {
   const NuitCadre({
     required this.nom,
@@ -27,17 +27,19 @@ class NuitCadre extends StatelessWidget {
         children: [
           // Lu avec le champ lui-même : pas deux fois.
           ExcludeSemantics(child: Text(nom, style: NuitTexte.texte)),
+          if (aide != null) ...[
+            const SizedBox(height: 6),
+            Text(aide!, style: NuitTexte.petit.enGris),
+          ],
           const SizedBox(height: 6),
           child,
-          if (erreur ?? aide case final mot?) ...[
+          if (erreur case final mot?) ...[
             const SizedBox(height: 6),
             Semantics(
-              liveRegion: erreur != null,
+              liveRegion: true,
               child: Text(
                 mot,
-                style: erreur == null
-                    ? NuitTexte.petit.enGris
-                    : NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
               ),
             ),
           ],
@@ -105,10 +107,10 @@ class NuitChamp extends StatelessWidget {
   final Key? champKey;
 
   /// Sous le champ, aligné sur son nom.
-  static Widget _mot(String mot, [Color couleur = NuitCouleurs.non]) =>
-      Transform.translate(
-        offset: const Offset(-18, 0),
-        child: Text(mot, style: NuitTexte.petit.copyWith(color: couleur)),
+  static Widget _mot(String mot) => Transform.translate(
+        offset: const Offset(-NuitMesures.marge, 0),
+        child:
+            Text(mot, style: NuitTexte.petit.copyWith(color: NuitCouleurs.non)),
       );
 
   @override
@@ -117,6 +119,10 @@ class NuitChamp extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ExcludeSemantics(child: Text(nom, style: NuitTexte.texte)),
+          if (aide != null) ...[
+            const SizedBox(height: 6),
+            Text(aide!, style: NuitTexte.petit.enGris),
+          ],
           const SizedBox(height: 6),
           Semantics(
             label: nom,
@@ -148,8 +154,7 @@ class NuitChamp extends StatelessWidget {
               style: NuitTexte.texte,
               decoration: InputDecoration(
                 hintText: exemple,
-                // Alignés sur le nom du champ, pas sur son texte.
-                helper: aide == null ? null : _mot(aide!, NuitCouleurs.gris),
+                // Aligné sur le nom du champ, pas sur son texte.
                 error: erreur == null ? null : _mot(erreur!),
                 suffixIcon: fin,
                 prefixIcon: debut,
@@ -228,7 +233,7 @@ class NuitValeur extends StatelessWidget {
       );
 }
 
-const _mois = [
+const nuitMois = [
   'janvier',
   'février',
   'mars',
@@ -255,7 +260,7 @@ const _jours = [
 /// « 13 février », « 1er mars 2027 » si l'année n'est pas celle en cours.
 String nuitJourEnMots(DateTime d, {bool annee = false}) =>
     '${d.day == 1 ? '1er' : d.day} '
-    '${_mois[d.month - 1]}'
+    '${nuitMois[d.month - 1]}'
     '${!annee && d.year == DateTime.now().year ? '' : ' ${d.year}'}';
 
 /// Un mois, dont on choisit un jour. Avec une période, elle se voit en entier.
@@ -307,7 +312,7 @@ class _NuitMoisState extends State<NuitMois> {
   Widget build(BuildContext context) {
     final avant = _vu.isAfter(DateTime(_premier.year, _premier.month));
     final apres = _vu.isBefore(DateTime(_dernier.year, _dernier.month));
-    final nom = '${_mois[_vu.month - 1]} ${_vu.year}';
+    final nom = '${nuitMois[_vu.month - 1]} ${_vu.year}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,

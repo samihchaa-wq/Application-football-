@@ -39,7 +39,12 @@ class _ConnectionLostBannerState extends State<ConnectionLostBanner> {
         child: SafeArea(
           bottom: false,
           child: NuitAvis(
-            dehors: const EdgeInsets.all(NuitMesures.espace),
+            dehors: const EdgeInsets.fromLTRB(
+              NuitMesures.espace,
+              NuitMesures.espace,
+              NuitMesures.espace,
+              0,
+            ),
             icone: NuitIcones.sansReseau,
             titre: 'Connexion perdue',
             texte: _stillLost

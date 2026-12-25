@@ -167,7 +167,7 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                 padding: marge,
                 child: Text(
                   'Impossible de charger tes préférences.',
-                  style: NuitTexte.texte,
+                  style: NuitTexte.texte.enGris,
                 ),
               ),
               data: (p) => NuitLignes([
@@ -490,7 +490,7 @@ class _NotificationActionsRow extends ConsumerWidget {
               const Divider(height: 1),
             ],
             const Padding(
-              padding: EdgeInsets.all(10),
+              padding: NuitBulle.dans,
               child: _TestPushButton(),
             ),
           ],
@@ -668,7 +668,7 @@ class _AdminResumeNotificationsCardState
               'l’historique : les membres ne retrouveront pas ces messages '
               'après.',
               key: const Key('notifications-paused-consequence'),
-              style: NuitTexte.texte,
+              style: NuitTexte.texte.enGris,
             ),
             const SizedBox(height: 12),
             NuitBouton.rouge(
@@ -818,22 +818,35 @@ class _EssentialNotificationsCardState
               ],
             ),
           ),
-          const NuitBulle(
+          NuitBulle(
             titre: 'Toujours envoyées',
-            child: NuitLignes([
-              NuitLigne(
-                icone: NuitIcones.calendarMonth,
-                nom: 'Ouverture des disponibilités',
-              ),
-              NuitLigne(
-                icone: NuitIcones.groupe,
-                nom: 'Passage en convoqué ou en liste d’attente',
-              ),
-              NuitLigne(
-                icone: NuitIcones.horaire,
-                nom: 'Match annulé, reporté ou modifié',
-              ),
-            ]),
+            // Rien à régler ici : une simple liste, plus serrée.
+            child: Column(
+              children: [
+                for (final (icone, nom) in const [
+                  (NuitIcones.calendarMonth, 'Ouverture des disponibilités'),
+                  (
+                    NuitIcones.groupe,
+                    'Passage en convoqué ou en liste d’attente'
+                  ),
+                  (NuitIcones.horaire, 'Match annulé, reporté ou modifié'),
+                ])
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 46),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: NuitMesures.marge,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(icone, color: NuitCouleurs.gris),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(nom, style: NuitTexte.texte)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       );

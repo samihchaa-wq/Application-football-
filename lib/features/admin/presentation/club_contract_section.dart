@@ -107,7 +107,7 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
         interieur: NuitBulle.dans,
         child: Text(
           'Contrat indisponible pour le moment.',
-          style: NuitTexte.texte,
+          style: NuitTexte.texte.enGris,
         ),
       ),
       data: (value) {
@@ -151,7 +151,7 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                         ? 'club-contract-accepted'
                         : 'club-contract-to-accept',
                   ),
-                  style: NuitTexte.texte,
+                  style: NuitTexte.texte.enGris,
                 ),
               ),
               const Divider(height: 1),
@@ -233,13 +233,13 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                   Text(
                     'L’abonnement ne se renouvelle pas tout seul. Pour '
                     'l’arrêter, il suffit de ne pas repayer.',
-                    style: NuitTexte.texte,
+                    style: NuitTexte.texte.enGris,
                   ),
                   const SizedBox(height: 10),
                   Text(
                     'Pour supprimer le club et toutes ses données, '
                     'écris-nous. Nous répondons sous un mois.',
-                    style: NuitTexte.texte,
+                    style: NuitTexte.texte.enGris,
                   ),
                   const SizedBox(height: 12),
                   NuitBouton.noir(

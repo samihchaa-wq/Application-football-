@@ -4,15 +4,18 @@
 
 ## Nouveau design : où en est le code (24 décembre 2026)
 
-Branche `claude/adoring-noether-snpkhc`. Rien n'est en ligne, rien n'est
-fusionné, la migration de l'interrupteur n'est appliquée nulle part.
+Branche `claude/adoring-noether-snpkhc`. PR 659, en brouillon.
+Rien n'est en ligne, rien n'est fusionné, la migration de l'interrupteur n'est appliquée nulle part.
 
-- **Fait (lot A)** : paramètres, notifications, indisponibilité, erreurs,
-  notifier, licences, abonnement, saison et Ballon d'or, réglages du club,
-  coordonnées, identité et maillots, badges (admin), profil. Comparés aux
-  maquettes, et regardés à 320 points avec texte agrandi.
-- **Reste (lot A)** : accueil et avatars 3D (avec la ligne « Mon avatar » du
-  profil), connexion, conditions du club, gestionnaire.
+- **Lot A écrit en entier**, accueil 3D, avatars et gestionnaire compris.
+  Détail et reste à faire : `refonte/lots/A.md`.
+- **À faire ensuite, dans l'ordre** : essayer le lot A sur de vrais
+  téléphones ; prendre la
+  branche du lot B (`codex/lot-b-petitfilet`) puis celle du lot C ; faire le
+  lot D (personne ne l'a commencé) ; relancer tous les essais ; mise en ligne
+  seulement après le « oui » de Samih, les deux migrations d'abord.
+- Poids de l'appli web, sans le gestionnaire neuf (chargé à part) : 5,1 Mo
+  (limite 6), 1,46 Mo compressé (limite 1,7).
 - **Lots B, C, D** : voir `refonte/LOTS.md`, un par compte d'IA.
 - **Avant d'allumer un club** : migration d'abord, club de démo d'abord, puis
   vérifier les réglages cachés que le club a changés.

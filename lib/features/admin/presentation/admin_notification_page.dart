@@ -196,7 +196,11 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                 ),
               for (final p in shown)
                 NuitCoche(
-                  avant: PhotoMembre(profil: p.id, nom: p.displayName),
+                  avant: PhotoMembre(
+                    profil: p.id,
+                    nom: p.displayName,
+                    taille: 44,
+                  ),
                   texte: _nom(p),
                   dit: p.role == 'admin' ? 'Admin' : null,
                   marge: NuitMesures.marge,

@@ -113,11 +113,11 @@ class ClubStorageCard extends ConsumerWidget {
       child: storage.when(
         skipLoadingOnRefresh: true,
         loading: () => const Center(child: PfProgressIndicator()),
-        error: (_, __) =>
-            Text('Espace indisponible pour le moment.', style: NuitTexte.texte),
+        error: (_, __) => Text('Espace indisponible pour le moment.',
+            style: NuitTexte.texte.enGris),
         data: (value) => value == null
             ? Text('Espace indisponible pour le moment.',
-                style: NuitTexte.texte)
+                style: NuitTexte.texte.enGris)
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -137,7 +137,7 @@ class ClubStorageCard extends ConsumerWidget {
                     '${formatBytes(value.quotaBytes)}.'
                     '${plein ? ' C’est presque plein\u00A0: au-delà, les '
                         'nouvelles photos seront refusées.' : ''}',
-                    style: NuitTexte.texte,
+                    style: NuitTexte.texte.enGris,
                   ),
                 ],
               ),
@@ -321,21 +321,24 @@ class _SubscriptionCard extends StatelessWidget {
                 ),
                 if (dit != null) ...[
                   const SizedBox(height: 4),
-                  Text(dit, style: NuitTexte.texte),
+                  Text(dit, style: NuitTexte.texte.enGris),
                 ],
                 const SizedBox(height: 12),
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: prix, style: NuitTexte.grand.enDemi),
-                      TextSpan(text: '  par an', style: NuitTexte.texte),
+                      TextSpan(text: prix, style: NuitTexte.grand.enGris),
+                      TextSpan(
+                        text: '  par an',
+                        style: NuitTexte.texte.enGris,
+                      ),
                     ],
                   ),
                   key: const Key('club-subscription-total'),
                 ),
                 Text(
                   'Le même prix, quel que soit le nombre de joueurs.',
-                  style: NuitTexte.petit,
+                  style: NuitTexte.petit.enGris,
                 ),
                 if (suite.isNotEmpty) ...[
                   const SizedBox(height: 14),

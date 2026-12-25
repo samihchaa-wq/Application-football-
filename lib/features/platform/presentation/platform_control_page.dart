@@ -2,7 +2,12 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/features/platform/domain/platform_cash.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_widgets.dart';
+import 'package:go_router/go_router.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/sign_out_confirmation.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -19,6 +24,8 @@ import 'package:petit_filet/features/platform/presentation/platform_cash_section
 import 'package:petit_filet/features/platform/presentation/platform_settings_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'platform_control_nuit.dart';
 
 const _sections = ['Accueil', 'Services', 'Clubs', 'Risques', 'Plus'];
 const _shortSections = _sections;
@@ -56,6 +63,11 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
   final _search = TextEditingController();
   bool _obscured = false;
   Timer? _refresh;
+
+  /// Nouveau design : les pages d'avant, pour le retour.
+  final _pile = <_Lieu>[];
+
+  void _redessine(VoidCallback change) => setState(change);
 
   @override
   void initState() {
@@ -142,6 +154,9 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
         !auth.isLoading &&
         snapshotAsync.hasValue &&
         snapshotAsync.error is! PlatformAccessDenied;
+    if (NouveauDesign.actif) {
+      return _nuit(auth, snapshotAsync, ouvert: accessGranted);
+    }
     const checkingAccess = Center(child: Text('Vérification de l’accès…'));
     final scheme = ColorScheme.fromSeed(
       seedColor: AppTheme.defaultPrimary,
@@ -454,13 +469,7 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
     final totals = snapshot.totals;
     final now = snapshot.fetchedAt;
     final due = snapshot.dueWithin(now, const Duration(days: 30));
-    final toDelete = snapshot.teams
-        .where(
-          (team) =>
-              team.deletionAt != null &&
-              team.deletionAt!.isBefore(now.add(const Duration(days: 90))),
-        )
-        .toList();
+    final toDelete = _toDelete(snapshot);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -554,20 +563,11 @@ class _PlatformControlPageState extends ConsumerState<PlatformControlPage>
         ),
       ]);
     }
-    final backupAge = health.lastBackupAt == null
-        ? null
-        : snapshot.fetchedAt.difference(health.lastBackupAt!);
-    final failed = (health.failedJobs ?? 0) + (health.failedPush ?? 0);
-    // Rouge : sauvegarde absente ou de plus de 36 h. Orange : un échec dans
-    // l'heure, ou sauvegarde de plus de 30 h.
-    final red = backupAge == null || backupAge > const Duration(hours: 36);
-    final orange = failed > 0 ||
-        (backupAge != null && backupAge > const Duration(hours: 30));
-    final (verdictColor, verdictLabel) = red
-        ? (AppTheme.error, 'Rouge · à regarder')
-        : orange
-            ? (AppTheme.warning, 'Orange · à surveiller')
-            : (AppTheme.success, 'Vert · tout va bien');
+    final (verdictColor, verdictLabel) = switch (_healthKind(snapshot)) {
+      CockpitKind.warn => (AppTheme.warning, 'Orange · à surveiller'),
+      CockpitKind.ok => (AppTheme.success, 'Vert · tout va bien'),
+      _ => (AppTheme.error, 'Rouge · à regarder'),
+    };
     return _panel('Santé', [
       ListTile(
         key: const Key('platform-health-verdict'),
@@ -1025,14 +1025,9 @@ class _StateLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = team.status == 'suspended'
-        ? ('Suspendu', AppTheme.error)
-        : team.isTrial
-            ? ('Mois gratuit', AppTheme.warning)
-            : team.subscriptionStatus == 'active'
-                ? ('Abonné', AppTheme.success)
-                : (team.subscriptionLabel, AppTheme.textFaint);
-    return Text(label, style: TextStyle(fontSize: 12, color: color));
+    final (label, kind) = _clubState(team);
+    return Text(label,
+        style: TextStyle(fontSize: 12, color: cockpitColor(kind)));
   }
 }
 
@@ -1045,6 +1040,41 @@ class _Empty extends StatelessWidget {
         child: Text(text, textAlign: TextAlign.center),
       );
 }
+
+/// Les clubs effacés dans moins de 90 jours.
+List<PlatformTeam> _toDelete(PlatformSnapshot snapshot) => snapshot.teams
+    .where(
+      (team) =>
+          team.deletionAt != null &&
+          team.deletionAt!.isBefore(
+            snapshot.fetchedAt.add(const Duration(days: 90)),
+          ),
+    )
+    .toList();
+
+/// Rouge : sauvegarde absente ou de plus de 36 h. Orange : un échec dans
+/// l'heure, ou sauvegarde de plus de 30 h.
+CockpitKind _healthKind(PlatformSnapshot snapshot) {
+  final health = snapshot.health;
+  if (health == null) return CockpitKind.unknown;
+  final age = health.lastBackupAt == null
+      ? null
+      : snapshot.fetchedAt.difference(health.lastBackupAt!);
+  if (age == null || age > const Duration(hours: 36)) return CockpitKind.bad;
+  final failed = (health.failedJobs ?? 0) + (health.failedPush ?? 0);
+  return failed > 0 || age > const Duration(hours: 30)
+      ? CockpitKind.warn
+      : CockpitKind.ok;
+}
+
+(String, CockpitKind) _clubState(PlatformTeam team) =>
+    team.status == 'suspended'
+        ? ('Suspendu', CockpitKind.bad)
+        : team.isTrial
+            ? ('Mois gratuit', CockpitKind.warn)
+            : team.subscriptionStatus == 'active'
+                ? ('Abonné', CockpitKind.ok)
+                : (team.subscriptionLabel, CockpitKind.unknown);
 
 Color _dueColor(int? days) {
   if (days == null) return AppTheme.textFaint;

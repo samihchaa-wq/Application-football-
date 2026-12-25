@@ -1,7 +1,6 @@
 part of 'profile_page.dart';
 
-/// Profil, nouveau design. L'avatar du jongleur a sa ligne dans la maquette :
-/// elle arrive avec l'accueil, qui est le seul écran où il joue.
+/// Profil, nouveau design.
 extension _ProfilNuit on _ProfilePageState {
   Widget _nuit() {
     final auth = ref.watch(authControllerProvider);
@@ -72,6 +71,30 @@ extension _ProfilNuit on _ProfilePageState {
             ),
           ]),
         ),
+        // La base ne connaît pas encore les avatars : la ligne n'est pas là.
+        if (ref.watch(monAvatarProvider).valueOrNull case final avatar?)
+          NuitBulle(
+            titre: 'Mon avatar',
+            child: NuitLignes([
+              NuitLigne(
+                avant: VisageAvatar(
+                  avatar: avatar,
+                  hauteur: 52,
+                  gardien: p?.isGoalkeeper == true,
+                ),
+                nom: 'Personnaliser mon avatar',
+                dit: 'Il jongle sur l’accueil.',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MonAvatarPage(
+                      depart: avatar,
+                      gardien: p?.isGoalkeeper == true,
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
         NuitBulle(
           titre: 'Mes informations',
           interieur: NuitBulle.dans,

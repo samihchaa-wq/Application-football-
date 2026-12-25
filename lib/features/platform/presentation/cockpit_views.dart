@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/platform/domain/platform_services.dart';
 import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_widgets.dart';
+
+part 'cockpit_nuit.dart';
 
 /// Services affichés dans l'onglet « Services », dans l'ordre du menu.
 const cockpitServices = <(String, String, IconData)>[
@@ -60,6 +63,45 @@ CockpitKind _countKind(int? count) => count == null
     : count > 0
         ? CockpitKind.warn
         : CockpitKind.ok;
+
+CockpitKind _jobsKind(PlatformHealth? health) => health?.failedJobs == null
+    ? CockpitKind.unknown
+    : health!.failedJobs == 0
+        ? CockpitKind.ok
+        : CockpitKind.bad;
+
+CockpitKind _siteKind(ServiceReport report) {
+  final status = report.intValue('http_status');
+  if (status == null) return CockpitKind.unknown;
+  return status >= 200 && status < 400 ? CockpitKind.ok : CockpitKind.bad;
+}
+
+CockpitKind _mailKind(ServiceReport report) {
+  final sent = report.intValue('sent_today');
+  final limit = report.intValue('daily_limit');
+  if (sent == null) return CockpitKind.unknown;
+  return limit != null && sent >= limit * .8
+      ? CockpitKind.warn
+      : CockpitKind.ok;
+}
+
+CockpitKind _payKind(ServiceReport report) => switch (report.flag('live')) {
+      null => CockpitKind.unknown,
+      false => CockpitKind.warn,
+      true => _countKind(report.intValue('failed_payments')),
+    };
+
+CockpitKind _backupKind(PlatformSnapshot snapshot) {
+  final health = snapshot.health;
+  if (health == null) return CockpitKind.unknown;
+  final last = health.lastBackupAt;
+  final age = last == null ? null : snapshot.fetchedAt.difference(last);
+  return age == null || age > const Duration(hours: 36)
+      ? CockpitKind.bad
+      : age > const Duration(hours: 30)
+          ? CockpitKind.warn
+          : CockpitKind.ok;
+}
 
 CockpitKind _expiryKind(int? days) => days == null
     ? CockpitKind.unknown
@@ -136,11 +178,7 @@ class CockpitHomeTiles extends StatelessWidget {
             subtitle: health.failedJobs == null
                 ? 'Tâches : non mesuré'
                 : 'Tâches en échec sur 1 h : ${health.failedJobs}',
-            kind: health.failedJobs == null
-                ? CockpitKind.unknown
-                : health.failedJobs == 0
-                    ? CockpitKind.ok
-                    : CockpitKind.bad,
+            kind: _jobsKind(health),
             onTap: () => onOpenService('base'),
           );
 
@@ -159,11 +197,7 @@ class CockpitHomeTiles extends StatelessWidget {
                       : 'Erreur $status',
               subtitle:
                   'Réponse en ${_n(siteReport.intValue('latency_ms'))} ms',
-              kind: status == null
-                  ? CockpitKind.unknown
-                  : up
-                      ? CockpitKind.ok
-                      : CockpitKind.bad,
+              kind: _siteKind(siteReport),
               onTap: () => onOpenService('site'),
             );
           }();
@@ -174,7 +208,6 @@ class CockpitHomeTiles extends StatelessWidget {
         : () {
             final sent = brevoReport.intValue('sent_today');
             final limit = brevoReport.intValue('daily_limit');
-            final high = sent != null && limit != null && sent >= limit * .8;
             return CockpitTile(
               title: 'E-mails',
               value: sent == null
@@ -183,11 +216,7 @@ class CockpitHomeTiles extends StatelessWidget {
                       ? '$sent'
                       : '$sent / $limit',
               subtitle: 'envoyés aujourd’hui',
-              kind: sent == null
-                  ? CockpitKind.unknown
-                  : high
-                      ? CockpitKind.warn
-                      : CockpitKind.ok,
+              kind: _mailKind(brevoReport),
               onTap: () => onOpenService('mail'),
             );
           }();
@@ -208,11 +237,7 @@ class CockpitHomeTiles extends StatelessWidget {
               subtitle: live == false
                   ? 'Stripe n’est pas en réel'
                   : 'Échecs : ${_n(stripeReport.intValue('failed_payments'))}',
-              kind: live == null
-                  ? CockpitKind.unknown
-                  : !live
-                      ? CockpitKind.warn
-                      : _countKind(stripeReport.intValue('failed_payments')),
+              kind: _payKind(stripeReport),
               onTap: () => onOpenService('pay'),
             );
           }();
@@ -229,22 +254,13 @@ class CockpitHomeTiles extends StatelessWidget {
             onTap: () => onOpenService('code'),
           );
 
-    final backupAge = health?.lastBackupAt == null
-        ? null
-        : now.difference(health!.lastBackupAt!);
     final backup = CockpitTile(
       title: 'Sauvegarde',
       value: _ago(now, health?.lastBackupAt),
       subtitle: health?.lastBackupAt == null
           ? 'Aucune trouvée'
           : _dayTime(health!.lastBackupAt),
-      kind: health == null
-          ? CockpitKind.unknown
-          : backupAge == null || backupAge > const Duration(hours: 36)
-              ? CockpitKind.bad
-              : backupAge > const Duration(hours: 30)
-                  ? CockpitKind.warn
-                  : CockpitKind.ok,
+      kind: _backupKind(snapshot),
       onTap: () => onOpenService('base'),
     );
 

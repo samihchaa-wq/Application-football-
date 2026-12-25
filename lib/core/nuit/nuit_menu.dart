@@ -8,21 +8,26 @@ class NuitMenu extends StatelessWidget {
     required this.choisi,
     required this.onChange,
     this.stats = true,
+    this.rubriques,
     super.key,
   });
 
   /// -1 : aucun onglet allumé.
   final int choisi;
   final bool stats;
+
+  /// D'autres onglets que ceux de l'équipe : le poste de contrôle.
+  final List<(IconData, String)>? rubriques;
   final ValueChanged<int> onChange;
 
   @override
   Widget build(BuildContext context) {
-    final onglets = [
-      (NuitIcones.home, 'Accueil'),
-      (NuitIcones.calendarMonth, 'Calendrier'),
-      if (stats) (NuitIcones.barChart, 'Stats'),
-    ];
+    final onglets = rubriques ??
+        [
+          (NuitIcones.home, 'Accueil'),
+          (NuitIcones.calendarMonth, 'Calendrier'),
+          if (stats) (NuitIcones.barChart, 'Stats'),
+        ];
     final n = onglets.length;
     final allume = choisi >= 0 && choisi < n;
     return Material(
@@ -84,13 +89,19 @@ class NuitMenu extends StatelessWidget {
                                         : NuitCouleurs.gris,
                                   ),
                                 ),
-                                Text(
-                                  nom,
-                                  maxLines: 1,
-                                  style: i == choisi
-                                      ? NuitTexte.petit.enDemi
-                                          .copyWith(color: Colors.white)
-                                      : NuitTexte.petit.enGris,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 3),
+                                      child: Text(
+                                        nom,
+                                        maxLines: 1,
+                                        style: i == choisi
+                                            ? NuitTexte.petit.enDemi
+                                                .copyWith(color: Colors.white)
+                                            : NuitTexte.petit.enGris,
+                                      )),
                                 ),
                               ],
                             ),

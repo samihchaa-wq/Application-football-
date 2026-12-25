@@ -89,7 +89,16 @@ class NuitBandeau extends StatelessWidget {
             ),
             if (droite != null) ...[
               const SizedBox(width: 12),
-              Text(droite!, style: NuitTexte.petit),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .45,
+                ),
+                child: Text(
+                  droite!,
+                  textAlign: TextAlign.right,
+                  style: NuitTexte.petit,
+                ),
+              ),
             ],
           ],
         ),
@@ -101,6 +110,7 @@ class NuitBullePliable extends StatefulWidget {
   const NuitBullePliable({
     required this.titre,
     required this.child,
+    this.avant,
     this.droite,
     this.ouverte = false,
     this.teinte = NuitTeinte.ardoise,
@@ -109,6 +119,7 @@ class NuitBullePliable extends StatefulWidget {
   });
 
   final String titre;
+  final Widget? avant;
   final String? droite;
   final bool ouverte;
   final NuitTeinte teinte;
@@ -149,6 +160,10 @@ class _NuitBullePliableState extends State<NuitBullePliable> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
                 child: Row(
                   children: [
+                    if (widget.avant != null) ...[
+                      widget.avant!,
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: Text(widget.titre, style: NuitTexte.texte.enDemi),
                     ),
@@ -418,7 +433,13 @@ class NuitAvis extends StatelessWidget {
                     children: [
                       if (titre != null)
                         Text(titre!, style: NuitTexte.texte.enDemi),
-                      Text(texte, style: NuitTexte.texte),
+                      // Sous un titre, le texte est une précision.
+                      Text(
+                        texte,
+                        style: titre == null
+                            ? NuitTexte.texte
+                            : NuitTexte.petit.enGris,
+                      ),
                     ],
                   ),
                 ),
