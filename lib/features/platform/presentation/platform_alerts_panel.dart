@@ -194,17 +194,25 @@ class PlatformAlertsPanel extends ConsumerWidget {
           ),
         ) ??
         false;
-    if (!confirmed) return;
-    try {
-      await container
-          .read(platformBillingRepositoryProvider)
-          .resolveAlert(alert.id);
-      container.invalidate(platformAlertsProvider);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Alerte marquée comme traitée.')),
-      );
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
-    }
+    if (confirmed) await resolvePlatformAlert(container, messenger, alert);
+  }
+}
+
+/// Marque l'alerte comme traitée : elle quitte la liste.
+Future<void> resolvePlatformAlert(
+  ProviderContainer container,
+  ScaffoldMessengerState messenger,
+  PlatformAlert alert,
+) async {
+  try {
+    await container
+        .read(platformBillingRepositoryProvider)
+        .resolveAlert(alert.id);
+    container.invalidate(platformAlertsProvider);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Alerte marquée comme traitée.')),
+    );
+  } catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
   }
 }

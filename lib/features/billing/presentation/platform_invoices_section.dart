@@ -1,3 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
+import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
@@ -7,6 +10,8 @@ import 'package:petit_filet/features/billing/presentation/invoice_download.dart'
 import 'package:petit_filet/features/platform/data/platform_billing_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'platform_invoices_nuit.dart';
 
 /// Factures dans la console de l'éditeur : coordonnées imprimées, factures en
 /// attente à émettre, liste complète et export du livre des recettes.
@@ -24,6 +29,7 @@ class PlatformInvoicesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (NouveauDesign.actif) return _FacturesNuit(save: save);
     final invoices = ref.watch(platformInvoicesProvider);
     return Column(
       key: const Key('platform-invoices'),
@@ -66,6 +72,7 @@ class PlatformSellerCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(platformInvoiceSettingsProvider);
     final value = settings.valueOrNull;
+    if (NouveauDesign.actif) return _nuit(context, ref, settings);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -92,18 +99,7 @@ class PlatformSellerCard extends ConsumerWidget {
               const SizedBox(height: 8),
               OutlinedButton(
                 key: const Key('platform-invoice-settings-edit'),
-                onPressed: () async {
-                  final container =
-                      ProviderScope.containerOf(context, listen: false);
-                  final saved = await showDialog<bool>(
-                    context: context,
-                    builder: (_) => _SellerDialog(
-                      initial: value,
-                      repository: ref.read(invoiceRepositoryProvider),
-                    ),
-                  );
-                  if (saved == true) _refresh(container);
-                },
+                onPressed: () => _edit(context, ref, value),
                 child: const Text('Modifier'),
               ),
             ],
@@ -111,6 +107,22 @@ class PlatformSellerCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    InvoiceSettings value,
+  ) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final saved = await gestFenetre<bool>(
+      context,
+      (_) => _SellerDialog(
+        initial: value,
+        repository: ref.read(invoiceRepositoryProvider),
+      ),
+    );
+    if (saved == true) _refresh(container);
   }
 }
 
@@ -228,30 +240,43 @@ class _InvoiceList extends ConsumerWidget {
   Future<void> _issue(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
+    final pretes =
+        invoices.where((i) => !i.isIssued && i.blocker == null).length;
     // L'émission attribue des numéros définitifs : on demande confirmation.
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => PfDialogue(
-            scrollable: true,
-            title: const Text('Émettre les factures prêtes\u00A0?'),
-            content: const Text(
-              'Chaque facture reçoit un numéro définitif. Cette action ne '
-              'peut pas être annulée.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Annuler'),
+    final confirmed = NouveauDesign.actif
+        ? await nuitQuestion(
+            context,
+            titre: pretes == 1
+                ? 'Émettre la facture\u00A0?'
+                : 'Émettre $pretes factures\u00A0?',
+            texte:
+                '${pretes == 1 ? 'Elle reçoit' : 'Chacune reçoit'} un numéro '
+                'définitif. C’est sans retour.',
+            oui: pretes == 1 ? 'Émettre la facture' : 'Émettre les factures',
+          )
+        : await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => PfDialogue(
+                scrollable: true,
+                title: const Text('Émettre les factures prêtes\u00A0?'),
+                content: const Text(
+                  'Chaque facture reçoit un numéro définitif. Cette action ne '
+                  'peut pas être annulée.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text('Annuler'),
+                  ),
+                  FilledButton(
+                    key: const Key('platform-invoices-issue-confirm'),
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Émettre'),
+                  ),
+                ],
               ),
-              FilledButton(
-                key: const Key('platform-invoices-issue-confirm'),
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Émettre'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+            ) ??
+            false;
     if (!confirmed) return;
     try {
       final count =
@@ -324,18 +349,7 @@ class _PendingTile extends ConsumerWidget {
               key: ValueKey('platform-invoice-buyer-${invoice.id}'),
               tooltip: 'Saisir l’adresse du club',
               icon: const Icon(Icons.edit_location_alt_outlined),
-              onPressed: () async {
-                final container =
-                    ProviderScope.containerOf(context, listen: false);
-                final saved = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => _BuyerDialog(
-                    invoice: invoice,
-                    repository: ref.read(invoiceRepositoryProvider),
-                  ),
-                );
-                if (saved == true) _refresh(container);
-              },
+              onPressed: () => _buyer(context, ref),
             ),
           IconButton(
             tooltip: 'Aperçu en brouillon',
@@ -353,31 +367,52 @@ class _PendingTile extends ConsumerWidget {
     );
   }
 
+  Future<void> _buyer(BuildContext context, WidgetRef ref) async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final saved = await gestFenetre<bool>(
+      context,
+      (_) => _BuyerDialog(
+        invoice: invoice,
+        repository: ref.read(invoiceRepositoryProvider),
+      ),
+    );
+    if (saved == true) _refresh(container);
+  }
+
   Future<void> _discard(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => PfDialogue(
-        scrollable: true,
-        title: const Text('Écarter cette facture\u00A0?'),
-        content: const Text(
-          'Le paiement reste noté, mais aucune facture ne sera émise pour lui. '
-          'À réserver aux paiements de test ou du club de démonstration.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            key: const Key('platform-invoice-discard-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Écarter'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = NouveauDesign.actif
+        ? await nuitQuestion(
+            context,
+            titre: 'Écarter cette facture\u00A0?',
+            texte:
+                'Le paiement reste noté, mais aucune facture ne sera émise. À '
+                'garder pour les paiements de test.',
+            oui: 'Écarter la facture',
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (context) => PfDialogue(
+              scrollable: true,
+              title: const Text('Écarter cette facture\u00A0?'),
+              content: const Text(
+                'Le paiement reste noté, mais aucune facture ne sera émise pour lui. '
+                'À réserver aux paiements de test ou du club de démonstration.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  key: const Key('platform-invoice-discard-confirm'),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: const Text('Écarter'),
+                ),
+              ],
+            ),
+          );
     if (confirmed != true) return;
     try {
       await container
@@ -411,6 +446,9 @@ class _SellerDialogState extends State<_SellerDialog> {
   bool _saving = false;
   String? _error;
 
+  /// [_error] vise un champ, pas le serveur.
+  bool _faute = false;
+
   @override
   void dispose() {
     for (final controller in [_name, _address, _siret, _email]) {
@@ -422,11 +460,15 @@ class _SellerDialogState extends State<_SellerDialog> {
   Future<void> _save() async {
     final siret = _siret.text.replaceAll(RegExp(r'\s'), '');
     if (siret.isNotEmpty && !RegExp(r'^\d{14}$').hasMatch(siret)) {
-      setState(() => _error = 'Le SIRET compte 14 chiffres.');
+      setState(() {
+        _faute = true;
+        _error = 'Le SIRET compte 14 chiffres.';
+      });
       return;
     }
     setState(() {
       _saving = true;
+      _faute = false;
       _error = null;
     });
     try {
@@ -448,6 +490,7 @@ class _SellerDialogState extends State<_SellerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return PfDialogue(
       title: const Text('Tes coordonnées'),
       content: SingleChildScrollView(
@@ -529,6 +572,9 @@ class _BuyerDialogState extends State<_BuyerDialog> {
   bool _saving = false;
   String? _error;
 
+  /// [_error] vise un champ, pas le serveur.
+  bool _faute = false;
+
   @override
   void dispose() {
     _name.dispose();
@@ -538,11 +584,15 @@ class _BuyerDialogState extends State<_BuyerDialog> {
 
   Future<void> _save() async {
     if (_address.text.trim().length < 5) {
-      setState(() => _error = 'Saisis l’adresse complète du club.');
+      setState(() {
+        _faute = true;
+        _error = 'Saisis l’adresse complète du club.';
+      });
       return;
     }
     setState(() {
       _saving = true;
+      _faute = false;
       _error = null;
     });
     try {
@@ -563,6 +613,7 @@ class _BuyerDialogState extends State<_BuyerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return PfDialogue(
       title: const Text('Coordonnées du club'),
       content: SingleChildScrollView(

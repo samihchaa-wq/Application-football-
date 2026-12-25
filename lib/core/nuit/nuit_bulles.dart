@@ -101,6 +101,7 @@ class NuitBullePliable extends StatefulWidget {
   const NuitBullePliable({
     required this.titre,
     required this.child,
+    this.avant,
     this.droite,
     this.ouverte = false,
     this.teinte = NuitTeinte.ardoise,
@@ -109,6 +110,7 @@ class NuitBullePliable extends StatefulWidget {
   });
 
   final String titre;
+  final Widget? avant;
   final String? droite;
   final bool ouverte;
   final NuitTeinte teinte;
@@ -149,6 +151,10 @@ class _NuitBullePliableState extends State<NuitBullePliable> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 10, 4),
                 child: Row(
                   children: [
+                    if (widget.avant != null) ...[
+                      widget.avant!,
+                      const SizedBox(width: 8),
+                    ],
                     Expanded(
                       child: Text(widget.titre, style: NuitTexte.texte.enDemi),
                     ),

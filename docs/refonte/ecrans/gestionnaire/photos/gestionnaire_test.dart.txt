@@ -13,6 +13,8 @@ import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:petit_filet/features/platform/presentation/platform_control_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
+
 import 'photo_outils.dart';
 
 class _Controller extends AuthController {
@@ -262,6 +264,24 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
           'base_price_cents': 7900,
           'trial_days': 30
         },
+      'platform_invoices' when NouveauDesign.actif => [
+          for (final (id, n, b) in [
+            ('f1', null, 'buyer_address'),
+            ('f2', null, null),
+            ('f3', 'PF-2026-0001', null),
+          ])
+            {
+              'id': id,
+              'club_id': 'fc',
+              'status': n == null ? 'pending' : 'issued',
+              'number': n,
+              'issued_on': n == null ? null : '2026-12-13',
+              'amount_cents': 7900,
+              'received_on': '2026-12-12',
+              'buyer_name': 'FC Hautefeuille',
+              'blocker': b,
+            },
+        ],
       'platform_invoice_settings' => {'ready': false},
       _ => const [],
     };
@@ -272,6 +292,60 @@ Widget _police(Widget page) => Builder(
         data: ChipTheme.of(c)
             .copyWith(labelStyle: Theme.of(c).textTheme.labelLarge),
         child: page));
+
+Future<void> _nouveau(
+  WidgetTester t,
+  Future<void> Function([double h]) ouvre,
+  Future<void> Function(Finder f) touche,
+) async {
+  Finder rub(String nom) => find.descendant(
+      of: find.byType(NuitMenu), matching: find.text(nom));
+  await ouvre(1900);
+  await photo(t, 'gest-accueil');
+  await touche(find.text('Paiement en échec'));
+  await photo(t, 'gest-alerte');
+  await ouvre(1100);
+  await touche(rub('Services'));
+  await photo(t, 'gest-services');
+  await touche(find.byKey(const Key('cockpit-service-mail')));
+  await photo(t, 'gest-mails');
+  await touche(rub('Clubs'));
+  await photo(t, 'gest-clubs');
+  await touche(find.text('Trier par'));
+  await photo(t, 'gest-tri');
+  await ouvre(1100);
+  await touche(rub('Risques'));
+  await photo(t, 'gest-risques');
+  await touche(rub('Plus'));
+  await photo(t, 'gest-plus');
+  await touche(find.text('Réglages'));
+  await photo(t, 'gest-reglages');
+  await touche(find.text('Modifier l’offre'));
+  await photo(t, 'gest-offre');
+  await ouvre(1900);
+  await touche(rub('Plus'));
+  await touche(find.text('Caisse'));
+  await photo(t, 'gest-caisse');
+  await touche(rub('Clubs'));
+  await touche(find.text('Étoile Sportive de Valbrume-Tilleuls'));
+  await photo(t, 'gest-club');
+  for (final (b, n) in [
+    ('Noter un paiement reçu', 'gest-paie'),
+    ('Offrir une période', 'gest-offrir'),
+    ('15 janvier 2026', 'gest-paiement'),
+  ]) {
+    await touche(find.text(b).last);
+    await photo(t, n);
+    if (n == 'gest-paiement') {
+      await touche(find.text('Rembourser'));
+      await photo(t, 'gest-rembourse');
+      await t.enterText(find.byType(EditableText).first, '500');
+      await touche(find.text('Rembourser').last);
+      await photo(t, 'gest-rembourse-trop');
+    }
+    await touche(find.text('Annuler').last);
+  }
+}
 
 void main() {
   photographie('gestionnaire', (t) async {
@@ -297,6 +371,7 @@ void main() {
       await attends(t);
     }
 
+    if (NouveauDesign.actif) return _nouveau(t, ouvre, touche);
     await ouvre();
     await photo(t, 'gest-accueil');
     await ouvre(3000);

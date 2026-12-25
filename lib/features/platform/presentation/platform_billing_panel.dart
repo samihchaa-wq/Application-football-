@@ -1,3 +1,7 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_widgets.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -12,6 +16,8 @@ import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+part 'platform_billing_nuit.dart';
 
 /// Abonnement d'un club dans le Gestionnaire : état, actions (paiement,
 /// période offerte, remboursement, tarif, accès), contacts et historique.
@@ -75,6 +81,8 @@ void _toast(ScaffoldMessengerState messenger, String text) {
     ..clearSnackBars()
     ..showSnackBar(SnackBar(content: Text(text)));
 }
+
+String get _qui => NouveauDesign.actif ? 'Le club' : 'L’équipe';
 
 Widget _cardTitle(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -215,57 +223,54 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _recordPayment(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await showDialog<RecordedPayment>(
-      context: context,
-      builder: (_) => _RecordPaymentDialog(
-        team: team,
-        defaultAmountCents:
-            billing.amountDueCents ?? billing.basePriceCents ?? 7900,
-        repository: ref.read(platformBillingRepositoryProvider),
-      ),
-    );
+    final result = await gestFenetre<RecordedPayment>(
+        context,
+        (_) => _RecordPaymentDialog(
+              team: team,
+              defaultAmountCents:
+                  billing.amountDueCents ?? billing.basePriceCents ?? 7900,
+              repository: ref.read(platformBillingRepositoryProvider),
+            ));
     if (result == null) return;
     _refreshClub(container, team.id);
     _toast(
       messenger,
       'Paiement noté. Abonnement payé jusqu’au '
       '${platformDay(result.periodEnd)}.'
-      '${result.reopened ? ' L’équipe a retrouvé l’accès.' : ''}',
+      '${result.reopened ? ' $_qui a retrouvé l’accès.' : ''}',
     );
   }
 
   Future<void> _grant(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await showDialog<GrantedPeriod>(
-      context: context,
-      builder: (_) => _GrantDialog(
-        team: team,
-        trial: billing.isTrial,
-        repository: ref.read(platformBillingRepositoryProvider),
-      ),
-    );
+    final result = await gestFenetre<GrantedPeriod>(
+        context,
+        (_) => _GrantDialog(
+              team: team,
+              trial: billing.isTrial,
+              repository: ref.read(platformBillingRepositoryProvider),
+            ));
     if (result == null) return;
     _refreshClub(container, team.id);
     _toast(
       messenger,
       '${result.trialExtension ? 'Essai prolongé' : 'Période offerte'} '
       'jusqu’au ${platformDay(result.periodEnd)}.'
-      '${result.reopened ? ' L’équipe a retrouvé l’accès.' : ''}',
+      '${result.reopened ? ' $_qui a retrouvé l’accès.' : ''}',
     );
   }
 
   Future<void> _terms(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _TermsDialog(
-        team: team,
-        billing: billing,
-        repository: ref.read(platformBillingRepositoryProvider),
-      ),
-    );
+    final saved = await gestFenetre<bool>(
+        context,
+        (_) => _TermsDialog(
+              team: team,
+              billing: billing,
+              repository: ref.read(platformBillingRepositoryProvider),
+            ));
     if (saved != true) return;
     _refreshClub(container, team.id);
     _toast(messenger, 'Tarif et note enregistrés.');
@@ -274,14 +279,13 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _billingDetails(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _BillingDetailsDialog(
-        team: team,
-        billing: billing,
-        repository: ref.read(platformBillingRepositoryProvider),
-      ),
-    );
+    final saved = await gestFenetre<bool>(
+        context,
+        (_) => _BillingDetailsDialog(
+              team: team,
+              billing: billing,
+              repository: ref.read(platformBillingRepositoryProvider),
+            ));
     if (saved != true) return;
     _refreshClub(container, team.id);
     _toast(messenger, 'Adresse de facturation enregistrée.');
@@ -293,33 +297,46 @@ class _SubscriptionCard extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => PfDialogue(
-        scrollable: true,
-        title: Text(
-            suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?'),
-        content: Text(
-          suspended
-              ? 'Les membres du club «\u00A0${team.name}\u00A0» retrouvent '
-                  'l’appli tout de suite.'
-              : 'Les membres du club «\u00A0${team.name}\u00A0» ne pourront '
-                  'plus utiliser l’appli. Leurs données sont gardées. Une '
-                  'suspension à la main n’est levée que par toi.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            key: const Key('platform-club-access-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(suspended ? 'Rouvrir' : 'Suspendre'),
-          ),
-        ],
-      ),
-    );
+    final confirmed = NouveauDesign.actif
+        ? await nuitQuestion(
+            context,
+            titre: suspended
+                ? 'Rouvrir l’accès\u00A0?'
+                : 'Suspendre l’accès\u00A0?',
+            texte: suspended
+                ? 'Les membres de ${team.name} retrouvent l’appli tout de suite.'
+                : 'Les membres de ${team.name} ne pourront plus utiliser l’appli. '
+                    'Leurs données sont gardées. L’accès ne se rouvre que d’ici.',
+            oui: suspended ? 'Rouvrir l’accès' : 'Suspendre l’accès',
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => PfDialogue(
+              scrollable: true,
+              title: Text(suspended
+                  ? 'Rouvrir l’accès\u00A0?'
+                  : 'Suspendre l’accès\u00A0?'),
+              content: Text(
+                suspended
+                    ? 'Les membres du club «\u00A0${team.name}\u00A0» retrouvent '
+                        'l’appli tout de suite.'
+                    : 'Les membres du club «\u00A0${team.name}\u00A0» ne pourront '
+                        'plus utiliser l’appli. Leurs données sont gardées. Une '
+                        'suspension à la main n’est levée que par toi.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  key: const Key('platform-club-access-confirm'),
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: Text(suspended ? 'Rouvrir' : 'Suspendre'),
+                ),
+              ],
+            ),
+          );
     if (confirmed != true) return;
     try {
       await container
@@ -551,14 +568,13 @@ class _HistoryCard extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await showDialog<RecordedRefund>(
-      context: context,
-      builder: (_) => _RefundDialog(
-        team: team,
-        payment: payment,
-        repository: ref.read(platformBillingRepositoryProvider),
-      ),
-    );
+    final result = await gestFenetre<RecordedRefund>(
+        context,
+        (_) => _RefundDialog(
+              team: team,
+              payment: payment,
+              repository: ref.read(platformBillingRepositoryProvider),
+            ));
     if (result == null) return;
     _refreshClub(container, team.id);
     final base = !result.recorded
@@ -587,10 +603,16 @@ abstract class _ActionDialogState<T extends StatefulWidget> extends State<T> {
   bool saving = false;
   String? error;
 
+  /// Ce que le serveur a répondu ; sinon, [error] vise un champ.
+  String? panne;
+  String? get faute => error == panne ? null : error;
+
+  void redessine(VoidCallback change) => setState(change);
+
   Future<void> run(Future<Object?> Function() action) async {
     setState(() {
       saving = true;
-      error = null;
+      error = panne = null;
     });
     try {
       final result = await action();
@@ -599,7 +621,7 @@ abstract class _ActionDialogState<T extends StatefulWidget> extends State<T> {
       if (!mounted) return;
       setState(() {
         saving = false;
-        error = humanizeError(caught);
+        error = panne = humanizeError(caught);
       });
     }
   }
@@ -681,12 +703,20 @@ class _RecordPaymentDialogState
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _receivedOn,
-      firstDate: DateTime(now.year - 2),
-      lastDate: now,
-    );
+    final picked = NouveauDesign.actif
+        ? await nuitJour(
+            context,
+            titre: 'Reçu le',
+            valeur: _receivedOn,
+            premier: DateTime(now.year - 2),
+            dernier: now,
+          )
+        : await showDatePicker(
+            context: context,
+            initialDate: _receivedOn,
+            firstDate: DateTime(now.year - 2),
+            lastDate: now,
+          );
     if (picked != null) setState(() => _receivedOn = picked);
   }
 
@@ -707,66 +737,69 @@ class _RecordPaymentDialogState
   }
 
   @override
-  Widget build(BuildContext context) => dialog(
-        title: 'Paiement reçu · ${widget.team.name}',
-        saveKey: const Key('platform-payment-save'),
-        saveLabel: 'Enregistrer',
-        onSave: _save,
-        children: [
-          TextField(
-            key: const Key('platform-payment-amount'),
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Montant reçu',
-              suffixText: '€',
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? _nuit()
+      : dialog(
+          title: 'Paiement reçu · ${widget.team.name}',
+          saveKey: const Key('platform-payment-save'),
+          saveLabel: 'Enregistrer',
+          onSave: _save,
+          children: [
+            TextField(
+              key: const Key('platform-payment-amount'),
+              controller: _amount,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Montant reçu',
+                suffixText: '€',
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            key: const Key('platform-payment-method'),
-            initialValue: _method,
-            decoration: const InputDecoration(labelText: 'Moyen'),
-            items: [
-              for (final entry in platformPaymentMethods.entries)
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-            ],
-            onChanged: (value) => setState(() => _method = value ?? _method),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('platform-payment-reference'),
-            controller: _reference,
-            maxLength: 120,
-            decoration: InputDecoration(
-              labelText: 'Référence (facultatif)',
-              hintText: switch (_method) {
-                'cheque' => 'N° de chèque et banque',
-                'virement' => 'Référence du virement',
-                'especes' => 'Reçu remis, personne…',
-                _ => 'Référence',
-              },
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: const Key('platform-payment-method'),
+              initialValue: _method,
+              decoration: const InputDecoration(labelText: 'Moyen'),
+              items: [
+                for (final entry in platformPaymentMethods.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: (value) => setState(() => _method = value ?? _method),
             ),
-          ),
-          OutlinedButton.icon(
-            onPressed: saving ? null : _pickDate,
-            icon: const Icon(Icons.calendar_today_outlined),
-            label: Text('Reçu le ${platformDay(_receivedOn)}'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _note,
-            maxLength: 500,
-            decoration: const InputDecoration(labelText: 'Note (facultatif)'),
-          ),
-          Text(
-            'Le paiement ouvre une année d’abonnement, à partir de la fin de '
-            'l’essai ou de l’année en cours si elle n’est pas finie. Une '
-            'facture est créée.',
-            style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-          ),
-        ],
-      );
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('platform-payment-reference'),
+              controller: _reference,
+              maxLength: 120,
+              decoration: InputDecoration(
+                labelText: 'Référence (facultatif)',
+                hintText: switch (_method) {
+                  'cheque' => 'N° de chèque et banque',
+                  'virement' => 'Référence du virement',
+                  'especes' => 'Reçu remis, personne…',
+                  _ => 'Référence',
+                },
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: saving ? null : _pickDate,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text('Reçu le ${platformDay(_receivedOn)}'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _note,
+              maxLength: 500,
+              decoration: const InputDecoration(labelText: 'Note (facultatif)'),
+            ),
+            Text(
+              'Le paiement ouvre une année d’abonnement, à partir de la fin de '
+              'l’essai ou de l’année en cours si elle n’est pas finie. Une '
+              'facture est créée.',
+              style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
+            ),
+          ],
+        );
 }
 
 class _GrantDialog extends StatefulWidget {
@@ -815,47 +848,49 @@ class _GrantDialogState extends _ActionDialogState<_GrantDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => dialog(
-        title: widget.trial
-            ? 'Prolonger l’essai · ${widget.team.name}'
-            : 'Offrir une période · ${widget.team.name}',
-        saveKey: const Key('platform-grant-save'),
-        saveLabel: widget.trial ? 'Prolonger' : 'Offrir',
-        onSave: _save,
-        children: [
-          Text(
-            widget.trial
-                ? 'La durée s’ajoute à la fin de l’essai.'
-                : 'La durée s’ajoute à la fin de l’abonnement en cours, ou '
-                    'part d’aujourd’hui s’il est échu. Un club suspendu pour '
-                    'impayé est rouvert. Aucune facture : rien n’est payé.',
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final choice in _choices)
-                ChoiceChip(
-                  key: ValueKey('platform-grant-${choice.$1}-${choice.$2}'),
-                  label: Text(formatGrantDuration(choice.$1, choice.$2)),
-                  selected: _choice == choice,
-                  onSelected: (_) => setState(() => _choice = choice),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('platform-grant-reason'),
-            controller: _reason,
-            maxLength: 300,
-            decoration: const InputDecoration(
-              labelText: 'Motif',
-              hintText: 'Club pilote, geste commercial, panne…',
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? _nuit()
+      : dialog(
+          title: widget.trial
+              ? 'Prolonger l’essai · ${widget.team.name}'
+              : 'Offrir une période · ${widget.team.name}',
+          saveKey: const Key('platform-grant-save'),
+          saveLabel: widget.trial ? 'Prolonger' : 'Offrir',
+          onSave: _save,
+          children: [
+            Text(
+              widget.trial
+                  ? 'La durée s’ajoute à la fin de l’essai.'
+                  : 'La durée s’ajoute à la fin de l’abonnement en cours, ou '
+                      'part d’aujourd’hui s’il est échu. Un club suspendu pour '
+                      'impayé est rouvert. Aucune facture : rien n’est payé.',
             ),
-          ),
-        ],
-      );
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final choice in _choices)
+                  ChoiceChip(
+                    key: ValueKey('platform-grant-${choice.$1}-${choice.$2}'),
+                    label: Text(formatGrantDuration(choice.$1, choice.$2)),
+                    selected: _choice == choice,
+                    onSelected: (_) => setState(() => _choice = choice),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('platform-grant-reason'),
+              controller: _reason,
+              maxLength: 300,
+              decoration: const InputDecoration(
+                labelText: 'Motif',
+                hintText: 'Club pilote, geste commercial, panne…',
+              ),
+            ),
+          ],
+        );
 }
 
 class _RefundDialog extends StatefulWidget {
@@ -947,6 +982,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final pending = _pending;
     if (pending != null) {
       return PfDialogue(
@@ -1080,35 +1116,38 @@ class _TermsDialogState extends _ActionDialogState<_TermsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => dialog(
-        title: 'Tarif et note · ${widget.team.name}',
-        saveKey: const Key('platform-terms-save'),
-        saveLabel: 'Enregistrer',
-        onSave: _save,
-        children: [
-          TextField(
-            key: const Key('platform-terms-price'),
-            controller: _price,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Tarif annuel de ce club',
-              suffixText: '€',
-              helperText: 'Devis particulier, association…',
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? _nuit()
+      : dialog(
+          title: 'Tarif et note · ${widget.team.name}',
+          saveKey: const Key('platform-terms-save'),
+          saveLabel: 'Enregistrer',
+          onSave: _save,
+          children: [
+            TextField(
+              key: const Key('platform-terms-price'),
+              controller: _price,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'Tarif annuel de ce club',
+                suffixText: '€',
+                helperText: 'Devis particulier, association…',
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('platform-terms-notes'),
-            controller: _notes,
-            maxLength: 2000,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Note interne',
-              helperText: 'Visible par toi seul',
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('platform-terms-notes'),
+              controller: _notes,
+              maxLength: 2000,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Note interne',
+                helperText: 'Visible par toi seul',
+              ),
             ),
-          ),
-        ],
-      );
+          ],
+        );
 }
 
 class _BillingDetailsDialog extends StatefulWidget {
@@ -1154,37 +1193,40 @@ class _BillingDetailsDialogState
       });
 
   @override
-  Widget build(BuildContext context) => dialog(
-        title: 'Adresse de facturation · ${widget.team.name}',
-        saveKey: const Key('platform-billing-details-save'),
-        saveLabel: 'Enregistrer',
-        onSave: _save,
-        children: [
-          const Text(
-            'Imprimée sur les prochaines factures. Sans adresse saisie ici, '
-            'l’adresse postale indiquée par le club est utilisée.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Nom facturé'),
-          ),
-          TextField(
-            key: const Key('platform-billing-details-address'),
-            controller: _address,
-            maxLength: 300,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Adresse'),
-          ),
-        ],
-      );
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? _nuit()
+      : dialog(
+          title: 'Adresse de facturation · ${widget.team.name}',
+          saveKey: const Key('platform-billing-details-save'),
+          saveLabel: 'Enregistrer',
+          onSave: _save,
+          children: [
+            const Text(
+              'Imprimée sur les prochaines factures. Sans adresse saisie ici, '
+              'l’adresse postale indiquée par le club est utilisée.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _name,
+              maxLength: 120,
+              decoration: const InputDecoration(labelText: 'Nom facturé'),
+            ),
+            TextField(
+              key: const Key('platform-billing-details-address'),
+              controller: _address,
+              maxLength: 300,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Adresse'),
+            ),
+          ],
+        );
 }
 
 /// Jour à la française, dans le fuseau de l'appareil.
 String platformDay(DateTime? date) {
   if (date == null) return 'date inconnue';
   final local = date.toClub();
+  if (NouveauDesign.actif) return nuitJourEnMots(local);
   return '${local.day.toString().padLeft(2, '0')}/'
       '${local.month.toString().padLeft(2, '0')}/${local.year}';
 }
