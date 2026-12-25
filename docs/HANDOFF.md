@@ -4,12 +4,13 @@
 
 ## Nouveau design : où en est le code (24 décembre 2026)
 
-Branche `claude/adoring-noether-snpkhc`. Rien n'est en ligne, rien n'est
-fusionné, la migration de l'interrupteur n'est appliquée nulle part.
+Branche `claude/adoring-noether-snpkhc`. PR 659, en brouillon.
+Rien n'est en ligne, rien n'est fusionné, la migration de l'interrupteur n'est appliquée nulle part.
 
 - **Lot A écrit en entier**, accueil 3D, avatars et gestionnaire compris.
   Détail et reste à faire : `refonte/lots/A.md`.
-- **À faire ensuite, dans l'ordre** : finir de vérifier le lot A ; prendre la
+- **À faire ensuite, dans l'ordre** : essayer le lot A sur de vrais
+  téléphones ; prendre la
   branche du lot B (`codex/lot-b-petitfilet`) puis celle du lot C ; faire le
   lot D (personne ne l'a commencé) ; relancer tous les essais ; mise en ligne
   seulement après le « oui » de Samih, les deux migrations d'abord.

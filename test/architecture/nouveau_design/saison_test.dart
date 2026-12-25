@@ -1,9 +1,6 @@
 // Les photos d'aujourd'hui : la saison, le récap de l'année et le Ballon d'or.
-import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_page.dart';
@@ -224,13 +221,7 @@ void main() {
         ),
       );
       await attends(t);
-      final b = t.renderObject<RenderRepaintBoundary>(find.byKey(cle));
-      await t.runAsync(() async {
-        final o = await (await b.toImage(pixelRatio: 2))
-            .toByteData(format: ui.ImageByteFormat.png);
-        File('/tmp/refonte/avant/ballon-dor-$nom.png')
-            .writeAsBytesSync(o!.buffer.asUint8List());
-      });
+      await photo(t, 'ballon-dor-$nom');
     }
   });
 }

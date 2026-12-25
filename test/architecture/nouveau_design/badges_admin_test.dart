@@ -1,9 +1,6 @@
 // Les photos d'aujourd'hui : la gestion des badges par l'administrateur.
-import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -200,13 +197,7 @@ void main() {
                     size: 124,
                   )))))));
       await attends(t);
-      final b = t.renderObject<RenderRepaintBoundary>(find.byKey(cle));
-      await t.runAsync(() async {
-        final o = await (await b.toImage(pixelRatio: 2))
-            .toByteData(format: ui.ImageByteFormat.png);
-        File('/tmp/refonte/avant/admin-embleme-${e.key}.png')
-            .writeAsBytesSync(o!.buffer.asUint8List());
-      });
+      await photo(t, 'admin-embleme-${e.key}');
     }
   });
 }
