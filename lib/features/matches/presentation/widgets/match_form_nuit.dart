@@ -39,12 +39,16 @@ class NuitGrille extends StatelessWidget {
   const NuitGrille(
     this.enfants, {
     this.colonnes = 2,
+    this.larges = false,
     this.dehors = const EdgeInsets.fromLTRB(10, 0, 10, 10),
     super.key,
   });
 
   final List<Widget> enfants;
   final int colonnes;
+
+  /// Des textes longs : l'un sous l'autre quand le texte est très agrandi.
+  final bool larges;
   final EdgeInsets dehors;
 
   @override
@@ -53,7 +57,7 @@ class NuitGrille extends StatelessWidget {
     // Texte très agrandi sur un petit écran : moins de colonnes, aucun mot
     // coupé.
     final serre = media.textScaler.scale(1) > 1.35 && media.size.width < 500;
-    final n = serre && colonnes > 2 ? 1 : colonnes;
+    final n = serre && (larges || colonnes > 2) ? 1 : colonnes;
     return Padding(
       padding: dehors,
       child: Column(
@@ -412,6 +416,7 @@ class NuitAdresse extends StatelessWidget {
     this.actif = true,
     this.max = 300,
     this.validateur,
+    this.surChange,
     this.champKey,
     super.key,
   });
@@ -420,6 +425,7 @@ class NuitAdresse extends StatelessWidget {
   final TextEditingController controleur;
   final bool actif;
   final int max;
+  final ValueChanged<String>? surChange;
   final FormFieldValidator<String>? validateur;
   final Key? champKey;
 
@@ -432,6 +438,7 @@ class NuitAdresse extends StatelessWidget {
             key: champKey,
             controller: controleur,
             enabled: actif,
+            onChanged: surChange,
             minLines: 1,
             maxLines: 3,
             maxLength: max,
@@ -449,6 +456,51 @@ class NuitAdresse extends StatelessWidget {
             ),
             style: NuitTexte.texte,
             decoration: const InputDecoration(counterText: ''),
+          ),
+        ),
+      );
+}
+
+/// Un bouton posé sur la page, hors d'une bulle.
+class NuitBoutonPage extends StatelessWidget {
+  const NuitBoutonPage(
+    this.texte, {
+    required this.onTap,
+    this.dehors = const EdgeInsets.fromLTRB(10, 6, 10, 10),
+    super.key,
+  });
+
+  final String texte;
+  final VoidCallback? onTap;
+  final EdgeInsets dehors;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: dehors,
+        child: Semantics(
+          container: true,
+          button: true,
+          enabled: onTap != null,
+          child: Opacity(
+            opacity: onTap == null ? .42 : 1,
+            child: NuitAppui(
+              onTap: onTap,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 50),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: NuitTeinte.ardoise.fond,
+                  borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+                ),
+                child: Text(
+                  texte,
+                  textAlign: TextAlign.center,
+                  style: NuitTexte.texte,
+                ),
+              ),
+            ),
           ),
         ),
       );
