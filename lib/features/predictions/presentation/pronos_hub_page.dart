@@ -64,6 +64,16 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return switch (_category) {
+        _PronosCategory.matches =>
+          CalendrierNuit(focusMatchId: widget.focusMatchId),
+        _PronosCategory.general => const NuitPage(
+            titre: 'Classements',
+            corps: _GeneralRankingsSection(),
+          ),
+      };
+    }
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final content = switch (_category) {
@@ -72,12 +82,6 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
       _PronosCategory.general => const _GeneralRankingsSection(),
     };
 
-    if (NouveauDesign.actif && _category == _PronosCategory.general) {
-      return const NuitPage(
-        titre: 'Classements',
-        corps: _GeneralRankingsSection(),
-      );
-    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: PfAppBar(
