@@ -13,10 +13,15 @@ class MatchLiveClock extends StatefulWidget {
     super.key,
     required this.session,
     this.compact = false,
+    this.dessin,
   });
 
   final MatchLiveSession session;
   final bool compact;
+
+  /// Un autre dessin du même chrono : le temps écoulé, le même écrit en
+  /// minutes et secondes, et la période.
+  final Widget Function(BuildContext, Duration, String, String)? dessin;
 
   @override
   State<MatchLiveClock> createState() => _MatchLiveClockState();
@@ -69,6 +74,9 @@ class _MatchLiveClockState extends State<MatchLiveClock> {
       MatchLiveState.halftime => 'Mi-temps',
       MatchLiveState.finished => 'Terminé',
     };
+    if (widget.dessin case final dessin?) {
+      return dessin(context, elapsed, _format(elapsed), label);
+    }
     final timeStyle = TextStyle(
       fontSize: widget.compact ? 27 : 44,
       fontWeight: FontWeight.w400,

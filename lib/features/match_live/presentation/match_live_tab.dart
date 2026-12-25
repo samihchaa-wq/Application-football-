@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 
 import 'dart:async';
 
@@ -23,6 +24,7 @@ import 'package:petit_filet/features/match_live/presentation/match_live_pre_kick
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_running_page.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_notice_snack_bar.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -95,43 +97,59 @@ class MatchLiveTab extends ConsumerWidget {
             if (canEdit) {
               return MatchReportView(matchId: matchId, embedded: true);
             }
+            const message =
+                'Ce match a commencé sans Live : les pronostics sont clos. '
+                'Le compte rendu apparaîtra ici une fois validé.';
+            if (NouveauDesign.actif) return const MessageLiveNuit(message);
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Text(
-                  'Ce match a commencé sans Live : les pronostics sont clos. '
-                  'Le compte rendu apparaîtra ici une fois validé.',
-                  textAlign: TextAlign.center,
-                ),
+                child: Text(message, textAlign: TextAlign.center),
               ),
             );
           }
           if (bundle.session.state != MatchLiveState.finished) {
+            final cannotStart = !isCoach && canEdit && neverStarted;
             Widget child = isCoach
                 ? _CoachLiveView(matchId: matchId, bundle: bundle)
-                : _spectatorView(bundle);
+                : _spectatorView(bundle, namesOnly: cannotStart);
             // Un admin qui ne peut pas piloter ne voyait que la composition,
             // sans rien pour lancer le direct ni savoir pourquoi : dans un
             // club sans coach désigné, personne ne pouvait le démarrer.
-            if (!isCoach && canEdit && neverStarted) {
+            if (cannotStart) {
+              const title = 'Tu ne peux pas lancer le Live';
+              const message = 'Désigne le coach dans Effectif, ou change '
+                  '«\u00A0Live : qui le pilote\u00A0» dans Réglages du club, '
+                  'rubrique «\u00A0Live : outils du coach\u00A0».';
+              const action = 'Désigner le coach';
+              void designate() => context.go('/effectif');
               child = Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: PfStatusBanner(
-                      title: 'Tu ne peux pas lancer le Live',
-                      message: 'Désigne le coach dans Effectif, ou change '
-                          '«\u00A0Live : qui le pilote\u00A0» dans Réglages du club, '
-                          'rubrique «\u00A0Live : outils du coach\u00A0».',
-                      compact: true,
-                      action: TextButton(
-                        onPressed: () => context.go('/effectif'),
-                        child: const Text('Désigner le coach'),
+                  if (NouveauDesign.actif)
+                    MessageLiveNuit(
+                      title,
+                      suite: message,
+                      bouton: NuitBouton.rouge(
+                        action,
+                        large: false,
+                        onTap: designate,
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: PfStatusBanner(
+                        title: title,
+                        message: message,
+                        compact: true,
+                        action: TextButton(
+                          onPressed: designate,
+                          child: const Text(action),
+                        ),
                       ),
                     ),
-                  ),
                   child,
                 ],
               );
@@ -155,6 +173,11 @@ class MatchLiveTab extends ConsumerWidget {
               context: ErrorDescription('construction du Live'),
             ),
           );
+          if (NouveauDesign.actif) {
+            return const MessageLiveNuit(
+              'Impossible d’afficher le Live pour le moment. Réessaie.',
+            );
+          }
           return const Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -171,12 +194,15 @@ class MatchLiveTab extends ConsumerWidget {
 }
 
 /// Vue spectateur : composition prévue avant le coup d'envoi, direct ensuite.
-Widget _spectatorView(MatchLiveStateBundle bundle) {
+Widget _spectatorView(MatchLiveStateBundle bundle, {bool namesOnly = false}) {
   final session = bundle.session;
   if (session.sessionExists && session.state != MatchLiveState.notStarted) {
     return MatchLiveSpectatorView(bundle: bundle);
   }
-  return MatchLivePreKickoffSpectatorView(bundle: bundle);
+  return MatchLivePreKickoffSpectatorView(
+    bundle: bundle,
+    namesOnly: namesOnly,
+  );
 }
 
 /// Coach de T-15 à la fin du match. La place de pilote n'est demandée au
@@ -396,6 +422,21 @@ class _PilotPlaceAvailableState extends State<PilotPlaceAvailable> {
   Widget build(BuildContext context) {
     final tooEarly = _tooEarly;
     final opensAt = _opensAt;
+    if (NouveauDesign.actif) {
+      final attend = tooEarly && opensAt != null;
+      return MessageLiveNuit(
+        attend
+            ? matchLiveOpensLabel(opensAt, now: _now())
+            : 'Personne ne pilote le Live',
+        texteKey: attend ? const ValueKey('live-pilot-opens-at') : null,
+        bouton: NuitBouton.rouge(
+          'Piloter le Live',
+          key: const ValueKey('live-pilot-button'),
+          large: false,
+          onTap: tooEarly ? null : () => unawaited(widget.onClaim()),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
       child: Column(
@@ -435,60 +476,73 @@ class _SomeoneElsePilots extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final texte = pilotName == null
+        ? 'Quelqu’un d’autre pilote déjà le Live'
+        : '$pilotName pilote déjà le Live';
+    if (NouveauDesign.actif) {
+      return MessageLiveNuit(
+        texte,
+        bouton: !ClubRules.enabled(ClubFeature.liveTakeover)
+            ? null
+            : NuitBouton.noir(
+                'Prendre la main',
+                large: false,
+                onTap: () => _takeOver(context, ref),
+              ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
       child: Column(
         children: [
           Text(
-            pilotName == null
-                ? 'Quelqu’un d’autre pilote déjà le Live'
-                : '$pilotName pilote déjà le Live',
+            texte,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 16),
           if (ClubRules.enabled(ClubFeature.liveTakeover))
             OutlinedButton(
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.maybeOf(context);
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (dialogContext) => PfDialogue(
-                    scrollable: true,
-                    title: const Text('Prendre la main\u00A0?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext, false),
-                        child: const Text('Annuler'),
-                      ),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(dialogContext, true),
-                        child: const Text('Prendre la main'),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed != true) return;
-                try {
-                  await ref
-                      .read(matchLiveStateProvider(matchId).notifier)
-                      .takeOverPilot();
-                  onTookOver();
-                } catch (_) {
-                  messenger?.showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Impossible de prendre la main. Réessaie dans un instant.',
-                      ),
-                    ),
-                  );
-                }
-              },
+              onPressed: () => _takeOver(context, ref),
               child: const Text('Prendre la main'),
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _takeOver(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => PfDialogue(
+        scrollable: true,
+        title: const Text('Prendre la main\u00A0?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Prendre la main'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ref.read(matchLiveStateProvider(matchId).notifier).takeOverPilot();
+      onTookOver();
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Impossible de prendre la main. Réessaie dans un instant.',
+          ),
+        ),
+      );
+    }
   }
 }
 
@@ -629,22 +683,30 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
       children: [
         if (pilotName != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            padding: NouveauDesign.actif
+                ? const EdgeInsets.fromLTRB(14, 2, 14, 10)
+                : const EdgeInsets.fromLTRB(12, 6, 12, 0),
             child: Text(
               'Pilote\u00A0: $pilotName',
               key: const ValueKey('live-pilot-name'),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
+              style: NouveauDesign.actif
+                  ? NuitTexte.petit.enGris
+                  : Theme.of(context).textTheme.bodySmall,
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          padding: NouveauDesign.actif
+              ? EdgeInsets.zero
+              : const EdgeInsets.fromLTRB(12, 6, 12, 2),
           child: _ConnectionLostNotice(matchId: matchId),
         ),
         if (realtimeDegraded)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 6, 12, 2),
-            child: _RealtimeFallbackNotice(),
+          Padding(
+            padding: NouveauDesign.actif
+                ? EdgeInsets.zero
+                : const EdgeInsets.fromLTRB(12, 6, 12, 2),
+            child: const _RealtimeFallbackNotice(),
           ),
         child,
       ],
@@ -689,6 +751,9 @@ class _ConnectionLostNotice extends ConsumerWidget {
           text = 'Pas de réseau : le score affiché n’est peut-être plus à '
               'jour. Il se mettra à jour au retour du réseau.';
         }
+        if (NouveauDesign.actif) {
+          return AvisLiveNuit(text, icone: NuitIcones.wifiOff);
+        }
         return Semantics(
           liveRegion: true,
           child: DecoratedBox(
@@ -721,8 +786,14 @@ class _ConnectionLostNotice extends ConsumerWidget {
 class _RealtimeFallbackNotice extends StatelessWidget {
   const _RealtimeFallbackNotice();
 
+  static const _texte =
+      'Connexion instable : le direct se met à jour toutes les 30 secondes.';
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return const AvisLiveNuit(_texte, icone: NuitIcones.wifiOff);
+    }
     final colors = Theme.of(context).colorScheme;
     return Semantics(
       liveRegion: true,
@@ -739,7 +810,7 @@ class _RealtimeFallbackNotice extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Connexion instable : le direct se met à jour toutes les 30 secondes.',
+                  _texte,
                   style: TextStyle(color: colors.onErrorContainer),
                 ),
               ),

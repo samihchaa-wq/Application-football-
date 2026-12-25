@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -60,7 +58,7 @@ class CompoTermineeNuit extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 560),
             child: LayoutBuilder(
               builder: (context, c) {
-                final gauche = _largeurBanc(context);
+                final gauche = largeurBancNuit(context, banc);
                 final terrain = c.maxWidth - gauche - _ecart;
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,7 +78,7 @@ class CompoTermineeNuit extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         jeu,
-        _Legende(
+        LegendeNuit(
           buts: tous.any((e) => e.goals > 0),
           passes: tous.any((e) => e.assists > 0),
           couronne: tous.any((e) => e.isMotm),
@@ -97,23 +95,6 @@ class CompoTermineeNuit extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  /// Assez large pour le mot le plus long du banc.
-  double _largeurBanc(BuildContext context) {
-    var large = 0.0;
-    for (final e in banc) {
-      for (final mot in e.displayName.trim().split(RegExp(r'(?<=[\s-])'))) {
-        final p = TextPainter(
-          text: TextSpan(text: mot.trim(), style: NuitTexte.texte),
-          textDirection: TextDirection.ltr,
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        large = math.max(large, p.width);
-        p.dispose();
-      }
-    }
-    return (large.ceilToDouble() + 22).clamp(88, 116);
   }
 
   Widget _banc(double largeur, double haut) => Container(
@@ -212,11 +193,12 @@ class CompoTermineeNuit extends StatelessWidget {
 }
 
 /// Ce que veulent dire les petits dessins posés à côté des joueurs.
-class _Legende extends StatelessWidget {
-  const _Legende({
+class LegendeNuit extends StatelessWidget {
+  const LegendeNuit({
     required this.buts,
     required this.passes,
-    required this.couronne,
+    this.couronne = false,
+    super.key,
   });
 
   final bool buts;

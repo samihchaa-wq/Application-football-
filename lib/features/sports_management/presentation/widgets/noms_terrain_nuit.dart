@@ -10,6 +10,7 @@ class NomTerrain {
     this.buts,
     this.passes,
     this.couronne = false,
+    this.passage,
   });
 
   /// Le milieu de sa photo.
@@ -27,10 +28,14 @@ class NomTerrain {
   /// L'Homme du match : une couronne au-dessus de sa photo.
   final bool couronne;
 
+  /// Pendant un match, son repère de passage sur le banc : en haut à droite de
+  /// sa photo, ou sous son nom s'il n'y a pas de photo.
+  final Size? passage;
+
   /// Le résultat : où écrire le nom, sur combien de lignes, et de quel côté
   /// de la photo vont les repères.
   Rect get place => Rect.fromLTWH(_l, _y, _w, _h);
-  bool get surDeuxLignes => _formes[_f].deux;
+  bool get surDeuxLignes => _ensemble[_f].deux;
   bool get aDroite => (buts != null || passes != null) && _cote == 1;
 
   /// Du milieu de la photo au bord des repères.
@@ -40,10 +45,12 @@ class NomTerrain {
   double _l = 0, _y = 0, _w = 0, _h = 0, _dx = 0, _gene = 0;
   int _f = 0, _cote = 0;
   List<int> _cotes = const [0];
+  List<_Forme> _ensemble = _formes;
+  List<Rect> _passe = const [];
 
   /// Les cases que les autres noms doivent laisser libres.
   late final List<List<Rect>> _repres;
-  List<Rect> get _pris => _marque ? _repres[_cote] : const [];
+  List<Rect> get _pris => _marque ? _repres[_cote] : _passe;
   double get _r => _l + _w;
   double get _b => _y + _h;
 }
@@ -61,18 +68,32 @@ const List<_Forme> _formes = [
   (deux: true, dessus: true, monte: 0, cout: 34),
 ];
 
+/// Sans photo, le nom est posé sur son poste : il monte ou descend un peu.
+final List<_Forme> _formesSeuls = [
+  for (final l in const [0, 1])
+    for (final s in const [0.0, 12.0, -12.0, 26.0, -26.0])
+      (
+        deux: l == 1,
+        dessus: false,
+        monte: s,
+        cout: 5.0 * l + s.abs() / 2 + (s.abs() > 12 ? 12 : 0),
+      ),
+];
+
 /// Range les noms sur la pelouse, toujours à la même taille. Quand un nom en
 /// gêne un autre, il s'écarte ou se rapproche de sa photo ; si ça ne suffit
 /// pas, un nom composé prend deux lignes, ou un nom passe au-dessus.
 ///
 /// [rayon] : celui d'une photo. [marge] : ce que les noms laissent libre au
-/// bord du terrain.
+/// bord du terrain. [seuls] : les noms, sans les photos.
 void rangeNoms(
   List<NomTerrain> noms,
   Size terrain, {
   required double rayon,
   double marge = 5,
+  bool seuls = false,
 }) {
+  final formes = seuls ? _formesSeuls : _formes;
   final w = terrain.width;
   final h = terrain.height;
   final a = rayon + 2;
@@ -80,10 +101,20 @@ void rangeNoms(
     b
       .._f = 0
       .._dx = 0
+      .._ensemble = formes
       .._cote = 0;
-    if (!b._marque) continue;
     final x = b.centre.dx;
     final c = b.centre.dy;
+    b._passe = [
+      if (b.passage case final p? when !seuls)
+        Rect.fromLTWH(
+          x + 4 + math.min(0, w - 38 - x),
+          c - rayon - 7,
+          p.width + 2,
+          p.height + 2,
+        ),
+    ];
+    if (!b._marque) continue;
     final wb = b.buts ?? 0;
     final wp = b.passes ?? 0;
     final m = math.max(wb, wp);
@@ -135,27 +166,46 @@ void rangeNoms(
     b._dx = b._dx.clamp(-m, m);
     b._dx = math.max(bas, math.min(haut, b._dx));
     b._l = x + b._dx - b._w / 2;
+    if (b.passage case final p? when seuls) {
+      final m = b._l + b._w / 2;
+      b._passe = [
+        Rect.fromLTRB(
+          m - p.width / 2 - 1,
+          b._b,
+          m + p.width / 2 + 1,
+          b._b + p.height + 1,
+        ),
+      ];
+    }
   }
 
   void forme(NomTerrain b) {
-    final f = _formes[b._f];
+    final f = formes[b._f];
     final t = f.deux ? b.deuxLignes! : b.uneLigne;
     b
       .._w = t.width
       .._h = t.height;
     final c = b.centre.dy;
-    final y = f.dessus
-        ? c -
-            b._h -
-            rayon -
-            (b.couronne
-                ? 17
-                : b.buts != null
-                    ? 8
-                    : 3)
-        : c + rayon + 3 - f.monte;
+    final y = seuls
+        ? c - b._h / 2 - f.monte
+        : f.dessus
+            ? c -
+                b._h -
+                rayon -
+                (b.couronne
+                    ? 17
+                    : b.buts != null
+                        ? 8
+                        : 3)
+            : c + rayon + 3 - f.monte;
     b
-      .._y = math.max(3.0, math.min(h - 3 - b._h, y))
+      .._y = math.max(
+        3.0,
+        math.min(
+          h - 3 - b._h - (seuls ? (b.passage?.height ?? 1) - 1 : 0),
+          y,
+        ),
+      )
       .._dx = 0;
     borne(b);
   }
@@ -178,6 +228,7 @@ void rangeNoms(
     for (final o in b._pris) {
       s += aire(n, o.left, o.right, o.top, o.bottom);
     }
+    if (seuls) return s;
     final e = mord(n, b);
     return e > 0 ? s + e * e * 3 : s;
   }
@@ -236,6 +287,7 @@ void rangeNoms(
               fini = false;
             }
           }
+          if (seuls) continue;
           final y = b.centre.dy.clamp(n._y, n._b) - b.centre.dy;
           if (y.abs() < a) {
             final d = math.sqrt(a * a - y * y);
@@ -254,7 +306,7 @@ void rangeNoms(
     pousse();
     var s = 0.0;
     for (final n in noms) {
-      s += _formes[n._f].cout;
+      s += formes[n._f].cout;
       for (final b in noms) {
         if (identical(n, b)) continue;
         final v = gene(n, b);
@@ -313,9 +365,9 @@ void rangeNoms(
         final d0 = n._cote;
         for (final d in n._cotes.isEmpty ? [d0] : n._cotes) {
           n._cote = d;
-          for (var e = 0; e < _formes.length; e++) {
+          for (var e = 0; e < formes.length; e++) {
             if (e == f0 && d == d0) continue;
-            if (_formes[e].deux && n.deuxLignes == null) continue;
+            if (formes[e].deux && n.deuxLignes == null) continue;
             n._f = e;
             final t = range();
             if (t < mieux) {
@@ -347,8 +399,9 @@ void rangeNoms(
   final v = cherche();
   if (noms.any((b) => b._gene > 4)) {
     final avant = [for (final b in noms) (b._f, b._cote)];
+    final deux = formes.indexWhere((f) => f.deux);
     for (final b in noms) {
-      b._f = b.deuxLignes == null ? 0 : 2;
+      b._f = b.deuxLignes == null ? 0 : deux;
     }
     if (cherche() >= v) {
       for (var i = 0; i < noms.length; i++) {

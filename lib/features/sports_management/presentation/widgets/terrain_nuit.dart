@@ -15,6 +15,7 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/noms
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
 part 'terrain_nuit_choix.dart';
+part 'terrain_nuit_live.dart';
 part 'terrain_nuit_pelouse.dart';
 
 /// Le terrain du nouveau design : la pelouse en pleine largeur, une photo et
@@ -33,6 +34,7 @@ class EquipeNuit {
     this.surBanc,
     this.surJoueur,
     this.retirer = false,
+    this.live,
   });
 
   /// Une équipe à lire : chacun là où il a été placé.
@@ -40,6 +42,7 @@ class EquipeNuit {
     List<MatchCompositionEntry> onze, {
     this.banc = const [],
     this.surJoueur,
+    this.live,
   })  : places = [
           for (final e in onze)
             FootballFormationSlot(
@@ -76,7 +79,15 @@ class EquipeNuit {
   /// Entre nous, à onze ou moins, il n'y a pas de banc : on retire.
   final bool retirer;
 
+  /// L'équipe d'un match : ce qui s'ajoute autour des joueurs. Chacun peut
+  /// jouer, et un changement passe par le serveur avant de se voir.
+  final ReperesLive? live;
+
   bool get modifiable => surPlace != null;
+
+  /// Il ne bouge plus tant que son changement n'est pas validé ou annulé.
+  bool _attend(MatchCompositionEntry? e) =>
+      e != null && (live?.attente.contains(e.participantId) ?? false);
 
   int? placeDe(String id) => onze.entries
       .where((e) => e.value.participantId == id)
@@ -132,6 +143,7 @@ class TerrainNuit extends StatelessWidget {
             e,
             surPelouse(equipe.places[i].position).scale(t.width, t.height),
             echelle,
+            equipe.live,
           ),
     };
     rangeNoms(
@@ -139,6 +151,7 @@ class TerrainNuit extends StatelessWidget {
       t,
       rayon: photo(t.width) / 2,
       marge: (t.width * .0488).round() + 1,
+      seuls: equipe.live?.seuls ?? false,
     );
     return noms;
   }
@@ -181,6 +194,8 @@ class TerrainNuit extends StatelessWidget {
       );
 
   Widget _joueurs(BuildContext context, Size t) {
+    final live = equipe.live;
+    final seuls = live?.seuls ?? false;
     final p = photo(t.width);
     final choix = this.choix;
     final touche = choix?._indexTouche(equipe);
@@ -225,51 +240,85 @@ class TerrainNuit extends StatelessWidget {
                       : NomPerdu(taille: p),
                 ),
               ),
-        for (final i in presents)
-          AnimatedPositioned(
-            key: ValueKey('joueur-${equipe.onze[i]!.participantId}'),
-            duration: duree,
-            curve: _Vols.courbe,
-            left: centres[i].dx - large / 2,
-            top: centres[i].dy - p / 2,
-            width: large,
-            height: math.max(p, 44),
-            child: _cible(
-              context,
-              equipe.places[i],
-              _photo(context, i, p, touche == i, un && choix.joueur != null),
+        if (seuls)
+          for (final i in presents)
+            _nomSeul(context, i, noms[i]!, touche == i,
+                un && choix.joueur != null, duree),
+        if (!seuls)
+          for (final i in presents)
+            AnimatedPositioned(
+              key: ValueKey('joueur-${equipe.onze[i]!.participantId}'),
+              duration: duree,
+              curve: _Vols.courbe,
+              left: centres[i].dx - large / 2,
+              top: centres[i].dy - p / 2,
+              width: large,
+              height: math.max(p, 44),
+              child: _cible(
+                context,
+                equipe.places[i],
+                _photo(context, i, p, touche == i, un && choix.joueur != null),
+              ),
             ),
-          ),
-        for (final i in presents)
-          ...ReperesNuit.autour(
-            equipe.onze[i]!,
-            centres[i],
-            p,
-            aDroite: noms[i]!.aDroite,
-          ),
-        for (final i in presents)
-          AnimatedPositioned(
-            key: ValueKey('nom-${equipe.onze[i]!.participantId}'),
-            duration: duree,
-            curve: _Vols.courbe,
-            left: noms[i]!.place.left,
-            top: noms[i]!.place.top,
-            width: noms[i]!.place.width,
-            height: noms[i]!.place.height,
-            child: _CacheEnVol(
-              choix: choix,
-              id: equipe.onze[i]!.participantId,
-              child: GestureDetector(
-                excludeFromSemantics: true,
-                onTap: _toucher(i),
-                child: NomSurPelouse(
-                  equipe.onze[i]!.displayName.trim(),
-                  deux: noms[i]!.surDeuxLignes,
-                  choisi: touche == i,
+        if (!seuls)
+          for (final i in presents)
+            ...ReperesNuit.autour(
+              equipe.onze[i]!,
+              centres[i],
+              p,
+              aDroite: noms[i]!.aDroite,
+            ),
+        if (!seuls)
+          for (final i in presents)
+            AnimatedPositioned(
+              key: ValueKey('nom-${equipe.onze[i]!.participantId}'),
+              duration: duree,
+              curve: _Vols.courbe,
+              left: noms[i]!.place.left,
+              top: noms[i]!.place.top,
+              width: noms[i]!.place.width,
+              height: noms[i]!.place.height,
+              child: _CacheEnVol(
+                choix: choix,
+                id: equipe.onze[i]!.participantId,
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  onTap: _toucher(i),
+                  child: NomSurPelouse(
+                    equipe.onze[i]!.displayName.trim(),
+                    deux: noms[i]!.surDeuxLignes,
+                    choisi: touche == i,
+                    minutes: live?.minutes[equipe.onze[i]!.participantId],
+                    couleur: live?.couleurs[equipe.onze[i]!.participantId],
+                  ),
                 ),
               ),
             ),
-          ),
+        for (final i in presents)
+          if (live?.passages[equipe.onze[i]!.participantId] case final m?)
+            AnimatedPositioned(
+              key: ValueKey('passage-${equipe.onze[i]!.participantId}'),
+              duration: duree,
+              curve: _Vols.courbe,
+              left: seuls
+                  ? noms[i]!.place.center.dx - 40
+                  : centres[i].dx +
+                      5 +
+                      math.min(0, t.width - 38 - centres[i].dx),
+              top: seuls ? noms[i]!.place.bottom : centres[i].dy - p / 2 - 6,
+              width: seuls ? 80 : null,
+              child: IgnorePointer(
+                child: _CacheEnVol(
+                  choix: choix,
+                  id: equipe.onze[i]!.participantId,
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: PassageNuit(m.$1, m.$2),
+                  ),
+                ),
+              ),
+            ),
       ],
     );
   }
@@ -287,7 +336,8 @@ class TerrainNuit extends StatelessWidget {
   ) {
     if (!equipe.modifiable) return child;
     return DragTarget<MatchCompositionEntry>(
-      onWillAcceptWithDetails: (d) => d.data.canBeSelected,
+      onWillAcceptWithDetails: (d) =>
+          equipe.live != null || d.data.canBeSelected,
       onAcceptWithDetails: (d) => choix!.depose(equipe, d.data, place),
       builder: (context, dessus, _) => AnimatedScale(
         scale: dessus.isEmpty ? 1 : 1.15,
@@ -309,7 +359,8 @@ class TerrainNuit extends StatelessWidget {
           taille: p,
           petite: .86,
           gardien: equipe.places[i].label == 'GB' || e.wearsGoalkeeperKit,
-          tour: choisi || vise,
+          tour: (choisi || vise) && !equipe._attend(e),
+          attente: equipe._attend(e),
         ),
       ),
     );
@@ -321,7 +372,7 @@ class TerrainNuit extends StatelessWidget {
       lieu: 'terrain',
       taille: p,
       child: _Deplacable(
-        entree: equipe.modifiable ? e : null,
+        entree: equipe.modifiable && !equipe._attend(e) ? e : null,
         choix: choix,
         taille: p,
         child: Semantics(
@@ -334,6 +385,7 @@ class TerrainNuit extends StatelessWidget {
             if (fois > 0)
               _ditFois(fois, equipe.derniers.contains(e.participantId)),
             ...ReperesNuit.dit(e),
+            ...?equipe.live?._dit(e),
           ].join(', '),
           onTap: _toucher(i),
           child: ExcludeSemantics(
@@ -348,15 +400,20 @@ class TerrainNuit extends StatelessWidget {
     );
   }
 
-  static final _taillesDeNom = <(String, double), (Size, Size?)>{};
+  static final _taillesDeNom = <(String, double, bool), (Size, Size?)>{};
 
   static NomTerrain _nomDe(
     MatchCompositionEntry e,
     Offset centre,
-    TextScaler echelle,
-  ) {
+    TextScaler echelle, [
+    ReperesLive? live,
+  ]) {
     final nom = e.displayName.trim();
-    final (un, deux) = _taillesDeNom.putIfAbsent((nom, echelle.scale(15)), () {
+    final seuls = live?.seuls ?? false;
+    final minutes = live?.minutes[e.participantId];
+    final fin = minutes == null ? '' : '\u00A0$minutes';
+    final (un, deux) =
+        _taillesDeNom.putIfAbsent(('$nom$fin', echelle.scale(15), seuls), () {
       Size mesure(String t, double haut, [double max = double.infinity]) {
         final p = TextPainter(
           text: TextSpan(text: t, style: NomSurPelouse.style(haut)),
@@ -369,13 +426,17 @@ class TerrainNuit extends StatelessWidget {
         return s;
       }
 
-      final un = mesure(nom, 19);
+      final un = mesure('$nom$fin', seuls ? 24 : 19);
       final mots = RegExp(r'[^\s-]+-?').allMatches(nom).toList();
       Size? deux;
       if (mots.length > 1) {
-        final mot = mots.map((m) => mesure(m[0]!, 16).width).reduce(math.max);
-        final s = mesure(nom, 16, mot + 1);
-        deux = Size(mot + 14, s.height + 3);
+        final h = seuls ? 17.0 : 16.0;
+        final mot = [
+          for (final m in mots)
+            mesure(m == mots.last ? '${m[0]}$fin' : m[0]!, h).width,
+        ].reduce(math.max);
+        final s = mesure('$nom$fin', h, mot + 1);
+        deux = Size(mot + (seuls ? 15 : 14), s.height + (seuls ? 5 : 3));
       }
       return (Size(un.width + 13, un.height), deux);
     });
@@ -386,6 +447,9 @@ class TerrainNuit extends StatelessWidget {
       buts: ReperesNuit.largeur(21, e.goals),
       passes: ReperesNuit.largeur(28, e.assists),
       couronne: e.isMotm,
+      passage: live?.passages[e.participantId] == null
+          ? null
+          : PassageNuit.taille(echelle),
     );
   }
 }
@@ -400,12 +464,22 @@ class NomSurPelouse extends StatelessWidget {
     this.nom, {
     required this.deux,
     this.choisi = false,
+    this.minutes,
+    this.couleur,
+    this.seul = false,
     super.key,
   });
 
   final String nom;
   final bool deux;
   final bool choisi;
+
+  /// Le temps passé sur le terrain, écrit à la suite.
+  final String? minutes;
+  final Color? couleur;
+
+  /// Sans photo : le nom prend un peu plus de place.
+  final bool seul;
 
   static const fond = Color(0xD6091810);
 
@@ -424,12 +498,25 @@ class NomSurPelouse extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
         ),
         child: ExcludeSemantics(
-          child: Text(
-            nom,
+          child: Text.rich(
+            TextSpan(
+              text: nom,
+              children: [
+                if (minutes != null)
+                  TextSpan(
+                    text: '\u00A0$minutes',
+                    style: TextStyle(
+                      color: choisi ? null : NuitCouleurs.gris,
+                    ),
+                  ),
+              ],
+            ),
             textAlign: TextAlign.center,
             softWrap: deux,
             overflow: TextOverflow.visible,
-            style: style(deux ? 16 : 19),
+            style: style(
+              seul ? (deux ? 17 : 24) : (deux ? 16 : 19),
+            ).copyWith(color: choisi ? null : couleur),
           ),
         ),
       );
@@ -443,6 +530,7 @@ class PhotoNuit extends StatelessWidget {
     required this.gardien,
     this.petite = 1,
     this.tour = false,
+    this.attente = false,
     super.key,
   });
 
@@ -455,6 +543,9 @@ class PhotoNuit extends StatelessWidget {
   final double petite;
   final bool tour;
 
+  /// Un changement pas encore validé : le tour est en pointillés.
+  final bool attente;
+
   @override
   Widget build(BuildContext context) {
     final avatar = PlayerAvatar(
@@ -465,6 +556,23 @@ class PhotoNuit extends StatelessWidget {
       size: taille,
       fallbackScale: petite,
     );
+    if (attente) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          avatar,
+          const Positioned(
+            left: -5,
+            top: -5,
+            right: -5,
+            bottom: -5,
+            child: CustomPaint(
+              painter: _RondPointille(fond: Colors.transparent, plein: false),
+            ),
+          ),
+        ],
+      );
+    }
     if (!tour) return avatar;
     // Le tour suit la forme de la tête et du maillot : la même image, en
     // blanc et un peu plus grosse, dépasse derrière.

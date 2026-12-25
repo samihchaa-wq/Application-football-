@@ -51,18 +51,20 @@ class ChoixNuit extends ChangeNotifier {
   void touchePlace(EquipeNuit e, int i) {
     final slot = e.places[i];
     final ici = e.onze[i];
+    if (e._attend(ici)) return e.live!.surAttente?.call();
     final depuis = _indexTouche(e);
     if (!actif) return _montre(place: slot, joueur: ici);
     if (depuis == i) return annule();
     if (depuis == null) {
       // Un remplaçant était touché : il vient ici.
       final entre = _joueur!;
-      return _va(() => e.surPlace!(entre, slot));
+      return _va(e, () => e.surPlace!(entre, slot));
     }
     final la = e.onze[depuis];
     // Deux places vides : on change simplement de choix.
     if (la == null && ici == null) return _montre(place: slot);
     _va(
+      e,
       () => la != null
           ? e.surPlace!(la, slot)
           : e.surPlace!(ici!, e.places[depuis]),
@@ -76,6 +78,7 @@ class ChoixNuit extends ChangeNotifier {
     MatchCompositionEntry j, {
     bool suite = false,
   }) {
+    if (e._attend(j)) return e.live!.surAttente?.call();
     if (!actif) return _montre(joueur: j);
     final depuis = _indexTouche(e);
     if (depuis == null) {
@@ -91,7 +94,7 @@ class ChoixNuit extends ChangeNotifier {
       }
     }
     final slot = e.places[depuis];
-    _va(() => e.surPlace!(j, slot), apres: apres);
+    _va(e, () => e.surPlace!(j, slot), apres: apres);
   }
 
   /// La bulle des remplaçants est touchée : le joueur du terrain y va.
@@ -103,7 +106,7 @@ class ChoixNuit extends ChangeNotifier {
   }
 
   void auBanc(EquipeNuit e, MatchCompositionEntry j) =>
-      _va(() => e.surBanc!(j));
+      _va(e, () => e.surBanc!(j));
 
   /// Un joueur est lâché du doigt sur une place.
   void depose(
@@ -111,11 +114,19 @@ class ChoixNuit extends ChangeNotifier {
     MatchCompositionEntry j,
     FootballFormationSlot slot,
   ) =>
-      _va(() => e.surPlace!(j, slot));
+      _va(e, () => e.surPlace!(j, slot));
 
-  void _va(VoidCallback change, {FootballFormationSlot? apres}) {
+  void _va(
+    EquipeNuit e,
+    FutureOr<void> Function() change, {
+    FootballFormationSlot? apres,
+  }) {
     _glisse = false;
-    bouge(change);
+    if (e.live == null) {
+      bouge(change);
+    } else {
+      unawaited(bougeAuRetour(() async => change()));
+    }
     _montre(place: apres);
   }
 
@@ -282,6 +293,7 @@ class _Vols extends ChangeNotifier {
     final kit = c._kit;
     final photo = PhotoNuit(entree: entree, taille: taille, gardien: gardien);
     final rang = c.widget.rang;
+    final seul = c.widget.seul;
     final nom = DecoratedBox(
       decoration: BoxDecoration(
         color: rang ? NuitCouleurs.sol : NomSurPelouse.fond,
@@ -307,7 +319,10 @@ class _Vols extends ChangeNotifier {
           )
         : Column(
             mainAxisSize: MainAxisSize.min,
-            children: [photo, const SizedBox(height: 3), nom],
+            children: [
+              if (!seul) ...[photo, const SizedBox(height: 3)],
+              nom,
+            ],
           );
     if (kit != null) joueur = CompositionKitScope(kit: kit, child: joueur);
     final vol = OverlayEntry(
@@ -378,8 +393,12 @@ class _CaseVolante extends StatefulWidget {
     required this.taille,
     required this.child,
     this.rang = false,
+    this.seul = false,
     super.key,
   });
+
+  /// Le prénom, sans photo.
+  final bool seul;
 
   /// Une ligne : le prénom est à droite de la photo.
   final bool rang;
@@ -407,8 +426,9 @@ class _CaseVolanteState extends State<_CaseVolante>
       return b.localToGlobal(Offset(6, (b.size.height - widget.taille) / 2)) &
           Size.square(widget.taille);
     }
-    final haut =
-        widget.lieu == 'banc' ? 5.0 : (b.size.height - widget.taille) / 2;
+    final haut = widget.lieu == 'banc' && !widget.seul
+        ? 5.0
+        : (b.size.height - widget.taille) / 2;
     return b.localToGlobal(
           Offset((b.size.width - widget.taille) / 2, haut),
         ) &
@@ -497,7 +517,11 @@ class _Deplacable extends StatelessWidget {
     required this.choix,
     required this.taille,
     required this.child,
+    this.seul = false,
   });
+
+  /// Le prénom, sans photo.
+  final bool seul;
 
   /// Rien : il ne bouge pas.
   final MatchCompositionEntry? entree;
@@ -514,13 +538,15 @@ class _Deplacable extends StatelessWidget {
     Widget sousLeDoigt = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        PhotoNuit(
-          entree: e,
-          taille: taille,
-          gardien: e.wearsGoalkeeperKit,
-          tour: true,
-        ),
-        const SizedBox(height: 3),
+        if (!seul) ...[
+          PhotoNuit(
+            entree: e,
+            taille: taille,
+            gardien: e.wearsGoalkeeperKit,
+            tour: true,
+          ),
+          const SizedBox(height: 3),
+        ],
         DecoratedBox(
           decoration: BoxDecoration(
             color: NuitCouleurs.rouge,

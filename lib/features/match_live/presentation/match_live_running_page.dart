@@ -5,6 +5,7 @@ import 'package:petit_filet/core/club/club_identity.dart';
 
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
@@ -20,18 +21,23 @@ import 'package:petit_filet/features/match_live/presentation/match_live_provider
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_event_summary.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_substitution_line.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_add_player_sheet.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_clock.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_remove_player_sheet.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_scorer_picker_dialog.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/substitution_salvo_frame.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,6 +75,11 @@ class MatchLiveRunningPage extends ConsumerStatefulWidget {
 
 class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   final List<PendingSubstitution> _pending = [];
+
+  /// Nouveau design : ce qui est touché sur le terrain ou le banc.
+  final _choix = ChoixNuit();
+  static const _alreadyPending =
+      'Ce joueur fait déjà partie des changements en attente.';
   final GlobalKey _journalKey = GlobalKey();
   bool _saving = false;
   bool _savingFormation = false;
@@ -95,6 +106,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   @override
   void dispose() {
     _minuteTicker?.cancel();
+    _choix.dispose();
     super.dispose();
   }
 
@@ -126,6 +138,65 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final setupControlsDisabled =
         _saving || _savingFormation || _pending.isNotEmpty;
 
+    final lastExits = lastExitMarksByParticipant(bundle.events);
+    // Prochains à sortir : calculés sur la dernière salve validée.
+    // Ils restent affichés pendant la préparation de la suivante, pour
+    // choisir parmi les joueurs en orange ceux qui restent à sortir.
+    final nextOut = !ClubRules.enabled(ClubFeature.liveNextOut)
+        ? NextOutPlayers.none
+        : nextOutPlayers(
+            field: lineup.entriesFor(MatchCompositionZone.field),
+            events: bundle.events,
+            substituteCounts: bundle.substituteCounts,
+            benchCount: lineup.entriesFor(MatchCompositionZone.bench).length,
+          );
+    final nameColors = {
+      for (final id in nextOut.sure) id: nextOutSureColor,
+      for (final id in nextOut.toChoose) id: nextOutToChooseColor,
+    };
+    final benchLabels = !ClubRules.enabled(ClubFeature.liveShowBenchCounts)
+        ? const <String, String>{}
+        : {
+            for (final MapEntry(:key, :value)
+                in bundle.substituteCounts.entries)
+              key: liveBenchLabel(lastExits[key], value),
+          };
+    final benchColors = !ClubRules.enabled(ClubFeature.liveSubstitutionColors)
+        ? const <String, Color>{}
+        : {
+            for (final key in bundle.substituteCounts.keys)
+              key: switch (lastExits[key]) {
+                final exit? => substitutionSalvoColorAt(exit.colorIndex),
+                null => substitutionStartColor,
+              },
+          };
+    final nameSuffixes = !ClubRules.enabled(ClubFeature.liveShowPlayingTime)
+        ? const <String, String>{}
+        : {
+            for (final MapEntry(:key, :value) in minutesOnField(
+              field: lineup.entriesFor(MatchCompositionZone.field),
+              events: bundle.events,
+              elapsed: bundle.session.elapsedAt(ServerClock.now()),
+            ).entries)
+              key: "$value'",
+          };
+
+    if (NouveauDesign.actif) {
+      return _nuit(
+        context,
+        lineup: lineup,
+        field: field,
+        bench: bench,
+        controller: controller,
+        scorerCandidates: scorerCandidates,
+        setupControlsDisabled: setupControlsDisabled,
+        nameColors: nameColors,
+        benchLabels: benchLabels,
+        benchColors: benchColors,
+        nameSuffixes: nameSuffixes,
+      );
+    }
+
     final pitchArea = MatchCompositionKitScope(
       matchId: matchId,
       // Plafond de largeur : sur ordinateur, un terrain étiré sur toute la
@@ -136,19 +207,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final metrics = benchAndPitchMetrics(constraints.maxWidth);
-              final lastExits = lastExitMarksByParticipant(bundle.events);
-              // Prochains à sortir : calculés sur la dernière salve validée.
-              // Ils restent affichés pendant la préparation de la suivante, pour
-              // choisir parmi les joueurs en orange ceux qui restent à sortir.
-              final nextOut = !ClubRules.enabled(ClubFeature.liveNextOut)
-                  ? NextOutPlayers.none
-                  : nextOutPlayers(
-                      field: lineup.entriesFor(MatchCompositionZone.field),
-                      events: bundle.events,
-                      substituteCounts: bundle.substituteCounts,
-                      benchCount:
-                          lineup.entriesFor(MatchCompositionZone.bench).length,
-                    );
               return IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,48 +273,11 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                             ClubRules.enabled(ClubFeature.liveShowBenchCounts)
                                 ? bundle.substituteCounts
                                 : const {},
-                        benchLabels:
-                            !ClubRules.enabled(ClubFeature.liveShowBenchCounts)
-                                ? const {}
-                                : {
-                                    for (final MapEntry(:key, :value)
-                                        in bundle.substituteCounts.entries)
-                                      key:
-                                          liveBenchLabel(lastExits[key], value),
-                                  },
-                        benchColors: !ClubRules.enabled(
-                                ClubFeature.liveSubstitutionColors)
-                            ? const {}
-                            : {
-                                for (final key in bundle.substituteCounts.keys)
-                                  key: switch (lastExits[key]) {
-                                    final exit? => substitutionSalvoColorAt(
-                                        exit.colorIndex,
-                                      ),
-                                    null => substitutionStartColor,
-                                  },
-                              },
+                        benchLabels: benchLabels,
+                        benchColors: benchColors,
                         namesOnly: ClubRules.enabled(ClubFeature.liveNamesOnly),
-                        nameSuffixes:
-                            !ClubRules.enabled(ClubFeature.liveShowPlayingTime)
-                                ? const {}
-                                : {
-                                    for (final MapEntry(:key, :value)
-                                        in minutesOnField(
-                                      field: lineup.entriesFor(
-                                        MatchCompositionZone.field,
-                                      ),
-                                      events: bundle.events,
-                                      elapsed: bundle.session
-                                          .elapsedAt(ServerClock.now()),
-                                    ).entries)
-                                      key: "$value'",
-                                  },
-                        nameColors: {
-                          for (final id in nextOut.sure) id: nextOutSureColor,
-                          for (final id in nextOut.toChoose)
-                            id: nextOutToChooseColor,
-                        },
+                        nameSuffixes: nameSuffixes,
+                        nameColors: nameColors,
                         markerMetrics: metrics,
                         onDroppedOnSlot: (moving, slot) => _handlePitchDrop(
                           context,
@@ -413,6 +434,265 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     );
   }
 
+  bool get _canGoHalftime =>
+      bundle.session.half == 1 &&
+      bundle.session.state != MatchLiveState.halftime;
+
+  /// Les buts de l'équipe dont le buteur reste à désigner.
+  List<MatchLiveEvent> get _goalsToAttribute => [
+        for (final event in bundle.events)
+          if (ClubRules.enabled(ClubFeature.liveScorers) &&
+              event.type == MatchLiveEventType.goalUs &&
+              event.needsScorer)
+            event,
+      ];
+
+  /// Le Live du coach, dans le nouveau design : le score et ses boutons, les
+  /// buts à attribuer, le banc et le terrain ; les changements en attente
+  /// restent en bas de l'écran.
+  Widget _nuit(
+    BuildContext context, {
+    required MatchComposition lineup,
+    required List<MatchCompositionEntry> field,
+    required List<MatchCompositionEntry> bench,
+    required MatchLiveStateController controller,
+    required List<MatchCompositionEntry> scorerCandidates,
+    required bool setupControlsDisabled,
+    required Map<String, Color> nameColors,
+    required Map<String, String> benchLabels,
+    required Map<String, Color> benchColors,
+    required Map<String, String> nameSuffixes,
+  }) {
+    final session = bundle.session;
+    final fixture =
+        ref.watch(upcomingMatchFixtureProvider(matchId)).valueOrNull;
+    final slots = formationForCode(lineup.formationCode).slots;
+    final (texteHorloge, iconeHorloge, horloge) = switch (session.state) {
+      MatchLiveState.running => (
+          'Pause',
+          NuitIcones.pause,
+          ClubRules.enabled(ClubFeature.livePause) ? 'pause' : null,
+        ),
+      MatchLiveState.paused => ('Reprendre', NuitIcones.play, 'resume'),
+      MatchLiveState.halftime => (
+          'Reprise',
+          NuitIcones.play,
+          'resume_second_half',
+        ),
+      _ => ('Pause', NuitIcones.pause, null),
+    };
+    final equipe = EquipeNuit(
+      places: slots,
+      onze: formationEntriesBySlot(slots, field),
+      banc: bench,
+      surPlace: canEdit &&
+              (ClubRules.enabled(ClubFeature.liveSubstitutions) ||
+                  ClubRules.enabled(ClubFeature.liveFormationChanges))
+          ? (entry, slot) =>
+              _handlePitchDrop(context, controller, lineup, entry, slot)
+          : null,
+      live: ReperesLive(
+        passages: {
+          for (final MapEntry(:key, :value) in benchLabels.entries)
+            key: (value, benchColors[key] ?? NuitCouleurs.bord),
+        },
+        attente: {
+          for (final pair in _pending) ...[pair.playerIn, pair.playerOut],
+        },
+        couleurs: nameColors,
+        minutes: {
+          for (final MapEntry(:key, :value) in nameSuffixes.entries)
+            key: value.replaceAll("'", '’'),
+        },
+        seuls: ClubRules.enabled(ClubFeature.liveNamesOnly),
+        surAttente: () => _showMessage(context, _alreadyPending),
+      ),
+    );
+
+    return BasNuit(
+      bas: canEdit && _pending.isNotEmpty
+          ? ChangementsNuit(
+              changements: [
+                for (final pair in _pending)
+                  (
+                    _nameOf(lineup, pair.playerIn),
+                    _nameOf(lineup, pair.playerOut),
+                  ),
+              ],
+              occupe: _saving,
+              defait: (i) =>
+                  _choix.bouge(() => setState(() => _pending.removeAt(i))),
+              annule: () => _choix.bouge(() => setState(_pending.clear)),
+              valide: () => _validatePending(lineup, controller),
+            )
+          : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ScoreLiveNuit(
+            session: session,
+            adversaire: fixture?.opponentName ?? 'Adversaire',
+            chezNous: fixture?.ownIsHome ?? true,
+            change: !canEdit
+                ? null
+                : ({required nous, required delta}) {
+                    if (delta > 0) HapticFeedback.heavyImpact();
+                    controller.adjustScore(
+                      team: nous ? 'us' : 'them',
+                      delta: delta,
+                    );
+                  },
+            boutons: !canEdit
+                ? null
+                : [
+                    RondNuit(
+                      NuitIcones.sifflet,
+                      'Mi-temps',
+                      onTap: _canGoHalftime
+                          ? () => _confirmHalftime(context, controller)
+                          : null,
+                    ),
+                    RondNuit(
+                      NuitIcones.drapeau,
+                      'Fin',
+                      lecture: 'Fin du match',
+                      rouge: true,
+                      onTap: () => _confirmEndMatch(context, controller),
+                    ),
+                    RondNuit(
+                      iconeHorloge,
+                      texteHorloge,
+                      onTap: horloge == null
+                          ? null
+                          : () => controller.setClockState(horloge),
+                    ),
+                    RondNuit(
+                      NuitIcones.journal,
+                      'Journal',
+                      nombre: bundle.events.length,
+                      onTap: () =>
+                          _openJournal(context, controller, scorerCandidates),
+                    ),
+                    RondNuit(
+                      NuitIcones.compo,
+                      formationForCode(lineup.formationCode).code,
+                      lecture: 'Changer de dispositif',
+                      onTap: setupControlsDisabled ||
+                              !ClubRules.enabled(
+                                ClubFeature.liveFormationChanges,
+                              )
+                          ? null
+                          : () => _onMatchMenu(
+                                context,
+                                'formation',
+                                lineup,
+                                controller,
+                              ),
+                    ),
+                    if (ClubRules.enabled(ClubFeature.liveRestart))
+                      RondNuit(
+                        NuitIcones.suite,
+                        'Plus',
+                        onTap: () => _openMoreActions(context, controller),
+                      ),
+                  ],
+          ),
+          if (canEdit)
+            for (final event in _goalsToAttribute)
+              AvisLiveNuit(
+                'But à la ${AppFormats.ordinalFeminine(event.minute)} '
+                'minute · buteur à désigner',
+                key: ValueKey('but-${event.id}'),
+                icone: NuitIcones.ballon,
+                or: true,
+                bouton: NuitBouton.rouge(
+                  'Choisir',
+                  large: false,
+                  onTap: () => _pickGoalScorer(
+                    context,
+                    controller,
+                    event,
+                    scorerCandidates,
+                  ),
+                ),
+              ),
+          MatchCompositionKitScope(
+            matchId: matchId,
+            child: JeuNuit(
+              equipe: equipe,
+              choix: _choix,
+              pied: !canEdit
+                  ? null
+                  : [
+                      NuitBouton.noir(
+                        'Ajouter',
+                        lecture: 'Ajouter un joueur',
+                        onTap: setupControlsDisabled ||
+                                !ClubRules.enabled(ClubFeature.liveAddPlayers)
+                            ? null
+                            : () => showMatchLiveAddPlayerSheet(
+                                  context,
+                                  ref,
+                                  matchId: matchId,
+                                ),
+                      ),
+                      NuitBouton.noir(
+                        'Retirer',
+                        lecture: 'Retirer un joueur du banc',
+                        onTap: setupControlsDisabled ||
+                                !ClubRules.enabled(
+                                  ClubFeature.liveRemovePlayers,
+                                ) ||
+                                lineup
+                                    .entriesFor(MatchCompositionZone.bench)
+                                    .isEmpty
+                            ? null
+                            : () => _removeBenchPlayer(lineup, controller),
+                      ),
+                    ],
+            ),
+          ),
+          if (ClubRules.enabled(ClubFeature.liveJournalExpanded))
+            NuitBullePliable(
+              titre: 'Journal du match',
+              droite: '${bundle.events.length}',
+              teinte: NuitTeinte.marine,
+              ouverte: true,
+              child: _JournalNuit(
+                events: bundle.events,
+                canEdit: canEdit,
+                onAction: (action, event) => _onJournalAction(
+                  context,
+                  controller,
+                  scorerCandidates,
+                  action,
+                  event,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _onJournalAction(
+    BuildContext context,
+    MatchLiveStateController controller,
+    List<MatchCompositionEntry> scorerCandidates,
+    _JournalAction action,
+    MatchLiveEvent event,
+  ) {
+    switch (action) {
+      case _JournalAction.scorer:
+        _pickGoalScorer(context, controller, event, scorerCandidates);
+      case _JournalAction.assist:
+        _pickGoalAssist(context, controller, event, scorerCandidates);
+      case _JournalAction.delete:
+        _confirmDeleteEvent(context, controller, event);
+    }
+  }
+
   /// Vue pilote, posée dans la fiche du match.
   Widget _buildFullScreen(
     BuildContext context, {
@@ -423,15 +703,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     required bool setupControlsDisabled,
   }) {
     final session = bundle.session;
-    final canGoHalftime =
-        session.half == 1 && session.state != MatchLiveState.halftime;
-    final goalsToAttribute = [
-      for (final event in bundle.events)
-        if (ClubRules.enabled(ClubFeature.liveScorers) &&
-            event.type == MatchLiveEventType.goalUs &&
-            event.needsScorer)
-          event,
-    ];
+    final canGoHalftime = _canGoHalftime;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -543,7 +815,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         // Juste sous le score : un but sans buteur. Placé sous le terrain,
         // il sortait de l'écran du téléphone et passait inaperçu.
         if (canEdit)
-          for (final event in goalsToAttribute)
+          for (final event in _goalsToAttribute)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
               child: _GoalToAttributeBar(
@@ -649,25 +921,32 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         await _confirmHalftime(context, controller);
       case 'formation':
         final current = formationForCode(lineup.formationCode).code;
-        final code = await showDialog<String>(
-          context: context,
-          builder: (dialogContext) => SimpleDialog(
-            title: const Text('Dispositif'),
-            children: [
-              for (final formation in footballFormations)
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(dialogContext, formation.code),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(formation.code)),
-                      if (formation.code == current)
-                        const Icon(Icons.check_outlined, size: 20),
-                    ],
-                  ),
+        final code = NouveauDesign.actif
+            ? await choisisSystemeNuit(
+                context,
+                titre: 'Dispositif',
+                code: current,
+              )
+            : await showDialog<String>(
+                context: context,
+                builder: (dialogContext) => SimpleDialog(
+                  title: const Text('Dispositif'),
+                  children: [
+                    for (final formation in footballFormations)
+                      SimpleDialogOption(
+                        onPressed: () =>
+                            Navigator.pop(dialogContext, formation.code),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(formation.code)),
+                            if (formation.code == current)
+                              const Icon(Icons.check_outlined, size: 20),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-        );
+              );
         if (code != null && mounted) {
           await _changeFormation(lineup, code, controller);
         }
@@ -687,6 +966,31 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     MatchLiveStateController controller,
     List<MatchCompositionEntry> scorerCandidates,
   ) {
+    if (NouveauDesign.actif) {
+      return nuitFeuille<void>(
+        context,
+        titre: 'Journal du match',
+        contenu: (_) => Consumer(
+          builder: (_, ref, __) => _JournalNuit(
+            events: ref
+                    .watch(matchLiveStateProvider(matchId))
+                    .valueOrNull
+                    ?.events ??
+                bundle.events,
+            canEdit: canEdit,
+            onAction: (action, event) => _onJournalAction(
+              context,
+              controller,
+              scorerCandidates,
+              action,
+              event,
+            ),
+          ),
+        ),
+        bas: (context) =>
+            NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
+      );
+    }
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -785,10 +1089,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
           pair.playerOut == playerOut.participantId,
     );
     if (alreadyUsed) {
-      _showMessage(
-        context,
-        'Ce joueur fait déjà partie des changements en attente.',
-      );
+      _showMessage(context, _alreadyPending);
       return;
     }
     setState(() {
@@ -1128,16 +1429,38 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     BuildContext context,
     MatchLiveStateController controller,
   ) async {
-    final restart = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: ListTile(
-          title: const Text('Remise à 0'),
-          subtitle: const Text('Efface le chrono, les buts et les changements'),
-          onTap: () => Navigator.of(sheetContext).pop(true),
-        ),
-      ),
-    );
+    final restart = NouveauDesign.actif
+        ? await nuitFeuille<bool>(
+            context,
+            titre: 'Plus',
+            contenu: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                NuitBouton.noir(
+                  'Remise à 0',
+                  onTap: () => Navigator.pop(context, true),
+                ),
+                Text(
+                  'Efface le chrono, les buts et les changements.',
+                  style: NuitTexte.texte.enGris,
+                ),
+              ],
+            ),
+            bas: (context) =>
+                NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
+          )
+        : await showModalBottomSheet<bool>(
+            context: context,
+            builder: (sheetContext) => SafeArea(
+              child: ListTile(
+                title: const Text('Remise à 0'),
+                subtitle:
+                    const Text('Efface le chrono, les buts et les changements'),
+                onTap: () => Navigator.of(sheetContext).pop(true),
+              ),
+            ),
+          );
     if (restart != true || !context.mounted) return;
     await _confirmRestart(context, controller);
   }

@@ -19,8 +19,11 @@ class FicheNuit extends StatefulWidget {
     this.fenetre,
     this.surTire,
     this.bas,
+    this.titre = 'Match',
     super.key,
   });
+
+  final String titre;
 
   /// La fenêtre du match (quand, qui, où).
   final Widget? fenetre;
@@ -61,7 +64,7 @@ class _FicheNuitState extends State<FicheNuit> {
 
   @override
   Widget build(BuildContext context) => NuitPage(
-        titre: 'Match',
+        titre: widget.titre,
         // Respecte « quitter sans enregistrer ? » ; sans page d'avant (lien
         // direct), le calendrier.
         surRetour: () async {

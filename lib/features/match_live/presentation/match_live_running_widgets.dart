@@ -758,6 +758,7 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return MessageLiveNuit(message);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -827,6 +828,53 @@ class _MatchLiveSpectatorViewState
               assists: assists[entry.participantId] ?? 0,
             ),
         ];
+
+    if (NouveauDesign.actif) {
+      final faits = [
+        for (final event in bundle.events.reversed)
+          if (event.type != MatchLiveEventType.substitution) event,
+      ];
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.header != null) widget.header!,
+          ScoreLiveNuit(
+            session: session,
+            adversaire: opponentName,
+            chezNous: ownIsHome,
+          ),
+          if (lineup != null)
+            Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
+              child: MatchCompositionKitScope(
+                matchId: session.matchId,
+                child: CompoTermineeNuit(
+                  onze: withStats(MatchCompositionZone.field),
+                  banc: withStats(MatchCompositionZone.bench),
+                ),
+              ),
+            ),
+          NuitBullePliable(
+            titre: 'Faits du match',
+            droite: '${faits.length}',
+            teinte: NuitTeinte.marine,
+            ouverte: _journalExpanded,
+            surOuverture: (value) => _journalExpanded = value,
+            child: faits.isEmpty
+                ? Padding(
+                    padding: NuitBulle.dans,
+                    child: Text(
+                      'Aucun but pour le moment.',
+                      style: NuitTexte.texte.enGris,
+                    ),
+                  )
+                : NuitLignes([for (final but in faits) ButLiveNuit(but)]),
+          ),
+        ],
+      );
+    }
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
