@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/sports_management/data/guest_players_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/guest_player_models.dart';
@@ -90,6 +91,40 @@ void main() {
     expect(find.text('Aucun invité ajouté à ce match.'), findsOneWidget);
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text('Léa Test ajouté au match.'), findsNothing);
+  });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    testWidgets('ajoute un habitué, puis en crée un autre', (tester) async {
+      final guests = _FakeGuests();
+      await _pump(tester, guests: guests, matches: [_match]);
+      expect(find.textContaining('10 janvier 2027, '), findsOneWidget);
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+      expect(guests.added, ['g1']);
+      expect(find.text('Ajouter'), findsNothing);
+      // Le mot « ajouté » s'efface tout seul.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Créer un invité'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Créer et ajouter'));
+      await tester.pump();
+      expect(find.text('Le prénom est obligatoire.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Max');
+      await tester.tap(find.text('Créer et ajouter'));
+      await tester.pumpAndSettle();
+      expect(guests.created, ['Max']);
+    });
+
+    testWidgets('aucun match à venir', (tester) async {
+      await _pump(tester, guests: _FakeGuests(), matches: const []);
+      expect(find.text('Aucun match à venir'), findsOneWidget);
+      expect(find.text('Créer un invité'), findsNothing);
+    });
   });
 }
 

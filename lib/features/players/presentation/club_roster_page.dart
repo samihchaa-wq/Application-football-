@@ -14,6 +14,10 @@ import 'package:petit_filet/features/profile/data/personal_data_repository.dart'
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Effectif de la saison en lecture seule, pour tous les membres : nom et
@@ -25,6 +29,7 @@ class ClubRosterPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final seasonAsync = ref.watch(openSeasonIdProvider);
+    if (NouveauDesign.actif) return _RosterNuit(saison: seasonAsync);
     return Scaffold(
       appBar: PfAppBar(title: const Text('Effectif')),
       body: seasonAsync.when(
@@ -45,6 +50,126 @@ class ClubRosterPage extends ConsumerWidget {
               )
             : _RosterList(seasonId: seasonId),
       ),
+    );
+  }
+}
+
+List<RosterPlayer> _joueursDeLaSaison(List<RosterPlayer> tous) => [
+      for (final player in tous)
+        if (player.isActive) player,
+    ]..sort((a, b) => compareNames(a.displayName, b.displayName));
+
+List<String> _nomsCourts(List<RosterPlayer> joueurs) => shortNames([
+      for (final player in joueurs)
+        (name: player.displayName, lastName: player.lastName),
+    ]);
+
+Future<void> appelleMembre(
+  BuildContext context,
+  String phone,
+  String name,
+) async {
+  final uri =
+      Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[ .()-]'), ''));
+  final opened = await launchUrl(uri).catchError((_) => false);
+  if (opened || !context.mounted) return;
+  // Pas d'appli téléphone (ordinateur) : on copie le numéro.
+  await copyLinkOrShow(
+    context,
+    link: phone,
+    title: name,
+    copiedMessage: 'Numéro copié : $phone',
+  );
+}
+
+/// La même liste avec le nouveau design. Aucun numéro : chacun voit le sien
+/// dans son Profil, un administrateur sur la page de chaque membre.
+class _RosterNuit extends ConsumerStatefulWidget {
+  const _RosterNuit({required this.saison});
+
+  final AsyncValue<String?> saison;
+
+  @override
+  ConsumerState<_RosterNuit> createState() => _RosterNuitState();
+}
+
+class _RosterNuitState extends ConsumerState<_RosterNuit> {
+  String _cherche = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final saison = widget.saison.valueOrNull;
+    final AsyncValue<Object?> lecture =
+        saison == null ? widget.saison : ref.watch(rosterProvider(saison));
+    final tous =
+        saison == null ? null : ref.watch(rosterProvider(saison)).valueOrNull;
+
+    if (tous == null) {
+      final aucune = widget.saison.hasValue && saison == null;
+      return NuitPage(
+        titre: 'Effectif',
+        centre: true,
+        enfants: [
+          if (aucune)
+            const NuitSeule(
+              icone: NuitIcones.calendarMonth,
+              titre: 'Aucune saison ouverte',
+            )
+          else if (lecture.hasError && !lecture.isLoading)
+            NuitPanne(
+              texte: humanizeError(lecture.error!),
+              surReessaie: () => saison == null
+                  ? ref.invalidate(openSeasonIdProvider)
+                  : ref.invalidate(rosterProvider(saison)),
+            )
+          else
+            const PfDelayedReveal(child: NuitSeule.attend()),
+        ],
+      );
+    }
+
+    final joueurs = _joueursDeLaSaison(tous);
+    final noms = _nomsCourts(joueurs);
+    final vus = [
+      for (final (i, p) in joueurs.indexed)
+        if (nameContains(noms[i], _cherche)) (p, noms[i]),
+    ];
+    return NuitPage(
+      titre: 'Effectif',
+      centre: joueurs.isEmpty,
+      surTire: () async {
+        ref.invalidate(rosterProvider(saison!));
+        await ref.read(rosterProvider(saison).future);
+      },
+      enfants: joueurs.isEmpty
+          ? const [
+              NuitSeule(
+                icone: NuitIcones.groupe,
+                titre: 'Effectif vide',
+                texte: 'Les joueurs apparaîtront ici dès qu’un responsable '
+                    'aura validé leur compte.',
+              ),
+            ]
+          : [
+              NuitRecherche(
+                exemple: 'Chercher un joueur',
+                surChange: (v) => setState(() => _cherche = v),
+              ),
+              if (vus.isEmpty)
+                const NuitAucunJoueur()
+              else
+                NuitBulle(
+                  titre: AppFormats.counted(joueurs.length, 'joueur'),
+                  child: NuitLignes([
+                    for (final (p, nom) in vus)
+                      NuitLigne(
+                        avant: ExcludeSemantics(child: photoEffectif(p)),
+                        nom: nom,
+                        dit: rolesEffectif(p),
+                      ),
+                  ]),
+                ),
+            ],
     );
   }
 }
@@ -73,12 +198,7 @@ class _RosterList extends ConsumerWidget {
         onRetry: () => ref.invalidate(rosterProvider(seasonId)),
       ),
       data: (all) {
-        final players = [
-          for (final player in all)
-            if (player.isActive) player,
-        ]..sort(
-            (a, b) => compareNames(a.displayName, b.displayName),
-          );
+        final players = _joueursDeLaSaison(all);
         if (players.isEmpty) {
           return const Center(
             child: PfEmptyState(
@@ -87,10 +207,7 @@ class _RosterList extends ConsumerWidget {
             ),
           );
         }
-        final names = shortNames([
-          for (final player in players)
-            (name: player.displayName, lastName: player.lastName),
-        ]);
+        final names = _nomsCourts(players);
         return RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(rosterProvider(seasonId));
@@ -140,20 +257,6 @@ class _PlayerTile extends StatelessWidget {
   final bool isAdmin;
   final bool contactsFailed;
 
-  Future<void> _call(BuildContext context, String phone) async {
-    final uri =
-        Uri(scheme: 'tel', path: phone.replaceAll(RegExp(r'[ .()-]'), ''));
-    final opened = await launchUrl(uri).catchError((_) => false);
-    if (opened || !context.mounted) return;
-    // Pas d'appli téléphone (ordinateur) : on copie le numéro.
-    await copyLinkOrShow(
-      context,
-      link: phone,
-      title: name,
-      copiedMessage: 'Numéro copié : $phone',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final phone = details?.phone;
@@ -195,7 +298,7 @@ class _PlayerTile extends StatelessWidget {
           : IconButton(
               tooltip: 'Appeler $name',
               icon: const Icon(Icons.phone_outlined),
-              onPressed: () => _call(context, phone),
+              onPressed: () => appelleMembre(context, phone, name),
             ),
     );
   }

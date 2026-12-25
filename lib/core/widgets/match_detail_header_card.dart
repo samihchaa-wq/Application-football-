@@ -1,9 +1,18 @@
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Libellé court du type de match, identique à celui des cartes du
 /// calendrier : « Amical », « Championnat · J22 », « Match entre nous ».
@@ -84,6 +93,13 @@ class MatchDetailHeaderCard extends StatelessWidget {
     final showMotmAction = cleanMotmAction != null &&
         cleanMotmAction.isNotEmpty &&
         onMotmTap != null;
+    if (NouveauDesign.actif) {
+      return _FenetreNuit(
+        card: this,
+        adresse: cleanAddress ?? '',
+        vote: showMotmAction ? cleanMotmAction : null,
+      );
+    }
     final surface = CalendarCardPalette.matchSurface(
       matchType,
       unknownAsFinished: unknownTypeAsFinished,
@@ -182,5 +198,391 @@ class MatchDetailHeaderCard extends StatelessWidget {
             : null,
       ),
     );
+  }
+}
+
+/// La fenêtre du match dans le nouveau design : quand, qui, où. Sa couleur
+/// suit le type de match. Rien n'est coupé ni rétréci : elle grandit.
+class _FenetreNuit extends StatelessWidget {
+  const _FenetreNuit({required this.card, required this.adresse, this.vote});
+
+  final MatchDetailHeaderCard card;
+  final String adresse;
+  final String? vote;
+
+  (Color, Color, Color) get _couleurs => switch (card.matchType) {
+        'amical' => const (
+            Color(0xFF1B4F7C),
+            Color(0xFF27699F),
+            Color(0xFF123A5E)
+          ),
+        'entre_nous' => const (
+            Color(0xFF2A1B57),
+            Color(0xFF4A3292),
+            Color(0xFF1B103C)
+          ),
+        null when card.unknownTypeAsFinished => (
+            NuitTeinte.ardoise.fond,
+            NuitTeinte.ardoise.bandeau,
+            NuitCouleurs.sol
+          ),
+        _ => (
+            NuitTeinte.marine.fond,
+            NuitTeinte.marine.bandeau,
+            const Color(0xFF091640)
+          ),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final (fond, bandeau, pied) = _couleurs;
+    final jour = card.kickoffAt.toClub();
+    final score =
+        card.finished && card.homeScore != null && card.awayScore != null;
+    final entreNous = card._isInternal && !score;
+    final semaine = AppFormats.weekdayLong(card.kickoffAt);
+    final type = card.typeLabel?.trim() ?? '';
+    return Material(
+      color: fond,
+      borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: bandeau,
+            padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${semaine[0].toUpperCase()}${semaine.substring(1)} '
+                        '${nuitJourEnMots(jour, annee: true)}',
+                        style: NuitTexte.grand.enFort,
+                      ),
+                    ),
+                    if (card.showTime) ...[
+                      const SizedBox(width: 12),
+                      Text(
+                        AppFormats.time(card.kickoffAt),
+                        style: NuitTexte.grand.enFort,
+                      ),
+                    ],
+                  ],
+                ),
+                // Un match entre nous l'annonce déjà au centre.
+                if (!entreNous && type.isNotEmpty)
+                  Text(
+                    type,
+                    style: NuitTexte.petit.copyWith(
+                      color: const Color(0xFFDBE4F5),
+                      height: 18 / 15,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            constraints: const BoxConstraints(minHeight: 62),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: entreNous
+                ? Text(
+                    'Match entre nous',
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.texte.enDemi,
+                  )
+                : _qui(context, score),
+          ),
+          if (vote != null) _vote(),
+          if (adresse.isNotEmpty)
+            _Ou(
+              adresse: adresse,
+              fond: pied,
+              onTap: () => _adresseNuit(context, adresse),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _qui(BuildContext context, bool score) {
+    final Widget milieu;
+    if (score) {
+      final nous = card.ownIsHome ? card.homeScore! : card.awayScore!;
+      final eux = card.ownIsHome ? card.awayScore! : card.homeScore!;
+      final couleur = nous > eux
+          ? NuitCouleurs.gagne
+          : nous == eux
+              ? NuitCouleurs.nul
+              : NuitCouleurs.perdu;
+      final style = NuitTexte.score.copyWith(color: couleur, height: 48 / 44);
+      milieu = Semantics(
+        label: '${card.homeScore} – ${card.awayScore}',
+        excludeSemantics: true,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 7,
+          children: [
+            Text('${card.homeScore}', style: style),
+            Text('–', style: NuitTexte.grand.enFort.copyWith(color: couleur)),
+            Text('${card.awayScore}', style: style),
+          ],
+        ),
+      );
+    } else {
+      milieu = Text('VS', style: NuitTexte.petit.enGris);
+    }
+    // Texte très agrandi : l'un sous l'autre plutôt que des mots coupés.
+    final empile = MediaQuery.textScalerOf(context).scale(1) > 1.35 &&
+        MediaQuery.sizeOf(context).width < 500;
+    final gauche = _Cote(
+      card.homeName,
+      ecusson: card.ownIsHome,
+      serre: score,
+    );
+    final droite = _Cote(
+      card.awayName,
+      ecusson: !card.ownIsHome,
+      droite: true,
+      serre: score,
+    );
+    if (empile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [gauche, Center(child: milieu), droite],
+      );
+    }
+    final ecart = SizedBox(width: score ? 8 : 12);
+    return Row(
+      children: [
+        Expanded(child: gauche),
+        ecart,
+        milieu,
+        ecart,
+        Expanded(child: droite),
+      ],
+    );
+  }
+
+  Widget _vote() {
+    final fait = vote!.startsWith('Vote enregistré');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: fait
+          ? Semantics(
+              container: true,
+              button: true,
+              child: NuitAppui(
+                onTap: card.onMotmTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 7,
+                    children: [
+                      const Icon(
+                        NuitIcones.check,
+                        size: 22,
+                        color: NuitCouleurs.gagne,
+                      ),
+                      Flexible(child: Text(vote!, style: NuitTexte.texte)),
+                      const Icon(
+                        NuitIcones.suiv,
+                        size: 22,
+                        color: NuitCouleurs.gris,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : NuitBouton.rouge(vote!, onTap: card.onMotmTap),
+    );
+  }
+}
+
+/// Une équipe : son nom entier, et l'écusson pour la nôtre.
+class _Cote extends StatelessWidget {
+  const _Cote(
+    this.nom, {
+    required this.ecusson,
+    this.droite = false,
+    this.serre = false,
+  });
+
+  final String nom;
+  final bool ecusson;
+  final bool droite;
+  final bool serre;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = NuitTexte.texte.enDemi;
+    final echelle = MediaQuery.textScalerOf(context);
+    double largeur(String ligne) {
+      final p = TextPainter(
+        text: TextSpan(text: ligne, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: echelle,
+        maxLines: 1,
+      )..layout();
+      final w = p.width + 1;
+      p.dispose();
+      return w;
+    }
+
+    final texte = Flexible(
+      child: LayoutBuilder(
+        builder: (context, c) => Text(
+          CalendarTeamName.balancedLines(
+            nom,
+            largeur,
+            c.maxWidth,
+            lineLimit: 6,
+          ).join('\n'),
+          semanticsLabel: nom,
+          textAlign: droite ? TextAlign.right : TextAlign.left,
+          textWidthBasis: TextWidthBasis.longestLine,
+          style: style,
+        ),
+      ),
+    );
+    if (!ecusson || !ClubRules.showCrestInFixtures) {
+      return Row(
+        mainAxisAlignment:
+            droite ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [texte],
+      );
+    }
+    final blason = ExcludeSemantics(
+      child: Image(
+        image: ClubIdentity.crestImage,
+        width: 28,
+        height: 34,
+        fit: BoxFit.contain,
+      ),
+    );
+    return Row(
+      mainAxisAlignment:
+          droite ? MainAxisAlignment.end : MainAxisAlignment.start,
+      spacing: serre ? 7 : 9,
+      children: droite ? [texte, blason] : [blason, texte],
+    );
+  }
+}
+
+/// L'adresse : un bouton sur toute la largeur, avec une épingle et une flèche.
+class _Ou extends StatelessWidget {
+  const _Ou({required this.adresse, required this.fond, required this.onTap});
+
+  final String adresse;
+  final Color fond;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        button: true,
+        hint: 'Ouvrir l’adresse',
+        child: Material(
+          color: fond,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 9, 9),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    const Icon(
+                      NuitIcones.locationOn,
+                      size: 22,
+                      color: NuitCouleurs.encre,
+                    ),
+                    Expanded(child: Text(adresse, style: NuitTexte.texte)),
+                    const Icon(
+                      NuitIcones.suiv,
+                      size: 22,
+                      color: NuitCouleurs.gris,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+Future<void> _adresseNuit(BuildContext context, String adresse) async {
+  final geste = await nuitFeuille<String>(
+    context,
+    titre: 'Adresse du match',
+    texte: adresse,
+    contenu: (context) => Column(
+      spacing: 10,
+      children: [
+        NuitBouton.rouge(
+          'Choisir le GPS',
+          icone: NuitIcones.itineraire,
+          onTap: () => Navigator.pop(context, 'gps'),
+        ),
+        NuitBouton.noir(
+          'Copier l’adresse',
+          onTap: () => Navigator.pop(context, 'copie'),
+        ),
+        NuitBouton.noir(
+          'Partager',
+          icone: NuitIcones.partager,
+          onTap: () => Navigator.pop(context, 'partage'),
+        ),
+      ],
+    ),
+  );
+  if (geste == null || !context.mounted) return;
+  switch (geste) {
+    case 'copie':
+      await copyLinkOrShow(
+        context,
+        link: adresse,
+        title: 'Adresse',
+        copiedMessage: 'Adresse copiée.',
+      );
+    case 'partage':
+      await Share.share(adresse);
+    default:
+      final appli = await nuitFeuille<MatchGpsApp>(
+        context,
+        titre: 'Choisir le GPS',
+        contenu: (context) => NuitLignesFeuille([
+          for (final a in matchGpsAppsForPlatform(defaultTargetPlatform))
+            NuitLigne(
+              nom: switch (a) {
+                MatchGpsApp.plans => 'Plans',
+                MatchGpsApp.googleMaps => 'Google Maps',
+                MatchGpsApp.waze => 'Waze',
+              },
+              onTap: () => Navigator.pop(context, a),
+            ),
+        ]),
+      );
+      if (appli == null || !context.mounted) return;
+      final ok = await launchUrl(
+        matchGpsUri(appli, adresse),
+        mode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
+        webOnlyWindowName: kIsWeb ? '_self' : null,
+      );
+      if (!ok && context.mounted) {
+        nuitMot(context, 'Impossible d’ouvrir la carte.');
+      }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
@@ -378,6 +379,82 @@ void main() {
       findsNothing,
     );
     expect(repository.requestIds, isEmpty);
+  });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    Future<_FakeSportWaitlistRepository> ouvre(
+      WidgetTester tester, {
+      bool editable = true,
+    }) async {
+      final repository = _FakeSportWaitlistRepository();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sportWaitlistRepositoryProvider.overrideWithValue(repository),
+            openSeasonIdProvider.overrideWith((ref) async => 'season'),
+            rosterProvider('season').overrideWith((ref) async => []),
+          ],
+          child: MaterialApp(home: AdminWaitlistPage(editable: editable)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return repository;
+    }
+
+    String compte(WidgetTester tester, String id) =>
+        tester.widget<Text>(find.byKey(ValueKey('waitlist-count-$id'))).data!;
+
+    testWidgets('deux touches de suite partent toutes les deux',
+        (tester) async {
+      final repository = await ouvre(tester);
+      final avant = int.parse(compte(tester, 'bruno'));
+      final plus = find.byKey(const ValueKey('waitlist-increment-bruno'));
+      await tester.tap(plus);
+      await tester.tap(plus);
+      await tester.pump();
+      expect(compte(tester, 'bruno'), '${avant + 2}');
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(repository.requestIds.toSet(), hasLength(2));
+      expect(compte(tester, 'bruno'), '${avant + 2}');
+    });
+
+    testWidgets('une réponse perdue se retente avec le même geste',
+        (tester) async {
+      final repository = await ouvre(tester)
+        ..loseFirstAcknowledgement = true;
+      final plus = find.byKey(const ValueKey('waitlist-increment-bruno'));
+      await tester.tap(plus);
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text('Réessayer'), findsOneWidget);
+      await tester.tap(plus);
+      await tester.tap(find.text('Réessayer'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(repository.requestIds, hasLength(2));
+      expect(repository.requestIds.toSet(), hasLength(1));
+      expect(find.text('Réessayer'), findsNothing);
+      expect(compte(tester, 'bruno'), '2');
+    });
+
+    testWidgets('un refus du serveur rend le chiffre d’avant', (tester) async {
+      (await ouvre(tester)).rejectAdjustment = true;
+      final avant = compte(tester, 'bruno');
+      await tester.tap(find.byKey(const ValueKey('waitlist-increment-bruno')));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(compte(tester, 'bruno'), avant);
+    });
+
+    testWidgets('un joueur lit la liste sans pouvoir la changer',
+        (tester) async {
+      await ouvre(tester, editable: false);
+      expect(find.text('Joueur'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('waitlist-increment-bruno')),
+        findsNothing,
+      );
+    });
   });
 }
 

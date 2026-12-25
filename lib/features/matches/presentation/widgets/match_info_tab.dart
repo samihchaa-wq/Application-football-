@@ -1,4 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
@@ -24,6 +26,7 @@ class MatchInfoTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final infoAsync = ref.watch(matchDetailedInfoProvider(matchId));
+    if (NouveauDesign.actif) return _nuit(context, ref, infoAsync);
     return infoAsync.when(
       loading: () => const Center(child: PfProgressIndicator()),
       error: (_, __) => PfInlineErrorRetry(
@@ -154,6 +157,226 @@ class MatchInfoTab extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// L'onglet Info du nouveau design : une bulle par sujet.
+extension on MatchInfoTab {
+  Widget _nuit(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<MatchInfo> infos,
+  ) =>
+      infos.when(
+        loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
+        error: (_, __) => NuitBulle(
+          interieur: const EdgeInsets.fromLTRB(14, 26, 14, 26),
+          child: Column(
+            spacing: 14,
+            children: [
+              Text(
+                'Infos du match indisponibles.',
+                textAlign: TextAlign.center,
+                style: NuitTexte.texte.enGris,
+              ),
+              NuitBouton.rouge(
+                'Réessayer',
+                onTap: () => ref.invalidate(matchDetailedInfoProvider(matchId)),
+              ),
+            ],
+          ),
+        ),
+        data: (info) {
+          final rencontres = info.lastEncounters.take(_encounterSlots).toList();
+          final maillot = JerseyOption.fromId(info.jerseyNote);
+          final rdv = info.effectiveMeetingAt;
+          final bulles = [
+            if (rdv != null)
+              _petite(
+                'Rendez-vous',
+                Text(AppFormats.time(rdv), style: NuitTexte.grand),
+              ),
+            if (info.jerseyNote != null)
+              _petite(
+                'Maillot',
+                Row(
+                  spacing: 10,
+                  children: [
+                    if (maillot != null)
+                      SizedBox(
+                        width: 40,
+                        height: 46,
+                        child: ExcludeSemantics(
+                          child: KitJersey(kit: maillot.kit),
+                        ),
+                      ),
+                    Expanded(
+                      child: Text(
+                        maillot?.label ?? info.jerseyNote!,
+                        style: NuitTexte.texte,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (bulles.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NuitMesures.espace,
+                    0,
+                    NuitMesures.espace,
+                    NuitMesures.espace,
+                  ),
+                  child: bulles.length == 1
+                      ? bulles.single
+                      : IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: NuitMesures.espace,
+                            children: [
+                              for (final b in bulles) Expanded(child: b)
+                            ],
+                          ),
+                        ),
+                ),
+              // Mêmes conditions que l'ancien dessin : une adresse connue, et
+              // la météo voulue par le club.
+              if (info.kickoffAt != null &&
+                  info.address != null &&
+                  ref.watch(clubModuleEnabledProvider(ClubModule.weather)))
+                MatchWeatherCard(
+                  matchId: matchId,
+                  kickoffAt: info.kickoffAt!,
+                  plannedDurationMinutes: 90,
+                ),
+              if (!info.isInternal)
+                NuitBulle(
+                  titre: rencontres.length > 1
+                      ? 'Dernières rencontres'
+                      : 'Dernière rencontre',
+                  teinte: NuitTeinte.marine,
+                  child: rencontres.isEmpty
+                      ? Padding(
+                          padding: NuitBulle.dans,
+                          child: Text(
+                            'Aucune rencontre passée contre cet adversaire.',
+                            style: NuitTexte.texte.enGris,
+                          ),
+                        )
+                      : _RencontresNuit(rencontres),
+                ),
+            ],
+          );
+        },
+      );
+
+  Widget _petite(String titre, Widget child) => NuitBulle(
+        titre: titre,
+        dehors: EdgeInsets.zero,
+        interieur: const EdgeInsets.symmetric(horizontal: 14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 66),
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: child,
+        ),
+      );
+}
+
+/// Trois rencontres par ligne ; deux, puis une, quand le texte est agrandi.
+class _RencontresNuit extends StatelessWidget {
+  const _RencontresNuit(this.rencontres);
+
+  final List<MatchEncounter> rencontres;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(10),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final echelle = MediaQuery.textScalerOf(context).scale(1);
+            // Le mot le plus long d'une date : « septembre 2026 ».
+            final parLigne =
+                ((c.maxWidth + 8) / (92 * echelle + 8)).floor().clamp(1, 3);
+            return Column(
+              spacing: 8,
+              children: [
+                for (var i = 0; i < rencontres.length; i += parLigne)
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 8,
+                      children: [
+                        for (var j = i; j < i + parLigne; j++)
+                          Expanded(
+                            child: j < rencontres.length
+                                ? _RencontreNuit(rencontres[j])
+                                : const SizedBox.shrink(),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      );
+}
+
+class _RencontreNuit extends StatelessWidget {
+  const _RencontreNuit(this.rencontre);
+
+  final MatchEncounter rencontre;
+
+  @override
+  Widget build(BuildContext context) {
+    final ecart = rencontre.ownScore - rencontre.opponentScore;
+    final (couleur, mot) = ecart > 0
+        ? (NuitCouleurs.gagne, 'Victoire')
+        : ecart == 0
+            ? (NuitCouleurs.nul, 'Nul')
+            : (NuitCouleurs.perdu, 'Défaite');
+    final route = matchEncounterRoute(
+      encounterId: rencontre.id,
+      isHistorical: rencontre.isHistorical,
+    );
+    final date = rencontre.date;
+    return Semantics(
+      container: true,
+      button: route != null,
+      hint: route == null ? null : 'Ouvrir ce match',
+      child: Material(
+        color: NuitCouleurs.sol,
+        borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+        child: NuitAppui(
+          echelle: .95,
+          onTap: route == null ? null : () => context.push(route),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 9),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (date != null)
+                  Text(
+                    nuitJourEnMots(date.toClub(), annee: true),
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.petit,
+                  ),
+                Text(
+                  rencontre.scoreLabel.replaceAll('–', ' – '),
+                  style: NuitTexte.grand.enFort.copyWith(color: couleur),
+                ),
+                Text(mot, style: NuitTexte.petit.copyWith(color: couleur)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
@@ -15,6 +16,7 @@ import 'package:petit_filet/features/sports_management/data/match_composition_re
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
@@ -238,6 +240,28 @@ class _PlayerCompositionTabState extends ConsumerState<PlayerCompositionTab> {
         (_) => unawaited(_autoplay(composition)),
       );
     }
+    final VoidCallback? play = _playing || !playable
+        ? null
+        : () {
+            // Pendant l'appui, avant toute attente : débloque la vidéo du
+            // stade.
+            primeStadiumVideo();
+            unawaited(_play(composition));
+          };
+    if (NouveauDesign.actif) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (composition != null)
+            HautPublieNuit(
+              code: composition.formationCode,
+              video: playable,
+              surVideo: play,
+            ),
+          widget.lineupBuilder(_landing),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -246,14 +270,7 @@ class _PlayerCompositionTabState extends ConsumerState<PlayerCompositionTab> {
           const SizedBox(height: 12),
           Center(
             child: OutlinedButton.icon(
-              onPressed: _playing
-                  ? null
-                  : () {
-                      // Pendant l'appui, avant toute attente : débloque la
-                      // vidéo du stade.
-                      primeStadiumVideo();
-                      unawaited(_play(composition));
-                    },
+              onPressed: play,
               icon: const Icon(Icons.play_circle_outlined),
               label: const Text('Aperçu de la vidéo'),
             ),

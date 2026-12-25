@@ -2,6 +2,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -29,6 +30,70 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(ClubRules.reset);
   tearDown(ClubRules.reset);
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    Finder groupe(String titre) =>
+        find.bySemanticsLabel(RegExp('Placer le joueur.*: $titre'));
+
+    testWidgets('l’effectif : le panneau, les groupes, les gestes', (
+      tester,
+    ) async {
+      await _setPhoneViewport(tester);
+      final repository = _FakeSportWaitlistRepository(
+        _convocations(withCoach: true),
+      );
+      await _pumpWorkspace(
+        tester,
+        convocations: repository.convocations,
+        initialStep: 'effectif',
+        waitlistRepository: repository,
+      );
+
+      // Le coach est dans la liste, jamais dans le compte.
+      expect(find.text('Convoqués  3'), findsOneWidget);
+      expect(find.text('Coach'), findsOneWidget);
+      for (final t in ['Limite', 'Liste d’attente', 'Relancer tous']) {
+        expect(find.text(t), findsWidgets);
+      }
+
+      // Un joueur choisi : il peut aller partout sauf là où il est déjà.
+      expect(groupe('Absents'), findsNothing);
+      await tester.tap(find.text('Bruno'));
+      await tester.pump();
+      expect(groupe('Absents'), findsOneWidget);
+      expect(groupe('Liste d’attente'), findsOneWidget);
+      expect(groupe('Convoqués'), findsNothing);
+      expect(groupe('Sans réponse'), findsNothing);
+
+      await tester.tap(find.text('Absents  1'));
+      await _pumpFrames(tester, count: 20);
+      expect(find.text('Noter Bruno absent\u00A0?'), findsOneWidget);
+      await tester.tap(find.text('Noter absent'));
+      await _pumpFrames(tester, count: 40);
+      expect(repository.overrides, [('sp2', 'absent')]);
+      expect(find.text('Absents  2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('petit écran et texte agrandi : rien ne déborde', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpWorkspace(
+        tester,
+        convocations: _convocations(withCoach: true),
+        initialStep: 'effectif',
+      );
+      expect(find.text('Limite'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   testWidgets('captures the compact effectif saved on the fly', (
     tester,

@@ -659,6 +659,65 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     final limit = int.tryParse(_limitController.text) ?? 14;
     final countedConvoked = _convokedPlayersAgainstLimit.length;
     final over = countedConvoked > limit;
+    final columns = <Widget>[
+      _EffectifAvatarColumn(
+        title: 'Convoqués',
+        color: _effectifConvokedColor,
+        players: _convokedPlayers,
+        acceptsDrops: true,
+        draggable: true,
+        onAccept: (player) =>
+            _setEffectifStatus(player, ConvocationStatus.convoked),
+        onRemoveGuest: _removeGuestFromMatch,
+        onShowInfo: _showPlayerInfo,
+        locked: _locked || _busy,
+      ),
+      if (!_isInternalMatch)
+        _EffectifAvatarColumn(
+          title: ClubRules.waitlistPriorityEnabled
+              ? 'Liste d’attente'
+              : 'Non retenus',
+          color: _effectifWaitlistColor,
+          players: _waitlistedPlayers,
+          acceptsDrops: true,
+          draggable: true,
+          onAccept: (player) =>
+              _setEffectifStatus(player, ConvocationStatus.notConvoked),
+          onShowInfo: _showPlayerInfo,
+          locked: _locked || _busy,
+        ),
+      _EffectifAvatarColumn(
+        title: 'Absents',
+        color: _effectifAbsentColor,
+        players: _absentPlayers,
+        acceptsDrops: true,
+        draggable: true,
+        onAccept: _markAbsent,
+        onShowInfo: _showPlayerInfo,
+        locked: _busy || _locked,
+      ),
+      _EffectifAvatarColumn(
+        title: 'Sans réponse',
+        countCoachApart: false,
+        color: _effectifNoResponseColor,
+        players: _unansweredPlayers,
+        acceptsDrops: true,
+        acceptsPlayer: (player) => player.availabilityStatus == 'no_response',
+        draggable: true,
+        onAccept: (player) =>
+            _setEffectifStatus(player, ConvocationStatus.notApplicable),
+        locked: _busy || _locked,
+        onShowInfo: _showPlayerInfo,
+        onRelanceAll:
+            (_reminders?.canRemind ?? false) ? () => _sendReminder() : null,
+        onRelance: (_reminders?.canRemind ?? false)
+            ? (player) => _sendReminder(player: player)
+            : null,
+      ),
+    ];
+    if (NouveauDesign.actif) {
+      return _effectifNuit(columns, limite: limit, convoques: countedConvoked);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -736,64 +795,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         ),
         const SizedBox(height: 14),
         EffectifColumnsLayout(
-          columns: [
-            _EffectifAvatarColumn(
-              title: 'Convoqués',
-              color: _effectifConvokedColor,
-              players: _convokedPlayers,
-              acceptsDrops: true,
-              draggable: true,
-              onAccept: (player) =>
-                  _setEffectifStatus(player, ConvocationStatus.convoked),
-              onRemoveGuest: _removeGuestFromMatch,
-              onShowInfo: _showPlayerInfo,
-              locked: _locked || _busy,
-            ),
-            if (!_isInternalMatch)
-              _EffectifAvatarColumn(
-                title: ClubRules.waitlistPriorityEnabled
-                    ? 'Liste d’attente'
-                    : 'Non retenus',
-                color: _effectifWaitlistColor,
-                players: _waitlistedPlayers,
-                acceptsDrops: true,
-                draggable: true,
-                onAccept: (player) =>
-                    _setEffectifStatus(player, ConvocationStatus.notConvoked),
-                onShowInfo: _showPlayerInfo,
-                locked: _locked || _busy,
-              ),
-            _EffectifAvatarColumn(
-              title: 'Absents',
-              color: _effectifAbsentColor,
-              players: _absentPlayers,
-              acceptsDrops: true,
-              draggable: true,
-              onAccept: _markAbsent,
-              onShowInfo: _showPlayerInfo,
-              locked: _busy || _locked,
-            ),
-            _EffectifAvatarColumn(
-              title: 'Sans réponse',
-              countCoachApart: false,
-              color: _effectifNoResponseColor,
-              players: _unansweredPlayers,
-              acceptsDrops: true,
-              acceptsPlayer: (player) =>
-                  player.availabilityStatus == 'no_response',
-              draggable: true,
-              onAccept: (player) =>
-                  _setEffectifStatus(player, ConvocationStatus.notApplicable),
-              locked: _busy || _locked,
-              onShowInfo: _showPlayerInfo,
-              onRelanceAll: (_reminders?.canRemind ?? false)
-                  ? () => _sendReminder()
-                  : null,
-              onRelance: (_reminders?.canRemind ?? false)
-                  ? (player) => _sendReminder(player: player)
-                  : null,
-            ),
-          ],
+          columns: columns,
         ),
         const SizedBox(height: 16),
         if (!_locked && _effectifSaving) const Text('Enregistrement…'),

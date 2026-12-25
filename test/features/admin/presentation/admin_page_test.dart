@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_page.dart';
@@ -555,6 +556,98 @@ void main() {
 
       expect(find.byType(SnackBar), findsOneWidget);
       expect(find.text('Saison 2026-2027'), findsOneWidget);
+    });
+  });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    testWidgets('chaque membre a sa page, et la quitte s’il est supprimé',
+        (tester) async {
+      repository.profiles = [
+        _profile('p-1', 'Karim', status: 'active'),
+        _profile('p-2', 'Émile', status: 'active'),
+      ];
+      roster.seasonId = 's-1';
+      contacts.byProfile['p-1'] = const PrivateDetails(phone: '0611223344');
+      await pumpAdmin(tester);
+
+      await tester.enterText(find.byType(TextField), 'emi');
+      await tester.pump();
+      expect(find.text('Émile'), findsOneWidget);
+      expect(find.text('Karim'), findsNothing);
+      await tester.enterText(find.byType(TextField), '');
+      await tester.pump();
+
+      await tester.tap(find.text('Karim'));
+      await tester.pumpAndSettle();
+      expect(find.text('Appeler'), findsOneWidget);
+
+      await tester.tap(find.text('Téléphone'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('member-contact-phone')),
+        '07 00 00 00 01',
+      );
+      await tester.tap(find.byKey(const Key('member-contact-save')));
+      await tester.pumpAndSettle();
+      expect(contacts.saved, [('p-1', '07 00 00 00 01')]);
+
+      await tester.tap(find.text('Archiver le compte'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NuitBouton, 'Annuler'));
+      await tester.pumpAndSettle();
+      expect(repository.statusChanges, isEmpty);
+
+      await tester.tap(find.text('Supprimer le compte'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NuitBouton, 'Supprimer le compte'));
+      await tester.pumpAndSettle();
+      expect(repository.deletedAccounts, ['p-1']);
+      expect(find.text('Chercher un joueur'), findsOneWidget);
+    });
+
+    testWidgets('refuser une demande la supprime après confirmation',
+        (tester) async {
+      repository.profiles = [_profile('p-2', 'Maxime', status: 'pending')];
+      await pumpAdmin(tester);
+      await tester.tap(find.text('Refuser et supprimer'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Refuser et supprimer'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repository.deletedAccounts, ['p-2']);
+    });
+
+    testWidgets('un joueur sans compte a sa page lui aussi', (tester) async {
+      repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
+      roster
+        ..seasonId = 's-1'
+        ..players = const [
+          RosterPlayer(
+            id: 'f-1',
+            firstName: 'Samba',
+            lastName: '',
+            isGoalkeeper: true,
+            isCoach: false,
+            isActive: true,
+            linkedProfileId: null,
+            linkedProfileName: null,
+            linkedProfileUsername: null,
+          ),
+        ];
+      await pumpAdmin(tester);
+      expect(find.text('Dans l’effectif, sans compte'), findsOneWidget);
+      expect(find.text('Hors de l’effectif'), findsOneWidget);
+      await tester.tap(find.text('Samba'));
+      await tester.pumpAndSettle();
+      expect(find.text('Relier à un compte'), findsOneWidget);
+      expect(find.byKey(const ValueKey('role-admin')), findsNothing);
     });
   });
 }
