@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -18,11 +20,18 @@ import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repo
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/dessins_match_nuit.dart';
 
 /// Ouvre la feuille de vote « Homme du match » par le bas. Réutilisable
 /// depuis n'importe quelle carte (Accueil, fiche du match, lien de
 /// notification).
 Future<void> showMotmVoteSheet(BuildContext context, String matchId) {
+  if (NouveauDesign.actif) {
+    return nuitFeuilleLibre<void>(
+      context,
+      contenu: (_) => MotmVoteSheet(matchId: matchId),
+    );
+  }
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -49,6 +58,11 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
   bool _isSubmitting = false;
   String? _error;
 
+  /// Nouveau design : le joueur touché. La même feuille demande alors si on
+  /// vote pour lui, puis revient à la liste, là où on l'avait laissée.
+  SportMotmCandidate? _choisi;
+  double _hauteur = 0;
+
   Future<void> _cast(SportMotmCandidate candidate, String name) async {
     if (_isSubmitting) return;
     final confirmed = await showDialog<bool>(
@@ -70,7 +84,11 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await _envoie(candidate);
+  }
 
+  Future<void> _envoie(SportMotmCandidate candidate) async {
+    if (_isSubmitting) return;
     // `ref` n'est plus utilisable si la feuille est fermée pendant l'envoi.
     final container = ProviderScope.containerOf(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -133,6 +151,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
           const <MatchCompositionEntry>[])
         entry.participantId: entry,
     };
+    if (NouveauDesign.actif) return _nuit(voteAsync, cancelled, entries);
     final theme = Theme.of(context);
 
     Widget body;
@@ -170,6 +189,44 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
     );
   }
 
+  Widget _nuit(
+    AsyncValue<SportMotmVote?> vote,
+    bool cancelled,
+    Map<String, MatchCompositionEntry> entries,
+  ) =>
+      NotificationSeenMarker(
+        matchId: widget.matchId,
+        kinds: const ['motm_open', 'motm_result_general', 'motm_result_winner'],
+        child: _VoteNuit(
+          vote: vote,
+          annule: cancelled,
+          joueurs: entries,
+          choisi: _choisi,
+          envoi: _isSubmitting,
+          erreur: _error,
+          surChoix: (c) {
+            _hauteur = Scrollable.maybeOf(context)?.position.pixels ?? 0;
+            setState(() {
+              _choisi = c;
+              _error = null;
+            });
+          },
+          surRetour: _retour,
+          surVote: () => _envoie(_choisi!),
+          surReessaie: () =>
+              ref.invalidate(sportMotmVoteProvider(widget.matchId)),
+        ),
+      );
+
+  void _retour() {
+    setState(() => _choisi = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final place = Scrollable.maybeOf(context)?.position;
+      place?.jumpTo(_hauteur.clamp(0, place.maxScrollExtent));
+    });
+  }
+
   Widget _content(
     BuildContext context,
     SportMotmVote? vote,
@@ -182,10 +239,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       return const _Note('Scrutin annulé.');
     }
     if (vote.isClosed) {
-      final ranked = vote.candidates
-          .where((c) => (c.votesCount ?? 0) > 0)
-          .toList()
-        ..sort((a, b) => (b.votesCount ?? 0).compareTo(a.votesCount ?? 0));
+      final ranked = _classes(vote);
       if (ranked.isEmpty) return const _Note('Aucun vote exprimé.');
       return Column(
         children: [
@@ -213,10 +267,8 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
     if (!vote.isEligibleVoter) {
       return const _Note('Seuls les présents votent. Toi, tu regardes.');
     }
-    String nameOf(SportMotmCandidate c) =>
-        entries[c.participantId]?.displayName ?? c.displayName;
-    final choosable = vote.candidates.where((c) => c.canChoose).toList()
-      ..sort((a, b) => compareNames(nameOf(a), nameOf(b)));
+    String nameOf(SportMotmCandidate c) => _nomDe(c, entries);
+    final choosable = _aChoisir(vote, entries);
     if (choosable.isEmpty) return const _Note('Personne à qui donner ta voix.');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,6 +297,301 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
       ],
     );
   }
+}
+
+String _nomDe(
+  SportMotmCandidate c,
+  Map<String, MatchCompositionEntry> entries,
+) =>
+    entries[c.participantId]?.displayName ?? c.displayName;
+
+/// Ceux pour qui on peut voter, par ordre alphabétique.
+List<SportMotmCandidate> _aChoisir(
+  SportMotmVote vote,
+  Map<String, MatchCompositionEntry> entries,
+) =>
+    vote.candidates.where((c) => c.canChoose).toList()
+      ..sort(
+        (a, b) => compareNames(_nomDe(a, entries), _nomDe(b, entries)),
+      );
+
+/// Ceux qui ont eu des voix, le plus de voix d'abord.
+List<SportMotmCandidate> _classes(SportMotmVote vote) =>
+    vote.candidates.where((c) => (c.votesCount ?? 0) > 0).toList()
+      ..sort((a, b) => (b.votesCount ?? 0).compareTo(a.votesCount ?? 0));
+
+/// Le contenu de la feuille dans le nouveau design.
+class _VoteNuit extends StatelessWidget {
+  const _VoteNuit({
+    required this.vote,
+    required this.annule,
+    required this.joueurs,
+    required this.choisi,
+    required this.envoi,
+    required this.erreur,
+    required this.surChoix,
+    required this.surRetour,
+    required this.surVote,
+    required this.surReessaie,
+  });
+
+  final AsyncValue<SportMotmVote?> vote;
+  final bool annule;
+  final Map<String, MatchCompositionEntry> joueurs;
+  final SportMotmCandidate? choisi;
+  final bool envoi;
+  final String? erreur;
+  final ValueChanged<SportMotmCandidate> surChoix;
+  final VoidCallback surRetour;
+  final VoidCallback surVote;
+  final VoidCallback surReessaie;
+
+  Widget _photo(SportMotmCandidate c, double taille) {
+    final e = joueurs[c.participantId];
+    return PlayerAvatar(
+      photoUrl: e?.photoUrl,
+      name: _nomDe(c, joueurs),
+      lastName: e?.lastInitial,
+      isGoalkeeper: c.isGoalkeeper,
+      size: taille,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = choisi;
+    if (c != null) return _question(c);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          namesRoute: true,
+          child: Text('Homme du match', style: NuitTexte.grand),
+        ),
+        ..._contenu(context),
+      ],
+    );
+  }
+
+  Widget _question(SportMotmCandidate c) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              _photo(c, 54),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    'Voter pour ${_nomDe(c, joueurs)}\u00A0?',
+                    style: NuitTexte.grand,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          _mot('Ton vote est définitif.'),
+          if (erreur != null) NuitPrecision(erreur!, alerte: true),
+          const SizedBox(height: 20),
+          NuitDuo(
+            NuitBouton.noir('Annuler', onTap: envoi ? null : surRetour),
+            NuitBouton.rouge('Voter', occupe: envoi, onTap: surVote),
+          ),
+        ],
+      );
+
+  static Widget _mot(String texte) => Padding(
+        padding: const EdgeInsets.only(top: 26, bottom: 4),
+        child: Text(texte, style: NuitTexte.texte.enGris),
+      );
+
+  List<Widget> _contenu(BuildContext context) {
+    final fermer = NuitBouton.noir(
+      'Fermer',
+      onTap: () => Navigator.of(context).maybePop(),
+    );
+    List<Widget> avec(List<Widget> haut, [Widget? bas]) =>
+        [...haut, const SizedBox(height: 20), bas ?? fermer];
+    if (annule) return avec([_mot('Match annulé : pas de vote.')]);
+    return vote.when(
+      loading: () => const [NuitSeule.attend()],
+      error: (_, __) => avec(
+        [_mot('Vote indisponible pour le moment.')],
+        NuitDuo(fermer, NuitBouton.rouge('Réessayer', onTap: surReessaie)),
+      ),
+      data: (v) => avec(_ouvert(v)),
+    );
+  }
+
+  List<Widget> _ouvert(SportMotmVote? v) {
+    if (v == null) {
+      return [_mot('Le vote s’ouvre une fois le résultat validé.')];
+    }
+    if (v.state == SportMotmVoteState.cancelled) {
+      return [_mot('Le vote a été annulé.')];
+    }
+    if (v.isClosed) {
+      final l = _classes(v);
+      if (l.isEmpty) return [_mot('Personne n’a voté.')];
+      var rang = 0;
+      return [
+        const SizedBox(height: 10),
+        NuitLignesFeuille([
+          for (final (i, c) in l.indexed)
+            _ligne(
+              c,
+              rang: i > 0 && l[i - 1].votesCount == c.votesCount
+                  ? rang
+                  : rang = i + 1,
+              apres: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (c.isWinner) ...[
+                    const DessinMatchNuit.couronne(),
+                    const SizedBox(width: 12),
+                  ],
+                  Text('${c.votesCount}\u00A0voix', style: NuitTexte.texte),
+                ],
+              ),
+            ),
+        ]),
+      ];
+    }
+    if (!v.isOpen) {
+      return [_mot('Le vote s’ouvre après la validation du compte rendu.')];
+    }
+    final f = v.closesAt?.toClub();
+    final ferme = f == null
+        ? null
+        : 'Le vote ferme ${nuitJourSemaine(f)} à ${nuitHeure(f)}.';
+    if (v.hasVoted) {
+      return [
+        const SizedBox(height: 26),
+        Row(
+          children: [
+            const Icon(NuitIcones.check, size: 24, color: NuitCouleurs.gagne),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Vote enregistré', style: NuitTexte.texte.enDemi),
+            ),
+          ],
+        ),
+        if (ferme != null) Text(ferme, style: NuitTexte.texte.enGris),
+      ];
+    }
+    if (!v.isEligibleVoter) {
+      return [_mot('Seuls les présents votent. Toi, tu regardes.')];
+    }
+    final l = _aChoisir(v, joueurs);
+    if (l.isEmpty) return [_mot('Personne à qui donner ta voix.')];
+    return [
+      if (ferme != null) ...[
+        const SizedBox(height: 8),
+        Text(ferme, style: NuitTexte.texte.enGris),
+      ],
+      const SizedBox(height: 11),
+      NuitLignesFeuille([
+        for (final c in l)
+          _ligne(c, apres: _faits(c), onTap: () => surChoix(c)),
+      ]),
+    ];
+  }
+
+  Widget? _faits(SportMotmCandidate c) {
+    if (c.goals <= 0 && c.assists <= 0) return null;
+    Widget fait(Widget dessin, String texte) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            dessin,
+            const SizedBox(width: 6),
+            Text(texte, style: NuitTexte.petit),
+          ],
+        );
+    return Wrap(
+      alignment: WrapAlignment.end,
+      spacing: 12,
+      runSpacing: 2,
+      children: [
+        if (c.goals > 0)
+          fait(
+            const DessinMatchNuit.balle(),
+            AppFormats.counted(c.goals, 'but'),
+          ),
+        if (c.assists > 0)
+          fait(
+            const DessinMatchNuit.crampon(),
+            AppFormats.counted(c.assists, 'passe'),
+          ),
+      ],
+    );
+  }
+
+  Widget _ligne(
+    SportMotmCandidate c, {
+    int? rang,
+    Widget? apres,
+    VoidCallback? onTap,
+  }) =>
+      MergeSemantics(
+        child: Semantics(
+          button: onTap != null,
+          child: NuitAppui(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: LayoutBuilder(
+                  builder: (context, place) => Row(
+                    children: [
+                      if (rang != null) ...[
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 18),
+                          child: Text(
+                            '$rang',
+                            textAlign: TextAlign.right,
+                            style: NuitTexte.texte.enGris.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      _photo(c, 40),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(_nomDe(c, joueurs), style: NuitTexte.texte),
+                            if (c.isGuest)
+                              Text('Invité', style: NuitTexte.petit.enGris),
+                          ],
+                        ),
+                      ),
+                      if (apres != null) ...[
+                        const SizedBox(width: 12),
+                        ConstrainedBox(
+                          constraints:
+                              BoxConstraints(maxWidth: place.maxWidth * .52),
+                          child: apres,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 class _Note extends StatelessWidget {

@@ -11,3 +11,4 @@
   À vérifier sur un vrai téléphone : le choix du fichier à importer (essayé ici avec un faux fichier).
 - Ton prono et le classement des pronos : fait. L'onglet « Prono » du match et l'onglet « Prono » des Stats montrent ces morceaux ; leur cadre vient des lots C et B. Deux précisions : « Tu peux le changer jusqu'à 9h45, dimanche 10 janvier. » donne la date entière quand le match est à plus d'une semaine ; les dernières rencontres restent cinq au plus, trois par rangée.
 - La ligne d'un match dans le calendrier (`match_history_card.dart`) : pas touchée, son dessin vient du calendrier (lot B).
+- Vote de l'Homme du match : fait. Le lien « Voter pour l'Homme du match » de la fenêtre du match vient du lot C. À vérifier sur un vrai téléphone : le retour à la liste, au même endroit, après « Annuler ».
