@@ -9,3 +9,5 @@
 - Ajouter un match passé, importer l'historique : fait. Les dispositifs sont ceux de l'appli (« 4-3-3 offensif »…), plus nombreux que sur la maquette. L'import part dès qu'on touche « Importer 42 matchs », sans deuxième question, comme la maquette.
 - Fiche d'un match archivé : le cadre, les messages et « Supprimer le match » sont faits. La fenêtre du match et la liste des joueurs viennent du lot C : elles changeront quand les branches seront réunies.
   À vérifier sur un vrai téléphone : le choix du fichier à importer (essayé ici avec un faux fichier).
+- Ton prono et le classement des pronos : fait. L'onglet « Prono » du match et l'onglet « Prono » des Stats montrent ces morceaux ; leur cadre vient des lots C et B. Deux précisions : « Tu peux le changer jusqu'à 9h45, dimanche 10 janvier. » donne la date entière quand le match est à plus d'une semaine ; les dernières rencontres restent cinq au plus, trois par rangée.
+- La ligne d'un match dans le calendrier (`match_history_card.dart`) : pas touchée, son dessin vient du calendrier (lot B).

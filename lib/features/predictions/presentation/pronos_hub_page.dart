@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'pronos_hub_ranking_sections.dart';
 part 'pronos_hub_components.dart';
+part 'pronos_hub_nuit.dart';
 
 enum _PronosCategory { matches, general }
 
@@ -70,6 +72,12 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
       _PronosCategory.general => const _GeneralRankingsSection(),
     };
 
+    if (NouveauDesign.actif && _category == _PronosCategory.general) {
+      return const NuitPage(
+        titre: 'Classements',
+        corps: _GeneralRankingsSection(),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: PfAppBar(

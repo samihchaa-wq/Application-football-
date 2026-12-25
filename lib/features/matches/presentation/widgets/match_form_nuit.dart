@@ -202,6 +202,70 @@ class NuitPrecision extends StatelessWidget {
       );
 }
 
+/// Un mot ou un nombre qui change : le nouveau glisse en place, d'en dessous
+/// s'il monte, d'au-dessus s'il descend.
+class NuitRoule extends StatefulWidget {
+  const NuitRoule({
+    required this.texte,
+    required this.style,
+    this.nombre,
+    super.key,
+  });
+
+  final String texte;
+  final TextStyle style;
+  final num? nombre;
+
+  @override
+  State<NuitRoule> createState() => _NuitRouleState();
+}
+
+class _NuitRouleState extends State<NuitRoule>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 350),
+    value: 1,
+  );
+  double _sens = 1;
+
+  @override
+  void didUpdateWidget(NuitRoule ancien) {
+    super.didUpdateWidget(ancien);
+    if (ancien.texte == widget.texte) return;
+    final a = ancien.nombre, b = widget.nombre;
+    _sens = a != null && b != null && b < a ? -1 : 1;
+    if (!NuitMouvement.calme(context)) _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, enfant) {
+          final t = NuitMouvement.doux.transform(_c.value);
+          return Transform.translate(
+            offset: Offset(0, 8 * _sens * (1 - t)),
+            child: Opacity(opacity: t.clamp(0, 1), child: enfant),
+          );
+        },
+        child: Semantics(
+          liveRegion: true,
+          child: Text(
+            widget.texte,
+            style: widget.style.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      );
+}
+
 /// Moins, un nombre, plus. Le changement est donné tout de suite.
 class NuitCompteur extends StatelessWidget {
   const NuitCompteur({
@@ -270,18 +334,12 @@ class NuitCompteur extends StatelessWidget {
           ),
           SizedBox(
             width: 36,
-            child: Semantics(
-              liveRegion: true,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  v == null ? '–' : '$v',
-                  textAlign: TextAlign.center,
-                  style: (grand ? NuitTexte.grand : NuitTexte.texte.enDemi)
-                      .copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: NuitRoule(
+                texte: v == null ? '–' : '$v',
+                nombre: v,
+                style: grand ? NuitTexte.grand : NuitTexte.texte.enDemi,
               ),
             ),
           ),
