@@ -141,9 +141,8 @@ class FilmNuitState extends State<FilmNuit>
           final dessin = rec.endRecording();
           final image = await dessin.toImage(l, h);
           dessin.dispose();
-          final octets = await image.toByteData(
-            format: ui.ImageByteFormat.rawStraightRgba,
-          );
+          const brut = ui.ImageByteFormat.rawStraightRgba;
+          final octets = await image.toByteData(format: brut);
           image.dispose();
           _ecusson = octets?.buffer.asUint8List();
         } catch (_) {
@@ -872,10 +871,8 @@ class _Image extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Composition',
-                          style: NuitTexte.score.copyWith(
-                            height: 48 / 44,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style:
+                              NuitTexte.score.enDemi.copyWith(height: 48 / 44),
                         ),
                       ),
                       de: const Offset(0, 26),
@@ -930,10 +927,7 @@ class _Image extends StatelessWidget {
   Widget _quand(double ra) {
     final p = plan;
     final quand = p.data.kickoffAt?.toClub();
-    final date = NuitTexte.grand.copyWith(
-      height: 32 / 24,
-      fontWeight: FontWeight.w600,
-    );
+    final date = NuitTexte.grand.enFort.copyWith(height: 32 / 24);
     final lignes = [
       if (quand != null) ...[
         Text(
