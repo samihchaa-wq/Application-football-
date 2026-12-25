@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
+import 'package:petit_filet/core/nuit/nuit_equilibre.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
@@ -487,10 +488,12 @@ class NuitSeule extends StatelessWidget {
               Text(titre, style: NuitTexte.grand, textAlign: TextAlign.center),
               if (texte != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  texte!,
-                  style: NuitTexte.texte.enGris,
-                  textAlign: TextAlign.center,
+                NuitEquilibre(
+                  child: Text(
+                    texte!,
+                    style: NuitTexte.texte.enGris,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ],
               if (bouton != null) ...[

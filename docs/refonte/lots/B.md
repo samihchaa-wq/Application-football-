@@ -10,10 +10,9 @@ Pas fait : la page `/admin/matches` (`matches_page.dart`) garde l'ancien dessin,
 
 Ce qui dépend des autres lots :
 
-- **Lot D**, `pronos_hub_page.dart` : ouvrir `CalendrierNuit(focusMatchId: …)` quand la catégorie est « matchs ». D'ici là, un bouton « Nouvel événement » reste au-dessus de la liste, au lieu du « + » en haut.
+- `pronos_hub_page.dart` : fait à la réunion des lots.
 - **Lot C**, `admin_match_options_button.dart` : le crayon ouvre encore l'ancien menu, la maquette veut une feuille en bas.
-- **Lot A**, `NuitPage` : à 320 px et 160 %, le titre « Calendrier » se coupe au milieu du mot.
-- **Lot A**, `NuitOnglets` : dans Stats, les onglets de période font 50 px de haut, la maquette dit 46. `NuitSeule` : le texte n'est pas réparti sur deux lignes égales.
+- `NuitPage` (titre coupé) et `NuitSeule` (texte sur deux lignes égales) : corrigés à la réunion des lots. Les onglets font 50 px, la mesure du socle.
 
 ## Statistiques
 
@@ -27,7 +26,7 @@ Pas fait : l'onglet Prono garde l'ancien tableau, il appartient au lot D (`Ranki
 
 Fait : la fiche (période, six chiffres et leurs rangs, bilan, évolution, derniers matchs, badges), les six classements, l'armoire, la feuille d'un badge et celle de ses paliers, avec les écrans vides, comparés aux maquettes en photos à 390 px, puis à 320 px avec un texte à 160 %.
 
-Pas fait : les badges « jours sur l'appli » (Apprenti jongleur, Jongleur…). L'appli ne compte pas les jours où on l'ouvre : il faut d'abord les enregistrer dans la base.
+Pas fait : les badges « jours sur l'appli » (Apprenti jongleur, Jongleur…). La base compte déjà les jours où on ouvre l'appli ; il manque les quatre badges et leur calcul. À décider avant : un badge existe pour tous les clubs, donc ceux qui gardent l'ancien dessin les verraient aussi, alors qu'ils parlent d'un avatar qu'ils n'ont pas.
 
 À vérifier sur un vrai téléphone : les vraies photos et les vraies images des badges, et le retour d'un classement au même endroit de la fiche.
 

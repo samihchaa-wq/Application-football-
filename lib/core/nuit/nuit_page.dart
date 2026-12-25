@@ -171,7 +171,14 @@ class _NuitPageState extends State<NuitPage> {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(widget.titre, style: NuitTexte.grand),
+                  // Un mot seul rétrécit au lieu de se couper en deux.
+                  child: widget.titre.contains(RegExp('[ -]'))
+                      ? Text(widget.titre, style: NuitTexte.grand)
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(widget.titre, style: NuitTexte.grand),
+                        ),
                 ),
               ),
               for (final a in widget.actions) ...[const SizedBox(width: 4), a],
