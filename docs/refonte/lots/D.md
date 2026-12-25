@@ -12,4 +12,9 @@
 - Ton prono et le classement des pronos : fait. L'onglet « Prono » du match et l'onglet « Prono » des Stats montrent ces morceaux ; leur cadre vient des lots C et B. Deux précisions : « Tu peux le changer jusqu'à 9h45, dimanche 10 janvier. » donne la date entière quand le match est à plus d'une semaine ; les dernières rencontres restent cinq au plus, trois par rangée.
 - La ligne d'un match dans le calendrier (`match_history_card.dart`) : pas touchée, son dessin vient du calendrier (lot B).
 - Vote de l'Homme du match : fait. Le lien « Voter pour l'Homme du match » de la fenêtre du match vient du lot C. À vérifier sur un vrai téléphone : le retour à la liste, au même endroit, après « Annuler ».
-- Live, puis compte rendu : pas commencés. Notes pour la suite en haut de `docs/HANDOFF.md`.
+- Live : fait. Avant le match (placer, personne ne pilote, aucun coach désigné, vu par un joueur), pendant (le coach pilote, changements à valider, mi-temps, un autre pilote, vu par un joueur), prénoms sans portraits, prénoms longs, pas de réseau, terminé. Les mêmes fonctions qu'avant, les mêmes réglages du club.
+  Précision : avec le texte le plus grand (160 %) sur un très petit téléphone, le banc passe sous le terrain et deux étiquettes peuvent se toucher.
+  À vérifier sur un vrai téléphone : glisser un joueur du doigt, et le terrain qui reste à l'écran quand le banc défile.
+- Compte rendu : fait, dans l'onglet Live et dans sa propre page. « Retirer » est visible et marche aussi pour un joueur convoqué. « Compléter » mène au but sans buteur.
+  Le passage animé entre la saisie validée et la page du match terminé (le score qui s'envole) n'est pas fait.
+  À vérifier sur un vrai téléphone : déplacer un but par sa poignée, le clavier des minutes.

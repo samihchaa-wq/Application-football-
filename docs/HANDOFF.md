@@ -2,38 +2,21 @@
 
 **Actualisé le 25 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
-## Relais du lot D (25 décembre 2026, branche claude/lucid-hawking-5kl97u)
+## Les quatre lots réunis (25 décembre 2026, branche claude/eager-meitner-aiuk3o)
 
-**Demande de Samih** : « Fais le lot D, à l'identique des maquettes. Travaille sur ta propre branche. Ne fusionne rien dans main, ne touche pas à la base. Pousse après chaque écran. À la fin, dis-moi le nom de ta branche. »
+**Demande de Samih** : finir le nouveau design. Les lots A, B, C et D sont réunis sur cette branche ; le Live et le compte rendu, qui manquaient au lot D, y sont écrits. Rien dans `main`, rien en ligne, aucune migration appliquée.
 
-**Fait et poussé, 5 écrans sur 7** (dernier code : `549e5c2d`) : équipes et stades ; créer ou modifier un match ou un événement ; match passé, import et match archivé ; ton prono et classement ; vote de l'Homme du match. Écarts et points à vérifier sur téléphone : `refonte/lots/D.md`. Chaque écran a été photographié en 390 et en 320 avec texte ×1,6, puis comparé à sa maquette. Au dernier contrôle : analyse sans remarque, essais verts sur `test/architecture` et `test/features/sports_management/presentation`. La suite entière n'a pas été lancée.
+- Détail écran par écran : `refonte/lots/A.md` à `D.md`.
+- Live et compte rendu partagent le terrain du lot C (`terrain_nuit.dart`, partie `terrain_nuit_live.dart` : banc à gauche, terrain qui reste à l'écran, repères de passage, prénoms sans photo). Leurs bulles : `live_nuit.dart` et `rendu_nuit.dart`. Leurs essais en photos : `live_test.dart` et `compte_rendu_test.dart`, dans `test/architecture/nouveau_design/`.
+- « Calendrier » s'ouvre aussi dans le nouveau dessin quand on vient d'un lien vers un match (`pronos_hub_page.dart`).
 
 **Reste** :
 
-1. **Live** : aucune ligne écrite. Maquette `refonte/valides/3-live.html`, sources `refonte/sources/3-live` (`live.js`, `live.css`, `cas.js`). Code : `lib/features/match_live/presentation/`.
-2. **Compte rendu** : pas commencé, sources pas lues. Maquette `refonte/valides/4-compte-rendu.html`, sources `refonte/sources/4-compte-rendu` (`rendu.js`, `rendu.css`). Code : `match_report_page.dart` et `match_goal_actions_editor.dart`.
-
-**Relevé pour le Live** :
-
-- Situations à couvrir : placer les joueurs, personne ne pilote, aucun coach, vu par un joueur, le coach pilote, changement à valider, mi-temps, un autre pilote, prénoms sans portraits, cinq au milieu avec prénoms longs, pas de réseau, terminé.
-- Le terrain et le banc actuels (`formation_pitch_editor.dart`, `match_squad_editor.dart`, `composition_pitch.dart`) sont hors du lot D : ne pas les modifier. Idée non commencée : un terrain neuf dans `match_live/presentation/widgets/`, partagé avec le compte rendu, qui appelle les fonctions existantes (`_handlePitchDrop`, `_stage`, `_validatePending`, `_dropOnSlot`, `_moveToBench`). Les places de la maquette sont celles de `football_formation.dart` ; reprendre aussi l'association joueur/poste de l'éditeur (anciennes places du 4-4-2, `slotLabel`).
-- La maquette met « Démarrer le match » et « Valider » dans une barre fixe en bas. Or l'onglet Live est posé dans la page du match, qui vient du lot C : regarder comment y placer cette barre.
-- Garder les réglages du club (`ClubRules.enabled(ClubFeature.live…)`) et les messages existants.
-- Défaut connu du compte rendu : un joueur convoqué ne peut pas être retiré ; la maquette lui donne un bouton « Retirer » visible.
-
-**Déjà prêt, à réutiliser** : `match_form_nuit.dart` (`NuitRoule` pour un nombre qui change, `NuitGrille`, `NuitCompteur`, `nuitListe`, `nuitUnChoix`), `dessins_match_nuit.dart` (ballon, chaussure, couronne, lecteur de tracés).
-
-**Méthode suivie** : au début de `build`, `if (NouveauDesign.actif) return _nuit(...)`, mêmes fonctions et mêmes données, jamais de copie de la logique. Un essai par écran dans `test/architecture/nouveau_design/` avec `photo_outils.dart` ; exemple :
-
-```bash
-SORTIE=/tmp/refonte/petit LARGEUR=320 TEXTE=1.6 flutter test --no-pub test/architecture/nouveau_design/vote_test.dart
-```
-
-Les petits scripts de cette session étaient dans `/tmp` et ne sont pas gardés. Les pages 3 et 4 sont lentes à photographier (3D) : ma tentative a été arrêtée avant la fin.
-
-**Règles posées par Samih, `AGENTS.md` et `refonte/LOTS.md`** : rien dans `main`, pas de demande de fusion sans la sienne, aucune écriture ni migration dans la base, seulement les fichiers du lot D, ancienne appli inchangée quand l'interrupteur est éteint, dépôt public sans vrai nom.
-
-**GitHub** : deux envois refusés (reconnexion demandée), puis l'accès est revenu ; `549e5c2d` a été relu sur GitHub.
+1. Essais sur de vrais téléphones : la liste est dans les quatre notes de lot.
+2. Réponse de Samih sur les trois écarts du lot D (création d'un match) : `refonte/lots/D.md`.
+3. Deux animations de maquette pas faites : de l'accueil vers la fiche du match (lot C), et du compte rendu validé vers la page du match terminé (lot D).
+4. Les paliers en jours d'appli demandent une donnée que la base n'enregistre pas encore.
+5. Mise en ligne seulement après le « oui » de Samih : migrations d'abord, club de démo d'abord, puis les réglages cachés que le club a changés.
 
 ## Nouveau design : où en est le code (24 décembre 2026)
 
@@ -42,11 +25,7 @@ Rien n'est en ligne, rien n'est fusionné, la migration de l'interrupteur n'est 
 
 - **Lot A écrit en entier**, accueil 3D, avatars et gestionnaire compris.
   Détail et reste à faire : `refonte/lots/A.md`.
-- **À faire ensuite, dans l'ordre** : essayer le lot A sur de vrais
-  téléphones ; prendre la
-  branche du lot B (`codex/lot-b-petitfilet`) puis celle du lot C ; faire le
-  lot D (5 écrans sur 7, voir ci-dessus) ; relancer tous les essais ; mise en ligne
-  seulement après le « oui » de Samih, les deux migrations d'abord.
+- **La suite** : voir la section du dessus, les quatre lots sont réunis.
 - Poids de l'appli web, sans le gestionnaire neuf (chargé à part) : 5,1 Mo
   (limite 6), 1,46 Mo compressé (limite 1,7).
 - **Lots B, C, D** : voir `refonte/LOTS.md`, un par compte d'IA.
