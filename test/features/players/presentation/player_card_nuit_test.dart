@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
+import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
+import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/badges/domain/badge_admin_access.dart';
+import 'package:petit_filet/features/badges/presentation/armoire_page.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/players/data/player_card_repository.dart';
+import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
+import 'package:petit_filet/features/players/data/roster_repository.dart';
+import 'package:petit_filet/features/players/presentation/player_card_page.dart';
+import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
+import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
+
+/// La fiche joueur, les classements et l'armoire du nouveau design.
+const _cle = (profileId: 'p1', fullName: 'Karim Ben', isGoalkeeper: false);
+
+PlayerStatistics _joueur(String nom, int matchs, int buts, {int gagnes = 0}) =>
+    PlayerStatistics(
+      period: StatisticsPeriod.current,
+      periodLabel: '2026-2027',
+      rank: 1,
+      displayOrder: 1,
+      playerName: nom.split(' ').first,
+      fullName: nom,
+      profileId: nom == 'Karim Ben' ? 'p1' : nom,
+      isGoalkeeper: false,
+      matchesPlayed: matchs,
+      wins: gagnes,
+      draws: 0,
+      losses: matchs - gagnes,
+      goals: buts,
+      assists: 0,
+      hdm: 0,
+      cleanSheets: 0,
+    );
+
+final _effectif = [
+  _joueur('Karim Ben', 3, 2, gagnes: 3),
+  _joueur('Hugo Roy', 8, 5, gagnes: 4),
+];
+
+BadgeDef _badge(String code, String nom, {bool secret = false}) => BadgeDef(
+      code: code,
+      name: nom,
+      description: 'Ce qu’il faut faire.',
+      emoji: 'x',
+      imageUrl: null,
+      color: null,
+      family: 'joueur',
+      kind: 'tier',
+      category: 'saison',
+      metric: secret ? null : 'goals_season',
+      threshold: 5,
+      sortOrder: 1,
+      secret: secret,
+    );
+
+void main() {
+  setUp(() => NouveauDesign.regle(actif: true));
+  tearDown(() => NouveauDesign.regle(actif: false));
+
+  Future<void> ouvre(
+    WidgetTester tester,
+    Widget page, {
+    PlayerCardDetails? fiche,
+    Armoire? armoire,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 2600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          clubModulesProvider.overrideWith(
+            (ref) async => const ClubModules.allEnabled(),
+          ),
+          openSeasonIdProvider.overrideWith((ref) async => null),
+          for (final p in StatisticsPeriod.values)
+            statisticsPeriodProvider(p).overrideWith(
+              (ref) async => StatisticsPeriodData(
+                period: p,
+                label: '2026-2027',
+                players: _effectif,
+              ),
+            ),
+          teamStatisticsPeriodProvider
+              .overrideWith((ref, p) async => throw StateError('non lu')),
+          playerCardDetailsProvider(_cle).overrideWith(
+            (ref) async =>
+                fiche ??
+                PlayerCardDetails(
+                  firstName: 'Karim',
+                  photoUrl: null,
+                  profileId: 'p1',
+                  recentMatches: [
+                    PlayerMatchLine(
+                      matchId: 'm',
+                      date: DateTime(DateTime.now().year, 11, 29),
+                      opponentName: 'US Clairval',
+                      ownScore: 4,
+                      opponentScore: 0,
+                      isHome: false,
+                      matchType: 'championnat',
+                      goals: 2,
+                      assists: 1,
+                      isManOfTheMatch: false,
+                    ),
+                  ],
+                ),
+          ),
+          playerSeasonStatsProvider(_cle).overrideWith((ref) async => const []),
+          playerCardBadgesProvider('p1').overrideWith((ref) async => const []),
+          statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
+          if (armoire != null)
+            myArmoireProvider.overrideWith((ref) async => armoire),
+          myFeaturedCodesProvider.overrideWith((ref) async => {'porte'}),
+          canManageBadgesProvider.overrideWithValue(false),
+          badgeCatalogProvider.overrideWith((ref) async => const []),
+          badgeHoldersProvider.overrideWith((ref) async => const {}),
+        ],
+        child: MaterialApp(home: page),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('la fiche écrit les rangs et les matchs en mots', (tester) async {
+    await ouvre(tester, const PlayerCardPage(playerKey: _cle));
+
+    expect(find.text('Saison 2026-2027'), findsOneWidget);
+    // Trois matchs seulement : ses moyennes ne sont pas classées.
+    expect(find.text('Moins de 5 matchs'), findsNWidgets(2));
+    expect(find.text('2e du club'), findsNWidgets(2));
+    expect(find.text('Pas classé'), findsNWidgets(2));
+    // Gagné 4-0 à l'extérieur : l'équipe qui reçoit d'abord.
+    expect(find.text('0 – 4'), findsOneWidget);
+    expect(find.text('Gagné'), findsOneWidget);
+    expect(find.text('29 novembre\nChampionnat, extérieur'), findsOneWidget);
+    expect(find.text('2 buts'), findsOneWidget);
+    expect(find.text('1 passe'), findsOneWidget);
+    expect(find.text('Aucun badge gagné pour l’instant.'), findsOneWidget);
+  });
+
+  testWidgets('sans aucun match : pas de fiche', (tester) async {
+    await ouvre(
+      tester,
+      const PlayerCardPage(
+        playerKey: _cle,
+      ),
+      fiche: const PlayerCardDetails(
+        firstName: 'Karim',
+        photoUrl: null,
+        profileId: null,
+        recentMatches: [],
+      ),
+    );
+    expect(
+      find.text('Aucun match suivi dans l’application pour l’instant.'),
+      findsOneWidget,
+    );
+    // Sans compte, pas de badges.
+    expect(find.text('Badges'), findsNothing);
+  });
+
+  testWidgets('le classement met à part ceux qui ont trop peu joué',
+      (tester) async {
+    await ouvre(
+      tester,
+      const PlayerStatRankingPage(
+        stat: PlayerStat.winRate,
+        initialPeriod: StatisticsPeriod.current,
+        playerKey: _cle,
+      ),
+    );
+    final note = tester.getCenter(find.text('Pas classés : moins de 5 matchs'));
+    expect(tester.getCenter(find.text('Hugo')).dy, lessThan(note.dy));
+    expect(tester.getCenter(find.text('Karim')).dy, greaterThan(note.dy));
+    expect(find.text('–'), findsOneWidget);
+  });
+
+  testWidgets('l’armoire cache le nom d’un badge que personne n’a',
+      (tester) async {
+    await ouvre(
+      tester,
+      const ArmoirePage(),
+      armoire: Armoire(
+        validated: [
+          ArmoireBadge(
+            def: _badge('porte', 'Buteur'),
+            state: BadgeState.validated,
+            displayValue: 7,
+          ),
+        ],
+        inProgress: const [],
+        locked: [
+          ArmoireBadge(
+            def: _badge('custom_a', 'Secret', secret: true),
+            state: BadgeState.locked,
+          ),
+        ],
+      ),
+    );
+    expect(find.text('Arboré'), findsOneWidget);
+    expect(find.text('Mystère'), findsOneWidget);
+    expect(find.text('Secret'), findsNothing);
+    expect(find.text('1 badge'), findsNWidgets(2));
+
+    await tester.tap(find.text('Buteur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Personne ne l’a encore obtenu'), findsOneWidget);
+    expect(find.text('Ne plus arborer'), findsOneWidget);
+  });
+}

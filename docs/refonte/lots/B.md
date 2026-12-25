@@ -21,3 +21,11 @@ Fait : Joueurs (tri, rangs, badge à droite du nom, ta ligne en blanc, chiffres 
 Pas fait : l'onglet Prono garde l'ancien tableau, il appartient au lot D (`RankingsPanel`, maquette `pronos-vote`).
 
 À vérifier sur un vrai téléphone : le glissement des colonnes, et les vraies photos à côté des noms (l'essai n'avait que la silhouette).
+
+## Fiche joueur, classements, armoire à badges
+
+Fait : la fiche (période, six chiffres et leurs rangs, bilan, évolution, derniers matchs, badges), les six classements, l'armoire, la feuille d'un badge et celle de ses paliers, avec les écrans vides, comparés aux maquettes en photos à 390 px, puis à 320 px avec un texte à 160 %.
+
+Pas fait : les badges « jours sur l'appli » (Apprenti jongleur, Jongleur…). L'appli ne compte pas les jours où on l'ouvre : il faut d'abord les enregistrer dans la base.
+
+À vérifier sur un vrai téléphone : les vraies photos et les vraies images des badges, et le retour d'un classement au même endroit de la fiche.

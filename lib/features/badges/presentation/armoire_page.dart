@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -15,11 +16,14 @@ import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provid
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
+import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
 import 'package:petit_filet/features/badges/presentation/locked_badge_emblem.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+part 'armoire_nuit.dart';
 
 /// Armoire à badges : Validés · En cours · À débloquer.
 class ArmoirePage extends ConsumerWidget {
@@ -39,6 +43,14 @@ class ArmoirePage extends ConsumerWidget {
       ref.invalidate(featuredBadgesProvider);
       // Badges affichés à côté des prénoms (classements, statistiques).
       ref.invalidate(statisticsBadgeEmblemsProvider);
+      if (NouveauDesign.actif && context.mounted) {
+        nuitMot(
+          context,
+          nowFeatured
+              ? 'Ce badge est affiché à côté de ton nom.'
+              : 'Ce badge n’est plus affiché à côté de ton nom.',
+        );
+      }
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -54,6 +66,27 @@ class ArmoirePage extends ConsumerWidget {
         .watch(myFeaturedCodesProvider)
         .maybeWhen(data: (codes) => codes, orElse: () => const <String>{});
     final hasBadgeAdminAccess = ref.watch(canManageBadgesProvider);
+    Future<void> refresh() async {
+      ref.invalidate(badgeHoldersProvider);
+      ref.invalidate(myArmoireProvider);
+      ref.invalidate(myFeaturedCodesProvider);
+      await ref.read(myArmoireProvider.future);
+    }
+
+    if (NouveauDesign.actif) {
+      return NotificationSeenMarker(
+        kinds: const ['badge_unlocked'],
+        child: _ArmoireNuit(
+          armoire: armoireAsync,
+          portes: featured,
+          responsable: hasBadgeAdminAccess,
+          surPorte: (code, nowFeatured) =>
+              _toggleFeatured(context, ref, code, nowFeatured),
+          surVu: (badge) => _markSeen(ref, badge),
+          relit: refresh,
+        ),
+      );
+    }
 
     return NotificationSeenMarker(
       kinds: const ['badge_unlocked'],
@@ -70,12 +103,7 @@ class ArmoirePage extends ConsumerWidget {
           ],
         ),
         body: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(badgeHoldersProvider);
-            ref.invalidate(myArmoireProvider);
-            ref.invalidate(myFeaturedCodesProvider);
-            await ref.read(myArmoireProvider.future);
-          },
+          onRefresh: refresh,
           child: armoireAsync.when(
             loading: () => const Center(child: PfProgressIndicator()),
             error: (e, _) => ListView(
@@ -266,6 +294,13 @@ class _BadgeGrid extends StatelessWidget {
 const _gridColumns = 5;
 const _gridSpacing = 8.0;
 
+void _markSeen(WidgetRef ref, ArmoireBadge badge) {
+  final uid = ref.read(supabaseClientProvider).auth.currentUser?.id;
+  if (uid == null) return;
+  ref.read(badgeRepositoryProvider).markBadgeSeen(uid, badge.def.code);
+  ref.invalidate(myArmoireProvider);
+}
+
 String? badgeValueLabel(ArmoireBadge badge) =>
     baremeLabelFor(badge.def.metric, badge.displayValue);
 
@@ -375,16 +410,7 @@ class _BadgeTile extends ConsumerWidget {
         children: [
           InkWell(
             onTap: () {
-              if (badge.isNew) {
-                final uid =
-                    ref.read(supabaseClientProvider).auth.currentUser?.id;
-                if (uid != null) {
-                  ref
-                      .read(badgeRepositoryProvider)
-                      .markBadgeSeen(uid, badge.def.code);
-                  ref.invalidate(myArmoireProvider);
-                }
-              }
+              if (badge.isNew) _markSeen(ref, badge);
               showBadgeDetailSheet(
                 context,
                 badge.def,

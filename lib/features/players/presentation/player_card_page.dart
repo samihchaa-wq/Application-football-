@@ -1,3 +1,10 @@
+import 'dart:math' as math;
+
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
+import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -30,6 +37,7 @@ import 'package:go_router/go_router.dart';
 
 part 'player_card_stats.dart';
 part 'player_card_matches.dart';
+part 'player_card_nuit.dart';
 
 const _display = 'Oswald';
 
@@ -69,19 +77,40 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
     await ref.read(playerCardDetailsProvider(key).future);
   }
 
+  void _choosePeriod(StatisticsPeriod period) => setState(() {
+        _period = period;
+        if (period == StatisticsPeriod.allTime) _careerOpened = true;
+      });
+
   @override
   Widget build(BuildContext context) {
     final key = widget.playerKey;
+    final body = key == null
+        ? const _Message(
+            title: 'Joueur introuvable',
+            message: 'Ce lien ne désigne aucun joueur.',
+          )
+        : _body(context, key);
+    if (NouveauDesign.actif) return body;
     return Scaffold(
       appBar: PfAppBar(title: const Text('Fiche joueur')),
-      body: key == null
-          ? const _Message(
-              title: 'Joueur introuvable',
-              message: 'Ce lien ne désigne aucun joueur.',
-            )
-          : _body(context, key),
+      body: body,
     );
   }
+
+  Widget _evolutionCard(
+    PlayerCardKey key,
+    AsyncValue<List<PlayerSeasonStats>> seasons,
+    bool isGoalkeeper,
+  ) =>
+      _EvolutionCard(
+        seasons: seasons,
+        // Un gardien marque peu : ses matchs parlent mieux de lui.
+        stat: _evolutionStat ??
+            (isGoalkeeper ? PlayerStat.matches : PlayerStat.goals),
+        onStatChanged: (stat) => setState(() => _evolutionStat = stat),
+        onRetry: () => ref.invalidate(playerSeasonStatsProvider(key)),
+      );
 
   Widget _body(BuildContext context, PlayerCardKey key) {
     final details = ref.watch(playerCardDetailsProvider(key));
@@ -102,6 +131,13 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
         : null;
 
     if (details.isLoading && !details.hasValue) {
+      if (NouveauDesign.actif) {
+        return const NuitPage(
+          titre: 'Fiche joueur',
+          centre: true,
+          enfants: [NuitSeule.attend()],
+        );
+      }
       return Padding(
         padding: const EdgeInsets.all(16),
         child: PfSkeleton.rows(itemCount: 6),
@@ -129,6 +165,18 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
         careerRow?.playerName ??
         capitalizePersonName(key.fullName);
     final isGoalkeeper = careerRow?.isGoalkeeper ?? key.isGoalkeeper;
+
+    if (NouveauDesign.actif) {
+      return _nuit(
+        cle: key,
+        info: info,
+        nom: name,
+        gardien: isGoalkeeper,
+        chiffres: periodData,
+        matchsEquipe: teamMatches,
+        saisons: seasons,
+      );
+    }
 
     return RefreshIndicator(
       onRefresh: () => _refresh(key),
@@ -165,10 +213,7 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
               ),
             ],
             selected: {_period},
-            onSelectionChanged: (value) => setState(() {
-              _period = value.first;
-              if (_period == StatisticsPeriod.allTime) _careerOpened = true;
-            }),
+            onSelectionChanged: (value) => _choosePeriod(value.first),
           ),
           const SizedBox(height: 12),
           periodData.when(
@@ -192,19 +237,7 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
                   _RecordCard(player: row, recent: info.recentMatches),
                   // Une seule saison n'a pas d'évolution à montrer.
                   if (_period == StatisticsPeriod.allTime && seasons != null)
-                    _EvolutionCard(
-                      seasons: seasons,
-                      // Un gardien marque peu : ses matchs parlent mieux de
-                      // lui.
-                      stat: _evolutionStat ??
-                          (isGoalkeeper
-                              ? PlayerStat.matches
-                              : PlayerStat.goals),
-                      onStatChanged: (stat) =>
-                          setState(() => _evolutionStat = stat),
-                      onRetry: () =>
-                          ref.invalidate(playerSeasonStatsProvider(key)),
-                    ),
+                    _evolutionCard(key, seasons, isGoalkeeper),
                 ],
               );
             },
@@ -279,6 +312,16 @@ class _Hero extends ConsumerWidget {
             .asData
             ?.value[profileId]
             ?.firstOrNull;
+
+    if (NouveauDesign.actif) {
+      return _TeteNuit(
+        nom: _properCaseName(name),
+        surnom: nickname,
+        photo: photoUrl,
+        gardien: isGoalkeeper,
+        badge: badge,
+      );
+    }
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -450,6 +493,24 @@ class _BadgeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badges = ref.watch(playerCardBadgesProvider(profileId));
+    if (NouveauDesign.actif) {
+      return badges.when(
+        loading: () => const NuitSeule.attend(),
+        error: (error, _) => _VideNuit('Badges', humanizeError(error)),
+        data: (list) => list.isEmpty
+            ? const _VideNuit('Badges', 'Aucun badge gagné pour l’instant.')
+            : NuitBulle(
+                titre: 'Badges',
+                child: GrilleBadgesNuit([
+                  for (final badge in list)
+                    TuileBadgeNuit.gagne(
+                      badge,
+                      onTap: () => _openBadge(context, badge),
+                    ),
+                ]),
+              ),
+      );
+    }
     return badges.when(
       loading: () => PfSkeleton.rows(itemCount: 2),
       error: (error, _) => _InlineNote(humanizeError(error)),
@@ -483,6 +544,17 @@ class _BadgeSection extends ConsumerWidget {
   }
 }
 
+void _openBadge(BuildContext context, ArmoireBadge badge) =>
+    showBadgeDetailSheet(
+      context,
+      badge.def,
+      wonYear: badge.wonYear,
+      value: badge.displayValue,
+      stars: badge.stars,
+      showLadder: false,
+      showHolders: true,
+    );
+
 class _BadgeTile extends StatelessWidget {
   const _BadgeTile({required this.badge, required this.size});
 
@@ -494,13 +566,7 @@ class _BadgeTile extends StatelessWidget {
     final def = badge.def;
     return PfTapTarget(
       semanticLabel: def.name,
-      onTap: () => showBadgeDetailSheet(
-        context,
-        def,
-        wonYear: badge.wonYear,
-        showLadder: false,
-        showHolders: true,
-      ),
+      onTap: () => _openBadge(context, badge),
       child: Column(
         children: [
           BadgeEmblem(
@@ -589,6 +655,15 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitPage(
+        titre: 'Fiche joueur',
+        centre: true,
+        enfants: [
+          NuitSeule(icone: NuitIcones.personne, titre: title, texte: message),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.screenGutter + 4),
       children: [

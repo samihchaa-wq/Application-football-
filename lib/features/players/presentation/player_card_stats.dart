@@ -38,6 +38,30 @@ class _StatGrid extends StatelessWidget {
           ),
         );
 
+    if (NouveauDesign.actif) {
+      return _ChiffresNuit([
+        for (final stat in PlayerStat.values)
+          if (stat == PlayerStat.assists && !tracksAssists)
+            (
+              stat: stat,
+              valeur: '–',
+              rang: null,
+              note: 'Pas suivies',
+              ouvre: null,
+            )
+          else
+            (
+              stat: stat,
+              valeur: stat.display(player),
+              rang: rankOf(stat, among: stat.isAverage ? eligible : null),
+              note: stat.isAverage && !eligible(player)
+                  ? 'Moins de $minMatches matchs'
+                  : null,
+              ouvre: openRanking(stat),
+            ),
+      ]);
+    }
+
     _StatTile tile(PlayerStat stat) => _StatTile(
           value: stat.display(player),
           label: stat.label,
@@ -197,6 +221,15 @@ class _RecordCard extends StatelessWidget {
     // La forme se lit de gauche à droite, le match le plus récent au bout.
     final form = recent.take(5).toList().reversed.toList();
 
+    if (NouveauDesign.actif) {
+      return _BilanNuit(
+        victoires: wins,
+        nuls: draws,
+        defaites: losses,
+        forme: form,
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: _cardDecoration,
@@ -304,14 +337,27 @@ class _EvolutionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const failure = 'Évolution par saison indisponible.';
     return seasons.when(
-      loading: () => const SizedBox(height: 96, child: PfLoader.inline()),
-      error: (_, __) => PfInlineErrorRetry(
-        message: 'Évolution par saison indisponible.',
-        onRetry: onRetry,
-      ),
+      loading: () => NouveauDesign.actif
+          ? const NuitSeule.attend()
+          : const SizedBox(height: 96, child: PfLoader.inline()),
+      error: (_, __) => NouveauDesign.actif
+          ? NuitSeule(
+              icone: NuitIcones.alerte,
+              titre: failure,
+              bouton: NuitBouton.noir('Réessayer', onTap: onRetry),
+            )
+          : PfInlineErrorRetry(message: failure, onRetry: onRetry),
       data: (list) {
         if (list.length < 2) return const SizedBox.shrink();
+        if (NouveauDesign.actif) {
+          return _EvolutionNuit(
+            saisons: list,
+            stat: stat,
+            surStat: onStatChanged,
+          );
+        }
         final last = list.last;
         return Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -443,6 +489,21 @@ class _SeasonBars extends StatelessWidget {
       if (eligible(i) && (best == null || values[i]! > best)) best = values[i];
     }
     final bestLabel = best == null ? null : stat.format(best);
+
+    if (NouveauDesign.actif) {
+      return _BarresNuit([
+        for (final (i, season) in seasons.indexed)
+          (
+            saison: season,
+            dit: values[i] == null ? '–' : stat.format(values[i]!),
+            // Une petite valeur garde une barre visible ; zéro n'en a pas.
+            part: maxValue == 0 || (values[i] ?? 0) <= 0
+                ? 0
+                : math.max(values[i]! / maxValue, .03),
+            top: eligible(i) && stat.format(values[i]!) == bestLabel,
+          ),
+      ]);
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
