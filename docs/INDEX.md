@@ -220,3 +220,4 @@ Régénérer après ajout de notes : `python3 tool/docs_index.py`.
 ## refonte/lots
 
 - [Lot A : où ça en est](refonte/lots/A.md) — Fait : socle, interrupteur par club, Paramètres, Notifications (cloche), Indisponibilité, page…
+- [Lot D : où ça en est](refonte/lots/D.md) — Équipes et stades : fait. À vérifier sur un vrai téléphone : le clavier par-dessus la feuille de saisie.
