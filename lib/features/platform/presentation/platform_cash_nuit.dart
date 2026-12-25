@@ -96,7 +96,7 @@ extension _Nuit on _PlatformCashSectionState {
             GestTuile(
               'Remboursé',
               e(t?.refundedCents),
-              t == null ? '' : AppFormats.counted(t.refunds, 'remboursement'),
+              t == null ? '' : AppFormats.counted(t.refunds, 'avoir'),
             ),
             GestTuile('Frais de carte', e(t?.feesCents), 'pris par Stripe'),
             GestTuile('Net', e(t?.netCents), 'ce qui te reste'),

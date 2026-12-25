@@ -91,14 +91,17 @@ class NuitMenu extends StatelessWidget {
                                 ),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    nom,
-                                    maxLines: 1,
-                                    style: i == choisi
-                                        ? NuitTexte.petit.enDemi
-                                            .copyWith(color: Colors.white)
-                                        : NuitTexte.petit.enGris,
-                                  ),
+                                  child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 3),
+                                      child: Text(
+                                        nom,
+                                        maxLines: 1,
+                                        style: i == choisi
+                                            ? NuitTexte.petit.enDemi
+                                                .copyWith(color: Colors.white)
+                                            : NuitTexte.petit.enGris,
+                                      )),
                                 ),
                               ],
                             ),
