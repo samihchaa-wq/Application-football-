@@ -5,9 +5,12 @@ import 'package:petit_filet/core/utils/server_clock.dart';
 import 'dart:async';
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
+import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
@@ -15,6 +18,8 @@ import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/match_live/data/match_live_notification_repository.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -25,6 +30,7 @@ import 'package:petit_filet/features/matches/presentation/calendar_entry_form_pa
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/admin_match_options_button.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_feed_event_card.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/historical_match_card.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/match_history_card.dart';
@@ -34,6 +40,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+part 'merged_matches_nuit.dart';
 
 double? _persistedMergedMatchesScrollOffset;
 
@@ -79,9 +87,15 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
 
   CalendarRowHeights? _rowHeights;
 
+  /// Les mêmes mesures, pour les cartes du nouveau design.
+  CalendarMesuresNuit? _mesuresNuit;
+
   /// Une police chargée après coup (un émoji dans une adresse) peut faire
   /// passer un texte à la ligne : les hauteurs sont à refaire.
-  void _remeasureRows() => setState(() => _rowHeights = null);
+  void _remeasureRows() => setState(() {
+        _rowHeights = null;
+        _mesuresNuit = null;
+      });
 
   bool _userScrollInterrupted = false;
 
@@ -374,6 +388,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     );
 
     const cacheExtent = 1800.0;
+    final nuit = NouveauDesign.actif;
 
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
@@ -407,7 +422,20 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                     final inset = ((constraints.maxWidth - _feedMaxWidth) / 2)
                         .clamp(0.0, double.infinity);
                     final cardWidth = constraints.maxWidth -
-                        2 * (inset + AppSpacing.screenGutter);
+                        2 *
+                            (inset +
+                                (nuit
+                                    ? NuitMesures.espace
+                                    : AppSpacing.screenGutter));
+                    final echelle = MediaQuery.textScalerOf(context);
+                    if (nuit &&
+                        (_mesuresNuit?.largeur != cardWidth ||
+                            _mesuresNuit?.echelle != echelle)) {
+                      _mesuresNuit = CalendarMesuresNuit(
+                        largeur: cardWidth,
+                        echelle: echelle,
+                      );
+                    }
                     if (_rowHeights?.width != cardWidth ||
                         _rowHeights?.textScaler !=
                             MediaQuery.textScalerOf(context)) {
@@ -425,9 +453,10 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           sliver: SliverMainAxisGroup(
                             slivers: [
-                              const SliverToBoxAdapter(
-                                child: SizedBox(height: AppSpacing.microGap),
-                              ),
+                              if (!nuit)
+                                const SliverToBoxAdapter(
+                                  child: SizedBox(height: AppSpacing.microGap),
+                                ),
                               if (isAdmin &&
                                   !hasPlayed &&
                                   !state.isLoading &&
@@ -435,12 +464,16 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                 SliverPadding(
                                   // Marge au-dessus : le guide ne doit pas coller
                                   // (ni passer sous) le bouton « Nouvel événement ».
-                                  padding: const EdgeInsets.fromLTRB(
-                                    AppSpacing.screenGutter,
-                                    12,
-                                    AppSpacing.screenGutter,
-                                    0,
-                                  ),
+                                  padding: nuit
+                                      ? const EdgeInsets.symmetric(
+                                          horizontal: NuitMesures.espace,
+                                        )
+                                      : const EdgeInsets.fromLTRB(
+                                          AppSpacing.screenGutter,
+                                          12,
+                                          AppSpacing.screenGutter,
+                                          0,
+                                        ),
                                   sliver: SliverToBoxAdapter(
                                     child: ClubStartGuide(
                                       hasMatches: hasMatches,
@@ -448,7 +481,12 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                     ),
                                   ),
                                 ),
-                              if (state.isLoading)
+                              if (nuit &&
+                                  (state.isLoading ||
+                                      state.error != null ||
+                                      entries.isEmpty))
+                                SliverToBoxAdapter(child: _sansMatchNuit(state))
+                              else if (state.isLoading)
                                 const SliverPadding(
                                   padding: EdgeInsets.symmetric(
                                     horizontal: AppSpacing.screenGutter,
@@ -495,6 +533,13 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                 )
                               // Une liste encore cachée et incomplète serait
                               // construite pour rien.
+                              else if (nuit && (_revealed || dataComplete))
+                                ..._moisNuit(
+                                  context,
+                                  entrees: entries,
+                                  focusKey: focusKey,
+                                  isAdmin: isAdmin,
+                                )
                               else if (_revealed || dataComplete)
                                 ..._buildFeedSlivers(
                                   context,
@@ -522,6 +567,21 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
       ],
     );
   }
+
+  Widget _sansMatchNuit(MatchesState state) => state.isLoading
+      ? const NuitSeule.attend()
+      : state.error != null
+          ? NuitSeule(
+              icone: NuitIcones.wifiOff,
+              titre: 'Matchs indisponibles',
+              texte: state.error,
+              bouton: NuitBouton.noir('Réessayer', onTap: _refresh),
+            )
+          : const NuitSeule(
+              icone: NuitIcones.ballon,
+              titre: 'Aucun match',
+              texte: 'Le premier match apparaîtra ici dès qu’il sera créé.',
+            );
 
   /// Regroupe les sections d'une même phase (« Terminés », « À venir ») dans un
   /// bloc de défilement.
@@ -839,6 +899,7 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
       return _UpcomingMatchCard(
         match: match,
         isAdmin: isAdmin,
+        phase: entry.kind,
         note: 'En direct',
         noteColor: AppTheme.error,
         route:
@@ -854,6 +915,7 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
       return _UpcomingMatchCard(
         match: match,
         isAdmin: isAdmin,
+        phase: entry.kind,
         note: isAdmin ? 'Résultat à saisir' : 'Résultat en attente',
         noteColor: AppTheme.reward,
         route: '/matches/${match.id}/lineup?section=$section',
@@ -881,7 +943,10 @@ class _UpcomingMatchCard extends ConsumerWidget {
     this.note,
     this.noteColor,
     this.route,
+    this.phase = _FeedKind.upcomingMatch,
   });
+
+  final _FeedKind phase;
 
   /// Mention sous les équipes pour un match en direct ou en attente de
   /// résultat, et page à ouvrir au toucher (sinon la fiche d'avant-match).
@@ -957,7 +1022,7 @@ class _UpcomingMatchCard extends ConsumerWidget {
           )
         : null;
 
-    return CalendarCompactRow(
+    final ligne = CalendarCompactRow(
       surface: cardSurface,
       border: cardBorder,
       when: match.kickoffAt,
@@ -994,6 +1059,84 @@ class _UpcomingMatchCard extends ConsumerWidget {
       actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
+    if (!NouveauDesign.actif) return ligne;
+
+    final genre = CalendarGenreNuit.duMatch(
+      match.matchType,
+      annule: match.isCancelled,
+    );
+    final suivi = ref.watch(sportsManagementEnabledProvider);
+    final indisponible = suivi &&
+        !match.isCancelled &&
+        serverAvailability != null &&
+        serverAvailability.isUnavailablePeriod &&
+        now.isBefore(match.kickoffAt);
+    // Le même réglage que la cloche elle-même : sans le Live, elle s'efface.
+    final cloche = showGoalBell &&
+        ref.watch(clubModuleEnabledProvider(ClubModule.liveMode));
+    return CalendarCarteNuit(
+      ligne: ligne,
+      genre: genre,
+      type: match.isInternal ? '' : match.calendarTypeLabel,
+      nousAGauche: match.isInternal || match.isHome,
+      action: switch (phase) {
+        _FeedKind.liveMatch =>
+          NuitBouton.rouge('En direct', onTap: ligne.onTap),
+        _FeedKind.awaitingValidationMatch when isAdmin => NuitBouton.rouge(
+            'Saisir le résultat',
+            // Entre nous, il n'y a pas de compte rendu : le match s'ouvre.
+            onTap: match.isInternal
+                ? ligne.onTap
+                : () => context.push('/matches/${match.id}/finalize'),
+          ),
+        _FeedKind.awaitingValidationMatch => CalendarNoteNuit(
+            NuitIcones.sablier,
+            'Résultat en attente',
+            fond: genre.pied,
+          ),
+        _ when indisponible => CalendarNoteNuit(
+            NuitIcones.absence,
+            'Indisponibilité déclarée',
+            fond: genre.pied,
+          ),
+        // Lu, et rien à répondre : aucune place vide.
+        _
+            when !suivi ||
+                (availability.hasValue && serverAvailability == null) =>
+          null,
+        _ when availabilityIsOpen => _ReponseNuit(match.id),
+        _ => null,
+      },
+      boutons: [
+        if (cloche)
+          CalendarBoutonNuit(
+            NuitIcones.notifications,
+            allume: goalAlertStatus!.subscribed,
+            dessous: bell,
+          ),
+        if (adminActions != null) _crayon(match),
+      ],
+    );
+  }
+}
+
+/// Présent, Absent, à la hauteur du calendrier.
+class _ReponseNuit extends StatelessWidget {
+  const _ReponseNuit(this.matchId);
+
+  final String matchId;
+
+  @override
+  Widget build(BuildContext context) {
+    final boutons = MatchAvailabilitySelector(
+      matchId: matchId,
+      embeddedOnDark: true,
+      compact: true,
+    );
+    // Texte agrandi : la hauteur suit les mots.
+    return MediaQuery.textScalerOf(context).scale(1) > 1.2
+        ? boutons
+        : SizedBox(height: 50, child: boutons);
   }
 }
 
@@ -1064,7 +1207,9 @@ class _FeedSection {
   /// calendrier ne répète jamais « Terminés » ou « À venir ».
   final bool titleVisible;
 
-  String titleFor({required bool isAdmin}) {
+  String titleFor({required bool isAdmin}) => titleOf(kind, isAdmin: isAdmin);
+
+  static String titleOf(_FeedSectionKind kind, {required bool isAdmin}) {
     switch (kind) {
       case _FeedSectionKind.finished:
         return 'Terminés';

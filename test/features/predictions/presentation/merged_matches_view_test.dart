@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -125,6 +126,29 @@ void main() {
             .ancestor(of: find.text(title), matching: find.byType(DecoratedBox))
             .first,
       );
+
+  testWidgets(
+      'nouveau design : la liste s’ouvre sur le bon match, sous son mois, même '
+      'après des années d’archives', (tester) async {
+    NouveauDesign.regle(actif: true);
+    addTearDown(() => NouveauDesign.regle(actif: false));
+    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 3);
+
+    expect(tester.takeException(), isNull);
+    // L'adversaire est en bas de la carte, quand les noms s'empilent.
+    final card = tester.getRect(find.text('Clubpast1'));
+    final entete = tester.getRect(find.text('Terminés').hitTestable().first);
+    expect(card.top, greaterThan(entete.bottom));
+    expect(card.top - entete.bottom, lessThan(200));
+
+    // Le match d'avant est passé sous l'en-tête.
+    expect(
+      tester.getRect(find.text('Clubpast2')).bottom,
+      lessThanOrEqualTo(entete.bottom),
+    );
+
+    await disposeCalendar(tester);
+  });
 
   testWidgets('club neuf sans match : le message « Aucun match » est visible',
       (tester) async {

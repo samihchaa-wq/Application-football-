@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
@@ -69,6 +70,84 @@ class ClubStartGuide extends ConsumerWidget {
     ref.invalidate(clubStartGuideHiddenProvider);
   }
 
+  Widget _nuit(BuildContext context, WidgetRef ref, ClubStartProgress p) =>
+      NuitBulle(
+        key: const Key('club-start-guide'),
+        titre: 'Bien démarrer',
+        droite: '${p.doneCount} sur 4',
+        dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+              child: Text(
+                'Quatre étapes pour lancer ton club, dans cet ordre.',
+                style: NuitTexte.texte.enGris,
+              ),
+            ),
+            NuitLignes([
+              _EtapeNuit(
+                key: const Key('club-start-step-identity'),
+                numero: 1,
+                faite: p.identityDone,
+                nom: 'Logo et couleurs du club',
+                dit: 'Réglages du club, puis Identité et maillots.',
+                onTap: () => context.push('/admin/club'),
+              ),
+              _EtapeNuit(
+                key: const Key('club-start-step-season'),
+                numero: 2,
+                faite: p.seasonDone,
+                nom: 'Créer la saison',
+                dit: 'Sans saison ouverte, aucun match ne peut être créé.',
+                onTap: () => context.push('/admin/season'),
+              ),
+              _EtapeNuit(
+                key: const Key('club-start-step-match'),
+                numero: 3,
+                faite: p.matchDone,
+                nom: 'Ajouter le prochain match',
+                dit: p.seasonDone
+                    ? 'Adversaire, date, heure et lieu.'
+                    : 'Possible une fois la saison créée.',
+                onTap: p.seasonDone ? onCreateMatch : null,
+              ),
+              _EtapeNuit(
+                key: const Key('club-start-step-players'),
+                numero: 4,
+                faite: p.playersDone,
+                nom: 'Inviter les joueurs',
+                dit: 'Envoie le lien d’inscription, puis valide les comptes.',
+                onTap: () => context.push('/admin'),
+              ),
+            ]),
+            Align(
+              alignment: Alignment.centerRight,
+              child: InkWell(
+                key: const Key('club-start-guide-hide'),
+                onTap: () => _hide(ref),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  child: Align(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      'Masquer le guide',
+                      style: NuitTexte.texte.copyWith(
+                        decoration: TextDecoration.underline,
+                        decorationColor: NuitCouleurs.encre,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress =
@@ -77,6 +156,8 @@ class ClubStartGuide extends ConsumerWidget {
         !ref.watch(clubStartGuideVisibleProvider(hasMatches))) {
       return const SizedBox.shrink();
     }
+
+    if (NouveauDesign.actif) return _nuit(context, ref, progress);
 
     final theme = Theme.of(context);
     return Card(
@@ -159,6 +240,63 @@ class ClubStartGuide extends ConsumerWidget {
                 child: const Text('Masquer le guide'),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EtapeNuit extends StatelessWidget {
+  const _EtapeNuit({
+    required this.numero,
+    required this.faite,
+    required this.nom,
+    required this.dit,
+    required this.onTap,
+    super.key,
+  });
+
+  final int numero;
+  final bool faite;
+  final String nom;
+  final String dit;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rond = Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: NuitCouleurs.sol,
+        shape: BoxShape.circle,
+      ),
+      child: faite
+          ? const Icon(NuitIcones.check, size: 20, color: NuitCouleurs.gagne)
+          : Text(
+              '$numero',
+              textScaler: TextScaler.noScaling,
+              style: NuitTexte.petit,
+            ),
+    );
+    if (!faite) {
+      return NuitLigne(avant: rond, nom: nom, dit: dit, onTap: onTap);
+    }
+    return Semantics(
+      label: 'Fait',
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.symmetric(
+          horizontal: NuitMesures.marge,
+          vertical: 8,
+        ),
+        child: Row(
+          children: [
+            rond,
+            const SizedBox(width: 12),
+            Expanded(child: Text(nom, style: NuitTexte.texte.enGris)),
           ],
         ),
       ),

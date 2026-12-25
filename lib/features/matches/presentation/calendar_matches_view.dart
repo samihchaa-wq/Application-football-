@@ -5,7 +5,9 @@ import 'dart:math' as math;
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
+import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
@@ -36,8 +38,24 @@ part 'calendar_matches_widgets.dart';
 
 enum _CalendarDisplayMode { scroll, month }
 
+/// Le Calendrier du nouveau design, page entière : « Nouvel événement » y est
+/// le + de l'en-tête. À ouvrir par `PronosHubPage` (lot D) à la place de son
+/// propre cadre ; en attendant, [CalendarMatchesView] garde un bouton.
+class CalendrierNuit extends StatelessWidget {
+  const CalendrierNuit({super.key, this.focusMatchId});
+
+  final String? focusMatchId;
+
+  @override
+  Widget build(BuildContext context) =>
+      CalendarMatchesView(focusMatchId: focusMatchId, page: true);
+}
+
 class CalendarMatchesView extends ConsumerStatefulWidget {
-  const CalendarMatchesView({super.key, this.focusMatchId});
+  const CalendarMatchesView({super.key, this.focusMatchId, this.page = false});
+
+  /// Avec son propre en-tête (nouveau design).
+  final bool page;
 
   /// Match sur lequel ouvrir le défilé, sinon le dernier match joué.
   final String? focusMatchId;
@@ -112,8 +130,10 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
       setState(() => _monthCursor = currentMonth);
     });
 
-    final state = ref.watch(matchesControllerProvider);
     final isAdmin = ref.watch(isAdminViewProvider);
+    if (NouveauDesign.actif) return _nuit(context, isAdmin);
+
+    final state = ref.watch(matchesControllerProvider);
     final events =
         ref.watch(clubEventsProvider).valueOrNull ?? const <ClubEvent>[];
     final seasons = [...state.seasons]
@@ -173,6 +193,55 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
             },
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _nuit(BuildContext context, bool isAdmin) {
+    final liste = MergedMatchesView(focusMatchId: widget.focusMatchId);
+    if (widget.page) {
+      return NuitPage(
+        titre: 'Calendrier',
+        retour: false,
+        actions: [
+          if (isAdmin)
+            NuitIcone(
+              NuitIcones.plus,
+              key: const ValueKey('calendar-new-event-action'),
+              nom: 'Nouvel événement',
+              onTap: _openCreate,
+            ),
+          ...pfHomeActions(context),
+        ],
+        corps: liste,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isAdmin)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              NuitMesures.espace,
+              0,
+              NuitMesures.espace,
+              NuitMesures.espace,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: NuitMesures.largeurMax,
+                ),
+                child: NuitBouton.noir(
+                  'Nouvel événement',
+                  key: const ValueKey('calendar-new-event-action'),
+                  icone: NuitIcones.plus,
+                  onTap: _openCreate,
+                ),
+              ),
+            ),
+          ),
+        Expanded(child: liste),
       ],
     );
   }
