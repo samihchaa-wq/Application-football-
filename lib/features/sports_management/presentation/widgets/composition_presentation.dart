@@ -7,6 +7,7 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -18,6 +19,7 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation_camera.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/football_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
@@ -185,6 +187,13 @@ Future<void> showCompositionPresentation(
 }) {
   if (!ClubRules.enabled(ClubFeature.compositionVideo)) {
     return Future<void>.value();
+  }
+  if (NouveauDesign.actif) {
+    return montreFilmNuit(
+      context,
+      data: data,
+      landing: landing != null && landing.isOnScreen ? landing : null,
+    );
   }
   primeStadiumVideo();
   // La page d'arrivée doit être affichée pour qu'on s'y pose. Sans terrain où

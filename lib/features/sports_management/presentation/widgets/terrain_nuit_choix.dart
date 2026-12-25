@@ -149,10 +149,18 @@ class ChoixNuit extends ChangeNotifier {
     await Future<void>.delayed(
       NuitMouvement.dureeDe(c) + const Duration(milliseconds: 20),
     );
-    if (c.mounted) await _cadre(c);
+    if (c.mounted) await _cadre(c, _place, NuitMouvement.calme(c));
   }
 
-  Future<void> _cadre(BuildContext c) async {
+  /// Le terrain de [c] à l'écran, tout de suite.
+  static void cadreSansAttendre(BuildContext c) =>
+      unawaited(_cadre(c, null, true));
+
+  static Future<void> _cadre(
+    BuildContext c,
+    FootballFormationSlot? p,
+    bool calme,
+  ) async {
     final page = Scrollable.maybeOf(c);
     final vue = page?.context.findRenderObject();
     final boite = c.findRenderObject();
@@ -166,7 +174,6 @@ class ChoixNuit extends ChangeNotifier {
         : y + z < b
             ? math.max(y + z - b, y - h)
             : 0.0;
-    final p = _place;
     if (p != null && z > b - h) {
       final m = y - d + p.position.dy * z;
       if (m - 36 < h) {
@@ -176,7 +183,6 @@ class ChoixNuit extends ChangeNotifier {
       }
     }
     final position = page!.position;
-    final calme = NuitMouvement.calme(c);
     final cible = (position.pixels + d)
         .clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((cible - position.pixels).abs() < 4) return;
@@ -278,7 +284,7 @@ class _Vols extends ChangeNotifier {
     final rang = c.widget.rang;
     final nom = DecoratedBox(
       decoration: BoxDecoration(
-        color: rang ? NuitCouleurs.sol : _NomSurPelouse.fond,
+        color: rang ? NuitCouleurs.sol : NomSurPelouse.fond,
         borderRadius: BorderRadius.circular(rang ? 13 : 9),
       ),
       child: Padding(
@@ -286,7 +292,7 @@ class _Vols extends ChangeNotifier {
         child: Text(
           entree.displayName.trim(),
           softWrap: false,
-          style: rang ? NuitTexte.texte : _NomSurPelouse.style(19),
+          style: rang ? NuitTexte.texte : NomSurPelouse.style(19),
         ),
       ),
     );
@@ -525,7 +531,7 @@ class _Deplacable extends StatelessWidget {
             child: Text(
               e.displayName.trim(),
               softWrap: false,
-              style: _NomSurPelouse.style(19),
+              style: NomSurPelouse.style(19),
             ),
           ),
         ),

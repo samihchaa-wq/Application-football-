@@ -31,6 +31,19 @@ class FicheNuit extends StatefulWidget {
   /// [BasNuit].
   final Widget? bas;
 
+  /// La fenêtre du match de la fiche où est [context], à l'écran. La vidéo de
+  /// la compo part d'elle.
+  static Rect? fenetreDe(BuildContext context) {
+    final b = context
+        .findAncestorStateOfType<_FicheNuitState>()
+        ?._fenetre
+        .currentContext
+        ?.findRenderObject();
+    return b is RenderBox && b.attached && b.hasSize
+        ? b.localToGlobal(Offset.zero) & b.size
+        : null;
+  }
+
   @override
   State<FicheNuit> createState() => _FicheNuitState();
 }
@@ -38,6 +51,7 @@ class FicheNuit extends StatefulWidget {
 class _FicheNuitState extends State<FicheNuit> {
   /// Le bas que montre l'onglet ouvert, et qui l'a mis.
   final _bas = ValueNotifier<(Object, Widget)?>(null);
+  final _fenetre = GlobalKey();
 
   @override
   void dispose() {
@@ -74,7 +88,10 @@ class _FicheNuitState extends State<FicheNuit> {
                         padding: const EdgeInsets.symmetric(
                           horizontal: NuitMesures.espace,
                         ),
-                        child: widget.fenetre,
+                        child: KeyedSubtree(
+                          key: _fenetre,
+                          child: widget.fenetre!,
+                        ),
                       ),
                     ...widget.enfants,
                   ],

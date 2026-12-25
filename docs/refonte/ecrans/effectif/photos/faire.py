@@ -117,6 +117,7 @@ BASE = ('sports_management/presentation/admin_squad_plan_visual_review_test.dart
     S + 'presentation/match_availability_provider.dart',
     S + 'presentation/widgets/match_availability_board_card.dart',
     S + 'presentation/match_lineup_page.dart', S + 'data/match_availability_board_repository.dart',
+    S + 'presentation/widgets/film_nuit.dart',
     'package:go_router/go_router.dart', 'package:flutter/services.dart',
     S + 'data/internal_match_composition_repository.dart', S + 'domain/internal_match_composition.dart',
     S + 'data/player_identity_repository.dart', S + 'domain/player_position_profiles.dart', S + 'domain/football_formation.dart',
@@ -328,6 +329,34 @@ m['ecrit']('compo', *BASE[:2], BASE[2] + """
   photographie('compo verrou', (t) async {
     await ouvre(t, onglet: 'composition', feuille: repo(11, publiee: true), c: _toutes(verrou: true));
     await photo(t, 'c-verrou');
+  });
+  photographie('video', (t) async {
+    // Le terrain et ses joueurs, à chaque moment de la vidéo.
+    await ouvre(t, admin: false, onglet: 'composition', feuille: repo(11, publiee: true));
+    await photo(t, 'v-avant');
+    await t.tap(find.text('Aperçu de la vidéo').hitTestable());
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    final film = t.state<FilmNuitState>(find.byType(FilmNuit));
+    Future<void> image(String nom, double quand) async {
+      film.arrete(quand);
+      await t.pump();
+      await t.pump();
+      await photo(t, 'v-$nom');
+    }
+    await image('00', .25);
+    await image('01', film.moments['Affiche']!);
+    var i = 1;
+    for (final MapEntry(:key, :value) in film.moments.entries) {
+      if (key == 'Durée' || key == 'Affiche') continue;
+      await image('0${++i}', value);
+      if (key == 'Défenseurs' || key == 'Attaquants') await image('0${i}b', value + 2.75);
+    }
+    await image('09', film.moments['Fin']! + .5);
+    await image('10', film.moments['Durée']! - .001);
+    film.arrete(film.moments['Durée']!);
+    await attends(t);
+    await photo(t, 'v-apres');
   });
   photographie('compo joueur', (t) async {
     await ouvre(t, admin: false, onglet: 'composition', feuille: repo(11, publiee: true), h: 1100);

@@ -107,14 +107,50 @@ class TerrainNuit extends StatelessWidget {
               : (17 + (largeur - 242) / 9).round().clamp(17, 20))
           .toDouble();
 
+  /// Pendant la vidéo de la compo, c'est elle qui montre le terrain : celui
+  /// de la page attend dessous.
+  static final enFilm = ValueNotifier(false);
+
+  /// Où s'écrit chaque prénom sur un terrain de cette taille.
+  static Map<int, NomTerrain> noms(
+    EquipeNuit equipe,
+    Size t,
+    TextScaler echelle,
+  ) {
+    final noms = {
+      for (final MapEntry(key: i, value: e) in equipe.onze.entries)
+        if (!e.isVacant)
+          i: _nomDe(
+            e,
+            surPelouse(equipe.places[i].position).scale(t.width, t.height),
+            echelle,
+          ),
+    };
+    rangeNoms(
+      noms.values.toList(),
+      t,
+      rayon: photo(t.width) / 2,
+      marge: (t.width * .0488).round() + 1,
+    );
+    return noms;
+  }
+
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: enFilm,
+        builder: (context, film, child) =>
+            Opacity(opacity: film ? 0 : 1, child: child),
+        child: _terrain(),
+      );
+
+  Widget _terrain() => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 540),
           child: AspectRatio(
-            key: terrainKey ?? choix?.terrain,
+            key: choix?.terrain,
             aspectRatio: forme,
             child: ClipRRect(
+              key: terrainKey,
               borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
               child: Stack(
                 fit: StackFit.expand,
@@ -153,15 +189,7 @@ class TerrainNuit extends StatelessWidget {
       for (final i in ordre)
         if (!equipe.onze[i]!.isVacant) i,
     ];
-    final noms = {
-      for (final i in presents) i: _nomDe(equipe.onze[i]!, centres[i], echelle),
-    };
-    rangeNoms(
-      noms.values.toList(),
-      t,
-      rayon: p / 2,
-      marge: (t.width * .0488).round() + 1,
-    );
+    final noms = TerrainNuit.noms(equipe, t, echelle);
     final large = math.max(t.width * .175, 44.0);
     final duree = NuitMouvement.dureeDe(context, _Vols.duree);
     return Stack(
@@ -221,7 +249,7 @@ class TerrainNuit extends StatelessWidget {
                 onTap: equipe.modifiable
                     ? () => choix!.touchePlace(equipe, i)
                     : null,
-                child: _NomSurPelouse(
+                child: NomSurPelouse(
                   equipe.onze[i]!.displayName.trim(),
                   deux: noms[i]!.surDeuxLignes,
                   choisi: touche == i,
@@ -313,7 +341,7 @@ class TerrainNuit extends StatelessWidget {
     final (un, deux) = _taillesDeNom.putIfAbsent((nom, echelle.scale(15)), () {
       Size mesure(String t, double haut, [double max = double.infinity]) {
         final p = TextPainter(
-          text: TextSpan(text: t, style: _NomSurPelouse.style(haut)),
+          text: TextSpan(text: t, style: NomSurPelouse.style(haut)),
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
           textScaler: echelle,
@@ -342,8 +370,13 @@ String _ditFois(int fois, bool dernier) =>
     'banc${dernier ? ', dont le dernier' : ''}';
 
 /// Le prénom, sur un fond léger. Jamais rétréci.
-class _NomSurPelouse extends StatelessWidget {
-  const _NomSurPelouse(this.nom, {required this.deux, this.choisi = false});
+class NomSurPelouse extends StatelessWidget {
+  const NomSurPelouse(
+    this.nom, {
+    required this.deux,
+    this.choisi = false,
+    super.key,
+  });
 
   final String nom;
   final bool deux;
