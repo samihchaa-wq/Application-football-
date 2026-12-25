@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -332,6 +334,64 @@ Future<void> _showProfileLinkDialog(
   final playerName = rosterNames(roster)[player.id] ?? player.displayName;
   final profileNames = linkableNames(profiles);
 
+  Future<void> relie(String profileId) async {
+    await repo.setProfileLink(
+      seasonPlayerId: player.id,
+      profileId: profileId.isEmpty ? null : profileId,
+    );
+    ref.invalidate(rosterProvider(seasonId));
+  }
+
+  if (NouveauDesign.actif) {
+    String? dejaRelie(LinkableProfile p) {
+      final autre = linkedPlayerByProfileId[p.id];
+      return autre == null || autre == playerName ? null : autre;
+    }
+
+    final choix = await nuitChoisis<String>(
+      context,
+      titre: 'Relier à un compte',
+      texte: [
+        if (profiles.isEmpty)
+          'Aucun compte à relier.'
+        else
+          'Choisis le compte de $playerName.',
+        if (currentIsInactive) 'Le compte relié aujourd’hui n’est plus actif.',
+        if (profiles.any((p) => dejaRelie(p) != null))
+          'Un compte déjà relié à un autre joueur passera à celui-ci.',
+      ].join(' '),
+      valeur: selectedProfileId,
+      choix: [
+        if (player.linkedProfileId != null)
+          (valeur: '', nom: 'Aucun compte', dit: null),
+        for (final p in profiles)
+          (
+            valeur: p.id,
+            nom: profileNames[p.id]!,
+            dit: dejaRelie(p) != null
+                ? 'Déjà relié à ${dejaRelie(p)}'
+                : p.username.trim().isEmpty
+                    ? null
+                    : 'Identifiant : ${p.username}',
+          ),
+      ],
+    );
+    if (choix == null || choix.valeur == selectedProfileId) return;
+    try {
+      await relie(choix.valeur);
+      if (!context.mounted) return;
+      nuitMot(
+        context,
+        choix.valeur.isEmpty
+            ? '$playerName n’est plus relié à un compte.'
+            : '$playerName est relié à ${profileNames[choix.valeur]}.',
+      );
+    } catch (exception) {
+      if (context.mounted) nuitMot(context, humanizeError(exception));
+    }
+    return;
+  }
+
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
@@ -414,13 +474,7 @@ Future<void> _showProfileLinkDialog(
                       error = null;
                     });
                     try {
-                      await repo.setProfileLink(
-                        seasonPlayerId: player.id,
-                        profileId: selectedProfileId.isEmpty
-                            ? null
-                            : selectedProfileId,
-                      );
-                      ref.invalidate(rosterProvider(seasonId));
+                      await relie(selectedProfileId);
                       if (dialogContext.mounted) closeWindow(dialogContext);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -483,6 +537,15 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
 }
 
 Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
+  if (NouveauDesign.actif) {
+    return nuitQuestion(
+      context,
+      titre: 'Supprimer ${player.displayName}\u00A0?',
+      texte: 'Impossible s’il a déjà des matchs ou des statistiques : '
+          'retire-le alors de l’effectif, rien n’est perdu.',
+      oui: 'Supprimer le joueur',
+    );
+  }
   final typed = TextEditingController();
   return await showDialog<bool>(
         context: context,
@@ -549,6 +612,150 @@ Future<void> _showPlayerDialog(
   var saving = false;
   String? error;
 
+  Future<void> enregistre(
+      BuildContext dialogContext, StateSetter setState) async {
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      if (NouveauDesign.actif && firstName.text.trim().isEmpty) {
+        setState(() {
+          saving = false;
+          error = 'Le prénom est obligatoire.';
+        });
+        return;
+      }
+      final repo = ref.read(rosterRepositoryProvider);
+      if (existing == null) {
+        // Même prénom déjà dans l'effectif : on prévient au
+        // lieu de créer un doublon sans le dire.
+        final typed = firstName.text.trim().toLowerCase();
+        final roster = await ref.read(rosterProvider(seasonId).future);
+        final clash = roster
+            .any((player) => player.firstName.trim().toLowerCase() == typed);
+        if (typed.isNotEmpty && clash) {
+          setState(() {
+            saving = false;
+            error = NouveauDesign.actif
+                ? 'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
+                    'existe déjà. Ajoute une initiale, par '
+                    'exemple «\u00A0${firstName.text.trim()} B.\u00A0».'
+                : 'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
+                    'existe déjà. Ajoute une initiale pour les '
+                    'distinguer (par exemple '
+                    '«\u00A0${firstName.text.trim()} M.\u00A0»).';
+          });
+          return;
+        }
+        await repo.addPlayer(
+          seasonId: seasonId,
+          firstName: firstName.text,
+          isGoalkeeper: isGoalkeeper,
+          isCoach: isCoach,
+        );
+      } else {
+        await repo.updatePlayer(
+          id: existing.id,
+          firstName: firstName.text,
+          isGoalkeeper: isGoalkeeper,
+          isCoach: isCoach,
+        );
+      }
+      ref.invalidate(rosterProvider(seasonId));
+      if (dialogContext.mounted) closeWindow(dialogContext);
+      if (NouveauDesign.actif && context.mounted) {
+        nuitMot(
+          context,
+          existing == null
+              ? '${firstName.text.trim()} ajouté à l’effectif.'
+              : 'Joueur modifié.',
+        );
+      }
+    } catch (exception) {
+      if (!dialogContext.mounted) return;
+      setState(() {
+        saving = false;
+        error = humanizeError(exception);
+      });
+    }
+  }
+
+  if (NouveauDesign.actif) {
+    await nuitFeuilleLibre<void>(
+      context,
+      contenu: (dialogContext) => DisposeWith(
+        onDispose: firstName.dispose,
+        child: StatefulBuilder(
+          builder: (context, setState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                existing == null
+                    ? 'Ajouter un joueur sans compte'
+                    : 'Modifier le joueur',
+                style: NuitTexte.grand,
+              ),
+              if (existing == null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Pour un joueur qui n’utilise pas l’appli.',
+                  style: NuitTexte.texte.enGris,
+                ),
+              ],
+              const SizedBox(height: 14),
+              NuitChamp(
+                nom: 'Prénom',
+                controleur: firstName,
+                majuscules: TextCapitalization.words,
+                max: 80,
+                erreur: error,
+                actif: !saving,
+                autofocus: true,
+              ),
+              const SizedBox(height: 14),
+              NuitInterrupteur(
+                texte: 'Gardien',
+                valeur: isGoalkeeper,
+                onChange: saving
+                    ? null
+                    : (v) => setState(() {
+                          isGoalkeeper = v;
+                          if (v) isCoach = false;
+                        }),
+              ),
+              const SizedBox(height: 4),
+              NuitInterrupteur(
+                texte: 'Coach',
+                dit: 'Reste hors de la composition et de la liste d’attente.',
+                valeur: isCoach,
+                onChange: saving
+                    ? null
+                    : (v) => setState(() {
+                          isCoach = v;
+                          if (v) isGoalkeeper = false;
+                        }),
+              ),
+              const SizedBox(height: 20),
+              NuitDuo(
+                NuitBouton.noir(
+                  'Annuler',
+                  onTap: saving ? null : () => Navigator.pop(dialogContext),
+                ),
+                NuitBouton.rouge(
+                  existing == null ? 'Ajouter le joueur' : 'Enregistrer',
+                  occupe: saving,
+                  onTap: () => enregistre(dialogContext, setState),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return;
+  }
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => DisposeWith(
@@ -611,58 +818,8 @@ Future<void> _showPlayerDialog(
               child: const Text('Annuler'),
             ),
             FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setState(() {
-                        saving = true;
-                        error = null;
-                      });
-                      try {
-                        final repo = ref.read(rosterRepositoryProvider);
-                        if (existing == null) {
-                          // Même prénom déjà dans l'effectif : on prévient au
-                          // lieu de créer un doublon sans le dire.
-                          final typed = firstName.text.trim().toLowerCase();
-                          final roster =
-                              await ref.read(rosterProvider(seasonId).future);
-                          final clash = roster.any((player) =>
-                              player.firstName.trim().toLowerCase() == typed);
-                          if (typed.isNotEmpty && clash) {
-                            setState(() {
-                              saving = false;
-                              error =
-                                  'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
-                                  'existe déjà. Ajoute une initiale pour les '
-                                  'distinguer (par exemple '
-                                  '«\u00A0${firstName.text.trim()} M.\u00A0»).';
-                            });
-                            return;
-                          }
-                          await repo.addPlayer(
-                            seasonId: seasonId,
-                            firstName: firstName.text,
-                            isGoalkeeper: isGoalkeeper,
-                            isCoach: isCoach,
-                          );
-                        } else {
-                          await repo.updatePlayer(
-                            id: existing.id,
-                            firstName: firstName.text,
-                            isGoalkeeper: isGoalkeeper,
-                            isCoach: isCoach,
-                          );
-                        }
-                        ref.invalidate(rosterProvider(seasonId));
-                        if (dialogContext.mounted) closeWindow(dialogContext);
-                      } catch (exception) {
-                        if (!dialogContext.mounted) return;
-                        setState(() {
-                          saving = false;
-                          error = humanizeError(exception);
-                        });
-                      }
-                    },
+              onPressed:
+                  saving ? null : () => enregistre(dialogContext, setState),
               child: saving
                   ? const SizedBox(
                       width: 18,
@@ -676,6 +833,87 @@ Future<void> _showPlayerDialog(
       ),
     ),
   );
+}
+
+/// Une action sur une fiche de l'effectif : `edit`, `photo`, `link`, `unlink`,
+/// `archive`, `restore` ou `delete`. Vrai si la fiche n'existe plus.
+Future<bool> actionJoueur(
+  BuildContext context,
+  WidgetRef ref,
+  String action, {
+  required String seasonId,
+  required RosterPlayer player,
+  required List<RosterPlayer> roster,
+}) async {
+  var fait = false;
+  final repo = ref.read(rosterRepositoryProvider);
+  try {
+    if (action == 'edit') {
+      await showRosterPlayerDialog(
+        context,
+        ref,
+        seasonId: seasonId,
+        existing: player,
+      );
+      return false;
+    }
+    if (action == 'photo') {
+      await chooseRosterPhoto(
+        context,
+        ref,
+        seasonId: seasonId,
+        player: player,
+      );
+      return false;
+    }
+    if (action == 'link') {
+      await _showProfileLinkDialog(
+        context,
+        ref,
+        seasonId: seasonId,
+        player: player,
+        roster: roster,
+      );
+      return false;
+    }
+    if (action == 'unlink') {
+      final confirmed = await _confirmUnlink(context, player);
+      if (!confirmed) return false;
+      await repo.setProfileLink(seasonPlayerId: player.id);
+      ref.invalidate(rosterProvider(seasonId));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Liaison supprimée.')),
+        );
+      }
+      return false;
+    }
+    String? done;
+    if (action == 'delete') {
+      final confirmed = await _confirmDelete(context, player);
+      if (!confirmed) return false;
+      await repo.deletePlayer(player.id);
+      fait = true;
+      done = 'Joueur supprimé.';
+    } else if (action == 'archive') {
+      await repo.setActive(id: player.id, active: false);
+      done = 'Joueur retiré de l’effectif.';
+    } else if (action == 'restore') {
+      await repo.setActive(id: player.id, active: true);
+      done = 'Joueur remis dans l’effectif.';
+    }
+    ref.invalidate(rosterProvider(seasonId));
+    if (done != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+    }
+  } catch (error) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(humanizeError(error))));
+    }
+  }
+
+  return fait;
 }
 
 /// Actions d'administration d'une fiche de l'effectif. Réutilisé par l'onglet
@@ -696,7 +934,6 @@ class RosterPlayerMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final players = roster;
     return PopupMenuButton<String>(
       // Nom du joueur dans le libellé lu : « Modifier le joueur » seul ne
       // disait pas lequel.
@@ -707,74 +944,14 @@ class RosterPlayerMenu extends ConsumerWidget {
               child: Text('Modifier'),
             )
           : null,
-      onSelected: (action) async {
-        final repo = ref.read(rosterRepositoryProvider);
-        try {
-          if (action == 'edit') {
-            await showRosterPlayerDialog(
-              context,
-              ref,
-              seasonId: seasonId,
-              existing: player,
-            );
-            return;
-          }
-          if (action == 'photo') {
-            await chooseRosterPhoto(
-              context,
-              ref,
-              seasonId: seasonId,
-              player: player,
-            );
-            return;
-          }
-          if (action == 'link') {
-            await _showProfileLinkDialog(
-              context,
-              ref,
-              seasonId: seasonId,
-              player: player,
-              roster: players,
-            );
-            return;
-          }
-          if (action == 'unlink') {
-            final confirmed = await _confirmUnlink(context, player);
-            if (!confirmed) return;
-            await repo.setProfileLink(seasonPlayerId: player.id);
-            ref.invalidate(rosterProvider(seasonId));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Liaison supprimée.')),
-              );
-            }
-            return;
-          }
-          String? done;
-          if (action == 'delete') {
-            final confirmed = await _confirmDelete(context, player);
-            if (!confirmed) return;
-            await repo.deletePlayer(player.id);
-            done = 'Joueur supprimé.';
-          } else if (action == 'archive') {
-            await repo.setActive(id: player.id, active: false);
-            done = 'Joueur retiré de l’effectif.';
-          } else if (action == 'restore') {
-            await repo.setActive(id: player.id, active: true);
-            done = 'Joueur remis dans l’effectif.';
-          }
-          ref.invalidate(rosterProvider(seasonId));
-          if (done != null && context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(done)));
-          }
-        } catch (error) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(humanizeError(error))));
-          }
-        }
-      },
+      onSelected: (action) => actionJoueur(
+        context,
+        ref,
+        action,
+        seasonId: seasonId,
+        player: player,
+        roster: roster,
+      ),
       itemBuilder: (_) => [
         const PopupMenuItem(value: 'edit', child: Text('Modifier le joueur')),
         const PopupMenuItem(value: 'photo', child: Text('Changer la photo')),

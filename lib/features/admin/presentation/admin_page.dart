@@ -19,6 +19,8 @@ import 'package:petit_filet/features/players/data/member_contacts_repository.dar
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/players/presentation/member_contact_dialog.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
+import 'package:petit_filet/features/players/presentation/club_roster_page.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/players/presentation/players_registry_page.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,7 @@ import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 
@@ -33,6 +36,7 @@ part 'admin_season_section.dart';
 part 'admin_profiles_section_v2.dart';
 part 'admin_profile_actions.dart';
 part 'admin_profile_dialogs.dart';
+part 'admin_membres_nuit.dart';
 
 enum _UsersSection { validated, pending }
 
@@ -51,6 +55,12 @@ class _AdminPageState extends ConsumerState<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return _MembresNuit(
+        choisie: _usersSection,
+        surChoix: (value) => setState(() => _usersSection = value),
+      );
+    }
     return Scaffold(
       appBar: PfAppBar(title: const Text('Effectif')),
       body: _AdminDashboardBody(
@@ -62,6 +72,85 @@ class _AdminPageState extends ConsumerState<AdminPage> {
       ),
     );
   }
+}
+
+Future<void> _copieLienInscription(BuildContext context, WidgetRef ref) async {
+  // Même bouton que dans l'administration d'origine, mais l'invitation doit
+  // rester propre au club courant de Petit Filet.
+  final String link;
+  try {
+    final club = await ref.read(clubRepositoryProvider).fetchMyClub();
+    if (club.inviteCodeIsExpired()) {
+      if (context.mounted) await showExpiredInviteNotice(context);
+      return;
+    }
+    link = club.inviteLink;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Le lien d’inscription n’a pas pu être préparé.'),
+        ),
+      );
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  // Copie refusée par le navigateur : le lien s'affiche pour être copié à la
+  // main.
+  await copyLinkOrShow(
+    context,
+    link: link,
+    title: 'Lien d’inscription',
+    copiedMessage: NouveauDesign.actif
+        ? 'Lien d’inscription copié. Partage-le sur WhatsApp.'
+        : 'Lien d’inscription copié — partage-le sur WhatsApp.',
+  );
+}
+
+/// L'effectif de la saison ouverte, croisé avec les comptes : chaque compte
+/// affiche sa fiche joueur, et les fiches sans compte restent visibles.
+({
+  _EffectifContext? effectif,
+  AsyncValue<List<RosterPlayer>>? lecture,
+  Map<String, RosterPlayer> parCompte,
+}) _croiseEffectif(WidgetRef ref) {
+  final seasonId = ref.watch(openSeasonIdProvider).asData?.value;
+  final lecture = seasonId == null ? null : ref.watch(rosterProvider(seasonId));
+  final roster = lecture?.asData?.value;
+  return (
+    effectif: seasonId == null || roster == null
+        ? null
+        : _EffectifContext(seasonId: seasonId, roster: roster),
+    lecture: lecture,
+    parCompte: {
+      for (final player in roster ?? const <RosterPlayer>[])
+        if (player.linkedProfileId != null) player.linkedProfileId!: player,
+    },
+  );
+}
+
+/// « En attente » s'ouvre tout seul quand quelqu'un attend.
+_UsersSection _sectionVue(_UsersSection? choisie, AdminProfileGroups groups) =>
+    choisie ??
+    (groups.pending.isNotEmpty
+        ? _UsersSection.pending
+        : _UsersSection.validated);
+
+Map<String, String> _nomsMembres(List<AdminProfileItem> profiles) =>
+    distinctNamesById(
+      profiles,
+      id: (profile) => profile.id,
+      name: (profile) => profile.displayName,
+      whenShared: (profile) => profile.fullName,
+    );
+
+Future<void> _relitMembres(WidgetRef ref) async {
+  final seasonId = ref.read(openSeasonIdProvider).asData?.value;
+  ref.invalidate(adminDashboardProvider);
+  ref.invalidate(openSeasonIdProvider);
+  if (seasonId != null) ref.invalidate(rosterProvider(seasonId));
+  await ref.read(adminDashboardProvider.future);
 }
 
 /// Charge le tableau d'administration, avec attente et nouvel essai.
@@ -107,50 +196,25 @@ class _UsersAdminSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final groups = groupAdminProfiles(dashboard.profiles);
-    final selected = this.selected ??
-        (groups.pending.isNotEmpty
-            ? _UsersSection.pending
-            : _UsersSection.validated);
+    final selected = _sectionVue(this.selected, groups);
     final profiles =
         selected == _UsersSection.validated ? groups.validated : groups.pending;
     final emptyMessage = selected == _UsersSection.validated
         ? 'Aucun compte validé.'
         : 'Aucun compte en attente.';
 
-    // L'effectif de la saison ouverte est croisé avec les comptes : chaque
-    // compte affiche sa fiche joueur, et les fiches sans compte restent
-    // visibles à la suite.
-    final seasonId = ref.watch(openSeasonIdProvider).asData?.value;
-    final rosterState =
-        seasonId == null ? null : ref.watch(rosterProvider(seasonId));
-    final roster = rosterState?.asData?.value;
-    final rosterByProfileId = <String, RosterPlayer>{
-      for (final player in roster ?? const <RosterPlayer>[])
-        if (player.linkedProfileId != null) player.linkedProfileId!: player,
-    };
-    final effectif = seasonId == null || roster == null
-        ? null
-        : _EffectifContext(seasonId: seasonId, roster: roster);
+    final (:effectif, lecture: rosterState, parCompte: rosterByProfileId) =
+        _croiseEffectif(ref);
     final playersWithoutAccount = selected == _UsersSection.validated
-        ? (roster ?? const <RosterPlayer>[])
+        ? (effectif?.roster ?? const <RosterPlayer>[])
             .where((player) => player.linkedProfileId == null)
             .toList()
         : const <RosterPlayer>[];
-    final memberNames = distinctNamesById(
-      profiles,
-      id: (profile) => profile.id,
-      name: (profile) => profile.displayName,
-      whenShared: (profile) => profile.fullName,
-    );
+    final memberNames = _nomsMembres(profiles);
     final playerNames = rosterNames(playersWithoutAccount);
 
     return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(adminDashboardProvider);
-        ref.invalidate(openSeasonIdProvider);
-        if (seasonId != null) ref.invalidate(rosterProvider(seasonId));
-        await ref.read(adminDashboardProvider.future);
-      },
+      onRefresh: () => _relitMembres(ref),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
@@ -175,43 +239,7 @@ class _UsersAdminSection extends ConsumerWidget {
                 child: const Text('Ajouter un joueur sans compte'),
               ),
               OutlinedButton(
-                onPressed: () async {
-                  // Même bouton que dans l'administration d'origine, mais l'invitation doit rester
-                  // propre au club courant de Petit Filet.
-                  final String link;
-                  try {
-                    final club =
-                        await ref.read(clubRepositoryProvider).fetchMyClub();
-                    if (club.inviteCodeIsExpired()) {
-                      if (context.mounted) {
-                        await showExpiredInviteNotice(context);
-                      }
-                      return;
-                    }
-                    link = club.inviteLink;
-                  } catch (_) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Le lien d’inscription n’a pas pu être préparé.',
-                          ),
-                        ),
-                      );
-                    }
-                    return;
-                  }
-                  if (!context.mounted) return;
-                  // Copie refusée par le navigateur : le lien s'affiche pour
-                  // être copié à la main.
-                  await copyLinkOrShow(
-                    context,
-                    link: link,
-                    title: 'Lien d’inscription',
-                    copiedMessage:
-                        'Lien d’inscription copié — partage-le sur WhatsApp.',
-                  );
-                },
+                onPressed: () => _copieLienInscription(context, ref),
                 child: const Text('Lien d’inscription'),
               ),
             ],
