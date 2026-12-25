@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/championship_round.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
@@ -297,8 +299,51 @@ class MatchAddressFields extends StatelessWidget {
   final bool remember;
   final ValueChanged<bool>? onRememberChanged;
 
+  Widget _nuit() => NuitBulle(
+        titre: 'Lieu',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: NuitBulle.dans,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  NuitAdresse(
+                    nom: 'Adresse, facultatif',
+                    controleur: controller,
+                    actif: enabled,
+                    surChange: (_) => onEdited(),
+                  ),
+                  const SizedBox(height: 10),
+                  NuitBouton.noir(
+                    'Autre stade',
+                    key: const Key('match-form-other-venue'),
+                    icone: NuitIcones.stade,
+                    onTap: enabled ? onPickVenue : null,
+                  ),
+                ],
+              ),
+            ),
+            if (showRemember)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1),
+                child: NuitInterrupteur(
+                  marge: NuitMesures.marge,
+                  texte: isHome
+                      ? 'Garder pour nos matchs à domicile'
+                      : 'Garder cette adresse pour cette équipe',
+                  valeur: remember,
+                  onChange: enabled ? onRememberChanged : null,
+                ),
+              ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

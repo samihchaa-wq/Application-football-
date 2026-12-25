@@ -1,4 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
@@ -41,6 +43,21 @@ class JerseyOptionPicker extends StatelessWidget {
       for (final option in JerseyOption.values)
         if (option.kit.enabled || option == selected) option,
     ];
+    if (NouveauDesign.actif) {
+      return NuitGrille(
+        dehors: EdgeInsets.zero,
+        [
+          for (final o in options)
+            _MaillotNuit(
+              option: o,
+              choisi: o == selected,
+              onTap: onChanged == null
+                  ? null
+                  : () => onChanged!(o == selected ? null : o),
+            ),
+        ],
+      );
+    }
     // Le nombre de maillots n'est plus plafonné : défilement horizontal
     // plutôt qu'une rangée qui devient illisible ou déborde.
     return SingleChildScrollView(
@@ -66,6 +83,63 @@ class JerseyOptionPicker extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MaillotNuit extends StatelessWidget {
+  const _MaillotNuit({
+    required this.option,
+    required this.choisi,
+    required this.onTap,
+  });
+
+  final JerseyOption option;
+  final bool choisi;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        button: true,
+        selected: choisi,
+        label: option.label,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: NuitAppui(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+            decoration: BoxDecoration(
+              color: NuitCouleurs.sol,
+              borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+            ),
+            foregroundDecoration: choisi
+                ? BoxDecoration(
+                    border: Border.all(color: Colors.white, width: 3),
+                    borderRadius:
+                        BorderRadius.circular(NuitMesures.rayonBouton),
+                  )
+                : null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 51,
+                  child: KitJersey(kit: option.kit, semanticLabel: 'Maillot'),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  option.label,
+                  textAlign: TextAlign.center,
+                  style: NuitTexte.texte,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class JerseyOptionTile extends StatelessWidget {

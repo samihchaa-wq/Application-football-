@@ -1,4 +1,7 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -41,6 +44,9 @@ class ConvocationLaunchPicker extends StatelessWidget {
     // d'afficher une date passée comme si elle était à venir.
     final automaticAlreadyPassed =
         !automaticAt.isAfter(now ?? ServerClock.now());
+    if (NouveauDesign.actif) {
+      return _nuit(context, automaticAt, automaticAlreadyPassed);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -116,6 +122,51 @@ class ConvocationLaunchPicker extends StatelessWidget {
     );
   }
 
+  Widget _nuit(BuildContext context, DateTime automatique, bool passe) {
+    final jours = ClubRules.featuresOpenDays;
+    final avant = jours == 0
+        ? 'Le jour du match'
+        : '$jours\u00A0${jours > 1 ? 'jours' : 'jour'} avant';
+    String ouverture(DateTime d) =>
+        'Ouverture ${nuitJourSemaine(d)} à ${nuitHeure(d)}. '
+        '${opensPredictions ? 'La composition et les pronostics ouvrent aussi.' : 'La composition ouvre aussi.'}';
+    final alerte = mode == ConvocationLaunchMode.automatic && passe;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const NuitSousTitre('Quand les ouvrir\u00A0?'),
+        NuitTuiles<ConvocationLaunchMode>(
+          colonnes: 3,
+          choix: [
+            (ConvocationLaunchMode.automatic, avant),
+            (ConvocationLaunchMode.now, 'Maintenant'),
+            (ConvocationLaunchMode.custom, 'Choisir'),
+          ],
+          valeur: mode,
+          onChange: enabled
+              ? (m) => m == ConvocationLaunchMode.custom
+                  ? _pickCustom(context)
+                  : onModeChanged(m)
+              : null,
+        ),
+        NuitPrecision(
+          alerte: alerte,
+          switch (mode) {
+            ConvocationLaunchMode.automatic => alerte
+                ? '$avant, c’est déjà passé '
+                    '(${nuitJourSemaine(automatique, jourSeul: true)})\u00A0: '
+                    'les disponibilités s’ouvrent tout de suite.'
+                : ouverture(automatique),
+            ConvocationLaunchMode.now => 'Ouverture dès l’enregistrement.',
+            ConvocationLaunchMode.custom => customAt == null
+                ? 'Choisis une date et une heure.'
+                : ouverture(customAt!),
+          },
+        ),
+      ],
+    );
+  }
+
   Future<void> _pickCustom(BuildContext context) async {
     final now = ClubTime.now();
     final minimum = ClubTime.wallClock(
@@ -143,7 +194,9 @@ class ConvocationLaunchPicker extends StatelessWidget {
         );
     final picked = await MatchWheelPicker.pickDateTime(
       context: context,
-      title: 'Lancement des convocations',
+      title: NouveauDesign.actif
+          ? 'Ouvrir les convocations le…'
+          : 'Lancement des convocations',
       initialDateTime: initial,
       minimumDate: minimum,
       maximumDate: maximum,

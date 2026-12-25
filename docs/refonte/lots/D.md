@@ -1,0 +1,15 @@
+# Lot D : où ça en est
+
+- Équipes et stades : fait. À vérifier sur un vrai téléphone : le clavier par-dessus la feuille de saisie.
+- Créer ou modifier un match, un match entre nous, un événement : fait. Trois écarts, à dire oui ou non :
+  - l'heure se choisit de cinq en cinq minutes, comme la maquette ; une heure déjà enregistrée entre deux est gardée ;
+  - en modification, le nombre de convoqués et la saison d'un événement ne se changent plus ici (la maquette ne les montre pas). Leur valeur est gardée. Le nombre de convoqués se change toujours dans l'onglet « Effectif » du match ;
+  - changer « Domicile » en « Extérieur » ne change pas le maillot tout seul (l'appli ne le fait pas aujourd'hui).
+  À vérifier sur un vrai téléphone : les roues de l'heure sous le doigt.
+- Ajouter un match passé, importer l'historique : fait. Les dispositifs sont ceux de l'appli (« 4-3-3 offensif »…), plus nombreux que sur la maquette. L'import part dès qu'on touche « Importer 42 matchs », sans deuxième question, comme la maquette.
+- Fiche d'un match archivé : le cadre, les messages et « Supprimer le match » sont faits. La fenêtre du match et la liste des joueurs viennent du lot C : elles changeront quand les branches seront réunies.
+  À vérifier sur un vrai téléphone : le choix du fichier à importer (essayé ici avec un faux fichier).
+- Ton prono et le classement des pronos : fait. L'onglet « Prono » du match et l'onglet « Prono » des Stats montrent ces morceaux ; leur cadre vient des lots C et B. Deux précisions : « Tu peux le changer jusqu'à 9h45, dimanche 10 janvier. » donne la date entière quand le match est à plus d'une semaine ; les dernières rencontres restent cinq au plus, trois par rangée.
+- La ligne d'un match dans le calendrier (`match_history_card.dart`) : pas touchée, son dessin vient du calendrier (lot B).
+- Vote de l'Homme du match : fait. Le lien « Voter pour l'Homme du match » de la fenêtre du match vient du lot C. À vérifier sur un vrai téléphone : le retour à la liste, au même endroit, après « Annuler ».
+- Live, puis compte rendu : pas commencés. Notes pour la suite en haut de `docs/HANDOFF.md`.

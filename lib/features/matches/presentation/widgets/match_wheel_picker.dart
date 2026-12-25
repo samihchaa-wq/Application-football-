@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 
@@ -27,6 +29,19 @@ class MatchWheelPicker {
     );
     final minimum = DateUtils.dateOnly(firstDate);
     final maximum = DateUtils.dateOnly(lastDate);
+    if (NouveauDesign.actif) {
+      return nuitJour(
+        context,
+        titre: switch (title) {
+          'Date' => 'Quel jour\u00A0?',
+          'Date du match' => 'Quand s’est joué ce match\u00A0?',
+          _ => title,
+        },
+        valeur: initial,
+        premier: minimum,
+        dernier: maximum,
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
 
     return showDatePicker(
@@ -80,6 +95,18 @@ class MatchWheelPicker {
     required DateTime initialDateTime,
     String title = 'Heure',
   }) async {
+    if (NouveauDesign.actif) {
+      final jour = _wall(initialDateTime);
+      final heure = await nuitRoue(
+        context,
+        titre: title == 'Heure' ? 'À quelle heure\u00A0?' : title,
+        valeur: jour,
+      );
+      if (heure == null) return null;
+      return ClubTime.fromWallClock(
+        DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
+      );
+    }
     final picked = await _showDateTimeSheet(
       context: context,
       title: title,
@@ -99,6 +126,27 @@ class MatchWheelPicker {
     final minimum = _wall(minimumDate);
     final maximum = _wall(maximumDate);
     final initial = _clampDateTime(_wall(initialDateTime), minimum, maximum);
+    if (NouveauDesign.actif) {
+      // Le jour, puis l'heure. Le formulaire vérifie ensuite les bornes : il
+      // dit ce qui ne va pas au lieu de corriger en silence.
+      final jour = await nuitJour(
+        context,
+        titre: title,
+        valeur: initial,
+        premier: minimum,
+        dernier: maximum,
+      );
+      if (jour == null || !context.mounted) return null;
+      final heure = await nuitRoue(
+        context,
+        titre: 'À quelle heure\u00A0?',
+        valeur: initial,
+      );
+      if (heure == null) return null;
+      return ClubTime.fromWallClock(
+        DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
+      );
+    }
     final picked = await _showDateTimeSheet(
       context: context,
       title: title,
