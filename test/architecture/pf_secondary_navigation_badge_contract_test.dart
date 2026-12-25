@@ -22,7 +22,10 @@ void main() {
       if (path.contains('/features/auth/')) continue;
       if (!path.contains('/presentation/')) continue;
       final source = file.readAsStringSync();
-      if (!source.contains('Scaffold(')) continue;
+      // Nouveau design : NuitPage est le cadre, avec son titre et son retour.
+      if (!source.contains('Scaffold(') && !source.contains('NuitPage(')) {
+        continue;
+      }
       for (final match in classPattern.allMatches(source)) {
         pageClasses[match.group(1)!] = path;
       }
@@ -48,6 +51,7 @@ void main() {
         }
         final targetSource = File(targetPath).readAsStringSync();
         final compliant = targetSource.contains('PfAppBar(') ||
+            targetSource.contains('NuitPage(') ||
             targetSource.contains('PfClubHomeButton(') ||
             targetSource.contains('MatchSheetTopRow(');
         if (!compliant) {
