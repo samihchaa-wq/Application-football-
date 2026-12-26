@@ -1,9 +1,9 @@
 # Lot D : où ça en est
 
 - Équipes et stades : fait. À vérifier sur un vrai téléphone : le clavier par-dessus la feuille de saisie.
-- Créer ou modifier un match, un match entre nous, un événement : fait. Trois écarts, à dire oui ou non :
+- Créer ou modifier un match, un match entre nous, un événement : fait. Choix validés le 26 décembre :
   - l'heure se choisit de cinq en cinq minutes, comme la maquette ; une heure déjà enregistrée entre deux est gardée ;
-  - en modification, le nombre de convoqués et la saison d'un événement ne se changent plus ici (la maquette ne les montre pas). Leur valeur est gardée. Le nombre de convoqués se change toujours dans l'onglet « Effectif » du match ;
+  - en modification, le nombre de convoqués d’un match et la saison d’un événement restent accessibles dans leur formulaire respectif ;
   - changer « Domicile » en « Extérieur » ne change pas le maillot tout seul (l'appli ne le fait pas aujourd'hui).
   À vérifier sur un vrai téléphone : les roues de l'heure sous le doigt.
 - Ajouter un match passé, importer l'historique : fait. Les dispositifs sont ceux de l'appli (« 4-3-3 offensif »…), plus nombreux que sur la maquette. L'import part dès qu'on touche « Importer 42 matchs », sans deuxième question, comme la maquette.

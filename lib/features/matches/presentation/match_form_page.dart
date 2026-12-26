@@ -1,4 +1,5 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
@@ -359,6 +360,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     final busy = state.isLoading || _squadLimitLoading || _saving;
     if (NouveauDesign.actif) {
       return _nuit(
+        sportsEnabled: sportsEnabled,
         opponents: opponents,
         seasonRounds: seasonRounds,
         canManage: canManage,
@@ -627,6 +629,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
 
   /// Le même formulaire, les mêmes réglages, dans le nouveau design.
   Widget _nuit({
+    required bool sportsEnabled,
     required List<Map<String, dynamic>> opponents,
     required List<int?> seasonRounds,
     required bool canManage,
@@ -707,21 +710,45 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
           ),
           NuitBulle(
             titre: 'Convocations',
-            child: ConvocationLaunchPicker(
-              kickoffAt: _kickoffAt,
-              mode: _launchMode,
-              customAt: _customLaunchAt,
-              enabled: !busy,
-              opensPredictions: !_isInternal &&
-                  ref.watch(clubModuleEnabledProvider(ClubModule.predictions)),
-              onModeChanged: (mode) => setState(() {
-                _launchMode = mode;
-                _launchScheduleChanged = true;
-              }),
-              onCustomAtChanged: (value) => setState(() {
-                _customLaunchAt = value;
-                _launchScheduleChanged = true;
-              }),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ConvocationLaunchPicker(
+                  kickoffAt: _kickoffAt,
+                  mode: _launchMode,
+                  customAt: _customLaunchAt,
+                  enabled: !busy,
+                  opensPredictions: !_isInternal &&
+                      ref.watch(
+                        clubModuleEnabledProvider(ClubModule.predictions),
+                      ),
+                  onModeChanged: (mode) => setState(() {
+                    _launchMode = mode;
+                    _launchScheduleChanged = true;
+                  }),
+                  onCustomAtChanged: (value) => setState(() {
+                    _customLaunchAt = value;
+                    _launchScheduleChanged = true;
+                  }),
+                ),
+                if (!_isInternal && sportsEnabled)
+                  NuitLigneCompteur(
+                    nom: 'Joueurs convoqués',
+                    compteur: NuitCompteur(
+                      nom: 'Joueurs convoqués',
+                      valeur: _squadLimitLoaded
+                          ? int.tryParse(_squadSizeController.text)
+                          : null,
+                      min: 1,
+                      max: 30,
+                      onChange: busy || !_squadLimitLoaded
+                          ? null
+                          : (v) => setState(
+                                () => _squadSizeController.text = '$v',
+                              ),
+                    ),
+                  ),
+              ],
             ),
           ),
           MatchAddressFields(

@@ -65,6 +65,7 @@ class _Matchs extends MatchesController {
       matches: [_match('m1', 14)],
       seasons: const [
         {'id': 's1', 'name': '2026-2027', 'status': 'open'},
+        {'id': 's2', 'name': '2025-2026', 'status': 'closed'},
       ],
       opponents: const [
         {
@@ -179,6 +180,16 @@ class _Modif implements MatchEditScheduleRepository {
 
 class _Evenements implements ClubEventsRepository {
   final appels = <String>[];
+
+  @override
+  Future<void> updateEvent({
+    required String id,
+    required String seasonId,
+    required String title,
+    required DateTime startsAt,
+    required String location,
+  }) async =>
+      appels.add('modifie $id $seasonId');
 
   @override
   Future<void> deleteEvent(String id) async => appels.add('supprime $id');
@@ -400,10 +411,10 @@ void main() {
     await photo(t, 'modifier');
     if (!nouveau) return;
     await touche(t, find.text('Amical'));
+    await touche(t, find.bySemanticsLabel('Moins, Joueurs convoqués'));
     await t.tap(find.text('Enregistrer'));
     await attends(t);
-    // La limite d'effectif, réglée ailleurs, repart telle quelle.
-    expect(modif.envoi, {'effectif': 16, 'type': 'amical', 'domicile': true});
+    expect(modif.envoi, {'effectif': 15, 'type': 'amical', 'domicile': true});
   });
 
   photographie('quitter sans enregistrer', (t) async {
@@ -421,6 +432,28 @@ void main() {
     await t.tap(find.text('Quitter'));
     await attends(t);
     expect(find.byType(MatchFormPage), findsNothing);
+  });
+
+  photographie('changer la saison d’un événement', (t) async {
+    if (!nouveau) return;
+    await ouvre(
+      t,
+      CalendarEntryFormPage(
+        event: ClubEvent(
+          id: 'e1',
+          seasonId: 's1',
+          title: 'Repas du club',
+          startsAt: _dans(29, 19),
+          location: 'Salle des fêtes, place du Marché',
+          createdBy: 'p',
+        ),
+      ),
+    );
+    await touche(t, find.text('2026-2027'));
+    await touche(t, find.text('2025-2026'));
+    await t.tap(find.text('Enregistrer'));
+    await attends(t);
+    expect(evenements.appels, ['modifie e1 s2']);
   });
 
   photographie('modifier un événement', (t) async {

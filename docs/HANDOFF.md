@@ -13,7 +13,7 @@
 **Reste** :
 
 1. Essais sur de vrais téléphones : la liste est dans les quatre notes de lot.
-2. Réponse de Samih sur les trois écarts du lot D (création d'un match) : `refonte/lots/D.md`.
+2. Vérifier les réglages du lot D validés le 26 décembre dans la PR #660 (heure, convoqués, saison, maillot).
 3. Deux animations de maquette pas faites : de l'accueil vers la fiche du match (lot C), et du compte rendu validé vers la page du match terminé (lot D).
 4. Les quatre badges « jours sur l'appli » : la base compte déjà ces jours, mais ces badges apparaîtraient aussi dans les clubs restés à l'ancien dessin. Samih décide d'abord.
 5. Mise en ligne seulement après le « oui » de Samih : migrations d'abord, club de démo d'abord, puis les réglages cachés que le club a changés.

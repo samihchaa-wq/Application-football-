@@ -275,6 +275,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     final busy = _saving || state.isLoading;
     if (NouveauDesign.actif) {
       return _nuit(
+        seasons: seasons,
         opponents: opponents,
         seasonRounds: seasonRounds,
         sportsEnabled: sportsEnabled,
@@ -366,6 +367,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   /// Le même formulaire, les mêmes réglages, dans le nouveau design.
   Widget _nuit({
+    required List<Map<String, dynamic>> seasons,
     required List<Map<String, dynamic>> opponents,
     required List<int?> seasonRounds,
     required bool sportsEnabled,
@@ -373,6 +375,10 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     required bool busy,
   }) {
     final neuf = widget.event == null;
+    final choixSaisons = [
+      for (final s in seasons) ('${s['id']}', '${s['name']}'),
+    ];
+    final saison = choixSaisons.where((s) => s.$1 == _seasonId).firstOrNull;
     final adversaire = opponents
         .where((o) => '${o['id']}' == _opponentId)
         .map((o) => '${o['name']}')
@@ -418,6 +424,26 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (!neuf) ...[
+                      NuitChoix(
+                        nom: 'Saison',
+                        valeur: saison?.$2 ?? 'Sélectionne une saison',
+                        onTap: busy || choixSaisons.isEmpty
+                            ? null
+                            : () async {
+                                final choix = await nuitUnChoix<String>(
+                                  context,
+                                  titre: 'Saison',
+                                  choix: choixSaisons,
+                                  valeur: _seasonId,
+                                );
+                                if (mounted && choix != null) {
+                                  setState(() => _seasonId = choix.$1);
+                                }
+                              },
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     NuitChamp(
                       nom: 'Nom de l’événement',
                       controleur: _eventTitleController,
