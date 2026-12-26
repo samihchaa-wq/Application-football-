@@ -1,8 +1,10 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 25 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
 ## Revue du 26 décembre 2026, PR #660 en brouillon
+
+**Commencer par le [contrôle final de la PR #660](refonte/controle-660/README.md)** et les [339 situations](refonte/controle-660/situations.md). 212 comparaisons, 127 maquettes sans équivalent direct. La fidélité intégrale reste à démontrer. Vérifier en priorité les compteurs de série en cours, les quatre badges, les valeurs héritées et les parcours tactiles. Les notes anciennes ci-dessous sont historiques.
 
 - La référence d’intégration est `codex/integration-refonte-a-b-c-d`. La #659 y est incluse. Aucune fusion ni activation. Vérifier la PR et ses contrôles à jour avant toute décision.
 - L’admin garde 13 réglages. 57 choix ont été supprimés volontairement. Le catalogue et les fonctions côté serveur restent distincts des contrôles de l’interface. Voir `refonte/ecrans/reglages-club/decisions.md`.
@@ -21,9 +23,9 @@
 
 1. Essais sur de vrais téléphones : la liste est dans les quatre notes de lot.
 2. Vérifier les réglages du lot D validés le 26 décembre dans la PR #660 (heure, convoqués, saison, maillot).
-3. Deux animations de maquette pas faites : de l'accueil vers la fiche du match (lot C), et du compte rendu validé vers la page du match terminé (lot D).
+3. Les deux transitions ont été ajoutées le 26 décembre. Vérifier leur rendu sur téléphone et l’adresse du match.
 4. Les quatre badges « jours sur l'appli » : la base compte déjà ces jours, mais ces badges apparaîtraient aussi dans les clubs restés à l'ancien dessin. Samih décide d'abord.
-5. Mise en ligne seulement après le « oui » de Samih : migrations d'abord, club de démo d'abord, puis les réglages cachés que le club a changés.
+5. Mise en ligne seulement après le « oui » de Samih : migrations d'abord, club de démo d'abord, contrôler les valeurs héritées des 57 choix supprimés avant activation.
 
 ## Nouveau design : où en est le code (24 décembre 2026)
 
