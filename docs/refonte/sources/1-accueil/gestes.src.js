@@ -231,14 +231,14 @@ function posture(c,j,o){
     }
     if(G.tour&&e.T&&q>=0&&q<e.T){
       const p=q/e.T,autre=n==='hop'||n==='crossover',side=autre?-g:g;
-      const a=TAU*G.tour*p-PI/2,r=.176;
+      const a=TAU*G.tour*p-PI/2,r=autre?.192:.205;
       // Sur la portion haute, rapprocher la jambe de la hanche.
       const sommet=.5+.5*Math.sin(a),passage=Math.sin(PI*p);
       const w=smooth(0,autre?.34:.068,p)*(1-smooth(autre?.65:.932,1,p));
       // Centre de l'orbite sur le ballon en vol, dans le repère du joueur.
       pied(side,w,B[0]*side+Math.cos(a)*r,
-        B[1]+Math.sin(a)*r-o.y-.024-.043*sommet,
-        B[2]-.092+.081*passage-.024*sommet+(autre?.11*onde(.61,.84,1,p):0),.14*sommet-.19,.06,.22);
+        B[1]+Math.sin(a)*r-o.y-.015-.022*sommet,
+        B[2]-.092+.052*passage-(autre?.035:.056)*sommet+(autre?.11*onde(.61,.84,1,p):0),.14*sommet-.19,.06,.22);
       if(!autre)pied(-g,amplitude,.126,.052+.065*envol,-g*.035,-.2);
       if(autre){
         const pose=smooth(0,.25,p)*(1-smooth(.78,1,p));
@@ -275,6 +275,14 @@ function posture(c,j,o){
    else if(e.n==='leve'){ /* la semelle sur le ballon, il le ramène, glisse le pied dessous et le remonte */
     const p=(t-e.t0)/e.d,k=f<0?smooth(0,.20,p):Math.exp(-10*f),so=smooth(.62,.80,p),re=smooth(.86,1,p);
     vers(ja,e.g,k,{r:.10,h:lerp(lerp(.335,.045,so),.20,re),f:lerp(lerp(B[2]-.05,.02,so),.16,re),gr:.14,gh:.25,gf:1,pr:.01,ph:lerp(-.02,.0,so),pf:.12});aller('te',.18,k);aller('tp',.18,k)}}
+  // Sur une remise derrière soi, laisser monter la balle devant
+  // le visage, puis passer sous elle quand elle dépasse le front.
+  for(const e of L)if(e.lob){
+    const q=t-e.tc,esquive=smooth(-.23,.054,q)*(1-smooth(.20,.49,q));
+    o.be-=.41*esquive;o.te-=.49*esquive;o.tp-=.24*esquive;
+    o.recul=(o.recul||0)-.07*esquive;
+    o.acc+=.059*esquive;
+  }
   if(actif){o.run*=1-actif;o.piv*=1-actif;o.leve*=1-actif;if(o.aw)o.aw=o.aw.map(x=>x*(1-actif))}
   if(ja[0].w||ja[1].w)o.jb=ja;if(ma[0].w||ma[1].w)o.ma=ma;
 }

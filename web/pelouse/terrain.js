@@ -37,7 +37,7 @@ const NIVEAUX=PF.niveaux=PALIERS.map(({j},i)=>{
 /* Point de contact local (avant, côté, hauteur sous le ballon) et durée de préparation. */
 const contact=(u,v,z,av=.3,options={})=>({u,v,z,av,...options});
 const pied=contact(.45,.115,.43,.34,{simple:true});
-const tour=(sens=1)=>contact(.36,.13,.43,.35,{tour:sens,simple:true});
+const tour=(sens=1)=>contact(.425,.13,.43,.35,{tour:sens,simple:true});
 const nuque=tient=>contact(.225,0,.895,.42,{tient,nuque:true,pr:1});
 const TOUCHES=PF.touches={
  pied,droit:{...pied,cote:1},gauche:{...pied,cote:-1},
@@ -203,6 +203,11 @@ PF.terrain={
   const orientation=ang(face-j.d);
   j.ver=face;
   if(G.cote)g=G.cote;
+  else if(meme&&G.arriere&&n!=='clipper'){
+   // Le lob part du côté où le ballon vient d'être contrôlé.
+   const lateral=Math.cos(face)*(b.y-j.y)/PLAT-Math.sin(face)*(b.x-j.x);
+   g=Math.abs(lateral)>.035*s?Math.sign(lateral):j.cote;
+  }
   else if(n==='opposee')g=-j.cote;
   else if(!g)g=G.pr===1?(Math.cos(face)>0?1:-1):n==='epaule'?j.ep=-(j.ep||1):j.cote;
   if(!g)g=1;
@@ -220,7 +225,7 @@ PF.terrain={
    // déterminent la vitesse de départ, et non une durée tirée au sort.
    const haut=Math.max(z1,b.z)/s;
    const lob=arriere?Math.max(0,2.04-haut):0;
-   const marge=Math.max(lob,.145+.080*portee+.012*portee*portee);
+   const marge=Math.max(lob,G.nuque?.68:0,.145+.080*portee+.012*portee*portee);
    const h=(haut+marge)*s;
    const duree=Math.sqrt(2*(h-b.z)/p)+Math.sqrt(2*(h-z1)/p);
    T=Math.max(duree,.32+Math.abs(orientation)*.152,G.av+.132,portee/7.8);
@@ -228,6 +233,8 @@ PF.terrain={
   const vitesse=portee/T,force=cible?clamp(hyp(cible.x-x,cible.y-y)/s/5.6,.18,1):.34;
   const axe=meme?0:Math.sin(ang(entree-face));
   const e=b.e={n,g,tc:c.t+T,tf:1e9,renvoi,force,axe,ecart,entree:vitesse};
+  // Prévenir le buste dès l'armé du contrôle précédant le lob.
+  e.lob=G.z<.8&&!G.tient&&!G.tour&&!!TOUCHES[j.suite?.[0]]?.arriere;
   j.ge.push(e);
   j.appel={t:c.t,duree:T,x0:j.x,y0:j.y,x,y,d0:j.d,orientation};
   if(depart&&precedent){
@@ -241,7 +248,7 @@ PF.terrain={
   Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,x1,y1,p1:(y1-y)/PLAT,
    z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,
    da:spin,dir:Math.atan2(dy,dx),sortie:null,degage:0,
-   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*.32:0,cap:face,e})},
+   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*(G.arriere?.45:.32):0,cap:face,e})},
  pose(x,y){Object.assign(this.b,{m:'va',px:x,py:y,vers:null,chez:null})},
  suivant(j,face=j.d){
   const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));

@@ -81,7 +81,7 @@ function corps(o){
   const G=R.G,s=o.s,Fx=Math.cos(o.d),Fz=Math.sin(o.d),Rx=-Fz,Rz=Fx,t=o.t,run=o.run||0,ph=o.ph||0,A=o.A||0,k=o.k||0,kg=o.kg||1,fin=o.fin;
   /* repère du joueur : r à sa droite, h vers le haut, f devant lui ; puis on le couche vers le haut de l'écran */
   const W=(r,h,f)=>{const dz=(Rz*r+Fz*f)*s,hh=(h+(o.y||0))*s;return[o.x+(Rx*r+Fx*f)*s,hh*CO+dz*SI+LEV,o.z+dz*CO-hh*SI]};
-  const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
+  const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);if(o.volume&&bout>=.5)o.volume(p,q,ra*s,rb*s,plat,bout);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
   const seg=(a,b,ra,rb,c,plat=1,bout=1,trait=1,mo=0,c2=0)=>pose(G,a,b,ra,rb,c,plat,bout,trait,mo,c2);
   const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*(o.cheville?.016*Math.sin(t*4.8+o.id):Math.max(0,Math.sin(t*7+o.id))*.05),ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
   const res=Math.sin(t*2+o.id)*.5+.5,bob=rb+run*Math.abs(Math.sin(ph))*.045,cr=(o.cr||0)*.12+rep*(w[0]+w[2])*.025,hip=HA-run*.03+bob-cr-k*.015-(o.acc||0),lean=.02+run*.13+(o.lean||0)-k*.07;
@@ -452,14 +452,14 @@ function posture(c,j,o){
     }
     if(G.tour&&e.T&&q>=0&&q<e.T){
       const p=q/e.T,autre=n==='hop'||n==='crossover',side=autre?-g:g;
-      const a=TAU*G.tour*p-PI/2,r=.176;
+      const a=TAU*G.tour*p-PI/2,r=autre?.192:.205;
       // Sur la portion haute, rapprocher la jambe de la hanche.
       const sommet=.5+.5*Math.sin(a),passage=Math.sin(PI*p);
       const w=smooth(0,autre?.34:.068,p)*(1-smooth(autre?.65:.932,1,p));
       // Centre de l'orbite sur le ballon en vol, dans le repère du joueur.
       pied(side,w,B[0]*side+Math.cos(a)*r,
-        B[1]+Math.sin(a)*r-o.y-.024-.043*sommet,
-        B[2]-.092+.081*passage-.024*sommet+(autre?.11*onde(.61,.84,1,p):0),.14*sommet-.19,.06,.22);
+        B[1]+Math.sin(a)*r-o.y-.015-.022*sommet,
+        B[2]-.092+.052*passage-(autre?.035:.056)*sommet+(autre?.11*onde(.61,.84,1,p):0),.14*sommet-.19,.06,.22);
       if(!autre)pied(-g,amplitude,.126,.052+.065*envol,-g*.035,-.2);
       if(autre){
         const pose=smooth(0,.25,p)*(1-smooth(.78,1,p));
@@ -496,6 +496,14 @@ function posture(c,j,o){
    else if(e.n==='leve'){ /* la semelle sur le ballon, il le ramène, glisse le pied dessous et le remonte */
     const p=(t-e.t0)/e.d,k=f<0?smooth(0,.20,p):Math.exp(-10*f),so=smooth(.62,.80,p),re=smooth(.86,1,p);
     vers(ja,e.g,k,{r:.10,h:lerp(lerp(.335,.045,so),.20,re),f:lerp(lerp(B[2]-.05,.02,so),.16,re),gr:.14,gh:.25,gf:1,pr:.01,ph:lerp(-.02,.0,so),pf:.12});aller('te',.18,k);aller('tp',.18,k)}}
+  // Sur une remise derrière soi, laisser monter la balle devant
+  // le visage, puis passer sous elle quand elle dépasse le front.
+  for(const e of L)if(e.lob){
+    const q=t-e.tc,esquive=smooth(-.23,.054,q)*(1-smooth(.20,.49,q));
+    o.be-=.41*esquive;o.te-=.49*esquive;o.tp-=.24*esquive;
+    o.recul=(o.recul||0)-.07*esquive;
+    o.acc+=.059*esquive;
+  }
   if(actif){o.run*=1-actif;o.piv*=1-actif;o.leve*=1-actif;if(o.aw)o.aw=o.aw.map(x=>x*(1-actif))}
   if(ja[0].w||ja[1].w)o.jb=ja;if(ma[0].w||ma[1].w)o.ma=ma;
 }
@@ -616,6 +624,50 @@ function ballon(){ /* vingt faces blanches, douze noires, coutures */
   const b=new T.Mesh(s,new T.MeshBasicMaterial({color:'#17241b',side:T.BackSide}));R.ballon=m;R.ballonB=b;R.sc.add(m,b)}
 
 /* un point du décor, couché comme les joueurs */
+/* Le ballon et les joueurs sont projetés différemment sur la pelouse.
+   Tester les volumes dans le même repère, après articulation. Seul
+   le rendu est corrigé, jamais la vitesse ni la cible de la passe. */
+function volumesBallon(c,b,cs,sn){
+ const h=b.z+.125*c.Tj*c.gB,rayon=.125*c.Tj*c.gB*b.vu;
+ const x=b.x*cs-b.y*sn,y=h*CO+LEV+.02+(b.p||0)*SI,z=b.x*sn+b.y*cs-h*SI;
+ // En longeant une surface on conserve le côté déjà pris, puis on
+ // rejoint progressivement la parabole une fois l'obstacle dépassé.
+ const avant=b.ecartement,dt=avant?c.t-avant.t:1;
+ const mem=dt>=0&&dt<.12?Math.exp(-dt*29):0;
+ let X=x,Y=y,Z=z;
+ if(mem){X+=avant.x*mem;Y+=avant.y*mem;Z+=avant.z*mem}
+ const segments=[];
+ function ajouter(a,d,r,s,plat=1){
+  const R=rayon+Math.max(r,s)*Math.max(1,plat)+.38*c.Tj;
+  if(X<Math.min(a[0],d[0])-R||X>Math.max(a[0],d[0])+R||
+     Z<Math.min(a[2],d[2])-R||Z>Math.max(a[2],d[2])+R)return;
+  const u=d[0]-a[0],v=d[1]-a[1],w=d[2]-a[2],l=u*u+v*v+w*w;
+  segments.push({a,u,v,w,l,r,s});
+ }
+ function placer(B){
+  // Projeter le centre de la sphère hors des segments arrondis.
+  // Plusieurs passages permettent de traiter la jonction pied/tibia.
+  for(let i=0;i<6;i++){
+   let bouge=false;
+   for(const {a,u,v,w,l,r,s} of segments){
+    const t=l?clamp(((X-a[0])*u+(Y-a[1])*v+(Z-a[2])*w)/l):0;
+    const dx=X-a[0]-t*u,dy=Y-a[1]-t*v,dz=Z-a[2]-t*w;
+    const D=dx*dx+dy*dy+dz*dz;
+    const R=rayon+lerp(r,s,t);
+    if(D>=R*R)continue;
+    const d=Math.sqrt(D);
+    if(d<1e-6){Y+=R;bouge=true;continue}
+    const k=(R-d)/d;
+    X+=dx*k;Y+=dy*k;Z+=dz*k;bouge=true;
+   }
+   if(!bouge)break;
+  }
+  b.ecartement={t:c.t,x:X-x,y:Y-y,z:Z-z};
+  B.position.set(X*cs+Z*sn,Y,Z*cs-X*sn);
+ }
+ return {ajouter,placer};
+}
+
 const pose3=(x,h,z)=>[x,h*CO+LEV,z-h*SI];
 /* les quatre poteaux de corner, aux couleurs du club, quand on voit tout le terrain. Ils poussent quand la ligne arrive au coin ;
    e : 0 rien, 1 debout. Ils se dressent vers le haut de l'écran, et le vent fait onduler le drapeau */
@@ -830,9 +882,11 @@ Object.assign(PF.terrain,{
   const b=c.b,fin=c.Tj*k>15;
   /* les personnages se tiennent droits à l'écran, même quand le terrain est couché : on les pose dans le repère de l'écran */
   const ya=c.V.ya.x,cs=Math.cos(ya),sn=Math.sin(ya),ici=(x,z)=>[x*cs-z*sn,x*sn+z*cs],P3=(x,h,z)=>{const[X,Z]=ici(x,z);return pose3(X,h,Z)};for(const m of[G.M,G.B,R.H.M,R.H.B,R.num])m.rotation.y=ya;
+  const volumes=c.mode==='cercle'&&b.vu>.02?volumesBallon(c,b,cs,sn):null;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
    const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
    o.bandeau=c.mode==='cercle'&&(j.toi||j.niv===4);posture(c,j,o);corps(o);
    if(!seul&&nn<47){{const[r,h,f]=o.axe,q=(coach?.33:.225)*s,l=(coach?.33:.235)*s;m4.set(r[0]*q,h[0]*l,f[0]*q,o.dos[0],r[1]*q,h[1]*l,f[1]*q,o.dos[1],r[2]*q,h[2]*l,f[2]*q,o.dos[2],0,0,0,1);R.num.setMatrixAt(nn,m4)}const T1=j.ten,q=j.oc>.5,k=C(q?'#14211a':T1.n),b=C(q?T1.z:T1.m);R.numC.setXYZW(nn,k.r,k.g,k.b,coach?31:(j.num-1)%31);R.numO.setXYZ(nn,b.r,b.g,b.b);nn++}
    if(trace)machine(G,{x:jx,y:jz,d},s)});
@@ -848,6 +902,7 @@ Object.assign(PF.terrain,{
   /* ballon */
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
+  if(volumes)volumes.placer(B);
   if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);
   /* confettis */

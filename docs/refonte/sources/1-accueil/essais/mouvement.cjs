@@ -61,3 +61,39 @@ for(const [n,A] of Object.entries(PF.touches)){
  if(process.env.DETAIL)console.log(n,worst.toFixed(3),where,low.toFixed(3),miss.toFixed(3));
 }
 console.log(count,'poses à 120 Hz, deux côtés');
+
+// Mesurer dans le repère du rendu, là où le terrain est incliné.
+// La balle ne doit pas s'enfoncer dans la jambe pendant son orbite.
+const solveur=lire('scene3d.js').split('function volumesBallon(')[1].split('const pose3=')[0];
+new Function('window','PF',code+'PF.volumes=function volumesBallon('+solveur+';})();')(window,PF);
+let contacts=0;
+for(const n of ['tour','inverse','doubleTour','hop','crossover']){
+ for(const g of [-1,1]){
+  const A=PF.touches[n],T=n==='doubleTour'?.676:.55;
+  const j={x:0,y:0,d:0,role:'rond',ge:[{n,g,T,tc:0,tf:0}]};
+  const b={vu:1},c={b,Tj:1,gB:1.12};
+  let avant;
+  for(let i=0;i<=T*120;i++){
+   c.t=i/120;
+   const f=c.t/T;
+   b.x=PF.lerp(A.u,.45,f);b.p=PF.lerp(A.v,.115,f)*g;b.y=b.p/2;
+   b.z=A.z+5.2*T*T*f*(1-f);
+   const v=PF.volumes(c,b,1,0),pieces=[];
+   const o={t:c.t,s:1,x:0,z:0,y:0,d:0,id:0,run:0,piv:0,leve:0,peau:'#dba278',ch:'#261914',cf:0,ba:4,sh:'#ffcf32',ten,fin:true,
+    volume(...args){pieces.push(args);v.ajouter(...args)}};
+   PF.p=[];PF.draw(R,c,j,o);
+   let centre;
+   v.placer({position:{set(...p){centre=p}}});
+   assert(pieces.length>12&&centre.every(Number.isFinite));
+   for(const [a,d,r,s] of pieces){
+    const u=d.map((x,k)=>x-a[k]);
+    const q=PF.clamp(u.reduce((som,x,k)=>som+x*(centre[k]-a[k]),0)/(dist(a,d)**2||1));
+    const proche=a.map((x,k)=>x+u[k]*q);
+    assert(dist(centre,proche)>=.14+PF.lerp(r,s,q)-.01,n+' : pénétration du ballon');
+   }
+   if(avant)assert(dist(centre,avant)<.09,n+' : déplacement brusque du ballon');
+   avant=centre;contacts++;
+  }
+ }
+}
+console.log(contacts,'positions du ballon pendant les tours');
