@@ -326,7 +326,7 @@ class _EquipeNuit extends StatelessWidget {
                     children: [
                       _Point(c),
                       const SizedBox(width: 7),
-                      Text(t, style: NuitTexte.petit),
+                      Flexible(child: Text(t, style: NuitTexte.petit)),
                     ],
                   ),
               ],
