@@ -85,7 +85,7 @@ function corps(o){
   const seg=(a,b,ra,rb,c,plat=1,bout=1,trait=1,mo=0,c2=0)=>pose(G,a,b,ra,rb,c,plat,bout,trait,mo,c2);
   const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*Math.max(0,Math.sin(t*7+o.id))*.05,ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
   const res=Math.sin(t*2+o.id)*.5+.5,bob=rb+run*Math.abs(Math.sin(ph))*.045,cr=(o.cr||0)*.12+rep*(w[0]+w[2])*.025,hip=HA-run*.03+bob-cr-k*.015-(o.acc||0),lean=.02+run*.13+(o.lean||0)-k*.07;
-  const sw=Math.sin(ph)*run,bas=[ap*(1-k)+k*-kg*(.045+.04*(o.lat||0))+Math.sin(t*1.1+o.id)*.010*(1-run),hip,-.12*Math.sin(o.be||0)],tw=sw*.09;
+  const sw=Math.sin(ph)*run,bas=[(o.transfert||0)+ap*(1-k)+k*-kg*(.045+.04*(o.lat||0))+Math.sin(t*1.1+o.id)*.010*(1-run),hip,(o.recul||0)-.12*Math.sin(o.be||0)],tw=sw*.09+(o.torsion||0);
   /* le buste. be : penché en avant, ga : penché vers sa droite. X : un point du buste, compté depuis le cou (à droite, vers la tête, devant) */
   const cB=Math.cos(o.be||0),sB=Math.sin(o.be||0),cG=Math.cos(o.ga||0),sG=Math.sin(o.ga||0),cou=[bas[0]*.4+.43*sG,hip+.43*cB*cG+res*.006,lean+bas[2]+.43*sB*cG];
   const X=(r,h,f)=>[cou[0]+r*cG+h*sG,cou[1]-r*sG*cB+h*cB*cG-f*sB,cou[2]-r*sG*sB+h*sB*cG+f*cB];
@@ -96,17 +96,28 @@ function corps(o){
     const q=ph+(g>0?PI:0);let fx=g*(.105+.02*(1-run)),ff=Math.cos(q)*A*.82*run,fh=.052+Math.max(0,-Math.sin(q))*run*(.09+A*.42);ff-=run*.04;
     fh+=rb*.9+Math.max(0,-Math.sin(q))*(o.piv||0)*.075*(g===kg?1-k:1);ff+=g*.035*(1-run)*(1-k)*(1+.6*w[1]);fx+=g*.03*rep*(.6+w[0]+w[3]*.5+w[4]*.7)*(1-k);
     const la=g===kg?k*(o.lat||0):0;if(k>.01&&g===kg){ff=lerp(ff,lerp(.33+k*.06,.06,o.lat||0),k);fh=lerp(fh,.09+(o.haut||.34)*k,k);fx=lerp(fx,g*lerp(.09,.38,o.lat||0),k)}
-    if(o.y>.02){ff-=.08*g;fh+=Math.min(.16,o.y*.5)}
+    if(o.y>0){ff-=.08*g*smooth(0,.14,o.y);fh+=Math.min(.16,o.y*.5)}
     if(o.assis){fx=g*.185;fh=.30;ff=.38}
     let kr=lerp(g*.14,g*.9,la),kh=o.assis?1.4:0,kf=lerp(1,.45,la);const J=o.jb&&o.jb[g>0?1:0],jw=J?J.w:0; /* une jambe qui joue autrement que du pied */
     if(jw){fx=lerp(fx,g*J.r,jw);fh=lerp(fh,J.h,jw);ff=lerp(ff,J.f,jw);kr=lerp(kr,g*J.gr,jw);kh=lerp(kh,J.gh,jw);kf=lerp(kf,J.gf,jw)}
-    const h0=[bas[0]+g*.080,hip-.01,bas[2]],an=genou(h0[0],h0[1],h0[2],fx,fh+.02,ff,CU,TI,kr,kh,kf),ge=P0.slice(),ha=[h0[0],h0[1]+.02,h0[2]],mi=mel(h0,ge,.76);
+    const h0=[bas[0]+g*.080,hip-.01,bas[2]];
+    if(o.cheville){
+      // La rotule reste devant la jambe. Empêcher la flexion complète,
+      // y compris à la reprise des appuis après un geste aérien.
+      const dz=ff-h0[2],dy=h0[1]-fh-.02,dx=fx-h0[0],d=hyp(dz,dy,dx);
+      const l=Math.max(.157,d),m=l/Math.max(.0001,d);
+      fx=h0[0]+dx*m;fh=h0[1]-dy*m-.02;ff=h0[2]+dz*m;
+      kh=dz/l;kf=dy/l;
+      kr=clamp(kr,-.63,.63);
+    }
+    const an=genou(h0[0],h0[1],h0[2],fx,fh+.02,ff,CU,TI,kr,kh,kf),ge=P0.slice(),ha=[h0[0],h0[1]+.02,h0[2]],mi=mel(h0,ge,.76);
     if(o.coach){seg(ha,ge,.100,.086,sh,1,1,1,g>0?8:9,cl);seg(ge,mel(ge,an,.95),.086,.082,sh,1,.35,1,g>0?8:9,cl)} /* un pantalon */
     else{seg(mel(h0,ge,.5),ge,.080,.067,pe);seg(ge,an,.066,.052,pe);
      seg(ha,mi,.086,.121,sh,1,.35,1,g>0?8:9,cl);
      seg(mel(ge,an,.24),an,.076,.061,C(T1.c),1,.4,1,7,cb)}
     const pt=clamp(Math.max(0,-Math.sin(q))*run,0,1)*.09,ta=[an[0],an[1]-.018,an[2]-.028],po=[an[0]+g*.014,an[1]-.028-pt,an[2]+.120];
     if(jw){const a=[an[0]+g*J.pr,an[1]+J.ph,an[2]+J.pf],b=[an[0]-g*J.pr*.23,an[1]-J.ph*.23,an[2]-J.pf*.23];for(let i=0;i<3;i++){po[i]=lerp(po[i],a[i],jw);ta[i]=lerp(ta[i],b[i],jw)}}
+    if(o.cheville)o.cheville(h0,ge,an,ta,po,o.y||0);
     seg(ta,po,.064,.055,C(o.bandeau&&g<0?'#39dfcf':o.sh),1,1,1,10,cs)}
   /* maillot : porté par-dessus le short. Le torse porte le motif ; le col et le bas des manches, la deuxième couleur */
   seg([bas[0]-.040,hip+.020,0],[bas[0]+.040,hip+.020,0],.120,.120,sh,.92);
@@ -205,7 +216,29 @@ function coiffure(tet,H,o){
    dans le repère du bassin, en mètres pour un joueur de 1,50 m.
    Chaque événement garde sa propre horloge, même après le départ de la balle. */
 const vuDe=(c,j,s)=>{const b=c.b,X=(b.x-j.x)/s,Z=(b.y-j.y)/.5/s,C=Math.cos(j.d),S=Math.sin(j.d);return[Z*C-X*S,(b.z+.14*c.Tj)/s,X*C+Z*S]};
+/* Le pied suit le tibia dans le plan de flexion du genou. Même quand
+   la jambe passe au-dessus du bassin, la pointe ne se retourne pas.
+   Le repère vient des trois articulations, jamais d'un angle d'écran. */
+function cheville(h,k,a,t,p,sol){
+ const diff=(u,v)=>u.map((x,i)=>x-v[i]);
+ const unit=v=>{const l=hyp(...v)||1;return v.map(x=>x/l)};
+ const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+ const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+ const tibia=unit(diff(k,a)),axe=unit(cross(diff(h,k),tibia)),avant=cross(axe,tibia);
+ const cible=unit(diff(p,t)),incl=clamp(Math.asin(clamp(dot(cible,tibia),-1,1)),-.73,.42);
+ // Limiter la torsion autour du tibia. Pas de changement de branche à ±π.
+ const lacet=clamp(Math.atan2(dot(cible,axe),Math.max(.38,dot(cible,avant))),-.50,.50);
+ const dir=avant.map((x,i)=>Math.cos(incl)*(x*Math.cos(lacet)+axe[i]*Math.sin(lacet))+tibia[i]*Math.sin(incl));
+ const hauteur=a[1]+sol,appui=1-smooth(.065,.14,hauteur);
+ const fond=Math.max(-.018*appui,.052-hauteur-.119*dir[1],.058-hauteur+.029*dir[1]);
+ for(let i=0;i<3;i++){
+  const base=a[i]+(i===1?fond:0);
+  t[i]=base-.029*dir[i];p[i]=base+.119*dir[i];
+ }
+}
+
 function posture(c,j,o){
+  if(j.role==='rond'||j.ge?.length)o.cheville=cheville;
   o.be=o.ga=o.te=o.tp=o.ro=o.acc=o.ep=o.eg=0;
   const L=j.ge;if(!L||!L.length)return;
   const t=c.t,B=vuDe(c,j,o.s),ja=[{w:0},{w:0}],ma=[{w:0},{w:0}];
@@ -227,12 +260,24 @@ function posture(c,j,o){
     const velo=n==='bicyclette',scorpion=n==='scorpion',ciseau=n==='ciseau';
     const lateral=ciseau||n==='pivot',revers=n==='talon'||n==='talonSaute'||n==='pigeon'||scorpion;
     const haut=G.nuque||n==='front',tete=n==='tete'||n==='teteSautee';
-    const av=Math.max(G.av+.075,(G.saut?Math.sqrt(G.saut/6.25)+.38:0)),ret=velo?1.26:ciseau?.86:scorpion?.69:G.saut?.52:haut?.37:.36;
+    const av=Math.max(G.av+.125,(G.saut?Math.sqrt(G.saut/6.25)+.38:0)),ret=velo?1.30:ciseau?.97:scorpion?.84:G.saut?.67:haut?.46:.49;
     const finTour=G.tour&&e.T?e.T:0;
-    const k=smooth(e.apresTour?-.115:-av,G.saut?-Math.sqrt(G.saut/6.25):-.028,q)*(1-smooth(finTour+.045,finTour+ret,f));
+    const k=smooth(e.apresTour?-.22:-av,G.saut?-Math.sqrt(G.saut/6.25):-.028,q)*(1-smooth(finTour+.045,finTour+ret,f));
     if(!k&&!(G.tour&&e.T&&q<e.T&&q>=0))continue;
     const onde=(a,b,d,x=q)=>smooth(a,b,x)*(1-smooth(b,d,x));
-    const arm=onde(-av,-.16,.01),frappe=smooth(-.17,.085,q);
+    const arm=onde(-av,-.175,.012),frappe=smooth(-.17,.085,q);
+    const effort=e.force??.65,axe=e.axe||0,angleSortie=e.ecart||0;
+    const choc=e.choc??.7,allonge=(e.sortie||0)*.014;
+    const retour=onde(0,.12,.43,f),direction=Math.sin(e.direction??angleSortie);
+    const reponse=clamp((e.entree||0)/6);
+    // Le premier appui absorbe l'arrivée. La jambe guide ensuite le
+    // ballon dans le prolongement de la passe réellement partie.
+    const frein=reponse*onde(-.144,.012,.215);
+    const transfert=choc*retour;
+    const amorti=onde(-.07,.062,.28),charge=onde(-av,-.11,.115);
+    const relache=onde(-.05,.14,.45,f),balance=onde(-av,-.055,.46,f);
+    const torsion=clamp(axe*.53+angleSortie*.32,-.72,.72);
+    const accompagne=G.tient?0:1;
     const suite=onde(-.025,.095,.34,f),passe=e.renvoi?1:.56;
     const appui=G.tient?PF.appui(e,t):{h:0,cote:0};
     const rel=G.tient?smooth(-.075,.115,f):0;
@@ -242,7 +287,7 @@ function posture(c,j,o){
     const sol=saut?.115*(onde(-d-.22,-d-.09,-d)+onde(d,d+.095,d+.32)):0;
     const air=saut?smooth(-d-.18,-d,q)*(1-smooth(d,d+.18,q)):0;
     const amplitude=G.tour&&e.T?Math.sin(PI*clamp(q/e.T))**2:0;
-    const bond=amplitude*(n==='doubleTour'?.29:n==='hop'||n==='crossover'?.165:.085);
+    const bond=amplitude*(n==='doubleTour'?.245:n==='hop'||n==='crossover'?.165:.094);
     o.y=Math.max(o.y,vol+bond);
     actif=Math.max(actif,k,amplitude);
     // Appui sous la hanche opposée. Les bras précèdent le pied et
@@ -250,7 +295,24 @@ function posture(c,j,o){
     const poids=G.nuque||n==='front'||tete||n==='genoux'||n==='poitrine'?0:1;
     const avance=smooth(-.21,.15,q),bal=poids*(avance-.46);
     let be=.105*arm-.09*frappe,ga=-g*.115*poids,te=.10,tp=.19;
-    let acc=.058*arm+.024*onde(.06,.17,.34,f)+sol;
+    let acc=.048*arm+.018*onde(.06,.17,.34,f)+sol;
+    // Le bassin passe sur l'appui avant la frappe. L'épaule opposée
+    // se libère ensuite. Une passe courte garde une amplitude réduite.
+    const simple=!velo&&!ciseau&&!scorpion&&!haut&&!G.nuque&&!G.tient;
+    if(simple){
+      const piedFixe=poids*(1-air);
+      aller('transfert',-g*.060*piedFixe*balance+.024*torsion*relache,k);
+      aller('recul',-.043*charge+.027*relache*effort-.022*frein,k);
+      aller('torsion',g*(.052*arm-.079*relache)*effort-.08*torsion*balance-.058*direction*retour,k);
+      acc+=.037*amorti*(1-effort)-.024*relache*effort+.027*frein-.015*transfert;
+      be+=.059*frein-.08*transfert;
+      ga+=direction*.075*retour;
+      ga+=.090*torsion*balance;
+      if(!tete&&!revers){
+        te=.16*charge-.095*relache;tp=.245*charge-.115*relache;
+        aller('hd',clamp(torsion*.67,-.50,.50)*smooth(-.195,.078,q),k*.85);
+      }
+    }
     let largeur=.38+.063*arm+.04*frappe,brasH=.79+.095*arm-.045*suite;
     const pied=(side,w,r,h,z,incl=0,angle=.06,ouverture=.16)=>{
       // Pôle du genou perpendiculaire au tibia visé dans le plan
@@ -287,14 +349,14 @@ function posture(c,j,o){
       acc=.131-appui.h;be=-.14;te=.02;tp=.24;
       for(const side of [-1,1])pied(side,k,.156,.052,.09,-.17,.23,.04);
     }else if(n==='cuisse'){
-      const l=frappe-.84;
+      const l=frappe-.84+.12*transfert;
       be=-.095-.08*suite;
       pied(g,k,.123,.305+.235*l+.046*suite,.237+.108*l,-.73+.24*frappe,.12);
     }else if(revers){
       const lat=n==='pigeon',swing=smooth(-.215,.105,q);
       be=(scorpion?1.09:lat?.39:.35)*(.44+.56*swing);
       te=be*.85;tp=be*.65;ga=-g*(lat?.23:.105);
-      const h=G.z-saut-.105+(swing-.748)*(scorpion?.74:.43);
+      const h=G.z-saut-.105+(swing-.748)*(scorpion?.74:.43)+.055*transfert;
       pied(g,k,G.v,h,G.u+.10*(1-swing),-.42-1.36*swing,lat?.37:.06,.095);
       if(scorpion)brasH=.57;
     }else{
@@ -305,12 +367,16 @@ function posture(c,j,o){
       const incl=bloque?.21+.16*rel:pique?-.24+.82*frappe:-.48+.55*frappe+.16*suite;
       const r=G.v-.096*Math.sin(angle);
       const z=G.u-.096*Math.cos(angle)*Math.cos(incl);
-      const h=G.z-saut-.078-.096*Math.sin(incl)+appui.h;
+      const h=G.z-saut-.078-.096*Math.sin(incl)+appui.h
+        -(n==='volee'?.030:ciseau?.052:externe&&!bloque?.060:velo?.061:.006);
       const delta=frappe-smooth(-.17,.085,0);
       // Temps du genou, puis extension de la jambe. La vitesse n'est
       // pas nulle à l'impact. Pour un amorti le pied accompagne la chute.
-      const bas=delta*(velo?.55:ciseau?.53:bloque?.13:.24*passe)+.028*suite;
-      const avant=delta*(croise?.07:velo?-.15:.24*passe)-.08*arm;
+      const bas=delta*(velo?.55:ciseau?.53:bloque?.13:(.145+.162*effort)*passe)+(.017+.044*effort)*suite+.042*transfert;
+      const oriente=(.075*axe*delta+.082*Math.sin(angleSortie)*suite+
+        .095*direction*retour)*accompagne;
+      const recul=.12*arm*(.64+.65*effort);
+      const avant=delta*(croise?.07:velo?-.15:.24*passe)-recul+.055*effort*suite+allonge*retour;
       if(n==='aveugle')aller('hd',-g*.94,k);
       if(lateral){ga=-g*(ciseau?.86:.47);be=-.16;te=-.09;aller('ro',g*.23,k)}
       if(n==='pivot')o.d+=g*.54*(smooth(-.32,.22,q)-smooth(-.32,.22,0))*k;
@@ -319,14 +385,14 @@ function posture(c,j,o){
         // Ciseaux des jambes, descente sur le flanc, appui du bras,
         // retour accroupi puis debout. Le bassin descend avant le buste.
         const couche=smooth(-.39,.025,q),tombe=smooth(.04,.40,q);
-        const releve=smooth(.48,.99,q),plie=smooth(.18,.50,q);
+        const releve=smooth(.48,.99,q),plie=smooth(.095,.58,q);
         be=-1.38*couche+.92*releve+.49*smooth(.67,1.04,q);
         te=be*.74;tp=be*.53;ga=-g*.34*tombe;acc=.39*tombe-.21*releve;
         brasH=.76-.58*tombe+.31*releve;
-        pied(g,k,r,lerp(h+bas,.058,plie),lerp(z+avant,.31,plie),incl,angle);
+        pied(g,k,r,lerp(h+bas,.058,plie),lerp(.29-.09*(frappe-.75)+.10*smooth(.06,.32,q),.39,plie),incl,angle);
       }else{
         if(ciseau){acc+=.215*onde(.18,.36,.78);ga*=1-smooth(.34,.74,q)}
-        pied(g,k,r-(croise?.21:.045)*delta,Math.max(.052,h+bas),z+avant,incl,angle,
+        pied(g,k,r-(croise?.21:.045)*delta+g*oriente,Math.max(.052,h+bas),z+avant,incl,angle+g*torsion*.34*suite,
           interne?.53:externe?.38:croise?.07:lateral?.68:.14);
       }
     }
@@ -343,11 +409,14 @@ function posture(c,j,o){
     }
     if(G.tour&&e.T&&q>=0&&q<e.T){
       const p=q/e.T,autre=n==='hop'||n==='crossover',side=autre?-g:g;
-      const a=TAU*G.tour*p-PI/2,r=.194;
-      const w=smooth(0,autre?.24:.19,p)*(1-smooth(autre?.71:.78,1,p));
+      const a=TAU*G.tour*p-PI/2,r=.176;
+      // Sur la portion haute, rapprocher la jambe de la hanche.
+      const sommet=.5+.5*Math.sin(a),passage=Math.sin(PI*p);
+      const w=smooth(0,autre?.24:.068,p)*(1-smooth(autre?.76:.932,1,p));
       // Centre de l'orbite sur le ballon en vol, dans le repère du joueur.
-      pied(side,w,B[0]*side+Math.cos(a)*r,B[1]+Math.sin(a)*r-o.y-.02,
-        B[2]-.10,-.13,.015,.42);
+      pied(side,w,B[0]*side+Math.cos(a)*r,
+        B[1]+Math.sin(a)*r-o.y-.024-.043*sommet,
+        B[2]-.092+.081*passage-.024*sommet,.14*sommet-.19,.06,.22);
       if(!autre)pied(-g,smooth(0,.085,p)*(1-smooth(.915,1,p)),.126,.052+.1*amplitude,-g*.035,-.2);
       if(autre)pied(g,w,n==='hop'?.17:.025,.25,n==='hop'?-.13:.31,-.28);
       aller('ga',-side*.185,w);aller('be',-.14,w);
@@ -364,7 +433,7 @@ function posture(c,j,o){
         continue;
       }
       vers(ma,b,k,{r:largeur-cot*.038*poids,h:brasH-cot*.083*poids,
-        f:.055-.30*cot*bal+.16*Math.sin(be)});
+        f:.055-(.31+.14*effort)*cot*bal+.16*Math.sin(be)-.073*b*torsion*balance});
     }
    }
    if(e.n==='main'){ /* il se baisse, prend le ballon, se relève, le lâche */
@@ -657,7 +726,9 @@ Object.assign(PF.terrain,{
    const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
-   j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));j.lev=lerp(j.lev||0,.6*smooth(1.35,2.1,b.z/c.Tj),Math.min(1,dt*8));
+   j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
+   const regard=clamp(Math.atan2(b.z/c.Tj-1.08,.64+distance),-.48,.6);
+   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
    if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.att=j===c.co?(j.attT+=4,j.att===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
@@ -666,6 +737,17 @@ Object.assign(PF.terrain,{
   for(const q of R.cf){q.t+=dt;const f=Math.exp(-1.5*dt);q.vx*=f;q.vz*=f;q.vy=Math.max(-2.6*q.e,q.vy-13*q.e*dt);q.x+=(q.vx+Math.sin(q.t*4+q.r)*1.1*q.e)*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<.06){q.y=.06;q.pose=1}}R.cf=R.cf.filter(q=>q.t<q.d);
   /* poussière de craie */
   for(const q of R.pd){q.t+=dt;const f=Math.exp(-2.1*dt);q.vx*=f;q.vz*=f;q.vy-=q.leger?0:11*dt;q.vy*=Math.exp(-.9*dt);q.x+=q.vx*dt;q.y=Math.max(.12,q.y+q.vy*dt);q.z+=q.vz*dt}R.pd=R.pd.filter(q=>q.t<q.d);
+  // Intégrer la vitesse angulaire au lieu de réinterpréter l'angle
+  // accumulé sur un autre axe quand le ballon repart de côté.
+  if(c.mode==='cercle'){
+   const rotation=c.rotation||(c.rotation=new T.Quaternion());
+   const axe=c.axeB||(c.axeB=new T.Vector3()),delta=c.deltaB||(c.deltaB=new T.Quaternion());
+   const vitesse=b.m==='air'?b.da:b.m==='tenu'?.55*Math.sin(t*5):b.m==='perdu'?b.da:0;
+   if(vitesse){
+    axe.set(Math.sin(b.dir),b.m==='air'?.21*(b.e?.g||1):0,-Math.cos(b.dir)).normalize();
+    rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*dt)).normalize()
+   }
+  }
   /* le ballon du cercle roule vraiment */
   if(b.m==='horl'){const p=c.bv||(c.bv={x:b.x,y:b.y}),dx=b.x-p.x,dz=b.y-p.y,l=hyp(dx,dz);c.qB=c.qB||new T.Quaternion();if(l>1e-6&&l<4){const w=c.wB||(c.wB=new T.Vector3());w.set(dz/l,0,-dx/l);c.qB.premultiply((c.qD||(c.qD=new T.Quaternion())).setFromAxisAngle(w,Math.min(1.1,l/(.125*c.Tj*c.gB)*(b.z>1?.35:1))))}p.x=b.x;p.y=b.y;
    /* avant de tirer, il tourne sur place */
@@ -713,7 +795,7 @@ Object.assign(PF.terrain,{
   /* ballon */
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
-  if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
+  if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);
   /* confettis */
   R.cf.forEach((q,i)=>{e3.setScalar(q.e*clamp((q.d-q.t)*2.5));q4.setFromEuler(new T.Euler(q.pose?-PI/2:q.t*6+q.r,q.a+q.t*(q.pose?0:3),q.pose?q.a:q.t*4));R.conf.setMatrixAt(i,m4.compose(v3.set(q.x,q.y*CO+LEV+2,q.z-q.y*SI),q4,e3));R.conf.setColorAt(i,C(q.k))});R.conf.count=R.cf.length;R.conf.instanceMatrix.needsUpdate=true;R.conf.instanceColor.needsUpdate=true;

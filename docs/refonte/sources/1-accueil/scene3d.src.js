@@ -287,7 +287,9 @@ Object.assign(PF.terrain,{
    const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
-   j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));j.lev=lerp(j.lev||0,.6*smooth(1.35,2.1,b.z/c.Tj),Math.min(1,dt*8));
+   j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
+   const regard=clamp(Math.atan2(b.z/c.Tj-1.08,.64+distance),-.48,.6);
+   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
    if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.att=j===c.co?(j.attT+=4,j.att===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
@@ -296,6 +298,17 @@ Object.assign(PF.terrain,{
   for(const q of R.cf){q.t+=dt;const f=Math.exp(-1.5*dt);q.vx*=f;q.vz*=f;q.vy=Math.max(-2.6*q.e,q.vy-13*q.e*dt);q.x+=(q.vx+Math.sin(q.t*4+q.r)*1.1*q.e)*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<.06){q.y=.06;q.pose=1}}R.cf=R.cf.filter(q=>q.t<q.d);
   /* poussière de craie */
   for(const q of R.pd){q.t+=dt;const f=Math.exp(-2.1*dt);q.vx*=f;q.vz*=f;q.vy-=q.leger?0:11*dt;q.vy*=Math.exp(-.9*dt);q.x+=q.vx*dt;q.y=Math.max(.12,q.y+q.vy*dt);q.z+=q.vz*dt}R.pd=R.pd.filter(q=>q.t<q.d);
+  // Intégrer la vitesse angulaire au lieu de réinterpréter l'angle
+  // accumulé sur un autre axe quand le ballon repart de côté.
+  if(c.mode==='cercle'){
+   const rotation=c.rotation||(c.rotation=new T.Quaternion());
+   const axe=c.axeB||(c.axeB=new T.Vector3()),delta=c.deltaB||(c.deltaB=new T.Quaternion());
+   const vitesse=b.m==='air'?b.da:b.m==='tenu'?.55*Math.sin(t*5):b.m==='perdu'?b.da:0;
+   if(vitesse){
+    axe.set(Math.sin(b.dir),b.m==='air'?.21*(b.e?.g||1):0,-Math.cos(b.dir)).normalize();
+    rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*dt)).normalize()
+   }
+  }
   /* le ballon du cercle roule vraiment */
   if(b.m==='horl'){const p=c.bv||(c.bv={x:b.x,y:b.y}),dx=b.x-p.x,dz=b.y-p.y,l=hyp(dx,dz);c.qB=c.qB||new T.Quaternion();if(l>1e-6&&l<4){const w=c.wB||(c.wB=new T.Vector3());w.set(dz/l,0,-dx/l);c.qB.premultiply((c.qD||(c.qD=new T.Quaternion())).setFromAxisAngle(w,Math.min(1.1,l/(.125*c.Tj*c.gB)*(b.z>1?.35:1))))}p.x=b.x;p.y=b.y;
    /* avant de tirer, il tourne sur place */
@@ -343,7 +356,7 @@ Object.assign(PF.terrain,{
   /* ballon */
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
-  if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
+  if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);
   /* confettis */
   R.cf.forEach((q,i)=>{e3.setScalar(q.e*clamp((q.d-q.t)*2.5));q4.setFromEuler(new T.Euler(q.pose?-PI/2:q.t*6+q.r,q.a+q.t*(q.pose?0:3),q.pose?q.a:q.t*4));R.conf.setMatrixAt(i,m4.compose(v3.set(q.x,q.y*CO+LEV+2,q.z-q.y*SI),q4,e3));R.conf.setColorAt(i,C(q.k))});R.conf.count=R.cf.length;R.conf.instanceMatrix.needsUpdate=true;R.conf.instanceColor.needsUpdate=true;

@@ -38,3 +38,27 @@ for(let i=0;i<60000;i++){
 }
 assert(passes>200);
 console.log('25 000 séquences, 45 gestes,',passes,'passes simulées');
+
+// Comparer trois passes à hauteur de pied identique. Un déplacement du
+// receveur après le départ ne doit pas dévier le ballon en vol.
+function trajectoire(x,y){
+ const acteur={...j[0],x:0,y:0,d:0,ge:[]};
+ const q={...j[1],x,y,d:Math.atan2(-y*2,-x),suite:['pied'],ge:[]};
+ const e={n:'pied',tc:0,tf:0};
+ const b=c.b={x:.45,y:0,z:.31,a:0,vu:1,m:'air',chez:acteur,e,hist:[]};
+ c.j=[acteur,q];c.Tj=1;c.t=0;
+ c.lance(q,1,'pied');
+ const {T,x1,y1,z1}=b;
+ q.x+=2;q.y-=1;
+ for(let i=1;i<=9;i++){
+  c.t+=T/10;c.volBallon(T/10);
+  const u=i/10;
+  assert(Math.abs(b.x-PF.lerp(.45,x1,u))<1e-8);
+  assert(Math.abs(b.y-y1*u)<1e-8);
+  assert(Math.abs(b.z-(PF.lerp(.31,z1,u)+5.2*T*T*u*(1-u)))<1e-8);
+ }
+ return {T,v:e.sortie,d:e.direction};
+}
+const court=trajectoire(2,0),long=trajectoire(6,0),cote=trajectoire(1,1.5);
+assert(court.T<long.T&&court.v<long.v);
+assert(Math.abs(long.d)<.1&&cote.d>1);

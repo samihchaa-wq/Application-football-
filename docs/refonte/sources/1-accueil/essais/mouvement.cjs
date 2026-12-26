@@ -17,12 +17,12 @@ let count=0;
 for(const [n,A] of Object.entries(PF.touches)){
  let worst=0,where,low=10,miss=0;
  for(const g of [-1,1]){
-  const T=A.tour?(n==='doubleTour'?.62:.49):0;
+  const T=A.tour?(n==='doubleTour'?.676:.55):0;
   const e={n,g,tc:0,tf:A.tient||0,T,renvoi:true},j={d:0,x:0,y:0,ge:[e]};
   let last;
   for(let i=-90;i<120*(1.32+e.tf);i++){
    const t=i/120,x=PF.clamp(t/(T||1)),a=A.tient?PF.appui(e,t):{h:0,cote:0};
-   const b={x:PF.lerp(A.u,.45,x),y:(PF.lerp(A.v,.115,x)+a.cote)*g*.5,z:A.z+a.h+6.25*T*T*x*(1-x)};
+   const b={x:PF.lerp(A.u,.45,x),y:(PF.lerp(A.v,.115,x)+a.cote)*g*.5,z:A.z+a.h+5.2*T*T*x*(1-x)};
    const o={t,s:1,x:0,z:0,y:0,d:0,id:0,run:0,piv:0,leve:0,peau:'#dba278',ch:'#261914',cf:0,ba:4,sh:'#ffcf32',ten,fin:true};
    PF.p=[];PF.draw(R,{b,t,Tj:1},j,o);count++;
    const p=PF.p.map(([r,h,f])=>[r,h+o.y,f]);
@@ -31,6 +31,12 @@ for(const [n,A] of Object.entries(PF.touches)){
    for(const k of [0,5]){
     assert(Math.abs(dist(p[k],p[k+1])-.29)<1e-6,n);
     assert(Math.abs(dist(p[k+1],p[k+2])-.30)<1e-6,n);
+    const dir=pose=>pose[k+4].map((x,i)=>(x-pose[k+3][i])/.148);
+    const botte=dir(p),tibia=p[k+1].map((x,i)=>(x-p[k+2][i])/.30);
+    assert(Math.abs(Math.hypot(...botte)-1)<1e-6,n+' longueur de chaussure');
+    const flexion=botte.reduce((s,x,i)=>s+x*tibia[i],0);
+    assert(flexion>=Math.sin(-.73)-1e-6&&flexion<=Math.sin(.42)+1e-6,n+' angle de cheville');
+    if(last)assert(dist(botte,dir(last))<.30,n+' retournement du pied');
     low=Math.min(low,p[k+3][1],p[k+4][1]);
    }
    if(last)p.forEach((v,k)=>{const d=dist(v,last[k]);if(d>worst){worst=d;where=[i,k]}});

@@ -19,7 +19,7 @@ PF.appui=(e,t)=>{
   cote:(e.n==='roulette'?.115*Math.sin(TAU*PF.smooth(0,1,p)):0)
       +(TOUCHES[e.n].nuque?.29*roule:0)};
 };
-const PESE=12.5,PLAT=.5;
+const PESE=10.4,PLAT=.5;
 /* Le niveau donne un plafond de touches et débloque des gestes cumulés.
    Un blocage et sa libération forment un seul contact continu. */
 const PALIERS=[
@@ -55,11 +55,11 @@ const TOUCHES=PF.touches={
  clipper:contact(-.16,-.23,.35,.4,{arriere:true}),
  pichenette:contact(.46,.11,.29),volee:contact(.55,.14,.65),
  teteSautee:contact(.285,0,1.555,.46,{saut:.16}),aveugle:contact(.42,.14,.40),
- talon:contact(-.44,.12,.52,.32,{arriere:true}),
- talonSaute:contact(-.44,.12,.73,.4,{arriere:true,saut:.21}),
+ talon:contact(-.44,.29,.52,.32,{arriere:true}),
+ talonSaute:contact(-.44,.29,.73,.4,{arriere:true,saut:.21}),
  pigeon:contact(-.24,.39,.58,.35,{arriere:true}),
  foulard:contact(-.07,-.32,.28,.37),pivot:contact(.39,.40,.73,.4,{saut:.12}),
- scorpion:contact(-.52,.12,1.12,.47,{arriere:true,saut:.29}),
+ scorpion:contact(-.52,.22,1.12,.47,{arriere:true,saut:.29}),
  ciseau:contact(.38,.39,1.06,.48,{saut:.30}),
  bicyclette:contact(.225,.12,1.42,.60,{saut:.34})
 };
@@ -182,26 +182,78 @@ PF.terrain={
  /* le point où ce geste rencontre le ballon. g : du côté droit (1) ou gauche (-1) */
  vise(j,n='pied',g=j.cote,d=j.d){const c=this,G=TOUCHES[n];return c.pres(j,G.u,G.v*g,d)},
  pres(j,u,v,d=j.d){const s=this.Tj*j.gr,C=Math.cos(d),S=Math.sin(d);return[j.x+(C*u-S*v)*s,j.y+(S*u+C*v)*s*PLAT]},
- /* vers où il se tourne pour son prochain geste. Il ne pivote jamais plus qu'il ne faut : il garde son orientation quand le geste s'y voit déjà.
-    Pour une passe reçue, il part de face à celui qui l'envoie ; pour sa dernière touche, il s'ouvre vers celui à qui il renvoie */
+ /* La cible est choisie avant d'armer la dernière touche, y compris
+    en jeu direct. Un voisin peut recevoir une remise courte. */
  oriente(j,n,meme){
-  const c=this,b=c.b,q=meme&&j.suite&&!j.suite.length&&!j.serie?b.cible=c.suivant(j):null,v=meme?j.ver===undefined?j.d:j.ver:Math.atan2(b.y-j.y,b.x-j.x),P=q||{x:0,y:0},a=Math.atan2(P.y-j.y,P.x-j.x);
+  const c=this,b=c.b,fin=j.suite&&!j.suite.length&&!j.serie;
+  const entree=meme?j.ver??j.d:Math.atan2((b.y-j.y)/PLAT,b.x-j.x);
+  const q=b.cible=fin?c.suivant(j,entree):null;
   if(TOUCHES[n].arriere)return j.d;
-  // Il garde son axe entre deux touches, même de dos à la caméra.
-  if(meme&&!q)return v;
-  return meme?v+clamp(ang(a-v),-1.08,1.08):v},
- /* le ballon part vers un joueur, qui le touchera avec ce geste dans T secondes */
+  const ecart=q?ang(Math.atan2((q.y-j.y)/PLAT,q.x-j.x)-entree):0;
+  // Une passe en une touche se joue de trois quarts. Sur place, le
+  // dernier contrôle donne plus de temps pour ouvrir la hanche.
+  return entree+clamp(ecart*(meme?.70:.39),-.96,.96)},
  lance(j,T,n='pied',meme=0,g=0,pes=PESE){
-  const c=this,b=c.b,G=TOUCHES[n],z1=G.z*c.Tj*j.gr,p=pes*c.Tj;if(b.vers&&b.e&&b.e.tc>c.t)b.vers.ge=b.vers.ge.filter(e=>e!==b.e); /* celui qui se préparait à le toucher arrête son geste */
-  /* il se tourne pour que le geste se voie */
-  j.ver=c.oriente(j,n,meme);
-  if(G.cote)g=G.cote;else if(n==='opposee')g=-j.cote;else if(!g)g=G.pr===1?(Math.cos(j.ver)>0?1:-1):n==='epaule'?j.ep=-(j.ep||1):j.cote;
-  b.e={n,g,tc:c.t+T,tf:1e9,renvoi:!!j.suite&&!j.suite.length&&!j.serie};j.ge.push(b.e);
-  Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,ec:(Math.random()-.5)*(meme?.16:.34)*c.Tj,da:meme?-5:9,sortie:null,degage:0});const v=c.vise(j,n,g,j.ver);b.dir=Math.atan2(v[1]-b.y,v[0]-b.x)},
+  const c=this,b=c.b,G=TOUCHES[n],s=c.Tj,depart=b.chez,precedent=b.e;
+  const z1=G.z*s*j.gr,p=pes*s;
+  if(b.vers&&precedent&&precedent.tc>c.t)b.vers.ge=b.vers.ge.filter(e=>e!==precedent);
+  const face=c.oriente(j,n,meme),cible=b.cible;
+  const entree=Math.atan2((b.y-j.y)/PLAT,b.x-j.x);
+  const ecart=cible?ang(Math.atan2((cible.y-j.y)/PLAT,cible.x-j.x)-face):0;
+  const orientation=ang(face-j.d);
+  j.ver=face;
+  if(G.cote)g=G.cote;
+  else if(n==='opposee')g=-j.cote;
+  else if(!g)g=G.pr===1?(Math.cos(face)>0?1:-1):n==='epaule'?j.ep=-(j.ep||1):j.cote;
+  if(!g)g=1;
+  // Les deux coordonnées de réception sont figées ici. Le joueur
+  // ajuste son appui, le ballon ne poursuit jamais une cible mobile.
+  const base=j.p&&j.arr&&!j.ox&&!j.oy?c.xy(j.p):[j.x,j.y];
+  const pas=meme?0:clamp(Math.sin(ang(entree-j.d))*.066,-.066,.066)*s;
+  const x=meme?j.x:base[0]-Math.sin(face)*pas,y=meme?j.y:base[1]+Math.cos(face)*pas*PLAT;
+  const [x1,y1]=c.pres({x,y,gr:j.gr},G.u,G.v*g,face);
+  const dx=x1-b.x,dy=y1-b.y,portee=hyp(dx,dy)/s;
+  const renvoi=!!j.suite&&!j.suite.length&&!j.serie;
+  const arriere=depart&&!meme&&TOUCHES[precedent?.n]?.arriere;
+  if(depart&&!meme){
+   // La portée, les hauteurs et le temps de préparation du receveur
+   // déterminent la vitesse de départ, et non une durée tirée au sort.
+   const haut=Math.max(z1,b.z)/s;
+   const lob=arriere?Math.max(0,2.04-haut):0;
+   const marge=Math.max(lob,.145+.080*portee+.012*portee*portee);
+   const h=(haut+marge)*s;
+   const duree=Math.sqrt(2*(h-b.z)/p)+Math.sqrt(2*(h-z1)/p);
+   T=Math.max(duree,.32+Math.abs(orientation)*.152,G.av+.132,portee/7.8);
+  }
+  const vitesse=portee/T,force=cible?clamp(hyp(cible.x-x,cible.y-y)/s/5.6,.18,1):.34;
+  const axe=meme?0:Math.sin(ang(entree-face));
+  const e=b.e={n,g,tc:c.t+T,tf:1e9,renvoi,force,axe,ecart,entree:vitesse};
+  j.ge.push(e);
+  j.appel={t:c.t,duree:T,x0:j.x,y0:j.y,x,y,d0:j.d,orientation};
+  if(depart&&precedent){
+   // L'impulsion est le changement de vitesse normale au contact.
+   const avant=b.m==='tenu'?0:(b.vz||0)-(b.g||0)*(b.T||0);
+   precedent.choc=clamp(((z1-b.z)/T+p*T/2-avant)/(10*s),.16,1.18);
+   precedent.sortie=vitesse;precedent.direction=ang(Math.atan2(dy/PLAT,dx)-depart.d);
+   if(!meme)depart.accompagne={t:c.t,d:depart.d,a:clamp(precedent.direction,-1,1)*.19};
+  }
+  const spin=meme?(g*(G.tour?4.7:2.5)):(3.1+vitesse*.92);
+  Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,x1,y1,p1:(y1-y)/PLAT,
+   z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,
+   da:spin,dir:Math.atan2(dy,dx),sortie:null,degage:0,
+   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*.32:0,cap:face,e})},
  pose(x,y){Object.assign(this.b,{m:'va',px:x,py:y,vers:null,chez:null})},
- suivant(j){const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));return o[Math.random()*o.length|0]||null},
+ suivant(j,face=j.d){
+  const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));
+  const poids=o.map(q=>{
+   const a=ang(Math.atan2((q.y-j.y)/PLAT,q.x-j.x)-face);
+   const pret=q.ge.some(e=>e.n==='bicyclette'&&c.t-e.tf<.9)?.08:1;
+   return pret*(.35+.65*Math.cos(a*.5)**2);
+  });
+  let tir=Math.random()*poids.reduce((a,x)=>a+x,0);
+  return o.find((q,i)=>(tir-=poids[i])<=0)||o[0]||null},
  passe(j){const c=this,b=c.b,P=c.prets(),q=b.cible&&b.cible!==j&&P.includes(b.cible)?b.cible:c.suivant(j);b.cible=null;if(!q)return false;
-  b.hist=[j,...b.hist].slice(0,2);j.suite=null;j.ver=undefined;const talon=TOUCHES[b.e.n].arriere;c.lance(q,.86+hyp(q.x-b.x,q.y-b.y)/40+Math.random()*.18,c.accueil(q),0);b.sortie=talon?j:null;return true},
+  b.hist=[j,...b.hist].slice(0,2);j.suite=null;j.ver=undefined;c.lance(q,1,c.accueil(q),0);return true},
  /* le joueur visé s'en va : le ballon change de direction, ou retombe */
  relance(s){const c=this,b=c.b,q=c.mode==='cercle'&&c.suivant(s);if(q)c.lance(q,.8+hyp(q.x-b.x,q.y-b.y)/32,c.accueil(q));else if(b.m!=='horl'){b.m='tombe';b.vers=b.chez=null;b.v=0}},
  /* Décider avant le départ de la passe : en une touche, préparer directement le renvoi. */
@@ -231,8 +283,8 @@ PF.terrain={
   const A=TOUCHES[a],B=TOUCHES[b];
   // Une nuque ou un front se dégage vers le bas, sans catapulter la balle.
   if(A.nuque||a==='front')return (.82+Math.sqrt(.82**2+2*PESE*(z0-B.z)))/PESE;
-  const marge=A.tient?.13:.48;
-  const h=Math.max(z0+marge,B.z+.12,B.arriere||A.arriere||B.nuque?2.02:0)+Math.random()*.1;
+  const marge=A.tient?.165:A===pied?.335:.37;
+  const h=Math.max(z0+marge,B.z+.12,B.arriere||A.arriere||B.nuque||b==='foulard'?1.86:0)+Math.random()*.065;
   return Math.sqrt(2*(h-z0)/PESE)+Math.sqrt(2*(h-B.z)/PESE)},
  touche(j){
   const c=this,b=c.b,e=b.e,G=TOUCHES[e.n];b.chez=j;e.tc=e.tf=c.t;
@@ -246,9 +298,9 @@ PF.terrain={
   const c=this,b=c.b,e=b.e,s=c.Tj*j.gr;let n=j.suite&&j.suite.shift();
   if(!n){if(c.passe(j))return;if(!j.niv&&j.nt>=j.tient)return c.perd(j);n=c.seul(j,e.n)}
   if(TOUCHES[e.n].tour){
-   e.T=e.n==='doubleTour'?.62:.49;
+   e.T=e.n==='doubleTour'?.676:.55;
    if(n==='droit'||n==='gauche')n=e.g===1?'droit':'gauche';
-   c.lance(j,e.T,n,1,e.g);b.e.apresTour=true;return}
+   c.lance(j,e.T,n,1,e.g,PESE*j.gr);b.e.apresTour=true;return}
   c.lance(j,c.vol(e.n,n,b.z/s),n,1,0,PESE*j.gr);
   if(TOUCHES[e.n].nuque)b.degage=e.g;else if(e.n==='front')b.degage=e.g*.68},
 
@@ -284,6 +336,13 @@ PF.terrain={
   c.traitS.t=o.trait===undefined?1:o.trait;c.vueLarge=o.large||0;c.balle=o.balle===undefined?1:o.balle;c.mes=.9},
 
  step(dt){
+  // Sous-pas de la brésilienne uniquement. Même échantillonnage en
+  // 30, 60 ou 120 Hz, sans accélérer les autres scènes de l'accueil.
+  if(this.mode==='cercle'&&dt>1/120+1e-8){
+   const n=Math.ceil(dt*120-1e-8);
+   for(let i=0;i<n;i++)this.step(dt/n);
+   return
+  }
   const c=this;c.t+=dt;const t=c.t,b=c.b;
   for(const e of c.evt.filter(e=>e.t<=t)){c.evt.splice(c.evt.indexOf(e),1);e.f()}
   if(c.mes>0){c.mes-=dt;c.mesure()}
@@ -297,7 +356,7 @@ PF.terrain={
    if(j.tenT&&t>j.tenT){j.tenT=0;j.ten=j.tenN;j.s.x=.84}
    if(t<j.w)continue;let tx,ty,vm=24,vers=null;
    if(j.sort){tx=j.ex;ty=j.ey;vm=20}
-   else if(j.role==='rond'&&j.p){const[x,y]=c.xy(j.p),w=j.arr?.12:0;tx=x+(j.ox||0)+Math.cos(t*1.3+j.ph)*w;ty=y+(j.oy||0)+Math.sin(t*1.7+j.ph)*w;if(b.vers===j&&b.m==='air'){tx+=Math.cos(j.ver+1.57)*b.ec;ty+=Math.sin(j.ver+1.57)*b.ec}
+   else if(j.role==='rond'&&j.p){const[x,y]=c.xy(j.p),w=j.arr?.12:0;tx=x+(j.ox||0)+Math.cos(t*1.3+j.ph)*w;ty=y+(j.oy||0)+Math.sin(t*1.7+j.ph)*w;
     /* sans le ballon, le corps s'ouvre vers celui qui l'a ou va l'avoir, et la tête fait le reste */
     const q=b.vers||b.chez;vers=q===j?[0,0]:q&&q.role==='rond'?[q.x*.6,q.y*.6]:[b.x,b.y];
     if(b.chez===j&&b.m==='perdu'){vers=[b.x,b.y];tx=j.x;ty=j.y;if(t>b.va){ /* il va le chercher, et s'arrête juste à côté */
@@ -305,15 +364,30 @@ PF.terrain={
     else if(b.chez===j&&b.m==='pris'){tx=j.x;ty=j.y}}
    else if(j.role==='file'){const p=c.placeFile(j);tx=p[0]+Math.cos(t*1.1+j.ph)*.08;ty=p[1]+Math.sin(t*1.4+j.ph)*.08;vers=[b.x,b.y]}
    else continue;
+   const plan=j.appel,place=plan&&!j.sort&&j.role==='rond'&&b.vers===j&&(b.m==='air'||b.m==='tenu');
+   const suivi=!place&&j.accompagne&&!j.sort&&j.role==='rond'&&t-j.accompagne.t<.40?j.accompagne:null;
    const dx=tx-j.x,dy=ty-j.y,l=hyp(dx,dy),sp=vm*Math.min(1,l/3.7),k=Math.min(1,dt*9);
    j.vx+=((l?dx/l:0)*sp-j.vx)*k;j.vy+=((l?dy/l:0)*sp-j.vy)*k;j.x+=j.vx*dt;j.y+=j.vy*dt;
+   if(place){
+    const u=PF.smooth(0,plan.duree*.73,t-plan.t);
+    j.x=lerp(plan.x0,plan.x,u);j.y=lerp(plan.y0,plan.y,u);
+    j.vx=j.vy=0
+   }
    if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4&&b.chez!==j)j.arr=0;
     /* il a ramassé le ballon à côté de sa place : il y revient tranquillement en jonglant */
     if(j.ox&&!(b.chez===j&&(b.m==='perdu'||b.m==='pris'))){const r=hyp(j.ox,j.oy),q=Math.max(0,1-dt*Math.min(2.2,1.1*c.Tj/r));j.ox*=q;j.oy*=q;if(r<.01)j.ox=j.oy=0}}else{j.arr=0;j.ox=j.oy=0}
    const au=b.chez===j||b.vers===j;if(!au&&!j.suite)j.ver=undefined;
    /* il se tourne comme un corps qui a un poids : il s'élance, puis ralentit avant d'arriver, juste à temps pour toucher le ballon. En courant, il regarde devant lui */
    let cib=au&&j.ver!==undefined&&!j.sort?j.ver:vers?Math.atan2(vers[1]-j.y,vers[0]-j.x):j.d;const co=PF.smooth(1.2,2.5,hyp(j.vx,j.vy)/c.Tj);if(co)cib+=ang(Math.atan2(j.vy,j.vx)-cib)*co;
-   const w=au?10.5:6.5;j.vd=clamp((j.vd||0)+(ang(cib-j.d)*w*w-2*w*(j.vd||0))*dt,-9,9);j.d+=j.vd*dt;
+   if(place){
+    const r=clamp((t-plan.t)/(plan.duree*.83));
+    j.vd=plan.orientation*6*r*(1-r)/(plan.duree*.83);
+    j.d=plan.d0+plan.orientation*r*r*(3-2*r);
+   }else if(suivi){
+    const r=clamp((t-suivi.t)/.4);
+    j.d=suivi.d+suivi.a*r*r*(3-2*r);j.vd=suivi.a*6*r*(1-r)/.4;
+   }else{
+   const w=au?10.5:6.5;j.vd=clamp((j.vd||0)+(ang(cib-j.d)*w*w-2*w*(j.vd||0))*dt,-9,9);j.d+=j.vd*dt;}
    if(b.chez===j&&b.m==='perdu'&&t>b.va&&!b.z&&l<.16*c.Tj&&hyp(b.vx,b.vy)<.5*c.Tj)c.ramasse(j);
    j.s.step(dt)}
   c.j=c.j.filter(j=>!(j.sort&&hyp(j.ex-j.x,j.ey-j.y)<2));
@@ -325,19 +399,23 @@ PF.terrain={
  volBallon(dt){
   const c=this,b=c.b,t=c.t;b.vu=clamp(b.vu+(c.balle?dt*4:-dt*5));
   if(b.m==='sol'){if(c.mode==='cercle'&&t>(b.pret||0)){const q=c.prets()[0];if(q){c.lance(q,.7+hyp(q.x-b.x,q.y-b.y)/32,c.prets().length>1?c.accueil(q):'pied')}}}
-  else if(b.m==='air'){b.t=Math.min(b.T,b.t+dt);const f=clamp(b.t/b.T),j=b.vers,v=c.vise(j,b.e.n,b.e.g,j.ver===undefined?j.d:j.ver+ang(j.d-j.ver)*PF.smooth(.5,1,f));b.x=lerp(b.x0,v[0],f);b.y=lerp(b.y0,v[1],f);b.p=lerp(b.p0,(v[1]-j.y)/PLAT,f);b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
-   // La balle peut longer l'extérieur de l'épaule en passant dans le dos.
-   if(b.meme&&TOUCHES[b.e.n].arriere){
-    const r=.30*Math.sin(PI*f)*b.e.g*c.Tj;
-    b.x-=Math.sin(j.d)*r;b.y+=Math.cos(j.d)*r*PLAT;b.p=(b.y-j.y)/PLAT}
-   if(b.degage){
-    const r=b.degage*.24*Math.sin(PI*f)*c.Tj;
-    b.x-=Math.sin(j.d)*r;b.y+=Math.cos(j.d)*r*PLAT;b.p=(b.y-j.y)/PLAT}
-   if(b.sortie){
-    // Laisser monter la balle derrière le dos avant de franchir la tête.
-    const u=f*PF.smooth(0,.52,f);
-    b.x=lerp(b.x0,v[0],u);b.y=lerp(b.y0,v[1],u);b.p=lerp(b.p0,(v[1]-j.y)/PLAT,u)}
-   if(b.t>=b.T){b.z=b.z1;if(!j.sort&&j.role==='rond'&&c.mode==='cercle')c.touche(j);else c.relance(j)}else if(j.sort)c.relance(j)}
+  else if(b.m==='air'){
+   const j=b.vers;
+   b.t=Math.min(b.T,b.t+dt);
+   const f=b.t/b.T;
+   b.x=lerp(b.x0,b.x1,f);b.y=lerp(b.y0,b.y1,f);b.p=lerp(b.p0,b.p1,f);
+   b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
+   // Pour un contrôle vers le dos, la balle contourne l'épaule.
+   // Le déplacement transversal est nul aux deux contacts.
+   const effet=b.courbe||b.degage*.24;
+   if(effet){
+    const r=4*f*(1-f)*effet*c.Tj;
+    b.x-=Math.sin(b.cap)*r;b.y+=Math.cos(b.cap)*r*PLAT;b.p+=Math.cos(b.cap)*r;
+   }
+   if(b.t>=b.T){
+    b.z=b.z1;
+    if(!j.sort&&j.role==='rond'&&c.mode==='cercle')c.touche(j);else c.relance(j)
+   }else if(j.sort)c.relance(j)}
   else if(b.m==='tenu'){ /* posé sur la nuque ou sur le pied : il tremble un peu, sans tomber */
    const j=b.chez,e=b.e,G=TOUCHES[e.n],r=PF.appui(e,t),v=c.pres(j,G.u+r.avance,(G.v+r.cote)*e.g);
    b.x=v[0];b.y=v[1];b.p=(b.y-j.y)/PLAT;b.z=(G.z+r.h)*c.Tj*j.gr;b.a+=r.cote*dt*30;
