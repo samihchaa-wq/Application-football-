@@ -20,6 +20,7 @@ jobs:
       - name: Préparer les écrans avec les données fictives
         run: |
           mkdir -p /tmp/photos
+          node docs/refonte/sources/1-accueil/essais/bresilienne.cjs
           bash docs/refonte/avant/preparer.sh
           python3 docs/refonte/ecrans/effectif/photos/faire.py
       - name: Photographier les deux interfaces
@@ -67,7 +68,7 @@ jobs:
       - name: Ranger les captures par interface
         if: always()
         run: |
-          python3 -m pip install pillow
+          python3 -m pip install pillow==11.3.0
           python3 - <<'PY'
           from PIL import Image
           from pathlib import Path
