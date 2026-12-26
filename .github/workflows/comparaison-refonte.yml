@@ -1,4 +1,4 @@
-name: Vues complémentaires et statistiques
+name: Vérification web de la pelouse et du portrait
 on:
   pull_request:
     branches: [codex/integration-refonte-a-b-c-d]
@@ -12,57 +12,42 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
-        with:
-          channel: stable
-          flutter-version: 3.47.9
-          cache: true
-      - name: Préparer les écrans avec les données fictives
+      - name: Tester la pelouse et le portrait de l’application sur Chromium
         run: |
           mkdir -p /tmp/photos
           node docs/refonte/sources/1-accueil/essais/bresilienne.cjs
-          bash docs/refonte/avant/preparer.sh
-          python3 docs/refonte/ecrans/effectif/photos/faire.py
-      - name: Contrôler les statistiques, l'accueil et l'avatar
-        run: |
-          cd /tmp/refonte/appli
-          mkdir -p /tmp/refonte/avant
-          python3 - <<'PY'
-          from pathlib import Path
-          lib=Path('test/photos/photo_outils.dart')
-          lib.write_text(lib.read_text()+"""
-          Future<void> monte(WidgetTester t, Widget page) async {
-            await t.pumpWidget(RepaintBoundary(key: _cle, child: page));
-          }
-          """)
-          for p in ['test/features/home/presentation/home_page_test.dart','test/features/avatar/presentation/mon_avatar_page_test.dart']:
-              f=Path(p)
-              s="import '../../../photos/photo_outils.dart' as fotos;\n"+f.read_text()
-              s=s.replace('await tester.pumpWidget(', 'await fotos.monte(tester, ')
-              if 'home_page' in p:
-                  a=s.index("    testWidgets('réponses ouvertes")
-                  b=s.index("      expect(tester.takeException()",a)
-                  s=s[:a]+s[a:b].replace('testWidgets(', 'fotos.photographie(')+"""      await fotos.photo(tester, 'accueil');
+          npm install --prefix /tmp/outils --ignore-scripts playwright@1.56.1
+          export NODE_PATH=/tmp/outils/node_modules
+          python3 -m http.server 8113 --bind 127.0.0.1 --directory web/pelouse >/dev/null 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs');
+          (async()=>{
+            const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']});
+            try {
+              const page=await b.newPage({viewport:{width:366,height:510}});
+              const errors=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
+              await page.goto('http://127.0.0.1:8113/');
+              await page.evaluate(()=>document.body.innerHTML='<div style="width:366px;height:510px;position:fixed;inset:0" id="herbe"></div>');
+              for(const f of ['socle','trois','terrain','horloge','scene3d','pont','visage'])await page.addScriptTag({url:'/'+f+'.js'});
+              const img=await page.evaluate(()=>{
+                const joueurs=Array.from({length:9},(_,i)=>({id:'j'+i,nom:'Joueur '+i,peau:i%2?'#ab7154':'#dba278',ch:'#281720',cf:i,ba:i%4,niv:i%5,toi:i===0,gb:i===1}));
+                window.panne=false;
+                const e={w:366,h:510,zone:[58,385],scene:'cercle',ha:'Dimanche',txt:'10 janvier',hb:'10h00',places:14,joueurs,kit:{j:['#d71932','#ffffff',0],g:['#ffc21f','#1d2622',0]},trait:1};
+                PFPelouse.monter(document.querySelector('#herbe'),JSON.stringify(e),()=>window.panne=true);
+                return PFVisage.image(366,260,1,{peau:'#dba278',ch:'#281720',cf:0,ba:4});
               });
-            });
-          }
-          """
-              else:
-                  a=s.index("  testWidgets('on choisit")
-                  s=s[:a]+"""  fotos.photographie('aperçu avatar', (tester) async {
-              await ouvre(tester);
-              await fotos.photo(tester,'avatar');
-            });
-          }
-          """
-              f.write_text(s)
-          f=Path('test/photos/statistiques_test.dart')
-          f.write_text(f.read_text().replace("find.text('B')","find.text('Buts')"))
-          PY
-          export LARGEUR=390 NOUVEAU=1 SORTIE=/tmp/photos/flutter-1
-          flutter test --no-pub -r expanded test/features/home/presentation/home_page_test.dart test/features/avatar/presentation/mon_avatar_page_test.dart --name 'réponses ouvertes : les quatre|aperçu avatar|statistiques, 390' || echo 'Vérifier le journal des photos'
-          NOUVEAU=0 SORTIE=/tmp/photos/flutter-0 flutter test --no-pub -r expanded test/features/home/presentation/home_page_test.dart --plain-name 'réponses ouvertes : les quatre' || echo 'Vérifier la photo avant'
-          flutter test --no-pub -r expanded test/features/statistics/presentation/stats_nuit_test.dart
+              if(img)fs.writeFileSync('/tmp/photos/portrait.png',Buffer.from(img.split(',')[1],'base64'));
+              for(let k=0;k<3;k++){
+                await page.waitForTimeout(5400);
+                await page.screenshot({path:'/tmp/photos/pelouse'+k+'.png'});
+              }
+              console.log(errors);
+              if(!img||errors.length||await page.evaluate(()=>window.panne||!document.querySelector('#herbe canvas')))process.exitCode=1;
+            } finally {await b.close()}
+          })()
+          JS
       - name: Ranger les captures par interface
         if: always()
         run: |
