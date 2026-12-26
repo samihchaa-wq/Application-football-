@@ -456,3 +456,80 @@ Future<Set<String>?> quelsButsNuit(
     ),
   );
 }
+
+/// Première validation uniquement. L'animation ne retarde ni le retour à
+/// la fiche ni le chargement du résultat. Aucune seconde écriture.
+void envoleScoreNuit(
+  BuildContext context, {
+  required GlobalKey source,
+  required Rect? cible,
+  required int gauche,
+  required int droite,
+}) {
+  if (NuitMouvement.calme(context)) return;
+  final zone = source.currentContext?.findRenderObject();
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null ||
+      zone is! RenderBox ||
+      !zone.attached ||
+      !zone.hasSize) {
+    return;
+  }
+  final ecran = MediaQuery.of(context);
+  final centre = ecran.size.width / 2;
+  final haut =
+      (ecran.padding.top + 106).clamp(0.0, ecran.size.height).toDouble();
+  final depart = zone.localToGlobal(zone.size.center(Offset.zero));
+  if (!depart.isFinite) return;
+  final de = depart.dy.clamp(haut, ecran.size.height + 80).toDouble();
+  final vers = cible == null || cible.center.dy < ecran.padding.top
+      ? haut
+      : cible.center.dy;
+  late final OverlayEntry entree;
+  entree = OverlayEntry(
+    builder: (context) => Positioned.fill(
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 760),
+            onEnd: () {
+              entree.remove();
+              entree.dispose();
+            },
+            builder: (context, t, enfant) {
+              final a = NuitMouvement.doux.transform(t);
+              final y = de + (vers - de) * a;
+              return Transform.translate(
+                offset: Offset(
+                  (depart.dx - centre) * (1 - a),
+                  y - ecran.size.height / 2,
+                ),
+                child: Center(
+                  child: Opacity(
+                    opacity: 1 - const Interval(.67, 1).transform(t),
+                    child: Transform.scale(
+                      scale: 1.12 - .27 * a,
+                      child: enfant,
+                    ),
+                  ),
+                ),
+              );
+            },
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: NuitTeinte.marine.fond,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Text('$gauche – $droite', style: NuitTexte.score),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  overlay.insert(entree);
+}

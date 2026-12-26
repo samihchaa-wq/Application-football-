@@ -113,6 +113,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   int _scoreOwn = 0;
   int _scoreAdverse = 0;
   int _localKeySeed = 0;
+  final _scoreRendu = GlobalKey();
 
   bool _loading = true;
   bool _saving = false;
@@ -576,7 +577,18 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       // Première validation : on revient à la fiche du match, où le résultat
       // est visible (sinon on restait sur le formulaire sans savoir où aller).
       if (widget.onPublished == null && saved.finalization.version <= 1) {
-        GoRouter.maybeOf(context)?.go('/matches/${widget.matchId}');
+        final router = GoRouter.maybeOf(context);
+        if (NouveauDesign.actif && router != null) {
+          final chezNous = report.finalization.isHome;
+          envoleScoreNuit(
+            context,
+            source: _scoreRendu,
+            cible: FicheNuit.fenetreDe(context),
+            gauche: chezNous ? _scoreOwn : _scoreAdverse,
+            droite: chezNous ? _scoreAdverse : _scoreOwn,
+          );
+        }
+        router?.go('/matches/${widget.matchId}');
       }
     } on WriteOutcomeUnknown catch (error, stackTrace) {
       // Renvoyer le compte rendu serait enregistré comme une correction, avec
@@ -913,6 +925,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
               or: false,
             ),
           EnTeteRenduNuit(
+            key: _scoreRendu,
             titre: widget.embedded,
             conseil: widget.embedded && _editable && !report.isCorrection,
             adversaire: report.opponentName,
