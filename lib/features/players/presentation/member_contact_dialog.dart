@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:flutter/material.dart';
 
@@ -52,7 +53,7 @@ class _MemberContactDialogState extends State<_MemberContactDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: Text('Coordonnées de ${widget.memberName}'),
       content: Column(

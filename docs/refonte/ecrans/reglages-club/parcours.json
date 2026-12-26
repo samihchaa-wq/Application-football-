@@ -1,0 +1,6 @@
+{
+  "reglages": ["@pas/places", "@coord", "@terrain", "@terrain,@terrainOk", "@choisir/attente", "@choisir/attente,@pris/1,!400", "@bascule/live", "@bascule/motm", "@bascule/badges", "@choisir/pilote", "@choisir/pilote,@pris/3", "@choisir/pilote,@pris/3,@qui"],
+  "coordonnees": ["@retour"],
+  "invitation": ["@lien", "@code", "@code,@oui"],
+  "invitation-perimee": ["@code", "@code,@oui"]
+}

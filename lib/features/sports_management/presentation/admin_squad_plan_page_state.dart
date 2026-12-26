@@ -391,7 +391,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   }) async {
     return await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             title: Text(title),
             content: SingleChildScrollView(child: content),
             actions: [

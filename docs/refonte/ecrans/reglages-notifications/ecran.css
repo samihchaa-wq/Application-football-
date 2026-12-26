@@ -1,0 +1,14 @@
+/* Réglages des notifications */
+.lignes>li>.gard{min-height:58px;padding:9px var(--m)}
+.stage .lignes .gard small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.lignes>li>.gard:disabled{cursor:default}
+.lignes>li>.gard:disabled>span{color:var(--gris)}
+.lignes>li>.gard:disabled>i{opacity:.4}
+.lignes>li>.gard[aria-busy=true]>i{opacity:.55}
+.rn-t{padding-bottom:2px!important}
+.rn-n .ligne{min-height:46px;padding-top:5px;padding-bottom:5px}
+.rn-n>li+li{border-top:0!important}
+.rn-n .ligne>.ico{color:var(--gris)}
+.stage .rn-f{margin:0;padding:0 var(--m) 12px;color:var(--perdu)}
+.rn-d .rouge,.rn-d .noir{margin-top:14px}
+.rn-e .dans{padding-top:10px;padding-bottom:10px}

@@ -1,0 +1,6 @@
+{
+  "identite": ["@logo", "@logo,@sansLogo", "@ouvre/2", "@ajoute"],
+  "supprimes": ["@deplie", "@deplie,!400,@restaure/2"],
+  "maillot": ["@modele/diago", "@couleur/#FBE80C", "@part/1", "@part/1,@couleur/#000000", "@qui/g", "@supprime", "@supprime,@oui", "@couleur/#FBE80C,@garde"],
+  "maillot-noir": ["@part/1"]
+}

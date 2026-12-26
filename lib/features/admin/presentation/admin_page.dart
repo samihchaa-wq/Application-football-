@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/utils/homonyms.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -299,6 +301,39 @@ class AdminSeasonPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboardAsync = ref.watch(adminDashboardProvider);
+    void creee() => resumesEntry && context.canPop()
+        ? context.pop(true)
+        : context.go('/players');
+    if (NouveauDesign.actif) {
+      return NuitPage(
+        titre: 'Saison',
+        centre: !dashboardAsync.hasValue,
+        enfants: dashboardAsync.when(
+          skipLoadingOnReload: true,
+          loading: () => [const PfDelayedReveal(child: NuitSeule.attend())],
+          error: (error, _) => [
+            NuitSeule(
+              icone: NuitIcones.sansReseau,
+              titre: 'Impossible de charger les saisons',
+              texte: humanizeError(error),
+              bouton: NuitBouton.noir(
+                'Réessayer',
+                onTap: () => ref.invalidate(adminDashboardProvider),
+              ),
+            ),
+          ],
+          data: (dashboard) => [
+            _SeasonCard(
+              dashboard: dashboard,
+              resumesEntry: resumesEntry,
+              onSeasonCreated: creee,
+            ),
+            const SeasonRecapSettingsCard(),
+            const BallonDorAdminSection(),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: PfAppBar(title: const Text('Saison')),
       body: dashboardAsync.when(
@@ -317,9 +352,7 @@ class AdminSeasonPage extends ConsumerWidget {
             _SeasonCard(
               dashboard: dashboard,
               resumesEntry: resumesEntry,
-              onSeasonCreated: () => resumesEntry && context.canPop()
-                  ? context.pop(true)
-                  : context.go('/players'),
+              onSeasonCreated: creee,
             ),
             const SizedBox(height: 16),
             const SeasonRecapSettingsCard(),

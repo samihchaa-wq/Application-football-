@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -1018,7 +1019,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text(title),
         content: Text(liveEventSummary(event)),
@@ -1063,7 +1064,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   Future<bool?> _askHalftime(BuildContext context) {
     return showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Mi-temps\u00A0?'),
         actions: [
@@ -1100,7 +1101,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   Future<bool?> _askEndMatch(BuildContext context) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Fin du match\u00A0?'),
         // Le titre seul ne disait pas ce que l'appui déclenche.
@@ -1147,7 +1148,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Recommencer le match\u00A0?'),
         content: const Text(

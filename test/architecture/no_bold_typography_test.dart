@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _themed = [
   'core/theme/app_theme.dart',
+  // Les trois épaisseurs du nouveau design, écrites à un seul endroit.
+  'core/nuit/nuit_style.dart',
   'core/widgets/calendar_scoreline.dart',
   'core/widgets/pf_status_banner.dart',
   'predictions/presentation/merged_matches_view.dart',

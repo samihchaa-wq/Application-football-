@@ -347,7 +347,7 @@ class _BadgeTile extends ConsumerWidget {
                 ),
               ),
               alignment: Alignment.center,
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outlined,
                 color: AppTheme.textFaint,
                 size: 22,
@@ -664,7 +664,7 @@ class _InProgressTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_outlined, color: AppTheme.textFaint),
+            Icon(Icons.chevron_right_outlined, color: AppTheme.textFaint),
           ],
         ),
       ),

@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
@@ -12,12 +16,17 @@ import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/presentation/mon_avatar_page.dart';
+import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/profile/presentation/my_data_section.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+
+part 'profile_nuit.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -100,9 +109,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedChanges,
       saving: ref.watch(authControllerProvider).isBusy,
-      child: _buildPage(context),
+      child: NouveauDesign.actif ? _nuit() : _buildPage(context),
     );
   }
+
+  void _redessine(VoidCallback change) => setState(change);
 
   Widget _buildPage(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -388,6 +399,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     if (file == null) return;
     final bytes = await file.readAsBytes();
     if (!mounted) return;
+    await _cadreEtEnvoie(bytes, mode);
+  }
+
+  Future<void> _cadreEtEnvoie(Uint8List bytes, PlayerPhotoMode choisi) async {
+    var mode = choisi;
     final cropped = await cropProfilePhoto(
       context,
       bytes,
@@ -395,6 +411,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       requireTransparent: mode == PlayerPhotoMode.player,
       isGoalkeeper:
           ref.read(authControllerProvider).profile?.isGoalkeeper ?? false,
+      surMode: (m) => mode = m,
     );
     if (cropped == null) return;
     await ref
@@ -402,8 +419,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         .uploadPhoto(bytes: cropped, fileExt: 'png', mode: mode);
     if (!mounted) return;
     final error = ref.read(authControllerProvider).error;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(error ?? 'Photo mise à jour.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error ??
+              (NouveauDesign.actif
+                  ? 'Image enregistrée. Elle s’affiche partout.'
+                  : 'Photo mise à jour.'),
+        ),
+      ),
+    );
   }
 
   Future<void> _saveProfile() async {
@@ -483,13 +508,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _editEmail(BuildContext context, AuthProfile? profile) async {
-    await showDialog<void>(
+    final envoye = await showDialog<bool>(
       context: context,
       builder: (_) => ContactEmailDialog(
         confirmedEmail: profile?.contactEmail,
         pendingEmail: profile?.pendingContactEmail,
       ),
     );
+    if (envoye != true || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Lien envoyé. Ouvre-le pour confirmer ton adresse.'),
+      ),
+    );
+    // « À confirmer » apparaît tout de suite.
+    await ref.read(authControllerProvider.notifier).refreshProfile();
   }
 
   Future<void> _changePassword(BuildContext context) async {
@@ -556,6 +589,65 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
     super.dispose();
   }
 
+  /// Nouveau design : l'erreur se lit sous le champ concerné.
+  Widget _nuit() {
+    final e = _error;
+    final sous = e == null
+        ? null
+        : e == PasswordPolicy.validate(_next.text) ||
+                e.startsWith('Choisis un mot de passe différent')
+            ? _next
+            : e.startsWith('Les deux mots de passe')
+                ? _confirmation
+                : _current;
+    void efface(String _) => setState(() => _error = null);
+    return NuitBoite(
+      titre: 'Changer le mot de passe',
+      contenu: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NuitMotDePasse(
+              nom: 'Mot de passe actuel',
+              controleur: _current,
+              actif: !_sending,
+              erreur: sous == _current ? e : null,
+              surChange: efface,
+            ),
+            const SizedBox(height: 14),
+            NuitMotDePasse(
+              nom: 'Nouveau mot de passe',
+              controleur: _next,
+              neuf: true,
+              actif: !_sending,
+              aide: PasswordPolicy.helperText,
+              erreur: sous == _next ? e : null,
+              surChange: efface,
+            ),
+            const SizedBox(height: 14),
+            NuitMotDePasse(
+              nom: 'Confirmation',
+              controleur: _confirmation,
+              neuf: true,
+              actif: !_sending,
+              action: TextInputAction.done,
+              erreur: sous == _confirmation ? e : null,
+              surChange: efface,
+              surEnvoi: (_) => _submit(),
+            ),
+          ],
+        ),
+      ),
+      bas: NuitDuo(
+        NuitBouton.noir(
+          'Annuler',
+          onTap: _sending ? null : () => Navigator.pop(context),
+        ),
+        NuitBouton.rouge('Modifier', occupe: _sending, onTap: _submit),
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (_sending) return;
     final error = PasswordPolicy.validate(_next.text) ??
@@ -594,75 +686,78 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_sending,
-      child: AlertDialog(
-        scrollable: true,
-        title: const Text('Changer le mot de passe'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Un AutofillGroup dédié + un seul champ marqué
-            // "newPassword" : avec deux champs identiquement tagués,
-            // certains navigateurs (Safari en particulier) confondent
-            // les deux champs après la confirmation et le premier
-            // redevient impossible à retoucher (le clavier ne se
-            // réaffiche plus).
-            AutofillGroup(
-              child: Column(
+      child: NouveauDesign.actif
+          ? _nuit()
+          : PfDialogue(
+              scrollable: true,
+              title: const Text('Changer le mot de passe'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(
-                    controller: _current,
-                    obscureText: true,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(
-                      labelText: 'Mot de passe actuel',
+                  // Un AutofillGroup dédié + un seul champ marqué
+                  // "newPassword" : avec deux champs identiquement tagués,
+                  // certains navigateurs (Safari en particulier) confondent
+                  // les deux champs après la confirmation et le premier
+                  // redevient impossible à retoucher (le clavier ne se
+                  // réaffiche plus).
+                  AutofillGroup(
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: _current,
+                          obscureText: true,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.password],
+                          decoration: const InputDecoration(
+                            labelText: 'Mot de passe actuel',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _next,
+                          obscureText: true,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.newPassword],
+                          decoration: const InputDecoration(
+                            labelText: 'Nouveau mot de passe',
+                            helperText: PasswordPolicy.helperText,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _confirmation,
+                          obscureText: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.newPassword],
+                          decoration: const InputDecoration(
+                            labelText: 'Confirmation',
+                          ),
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _next,
-                    obscureText: true,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.newPassword],
-                    decoration: const InputDecoration(
-                      labelText: 'Nouveau mot de passe',
-                      helperText: PasswordPolicy.helperText,
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style:
+                          TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _confirmation,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.newPassword],
-                    decoration: const InputDecoration(
-                      labelText: 'Confirmation',
-                    ),
-                    onSubmitted: (_) => _submit(),
-                  ),
+                  ],
                 ],
               ),
+              actions: [
+                TextButton(
+                  onPressed: _sending ? null : () => Navigator.pop(context),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton(
+                  onPressed: _sending ? null : _submit,
+                  child: Text(_sending ? 'Modification…' : 'Modifier'),
+                ),
+              ],
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: _sending ? null : () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: _sending ? null : _submit,
-            child: Text(_sending ? 'Modification…' : 'Modifier'),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -709,6 +804,63 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
     super.dispose();
   }
 
+  Widget _nuit(String? confirme) => NuitBoite(
+        titre: 'Adresse e-mail',
+        texte: confirme != null
+            ? 'Adresse confirmée. Si tu la remplaces, elle reste active '
+                'jusqu’à la confirmation de la nouvelle.'
+            : widget.pendingEmail != null
+                ? 'Un lien t’a été envoyé. Ouvre-le pour confirmer ton '
+                    'adresse. Rien reçu\u00A0? Regarde dans les courriers '
+                    'indésirables.'
+                : 'Elle sert à retrouver ton compte si tu perds ton mot de '
+                    'passe. Un lien de confirmation te sera envoyé.',
+        contenu: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NuitChamp(
+                nom: 'Adresse e-mail',
+                controleur: _controller,
+                actif: !_sending,
+                clavier: TextInputType.emailAddress,
+                action: _needsPassword
+                    ? TextInputAction.next
+                    : TextInputAction.done,
+                remplissage: const [AutofillHints.email],
+                erreur: _error,
+                surChange: (_) => setState(() => _error = null),
+                surEnvoi: _needsPassword ? null : (_) => _send(),
+              ),
+              if (_needsPassword) ...[
+                const SizedBox(height: 14),
+                NuitMotDePasse(
+                  champKey: const Key('contact-email-password'),
+                  nom: 'Mot de passe actuel',
+                  controleur: _passwordController,
+                  actif: !_sending,
+                  action: TextInputAction.done,
+                  erreur: _passwordError,
+                  surChange: (_) => setState(() => _passwordError = null),
+                  surEnvoi: (_) => _send(),
+                ),
+              ],
+            ],
+          ),
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir(
+            'Annuler',
+            onTap: _sending ? null : () => Navigator.pop(context),
+          ),
+          NuitBouton.rouge(
+            _needsPassword ? 'Envoyer le lien' : 'Renvoyer le lien',
+            occupe: _sending,
+            onTap: _send,
+          ),
+        ),
+      );
+
   Future<void> _send() async {
     final email = _email;
     final needsPassword = _needsPassword;
@@ -738,7 +890,9 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
             email,
             currentPassword: needsPassword ? _passwordController.text : null,
           );
-      if (mounted) setState(() => _sent = true);
+      if (!mounted) return;
+      if (NouveauDesign.actif) return Navigator.pop(context, true);
+      setState(() => _sent = true);
     } catch (error) {
       if (mounted) {
         // Les StateError de ce dépôt portent déjà un message en français ;
@@ -762,7 +916,8 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   @override
   Widget build(BuildContext context) {
     final confirmed = widget.confirmedEmail;
-    return AlertDialog(
+    if (NouveauDesign.actif) return _nuit(confirmed);
+    return PfDialogue(
       scrollable: true,
       title: const Text('Adresse e-mail'),
       content: _sent

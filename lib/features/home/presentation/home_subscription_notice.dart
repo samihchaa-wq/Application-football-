@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -47,6 +48,51 @@ class HomeSubscriptionNotice extends ConsumerWidget {
     final message =
         subscription == null ? null : messageFor(subscription, ClubTime.now());
     if (message == null) return const SizedBox.shrink();
+    if (NouveauDesign.actif) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+        child: Semantics(
+          button: true,
+          child: NuitAppui(
+            key: const Key('home-subscription-notice'),
+            onTap: () => context.push('/admin/abonnement'),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.fromLTRB(14, 8, 11, 8),
+              decoration: BoxDecoration(
+                color: NuitTeinte.or.fond,
+                borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Abonnement  ',
+                            style: NuitTexte.texte.enFort
+                                .copyWith(color: NuitCouleurs.ambre),
+                          ),
+                          TextSpan(text: message),
+                        ],
+                      ),
+                      style: NuitTexte.texte,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Icon(
+                    NuitIcones.suiv,
+                    size: 22,
+                    color: NuitCouleurs.gris,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: PfBubble(

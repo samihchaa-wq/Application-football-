@@ -1,0 +1,52 @@
+/* Indisponibilité */
+.ip-l>li{padding:12px var(--m) 14px}
+.stage .ip-l h4{margin:0;font-size:inherit;line-height:inherit;font-weight:500;text-wrap:balance}
+.ip-l p{margin-top:2px;color:var(--gris);text-wrap:pretty;overflow-wrap:anywhere}
+.ip-l .gr2{margin-top:12px}
+.ip-l small{display:block;margin-top:4px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ip-q{display:flex;gap:12px}
+.ip-q>span{flex:1;min-width:0}
+.ip-q .av{margin-top:3px}
+/* une date à choisir : le même dessin qu'un champ */
+.ip-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 14px}
+.ip-dates>div>span{display:block;line-height:20px}
+.ip-d{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:52px;margin-top:6px;padding:4px 10px 4px var(--m);border-radius:16px;background:var(--sol);box-shadow:inset 0 0 0 2px var(--bord);text-align:left}
+.ip-d .ico{flex:none;width:22px;height:22px;color:var(--gris)}
+/* le mois */
+.ip-mois{display:flex;align-items:center;margin:8px -8px 2px}
+.ip-mois strong{flex:1;text-align:center;font-weight:500}
+.ip-mois .act:disabled{opacity:.35}
+.ip-j{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -7px;text-align:center}
+.ip-j abbr{font-size:var(--petit);line-height:26px;color:var(--gris);text-decoration:none}
+.ip-j button{position:relative;z-index:0;height:46px;font-variant-numeric:tabular-nums}
+.ip-j button:disabled{color:#8b96a3}
+.ip-j button::before{content:"";position:absolute;z-index:-1;inset:3px 0;background:transparent}
+.ip-j .dans-p::before{background:var(--ardoise-b)}
+.ip-j .du::before{border-radius:20px 0 0 20px}.ip-j .au::before{border-radius:0 20px 20px 0}
+.ip-j .du.au::before{border-radius:20px}
+.ip-j [aria-pressed=true]{color:#fff;font-weight:500}
+.ip-j [aria-pressed=true]::after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:var(--rouge)}
+/* les pages d'erreur */
+.stage .cx-t{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.stage .seule h2+p,.stage .er-c p{color:var(--gris)}
+.er-c{padding:16px var(--m);text-align:center}
+.er-c p{text-wrap:balance}
+.er-c .er-mail{margin-top:6px;color:var(--encre);user-select:text;-webkit-user-select:text}
+.er-c .noir{margin-top:12px}
+.er-pied{padding:10px}
+.stage .seule .rouge+.noir{margin-top:10px}
+.er-ref{user-select:text;-webkit-user-select:text;font-size:var(--petit);line-height:19px}
+.er-coupe{margin-top:var(--e);margin-bottom:0}
+.er-coupe small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.er-coupe strong{font-weight:500}
+.cx-nc{white-space:nowrap}
+/* à remonter dans le socle, avec Connexion */
+.cx-tour{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:cx-tour .8s linear infinite}
+.seule>.cx-tour{display:block;width:30px;height:30px;margin:0 auto 10px}
+@keyframes cx-tour{to{transform:rotate(1turn)}}
+.stage .cx-occupe:disabled{opacity:1}
+
+/* la photo du joueur : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}

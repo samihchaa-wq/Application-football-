@@ -124,7 +124,7 @@ class _MatchRow extends StatelessWidget {
                 ),
                 Text(
                   _months[match.date.month - 1],
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.textFaint,
                   ),
@@ -173,7 +173,7 @@ class _MatchRow extends StatelessWidget {
                       ),
                     Text(
                       match.isHome ? 'Domicile' : 'Extérieur',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.textFaint,
                       ),

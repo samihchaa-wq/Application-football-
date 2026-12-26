@@ -1,0 +1,25 @@
+/* Licences et dépenses */
+.li-r .ligne{min-height:58px;padding-right:9px}
+.li-r .ligne>span{min-width:0}
+.li-j{display:block;height:6px;margin-top:7px;border-radius:3px;background:var(--sol);overflow:hidden}
+.li-j i{display:block;height:100%;border-radius:3px;background:var(--gagne);transform-origin:left;transform:scaleX(var(--n));transition:transform .5s var(--doux)}
+.stage .li-r .ligne em{color:var(--encre);font-variant-numeric:tabular-nums}
+.li-r .vide_{width:22px}
+/* un joueur : ses paiements se touchent un par un */
+.li-p>li{padding:10px var(--m) 12px}
+.li-n{display:flex;align-items:center;gap:12px;min-height:44px}
+.li-n .av{flex:none;width:44px;height:44px}
+.li-n strong{flex:1;min-width:0;font-weight:500;text-wrap:balance}
+.li-n em{flex:none;font-style:normal;font-size:var(--petit);color:var(--gagne)}
+.li-c{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.li-c button{display:flex;align-items:center;gap:8px;min-height:46px;max-width:100%;padding:8px 14px 8px 10px;border-radius:16px;background:var(--sol);text-align:left;transition:background .25s,transform .4s var(--ressort)}
+.li-c button:active{transform:scale(.95);transition-duration:.08s}
+.li-c i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;box-shadow:inset 0 0 0 2px var(--bord)}
+.li-c i .ico{width:18px;height:18px;transform:scale(0);transition:transform .4s var(--ressort)}
+.li-c [aria-checked=true]{background:var(--vert-b)}
+.li-c [aria-checked=true] i{background:#fff;color:var(--vert);box-shadow:none}
+.li-c [aria-checked=true] i .ico{transform:none}
+.boite .champ{margin-top:14px}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}

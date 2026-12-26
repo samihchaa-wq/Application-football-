@@ -1,0 +1,46 @@
+/* film.css : la vidéo de la compo, en plein écran. La fenêtre du match grandit et devient l'affiche, l'affiche se range en haut, les joueurs arrivent dans la bulle du bas. */
+.film{position:absolute!important;inset:0;container-type:size;z-index:9!important;overflow:hidden;contain:strict;color:var(--encre);font-size:var(--texte);line-height:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.film>*{position:absolute}
+.film p,.film h2,.film h3{margin:0;font-size:inherit;font-weight:500}
+.fsol{inset:0;background:var(--sol)}
+.film>canvas{left:0;top:0;width:100%;height:100%}
+
+/* --- l'affiche. Les trois couleurs de la fenêtre du match, sur tout l'écran : rien derrière les lettres --- */
+.faf{inset:0;z-index:8;pointer-events:none;will-change:clip-path}
+.fa1{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--marine);text-align:center}
+.fa1 h2{flex:none;height:var(--hb,84px);background:var(--bleu)}
+.fq{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 28px;font-size:var(--grand);line-height:30px;font-weight:500}
+.fq .ecu{width:clamp(70px,16.6cqh,128px);height:clamp(84px,20cqh,154px);margin-bottom:clamp(10px,2.8cqh,22px);overflow:visible}
+.fq .fc1{margin-bottom:clamp(12px,3.3cqh,26px);font-size:44px;line-height:48px;font-weight:500}
+.fq p{text-wrap:balance}
+.fq .vs{font-size:var(--texte);line-height:34px}
+.fo2{flex:none;padding:clamp(14px,2.8cqh,22px) 24px clamp(18px,4.4cqh,34px);background:#091640}
+.fo2 .fd{font-size:var(--grand);line-height:32px;font-weight:600}
+.fo2 .fe1{margin-top:8px;color:#dbe4f5}
+.fo2 p{text-wrap:balance}
+
+/* --- le bandeau : l'affiche rangée en haut. L'écusson, le club, le dispositif, et « Passer » --- */
+.fb{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;gap:10px;min-height:66px;padding:8px 106px 8px 12px;border-radius:26px;background:var(--bleu);opacity:0}
+.fb .ecu{flex:none;width:34px;height:41px}
+.fb p{flex:1;min-width:0;line-height:21px}
+.fb p span{display:block;font-size:var(--petit);line-height:17px;font-weight:400;color:#dbe4f5;text-wrap:balance}
+.fb b{flex:none;font-weight:500;white-space:nowrap}
+.passe{z-index:9;right:20px;top:21px;height:44px;padding:0 16px;border-radius:16px;background:var(--sol);font-weight:500;pointer-events:auto}
+
+/* --- la bulle du bas : une ligne de joueurs à la fois --- */
+.fp{z-index:5;left:10px;right:10px;bottom:10px;border-radius:26px;overflow:hidden;background:var(--ardoise);will-change:transform}
+.fp h3{position:absolute;left:0;right:0;top:0;height:38px;line-height:38px;text-align:center}
+.fp::before{content:"";position:absolute;left:0;right:0;top:0;height:38px;background:var(--ardoise-b)}
+.fn{position:absolute;text-align:center;text-wrap:balance;line-height:21px}
+.fn.g{display:flex;align-items:center;text-align:left}
+
+/* --- les joueurs : la photo découpée, avec son maillot. Une seule image par joueur, qu'on déplace --- */
+.fj{left:0;top:0;width:0;height:0;will-change:transform}
+.fj .pion{position:absolute;left:calc(var(--p)/-2);top:calc(var(--p)/-2);width:var(--p);height:var(--p);box-shadow:0 0 0 calc(var(--p)/20) #0b1210;font-size:calc(var(--p)*var(--ini,.476));font-weight:500}
+.fj .pion.ph{box-shadow:none}
+.fj .pion.ph:not(.fo) svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.fe{left:0;top:0;z-index:4;padding:0 6px;border-radius:9px;background:var(--nom);font-size:var(--petit);line-height:19px;font-weight:400;white-space:nowrap;text-align:center;transform-origin:50% 0;will-change:transform}
+.fe.deux{white-space:normal;width:min-content;line-height:16px;padding:1px 6px 2px}
+
+/* pendant la vidéo, le vrai terrain de la page attend dessous */
+.tourne .ter{visibility:hidden}

@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
@@ -5,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:go_router/go_router.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 class ForcedPasswordChangePage extends ConsumerStatefulWidget {
   const ForcedPasswordChangePage({super.key});
@@ -23,6 +25,10 @@ class _ForcedPasswordChangePageState
   bool _isVerifyingRecovery = false;
   bool _recoveryTokenVerified = false;
   String? _recoveryError;
+
+  /// Sous chaque champ, ce qui ne va pas (nouveau design).
+  String? _erreurSecret;
+  String? _erreurEncore;
 
   @override
   void dispose() {
@@ -92,6 +98,16 @@ class _ForcedPasswordChangePageState
   Future<void> _submit() async {
     final password = _passwordController.text;
     final passwordError = PasswordPolicy.validate(password);
+    if (NouveauDesign.actif) {
+      final encore = password == _confirmController.text
+          ? null
+          : 'Les deux mots de passe ne correspondent pas.';
+      setState(() {
+        _erreurSecret = passwordError;
+        _erreurEncore = passwordError == null ? encore : null;
+      });
+      if (passwordError != null || encore != null) return;
+    }
     if (passwordError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(passwordError)),
@@ -135,6 +151,10 @@ class _ForcedPasswordChangePageState
         GoRouterState.of(context).uri.queryParameters['recovery'] == '1';
     final isBusy = state.isBusy || _isVerifyingRecovery;
     final error = _recoveryError ?? state.error;
+
+    if (NouveauDesign.actif) {
+      return _nuit(state, isRecovery, isBusy, error ?? '');
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -265,4 +285,62 @@ class _ForcedPasswordChangePageState
       ),
     );
   }
+
+  Widget _nuit(AuthState auth, bool lien, bool occupe, String erreur) =>
+      NuitPage(
+        titre: 'Nouveau mot de passe',
+        // Pas de sortie : il faut le changer.
+        retour: false,
+        bas: NuitBouton.rouge(
+          _isVerifyingRecovery
+              ? 'Vérification du lien…'
+              : 'Enregistrer mon mot de passe',
+          occupe: occupe,
+          onTap: _submit,
+        ),
+        enfants: [
+          if (erreur.isNotEmpty) NuitAvis(texte: erreur),
+          NuitBulle(
+            interieur: NuitBulle.dans,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  lien
+                      ? 'Choisis maintenant ton nouveau mot de passe.'
+                      : 'Tu es connecté avec un mot de passe temporaire. '
+                          'Choisis maintenant ton mot de passe définitif.',
+                  style: NuitTexte.texte.enGris,
+                ),
+                const SizedBox(height: 14),
+                AuthSecret(
+                  nom: 'Nouveau mot de passe',
+                  nomEncore: 'Confirmer le mot de passe',
+                  secret: _passwordController,
+                  encore: _confirmController,
+                  erreur: _erreurSecret,
+                  erreurEncore: _erreurEncore,
+                  surChange: () {
+                    if (_erreurSecret != null || _erreurEncore != null) {
+                      setState(() => _erreurSecret = _erreurEncore = null);
+                    }
+                  },
+                  surEnvoi: () {
+                    if (!occupe) _submit();
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (lien)
+            Center(
+              child: AuthLien(
+                auth.isAuthenticated
+                    ? 'Revenir à l’accueil'
+                    : 'Retour à la connexion',
+                onTap: occupe ? null : () => context.go('/accueil'),
+              ),
+            ),
+        ],
+      );
 }

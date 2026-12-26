@@ -558,7 +558,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
     final keepMine = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         title: const Text('Une autre composition existe'),
         content: const Text(
           'Un autre administrateur vient d’enregistrer une composition pour '

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,7 +12,7 @@ Future<bool> showSeasonRequiredDialog(BuildContext context) async {
   final router = GoRouter.of(context);
   final create = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => PfDialogue(
       scrollable: true,
       key: const Key('season-required-dialog'),
       title: const Text('Crée d’abord la saison'),

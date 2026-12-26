@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
@@ -442,7 +443,7 @@ class _InternalTeamCompositionViewState
     )) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: const Text('Mettre les compositions en ligne\u00A0?'),
           content: const Text(
@@ -513,7 +514,7 @@ class _InternalTeamCompositionViewState
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Réinitialiser les compositions\u00A0?'),
         content: const Text(

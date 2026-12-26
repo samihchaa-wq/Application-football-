@@ -1,3 +1,8 @@
+import 'package:petit_filet/features/badges/presentation/badge_text_editor.dart';
+import 'package:petit_filet/features/badges/presentation/badge_threshold_editor.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/utils/name_compare.dart';
@@ -14,6 +19,8 @@ import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'badge_admin_nuit.dart';
 
 /// Écran admin : créer un badge manuel dans le format visuel actuel et le
 /// décerner à une personne.
@@ -53,20 +60,20 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
     setState(() => _badgeImageBytes = edited);
   }
 
-  Future<void> _createBadge() async {
+  Future<bool> _createBadge() async {
     final name = _nameController.text.trim();
     final imageBytes = _badgeImageBytes;
     if (name.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Donne un nom au badge.')));
-      return;
+      return false;
     }
     if (imageBytes == null || imageBytes.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Choisis et recadre l’image du badge.')),
       );
-      return;
+      return false;
     }
 
     setState(() => _creating = true);
@@ -85,11 +92,13 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Badge «\u00A0$name\u00A0» créé.')));
       }
+      return true;
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(humanizeError(error))));
       }
+      return false;
     } finally {
       if (mounted) setState(() => _creating = false);
     }
@@ -246,69 +255,82 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
           _nameController.text.trim().isNotEmpty ||
           _descController.text.trim().isNotEmpty,
       saving: _creating,
-      child: DefaultTabController(
-        length: 3,
-        child: Scaffold(
-          appBar: PfAppBar(title: const Text('Badges')),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: TabBar(
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicatorColor: AppTheme.primaryBright,
-                    labelColor: AppTheme.primaryBright,
-                    unselectedLabelColor: AppTheme.textSecondary,
-                    dividerColor: Colors.transparent,
-                    tabs: [
-                      Tab(child: _tabLabel('Mystères', 'Badges mystères')),
-                      Tab(child: _tabLabel('Communs', 'Badges communs')),
-                      Tab(child: _tabLabel('Créer', 'Créer un badge')),
-                    ],
-                  ),
-                ),
-              ),
-              Expanded(
-                child: TabBarView(
+      child: NouveauDesign.actif
+          ? _BadgesNuit(
+              badges: badgesAsync,
+              nom: _nameController,
+              description: _descController,
+              image: _badgeImageBytes,
+              cree: _creating,
+              surImage: _editNewBadgeImage,
+              surCree: _createBadge,
+              relit: () => ref.invalidate(badgeCatalogProvider),
+            )
+          : DefaultTabController(
+              length: 3,
+              child: Scaffold(
+                appBar: PfAppBar(title: const Text('Badges')),
+                body: Column(
                   children: [
-                    _buildBadgeList(
-                      context,
-                      badgesAsync,
-                      mystery: true,
-                    ),
-                    _buildBadgeList(
-                      context,
-                      badgesAsync,
-                      mystery: false,
-                    ),
-                    ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                      children: [
-                        _CreateBadgeCard(
-                          nameController: _nameController,
-                          descController: _descController,
-                          imageBytes: _badgeImageBytes,
-                          creating: _creating,
-                          onEditImage: _editNewBadgeImage,
-                          onCreate: _createBadge,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
+                        clipBehavior: Clip.antiAlias,
+                        child: TabBar(
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicatorColor: AppTheme.primaryBright,
+                          labelColor: AppTheme.primaryBright,
+                          unselectedLabelColor: AppTheme.textSecondary,
+                          dividerColor: Colors.transparent,
+                          tabs: [
+                            Tab(
+                                child:
+                                    _tabLabel('Mystères', 'Badges mystères')),
+                            Tab(child: _tabLabel('Communs', 'Badges communs')),
+                            Tab(child: _tabLabel('Créer', 'Créer un badge')),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: TabBarView(
+                        children: [
+                          _buildBadgeList(
+                            context,
+                            badgesAsync,
+                            mystery: true,
+                          ),
+                          _buildBadgeList(
+                            context,
+                            badgesAsync,
+                            mystery: false,
+                          ),
+                          ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                            children: [
+                              _CreateBadgeCard(
+                                nameController: _nameController,
+                                descController: _descController,
+                                imageBytes: _badgeImageBytes,
+                                creating: _creating,
+                                onEditImage: _editNewBadgeImage,
+                                onCreate: _createBadge,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
@@ -535,10 +557,29 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
     }
   }
 
+  void _relit() {
+    setState(() {
+      _error = null;
+      _loading = true;
+    });
+    _load();
+  }
+
+  void _cherche(String v) => setState(() => _query = v.trim());
+
   Future<bool> _confirm(AdminPerson person) async {
+    if (NouveauDesign.actif) {
+      return nuitQuestion(
+        context,
+        titre: 'Décerner «\u00A0${widget.badge.name}\u00A0»\u00A0?',
+        texte: '${person.name} recevra ce badge. Une fois décerné, il ne '
+            'pourra plus lui être retiré.',
+        oui: 'Décerner le badge',
+      );
+    }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text('Décerner «\u00A0${widget.badge.name}\u00A0» ?'),
         content: Text(
@@ -584,6 +625,7 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
   @override
   Widget build(BuildContext context) {
     final peopleAsync = ref.watch(adminPeopleProvider);
+    if (NouveauDesign.actif) return _nuit(peopleAsync);
     final goalkeeperOnly = widget.badge.code == 'role_goalkeeper';
     final holders = _awardees.length;
     return Padding(

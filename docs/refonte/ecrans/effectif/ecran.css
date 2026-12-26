@@ -1,0 +1,57 @@
+/* Effectif, liste d'attente, invités */
+.ef-l{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:7px var(--m);text-align:left}
+button.ef-l{padding-right:9px}
+.ef-l .av{flex:none;width:46px;height:46px}
+.ef-l>span{flex:1;min-width:0;text-wrap:pretty;overflow-wrap:anywhere}
+.ef-l small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ef-l>.ico.va{width:22px;height:22px;color:var(--gris);transition:transform .5s var(--ressort)}
+.ef-l:active>.ico.va{transform:translateX(4px);transition-duration:.08s}
+.ef-l>.noir{flex:none;width:auto;min-height:46px;padding:4px 15px}
+.ef-l>.rond{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:var(--sol);transition:transform .5s var(--ressort)}
+.ef-l>.rond:active{transform:scale(.9);transition-duration:.08s}
+.ef-l>.rond .ico{width:23px;height:23px}
+/* chercher */
+.ef-ch{position:relative;display:block;margin:0 var(--e) var(--e)}
+.ef-ch .ico{position:absolute;left:13px;top:13px;width:24px;height:24px;color:var(--gris);pointer-events:none}
+.ef-ch input{width:100%;height:50px;margin:0;padding:0 var(--m) 0 46px;border:0;border-radius:25px;background:var(--ardoise);color:var(--encre);font:inherit}
+.ef-ch input::placeholder{color:var(--gris);opacity:1}
+.ef-ch input::-webkit-search-cancel-button{display:none}
+.ef-ch input:focus{outline:none;box-shadow:inset 0 0 0 3px #fff}
+.ef-rien{padding:14px var(--m)}
+/* en haut de la page d'un responsable */
+.ef-h{margin:0 var(--e) var(--e)}
+.ef-h .noir{background:var(--ardoise)}
+.ef-b{display:grid;gap:8px;margin-top:12px}
+.stage .ef-n{font-size:var(--grand);line-height:28px;font-weight:500;text-wrap:balance;overflow-wrap:anywhere}
+.ef-t{display:flex;align-items:center;gap:14px}
+.ef-t .av{flex:none;width:72px;height:72px}
+.ef-t>div{flex:1;min-width:0}
+.ef-r{padding:10px}
+.ef-choix{margin-top:8px}
+.ef-choix .coche+.coche{border-top:1px solid rgba(255,255,255,.13)}
+.ef-choix .coche .av{width:40px;height:40px;border-radius:0;box-shadow:none}
+.ef-choix small,.boite .gard small{display:block;margin-top:2px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.boite .champ,.boite p+.ef-choix,.boite .gard{margin-top:14px}
+.boite .champ+.gard~.gard{margin-top:4px}
+.boite .choix+.noir,.boite .noir+.noir,.ef-m{margin-top:8px}
+.ef-f{display:grid;gap:8px;margin-top:16px}
+/* la liste d'attente */
+.ef-dit{margin:0 calc(var(--e) + var(--m)) 12px;color:var(--gris);text-wrap:pretty}
+.ef-rg.ef-rg{flex:none;width:20px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+.ef-n1{flex:none;min-width:34px;text-align:center;font-size:var(--grand);font-weight:500;font-variant-numeric:tabular-nums}
+.ef-w .ef-l{gap:8px;padding:7px 8px}
+.ef-w .av{width:38px;height:38px}
+.ef-w>li{position:relative;background:var(--ardoise)}
+.ef-pas{flex:none;display:grid;grid-template-columns:44px 24px 44px;align-items:center;border-radius:16px;background:var(--sol)}
+.ef-pas button{display:grid;place-items:center;height:46px;transition:transform .4s var(--ressort)}
+.ef-pas button:active{transform:scale(.82);transition-duration:.08s}
+.ef-pas button:disabled{opacity:.35;cursor:default}
+.ef-pas .ico{width:24px;height:24px}
+.ef-pas output{text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+.ef-e{display:flex;justify-content:space-between;gap:12px;padding:7px var(--m);background:var(--ardoise-b);font-size:var(--petit);line-height:19px}
+.ef-e span:last-child{text-align:right}
+/* le match des invités */
+.ef-q small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.bu .gard{padding:6px var(--m)}
+.lignes+.gard{border-top:1px solid rgba(255,255,255,.13)}
+.stage .ef-v{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}

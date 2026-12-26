@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -21,6 +22,25 @@ class PfStatusBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Semantics(
+        container: true,
+        liveRegion: tone == PfStatusTone.error,
+        child: NuitAvis(
+          titre: (title?.trim().isEmpty ?? true) ? null : title,
+          texte: message,
+          icone: switch (tone) {
+            PfStatusTone.info => NuitIcones.info,
+            PfStatusTone.success => NuitIcones.valide,
+            PfStatusTone.warning => NuitIcones.alerte,
+            PfStatusTone.error => NuitIcones.erreur,
+          },
+          or: tone == PfStatusTone.warning,
+          dehors: EdgeInsets.zero,
+          dessous: action,
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final accent = switch (tone) {
       PfStatusTone.info => AppTheme.info,

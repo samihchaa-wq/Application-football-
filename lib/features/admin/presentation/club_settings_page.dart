@@ -1,3 +1,7 @@
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
+import 'package:petit_filet/core/widgets/dispose_with.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -22,6 +26,8 @@ import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+part 'club_settings_nuit.dart';
 
 /// Réglages du club, réservés à ses administrateurs : nom, invitation des
 /// joueurs, fonctionnalités à activer ou non.
@@ -65,6 +71,16 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   final Set<ClubModule> _pendingModules = {};
 
+  /// Nouveau design : les personnes choisies pour piloter le live.
+  String? _nomsPilotes;
+
+  /// Un réglage part parfois après la fermeture de la page : il s'enregistre
+  /// quand même.
+  late final ProviderContainer _boite =
+      ProviderScope.containerOf(context, listen: false);
+
+  void _redessine(VoidCallback change) => setState(change);
+
   /// Dernière valeur enregistrée de chaque champ : sert à prévenir la
   /// personne avant de quitter avec une saisie non enregistrée.
   final Map<TextEditingController, String> _saved = {};
@@ -94,6 +110,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   @override
   void initState() {
     super.initState();
+    _boite;
     _load();
   }
 
@@ -137,6 +154,10 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         _usualSquadSize = usualSquadSize;
         _loading = false;
       });
+      if (NouveauDesign.actif) {
+        _lisPilotes();
+        if (widget.openSection == 'contact') _ouvreCoordonnees();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -238,14 +259,17 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       _homeAddressController.text.trim() !=
       (_saved[_homeAddressController] ?? '');
 
-  bool _contactDirty() => [
+  List<TextEditingController> get _contactControllers => [
         _contactNameController,
         _contactEmailController,
         _contactPhoneController,
         _postalAddressController,
         _websiteController,
         _registrationNumberController,
-      ].any((c) => c.text.trim() != (_saved[c] ?? ''));
+      ];
+
+  bool _contactDirty() =>
+      _contactControllers.any((c) => c.text.trim() != (_saved[c] ?? ''));
 
   bool get _savingAny =>
       _savingIdentity || _savingHomeAddress || _savingContact;
@@ -278,44 +302,55 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   /// Premier problème de saisie trouvé, ou null si tout est correct. Le
   /// serveur refait les mêmes contrôles.
-  String? _contactProblem(ClubContact contact) {
+  String? _contactProblem(ClubContact contact) =>
+      _contactProblems(contact).values.firstOrNull;
+
+  /// Le problème de chaque champ mal rempli, dans l'ordre de la page.
+  Map<TextEditingController, String> _contactProblems(ClubContact contact) {
+    final problems = <TextEditingController, String>{};
     final email = contact.email;
     if (email != null &&
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-      return 'L’adresse e-mail du club n’est pas valide.';
+      problems[_contactEmailController] =
+          'L’adresse e-mail du club n’est pas valide.';
     }
     final phone = contact.phone;
     if (phone != null &&
         !RegExp(r'^\+?[0-9][0-9 .()-]{5,24}$').hasMatch(phone)) {
-      return 'Le numéro de téléphone n’est pas valide.';
+      problems[_contactPhoneController] =
+          'Le numéro de téléphone n’est pas valide.';
     }
     final address = contact.postalAddress;
     if (address != null && (address.length < 5 || address.length > 300)) {
-      return 'L’adresse postale doit compter entre 5 et 300 caractères.';
+      problems[_postalAddressController] =
+          'L’adresse postale doit compter entre 5 et 300 caractères.';
     }
     final website = contact.website;
     if (website != null && (website.length > 200 || website.contains(' '))) {
-      return 'L’adresse du site n’est pas valide.';
+      problems[_websiteController] = 'L’adresse du site n’est pas valide.';
     }
     final number = contact.registrationNumber?.replaceAll(' ', '');
     if (number != null &&
         !RegExp(r'^(W[0-9]{9}|[0-9]{9}|[0-9]{14})$')
             .hasMatch(number.toUpperCase())) {
-      return 'Numéro attendu : RNA (W + 9 chiffres), SIREN (9 chiffres) '
+      problems[_registrationNumberController] =
+          'Numéro attendu : RNA (W + 9 chiffres), SIREN (9 chiffres) '
           'ou SIRET (14 chiffres).';
     }
-    return null;
+    return problems;
   }
 
+  ClubContact _contactSaisi() => ClubContact(
+        contactName: _clean(_contactNameController),
+        email: _clean(_contactEmailController),
+        phone: _clean(_contactPhoneController),
+        postalAddress: _clean(_postalAddressController),
+        website: _clean(_websiteController),
+        registrationNumber: _clean(_registrationNumberController),
+      );
+
   Future<bool> _saveContact({bool quiet = false}) async {
-    final contact = ClubContact(
-      contactName: _clean(_contactNameController),
-      email: _clean(_contactEmailController),
-      phone: _clean(_contactPhoneController),
-      postalAddress: _clean(_postalAddressController),
-      website: _clean(_websiteController),
-      registrationNumber: _clean(_registrationNumberController),
-    );
+    final contact = _contactSaisi();
     final problem = _contactProblem(contact);
     if (problem != null) {
       _showMessage(problem);
@@ -346,14 +381,13 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
 
   Future<void> _saveUsualSquadSize(int value) async {
     if (_savingUsualSquadSize || value < 1 || value > 30) return;
-    setState(() => _savingUsualSquadSize = true);
+    if (mounted) setState(() => _savingUsualSquadSize = true);
     try {
       final saved =
-          await ref.read(clubRepositoryProvider).updateUsualSquadSize(value);
-      if (!mounted) return;
-      setState(() => _usualSquadSize = saved);
+          await _boite.read(clubRepositoryProvider).updateUsualSquadSize(value);
+      if (mounted) setState(() => _usualSquadSize = saved);
       // Les formulaires de futurs matchs relisent le quota du club.
-      ref.invalidate(featureFlagsControllerProvider);
+      _boite.invalidate(featureFlagsControllerProvider);
     } catch (_) {
       if (mounted) {
         _showMessage('Le nombre de convoqués n’a pas pu être enregistré.');
@@ -433,7 +467,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Future<void> _renewInviteCode() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Changer le code d’invitation\u00A0?'),
         content: const Text(
@@ -509,14 +543,13 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   }
 
   Future<void> _setRule(ClubRule rule, int? value) async {
-    setState(() => _pendingRules.add(rule.key));
+    if (mounted) setState(() => _pendingRules.add(rule.key));
     try {
       final rules =
-          await ref.read(clubRepositoryProvider).setRule(rule.key, value);
-      if (!mounted) return;
-      setState(() => _rules = rules);
+          await _boite.read(clubRepositoryProvider).setRule(rule.key, value);
+      if (mounted) setState(() => _rules = rules);
       applyClubRules(rules);
-      refreshClubConfiguration(ref.invalidate);
+      refreshClubConfiguration(_boite.invalidate);
     } catch (_) {
       if (mounted) _showMessage('La règle n’a pas pu être enregistrée.');
     } finally {
@@ -527,7 +560,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   void _showInfo(String title, String description) {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         title: Text(title),
         content: SingleChildScrollView(child: Text(description)),
         actions: [
@@ -899,7 +932,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final selected = await showDialog<int>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
+        builder: (dialogContext, updateDialog) => PfDialogue(
           title: const Text('Statistiques du bilan de fin de saison'),
           content: SizedBox(
             width: 420,
@@ -1026,7 +1059,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, updateDialog) => AlertDialog(
+        builder: (dialogContext, updateDialog) => PfDialogue(
           title: const Text('Qui peut piloter le Live\u00A0?'),
           content: SizedBox(
             width: 420,
@@ -1239,42 +1272,44 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedChanges,
-      child: Scaffold(
-        appBar: PfAppBar(title: const Text('Réglages du club')),
-        body: _buildBody(context),
-        bottomNavigationBar: _loading || _club == null
-            ? null
-            : ListenableBuilder(
-                listenable: Listenable.merge([
-                  _nameController,
-                  _shortNameController,
-                  _homeAddressController,
-                  _contactNameController,
-                  _contactEmailController,
-                  _contactPhoneController,
-                  _postalAddressController,
-                  _websiteController,
-                  _registrationNumberController,
-                ]),
-                builder: (context, _) {
-                  if (!_hasUnsavedChanges() && !_savingAny) {
-                    return const SizedBox.shrink();
-                  }
-                  return SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: FilledButton(
-                        key: const Key('club-settings-save'),
-                        onPressed: _savingAny ? null : _saveAll,
-                        child: Text(
-                          _savingAny ? 'Enregistrement…' : 'Enregistrer',
-                        ),
-                      ),
+      child: NouveauDesign.actif
+          ? _nuit()
+          : Scaffold(
+              appBar: PfAppBar(title: const Text('Réglages du club')),
+              body: _buildBody(context),
+              bottomNavigationBar: _loading || _club == null
+                  ? null
+                  : ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _nameController,
+                        _shortNameController,
+                        _homeAddressController,
+                        _contactNameController,
+                        _contactEmailController,
+                        _contactPhoneController,
+                        _postalAddressController,
+                        _websiteController,
+                        _registrationNumberController,
+                      ]),
+                      builder: (context, _) {
+                        if (!_hasUnsavedChanges() && !_savingAny) {
+                          return const SizedBox.shrink();
+                        }
+                        return SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                            child: FilledButton(
+                              key: const Key('club-settings-save'),
+                              onPressed: _savingAny ? null : _saveAll,
+                              child: Text(
+                                _savingAny ? 'Enregistrement…' : 'Enregistrer',
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
-      ),
+            ),
     );
   }
 

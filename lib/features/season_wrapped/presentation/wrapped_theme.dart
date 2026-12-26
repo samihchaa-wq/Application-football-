@@ -87,16 +87,16 @@ class WrappedSkin {
     motifColor: Color(0x0F101418),
   );
 
-  static const WrappedSkin deep = WrappedSkin(
-    background: [Color(0xFF101418), Color(0xFF252D35)],
-    figure: AppTheme.reward,
-    text: AppTheme.textPrimary,
-    muted: AppTheme.textFaint,
-    badge: AppTheme.reward,
-    badgeText: AppTheme.background,
-    motif: WrappedMotif.grid,
-    motifColor: Color(0x1AFFD84A),
-  );
+  static WrappedSkin get deep => WrappedSkin(
+        background: [Color(0xFF101418), Color(0xFF252D35)],
+        figure: AppTheme.reward,
+        text: AppTheme.textPrimary,
+        muted: AppTheme.textFaint,
+        badge: AppTheme.reward,
+        badgeText: AppTheme.background,
+        motif: WrappedMotif.grid,
+        motifColor: Color(0x1AFFD84A),
+      );
 
   static WrappedSkin _vivid(
     List<Color> background, {

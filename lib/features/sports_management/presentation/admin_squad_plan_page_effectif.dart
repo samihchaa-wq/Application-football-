@@ -3,7 +3,7 @@ part of 'admin_squad_plan_page.dart';
 const _effectifConvokedColor = AppTheme.availabilityIn;
 const _effectifWaitlistColor = AppTheme.availabilityWaiting;
 const _effectifAbsentColor = AppTheme.availabilityOut;
-const _effectifNoResponseColor = AppTheme.availabilityUnknown;
+Color get _effectifNoResponseColor => AppTheme.availabilityUnknown;
 
 extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   bool get _isInternalMatch =>
@@ -558,7 +558,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
           lastName.dispose();
         },
         child: StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
+          builder: (context, setDialogState) => PfDialogue(
             title: const Text('Ajouter un invité'),
             content: SingleChildScrollView(
               child: Column(

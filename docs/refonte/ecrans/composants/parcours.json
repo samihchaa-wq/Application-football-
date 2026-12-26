@@ -1,0 +1,6 @@
+{
+  "boutons": [".oui"],
+  "messages": ["@retire", "@feuille", "@retire,.rouge,@retire,.rouge,@retire,.rouge"],
+  "formulaire": ["@connecte", "nom=margaux,mdp=secret12,@connecte"],
+  "listes": ["@deplie"]
+}

@@ -1,3 +1,7 @@
+import 'package:petit_filet/features/legal/domain/legal_documents.dart';
+import 'package:petit_filet/features/club/data/club_contract_repository.dart';
+import 'package:petit_filet/features/admin/presentation/club_contract_section.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -60,6 +64,78 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
     ref.invalidate(myClubAccessProvider);
   }
 
+  Widget _nuit({required bool upToDate}) {
+    final abonnement = ref.watch(clubSubscriptionProvider);
+    if (abonnement.hasError && !abonnement.hasValue) {
+      return NuitPage(
+        titre: 'Abonnement',
+        centre: true,
+        enfants: [
+          NuitSeule(
+            icone: NuitIcones.sansReseau,
+            titre: 'Impossible de charger l’abonnement',
+            texte: 'Vérifie ta connexion, puis réessaie.',
+            bouton: NuitBouton.noir(
+              'Réessayer',
+              occupe: abonnement.isLoading,
+              onTap: _reload,
+            ),
+          ),
+        ],
+      );
+    }
+    final paye = widget.paymentReturn == PaymentReturn.paid;
+    // Un contrat à accepter remonte sous l'abonnement.
+    final accepte = ref.watch(clubContractProvider.select(
+      (c) => c.valueOrNull?.acceptedVersion == clubContractVersion,
+    ));
+    const contrat = ClubContractSection(partie: ClubContractPart.contrat);
+    return NuitPage(
+      titre: 'Abonnement',
+      surTire: () async => _reload(),
+      enfants: [
+        if (widget.paymentReturn != PaymentReturn.none)
+          NuitBulle(
+            key: const Key('club-payment-return'),
+            teinte: paye ? NuitTeinte.vert : NuitTeinte.ardoise,
+            interieur: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            child: Semantics(
+              liveRegion: true,
+              child: Row(
+                children: [
+                  Icon(paye ? NuitIcones.valide : NuitIcones.info, size: 26),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      !paye
+                          ? 'Paiement annulé\u00A0: rien n’a été débité.'
+                          : upToDate
+                              ? 'Merci\u00A0! Ton paiement est reçu.'
+                              : 'Merci\u00A0! Paiement reçu. L’abonnement se '
+                                  'met à jour dans quelques instants.',
+                      style: NuitTexte.texte,
+                    ),
+                  ),
+                  if (paye && !upToDate)
+                    NuitIcone(
+                      NuitIcones.recharger,
+                      nom: 'Actualiser',
+                      onTap: _reload,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ClubSubscriptionSection(paiementRecu: paye && !upToDate),
+        if (!accepte) contrat,
+        const ClubInvoicesList(),
+        if (accepte) contrat,
+        const ClubStorageCard(),
+        const ClubContractSection(partie: ClubContractPart.donnees),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -75,6 +151,7 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
       PaymentReturn.canceled => 'Paiement annulé : rien n’a été débité.',
       PaymentReturn.none => null,
     };
+    if (NouveauDesign.actif) return _nuit(upToDate: upToDate);
     return Scaffold(
       appBar: PfAppBar(title: const Text('Abonnement')),
       body: RefreshIndicator(

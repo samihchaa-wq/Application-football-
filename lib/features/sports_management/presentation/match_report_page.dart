@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/network/confirmed_write.dart';
@@ -336,7 +337,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     return showDialog<Set<String>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
+        builder: (dialogContext, setDialogState) => PfDialogue(
           title: Text(
             count == 1
                 ? 'Quel but veux-tu supprimer\u00A0?'
@@ -457,7 +458,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final hasWarning = unattributed > 0;
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             title: Text(
               report.isCorrection
                   ? 'Corriger le compte rendu\u00A0?'

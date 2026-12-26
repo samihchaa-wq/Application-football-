@@ -1,0 +1,2 @@
+/* l'écusson de la fiche match validée */
+window.ECU=`<svg class="ecu" viewBox="0 0 40 48" aria-hidden="true"><path d="M2 3 Q12 7 20 1 Q28 7 38 3 L38 24 Q37 38 20 47 Q3 38 2 24 Z" fill="#fff"/><path d="M4.6 5.6 Q13 9 20 3.8 Q27 9 35.4 5.6 L35.4 24 Q34.500 36.400 20 44.200 Q5.500 36.400 4.600 24 Z" fill="#d71932"/><path d="M8.500 27 L16.200 14.500 L20.300 20.600 L24 15.700 L31.500 27 Z" fill="#fff"/><path d="M8.600 30.500h22.800M10.600 34.200h18.800M14 37.900h12" stroke="#fff" stroke-width="1.700"/></svg>`;

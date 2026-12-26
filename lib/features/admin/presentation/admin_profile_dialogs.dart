@@ -63,7 +63,7 @@ Future<_ProfileValidationChoice?> _askPlayerLink(
   return showDialog<_ProfileValidationChoice>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
+      builder: (context, setState) => PfDialogue(
         scrollable: true,
         title: const Text('Valider ce membre'),
         content: Column(
@@ -206,7 +206,7 @@ Future<_HistoricalChoice?> _pickHistorical(
   return showDialog<_HistoricalChoice>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
+      builder: (context, setState) => PfDialogue(
         scrollable: true,
         title: const Text('Historique du club'),
         content: SizedBox(
@@ -257,7 +257,7 @@ Future<bool> _confirm(
 ) async {
   return await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: Text(title),
           content: Text(message),

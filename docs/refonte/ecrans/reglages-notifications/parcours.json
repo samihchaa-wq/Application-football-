@@ -1,0 +1,6 @@
+{
+  "joueur": ["@appareil", "@choix/vote", "@essai"],
+  "bloquees": ["@appareil"],
+  "admin": ["@choix/dispo"],
+  "pause": ["@essai", "@reprend"]
+}

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -53,6 +54,14 @@ class _CeremonyEntryButtonState extends ConsumerState<CeremonyEntryButton>
     final ceremony = ref.watch(ceremonyStateProvider).valueOrNull;
     if (ceremony == null || !ceremony.enabled || ceremony.categories.isEmpty) {
       return const SizedBox.shrink();
+    }
+    if (NouveauDesign.actif) {
+      return NuitIcone(
+        key: const ValueKey('ceremony-button'),
+        NuitIcones.trophy,
+        nom: ceremony.isClosed ? 'Résultats de la cérémonie' : 'Cérémonie',
+        onTap: () => context.push('/wrapped/ceremony'),
+      );
     }
     return IconButton(
       key: const ValueKey('ceremony-button'),

@@ -1,0 +1,27 @@
+/* Les mêmes morceaux que dans ecrans/connexion/connexion.css, validés : à remonter ensemble dans le socle */
+.cx-logo{background:url(logo.webp) center/contain no-repeat}
+.cx-logo.petit{flex:none;height:112px;margin:0 0 14px}
+.cx-centre{display:flex;justify-content:center}
+.cx-suite{margin-top:16px}
+.dans>p+.champ,.dans>.seg+p{margin-top:14px}
+.cx-tour{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:cx-tour .8s linear infinite}
+@keyframes cx-tour{to{transform:rotate(1turn)}}
+.stage .cx-occupe:disabled{opacity:1}
+.cx-pas{margin:2px calc(var(--e) + var(--m)) 8px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.pas-a-pas i{overflow:hidden}
+.coche[role=radio] i{border-radius:50%}
+.cx-choix .faute{margin:2px 0 6px}
+.cx-lire{display:grid;justify-items:start;padding-top:2px}
+.cx-lire .lien{text-align:left}
+.cx-nc{white-space:nowrap}
+/* un texte à lire : blanc, un peu plus d'air, et on peut le copier */
+.tl p,.tl li{line-height:24px;user-select:text;-webkit-user-select:text}
+.stage .tl>p{color:var(--encre);text-wrap:wrap}
+.tl>*+*{margin-top:10px}
+.stage .tl>ul{list-style:disc;padding-left:18px;margin-top:10px}
+.tl>ul:first-child{margin-top:0}
+.tl li+li{margin-top:8px}
+.tl li::marker{color:var(--gris)}
+.tl-v{margin:4px calc(var(--e) + var(--m)) 14px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.stage .dans>.tl-d{margin-top:8px;font-size:var(--petit);line-height:19px}
+.stage .dans>.gr2{margin-top:12px}

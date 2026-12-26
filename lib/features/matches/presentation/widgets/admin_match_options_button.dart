@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
@@ -41,7 +42,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Annuler ce match\u00A0?'),
             content: const Text(
@@ -107,7 +108,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           context: context,
           builder: (dialogContext) => isPlayedMatch(match, now: now)
               ? StrongDeleteMatchDialog(warning: warning)
-              : AlertDialog(
+              : PfDialogue(
                   scrollable: true,
                   title: const Text('Supprimer ce match\u00A0?'),
                   content: Text(warning),
@@ -285,7 +286,7 @@ class _StrongDeleteMatchDialogState extends State<StrongDeleteMatchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return PfDialogue(
       scrollable: true,
       title: const Text('Supprimer ce match joué\u00A0?'),
       content: Column(

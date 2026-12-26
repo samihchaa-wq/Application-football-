@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 
 /// Avertit l'administrateur qu'un lien d'inscription est mort, au lieu de le
@@ -6,7 +7,7 @@ import 'package:flutter/material.dart';
 Future<void> showExpiredInviteNotice(BuildContext context) {
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (dialogContext) => PfDialogue(
       scrollable: true,
       title: const Text('Ce lien ne marche plus'),
       content: const Text(

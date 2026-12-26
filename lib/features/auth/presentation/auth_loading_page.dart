@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,8 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
     final auth = ref.watch(authControllerProvider);
     final profileUnavailable =
         auth.hasSession && auth.profile == null && auth.error != null;
+
+    if (NouveauDesign.actif) return _nuit(auth, profileUnavailable);
 
     if (profileUnavailable) {
       return Scaffold(
@@ -167,6 +170,54 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _nuit(AuthState auth, bool panne) {
+    final attente = auth.profile?.isPending == true;
+    if (!panne && !attente) {
+      return const NuitPage(
+        titre: '',
+        retour: false,
+        centre: true,
+        enfants: [NuitSeule.attend(titre: 'Préparation de ton espace…')],
+      );
+    }
+    final controleur = ref.read(authControllerProvider.notifier);
+    return NuitPage(
+      titre: '',
+      retour: false,
+      centre: true,
+      enfants: [
+        if (panne)
+          const NuitSeule(
+            icone: NuitIcones.erreur,
+            titre: 'Connexion temporairement indisponible',
+            texte: 'Ta session est toujours active, mais ton profil ne se '
+                'charge pas. Réessaie.',
+          )
+        else
+          const NuitSeule(
+            icone: NuitIcones.hourglass,
+            titre: 'Compte en attente de validation',
+            texte: 'Un responsable doit encore accepter ton inscription.',
+          ),
+      ],
+      bas: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          NuitBouton.rouge(
+            panne ? 'Réessayer' : 'Vérifier maintenant',
+            occupe: auth.isLoading,
+            onTap: controleur.refreshProfile,
+          ),
+          const SizedBox(height: 10),
+          NuitBouton.noir(
+            'Se déconnecter',
+            onTap: auth.isLoading ? null : controleur.signOut,
+          ),
+        ],
       ),
     );
   }

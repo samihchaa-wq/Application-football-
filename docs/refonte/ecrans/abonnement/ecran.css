@@ -1,0 +1,27 @@
+/* Abonnement et factures */
+.ab-t h2{font-size:var(--grand);line-height:28px;font-weight:500;text-wrap:balance}
+.stage .ab-t h2+p{margin-top:4px}
+.ab-prix{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.ab-prix b{font-size:var(--grand);line-height:28px}
+.ab-prix+p{font-size:var(--petit);line-height:19px}
+/* ce qui va se passer, dans l'ordre */
+.ab-q{margin-top:14px!important;padding-top:14px!important;border-top:1px solid rgba(255,255,255,.15)}
+.ab-q li{position:relative;padding:0 0 14px 24px;text-wrap:pretty}
+.ab-q li:last-child{padding-bottom:2px}
+.ab-q li::before{content:"";position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--encre)}
+.ab-q li:not(:last-child)::after{content:"";position:absolute;left:5px;top:21px;bottom:-1px;width:2px;background:rgba(255,255,255,.3)}
+.ab-q li.ici::before{background:var(--encre)}
+.ab-q small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ab-t .rouge{width:100%;margin-top:14px}
+.ab-j{display:block;height:8px;margin-bottom:9px;border-radius:4px;background:var(--sol);overflow:hidden}
+.ab-j i{display:block;height:100%;border-radius:4px;background:var(--encre)}
+.ab-j.plein i{background:var(--ambre)}
+.ab-msg{display:flex;align-items:center;gap:12px;padding:12px var(--m)}
+.ab-msg>.ico{flex:none;width:26px;height:26px}
+.ab-msg p{flex:1;color:var(--encre)}
+.ab-msg .act{margin:-6px -6px -6px 0}
+.dans>.coche{margin:8px 0}
+.dans>p+.noir,.dans>.noir+p{margin-top:12px}
+.stage .dans>p+p{margin-top:10px}
+.stage .ab-t>p+p{margin-top:0}
+.stage .ab-t>p.ab-prix{margin-top:12px}

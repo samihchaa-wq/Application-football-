@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 
@@ -452,7 +453,7 @@ class _SomeoneElsePilots extends ConsumerWidget {
                 final messenger = ScaffoldMessenger.maybeOf(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
-                  builder: (dialogContext) => AlertDialog(
+                  builder: (dialogContext) => PfDialogue(
                     scrollable: true,
                     title: const Text('Prendre la main\u00A0?'),
                     actions: [

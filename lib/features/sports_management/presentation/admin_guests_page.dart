@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
@@ -132,7 +133,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
           lastName.dispose();
         },
         child: StatefulBuilder(
-          builder: (context, setDialogState) => AlertDialog(
+          builder: (context, setDialogState) => PfDialogue(
             title: const Text('Créer un invité'),
             content: SingleChildScrollView(
               child: Column(
@@ -237,7 +238,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
     if (matchId == null || _busy) return;
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Retirer cet invité du match\u00A0?'),
             content: Text(
