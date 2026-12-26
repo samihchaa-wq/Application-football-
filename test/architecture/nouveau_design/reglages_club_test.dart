@@ -832,6 +832,37 @@ void main() {
     }
 
     await prend('reglages', null, nouveau ? 1900 : 852);
+    if (nouveau) {
+      // Même si le serveur renvoie tout le catalogue, seuls les sept
+      // paramètres, les cinq modules et la taille de l'effectif restent.
+      const gardes = {
+        'features_open_days',
+        'waitlist_mode',
+        'waitlist_priority_enabled',
+        'match_duration_minutes',
+        'composition_video',
+        'live_pilot_mode',
+        'motm_window_hours',
+      };
+      for (final regle in _regles) {
+        expect(
+          find.byKey(ValueKey('club-rule-${regle.key}')),
+          gardes.contains(regle.key) ? findsOneWidget : findsNothing,
+          reason: regle.key,
+        );
+      }
+      expect(find.byKey(const Key('club-usual-squad-size')), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) {
+            final key = w.key;
+            return key is ValueKey<String> &&
+                key.value.startsWith('club-module-');
+          },
+        ),
+        findsNWidgets(5),
+      );
+    }
     if (!nouveau) {
       await prend('reglages-convocations', 'squad', 1500);
       await prend('reglages-matchs', 'matches', 1500);
@@ -840,6 +871,7 @@ void main() {
       await prend('reglages-recompenses', 'rewards', 1900);
     }
     await prend('reglages-coordonnees', 'contact', 1300);
-    await prend('reglages-invitation', 'members', 1100, expire: true);
+    await prend('reglages-invitation', 'members', 1900);
+    await prend('invitation-perimee', 'members', 1100, expire: true);
   });
 }

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/profile/presentation/profile_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -64,6 +66,7 @@ void main() {
           reglages: <Override>[
             authControllerProvider.overrideWith((ref) => _Etat(ok, attente)),
             personalDataRepositoryProvider.overrideWithValue(_Donnees(tel)),
+            monAvatarProvider.overrideWith((ref) async => Avatar.base),
           ]));
       await attends(t);
       await photo(t, nom);
