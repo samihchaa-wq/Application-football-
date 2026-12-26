@@ -37,7 +37,7 @@ jobs:
           """)
           for p in ['test/features/home/presentation/home_page_test.dart','test/features/avatar/presentation/mon_avatar_page_test.dart']:
               f=Path(p)
-              s="import '../../../photos/photo_outils.dart' as fotos;\\n"+f.read_text()
+              s="import '../../../photos/photo_outils.dart' as fotos;\n"+f.read_text()
               s=s.replace('await tester.pumpWidget(', 'await fotos.monte(tester, ')
               if 'home_page' in p:
                   a=s.index("    testWidgets('réponses ouvertes")
@@ -60,7 +60,7 @@ jobs:
           f.write_text(f.read_text().replace("find.text('B')","find.text('Buts')"))
           PY
           export LARGEUR=390 NOUVEAU=1 SORTIE=/tmp/photos/flutter-1
-          flutter test --no-pub -r expanded test/photos/statistiques_test.dart test/features/home/presentation/home_page_test.dart test/features/avatar/presentation/mon_avatar_page_test.dart --name 'réponses ouvertes : les quatre|aperçu avatar|statistiques, 390' || echo 'Vérifier le journal des photos'
+          flutter test --no-pub -r expanded test/features/home/presentation/home_page_test.dart test/features/avatar/presentation/mon_avatar_page_test.dart --name 'réponses ouvertes : les quatre|aperçu avatar|statistiques, 390' || echo 'Vérifier le journal des photos'
           NOUVEAU=0 SORTIE=/tmp/photos/flutter-0 flutter test --no-pub -r expanded test/features/home/presentation/home_page_test.dart --plain-name 'réponses ouvertes : les quatre' || echo 'Vérifier la photo avant'
           flutter test --no-pub -r expanded test/features/statistics/presentation/stats_nuit_test.dart
       - name: Ranger les captures par interface
