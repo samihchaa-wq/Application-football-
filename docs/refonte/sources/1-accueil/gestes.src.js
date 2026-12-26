@@ -17,19 +17,65 @@ function posture(c,j,o){
    const arr=e.tc-t,q=t-e.tc,f=t-e.tf,G=PF.touches[e.n];
    /* de 0 à 1 : il se prépare a secondes avant de toucher, et revient plus ou moins vite (v) */
    const w=(a,v=8)=>arr>0?1-smooth(.02,a,arr):f<0?1:relache(f,v*1.7);
-   if(e.n==='cuisse'){vers(ja,e.g,w(G.av),JAMBE.cuisse);aller('be',-.13,w(G.av+.1))}
-   else if(e.n==='talon'){vers(ja,e.g,w(G.av),JAMBE.talon);aller('be',.36,w(G.av+.16,6));aller('te',.10,w(.4,6))}
-   else if(e.n==='epaule'){const k=w(.20,9),creux=arr>0?smooth(.44,.26,arr)*(1-k):0;o.eg=e.g;aller('ga',-e.g*.20,k);o.ga+=e.g*.10*creux;aller('ep',1,k);aller('ro',-e.g*.26,w(.34,7));o.acc+=.035*creux}
-   else if(e.n==='nuque'){
-    const k=w(G.av,7.5),am=q>0?Math.exp(-6*q)*Math.sin(Math.min(PI,q*9))*.06:0,el=f<0?smooth(.16,0,-f)*.05:0;
-    aller('be',1.08,k);aller('te',1.22,k);aller('tp',.60,k);aller('acc',.05,k);o.acc+=am+el;mains(k*.95,.37,.83+Math.sin(t*5.2+o.id)*.018,-.04)}
-   else if(e.n==='pose'){
-    const k=w(G.av,9),am=q>0?Math.exp(-6*q)*Math.sin(Math.min(PI,q*9))*.10:0,el=f<0?smooth(.16,0,-f)*.03:Math.exp(-9*f)*-.10;
-    vers(ja,e.g,k,Object.assign({},JAMBE.pose,{h:JAMBE.pose.h-am-el}));aller('be',-.09,k)}
-   else if(e.n==='tour'&&q>=0&&e.T){ /* le pied fait le tour du ballon : par l'extérieur, au-dessus, par l'intérieur, et revient dessous */
-    const p=clamp(q/e.T),u=p<.36?.5*Math.pow(p/.36,.9):.5+.5*(1-Math.pow(1-clamp((p-.36)/.42),1.7)),a=-PI/2+TAU*u,k=smooth(0,.10,p)*(1-smooth(.80,1,p))*(p<1?1:0),R=.218;
-    vers(ja,e.g,k,{r:B[0]*e.g+Math.cos(a)*R,h:B[1]+Math.sin(a)*R-.02,f:B[2]-.05,gr:.5,gh:.35,gf:1,pr:.01,ph:-.028,pf:.12});o.ga-=e.g*.16*Math.sin(PI*p);o.be-=.06*Math.sin(PI*p);o.y+=.055*Math.sin(PI*clamp(p*1.25))}
-   else if(e.n==='main'){ /* il se baisse, prend le ballon, se relève, le lâche */
+   const n=e.n,g=e.g;
+   if(n==='main'||n==='leve'){ /* ramassage, traité plus bas */ }
+   else {
+    const k=w(G.av),saut=G.saut||0,appui=G.tient?PF.appui(e,t):{h:0,cote:0};
+    const bras=(large=.44)=>mains(k,large,.84,.04);
+    if(saut){
+     const duree=Math.sqrt(2*saut/10);
+     o.y+=Math.max(0,saut-5*q*q);
+     o.acc+=.08*(1-smooth(0,.13,Math.abs(Math.abs(q)-duree-.07)));
+    }
+    if(n==='cuisse'){vers(ja,g,k,JAMBE.cuisse);aller('be',-.13,k)}
+    else if(n==='talon'||n==='talonSaute'){
+     vers(ja,g,k,JAMBE.talon);aller('be',.36,w(.43,6));aller('te',.10,k);bras()}
+    else if(n==='epaule'||n==='opposee'){
+     o.eg=g;aller('ga',-g*.18,k);aller('ep',1,k);aller('ro',-g*.26,k);
+     if(n==='opposee'){o.hd=lerp(o.hd||0,-g*.85,k);bras()}}
+    else if(G.nuque){
+     aller('be',1.08,k);aller('te',1.22,k);aller('tp',.60,k);
+     aller('ga',g*appui.cote*.9,k);aller('acc',.05-appui.h,k);mains(k,.37,.83,-.04)}
+    else if(n==='front'||n==='tete'||n==='teteSautee'){
+     aller('tp',n==='front'?-.67:-.12,k);aller('te',.14,k);
+     if(n==='front'){aller('acc',-appui.h,k);bras()}
+     else o.hoche=(o.hoche||0)+.33*k*smooth(-.1,.04,q)}
+    else if(n==='poitrine'){
+     aller('be',-.16,k);aller('te',-.25,k);aller('tp',.29,k);bras(.49)}
+    else if(n==='genoux'){
+     aller('acc',.13-appui.h,k);aller('be',-.19,k);bras();
+     for(const side of [-1,1])vers(ja,side,k,{...JAMBE.cuisse,r:.21,h:.12+appui.h,f:.06,gr:.36,gh:.4,gf:1,ph:0})}
+    else if(G.tour&&q>=0&&e.T){
+     const p=clamp(q/e.T),autre=n==='hop'||n==='crossover';
+     const a=TAU*G.tour*p-PI/2,r=.206;
+     const side=autre?-g:g,poids=smooth(0,.13,p)*(1-smooth(.79,1,p));
+     const bond=n==='doubleTour'?.34:autre?.20:.09;
+     o.y+=bond*Math.sin(PI*p)**2;
+     if(n==='crossover')vers(ja,g,poids,{...JAMBE.cuisse,r:.04,h:.39,f:.31});
+     vers(ja,side,poids,{r:B[0]*side+Math.cos(a)*r,h:B[1]+Math.sin(a)*r-o.y-.02,
+      f:B[2]-.09,gr:.5,gh:.35,gf:1,pr:.01,ph:-.028,pf:.12});
+     o.ga-=side*.15*Math.sin(PI*p);mains(poids,.43,.84,.04)}
+    else if(!G.simple){
+     const interne=n==='interieur'||n==='poseInterne',externe=n==='exterieur'||n==='poseExterne';
+     const lateral=n==='ciseau'||n==='pivot',velo=n==='bicyclette',scorpion=n==='scorpion';
+     const angle=interne?1.14:externe?-.7:n==='foulard'?-.96:0;
+     const pr=Math.sin(angle)*.12,pf=Math.cos(angle)*.12,ph=n==='pichenette'?.078:0;
+     const jambe={r:G.v-pr*.68,h:G.z-saut-.08+appui.h-ph,f:G.u-pf*.72,gr:.26,gh:.5,gf:1,pr,ph,pf};
+     if(n==='pigeon'||n==='clipper'||scorpion)Object.assign(jambe,{gh:-1,gf:.32,pf:-.09,f:G.u+.09,ph:-.04});
+     if(n==='foulard'||n==='clipper')jambe.gf=-.5;
+     vers(ja,g,k,jambe);
+     aller('ga',-g*(lateral?.72:.12),k);
+     aller('be',velo?-1.38:scorpion?1.18:n==='pigeon'?.39:n==='volee'?-.34:-.08,k);
+     if(n==='aveugle')o.hd=lerp(o.hd||0,-g*1.08,k);
+     if(n==='pivot')o.d+=g*.56*k*Math.sin(6*q);
+     if(velo||scorpion||lateral){
+      aller('te',velo?-.85:scorpion?.74:0,k);aller('tp',velo?-.5:scorpion?.58:0,k);
+      vers(ja,-g,k,{...JAMBE.cuisse,h:scorpion?.69:.52-.22*Math.sin(q*9),f:scorpion?-.38:.34});
+     }
+     bras();
+    }
+   }
+   if(e.n==='main'){ /* il se baisse, prend le ballon, se relève, le lâche */
     const p=(t-e.t0)/e.d,k=smooth(.02,.34,p)*(1-smooth(.44,.76,p)),m=f<0?smooth(.04,.32,p):Math.exp(-11*f);
     aller('be',1.25,k);aller('acc',.28,k);aller('te',1.15,k);aller('tp',.35,k);
     for(const g of[-1,1]){const l=f<0?0:Math.min(1,f*9)*.12;vers(ma,g,m,{r:B[0]*g+.135+l,h:f<0?B[1]:.93,f:f<0?B[2]-.03:.27})}}
