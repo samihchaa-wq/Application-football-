@@ -12,3 +12,4 @@ export 'nuit_menu.dart';
 export 'nuit_page.dart';
 export 'nuit_silhouette.dart';
 export 'nuit_style.dart';
+export 'passage_match_nuit.dart';

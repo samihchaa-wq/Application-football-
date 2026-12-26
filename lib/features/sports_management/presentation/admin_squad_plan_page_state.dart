@@ -607,9 +607,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         surTire: _refreshMatches,
         fenetre: _selectedMatchId == null
             ? null
-            : UpcomingMatchFixtureHeader(
+            : PassageMatchNuit(
                 matchId: _selectedMatchId!,
-                bottomSpacing: NuitMesures.espace,
+                child: UpcomingMatchFixtureHeader(
+                  matchId: _selectedMatchId!,
+                  bottomSpacing: NuitMesures.espace,
+                ),
               ),
         bas: _selectedMatchId == null || step != _AdminStep.info
             ? null

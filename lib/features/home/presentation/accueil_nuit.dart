@@ -281,6 +281,7 @@ class _Prochain extends ConsumerWidget {
             : null;
 
     return _Terrain(
+      matchId: match.id,
       hauteur: hauteur,
       etat: etat,
       dit: _dit(etat, tableau),

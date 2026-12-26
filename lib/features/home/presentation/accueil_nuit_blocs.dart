@@ -23,6 +23,7 @@ class _Bouton {
 /// dessinée derrière tout le bloc.
 class _Terrain extends StatefulWidget {
   const _Terrain({
+    this.matchId,
     required this.hauteur,
     required this.etat,
     this.dit = '',
@@ -37,6 +38,7 @@ class _Terrain extends StatefulWidget {
 
   final double hauteur;
   final PelouseEtat etat;
+  final String? matchId;
   final String dit;
   final String titre;
   final String droite;
@@ -159,7 +161,7 @@ class _TerrainState extends State<_Terrain> {
       ],
     );
 
-    return ClipRRect(
+    final terrain = ClipRRect(
       borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
       child: ColoredBox(
         color: const Color(0xFF277539),
@@ -192,6 +194,13 @@ class _TerrainState extends State<_Terrain> {
           ],
         ),
       ),
+    );
+    final id = widget.matchId;
+    if (id == null) return terrain;
+    return PassageMatchNuit(
+      matchId: id,
+      equipes: widget.equipes,
+      child: terrain,
     );
   }
 }

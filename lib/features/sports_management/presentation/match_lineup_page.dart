@@ -215,9 +215,12 @@ class MatchLineupPage extends ConsumerWidget {
         kinds: notificationKindsForMatchSection(resolvedSection),
         child: FicheNuit(
           surTire: refresh,
-          fenetre: UpcomingMatchFixtureHeader(
+          fenetre: PassageMatchNuit(
             matchId: matchId,
-            bottomSpacing: NuitMesures.espace,
+            child: UpcomingMatchFixtureHeader(
+              matchId: matchId,
+              bottomSpacing: NuitMesures.espace,
+            ),
           ),
           bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
           enfants: [
@@ -305,9 +308,12 @@ class _MatchInfoOnlyPage extends ConsumerWidget {
     if (NouveauDesign.actif) {
       return FicheNuit(
         surTire: refresh,
-        fenetre: UpcomingMatchFixtureHeader(
+        fenetre: PassageMatchNuit(
           matchId: matchId,
-          bottomSpacing: NuitMesures.espace,
+          child: UpcomingMatchFixtureHeader(
+            matchId: matchId,
+            bottomSpacing: NuitMesures.espace,
+          ),
         ),
         bas: MaReponseNuit(matchId: matchId),
         enfants: [MatchInfoTab(matchId: matchId)],
