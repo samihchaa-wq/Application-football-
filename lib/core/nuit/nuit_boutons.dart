@@ -123,7 +123,9 @@ class NuitBouton extends StatelessWidget {
           child: ExcludeSemantics(
             child: Container(
               width: large ? double.infinity : null,
-              constraints: const BoxConstraints(minHeight: 50),
+              constraints: BoxConstraints(
+                minHeight: NuitCadreMatch.present(context) ? 48 : 50,
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,

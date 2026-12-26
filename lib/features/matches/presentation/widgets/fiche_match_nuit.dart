@@ -63,7 +63,9 @@ class _FicheNuitState extends State<FicheNuit> {
   }
 
   @override
-  Widget build(BuildContext context) => NuitPage(
+  Widget build(BuildContext context) => NuitCadreMatch(child: _page(context));
+
+  Widget _page(BuildContext context) => NuitPage(
         titre: widget.titre,
         // Respecte « quitter sans enregistrer ? » ; sans page d'avant (lien
         // direct), le calendrier.

@@ -143,6 +143,8 @@ class _NuitBullePliableState extends State<NuitBullePliable> {
   Widget build(BuildContext context) {
     final duree =
         NuitMouvement.dureeDe(context, const Duration(milliseconds: 350));
+    final style =
+        NuitCadreMatch.present(context) ? NuitTexte.petit : NuitTexte.texte;
     return NuitBulle(
       teinte: widget.teinte,
       child: Column(
@@ -166,10 +168,10 @@ class _NuitBullePliableState extends State<NuitBullePliable> {
                       const SizedBox(width: 8),
                     ],
                     Expanded(
-                      child: Text(widget.titre, style: NuitTexte.texte.enDemi),
+                      child: Text(widget.titre, style: style.enDemi),
                     ),
                     if (widget.droite != null)
-                      Text(widget.droite!, style: NuitTexte.texte),
+                      Text(widget.droite!, style: style),
                     const SizedBox(width: 6),
                     AnimatedRotation(
                       turns: _ouverte ? .5 : 0,

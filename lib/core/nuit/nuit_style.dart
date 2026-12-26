@@ -96,6 +96,17 @@ extension NuitTexteNuances on TextStyle {
   TextStyle get enGris => copyWith(color: NuitCouleurs.gris);
 }
 
+/// Mesures propres aux fiches de match des maquettes 2 à 5.
+class NuitCadreMatch extends InheritedWidget {
+  const NuitCadreMatch({required super.child, super.key});
+
+  static bool present(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<NuitCadreMatch>() != null;
+
+  @override
+  bool updateShouldNotify(NuitCadreMatch oldWidget) => false;
+}
+
 abstract final class NuitMesures {
   /// L'espace entre les bulles, le même partout.
   static const espace = 10.0;
