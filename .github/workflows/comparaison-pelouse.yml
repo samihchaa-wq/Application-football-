@@ -1,0 +1,121 @@
+name: Vérification des gestes dans Chromium
+on:
+  pull_request:
+    branches: [codex/integration-refonte-a-b-c-d]
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 15
+      - name: Tester les 45 gestes dans les deux moteurs et photographier les autres états
+        run: |
+          mkdir -p /tmp/photos /tmp/pelouse
+          node docs/refonte/sources/1-accueil/essais/mouvement.cjs
+          node docs/refonte/sources/1-accueil/essais/bresilienne.cjs
+          for f in trois socle terrain horloge scene3d; do git show 6250e5fa5a27f15e4e57894ced2bc588e67314e6:web/pelouse/$f.js > "/tmp/pelouse/$f.js"; done
+          npm install --prefix /tmp/outils --ignore-scripts playwright@1.56.1
+          export NODE_PATH=/tmp/outils/node_modules
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
+          (async()=>{
+           const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+           const dir='/tmp/photos/';
+           for(const [name,base] of [['avant','/tmp/pelouse/'],['apres','web/pelouse/']]){
+            const p=await browser.newPage({viewport:{width:390,height:334},deviceScaleFactor:2});
+            p.on('pageerror',err=>console.log(err.message));
+            await p.setContent('<style>*{margin:0}canvas{width:390px;height:334px}</style><main></main>');
+            for(const f of ['trois','socle','terrain','horloge','scene3d'])await p.addScriptTag({path:base+f+'.js'});
+            const data=await p.evaluate(()=>{
+             const PF=window.PF,stage=document.querySelector('main'),level=5,circle=false;
+             let c,seed=511;
+             const frames=[];
+             const liste=PF.niveaux[4];
+             for(const [role,gestes] of [liste.reception,liste.place,liste.renvoi].entries()){
+              for(const g of gestes){
+               seed=511;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+            PF.zone={x:0,y:0,w:390,h:334};
+            const game=c=Object.create(PF.terrain);
+            Object.assign(c,{W:390,H:334,kit:{j:PF.tenue('#dc1736','#ffffff',0),g:PF.tenue('#ffc21f','#1d2622',0,1)}});
+            if(!circle){
+              c.vue=()=>({x:0,z:0,pxm:29,ya:0,f:2400,cy:258});
+              c.xy=p=>[p.i===0?-3.84:3.84,0];
+            }
+            c.cv=PF.trois.monter(c);stage.replaceChildren(c.cv);
+            c.mount();c.scene('cercle',{places:circle?12:2,n:circle?10:2});
+            c.trouT=circle?1:0;c.trou=c.trouT;
+            c.txt.n=circle?['10 janvier','Dimanche','10h00']:['','',''];
+            c.monteCam();for(const [k,v] of Object.entries(c.vue()))c.V[k].set(v);
+            c.tjS.set(c.taille());c.Tj=c.taille();c.traitS.set(1);c.arc=1;
+            for(const [i,j] of c.j.entries()){
+              [j.x,j.y]=c.xy(j.p);j.w=0;j.arr=1;j.s.set(1);j.d=Math.atan2(-j.y,-j.x);j.niv=level-1;j.num=i+1;
+              if(i===0){j.ba=4;j.cf=0;j.ch='#261914';j.peau='#dba278'}
+              if(i===1){j.cf=4;j.peau='#995d3a';j.sh='#ffcf32'}
+            }
+          
+               const j=c.j[0],partner=c.j[1];
+               Object.assign(c.b,{m:'sol',pret:10,x:0,y:0,z:0,vu:0});
+               for(let i=0;i<60;i++)c.step(1/60);
+               const list=role===0?[g,'pied']:role===1?['cuisse',g,'pied']:['pied',g];
+               const a=list.shift();j.suite=list;
+               Object.assign(c.b,{x:partner.x,y:partner.y,z:.52*c.Tj,vu:1});
+               c.lance(j,.84,a);
+               let e=null;
+               for(let i=0;i<450&&!e;i++){e=j.ge.find(m=>m.n===g&&(role!==2||j.suite?.length===0&&m.tc>1.85));c.step(1/120)}
+               if(!e)throw new Error('Geste absent '+g);
+               const points=['talon','bicyclette','ciseau','front','tour','scorpion','volee','tete'].includes(g)?[-.17,-.07,0,.12,.33]:[0];
+               for(const [index,u] of points.entries()){
+                 while(c.t<e.tc+u-.001)c.step(1/120);
+                 c.draw();
+                 const cv=document.createElement('canvas');cv.width=260;cv.height=315;
+                 const ctx=cv.getContext('2d');ctx.drawImage(c.cv,0,0,c.cv.width*.46,c.cv.height,0,-80,260,480);
+                 frames.push([role+'-'+g+'-'+index,cv.toDataURL('image/webp',.94).split(',')[1]]);
+               }
+              }
+             }
+             return {frames,secours:PF.trois.secours};
+            });
+            fs.mkdirSync(dir+name,{recursive:true});
+            console.log(name,data.frames.length,'secours',data.secours);
+            for(const [nom,img] of data.frames)fs.writeFileSync(dir+name+'/'+nom+'.webp',Buffer.from(img,'base64'));
+            await p.close();
+           }
+           for(const file of fs.readdirSync('docs/refonte/valides').filter(x=>/^[12345]-.*html$/.test(x))){
+            const p=await browser.newPage({viewport:{width:390,height:927},reducedMotion:'reduce'});
+            const d=dir+'scenes/'+file[0];fs.mkdirSync(d,{recursive:true});
+            await p.goto('file://'+path.resolve('docs/refonte/valides',file));await p.waitForTimeout(500);
+            const opts=await p.locator('#sel option').evaluateAll(l=>l.map(o=>[o.value,o.textContent]));
+            console.log('situations',file,JSON.stringify(opts));
+            for(const [id] of opts){
+             if(!/^[a-z0-9_-]+$/i.test(id))continue;
+             try{await p.selectOption('#sel',id,{force:true,timeout:1300});await p.waitForTimeout(200);await p.screenshot({path:d+'/'+id+'.png',timeout:3000})}catch(err){console.log('Absent',id)}
+            }
+            await p.close();
+           }
+           await browser.close();
+          })().catch(err=>{console.error(err);process.exit(1)})
+          JS
+      - name: Ranger les captures par interface
+        if: always()
+        run: |
+          python3 -m pip install pillow==11.3.0
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for f in Path('/tmp/photos').rglob('*.png'):
+              im=Image.open(f).convert('RGB')
+              im.thumbnail((390,845))
+              im.save(f.with_suffix('.webp'),quality=88)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ecrans-test
+          path: /tmp/photos/**/*.webp
+          retention-days: 2
+
