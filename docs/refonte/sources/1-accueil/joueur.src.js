@@ -73,7 +73,7 @@ function corps(o){
   const W=(r,h,f)=>{const dz=(Rz*r+Fz*f)*s,hh=(h+(o.y||0))*s;return[o.x+(Rx*r+Fx*f)*s,hh*CO+dz*SI+LEV,o.z+dz*CO-hh*SI]};
   const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
   const seg=(a,b,ra,rb,c,plat=1,bout=1,trait=1,mo=0,c2=0)=>pose(G,a,b,ra,rb,c,plat,bout,trait,mo,c2);
-  const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*Math.max(0,Math.sin(t*7+o.id))*.05,ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
+  const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*(o.cheville?.016*Math.sin(t*4.8+o.id):Math.max(0,Math.sin(t*7+o.id))*.05),ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
   const res=Math.sin(t*2+o.id)*.5+.5,bob=rb+run*Math.abs(Math.sin(ph))*.045,cr=(o.cr||0)*.12+rep*(w[0]+w[2])*.025,hip=HA-run*.03+bob-cr-k*.015-(o.acc||0),lean=.02+run*.13+(o.lean||0)-k*.07;
   const sw=Math.sin(ph)*run,bas=[(o.transfert||0)+ap*(1-k)+k*-kg*(.045+.04*(o.lat||0))+Math.sin(t*1.1+o.id)*.010*(1-run),hip,(o.recul||0)-.12*Math.sin(o.be||0)],tw=sw*.09+(o.torsion||0);
   /* le buste. be : penché en avant, ga : penché vers sa droite. X : un point du buste, compté depuis le cou (à droite, vers la tête, devant) */
@@ -84,7 +84,9 @@ function corps(o){
   /* jambes : cuisse, short à ourlet droit, tibia, chaussette, chaussure */
   for(const g of[-1,1]){
     const q=ph+(g>0?PI:0);let fx=g*(.105+.02*(1-run)),ff=Math.cos(q)*A*.82*run,fh=.052+Math.max(0,-Math.sin(q))*run*(.09+A*.42);ff-=run*.04;
-    fh+=rb*.9+Math.max(0,-Math.sin(q))*(o.piv||0)*.075*(g===kg?1-k:1);ff+=g*.035*(1-run)*(1-k)*(1+.6*w[1]);fx+=g*.03*rep*(.6+w[0]+w[3]*.5+w[4]*.7)*(1-k);
+    // Dans le cercle, la mise en tension se fait sur les avant-pieds.
+    // Les deux chaussures ne sautillent plus ensemble pendant l'attente.
+    fh+=(o.cheville?0:rb*.9)+Math.max(0,-Math.sin(q))*(o.piv||0)*.075*(g===kg?1-k:1);ff+=g*.035*(1-run)*(1-k)*(1+.6*w[1]);fx+=g*.03*rep*(.6+w[0]+w[3]*.5+w[4]*.7)*(1-k);
     const la=g===kg?k*(o.lat||0):0;if(k>.01&&g===kg){ff=lerp(ff,lerp(.33+k*.06,.06,o.lat||0),k);fh=lerp(fh,.09+(o.haut||.34)*k,k);fx=lerp(fx,g*lerp(.09,.38,o.lat||0),k)}
     if(o.y>0){ff-=.08*g*smooth(0,.14,o.y);fh+=Math.min(.16,o.y*.5)}
     if(o.assis){fx=g*.185;fh=.30;ff=.38}
@@ -95,7 +97,11 @@ function corps(o){
       // La rotule reste devant la jambe. Empêcher la flexion complète,
       // y compris à la reprise des appuis après un geste aérien.
       const dz=ff-h0[2],dy=h0[1]-fh-.02,dx=fx-h0[0],d=hyp(dz,dy,dx);
-      const l=Math.max(.157,d),m=l/Math.max(.0001,d);
+      // En fin d'extension, approcher la limite progressivement afin
+      // d'éviter le verrouillage instantané de la rotule.
+      const limite=.589,zone=.035;
+      const l=d>limite-zone?limite-zone*Math.exp((limite-zone-d)/zone):Math.max(.157,d);
+      const m=l/Math.max(.0001,d);
       fx=h0[0]+dx*m;fh=h0[1]-dy*m-.02;ff=h0[2]+dz*m;
       kh=dz/l;kf=dy/l;
       kr=clamp(kr,-.63,.63);
@@ -105,7 +111,8 @@ function corps(o){
     else{seg(mel(h0,ge,.5),ge,.080,.067,pe);seg(ge,an,.066,.052,pe);
      seg(ha,mi,.086,.121,sh,1,.35,1,g>0?8:9,cl);
      seg(mel(ge,an,.24),an,.076,.061,C(T1.c),1,.4,1,7,cb)}
-    const pt=clamp(Math.max(0,-Math.sin(q))*run,0,1)*.09,ta=[an[0],an[1]-.018,an[2]-.028],po=[an[0]+g*.014,an[1]-.028-pt,an[2]+.120];
+    const roulement=o.cheville?rep*w[2]*smooth(0,1,Math.sin(t*4.8+o.id)*g):0;
+    const pt=clamp(Math.max(0,-Math.sin(q))*run,0,1)*.09+.025*roulement,ta=[an[0],an[1]-.018,an[2]-.028],po=[an[0]+g*.014,an[1]-.028-pt,an[2]+.120];
     if(jw){const a=[an[0]+g*J.pr,an[1]+J.ph,an[2]+J.pf],b=[an[0]-g*J.pr*.23,an[1]-J.ph*.23,an[2]-J.pf*.23];for(let i=0;i<3;i++){po[i]=lerp(po[i],a[i],jw);ta[i]=lerp(ta[i],b[i],jw)}}
     if(o.cheville)o.cheville(h0,ge,an,ta,po,o.y||0);
     seg(ta,po,.064,.055,C(o.bandeau&&g<0?'#39dfcf':o.sh),1,1,1,10,cs)}

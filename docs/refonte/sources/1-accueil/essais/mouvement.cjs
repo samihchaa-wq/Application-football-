@@ -19,7 +19,7 @@ for(const [n,A] of Object.entries(PF.touches)){
  for(const g of [-1,1]){
   const T=A.tour?(n==='doubleTour'?.676:.55):0;
   const e={n,g,tc:0,tf:A.tient||0,T,renvoi:true},j={d:0,x:0,y:0,ge:[e]};
-  let last;
+  let last,sansAppui=0;
   for(let i=-90;i<120*(1.32+e.tf);i++){
    const t=i/120,x=PF.clamp(t/(T||1)),a=A.tient?PF.appui(e,t):{h:0,cote:0};
    const b={x:PF.lerp(A.u,.45,x),y:(PF.lerp(A.v,.115,x)+a.cote)*g*.5,z:A.z+a.h+5.2*T*T*x*(1-x)};
@@ -45,8 +45,15 @@ for(const [n,A] of Object.entries(PF.touches)){
     const d=Math.min(...Array.from({length:21},(_,l)=>dist(c,p[k].map((z,m)=>PF.lerp(z,p[k+1][m],l/20)))));
     miss=Math.max(miss,Math.abs(d-.20));
    }
+   // Les extrémités de la chaussure sont à environ 5–6 cm du sol
+   // à plat. Tolérer la bascule sur la pointe et le talon.
+   if(Math.min(p[3][1],p[4][1],p[8][1],p[9][1])>.083)sansAppui++;
    last=p;
   }
+  const plafond=({bicyclette:.40,ciseau:.38,scorpion:.38,hop:.43,crossover:.43,doubleTour:.40})[n]??(A.saut?.33:0);
+  assert(sansAppui/120<=plafond,n+' : temps sans appui '+sansAppui/120);
+  if(A.saut)assert(sansAppui>=12,n+' : saut absent');
+  if(process.env.DETAIL&&sansAppui)console.log(n,g,Math.round(sansAppui*1000/120),'ms sans appui');
  }
  assert(worst<.10,n+' : discontinuité de pose '+worst);
  assert(low>.025,n+' : pied sous la pelouse');
