@@ -1,0 +1,55 @@
+name: Comparaison visuelle des lots A à D
+on:
+  pull_request:
+    branches: [codex/integration-refonte-a-b-c-d]
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+      - name: Vérifier les écrans modifiés et les mouvements de la fiche
+        run: |
+          mkdir -p /tmp/refonte/avant /tmp/photos/flutter-1
+          bash docs/refonte/avant/preparer.sh
+          python3 docs/refonte/ecrans/effectif/photos/faire.py
+          cd /tmp/refonte/appli
+          dart format lib/core/nuit/nuit_style.dart lib/features/matches/presentation/widgets/fiche_match_nuit.dart lib/core/nuit/nuit_boutons.dart lib/core/nuit/nuit_bulles.dart lib/core/nuit/passage_match_nuit.dart lib/core/nuit/nuit.dart lib/features/home/presentation/accueil_nuit.dart lib/features/home/presentation/accueil_nuit_blocs.dart lib/features/sports_management/presentation/match_lineup_page.dart lib/features/sports_management/presentation/admin_squad_plan_page_state.dart lib/features/sports_management/presentation/match_report_page.dart lib/features/sports_management/presentation/widgets/rendu_nuit.dart test/architecture/nouveau_design/reglages_club_test.dart test/architecture/nouveau_design/profil_test.dart test/core/nuit/fiche_mouvement_test.dart
+          for f in lib/core/nuit/nuit_style.dart lib/features/matches/presentation/widgets/fiche_match_nuit.dart lib/core/nuit/nuit_boutons.dart lib/core/nuit/nuit_bulles.dart lib/core/nuit/passage_match_nuit.dart lib/core/nuit/nuit.dart lib/features/home/presentation/accueil_nuit.dart lib/features/home/presentation/accueil_nuit_blocs.dart lib/features/sports_management/presentation/match_lineup_page.dart lib/features/sports_management/presentation/admin_squad_plan_page_state.dart lib/features/sports_management/presentation/match_report_page.dart lib/features/sports_management/presentation/widgets/rendu_nuit.dart test/architecture/nouveau_design/reglages_club_test.dart test/architecture/nouveau_design/profil_test.dart test/core/nuit/fiche_mouvement_test.dart; do diff -u "$GITHUB_WORKSPACE/$f" "$f" || true; done
+          flutter analyze --no-pub lib/core/nuit/nuit_style.dart lib/features/matches/presentation/widgets/fiche_match_nuit.dart lib/core/nuit/nuit_boutons.dart lib/core/nuit/nuit_bulles.dart lib/core/nuit/passage_match_nuit.dart lib/core/nuit/nuit.dart lib/features/home/presentation/accueil_nuit.dart lib/features/home/presentation/accueil_nuit_blocs.dart lib/features/sports_management/presentation/match_lineup_page.dart lib/features/sports_management/presentation/admin_squad_plan_page_state.dart lib/features/sports_management/presentation/match_report_page.dart lib/features/sports_management/presentation/widgets/rendu_nuit.dart test/architecture/nouveau_design/reglages_club_test.dart test/architecture/nouveau_design/profil_test.dart test/core/nuit/fiche_mouvement_test.dart || echo "Voir les diagnostics ci-dessus"
+          flutter test --no-pub -r expanded test/core/nuit/fiche_mouvement_test.dart test/architecture/nouveau_design/{reglages_club,profil}_test.dart
+      - name: Reprendre les photos à largeur égale
+        if: always()
+        run: |
+          cd /tmp/refonte/appli
+          export NOUVEAU=1 SORTIE=/tmp/photos/flutter-1 LARGEUR=390
+          find test/photos -name 'lot*' | head -40
+          flutter test --no-pub -r expanded test/photos/{reglages_club,profil,live,compte_rendu,pronos}_test.dart $(find test/photos -name 'lot*' | grep -E 'fiche|compo|termine')
+      - name: Ranger les captures par interface
+        if: always()
+        run: |
+          python3 -m pip install pillow==11.3.0
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for f in Path('/tmp/photos').rglob('*.png'):
+              im=Image.open(f).convert('RGB')
+              im.thumbnail((390,845))
+              im.save(f.with_suffix('.webp'),quality=88)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ecrans-test
+          path: /tmp/photos/**/*.webp
+          retention-days: 2
+
