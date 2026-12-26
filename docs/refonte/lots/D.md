@@ -16,5 +16,5 @@
   Précision : avec le texte le plus grand (160 %) sur un très petit téléphone, le banc passe sous le terrain et deux étiquettes peuvent se toucher.
   À vérifier sur un vrai téléphone : glisser un joueur du doigt, et le terrain qui reste à l'écran quand le banc défile.
 - Compte rendu : fait, dans l'onglet Live et dans sa propre page. « Retirer » est visible et marche aussi pour un joueur convoqué. « Compléter » mène au but sans buteur.
-  Le passage animé entre la saisie validée et la page du match terminé (le score qui s'envole) n'est pas fait.
+  À la première validation réussie, le score rejoint l’en-tête du match. Cette animation est désactivée en mouvement réduit. Elle ne s’exécute pas lors d’une correction. Contrôler le trajet avec la navigation réelle sur téléphone.
   À vérifier sur un vrai téléphone : déplacer un but par sa poignée, le clavier des minutes.

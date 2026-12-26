@@ -18,6 +18,6 @@ Tout a été comparé aux maquettes en photos à 393 px, puis à 320 px avec un 
 
 ## Pour les autres lots
 
-- **Lot A** : le passage de l'accueil à la fiche qui se déplie n'est pas fait, il dépend de l'accueil. Les boutons du socle font 50 px, 48 dans la maquette. Les titres des blocs à déplier sont un peu plus grands que dans la maquette 4.
+- **Lot A**. Le bloc de l’accueil se replie sur la fenêtre du même match lors du passage de route. Le canevas reste dans l’accueil. Les boutons font au minimum 48 points dans la fiche et 50 ailleurs. Les titres des blocs pliables de la fiche passent à 15 points. L’animation de Flutter ne déplace pas chaque mot de l’adresse séparément comme le prototype HTML. Vérifier l’effet sur téléphone, y compris au retour.
 - **Lot B** : `players/presentation/dessins_nuit.dart` (ballon, chaussure, couronne) est la copie exacte de celle de votre branche ; garder une seule version à la fusion.
 - **Lot D** : les onglets Live et Prono arrivent sans marge de côté dans la fiche. `match_faits_du_match_card.dart` n'est pas modifié : dans le nouveau design, la fiche dessine les buts avec `FaitsNuit` (`match_termine_nuit.dart`), qui recalcule le score but par but. Un match des archives prend aussi le nouveau terrain (`CompletedCompositionCard`), pas vu en photo.

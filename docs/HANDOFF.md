@@ -2,6 +2,13 @@
 
 **Actualisé le 25 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
+## Revue du 26 décembre 2026, PR #660 en brouillon
+
+- La référence d’intégration est `codex/integration-refonte-a-b-c-d`. La #659 y est incluse. Aucune fusion ni activation. Vérifier la PR et ses contrôles à jour avant toute décision.
+- L’admin garde 13 réglages. 57 choix ont été supprimés volontairement. Le catalogue et les fonctions côté serveur restent distincts des contrôles de l’interface. Voir `refonte/ecrans/reglages-club/decisions.md`.
+- Tests ciblés sur la fiche, le profil et les réglages, dont écran de 320 points avec texte à 160 %. Captures sur données fictives. Tester encore les interactions tactiles, les transitions réelles, les badges de présence et l’avatar après migration sur un club de démonstration.
+- Brésilienne de l’accueil et moteur web alignés. Le dessin du joueur est inchangé. Vérifier avec Node `docs/refonte/sources/1-accueil/essais/bresilienne.cjs` puis `docs/refonte/sources/1-accueil/essais/mouvement.cjs`. Ce dernier vérifie la continuité des positions, la longueur des segments des jambes et une sélection de contacts. Ce n’est pas une validation anatomique de chaque échange.
+
 ## Les quatre lots réunis (25 décembre 2026, branche claude/eager-meitner-aiuk3o)
 
 **Demande de Samih** : finir le nouveau design. Les lots A, B, C et D sont réunis sur cette branche ; le Live et le compte rendu, qui manquaient au lot D, y sont écrits. Rien dans `main`, rien en ligne, aucune migration appliquée.
