@@ -6,8 +6,6 @@ const {lerp,clamp,smooth,Spring}=PF,PI=Math.PI,TAU=PI*2,hyp=Math.hypot,RAYON=9.1
 const COUCHE=60*PI/180,SI=Math.sin(COUCHE),CO=Math.cos(COUCHE),LEV=1.4; /* LEV : les joueurs passent toujours devant ce qui est peint au sol */
 const col=h=>new T.Color(h),rnd=(a,b)=>a+Math.random()*(b-a);
 let R=null; /* un seul rendu pour toute la page */
-/* après un geste, le membre accompagne le ballon un instant, puis revient sans à-coup */
-const relache=(q,v)=>{q=Math.max(0,q)*v;return(1+q)*Math.exp(-q)};
 /*JOUEUR*/
 /*GESTES*/
 
@@ -283,14 +281,9 @@ Object.assign(PF.terrain,{
    const q=c.tond,j=q.j||(q.j=JARDINIER());j.x=q.x;j.y=q.y;j.d=q.cap;j.assis=Math.min(PF.tonte.u,PF.tonte.u*c.vueT/c.V.pxm.x)}
   c.fig=[...c.j];if(c.traceur)c.fig.push(c.traceur.j);if(c.co)c.fig.push(c.co);if(c.tond)c.fig.push(c.tond.j);
   for(const j of c.fig){const v=hyp(j.vx||0,j.vy||0)/c.Tj,run=smooth(.25,1.5,v),A=clamp(.12+v*.105,0,.52);j.run=lerp(j.run||0,run,Math.min(1,dt*10));j.A=lerp(j.A||0,A,Math.min(1,dt*8));j.fo=(j.fo===undefined?j.ph:j.fo)+Math.min(17,v*PI/(2*Math.max(.16,A)))*dt;
-   /* il prépare son geste avant que le ballon arrive */
-   {const L=j.ge||(j.ge=[]),kp=[0,0];let sa=0,cr=0;j.hoc=0;
-    for(const e of L){const arr=e.tc-t,f=arr>0?0:relache(t-Math.max(e.tc,e.tf),14);
-     if(PF.touches[e.n]?.simple){const w=arr>0?1-smooth(.02,.32,arr):f,i=e.g>0?1:0;kp[i]=Math.max(kp[i],w)}
-     else if(e.n==='teteSautee'){ /* il fléchit, saute, frappe au plus haut, retombe en amortissant ; la tête recule un peu avant de frapper */
-      sa=Math.max(sa,.16*(1-(arr/.20)*(arr/.20)));if(arr<.46&&arr>.18||arr<-.16&&arr>-.30)cr=arr>0?1:.6;j.hoc+=arr>0?lerp(-.35*smooth(.40,.14,arr),1,smooth(.13,0,arr)):f}}
-    /* une jambe redescend pendant que l'autre monte : on passe par les deux pieds au sol, jamais d'un pied à l'autre d'un coup */
-    j.k3=Math.abs(kp[1]-kp[0]);j.kg3=kp[1]===kp[0]?j.kg3||j.cote:kp[1]>kp[0]?1:-1;j.piv=lerp(j.piv||0,smooth(.9,3.2,Math.abs(j.vd||0))*(1-j.run),Math.min(1,dt*12));j.fo+=j.piv*11*dt;j.lat=c.dos?c.dos(j):0;j.sa3=sa;j.crs=lerp(j.crs||0,cr,Math.min(1,dt*12));if(L.length)j.ge=L.filter(e=>t<e.tf+1)}
+   /* Le pivot anime les pas. Seule posture() pilote les membres pendant une touche. */
+   {const L=j.ge||(j.ge=[]);
+    j.piv=lerp(j.piv||0,smooth(.9,3.2,Math.abs(j.vd||0))*(1-j.run),Math.min(1,dt*12));j.fo+=j.piv*11*dt;if(L.length)j.ge=L.filter(e=>t<e.tf+1.35)}
    const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
@@ -334,7 +327,7 @@ Object.assign(PF.terrain,{
   const ya=c.V.ya.x,cs=Math.cos(ya),sn=Math.sin(ya),ici=(x,z)=>[x*cs-z*sn,x*sn+z*cs],P3=(x,h,z)=>{const[X,Z]=ici(x,z);return pose3(X,h,Z)};for(const m of[G.M,G.B,R.H.M,R.H.B,R.num])m.rotation.y=ya;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
-   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:j.sa3||0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,k:j.k3||0,kg:j.kg3||1,lat:j.lat,cr:j.crs,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,hoche:j.hoc||0,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    o.bandeau=c.mode==='cercle'&&(j.toi||j.niv===4);posture(c,j,o);corps(o);
    if(!seul&&nn<47){{const[r,h,f]=o.axe,q=(coach?.33:.225)*s,l=(coach?.33:.235)*s;m4.set(r[0]*q,h[0]*l,f[0]*q,o.dos[0],r[1]*q,h[1]*l,f[1]*q,o.dos[1],r[2]*q,h[2]*l,f[2]*q,o.dos[2],0,0,0,1);R.num.setMatrixAt(nn,m4)}const T1=j.ten,q=j.oc>.5,k=C(q?'#14211a':T1.n),b=C(q?T1.z:T1.m);R.numC.setXYZW(nn,k.r,k.g,k.b,coach?31:(j.num-1)%31);R.numO.setXYZ(nn,b.r,b.g,b.b);nn++}
    if(trace)machine(G,{x:jx,y:jz,d},s)});
@@ -436,11 +429,29 @@ PF.terrain.aplat=function(){
     const T0=P(-.32,1.18);x.beginPath();x.arc(...T0,.20*u+.8,0,TAU);x.fillStyle=NOIR;x.fill();x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=j.peau;x.fill();x.beginPath();x.arc(...T0,.20*u,PI*(g>0?.7:1.05),PI*(g>0?1.95:2.3));x.fillStyle=j.ch;x.fill()};
   const L=c.fig.filter(j=>!(j.w&&c.t<j.w)).map(j=>[j.y,()=>{
     if(j.assis){tracteur(j);return}
+    if(c.mode==='cercle'&&j.role==='rond'){
+      // Sans WebGL, projeter les segments du même joueur sur le canevas.
+      const segs=[];
+      const sink={seg(a,b,z,d,e,f,ra,rb,color){
+        segs.push({depth:b+e,a,b:z,d,e:f,band:o.bandeau&&color.getHexString()==='39dfcf'&&ra>o.s*.2,r:(ra+rb)*k,c:'#'+color.getHexString()});
+      }};
+      const G=R.G,H=R.H;R.G=R.H=sink;
+      const o={aw:j.aw,coach:false,assis:false,x:j.x,z:j.y,y:0,d:j.d,s:c.Tj*(j.gr||1)*Math.max(.04,j.s.x),t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:c.Tj*k>15,bandeau:j.toi||j.niv===4};
+      try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
+      segs.sort((a,b)=>a.depth-b.depth);
+      for(const border of [true,false])for(const v of segs){
+        const p=c.S(v.a,v.b),q=c.S(v.d,v.e);
+        if(v.band){
+          if(!border){x.beginPath();x.ellipse(p[0],p[1],v.r*.49,v.r*.21,0,0,TAU);x.strokeStyle=v.c;x.lineWidth=v.r*.095;x.stroke()}
+        }else trait([p,q],Math.max(.5,v.r)+(border?1.8:0),border?NOIR:v.c);
+      }
+      return;
+    }
     const[X,Y]=c.S(j.x,j.y),u=c.Tj*(j.gr||1)*Math.max(.04,j.s.x)*k,t=j.ten,f=Math.sin(j.fo||0)*(j.run||0)*.16,P=(a,h)=>[X+a*u,Y-h*u],dos=Math.sin(j.d)<-.3,m=j.oc>.5?'#ffe14d':t.m;
     const M=[[[P(-.10,.42),P(-.10+f,.04)],.15,t.b],[[P(.10,.42),P(.10-f,.04)],.15,t.b],[[P(-.09,.46),P(.09,.46)],.26,t.s],[[P(-.24,.84),P(-.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(.24,.84),P(.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(-.12,.80),P(.12,.80)],.24,m],[[P(-.07,.62),P(.07,.62)],.26,m]];
     for(const[a,w]of M)trait(a,w*u+3,NOIR);const T0=P(0,1.12);x.beginPath();x.arc(...T0,.20*u+1.5,0,TAU);x.fillStyle=NOIR;x.fill();for(const[a,w,h]of M)trait(a,w*u,h);
     x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=dos?j===c.co?t.f:j.ch:j.peau;x.fill();if(!dos){x.beginPath();x.arc(...T0,.20*u,PI,TAU);x.fillStyle=j.ch;x.fill()}}]);
-  if(b.vu>.02)L.push([b.y+.01,()=>{const r=.125*c.Tj*c.gB*k*b.vu,[X,Y]=c.S(b.x,b.y,b.z+(b.m==='horl'?0:.125*c.Tj));for(const[a,h]of[[r+1.5,NOIR],[r,'#fff'],[r*.42,NOIR]]){x.beginPath();x.arc(X,Y,a,0,TAU);x.fillStyle=h;x.fill()}}]);
+  if(b.vu>.02)L.push([b.y+.01,()=>{const r=.125*c.Tj*c.gB*k*b.vu,[X,Y]=c.S(b.x,b.y,b.z+(b.m==='horl'?0:.125*c.Tj*c.gB));for(const[a,h]of[[r+1.5,NOIR],[r,'#fff'],[r*.42,NOIR]]){x.beginPath();x.arc(X,Y,a,0,TAU);x.fillStyle=h;x.fill()}}]);
   L.sort((a,b)=>a[0]-b[0]).forEach(p=>p[1]());
   for(const p of R.pd){const f=p.t/p.d,[X,Y]=c.S(p.x,p.z,p.y);x.beginPath();x.arc(X,Y,p.s*k*.4,0,TAU);x.fillStyle=`rgba(${p.v?'138,203,96':'255,255,255'},${p.a*(1-f*f)})`;x.fill()}
   for(const p of R.cf){const[X,Y]=c.S(p.x,p.z,p.y);x.save();x.translate(X,Y);x.rotate(p.a+p.t*3);x.fillStyle=p.k;x.fillRect(-.3*k,-.17*k,.6*k,.34*k);x.restore()}};

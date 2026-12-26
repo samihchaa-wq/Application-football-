@@ -1,0 +1,50 @@
+// Échantillonne les articulations du véritable modèle, sans écran ni WebGL.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const lire=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const PF={lerp:(x,y,t)=>x+(y-x)*t,clamp:(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),
+ smooth(a,b,x){const t=PF.clamp((x-a)/(b-a));return t*t*(3-2*t)}};
+const window={};
+new Function('window',lire('../../valides/1-accueil.html').split('/* three.min.js */')[1].split('</script>')[0])(window);
+new Function('PF',lire('terrain.js'))(PF);
+const code=lire('scene3d.js').split('/* la pelouse qu')[0]
+ .replace('seg(ta,po,','PF.p.push(h0,ge,an,ta,po);seg(ta,po,')
+ .replace('co=P0.slice();','co=P0.slice();PF.p.push(e,co,ma);')
+ .replace('coiffure(tet,H,o);','PF.p.push(hc);coiffure(tet,H,o);');
+new Function('window','PF',code+'PF.draw=(r,c,j,o)=>{R=r;posture(c,j,o);corps(o)};})();')(window,PF);
+const G={seg(){}},R={G,H:G},ten=PF.tenue('#dc1736','#ffffff',0);
+const dist=(x,y)=>Math.hypot(...x.map((a,i)=>a-y[i]));
+let count=0;
+for(const [n,A] of Object.entries(PF.touches)){
+ let worst=0,where,low=10,miss=0;
+ for(const g of [-1,1]){
+  const T=A.tour?(n==='doubleTour'?.62:.49):0;
+  const e={n,g,tc:0,tf:A.tient||0,T,renvoi:true},j={d:0,x:0,y:0,ge:[e]};
+  let last;
+  for(let i=-90;i<120*(1.32+e.tf);i++){
+   const t=i/120,x=PF.clamp(t/(T||1)),a=A.tient?PF.appui(e,t):{h:0,cote:0};
+   const b={x:PF.lerp(A.u,.45,x),y:(PF.lerp(A.v,.115,x)+a.cote)*g*.5,z:A.z+a.h+6.25*T*T*x*(1-x)};
+   const o={t,s:1,x:0,z:0,y:0,d:0,id:0,run:0,piv:0,leve:0,peau:'#dba278',ch:'#261914',cf:0,ba:4,sh:'#ffcf32',ten,fin:true};
+   PF.p=[];PF.draw(R,{b,t,Tj:1},j,o);count++;
+   const p=PF.p.map(([r,h,f])=>[r,h+o.y,f]);
+   assert.equal(p.length,17);
+   assert(p.flat().every(Number.isFinite),n);
+   for(const k of [0,5]){
+    assert(Math.abs(dist(p[k],p[k+1])-.29)<1e-6,n);
+    assert(Math.abs(dist(p[k+1],p[k+2])-.30)<1e-6,n);
+    low=Math.min(low,p[k+3][1],p[k+4][1]);
+   }
+   if(last)p.forEach((v,k)=>{const d=dist(v,last[k]);if(d>worst){worst=d;where=[i,k]}});
+   if(i===0&&['pied','droit','gauche','talon','talonSaute','volee','pose','ciseau','bicyclette','scorpion','pichenette','exterieur','interieur','croise','tour','foulard','clipper'].includes(n)){
+    const c=[b.y*2,b.z+.14,b.x],k=g>0?8:3;
+    const d=Math.min(...Array.from({length:21},(_,l)=>dist(c,p[k].map((z,m)=>PF.lerp(z,p[k+1][m],l/20)))));
+    miss=Math.max(miss,Math.abs(d-.20));
+   }
+   last=p;
+  }
+ }
+ assert(worst<.10,n+' : discontinuité de pose '+worst);
+ assert(low>.025,n+' : pied sous la pelouse');
+ assert(miss<.023,n+' : écart au contact '+miss);
+ if(process.env.DETAIL)console.log(n,worst.toFixed(3),where,low.toFixed(3),miss.toFixed(3));
+}
+console.log(count,'poses à 120 Hz, deux côtés');
