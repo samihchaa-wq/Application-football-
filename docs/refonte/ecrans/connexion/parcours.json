@@ -1,0 +1,18 @@
+{
+  "connexion": ["@connecte", "id=karim,mdp=secret12,.oeil", "id=karim,mdp=secret12,@connecte,!900", "@oubli,@envoie", "@oubli,oubli=karim@example.com,@envoie,!900", "@oubli,oubli=karim@example.com,@envoie,!900,@non", "@inscrire"],
+  "connexion-refusee": ["mdp=secret12,@connecte,!900"],
+  "inscription": ["@suite1", "@mode/create", "@mode/create,@suite1", "@deja", "code=abcd-efgh,@suite1,@suite2", "code=abcd-efgh,@suite1,prenom=Karim,nom=Benali,email=karim@example.com,@suite2,mdp=MotDePasse2026,mdp2=MotDePasse2026,@suite3,@age/15,@accepte/cgu,@creer,!900,@aConnexion", "code=abcd-efgh,@suite1,prenom=Karim,@retour,@retour", "code=abcd-efgh,@suite1,prenom=Karim,@retour,@retour,@non", "code=abcd-efgh,@suite1,prenom=Karim,@retour,@retour,@oui"],
+  "inscription-club": ["club=Étoile_Sportive_de_Valbrume-Tilleuls,court=Valbrume-Tilleuls,@suite1"],
+  "inscription-toi": ["@suite2", "prenom=K4rim,nom=Benali,email=karim,@suite2"],
+  "inscription-secret": ["@suite3", "mdp=motdepasse2026,@suite3", "mdp=MotDePasse2026,mdp2=Autre,@suite3"],
+  "inscription-fin": ["@creer", "@age/13,@accepte/cgu", ".lien", "@retour"],
+  "inscription-fin-club": ["@creer", "@accepte/contrat,@accepte/cgu,@age/15,@creer,!900"],
+  "code-refuse": ["@creer,!900"],
+  "compte-cree": ["@copie", "@aConnexion"],
+  "email-confirme": ["@aConnexion"],
+  "email-invalide": ["@ailleurs"],
+  "email-panne": ["@reessaie", "@reessaie,!1300"],
+  "nouveau": ["@enregistre", "mdp=MotDePasse2026,mdp2=MotDePasse2026,@enregistre,!900"],
+  "nouveau-lien": ["@aConnexion"],
+  "nouveau-code": ["@enregistre,!900,@code6", "@enregistre,!900,code6=123_456,@code6"]
+}

@@ -4,6 +4,7 @@ import 'package:petit_filet/core/widgets/count_up.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
@@ -19,6 +20,7 @@ import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/home/presentation/accueil_nuit.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
@@ -106,6 +108,26 @@ class _HomePageState extends ConsumerState<HomePage> {
         !(state.isLoading && state.matches.isEmpty) &&
         state.error == null &&
         ref.watch(clubStartGuideVisibleProvider(active.isNotEmpty));
+    if (NouveauDesign.actif) {
+      return AccueilNuit(
+        prochain: next.firstOrNull,
+        dernier: last,
+        dernierEstPasse: lastIsHistory,
+        charge: active.isEmpty &&
+            ((state.isLoading && state.matches.isEmpty) ||
+                (last == null && historyState.isLoading)),
+        erreur: state.error != null,
+        guide: showsStartGuide
+            ? ClubStartGuide(
+                hasMatches: active.isNotEmpty,
+                onCreateMatch: _createFirstMatch,
+              )
+            : null,
+        surReessaie: () => ref
+            .read(matchesControllerProvider.notifier)
+            .load(allSeasons: true, forceRefresh: true),
+      );
+    }
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
     final statsOn = ref.watch(clubModuleEnabledProvider(ClubModule.statistics));
 

@@ -18,6 +18,32 @@ class _GeneralRankingsSection extends ConsumerWidget {
       await ref.read(provider.future);
     }
 
+    if (NouveauDesign.actif) {
+      // Tirer vers le bas relit le classement.
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: leaderboard.when(
+            loading: () => const NuitSeule.attend(),
+            error: (_, __) => NuitSeule(
+              icone: NuitIcones.sansReseau,
+              titre: 'Chargement impossible',
+              texte: 'Le classement des pronos n’a pas pu être lu.',
+              bouton: NuitBouton.noir(
+                'Réessayer',
+                onTap: () => ref.invalidate(provider),
+              ),
+            ),
+            data: (entries) => _LeaderboardCard(
+              entries: entries,
+              previousSeason: period == StatisticsPeriod.previous,
+            ),
+          ),
+        ),
+      );
+    }
+
     return leaderboard.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(16),

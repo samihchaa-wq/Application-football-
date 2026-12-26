@@ -1,13 +1,17 @@
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/statistics_offline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+
+part 'team_statistics_nuit.dart';
 
 const _teamGreen = AppTheme.resultWin;
 const _teamYellow = AppTheme.resultDraw;
@@ -29,6 +33,12 @@ class TeamStatisticsPanel extends ConsumerWidget {
 
     refreshStatisticsWhenOnline(ref, teamStatisticsPeriodProvider(period));
     final offline = watchStatisticsOffline(ref);
+    if (NouveauDesign.actif) {
+      final s = dataAsync.valueOrNull;
+      return s == null
+          ? statistiquesAbsentesNuit(dataAsync, offline, refresh)
+          : _EquipeNuit(s, derniers: period == StatisticsPeriod.current);
+    }
     const offlineText = '$statisticsOfflineTitle. $statisticsOfflineMessage';
 
     return dataAsync.when(
@@ -310,10 +320,16 @@ class _ResultsDonutPainter extends CustomPainter {
   const _ResultsDonutPainter({
     required this.values,
     required this.trackColor,
+    this.colors = _colors,
+    this.gap = .04,
   });
 
   final List<int> values;
   final Color trackColor;
+  final List<Color> colors;
+
+  /// Le petit espace entre deux parts, en radians.
+  final double gap;
 
   static const _colors = [_teamGreen, _teamYellow, _teamRed];
 
@@ -337,7 +353,7 @@ class _ResultsDonutPainter extends CustomPainter {
     if (total == 0) return;
     final visible = values.where((value) => value > 0).length;
     // Un petit espace sépare les parts, sauf quand une seule existe.
-    final gap = visible > 1 ? .04 : 0.0;
+    final gap = visible > 1 ? this.gap : 0.0;
     var start = -math.pi / 2;
     for (var index = 0; index < values.length; index++) {
       if (values[index] == 0) continue;
@@ -347,7 +363,7 @@ class _ResultsDonutPainter extends CustomPainter {
         start + gap / 2,
         math.max(0.0, sweep - gap),
         false,
-        stroke(_colors[index]),
+        stroke(colors[index]),
       );
       start += sweep;
     }
@@ -958,15 +974,9 @@ class _StreakTile extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    // « 1 matchs sans victoire » : accord au singulier (0 aussi). Une série de zéro
-    // (« 0 défaite d'affilée ») est une bonne nouvelle : pas de rouge.
-    final label = streak.length <= 1
-        ? this
-            .label
-            .replaceFirst('matchs', 'match')
-            .replaceFirst('défaites', 'défaite')
-            .replaceFirst('victoires', 'victoire')
-        : this.label;
+    final label = _streakLabel(streak, this.label);
+    // Une série de zéro (« 0 défaite d'affilée ») est une bonne nouvelle : pas
+    // de rouge.
     final color =
         streak.length == 0 ? theme.colorScheme.onSurfaceVariant : this.color;
 
@@ -1004,6 +1014,14 @@ class _StreakTile extends StatelessWidget {
     );
   }
 }
+
+/// « 1 matchs sans victoire » : accord au singulier (0 aussi).
+String _streakLabel(TeamStreak streak, String label) => streak.length <= 1
+    ? label
+        .replaceFirst('matchs', 'match')
+        .replaceFirst('défaites', 'défaite')
+        .replaceFirst('victoires', 'victoire')
+    : label;
 
 String _formatDate(String value) {
   final date = DateTime.tryParse(value);

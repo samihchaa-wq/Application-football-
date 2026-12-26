@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
@@ -27,6 +28,15 @@ class SeasonWrappedButton extends ConsumerWidget {
 
     // Un vrai bilan prime toujours sur l'aperçu.
     final preview = !available;
+
+    if (NouveauDesign.actif) {
+      return NuitIcone(
+        key: const ValueKey('season-wrapped-button'),
+        NuitIcones.rcEtoile,
+        nom: preview ? 'Mon année (aperçu)' : 'Mon année',
+        onTap: () => context.push(preview ? '/wrapped?apercu=1' : '/wrapped'),
+      );
+    }
 
     return IconButton(
       key: const ValueKey('season-wrapped-button'),

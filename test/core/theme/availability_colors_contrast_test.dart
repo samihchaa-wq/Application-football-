@@ -16,7 +16,7 @@ double _contrast(Color foreground, Color background) {
 /// Seuil WCAG AA pour du texte courant.
 const double _minimumContrast = 4.5;
 
-const Map<String, Color> _availabilityColors = {
+final Map<String, Color> _availabilityColors = {
   'Convoqués': AppTheme.availabilityIn,
   'Liste d’attente': AppTheme.availabilityWaiting,
   'Absents': AppTheme.availabilityOut,

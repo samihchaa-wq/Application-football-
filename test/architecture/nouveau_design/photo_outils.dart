@@ -1,0 +1,212 @@
+// Chaque écran du nouveau design, ouvert avec de fausses données, sur deux
+// téléphones : un courant, et un petit avec un texte agrandi. L'essai échoue si
+// quelque chose déborde ou se casse.
+//
+// Avec SORTIE=<dossier>, il enregistre aussi les photos, à comparer aux
+// maquettes de docs/refonte. NOUVEAU=0 : l'ancien dessin.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
+
+const _cle = Key('photo');
+
+final _env = Platform.environment;
+double _largeur = 390;
+double _texte = 1;
+
+/// NOUVEAU=0 : les mêmes écrans, avec l'ancien dessin.
+final bool nouveau = _env['NOUVEAU'] != '0';
+
+/// Où vont les photos ; sans lui, on vérifie seulement.
+final String? _sortie = _env['SORTIE'];
+
+/// LARGEUR=320 TEXTE=1.6 : un seul téléphone, au choix. Une photo : 390.
+final List<(double, double)> _telephones = [
+  if (_env['LARGEUR'] != null || _env['TEXTE'] != null || _sortie != null)
+    (
+      double.parse(_env['LARGEUR'] ?? '390'),
+      double.parse(_env['TEXTE'] ?? '1'),
+    )
+  else ...[(390, 1), (320, 1.6)],
+];
+
+/// Les écritures de l'appli. Roboto et les icônes viennent de Flutter, comme dans le navigateur.
+Future<void> _polices() async {
+  Future<void> charge(String famille, List<String> chemins) async {
+    final l = FontLoader(famille);
+    for (final c in chemins.where((c) => File(c).existsSync())) {
+      l.addFont(Future.value(ByteData.view(File(c).readAsBytesSync().buffer)));
+    }
+    await l.load();
+  }
+
+  final flutter = File(Platform.resolvedExecutable)
+      .parent
+      .parent
+      .parent
+      .parent
+      .parent
+      .parent
+      .path;
+  final polices =
+      '${Platform.environment['FLUTTER_ROOT'] ?? flutter}/bin/cache/artifacts/material_fonts';
+  // Une seule épaisseur de Roboto, comme en ligne (point 108 de l'audit).
+  for (final f in ['Roboto', 'FlutterTest', 'Ahem']) {
+    await charge(f, ['$polices/Roboto-Regular.ttf']);
+  }
+  await charge('MaterialIcons', ['$polices/MaterialIcons-Regular.otf']);
+  await charge('Emoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
+  await charge(
+      'Lora', ['assets/fonts/Lora-Regular.ttf', 'assets/fonts/Lora-Bold.ttf']);
+  await charge('NuitIcones', ['assets/fonts/NuitIcones.ttf']);
+  await charge('SofiaSansCondensed', [
+    for (final e in ['Regular', 'Medium', 'SemiBold'])
+      'assets/fonts/SofiaSansCondensed-$e.ttf',
+  ]);
+  await charge('Oswald', [
+    'assets/fonts/Oswald-Light.ttf',
+    'assets/fonts/Oswald-Regular.ttf',
+    'assets/fonts/Oswald-Medium.ttf',
+    'assets/fonts/Oswald-Bold.ttf',
+  ]);
+}
+
+/// Un essai qui sert à photographier. Le club s'appelle toujours pareil : c'est le faux club de l'audit.
+void photographie(String nom, Future<void> Function(WidgetTester t) corps) {
+  for (final (largeur, texte) in _telephones) {
+    _photographie('$nom, $largeur points, texte ×$texte', (t) {
+      _largeur = largeur;
+      _texte = texte;
+      return corps(t);
+    });
+  }
+}
+
+void _photographie(String nom, Future<void> Function(WidgetTester t) corps) {
+  testWidgets(nom, (t) async {
+    addTearDown(() => NouveauDesign.regle(actif: false));
+    await t.runAsync(_polices);
+    ClubIdentity.set(
+      name: 'Étoile Sportive de Valbrume-Tilleuls',
+      shortName: 'ESV',
+    );
+    ClubRules.reset();
+    NouveauDesign.regle(actif: nouveau);
+    // Les vraies ombres, comme sur un téléphone.
+    debugDisableShadows = false;
+    try {
+      await corps(t);
+      // Laisse finir les minuteries, sinon l'essai se plaint à la fin.
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 12));
+    } finally {
+      debugDisableShadows = true;
+    }
+  });
+}
+
+/// Un iPhone de 390×845. Pour voir toute une longue page : une hauteur plus grande.
+void telephone(WidgetTester t, [double hauteur = 845]) {
+  t.view
+    ..physicalSize = Size(_largeur * 2, hauteur * 2)
+    ..devicePixelRatio = 2;
+  addTearDown(t.view.reset);
+}
+
+/// L'écran [page] dans l'appli. [onglet] : le menu du bas, avec l'onglet allumé (0 accueil, 1 calendrier, 2 stats) ; null : pas de menu.
+/// [reglages] : les fausses données, à prendre dans les essais du même écran (test/features/…).
+Widget appli(Widget page, {List<Override> reglages = const [], int? onglet}) {
+  final router = GoRouter(
+    initialLocation: '/avant/page',
+    routes: [
+      ShellRoute(
+        builder: (context, state, child) => onglet == null
+            ? child
+            : Scaffold(
+                backgroundColor: AppTheme.background,
+                body: SafeArea(child: child),
+                bottomNavigationBar:
+                    ShellBottomNav(selectedIndex: onglet, onSelect: (_) {}),
+              ),
+        routes: [
+          // La page est ouverte depuis une autre : sa flèche de retour est donc là.
+          GoRoute(
+            path: '/avant',
+            builder: (_, __) => const SizedBox(),
+            routes: [GoRoute(path: 'page', builder: (_, __) => page)],
+          ),
+        ],
+      ),
+    ],
+  );
+  return RepaintBoundary(
+    key: _cle,
+    child: ProviderScope(
+      key: UniqueKey(),
+      overrides: reglages,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        locale: const Locale('fr', 'FR'),
+        supportedLocales: const [Locale('fr', 'FR')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: AppTheme.light.copyWith(
+          scaffoldBackgroundColor: AppTheme.background,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          visualDensity: VisualDensity.standard,
+        ),
+        routerConfig: router,
+        // L'appli agrandit tous ses textes de 10 % (plus avec le nouveau design).
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(_texte * (nouveau ? 1 : 1.10))),
+          child: ColoredBox(color: AppTheme.background, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Laisse le temps aux données, aux images et aux animations d'arriver.
+Future<void> attends(WidgetTester t, [int dixiemes = 14]) async {
+  await t.pump(const Duration(milliseconds: 100));
+  await t.runAsync(() async {
+    for (final e in find.byType(Image).evaluate().toList()) {
+      await precacheImage((e.widget as Image).image, e, onError: (_, __) {});
+    }
+  });
+  for (var i = 0; i < dixiemes; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Rien ne déborde. Avec SORTIE, enregistre [nom].png, deux fois plus fin que
+/// l'écran.
+Future<void> photo(WidgetTester t, String nom) async {
+  await t.pump();
+  expect(t.takeException(), isNull, reason: nom);
+  final sortie = _sortie;
+  if (sortie == null) return;
+  final b = t.renderObject<RenderRepaintBoundary>(find.byKey(_cle));
+  await t.runAsync(() async {
+    final image = await b.toImage(pixelRatio: 2);
+    final o = await image.toByteData(format: ui.ImageByteFormat.png);
+    Directory(sortie).createSync(recursive: true);
+    File('$sortie/$nom.png').writeAsBytesSync(o!.buffer.asUint8List());
+  });
+}

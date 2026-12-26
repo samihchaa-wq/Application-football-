@@ -1,25 +1,34 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/equal_height_column.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_editor.dart';
+import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
 import 'package:petit_filet/features/badges/presentation/badge_text_editor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_threshold_editor.dart';
 import 'package:petit_filet/features/badges/presentation/locked_badge_emblem.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'badge_detail_nuit.dart';
 
 /// Ouvre la feuille de détail d'un badge : sa description, tout son barème
 /// (chaque palier + sa description) et, pour l'admin, les actions d'édition
 /// et d'attribution. [showLadder] à false n'affiche que le badge lui-même,
 /// sans les autres paliers de sa famille. [owned] à false montre l'emblème en
 /// noir et blanc, sous cadenas ; [showHolders] ajoute la liste des membres du
-/// club qui l'ont obtenu.
+/// club qui l'ont obtenu. [value] et [stars] : le badge tel qu'il a été gagné
+/// (nouveau design seulement).
 void showBadgeDetailSheet(
   BuildContext context,
   BadgeDef badge, {
   int? wonYear,
+  int? value,
+  int stars = 1,
   VoidCallback? onAward,
   bool isFeatured = false,
   bool showLadder = true,
@@ -27,6 +36,23 @@ void showBadgeDetailSheet(
   bool showHolders = false,
   VoidCallback? onToggleFeatured,
 }) {
+  if (NouveauDesign.actif && onAward == null) {
+    nuitFeuilleLibre<void>(
+      context,
+      contenu: (_) => BadgeDetailSheet(
+        badge: badge,
+        wonYear: wonYear,
+        value: value,
+        stars: stars,
+        isFeatured: isFeatured,
+        showLadder: showLadder,
+        owned: owned,
+        showHolders: showHolders,
+        onToggleFeatured: onToggleFeatured,
+      ),
+    );
+    return;
+  }
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -51,6 +77,8 @@ class BadgeDetailSheet extends ConsumerWidget {
     super.key,
     required this.badge,
     this.wonYear,
+    this.value,
+    this.stars = 1,
     this.onAward,
     this.isFeatured = false,
     this.showLadder = true,
@@ -63,6 +91,8 @@ class BadgeDetailSheet extends ConsumerWidget {
 
   /// Badge du Ballon d'or : année de la victoire de la personne affichée.
   final int? wonYear;
+  final int? value;
+  final int stars;
   final VoidCallback? onAward;
   final bool isFeatured;
   final bool showLadder;
@@ -107,6 +137,14 @@ class BadgeDetailSheet extends ConsumerWidget {
     // paliers : le palier en cours y est déjà mis en avant. L'administration
     // garde l'en-tête, qui porte les actions d'édition.
     final showHero = !showFamily || canEdit;
+
+    if (NouveauDesign.actif && !canEdit) {
+      return _FeuilleBadgeNuit(
+        feuille: this,
+        badge: currentBadge,
+        paliers: showFamily ? ladder : const [],
+      );
+    }
 
     return SafeArea(
       child: Padding(

@@ -1,3 +1,7 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -308,6 +312,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     return UnsavedChangesGuard(
       hasChanges: () => _hasUnsavedChanges,
       saving: _saving,
+      confirm: NouveauDesign.actif ? nuitQuitte : confirmDiscardChanges,
       child: _buildForm(context),
     );
   }
@@ -353,6 +358,16 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         .toList(growable: false);
 
     final busy = state.isLoading || _squadLimitLoading || _saving;
+    if (NouveauDesign.actif) {
+      return _nuit(
+        sportsEnabled: sportsEnabled,
+        opponents: opponents,
+        seasonRounds: seasonRounds,
+        canManage: canManage,
+        busy: busy,
+        error: state.error,
+      );
+    }
 
     return Scaffold(
       appBar: PfAppBar(
@@ -426,15 +441,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                                 ),
                               )
                               .toList(growable: false),
-                          onChanged: busy
-                              ? null
-                              : (value) {
-                                  setState(() {
-                                    _opponentId = value ?? '';
-                                    _refreshAddressForSelection();
-                                  });
-                                  _suggestOdds();
-                                },
+                          onChanged: busy ? null : _changeOpponent,
                           validator: (value) => value == null || value.isEmpty
                               ? 'Sélectionne un adversaire'
                               : null,
@@ -612,13 +619,161 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     );
   }
 
+  void _changeOpponent(String? value) {
+    setState(() {
+      _opponentId = value ?? '';
+      _refreshAddressForSelection();
+    });
+    _suggestOdds();
+  }
+
+  /// Le même formulaire, les mêmes réglages, dans le nouveau design.
+  Widget _nuit({
+    required bool sportsEnabled,
+    required List<Map<String, dynamic>> opponents,
+    required List<int?> seasonRounds,
+    required bool canManage,
+    required bool busy,
+    required String? error,
+  }) {
+    final adversaire = opponents
+        .where((o) => '${o['id']}' == _opponentId)
+        .map((o) => '${o['name']}')
+        .firstOrNull;
+    return Form(
+      key: _formKey,
+      autovalidateMode: _autovalidate,
+      child: NuitPage(
+        titre: _isInternal
+            ? 'Modifier · Entre nous'
+            : 'Modifier · ${widget.match!.opponentName ?? 'Match'}',
+        surRetour: () => Navigator.maybePop(context),
+        bas: NuitBouton.rouge(
+          _saving ? 'Enregistrement…' : 'Enregistrer',
+          occupe: busy,
+          onTap: canManage ? _submit : null,
+        ),
+        enfants: [
+          if (error != null) NuitAvis(texte: error),
+          if (!_isInternal) ...[
+            NuitBulleType<String>(
+              choix: const [
+                ('championnat', 'Championnat'),
+                ('amical', 'Amical'),
+              ],
+              valeur: _matchType,
+              onChange: busy ? null : _changeMatchKind,
+            ),
+            NuitBulleMatch(
+              adversaire: adversaire ??
+                  (_opponentId == widget.match!.opponentId
+                      ? widget.match!.opponentName ?? ''
+                      : ''),
+              aAdversaire: () => _opponentId.isNotEmpty,
+              onAdversaire: busy
+                  ? null
+                  : () async {
+                      final id = await nuitAdversaire(context, ref, opponents);
+                      if (id != null && mounted) _changeOpponent(id);
+                    },
+              domicile: _isHome,
+              onDomicile: busy ? null : _changeVenue,
+              maillot: _selectedJersey,
+              onMaillot: busy
+                  ? null
+                  : (option) => setState(() => _selectedJersey = option),
+            ),
+          ],
+          NuitBulleQuand(
+            debut: _kickoffAt,
+            onDate: busy ? null : _pickDate,
+            onHeure: busy ? null : _pickTime,
+            suite: [
+              MatchMeetingTimePicker(
+                kickoffAt: _kickoffAt,
+                customMeetingAt: _meetingAt,
+                enabled: !busy,
+                onChanged: (value) => setState(() => _meetingAt = value),
+              ),
+              if (_matchType == 'championnat' && !_isInternal)
+                NuitJournee(
+                  journee: _championshipRound,
+                  prises: seasonRounds,
+                  onChange: busy
+                      ? null
+                      : (v) => setState(() {
+                            _championshipRound = v;
+                            _roundController.text = '$v';
+                          }),
+                ),
+            ],
+          ),
+          NuitBulle(
+            titre: 'Convocations',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ConvocationLaunchPicker(
+                  kickoffAt: _kickoffAt,
+                  mode: _launchMode,
+                  customAt: _customLaunchAt,
+                  enabled: !busy,
+                  opensPredictions: !_isInternal &&
+                      ref.watch(
+                        clubModuleEnabledProvider(ClubModule.predictions),
+                      ),
+                  onModeChanged: (mode) => setState(() {
+                    _launchMode = mode;
+                    _launchScheduleChanged = true;
+                  }),
+                  onCustomAtChanged: (value) => setState(() {
+                    _customLaunchAt = value;
+                    _launchScheduleChanged = true;
+                  }),
+                ),
+                if (!_isInternal && sportsEnabled)
+                  NuitLigneCompteur(
+                    nom: 'Joueurs convoqués',
+                    compteur: NuitCompteur(
+                      nom: 'Joueurs convoqués',
+                      valeur: _squadLimitLoaded
+                          ? int.tryParse(_squadSizeController.text)
+                          : null,
+                      min: 1,
+                      max: 30,
+                      onChange: busy || !_squadLimitLoaded
+                          ? null
+                          : (v) => setState(
+                                () => _squadSizeController.text = '$v',
+                              ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          MatchAddressFields(
+            controller: _addressController,
+            enabled: !busy,
+            onEdited: () => _addressEditedByUser = true,
+            onPickVenue: () => _pickVenue(canManage),
+            showRemember: !_isInternal,
+            isHome: _isHome,
+            remember: _rememberAddressAsDefault,
+            onRememberChanged: (value) =>
+                setState(() => _rememberAddressAsDefault = value),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _createOpponent() async {
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: controller.dispose,
-        child: AlertDialog(
+        child: PfDialogue(
           scrollable: true,
           title: const Text('Nouvel adversaire'),
           content: TextField(
@@ -648,7 +803,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     if (alreadyExists) {
       final createAnyway = await showDialog<bool>(
             context: context,
-            builder: (dialogContext) => AlertDialog(
+            builder: (dialogContext) => PfDialogue(
               scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(

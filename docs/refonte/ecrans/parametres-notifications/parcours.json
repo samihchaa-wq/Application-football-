@@ -1,0 +1,9 @@
+{
+  "parametres": ["@sortir", "@sortir,@oui", "@installer,@tel/android", "@calendrier,@agenda/apple", "@calendrier,@change", "@calendrier,@change,@oui", ".ligne"],
+  "parametres-admin": ["^900", ".lignes .ligne"],
+  "calendrier": ["@agenda/google", "@agenda/outlook", "@agenda/lien"],
+  "installer": ["@non"],
+  "notifications": ["@repond/oui", "@repond/non", "@menage", "@menage,@termine", "@menage,@retour"],
+  "notifications-menage": ["@retire/fin", "@retire/fin,@barre", "@vide", "@vide,@oui", "@retire/dispo,@retire/compo,@retire/galette,@retire/fin,@retire/convoque"],
+  "notifications-panne": ["@reessaie", "@reessaie,!1000"]
+}

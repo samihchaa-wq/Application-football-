@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
@@ -64,6 +65,27 @@ class NotificationInboxButton extends ConsumerWidget {
       ),
     );
     void open() => context.push('/notifications');
+
+    if (NouveauDesign.actif && !showLabel) {
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          NuitIcone(
+            key: const ValueKey('notification-inbox-button'),
+            NuitIcones.notifications,
+            nom: unread > 0 ? 'Notifications' : label,
+            nombre: unread,
+            onTap: open,
+          ),
+          if (unread == 0 && deviceIsSilent)
+            const Positioned(
+              top: 6,
+              right: 6,
+              child: IgnorePointer(child: _SilentDeviceDot()),
+            ),
+        ],
+      );
+    }
 
     // Pas de Semantics(excludeSemantics) autour du bouton : il retirait
     // l'appui et le focus de l'arbre d'accessibilité, et la touche Tab

@@ -76,6 +76,35 @@ class NameWithBadges extends ConsumerWidget {
   }
 }
 
+/// Nouveau design : le badge porté par un joueur, seul. Rien s'il n'en a pas.
+class BadgeDuJoueur extends ConsumerWidget {
+  const BadgeDuJoueur({
+    required this.profileId,
+    required this.hauteur,
+    super.key,
+  });
+
+  final String? profileId;
+  final double hauteur;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final badge = ref
+        .watch(statisticsBadgeEmblemsProvider)
+        .asData
+        ?.value[profileId]
+        ?.firstOrNull;
+    if (badge == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: _BadgeChip(
+        badge: badge,
+        size: hauteur / badgeEmblemHeightRatio(hasStar: badge.hasStar),
+      ),
+    );
+  }
+}
+
 class _BadgeChip extends StatelessWidget {
   const _BadgeChip({required this.badge, required this.size});
 

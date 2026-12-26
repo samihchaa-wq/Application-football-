@@ -79,6 +79,7 @@ class _ProfileCard extends ConsumerStatefulWidget {
     required this.name,
     this.effectif,
     this.rosterPlayer,
+    super.key,
   });
 
   final AdminProfileItem profile;
@@ -99,6 +100,9 @@ class _ProfileCard extends ConsumerStatefulWidget {
 class _ProfileCardState extends ConsumerState<_ProfileCard> {
   late final TextEditingController _firstNameController;
   bool _savingFirstName = false;
+
+  /// La validation part : le bouton attend, sans pouvoir être touché deux fois.
+  bool _valide = false;
 
   String get _rosterFirstName =>
       widget.rosterPlayer?.firstName ?? widget.profile.firstName;
@@ -151,7 +155,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
       }
     }
 
-    Future<void> run(Future<void> Function() action, {String? success}) async {
+    Future<bool> run(Future<void> Function() action, {String? success}) async {
       try {
         await action();
         ref.invalidate(adminDashboardProvider);
@@ -159,11 +163,13 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(success)));
         }
+        return true;
       } catch (error) {
         if (context.mounted) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(humanizeError(error))));
         }
+        return false;
       }
     }
 
@@ -174,10 +180,13 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
       if (inRoster) {
         final confirmed = await _confirm(
           context,
-          'Retirer de l’effectif\u00A0?',
+          NouveauDesign.actif
+              ? 'Retirer ${profile.displayName} de l’effectif\u00A0?'
+              : 'Retirer de l’effectif\u00A0?',
           '${profile.displayName} ne fera plus partie de l’effectif de la '
-              'saison. Son compte, ses statistiques et son historique sont '
-              'conservés.',
+          'saison. Son compte, ses statistiques et son historique sont '
+          'conservés.',
+          oui: 'Retirer de l’effectif',
         );
         if (!confirmed) return;
       }
@@ -235,7 +244,9 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     ? 'Prénom de la fiche enregistré. Ce joueur a un compte : '
                         'l’appli affiche «\u00A0${player.displayName}\u00A0», le nom '
                         'qu’il a choisi sur son compte.'
-                    : 'Prénom de la fiche joueur enregistré.',
+                    : NouveauDesign.actif
+                        ? 'Prénom enregistré.'
+                        : 'Prénom de la fiche joueur enregistré.',
               ),
             ),
           );
@@ -275,6 +286,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
         context,
         repository,
         profileId: profile.id,
+        nom: profile.displayName,
       );
       if (choice == null) return;
       await run(
@@ -282,9 +294,13 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           profileId: profile.id,
           historicalId: choice.historicalId,
         ),
-        success: choice.historicalId == null
-            ? 'Historique détaché de ${profile.displayName}.'
-            : 'Historique rattaché à ${profile.displayName}.',
+        success: NouveauDesign.actif
+            ? choice.historicalId == null
+                ? 'Historique détaché.'
+                : 'Historique relié.'
+            : choice.historicalId == null
+                ? 'Historique détaché de ${profile.displayName}.'
+                : 'Historique rattaché à ${profile.displayName}.',
       );
       ref.invalidate(_adminHistoricalPlayersProvider);
     }
@@ -303,7 +319,11 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
               .saveForMember(profile.id, details);
           ref.invalidate(clubMemberContactsProvider);
         },
-        success: 'Coordonnées de ${profile.displayName} enregistrées.',
+        success: !NouveauDesign.actif
+            ? 'Coordonnées de ${profile.displayName} enregistrées.'
+            : details.phone == null
+                ? 'Numéro effacé.'
+                : 'Numéro enregistré.',
       );
     }
 
@@ -315,6 +335,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
           'Archiver ce compte\u00A0?',
           '${profile.displayName} ne pourra plus se connecter. '
               'Ses données seront conservées.',
+          oui: 'Archiver le compte',
         );
         if (!confirmed) return;
       }
@@ -330,15 +351,235 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
         'Supprimer ce compte\u00A0?',
         '${profile.displayName} perd son compte et quitte l’effectif, '
             'définitivement. Ses matchs et ses statistiques restent, sous le '
-            'nom «\u00A0Ancien joueur\u00A0».\n\n'
-            'Pour bloquer uniquement la connexion, utilise '
-            '«\u00A0Archiver\u00A0».',
+            'nom «\u00A0Ancien joueur\u00A0».'
+            '${NouveauDesign.actif ? ' Pour bloquer seulement la connexion, archive le compte.' : '\n\nPour bloquer uniquement la connexion, utilise '
+                '«\u00A0Archiver\u00A0».'}',
+        oui: 'Supprimer le compte',
       );
       if (!confirmed || !context.mounted) return;
       if (!await confirmTwoFactorForSensitiveAction(context, ref)) return;
+      final fait = await run(
+        () => repository.deleteAccount(profile.id),
+        success: 'Compte supprimé.',
+      );
+      // Avec le nouveau design, le membre a sa page : elle n'a plus d'objet.
+      if (fait && NouveauDesign.actif && context.mounted) {
+        Navigator.of(context).pop();
+      }
+    }
+
+    Future<void> changeAdmin() async {
+      final granting = profile.role != 'admin';
+      final titre = granting
+          ? 'Donner les droits d’administrateur\u00A0?'
+          : 'Retirer les droits d’administrateur\u00A0?';
+      final texte = granting
+          ? '${profile.displayName} pourra modifier les réglages, les matchs '
+              'et les comptes du club.'
+          : '${profile.displayName} ne pourra plus gérer le club.';
+      final confirmed = NouveauDesign.actif
+          ? await nuitQuestion(
+              context,
+              titre: titre,
+              texte: texte,
+              oui: granting ? 'Donner les droits' : 'Retirer les droits',
+            )
+          : await showDialog<bool>(
+                context: context,
+                builder: (dialogContext) => PfDialogue(
+                  scrollable: true,
+                  title: Text(titre),
+                  content: Text(texte),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      child: const Text('Annuler'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      child: Text(granting ? 'Donner' : 'Retirer'),
+                    ),
+                  ],
+                ),
+              ) ??
+              false;
+      if (!confirmed || !context.mounted) return;
+      await run(
+        () => repository.updateProfileRole(
+          profile.id,
+          granting ? 'admin' : 'pronostiqueur',
+        ),
+        success: 'Accès de ${profile.displayName} mis à jour.',
+      );
+    }
+
+    Future<void> valide() async {
+      final choice = await _askPlayerLink(context, ref, profile);
+      if (choice == null) return;
+      setState(() => _valide = true);
+      await run(
+        () async {
+          await repository.validateProfile(
+            profile.id,
+            seasonPlayerId: choice.seasonPlayerId,
+          );
+          final seasonId = choice.seasonId;
+          if (seasonId != null) {
+            ref.invalidate(rosterProvider(seasonId));
+          }
+        },
+        success: choice.seasonPlayerId == null
+            ? '${profile.displayName} peut maintenant se connecter.'
+            : '${profile.displayName} est validé et relié au joueur.',
+      );
+
+      if (mounted) setState(() => _valide = false);
+    }
+
+    Future<void> refuse() async {
+      final confirmed = await _confirm(
+        context,
+        NouveauDesign.actif
+            ? 'Refuser ${profile.displayName}\u00A0?'
+            : 'Refuser et supprimer ce compte\u00A0?',
+        NouveauDesign.actif
+            ? 'Son compte sera supprimé définitivement.'
+            : '${profile.displayName} sera supprimé définitivement.',
+        oui: 'Refuser et supprimer',
+      );
+      if (!confirmed || !context.mounted) return;
+      if (!await confirmTwoFactorForSensitiveAction(
+        context,
+        ref,
+      )) {
+        return;
+      }
       await run(
         () => repository.deleteAccount(profile.id),
         success: 'Compte supprimé.',
+      );
+    }
+
+    if (NouveauDesign.actif) {
+      if (policy.isPending) {
+        return _DemandeNuit(
+          profile: profile,
+          occupe: _valide,
+          surValide: policy.isSelf ? null : valide,
+          surRefuse: policy.isSelf ? null : refuse,
+        );
+      }
+      final player = rosterPlayer;
+      final modifiable = player != null &&
+          effectif != null &&
+          !policy.isArchived &&
+          !_savingFirstName;
+      return _FicheMembreNuit(
+        profile: profile,
+        joueur: player,
+        archive: policy.isArchived,
+        telephone: contact?.phone,
+        roles: [
+          (
+            nom: 'Effectif',
+            choisi: inRoster,
+            onTap: effectif == null || (policy.isArchived && !inRoster)
+                ? null
+                : () => toggleRoster(effectif!),
+          ),
+          (
+            nom: 'Admin',
+            choisi: profile.role == 'admin',
+            onTap: policy.isSelf || policy.isArchived ? null : changeAdmin,
+          ),
+          (
+            nom: 'Gardien',
+            choisi: player?.isGoalkeeper ?? false,
+            onTap: !modifiable
+                ? null
+                : () => updatePlayerRole(
+                      isGoalkeeper: !player.isGoalkeeper,
+                      isCoach: false,
+                    ),
+          ),
+          (
+            nom: 'Coach',
+            choisi: player?.isCoach ?? false,
+            onTap: !modifiable
+                ? null
+                : () => updatePlayerRole(
+                      isGoalkeeper: false,
+                      isCoach: !player.isCoach,
+                    ),
+          ),
+        ],
+        informations: [
+          NuitLigne(
+            nom: 'Prénom',
+            etat: _rosterFirstName,
+            onTap: !modifiable
+                ? null
+                : () async {
+                    final nom = await _demandePrenom(context, _rosterFirstName);
+                    if (nom == null) return;
+                    _firstNameController.text = nom;
+                    await saveFirstName();
+                  },
+          ),
+          NuitLigne(
+            nom: 'Photo',
+            onTap: player == null || effectif == null
+                ? null
+                : () => chooseRosterPhoto(
+                      context,
+                      ref,
+                      seasonId: effectif!.seasonId,
+                      player: player,
+                    ),
+          ),
+          NuitLigne(
+            key: ValueKey<String>('member-contact-${profile.id}'),
+            nom: 'Téléphone',
+            etat: contactsState.isLoading
+                ? 'Chargement…'
+                : contactsState.hasError
+                    ? 'Indisponible'
+                    : describeContact(contact) ?? 'Aucun numéro',
+            onTap: policy.isArchived ||
+                    contactsState.isLoading ||
+                    contactsState.hasError
+                ? null
+                : editContact,
+          ),
+          if (!policy.isSelf)
+            NuitLigne(
+              nom: 'Historique du club',
+              etat: historicalPlayers == null
+                  ? historicalPlayersState.hasError
+                      ? 'Indisponible'
+                      : 'Chargement…'
+                  : historicalPlayer?.name ?? 'Aucun',
+              onTap: modifyHistoricalLink,
+            ),
+        ],
+        compte: [
+          if (!policy.isSelf) ...[
+            if (policy.isArchived)
+              NuitLigne(nom: 'Réactiver le compte', onTap: archiveAccount)
+            else ...[
+              NuitLigne(
+                nom: 'Réinitialiser le mot de passe',
+                onTap: () => _resetPassword(context, ref, repository, profile),
+              ),
+              NuitLigne(nom: 'Archiver le compte', onTap: archiveAccount),
+            ],
+            NuitLigne(
+              key: const Key('admin-member-delete'),
+              nom: 'Supprimer le compte',
+              onTap: deleteAccount,
+            ),
+          ],
+        ],
       );
     }
 
@@ -497,54 +738,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                       selected: profile.role == 'admin',
                       onSelected: policy.isSelf || policy.isArchived
                           ? null
-                          : (_) async {
-                              final granting = profile.role != 'admin';
-                              final confirmed = await showDialog<bool>(
-                                    context: context,
-                                    builder: (dialogContext) => AlertDialog(
-                                      scrollable: true,
-                                      title: Text(
-                                        granting
-                                            ? 'Donner les droits d’administrateur\u00A0?'
-                                            : 'Retirer les droits d’administrateur\u00A0?',
-                                      ),
-                                      content: Text(
-                                        granting
-                                            ? '${profile.displayName} pourra '
-                                                'modifier les réglages, les '
-                                                'matchs et les comptes du club.'
-                                            : '${profile.displayName} ne '
-                                                'pourra plus gérer le club.',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.of(
-                                            dialogContext,
-                                          ).pop(false),
-                                          child: const Text('Annuler'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () => Navigator.of(
-                                            dialogContext,
-                                          ).pop(true),
-                                          child: Text(
-                                            granting ? 'Donner' : 'Retirer',
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ) ??
-                                  false;
-                              if (!confirmed || !context.mounted) return;
-                              await run(
-                                () => repository.updateProfileRole(
-                                  profile.id,
-                                  granting ? 'admin' : 'pronostiqueur',
-                                ),
-                                success:
-                                    'Accès de ${profile.displayName} mis à jour.',
-                              );
-                            },
+                          : (_) => changeAdmin(),
                     ),
                   ),
                 ),
@@ -691,44 +885,8 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
                     const SizedBox(height: 6),
                     _PendingProfileActions(
                       profile: profile,
-                      onValidate: () async {
-                        final choice =
-                            await _askPlayerLink(context, ref, profile);
-                        if (choice == null) return;
-                        await run(
-                          () async {
-                            await repository.validateProfile(
-                              profile.id,
-                              seasonPlayerId: choice.seasonPlayerId,
-                            );
-                            final seasonId = choice.seasonId;
-                            if (seasonId != null) {
-                              ref.invalidate(rosterProvider(seasonId));
-                            }
-                          },
-                          success: choice.seasonPlayerId == null
-                              ? '${profile.displayName} peut maintenant se connecter.'
-                              : '${profile.displayName} est validé et relié au joueur.',
-                        );
-                      },
-                      onReject: () async {
-                        final confirmed = await _confirm(
-                          context,
-                          'Refuser et supprimer ce compte\u00A0?',
-                          '${profile.displayName} sera supprimé définitivement.',
-                        );
-                        if (!confirmed || !context.mounted) return;
-                        if (!await confirmTwoFactorForSensitiveAction(
-                          context,
-                          ref,
-                        )) {
-                          return;
-                        }
-                        await run(
-                          () => repository.deleteAccount(profile.id),
-                          success: 'Compte supprimé.',
-                        );
-                      },
+                      onValidate: valide,
+                      onReject: refuse,
                     ),
                   ],
                 ],

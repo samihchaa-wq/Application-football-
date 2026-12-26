@@ -1,6 +1,55 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Actualisé le 23 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+**Actualisé le 25 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
+
+## Revue du 26 décembre 2026, PR #660 en brouillon
+
+- La référence d’intégration est `codex/integration-refonte-a-b-c-d`. La #659 y est incluse. Aucune fusion ni activation. Vérifier la PR et ses contrôles à jour avant toute décision.
+- L’admin garde 13 réglages. 57 choix ont été supprimés volontairement. Le catalogue et les fonctions côté serveur restent distincts des contrôles de l’interface. Voir `refonte/ecrans/reglages-club/decisions.md`.
+- Tests ciblés sur la fiche, le profil et les réglages, dont écran de 320 points avec texte à 160 %. Captures sur données fictives. Tester encore les interactions tactiles, les transitions réelles, les badges de présence et l’avatar après migration sur un club de démonstration.
+- Brésilienne de l’accueil et moteur web alignés. Le dessin du joueur est inchangé. Vérifier avec Node `docs/refonte/sources/1-accueil/essais/bresilienne.cjs` puis `docs/refonte/sources/1-accueil/essais/mouvement.cjs`. Ce dernier vérifie la continuité des positions, la longueur des segments des jambes et une sélection de contacts. Ce n’est pas une validation anatomique de chaque échange.
+
+## Les quatre lots réunis (25 décembre 2026, branche claude/eager-meitner-aiuk3o)
+
+**Demande de Samih** : finir le nouveau design. Les lots A, B, C et D sont réunis sur cette branche ; le Live et le compte rendu, qui manquaient au lot D, y sont écrits. Rien dans `main`, rien en ligne, aucune migration appliquée.
+
+- Détail écran par écran : `refonte/lots/A.md` à `D.md`.
+- Live et compte rendu partagent le terrain du lot C (`terrain_nuit.dart`, partie `terrain_nuit_live.dart` : banc à gauche, terrain qui reste à l'écran, repères de passage, prénoms sans photo). Leurs bulles : `live_nuit.dart` et `rendu_nuit.dart`. Leurs essais en photos : `live_test.dart` et `compte_rendu_test.dart`, dans `test/architecture/nouveau_design/`.
+- « Calendrier » s'ouvre aussi dans le nouveau dessin quand on vient d'un lien vers un match (`pronos_hub_page.dart`).
+
+**Reste** :
+
+1. Essais sur de vrais téléphones : la liste est dans les quatre notes de lot.
+2. Vérifier les réglages du lot D validés le 26 décembre dans la PR #660 (heure, convoqués, saison, maillot).
+3. Deux animations de maquette pas faites : de l'accueil vers la fiche du match (lot C), et du compte rendu validé vers la page du match terminé (lot D).
+4. Les quatre badges « jours sur l'appli » : la base compte déjà ces jours, mais ces badges apparaîtraient aussi dans les clubs restés à l'ancien dessin. Samih décide d'abord.
+5. Mise en ligne seulement après le « oui » de Samih : migrations d'abord, club de démo d'abord, puis les réglages cachés que le club a changés.
+
+## Nouveau design : où en est le code (24 décembre 2026)
+
+Branche `claude/adoring-noether-snpkhc`. PR 659, en brouillon.
+Rien n'est en ligne, rien n'est fusionné, la migration de l'interrupteur n'est appliquée nulle part.
+
+- **Lot A écrit en entier**, accueil 3D, avatars et gestionnaire compris.
+  Détail et reste à faire : `refonte/lots/A.md`.
+- **La suite** : voir la section du dessus, les quatre lots sont réunis.
+- Poids de l'appli web, sans le gestionnaire neuf (chargé à part) : 5,1 Mo
+  (limite 6), 1,46 Mo compressé (limite 1,7).
+- **Lots B, C, D** : voir `refonte/LOTS.md`, un par compte d'IA.
+- **Avant d'allumer un club** : migration d'abord, club de démo d'abord, puis
+  vérifier les réglages cachés que le club a changés.
+
+## Refonte visuelle : maquettes (24/12/2026, branche claude/epic-ptolemy-bxwum6)
+
+- **Rien n'a changé dans l'appli.** Il n'y a que des maquettes, et un dossier qui permet à deux assistants de dessiner de la même main : `docs/refonte/`.
+- À lire dans l'ordre : `docs/refonte/LISEZ-MOI.md` (règles, DA, méthode, outils), puis `docs/refonte/ETAT.md` (qui fait quel écran, ce qui est validé).
+- Validés : l'accueil et les écrans 2 à 33, réunis sur cette branche. Les pages sont dans `docs/refonte/valides/` et `docs/refonte/ecrans/`. La page vitrine (1) se fait tout à la fin, quand le reste est fini.
+- Partage : accueil et écrans 1 à 5 ici, 6 à 33 par un second compte Claude, qui a fini.
+- **Relais du 24/12/2026 : le second Claude reprend tout.** Commencer par « Relais » dans `docs/refonte/ETAT.md` ; première tâche, finir la maquette des niveaux de jonglage (`docs/refonte/ecrans/jonglage`). Sources de l'accueil et des écrans 2 à 5 : `docs/refonte/sources/`.
+- Règle : pas de code de l'appli avant un accord explicite, puis un plan.
+- À voir avec la personne avant la vitrine : les niveaux de jonglage (règle donnée, maquette presque finie) ; l'avatar de chacun sur l'accueil et à la place des photos ; le terrain aéré de la composition pour le Live et le compte rendu. Détail dans `ETAT.md`.
+- Défaut trouvé dans l'appli actuelle, non corrigé : dans le compte rendu, un joueur convoqué ne peut pas être retiré (toucher un remplaçant n'ouvre jamais la question « Retirer … ? »). La maquette lui donne un bouton visible.
+- Pas vérifié : la fluidité des maquettes sur un vrai iPhone.
 
 ## Logos, badges et photos nets (23/12/2026, branche claude/charming-wozniak-wdp44x)
 

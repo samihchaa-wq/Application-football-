@@ -1,0 +1,19 @@
+/* ---------- son visage, en image fixe ------------------------------------------------------------------
+   PF.visages(liste) : des portraits, [[canevas, a], …]. Sans fond : juste la tête et le haut du maillot.
+   a = {peau, ch, cf, ba} : peau, couleur et coupe de cheveux, barbe ; gb : 1 s'il est gardien, il porte alors le maillot de gardien */
+let ten,gants;
+function pret(){
+ if(R!==null)return R;
+ try{
+  const cv=document.createElement('canvas'),gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,200);cam.up.set(0,0,-1);cam.position.set(0,100,0);cam.lookAt(0,0,0);
+  R={cv,gl,sc,cam};R.G=pieces(260,20,5);R.H=pieces(120,26,9);for(const q of[R.G,R.H])sc.add(q.M,q.B);gl.setClearColor(0,0);
+  ten=PF.tenue('#d71932','#ffffff');gants=PF.tenue('#ffc21f','#1d2622',0,1);
+  cv.addEventListener('webglcontextlost',e=>e.preventDefault());
+ }catch(e){R=false;console.warn('avatar',e)}
+ return R}
+/* le cadre : largeur et hauteur en pixels, p pixels par mètre, z au milieu */
+function cadre(w,h,d,p,z){const{gl,cam}=R;gl.setPixelRatio(d);gl.setSize(w,h,false);cam.position.set(0,100,z);cam.projectionMatrix.makeOrthographic(-w/2/p,w/2/p,h/2/p,-h/2/p,.1,200);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();TRAIT.value=1.15/p}
+PF.visages=L=>{if(!pret())return;const d=Math.min(3,devicePixelRatio||1);
+ for(const[c,a]of L){const w=c.clientWidth||76,h=c.clientHeight||76;cadre(w,h,d,h/.74,-1.30*SI);
+  R.G.vide();R.H.vide();corps(Object.assign({x:0,z:0,y:0,d:PI/2,s:1,t:0,id:1,sh:'#ffd23c',ten:a.gb?gants:ten,gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},a));R.G.fin();R.H.fin();
+  R.gl.render(R.sc,R.cam);c.width=w*d;c.height=h*d;c.getContext('2d').drawImage(R.cv,0,0)}};

@@ -1,3 +1,5 @@
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'dart:convert';
@@ -14,8 +16,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Contrat du club (preuve d'acceptation, nouvelle version à accepter),
 /// export des données et demande d'arrêt ou de suppression du club.
+enum ClubContractPart { tout, contrat, donnees }
+
 class ClubContractSection extends ConsumerStatefulWidget {
-  const ClubContractSection({super.key});
+  const ClubContractSection({this.partie = ClubContractPart.tout, super.key});
+
+  /// Nouveau design : le contrat et les données du club sont deux bulles.
+  final ClubContractPart partie;
 
   @override
   ConsumerState<ClubContractSection> createState() =>
@@ -25,6 +32,7 @@ class ClubContractSection extends ConsumerStatefulWidget {
 class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
   bool _busy = false;
   bool _agreed = false;
+  bool _oubli = false;
 
   void _message(String text) {
     ScaffoldMessenger.of(context)
@@ -73,9 +81,190 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
     }
   }
 
+  static String _version(String v) {
+    final jour = DateTime.tryParse(v);
+    return jour == null
+        ? legalVersionDate(v)
+        : nuitJourEnMots(jour, annee: true);
+  }
+
+  Widget _nuitContrat(AsyncValue<ClubContract> contrat) {
+    final lire = NuitLignes([
+      NuitLigne(
+        nom: 'Lire les conditions d’abonnement',
+        onTap: () => context.push('/legal/cgv'),
+      ),
+      NuitLigne(
+        nom: 'Lire l’accord sur les données',
+        onTap: () => context.push('/legal/donnees-club'),
+      ),
+    ]);
+    return contrat.when(
+      skipLoadingOnRefresh: true,
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => NuitBulle(
+        titre: 'Contrat',
+        interieur: NuitBulle.dans,
+        child: Text(
+          'Contrat indisponible pour le moment.',
+          style: NuitTexte.texte.enGris,
+        ),
+      ),
+      data: (value) {
+        final version = value.acceptedVersion;
+        final accepte = version == clubContractVersion;
+        // Un seul bouton rouge par écran : payer passe avant.
+        final aPayer =
+            switch (ref.watch(clubSubscriptionProvider).valueOrNull) {
+          null => false,
+          final a => a.state == ClubSubscriptionState.active
+              ? a.renewalDueBy(DateTime.now())
+              : a.state != ClubSubscriptionState.canceled,
+        };
+        void accepter() {
+          if (_agreed) {
+            _accept();
+          } else {
+            setState(() => _oubli = true);
+          }
+        }
+
+        return NuitBulle(
+          titre: accepte ? 'Contrat' : 'Contrat à accepter',
+          teinte: accepte ? NuitTeinte.ardoise : NuitTeinte.or,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: NuitBulle.dans,
+                child: Text(
+                  accepte
+                      ? 'Version du ${_version(version!)} acceptée pour le '
+                          'club.'
+                      : version == null
+                          ? 'Personne n’a encore accepté les conditions '
+                              'd’abonnement pour ce club.'
+                          : 'Les conditions ont changé depuis ton '
+                              'acceptation, version du ${_version(version)}.',
+                  key: Key(
+                    accepte
+                        ? 'club-contract-accepted'
+                        : 'club-contract-to-accept',
+                  ),
+                  style: NuitTexte.texte.enGris,
+                ),
+              ),
+              const Divider(height: 1),
+              lire,
+              if (!accepte) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: NuitBulle.dans,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      NuitCoche(
+                        key: const Key('club-contract-agree'),
+                        texte: 'J’agis au nom du club et j’accepte pour lui '
+                            'les conditions d’abonnement et l’accord sur les '
+                            'données.',
+                        valeur: _agreed,
+                        onChange: _busy
+                            ? null
+                            : (v) => setState(() {
+                                  _agreed = v;
+                                  _oubli = false;
+                                }),
+                      ),
+                      if (_oubli)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            'Coche la case pour accepter.',
+                            style: NuitTexte.petit
+                                .copyWith(color: NuitCouleurs.non),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      if (aPayer)
+                        NuitBouton.noir(
+                          'Accepter',
+                          key: const Key('club-contract-accept'),
+                          occupe: _busy,
+                          onTap: accepter,
+                        )
+                      else
+                        NuitBouton.rouge(
+                          'Accepter',
+                          key: const Key('club-contract-accept'),
+                          occupe: _busy,
+                          onTap: accepter,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _nuitDonnees() => NuitBulle(
+        titre: 'Données du club',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NuitLigne(
+              key: const Key('club-export-data'),
+              icone: NuitIcones.telecharger,
+              nom: 'Télécharger les données du club',
+              chevron: false,
+              occupe: _busy,
+              onTap: _export,
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: NuitBulle.dans,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'L’abonnement ne se renouvelle pas tout seul. Pour '
+                    'l’arrêter, il suffit de ne pas repayer.',
+                    style: NuitTexte.texte.enGris,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Pour supprimer le club et toutes ses données, '
+                    'écris-nous. Nous répondons sous un mois.',
+                    style: NuitTexte.texte.enGris,
+                  ),
+                  const SizedBox(height: 12),
+                  NuitBouton.noir(
+                    'Demander la suppression du club',
+                    key: const Key('club-deletion-request'),
+                    onTap: () => launchUrl(
+                      SupportContact.mailtoUri(
+                        'Suppression du club et de ses données',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif && widget.partie == ClubContractPart.donnees) {
+      return _nuitDonnees();
+    }
     final contract = ref.watch(clubContractProvider);
+    if (NouveauDesign.actif) return _nuitContrat(contract);
     final upToDate =
         contract.valueOrNull?.acceptedVersion == clubContractVersion;
     return PfBubble(

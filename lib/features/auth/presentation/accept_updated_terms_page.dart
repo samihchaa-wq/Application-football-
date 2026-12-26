@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/consent_fields.dart';
@@ -27,6 +28,9 @@ class _AcceptUpdatedTermsPageState
   bool _busy = false;
   bool _ageInitialized = false;
 
+  /// Touché trop tôt : ce qui manque s'écrit dessous (nouveau design).
+  bool _manque = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -48,7 +52,10 @@ class _AcceptUpdatedTermsPageState
 
   Future<void> _accept() async {
     final age = _age;
-    if (age == null || !_accepted) return;
+    if (age == null || !_accepted) {
+      if (NouveauDesign.actif) setState(() => _manque = true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       await ref.read(personalDataRepositoryProvider).acceptTerms(
@@ -96,6 +103,8 @@ class _AcceptUpdatedTermsPageState
     // Première connexion : aucune version n'a encore été acceptée.
     final firstTime =
         ref.watch(authControllerProvider).profile?.termsVersion == null;
+
+    if (NouveauDesign.actif) return _nuit(firstTime);
 
     return Scaffold(
       body: SafeArea(
@@ -200,4 +209,84 @@ class _AcceptUpdatedTermsPageState
       ),
     );
   }
+
+  Widget _nuit(bool premiere) => NuitPage(
+        titre: premiere ? 'Avant de commencer' : 'Les conditions ont changé',
+        retour: false,
+        bas: NuitBouton.rouge(
+          'Accepter et continuer',
+          key: const Key('accept-updated-terms'),
+          occupe: _busy,
+          onTap: _accept,
+        ),
+        enfants: [
+          NuitBulle(
+            interieur: NuitBulle.dans,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  premiere
+                      ? 'Pour utiliser l’application, lis les conditions '
+                          'd’utilisation et la politique de confidentialité, '
+                          'puis accepte-les.'
+                      : 'Les conditions d’utilisation ou la politique de '
+                          'confidentialité ont été mises à jour. Pour '
+                          'continuer à utiliser l’application, lis-les et '
+                          'accepte la nouvelle version.',
+                  style: NuitTexte.texte.enGris,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Version du ${nuitJourEnMots(DateTime.parse(legalVersion), annee: true)}',
+                  style: NuitTexte.petit.enGris,
+                ),
+              ],
+            ),
+          ),
+          ConsentFields(
+            ageConfirmation: _age,
+            acceptedTerms: _accepted,
+            enabled: !_busy,
+            onAgeChanged: (value) => setState(() => _age = value),
+            onTermsChanged: (value) => setState(() => _accepted = value),
+            manqueAge: _manque && _age == null
+                ? 'Indique si tu as 15 ans ou plus.'
+                : null,
+            manqueAccord: _manque && !_accepted
+                ? 'Coche cette case pour continuer.'
+                : null,
+          ),
+          NuitBulle(
+            titre: 'Tu ne veux pas accepter\u00A0?',
+            interieur: NuitBulle.dans,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Tu peux supprimer ton compte, ou simplement te '
+                  'déconnecter.',
+                  style: NuitTexte.texte.enGris,
+                ),
+                const SizedBox(height: 12),
+                NuitDuo(
+                  NuitBouton.noir(
+                    'Me déconnecter',
+                    key: const Key('updated-terms-sign-out'),
+                    onTap: _busy
+                        ? null
+                        : () =>
+                            ref.read(authControllerProvider.notifier).signOut(),
+                  ),
+                  NuitBouton.noir(
+                    'Supprimer mon compte',
+                    key: const Key('updated-terms-delete-account'),
+                    onTap: _busy ? null : _delete,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
 }

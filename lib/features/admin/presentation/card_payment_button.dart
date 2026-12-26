@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'dart:async';
 
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -65,6 +66,16 @@ class _CardPaymentButtonState extends ConsumerState<CardPaymentButton> {
   @override
   Widget build(BuildContext context) {
     final amount = widget.amountCents;
+    if (NouveauDesign.actif) {
+      return NuitBouton.rouge(
+        amount == null
+            ? 'Payer par carte'
+            : 'Payer ${formatEuros(amount)} par carte',
+        key: const Key('club-pay-by-card'),
+        occupe: _busy,
+        onTap: () => unawaited(_pay()),
+      );
+    }
     return FilledButton(
       key: const Key('club-pay-by-card'),
       onPressed: _busy ? null : () => unawaited(_pay()),

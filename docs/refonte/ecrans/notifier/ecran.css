@@ -1,0 +1,22 @@
+/* Envoyer une notification */
+.no-champs{display:grid;gap:12px}
+.no-champs .champ{margin-top:0}
+.no-champs textarea{min-height:112px;line-height:23px}
+.no-n{display:block;min-height:19px;margin-top:5px;font-size:var(--petit);line-height:19px;text-align:right;color:var(--gris)}
+.no-n:empty{display:none}
+.no-c{display:grid;grid-template-columns:4fr 3fr 3fr;gap:8px;padding:10px 10px 0}
+.no-c .noir{padding-left:4px;padding-right:4px}
+.no-c [aria-pressed=true]{background:var(--rouge);color:#fff}
+.stage .no-vu{margin:4px 0 14px;padding:12px var(--m);border-radius:16px;background:var(--sol);text-align:left}
+.stage .no-vu b{display:block;font-weight:500;color:var(--encre);overflow-wrap:anywhere}
+.stage .no-vu p{margin:2px 0 0;overflow-wrap:anywhere}
+.no-note{margin:0 calc(var(--e) + var(--m)) 12px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.stage .no-f{margin:0;padding:8px var(--m) 0;color:var(--perdu)}
+.stage .no-f:empty{display:none}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
+.gens .coche{padding:7px var(--m);min-height:58px}
+.gens .coche i.av{width:44px;height:44px;border-radius:50%;box-shadow:none;background:rgba(255,255,255,.15)}
+.gens i.av.ph,.gens .coche i.av.ph{width:44px;height:44px;border-radius:0;background:none!important}
+.gens small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}

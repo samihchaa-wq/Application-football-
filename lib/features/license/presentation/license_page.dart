@@ -1,3 +1,7 @@
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,26 +64,47 @@ class _LicensePageState extends ConsumerState<LicensePage> {
   }
 
   Future<void> _editExpense(LicenseExpense expense, String seasonId) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('Renommer'),
-              onTap: () => Navigator.pop(context, 'rename'),
+    final choice = NouveauDesign.actif
+        ? await nuitFeuille<String>(
+            context,
+            titre: expense.label,
+            contenu: (context) => NuitLignesFeuille([
+              NuitLigne(
+                icone: NuitIcones.modifier,
+                nom: 'Renommer',
+                onTap: () => Navigator.pop(context, 'rename'),
+              ),
+              NuitLigne(
+                icone: NuitIcones.poubelle,
+                nom: 'Supprimer cette dépense',
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
+            ]),
+            bas: (context) => NuitBouton.noir(
+              'Fermer',
+              onTap: () => Navigator.pop(context),
             ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline),
-              title: const Text('Supprimer cette dépense'),
-              onTap: () => Navigator.pop(context, 'delete'),
+          )
+        : await showModalBottomSheet<String>(
+            context: context,
+            builder: (_) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: const Text('Renommer'),
+                    onTap: () => Navigator.pop(context, 'rename'),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: const Text('Supprimer cette dépense'),
+                    onTap: () => Navigator.pop(context, 'delete'),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
-    );
+          );
     if (!mounted || choice == null) return;
     final repository = ref.read(licenseRepositoryProvider);
     if (choice == 'rename') {
@@ -90,7 +115,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     } else {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
+        builder: (context) => PfDialogue(
           scrollable: true,
           title: Text('Supprimer «\u00A0${expense.label}\u00A0» ?'),
           content: const Text(
@@ -102,7 +127,9 @@ class _LicensePageState extends ConsumerState<LicensePage> {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Supprimer'),
+              child: Text(
+                NouveauDesign.actif ? 'Supprimer la dépense' : 'Supprimer',
+              ),
             ),
           ],
         ),
@@ -116,6 +143,32 @@ class _LicensePageState extends ConsumerState<LicensePage> {
   @override
   Widget build(BuildContext context) {
     final seasonAsync = ref.watch(openSeasonIdProvider);
+    if (NouveauDesign.actif) {
+      return seasonAsync.when(
+        skipLoadingOnRefresh: true,
+        loading: () => _nuitSeule(
+          const PfDelayedReveal(child: NuitSeule.attend()),
+        ),
+        error: (error, _) => _nuitPanne(
+          error,
+          () => ref.invalidate(openSeasonIdProvider),
+        ),
+        data: (seasonId) => seasonId == null
+            ? _nuitSeule(
+                NuitSeule(
+                  icone: NuitIcones.calendarMonth,
+                  titre: 'Aucune saison ouverte',
+                  texte: 'Les licences se comptent saison par saison. '
+                      'Ouvre d’abord une saison.',
+                  bouton: NuitBouton.noir(
+                    'Voir les saisons',
+                    onTap: () => context.push('/admin/season'),
+                  ),
+                ),
+              )
+            : _body(seasonId),
+      );
+    }
     return Scaffold(
       appBar: PfAppBar(title: const Text('Licence')),
       body: seasonAsync.when(
@@ -131,6 +184,196 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     );
   }
 
+  Widget _nuitSeule(Widget w) => NuitPage(
+        titre: 'Licences et dépenses',
+        centre: true,
+        enfants: [w],
+      );
+
+  Widget _nuitPanne(Object error, VoidCallback surReessai) => _nuitSeule(
+        NuitSeule(
+          icone: NuitIcones.sansReseau,
+          titre: 'Impossible de charger les licences',
+          texte: humanizeError(error),
+          bouton: NuitBouton.noir('Réessayer', onTap: surReessai),
+        ),
+      );
+
+  Widget _nuit({
+    required String seasonId,
+    required List<RosterPlayer> players,
+    required List<RosterPlayer> shown,
+    required SeasonLicenses paid,
+    required List<LicenseExpense> expenses,
+    required bool Function(RosterPlayer) upToDate,
+    required Future<void> Function() relit,
+  }) {
+    final repository = ref.read(licenseRepositoryProvider);
+    Widget total(String nom, int n, {VoidCallback? onTap}) => Semantics(
+          container: true,
+          button: onTap != null,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 9, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(nom, style: NuitTexte.texte),
+                        const SizedBox(height: 7),
+                        _Jauge(players.isEmpty ? 0 : n / players.length),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text('$n sur ${players.length}', style: NuitTexte.texte),
+                  const SizedBox(width: 12),
+                  if (onTap == null)
+                    const SizedBox(width: 22)
+                  else
+                    const Icon(
+                      NuitIcones.suiv,
+                      size: 22,
+                      color: NuitCouleurs.gris,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+    return NuitPage(
+      titre: 'Licences et dépenses',
+      surTire: relit,
+      enfants: [
+        NuitBulle(
+          titre: 'Payé cette saison',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NuitLignes([
+                total(
+                  'Licence',
+                  players.where((p) => paid.hasPaidLicense(p.id)).length,
+                ),
+                for (final e in expenses)
+                  total(
+                    e.label,
+                    players
+                        .where((p) => paid.hasPaidExpense(e.id, p.id))
+                        .length,
+                    onTap: () => _editExpense(e, seasonId),
+                  ),
+              ]),
+              const Divider(height: 1),
+              Padding(
+                padding: NuitBulle.dans,
+                child: NuitBouton.noir(
+                  'Ajouter une dépense',
+                  icone: NuitIcones.ajouter,
+                  onTap: () => _addExpense(seasonId),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (players.isNotEmpty)
+          NuitOnglets<bool>(
+            nom: 'Joueurs affichés',
+            choix: [
+              (false, 'Tous (${players.length})'),
+              (true, 'Impayés (${players.where((p) => !upToDate(p)).length})'),
+            ],
+            valeur: _onlyUnpaid,
+            onChange: (v) => setState(() => _onlyUnpaid = v),
+          ),
+        if (players.isEmpty)
+          NuitSeule(
+            icone: NuitIcones.groupe,
+            titre: 'Aucun joueur dans l’effectif',
+            texte: 'Ajoute les joueurs de la saison, ils apparaîtront ici.',
+            bouton: NuitBouton.noir(
+              'Voir l’effectif',
+              onTap: () => context.push('/admin'),
+            ),
+          )
+        else if (shown.isEmpty)
+          const NuitSeule(
+            icone: NuitIcones.check,
+            titre: 'Tout le monde est à jour',
+            texte: 'Plus aucun paiement n’est attendu.',
+          )
+        else
+          NuitBulle(
+            child: NuitLignes([
+              for (final p in shown)
+                Padding(
+                  key: ValueKey(p.id),
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          PlayerAvatar(
+                            photoUrl: p.photoUrl,
+                            name: p.displayName,
+                            lastName: p.lastName,
+                            isGoalkeeper: p.isGoalkeeper,
+                            size: 44,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _playerName(p),
+                              style: NuitTexte.texte.enDemi,
+                            ),
+                          ),
+                          if (upToDate(p))
+                            Text(
+                              'À jour',
+                              style: NuitTexte.petit
+                                  .copyWith(color: NuitCouleurs.gagne),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _Paiement(
+                            'Licence',
+                            pour: _playerName(p),
+                            paye: paid.hasPaidLicense(p.id),
+                            onChange: (v) => _run(
+                              () => repository.setLicensePaid(p.id, v),
+                              seasonId: seasonId,
+                            ),
+                          ),
+                          for (final e in expenses)
+                            _Paiement(
+                              e.label,
+                              pour: _playerName(p),
+                              paye: paid.hasPaidExpense(e.id, p.id),
+                              onChange: (v) => _run(
+                                () => repository.setExpensePaid(e.id, p.id, v),
+                                seasonId: seasonId,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+            ]),
+          ),
+      ],
+    );
+  }
+
   Widget _body(String seasonId) {
     final rosterAsync = ref.watch(rosterProvider(seasonId));
     final licensesAsync = ref.watch(seasonLicensesProvider(seasonId));
@@ -138,20 +381,26 @@ class _LicensePageState extends ConsumerState<LicensePage> {
 
     final error =
         rosterAsync.error ?? licensesAsync.error ?? expensesAsync.error;
+    void relance() {
+      ref.invalidate(rosterProvider(seasonId));
+      ref.invalidate(seasonLicensesProvider(seasonId));
+      ref.invalidate(licenseExpensesProvider(seasonId));
+    }
+
+    if (error != null && NouveauDesign.actif) return _nuitPanne(error, relance);
     if (error != null) {
       return _Message(
         'Impossible de charger les licences. ${humanizeError(error)}',
-        onRetry: () {
-          ref.invalidate(rosterProvider(seasonId));
-          ref.invalidate(seasonLicensesProvider(seasonId));
-          ref.invalidate(licenseExpensesProvider(seasonId));
-        },
+        onRetry: relance,
       );
     }
     final roster = rosterAsync.asData?.value;
     final paid = licensesAsync.asData?.value;
     final expenses = expensesAsync.asData?.value;
     if (roster == null || paid == null || expenses == null) {
+      if (NouveauDesign.actif) {
+        return _nuitSeule(const PfDelayedReveal(child: NuitSeule.attend()));
+      }
       return const Center(child: PfProgressIndicator());
     }
 
@@ -164,13 +413,24 @@ class _LicensePageState extends ConsumerState<LicensePage> {
         _onlyUnpaid ? players.where((p) => !upToDate(p)).toList() : players;
     final repository = ref.read(licenseRepositoryProvider);
 
+    Future<void> relit() async {
+      relance();
+      await ref.read(seasonLicensesProvider(seasonId).future);
+    }
+
+    if (NouveauDesign.actif) {
+      return _nuit(
+        seasonId: seasonId,
+        players: players,
+        shown: shown,
+        paid: paid,
+        expenses: expenses,
+        upToDate: upToDate,
+        relit: relit,
+      );
+    }
     return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(rosterProvider(seasonId));
-        ref.invalidate(licenseExpensesProvider(seasonId));
-        ref.invalidate(seasonLicensesProvider(seasonId));
-        await ref.read(seasonLicensesProvider(seasonId).future);
-      },
+      onRefresh: relit,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
@@ -349,31 +609,143 @@ class _LabelDialogState extends State<_LabelDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PfDialogue(
         scrollable: true,
         title: Text(widget.title),
-        content: TextField(
-          controller: _controller,
-          autofocus: true,
-          maxLength: 60,
-          decoration: InputDecoration(
-            labelText: 'Nom de la dépense',
-            errorText: _error,
-          ),
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          onSubmitted: (_) => _submit(),
-        ),
+        content: NouveauDesign.actif
+            ? NuitChamp(
+                nom: 'Nom de la dépense',
+                controleur: _controller,
+                exemple: 'Survêtement',
+                autofocus: true,
+                max: 60,
+                majuscules: TextCapitalization.sentences,
+                erreur: _error,
+                surChange: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                surEnvoi: (_) => _submit(),
+              )
+            : TextField(
+                controller: _controller,
+                autofocus: true,
+                maxLength: 60,
+                decoration: InputDecoration(
+                  labelText: 'Nom de la dépense',
+                  errorText: _error,
+                ),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                onSubmitted: (_) => _submit(),
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Annuler'),
           ),
-          FilledButton(onPressed: _submit, child: const Text('Valider')),
+          FilledButton(
+              onPressed: _submit,
+              child: Text(NouveauDesign.actif ? 'Enregistrer' : 'Valider')),
         ],
       );
 }
 
 String _playerName(RosterPlayer player) =>
     player.fullName.isEmpty ? player.displayName : player.fullName;
+
+/// La part déjà payée.
+class _Jauge extends StatelessWidget {
+  const _Jauge(this.part);
+
+  final double part;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: SizedBox(
+            height: 6,
+            child: ColoredBox(
+              color: NuitCouleurs.sol,
+              child: AnimatedFractionallySizedBox(
+                duration: NuitMouvement.dureeDe(context),
+                curve: NuitMouvement.doux,
+                alignment: Alignment.centerLeft,
+                widthFactor: part,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: NuitCouleurs.gagne,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Un paiement d'un joueur : vert et coché quand il est reçu.
+class _Paiement extends StatelessWidget {
+  const _Paiement(
+    this.nom, {
+    required this.pour,
+    required this.paye,
+    required this.onChange,
+  });
+
+  final String nom;
+  final String pour;
+  final bool paye;
+  final ValueChanged<bool> onChange;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        container: true,
+        checked: paye,
+        label: '$nom, $pour',
+        onTap: () => onChange(!paye),
+        excludeSemantics: true,
+        child: NuitAppui(
+          onTap: () => onChange(!paye),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            constraints: const BoxConstraints(minHeight: 46),
+            padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
+            decoration: BoxDecoration(
+              color: paye ? NuitTeinte.vert.bandeau : NuitCouleurs.sol,
+              borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: paye ? Colors.white : null,
+                    border: paye
+                        ? null
+                        : Border.all(color: NuitCouleurs.bord, width: 2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: AnimatedScale(
+                    scale: paye ? 1 : 0,
+                    duration: NuitMouvement.dureeDe(context),
+                    curve: NuitMouvement.ressort,
+                    child: Icon(
+                      NuitIcones.check,
+                      size: 18,
+                      color: NuitTeinte.vert.fond,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(child: Text(nom, style: NuitTexte.texte)),
+              ],
+            ),
+          ),
+        ),
+      );
+}

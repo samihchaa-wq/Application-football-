@@ -1,3 +1,8 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/history_entry_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -92,6 +97,11 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
 
   int _formationResets = 0;
 
+  /// Nouveau design : ce qui manque, écrit sous la case concernée.
+  String? _manque;
+  final _adversaireKey = GlobalKey();
+  final _dateKey = GlobalKey();
+
   void _update(HistoryMatchDraft Function(HistoryMatchDraft) change) {
     setState(() => _draft = change(_draft));
   }
@@ -100,26 +110,34 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
   /// avant, au lieu de les vider sans prévenir.
   Future<void> _changeFormation(String? code) async {
     if (_draft.starters.isNotEmpty && code != _draft.formation) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          scrollable: true,
-          title: const Text('Changer de dispositif\u00A0?'),
-          content: const Text(
-            'Les titulaires déjà placés seront retirés de la composition.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Changer'),
-            ),
-          ],
-        ),
-      );
+      final confirmed = NouveauDesign.actif
+          ? await nuitQuestion(
+              context,
+              titre: 'Changer de dispositif\u00A0?',
+              texte: 'Les titulaires déjà placés seront retirés de la '
+                  'composition.',
+              oui: 'Changer de dispositif',
+            )
+          : await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => PfDialogue(
+                scrollable: true,
+                title: const Text('Changer de dispositif\u00A0?'),
+                content: const Text(
+                  'Les titulaires déjà placés seront retirés de la composition.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text('Annuler'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Changer'),
+                  ),
+                ],
+              ),
+            );
       if (confirmed != true || !mounted) {
         // Reconstruit la liste pour qu'elle affiche de nouveau le dispositif
         // d'avant.
@@ -147,12 +165,20 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
   }
 
   Future<void> _addFormerPlayer() async {
+    if (NouveauDesign.actif) {
+      final nom = await nuitAncienJoueur(
+        context,
+        dejaLa: (nom) => _allPlayers.contains(HistoryPlayer.former(nom)),
+      );
+      if (nom != null && mounted) _placeFormer(nom);
+      return;
+    }
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: controller.dispose,
-        child: AlertDialog(
+        child: PfDialogue(
           scrollable: true,
           title: const Text('Ancien joueur'),
           content: TextField(
@@ -180,6 +206,10 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     );
     final clean = name?.trim() ?? '';
     if (clean.length < 2 || !mounted) return;
+    _placeFormer(clean);
+  }
+
+  void _placeFormer(String clean) {
     final player = HistoryPlayer.former(clean);
     setState(() {
       if (!_allPlayers.contains(player)) _extraPlayers.add(player);
@@ -198,7 +228,11 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     );
     final missing = draft.missingRequirement(context.lastAllowedDate);
     if (missing != null) {
-      _showMessage(missing);
+      if (NouveauDesign.actif) {
+        _signale(missing, adversaire: draft.opponent.trim().length < 2);
+      } else {
+        _showMessage(missing);
+      }
       return;
     }
 
@@ -269,11 +303,330 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedInput,
       saving: _saving,
-      child: Scaffold(
-        appBar: PfAppBar(title: const Text('Ajouter un match passé')),
-        body: _body(context),
+      confirm: NouveauDesign.actif ? nuitQuitte : confirmDiscardChanges,
+      child: NouveauDesign.actif
+          ? _nuit()
+          : Scaffold(
+              appBar: PfAppBar(title: const Text('Ajouter un match passé')),
+              body: _body(context),
+            ),
+    );
+  }
+
+  void _signale(String manque, {required bool adversaire}) {
+    setState(() => _manque = manque);
+    final cible = adversaire ? _adversaireKey : _dateKey;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = cible.currentContext;
+      if (c != null && c.mounted) {
+        Scrollable.ensureVisible(
+          c,
+          alignment: .4,
+          duration: NuitMouvement.dureeDe(c, const Duration(milliseconds: 250)),
+        );
+      }
+    });
+  }
+
+  Future<void> _nuitAdversaire() async {
+    final nom = await nuitListe<String>(
+      context,
+      titre: 'Contre qui\u00A0?',
+      vide: 'Aucune équipe trouvée.',
+      choix: [for (final n in _context!.opponents) NuitChoixListe(n, n)],
+      ajoute: (_, saisi) async => saisi,
+    );
+    if (nom == null || !mounted) return;
+    setState(() {
+      _opponentController.text = nom;
+      _manque = null;
+    });
+  }
+
+  Future<void> _nuitDispositif() async {
+    final choix = await nuitUnChoix<String?>(
+      context,
+      titre: 'Dispositif',
+      valeur: _draft.formation,
+      choix: [
+        (null, 'Pas de composition'),
+        for (final f in footballFormations) (f.code, f.code),
+      ],
+    );
+    if (choix == null || choix.$1 == _draft.formation || !mounted) return;
+    await _changeFormation(choix.$1);
+  }
+
+  Future<void> _nuitPoste(FootballFormationSlot slot, String poste) async {
+    if (_draft.present.isEmpty) {
+      nuitMot(context, 'Choisis d’abord les joueurs présents.');
+      return;
+    }
+    final actuel = _titulaire(slot);
+    final places = {
+      for (final s in _draft.starters)
+        if (s.player != actuel) s.player,
+    };
+    final choix = await nuitUnChoix<HistoryPlayer?>(
+      context,
+      titre: poste,
+      valeur: actuel,
+      choix: [
+        (null, 'Personne'),
+        for (final p in _draft.present)
+          if (!places.contains(p)) (p, p.displayName),
+      ],
+    );
+    if (choix != null && mounted) _place(slot, choix.$1);
+  }
+
+  /// Le même formulaire, les mêmes réglages, dans le nouveau design.
+  Widget _nuit() {
+    final pret = !_loading && _loadError == null && _context != null;
+    return NuitPage(
+      titre: 'Ajouter un match passé',
+      surRetour: () => Navigator.maybePop(context),
+      defilement: _scrollController,
+      centre: !pret,
+      bas: pret
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NuitBouton.rouge(
+                  _saving ? 'Enregistrement…' : 'Enregistrer',
+                  key: const Key('history-save'),
+                  occupe: _saving,
+                  onTap: () => _save(addAnother: false),
+                ),
+                const SizedBox(height: 8),
+                NuitBouton.noir(
+                  'Enregistrer et ajouter le suivant',
+                  key: const Key('history-save-next'),
+                  onTap: _saving ? null : () => _save(addAnother: true),
+                ),
+              ],
+            )
+          : null,
+      enfants: _loading
+          ? const [NuitSeule.attend()]
+          : !pret
+              ? [
+                  NuitSeule(
+                    icone: NuitIcones.sansReseau,
+                    titre: 'Chargement impossible',
+                    texte: humanizeError(_loadError),
+                    bouton: NuitBouton.noir('Réessayer', onTap: _load),
+                  ),
+                ]
+              : _nuitCorps(),
+    );
+  }
+
+  List<Widget> _nuitCorps() {
+    final adversaire = _opponentController.text.trim();
+    final date = _draft.date;
+    final present = _draft.present;
+    final formation = formationForCodeOrNull(_draft.formation);
+    final dAbord = Padding(
+      padding: NuitBulle.dans,
+      child: Text(
+        'Choisis d’abord les joueurs présents.',
+        style: NuitTexte.texte,
       ),
     );
+    final fauteAdversaire = _manque != null && adversaire.length < 2;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+        child: Text(
+          _lastSavedOpponent == null
+              ? 'Seuls l’adversaire, la date et le score sont obligatoires.'
+              : 'Match contre $_lastSavedOpponent ajouté. Au suivant\u00A0: '
+                  'mêmes joueurs, une semaine plus tard.',
+          style: NuitTexte.texte.enGris,
+        ),
+      ),
+      NuitBoutonPage(
+        'Importer plusieurs matchs depuis un fichier',
+        dehors: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const HistoryImportPage()),
+        ),
+      ),
+      NuitBulle(
+        titre: 'Match',
+        teinte: NuitTeinte.marine,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  NuitChoix(
+                    key: _adversaireKey,
+                    nom: 'Adversaire',
+                    valeur: adversaire,
+                    erreur: fauteAdversaire ? _manque : null,
+                    onTap: _nuitAdversaire,
+                  ),
+                  const SizedBox(height: 8),
+                  NuitChoix(
+                    key: _dateKey,
+                    nom: 'Date',
+                    valeur: date == null
+                        ? null
+                        : nuitMajuscule(nuitJourEnMots(date, annee: true)),
+                    icone: NuitIcones.calendarMonth,
+                    erreur: fauteAdversaire ? null : _manque,
+                    onTap: () async {
+                      await _pickDate();
+                      if (mounted) setState(() => _manque = null);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            NuitTuiles<bool>(
+              choix: const [(true, 'Domicile'), (false, 'Extérieur')],
+              valeur: _draft.isHome,
+              onChange: (v) => _update((d) => d.copyWith(isHome: v)),
+            ),
+            NuitTuiles<bool>(
+              choix: const [(false, 'Championnat'), (true, 'Amical')],
+              valeur: _draft.isFriendly,
+              onChange: (v) => _update((d) => d.copyWith(isFriendly: v)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+              child: NuitAdresse(
+                nom: 'Lieu, facultatif',
+                controleur: _addressController,
+              ),
+            ),
+          ],
+        ),
+      ),
+      NuitBulle(
+        titre: 'Score',
+        teinte: NuitTeinte.marine,
+        child: NuitScorePasse(
+          club: ClubIdentity.name,
+          adversaire: adversaire.isEmpty ? 'Adversaire' : adversaire,
+          pour: _draft.scoreFor,
+          contre: _draft.scoreAgainst,
+          onPour: (v) => _update((d) => d.setScoreFor(v)),
+          onContre: (v) => _update((d) => d.copyWith(scoreAgainst: v)),
+        ),
+      ),
+      NuitBulle(
+        titre: present.isEmpty
+            ? 'Joueurs présents'
+            : 'Joueurs présents, ${present.length}',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NuitTetes(
+              joueurs: _allPlayers,
+              choisi: present.contains,
+              cle: 'history-present',
+              onTap: (p) => _update((d) => d.togglePresent(p)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+              child: NuitBouton.noir(
+                'Ancien joueur',
+                icone: NuitIcones.ajouter,
+                onTap: _addFormerPlayer,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (_draft.scoreFor > 0)
+        NuitBulle(
+          titre: 'Buteurs, ${_draft.assignedGoals} sur ${_draft.scoreFor}',
+          teinte: NuitTeinte.vert,
+          child: present.isEmpty
+              ? dAbord
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    NuitLignes([
+                      for (final p in present)
+                        NuitLigneCompteur(
+                          nom: p.displayName,
+                          avant: tetePassee(p, 42),
+                          compteur: NuitCompteur(
+                            nom: p.displayName,
+                            valeur: _draft.goals[p.key] ?? 0,
+                            max: _draft.assignedGoals >= _draft.scoreFor
+                                ? _draft.goals[p.key] ?? 0
+                                : 99,
+                            plusKey: ValueKey('history-goals-plus-${p.key}'),
+                            onChange: (v) => _update((d) => d.setGoals(p, v)),
+                          ),
+                        ),
+                    ]),
+                    const NuitPrecision(
+                      'Tu peux laisser un but sans buteur\u00A0: contre son '
+                      'camp, oubli…',
+                      haut: 10,
+                    ),
+                  ],
+                ),
+        ),
+      NuitBulle(
+        titre: 'Homme du match',
+        child: present.isEmpty
+            ? dAbord
+            : NuitTetes(
+                joueurs: present,
+                un: true,
+                cle: 'history-motm',
+                choisi: (p) => p == _draft.manOfTheMatch,
+                onTap: (p) => _update(
+                  (d) => p == d.manOfTheMatch
+                      ? d.copyWith(clearManOfTheMatch: true)
+                      : d.copyWith(manOfTheMatch: p),
+                ),
+              ),
+      ),
+      NuitBullePliable(
+        titre: 'Composition, facultatif',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: NuitChoix(
+                nom: 'Dispositif',
+                valeur: formation?.code ?? 'Pas de composition',
+                onTap: _nuitDispositif,
+              ),
+            ),
+            if (formation != null) ...[
+              NuitLignes([
+                for (final slot in formation.slots)
+                  NuitLigne(
+                    key: ValueKey('history-slot-${slot.label}'),
+                    nom: nomDuPoste(slot.label, formation),
+                    etat: _titulaire(slot)?.displayName ?? 'Choisir',
+                    onTap: () =>
+                        _nuitPoste(slot, nomDuPoste(slot.label, formation)),
+                  ),
+              ]),
+              const NuitPrecision(
+                'Les présents qui ne sont pas placés seront sur le banc.',
+                haut: 10,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _body(BuildContext context) {
@@ -700,11 +1053,22 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     );
   }
 
+  HistoryPlayer? _titulaire(FootballFormationSlot slot) => _draft.starters
+      .where((starter) => starter.slotLabel == slot.label)
+      .map((starter) => starter.player)
+      .firstOrNull;
+
+  void _place(FootballFormationSlot slot, HistoryPlayer? player) => _update(
+        (d) => d.placeStarter(
+          slotLabel: slot.label,
+          xPct: slot.position.dx * 100,
+          yPct: slot.position.dy * 100,
+          player: player,
+        ),
+      );
+
   Widget _slotRow(FootballFormationSlot slot) {
-    final current = _draft.starters
-        .where((starter) => starter.slotLabel == slot.label)
-        .map((starter) => starter.player)
-        .firstOrNull;
+    final current = _titulaire(slot);
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(
@@ -727,14 +1091,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                     child: Text(player.displayName),
                   ),
               ],
-              onChanged: (player) => _update(
-                (d) => d.placeStarter(
-                  slotLabel: slot.label,
-                  xPct: slot.position.dx * 100,
-                  yPct: slot.position.dy * 100,
-                  player: player,
-                ),
-              ),
+              onChanged: (player) => _place(slot, player),
             ),
           ),
         ],

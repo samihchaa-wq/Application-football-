@@ -1,0 +1,57 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/providers/supabase_provider.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class AvatarRepository {
+  AvatarRepository(this._client);
+
+  final SupabaseClient _client;
+
+  Future<Avatar> lisLeMien() async =>
+      Avatar.fromJson(await _client.rpc('get_my_avatar'));
+
+  Future<void> garde(Avatar a) => _client.rpc(
+        'set_my_avatar',
+        params: {
+          'p_peau': a.peau,
+          'p_coupe': a.coupe,
+          'p_cheveux': a.cheveux,
+          'p_barbe': a.barbe,
+        },
+      );
+
+  /// Les avatars des joueurs d'un match, rangés par participation.
+  Future<Map<String, AvatarDuMatch>> duMatch(String matchId) async {
+    final raw = await _client.rpc(
+      'get_match_avatars',
+      params: {'p_match_id': matchId},
+    );
+    if (raw is! List) return const {};
+    return {
+      for (final e in raw)
+        if (e is Map && e['participant_id'] != null)
+          '${e['participant_id']}': AvatarDuMatch(
+            avatar: Avatar.fromJson(e['avatar']),
+            niveau: ((e['niveau'] as num?)?.toInt() ?? 0).clamp(0, 4),
+          ),
+    };
+  }
+}
+
+final avatarRepositoryProvider = Provider<AvatarRepository>(
+  (ref) => AvatarRepository(ref.watch(supabaseClientProvider)),
+);
+
+final monAvatarProvider = FutureProvider.autoDispose<Avatar>((ref) async {
+  final id = ref.watch(authControllerProvider.select((s) => s.profile?.id));
+  if (id == null) return Avatar.base;
+  return ref.watch(avatarRepositoryProvider).lisLeMien();
+});
+
+/// L'accueil marche sans : un joueur dont on ne sait rien a l'avatar de base.
+final avatarsDuMatchProvider = FutureProvider.autoDispose
+    .family<Map<String, AvatarDuMatch>, String>((ref, matchId) {
+  return ref.watch(avatarRepositoryProvider).duMatch(matchId);
+});

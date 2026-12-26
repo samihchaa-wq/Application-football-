@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,12 +33,23 @@ class SupportContact extends StatelessWidget {
           key: const Key('support-contact-email'),
           textAlign: center ? TextAlign.center : TextAlign.start,
         ),
-        TextButton.icon(
-          key: const Key('support-contact-button'),
-          onPressed: () => launchUrl(mailtoUri(subject)),
-          icon: const Icon(Icons.mail_outlined),
-          label: const Text('Nous écrire'),
-        ),
+        if (NouveauDesign.actif)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: NuitBouton.noir(
+              'Nous écrire',
+              key: const Key('support-contact-button'),
+              icone: NuitIcones.mail,
+              onTap: () => launchUrl(mailtoUri(subject)),
+            ),
+          )
+        else
+          TextButton.icon(
+            key: const Key('support-contact-button'),
+            onPressed: () => launchUrl(mailtoUri(subject)),
+            icon: const Icon(Icons.mail_outlined),
+            label: const Text('Nous écrire'),
+          ),
       ],
     );
   }

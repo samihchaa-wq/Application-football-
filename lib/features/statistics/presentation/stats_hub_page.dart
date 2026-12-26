@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
@@ -14,14 +17,18 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/presentation/badge_display_scope.dart';
 import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:petit_filet/features/predictions/presentation/pronos_hub_page.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/statistics_offline.dart';
 import 'package:petit_filet/features/statistics/presentation/team_statistics_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'stats_hub_nuit.dart';
 
 enum _StatsSection { rankings, players, team }
 
@@ -45,6 +52,21 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
   // Change à chaque appui sur l'onglet Statistiques : le panneau est recréé,
   // ce qui remet son tri à zéro et remonte le tableau en haut.
   int _resetGeneration = 0;
+  final _defilement = ScrollController();
+
+  void _choisitPartie(_StatsSection partie) {
+    setState(() => _section = partie);
+    if (_defilement.hasClients) _defilement.jumpTo(0);
+  }
+
+  void _choisitPeriode(StatisticsPeriod periode) =>
+      setState(() => _period = periode);
+
+  @override
+  void dispose() {
+    _defilement.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +76,7 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
         _period = StatisticsPeriod.current;
         _resetGeneration++;
       });
+      if (_defilement.hasClients) _defilement.jumpTo(0);
     });
     // Pronostics coupés par le club : l'onglet de leur classement disparaît.
     final predictionsEnabled =
@@ -61,6 +84,7 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
     final section = !predictionsEnabled && _section == _StatsSection.rankings
         ? _StatsSection.players
         : _section;
+    if (NouveauDesign.actif) return _nuit(context, section, predictionsEnabled);
     return Scaffold(
       appBar: PfAppBar(
         title: const Text('Stats'),
@@ -224,7 +248,11 @@ bool statisticsShowsAssistsColumn(StatisticsPeriodData data) {
 }
 
 class _PlayersPanel extends ConsumerStatefulWidget {
-  const _PlayersPanel({required this.period, required this.short});
+  const _PlayersPanel({
+    required this.period,
+    required this.short,
+    super.key,
+  });
 
   final StatisticsPeriod period;
 
@@ -279,6 +307,11 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
 
     refreshStatisticsWhenOnline(ref, statisticsPeriodProvider(widget.period));
     final offline = watchStatisticsOffline(ref);
+    if (NouveauDesign.actif && !async.hasValue) {
+      return SliverToBoxAdapter(
+        child: statistiquesAbsentesNuit(async, offline, _refresh),
+      );
+    }
     Widget offlineMessage() => _Message(
           title: statisticsOfflineTitle,
           message: statisticsOfflineMessage,
@@ -303,11 +336,22 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
             ),
       data: (data) {
         if (data.players.isEmpty) {
+          const title = 'Pas encore de statistiques';
+          final message = widget.period == StatisticsPeriod.previous
+              ? 'Aucune statistique pour la saison précédente.'
+              : 'Les stats apparaîtront après le premier match validé.';
+          if (NouveauDesign.actif) {
+            return SliverToBoxAdapter(
+              child: NuitSeule(
+                icone: NuitIcones.barChart,
+                titre: title,
+                texte: message,
+              ),
+            );
+          }
           return _Message(
-            title: 'Pas encore de statistiques',
-            message: widget.period == StatisticsPeriod.previous
-                ? 'Aucune statistique pour la saison précédente.'
-                : 'Les stats apparaîtront après le premier match validé.',
+            title: title,
+            message: message,
             onRefresh: _refresh,
           );
         }
@@ -336,6 +380,21 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
               : (player) => _value(sort, player),
         );
         final assistsTracked = statisticsShowsAssistsColumn(data);
+        if (NouveauDesign.actif) {
+          return _TableauNuit(
+            joueurs: players,
+            rangs: ranks,
+            moi: currentProfileId,
+            passesSuivies: assistsTracked,
+            // Sans tri, la liste est rangée par matchs joués.
+            tri: sort ?? _PlayerStatCol.played,
+            surTri: (column) {
+              _sort ??= _PlayerStatCol.played;
+              _onSort(column);
+            },
+            valeur: _value,
+          );
+        }
 
         // Petit écran (375 px) : la colonne des noms prenait 216 px et ne
         // laissait voir que 2 colonnes de chiffres sur 8. On la borne (le nom

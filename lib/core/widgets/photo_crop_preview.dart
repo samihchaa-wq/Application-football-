@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/transparent_background_check.dart';
@@ -41,6 +42,10 @@ Future<Uint8List?> cropProfilePhoto(
   bool isGoalkeeper = false,
   PlayerPhotoMode mode = PlayerPhotoMode.player,
   bool requireTransparent = false,
+
+  /// Nouveau design : une image refusée parce qu'elle a un fond peut être mise
+  /// avec son fond. Le mode change alors, et l'écran appelant l'apprend ici.
+  ValueChanged<PlayerPhotoMode>? surMode,
 }) {
   return showDialog<Uint8List?>(
     context: context,
@@ -56,6 +61,7 @@ Future<Uint8List?> cropProfilePhoto(
       isGoalkeeper: isGoalkeeper,
       mode: mode,
       requireTransparent: requireTransparent,
+      surMode: surMode,
     ),
   );
 }
@@ -72,6 +78,7 @@ class _PhotoCropDialog extends StatefulWidget {
     required this.isGoalkeeper,
     required this.mode,
     required this.requireTransparent,
+    this.surMode,
   });
 
   final Uint8List bytes;
@@ -84,6 +91,7 @@ class _PhotoCropDialog extends StatefulWidget {
   final bool isGoalkeeper;
   final PlayerPhotoMode mode;
   final bool requireTransparent;
+  final ValueChanged<PlayerPhotoMode>? surMode;
 
   @override
   State<_PhotoCropDialog> createState() => _PhotoCropDialogState();
@@ -102,6 +110,12 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
   bool _ready = false;
   bool _busy = false;
   String? _imageError;
+
+  late PlayerPhotoMode _mode = widget.mode;
+  late bool _sansFond = widget.requireTransparent;
+
+  /// L'image a un fond alors qu'il n'en faut pas.
+  bool _refus = false;
 
   @override
   void initState() {
@@ -123,7 +137,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     final codec = await ui.instantiateImageCodec(widget.bytes);
     final frame = await codec.getNextFrame();
     final image = frame.image;
-    if (widget.requireTransparent) {
+    if (_sansFond) {
       final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       final transparent = pixels != null &&
           hasTransparentBackground(
@@ -138,11 +152,12 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
         image.dispose();
         codec.dispose();
         if (mounted) {
-          setState(
-            () => _imageError =
+          setState(() {
+            _refus = true;
+            _imageError =
                 'Le mode Type joueur nécessite une photo à fond transparent. '
-                    'Fournis une photo détourée ou choisis Autre.',
-          );
+                'Fournis une photo détourée ou choisis Autre.';
+          });
         }
         return;
       }
@@ -261,7 +276,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
         fit: StackFit.expand,
         children: [
           const TransparentPhotoBackground(),
-          if (widget.mode == PlayerPhotoMode.player)
+          if (_mode == PlayerPhotoMode.player)
             KitPortrait(
               kit: _previewKit,
               isGoalkeeper: widget.isGoalkeeper,
@@ -338,8 +353,98 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     );
   }
 
+  Future<void> _gardeLeFond() async {
+    setState(() {
+      _mode = PlayerPhotoMode.other;
+      _sansFond = false;
+      _refus = false;
+      _imageError = null;
+    });
+    widget.surMode?.call(_mode);
+    try {
+      await _prepare();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _imageError = 'Impossible de lire cette image.');
+      }
+    }
+  }
+
+  Widget _nuit() {
+    void ferme() => Navigator.pop(context, null);
+    if (_refus) {
+      return NuitBoite(
+        titre: 'Cette image a un fond',
+        texte: widget.surMode == null
+            ? 'Choisis une image déjà sans fond.'
+            : 'Choisis une image déjà sans fond, ou mets celle-ci avec son '
+                'fond.',
+        bas: widget.surMode == null
+            ? NuitBouton.noir('Fermer', onTap: ferme)
+            : NuitDuo(
+                NuitBouton.noir('Annuler', onTap: ferme),
+                NuitBouton.rouge('Garder le fond', onTap: _gardeLeFond),
+              ),
+      );
+    }
+    if (_imageError != null) {
+      return NuitBoite(
+        titre: 'Image illisible',
+        texte: 'Choisis-en une autre.',
+        bas: NuitBouton.noir('Fermer', onTap: ferme),
+      );
+    }
+    final rond = _mode == PlayerPhotoMode.other;
+    return NuitBoite(
+      titre: 'Cadrer ton image',
+      texte: rond
+          ? 'Elle sera affichée avec son fond, dans un rond.'
+          : 'Place ton visage au-dessus du maillot.',
+      contenu: Column(
+        children: [
+          Container(
+            height: 240,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: NuitCouleurs.sol,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: SizedBox.square(
+              dimension: 220,
+              child: FittedBox(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(rond ? _cropSize : 16),
+                  child: SizedBox.square(
+                    key: const ValueKey('portrait-crop-frame'),
+                    dimension: _cropSize,
+                    child: _photoFrame(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Déplace l’image, et pince pour zoomer.',
+            textAlign: TextAlign.center,
+            style: NuitTexte.petit.enGris,
+          ),
+        ],
+      ),
+      bas: NuitDuo(
+        NuitBouton.noir('Annuler', onTap: _busy ? null : ferme),
+        NuitBouton.rouge(
+          'Utiliser',
+          occupe: _busy,
+          onTap: _ready ? _confirm : null,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     final screen = MediaQuery.sizeOf(context);
     // Fenêtre compacte, sans panneaux d'explications ni aperçu secondaire.
     final dialogWidth = math.min(screen.width - 32, 520.0);

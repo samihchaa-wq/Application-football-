@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
@@ -14,6 +15,12 @@ Future<void> showUnavailabilityFormSheet(
   BuildContext context, {
   PlayerUnavailability? existing,
 }) {
+  if (NouveauDesign.actif) {
+    return nuitFeuilleLibre<void>(
+      context,
+      contenu: (_) => UnavailabilityFormSheet(existing: existing),
+    );
+  }
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -40,6 +47,10 @@ class _UnavailabilityFormSheetState
   late DateTime _endsOn = widget.existing?.endsOn ?? _today;
   bool _saving = false;
   String? _error;
+
+  /// Nouveau design : la date à choisir, le mois prend la place du formulaire
+  /// (vrai : premier jour, faux : dernier).
+  bool? _choisit;
 
   static DateTime get _today {
     final now = DateTime.now();
@@ -115,10 +126,107 @@ class _UnavailabilityFormSheetState
     }
   }
 
+  Widget _nuit(bool isEditing) {
+    final Widget contenu;
+    if (_choisit case final debut?) {
+      final premier = debut || _startsOn.isBefore(_today) ? _today : _startsOn;
+      contenu = NuitMois(
+        key: ValueKey(debut),
+        titre: debut ? 'Premier jour d’absence' : 'Dernier jour d’absence',
+        valeur: debut ? _startsOn : _endsOn,
+        premier: premier,
+        dernier: _today.add(const Duration(days: 366)),
+        periode: (d) =>
+            debut ? (d, _endsOn.isBefore(d) ? d : _endsOn) : (_startsOn, d),
+        surAnnule: () => setState(() => _choisit = null),
+        surChoix: (d) => setState(() {
+          if (debut) {
+            _startsOn = d;
+            if (_endsOn.isBefore(d)) _endsOn = d;
+          } else {
+            _endsOn = d;
+          }
+          _error = null;
+          _choisit = null;
+        }),
+      );
+    } else {
+      Widget date(String nom, DateTime valeur, bool debut) => NuitValeur(
+            nom: nom,
+            valeur: formatUnavailabilityDay(valeur),
+            icone: NuitIcones.calendarMonth,
+            onTap: _saving ? null : () => setState(() => _choisit = debut),
+          );
+      contenu = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              isEditing
+                  ? 'Modifier mon indisponibilité'
+                  : 'Déclarer une indisponibilité',
+              style: NuitTexte.grand,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Pendant cette période tu ne fais plus partie de l’effectif '
+            'convocable et tu ne reçois plus les notifications des matchs '
+            'concernés.',
+            style: NuitTexte.texte.enGris,
+          ),
+          const SizedBox(height: 16),
+          NuitDuo(date('Du', _startsOn, true), date('Au', _endsOn, false)),
+          const SizedBox(height: 14),
+          NuitChamp(
+            nom: 'Raison (facultatif)',
+            controleur: _reason,
+            actif: !_saving,
+            max: _reasonMaxLength,
+            majuscules: TextCapitalization.sentences,
+            aide: 'Visible par toi et les admins. Pas de détail médical.',
+          ),
+          if (_error case final message?) ...[
+            const SizedBox(height: 10),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                message,
+                style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          NuitDuo(
+            NuitBouton.noir(
+              'Fermer',
+              onTap: _saving ? null : () => Navigator.of(context).pop(),
+            ),
+            NuitBouton.rouge(
+              _saving ? 'Enregistrement…' : 'Enregistrer',
+              occupe: _saving,
+              onTap: _save,
+            ),
+          ),
+        ],
+      );
+    }
+    return PopScope(
+      canPop: !_saving && _choisit == null,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti && !_saving) setState(() => _choisit = null);
+      },
+      child: contenu,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isEditing = widget.existing != null;
+    if (NouveauDesign.actif) return _nuit(isEditing);
 
     // Pendant l'envoi, ni le retour ni un toucher à côté ne ferme la feuille.
     return PopScope(

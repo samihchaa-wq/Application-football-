@@ -1,0 +1,6 @@
+{
+  "mysteres": ["@badge/boulette", "@badge/clutch"],
+  "badge": ["@texte", "@seuil", "@seuil,@seuilOk", "@decerne"],
+  "decerner": ["@donne/Karim Benali", "@donne/Karim Benali,@oui"],
+  "creer": ["@cree", "@image", "@onglet/communs"]
+}

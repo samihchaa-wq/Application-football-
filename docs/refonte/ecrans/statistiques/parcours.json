@@ -1,0 +1,34 @@
+{
+ "stats": [
+  "^300",
+  "^9999",
+  "@trie/-1",
+  "@trie/1",
+  "@trie/1,@trie/1",
+  "@trie/2",
+  "@trie/3",
+  "@trie/4",
+  "@trie/5",
+  "@trie/7",
+  "@periode/precedente",
+  "@periode/precedente,@trie/2",
+  "@periode/toutes",
+  "@fiche/Karim",
+  "@partie/equipe",
+  "@partie/prono"
+ ],
+ "equipe": [
+  "^500",
+  "^9999",
+  "@periode/precedente",
+  "@periode/toutes",
+  "@periode/toutes,^9999",
+  "@partie/joueurs"
+ ],
+ "equipe-debut": [
+  "^9999"
+ ],
+ "stats-panne": [
+  "@reessaie"
+ ]
+}

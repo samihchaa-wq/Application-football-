@@ -1,0 +1,569 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/club_rules.dart';
+import 'package:petit_filet/core/club/match_kit_snapshot.dart';
+import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
+import 'package:petit_filet/core/widgets/match_address_sheet.dart';
+import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
+import 'package:petit_filet/features/home/presentation/pelouse/etire.dart';
+import 'package:petit_filet/features/home/presentation/pelouse/pelouse.dart';
+import 'package:petit_filet/features/home/presentation/pelouse/pelouse_etat.dart';
+import 'package:petit_filet/features/home/presentation/pelouse/pelouse_simple.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
+import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
+import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
+import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
+import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
+import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
+
+part 'accueil_nuit_blocs.dart';
+
+/// L'accueil : le prochain match sur la pelouse, et le dernier dessous. Tout
+/// tient sur l'écran ; la pelouse prend la place qui reste.
+class AccueilNuit extends StatefulWidget {
+  const AccueilNuit({
+    required this.prochain,
+    required this.dernier,
+    required this.dernierEstPasse,
+    required this.charge,
+    required this.erreur,
+    required this.guide,
+    required this.surReessaie,
+    super.key,
+  });
+
+  final MatchModel? prochain;
+  final MatchModel? dernier;
+
+  /// Un match passé ajouté par le club : il a sa propre fiche, sans vote.
+  final bool dernierEstPasse;
+  final bool charge;
+  final bool erreur;
+  final ClubStartGuide? guide;
+  final VoidCallback surReessaie;
+
+  @override
+  State<AccueilNuit> createState() => _AccueilNuitState();
+}
+
+class _AccueilNuitState extends State<AccueilNuit> {
+  Timer? _horloge;
+
+  @override
+  void initState() {
+    super.initState();
+    // Le cercle se trace, les réponses ouvrent, le Live ouvre : sans rien
+    // recharger.
+    _horloge = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _horloge?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => NuitPage(
+        titre: 'Accueil',
+        retour: false,
+        actions: pfHomeActions(context),
+        corps: LayoutBuilder(
+          builder: (context, c) {
+            final prochain = widget.prochain;
+            return SingleChildScrollView(
+              child: Etire(
+                hauteurMin: c.maxHeight,
+                etire: 1,
+                children: [
+                  const HomeSubscriptionNotice(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      NuitMesures.espace,
+                      0,
+                      NuitMesures.espace,
+                      NuitMesures.espace,
+                    ),
+                    child: prochain != null
+                        ? _Prochain(match: prochain, hauteur: c.maxHeight)
+                        : _SansMatch(
+                            hauteur: c.maxHeight,
+                            charge: widget.charge,
+                            erreur: widget.erreur,
+                            guide: widget.guide,
+                            dejaJoue: widget.dernier != null,
+                            surReessaie: widget.surReessaie,
+                          ),
+                  ),
+                  if (widget.guide != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NuitMesures.espace,
+                      ),
+                      child: widget.guide,
+                    ),
+                  if (widget.dernier != null)
+                    _Dernier(
+                      match: widget.dernier!,
+                      passe: widget.dernierEstPasse,
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+}
+
+const _joursEnMots = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+];
+
+String _heure(DateTime d) {
+  final l = d.toClub();
+  return '${'${l.hour}'.padLeft(2, '0')}h${'${l.minute}'.padLeft(2, '0')}';
+}
+
+/// « Aujourd’hui », « Demain » ou « Dimanche ».
+String _jour(DateTime d) {
+  final l = d.toClub();
+  final a = ClubTime.now();
+  // Jours comptés en UTC : pas de journée de 23 h au changement d'heure.
+  return switch (DateTime.utc(l.year, l.month, l.day)
+      .difference(DateTime.utc(a.year, a.month, a.day))
+      .inDays) {
+    0 => 'Aujourd’hui',
+    1 => 'Demain',
+    _ => _joursEnMots[l.weekday - 1],
+  };
+}
+
+class _Prochain extends ConsumerWidget {
+  const _Prochain({required this.match, required this.hauteur});
+
+  final MatchModel match;
+  final double hauteur;
+
+  /// La semaine qui précède l'ouverture des réponses : le cercle se trace.
+  static double _trace(DateTime maintenant, DateTime ouverture) =>
+      (1 - ouverture.difference(maintenant).inMinutes / (7 * 24 * 60))
+          .clamp(.06, .95);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final maintenant = ServerClock.now();
+    final effectifActif = ref.watch(sportsManagementEnabledProvider);
+    final reponse = ref.watch(myMatchAvailabilityProvider(match.id));
+    final maReponse = reponse.valueOrNull;
+    final enCours = match.phase(now: maintenant) == MatchDisplayPhase.live;
+    // Un match entre nous, ou un club sans mode live, garde le cercle.
+    final direct = enCours && !match.isInternal && ClubRules.liveEnabled;
+    final ouverture =
+        maReponse?.opensAt.toUtc() ?? matchFeaturesOpenAt(match.kickoffAt);
+    final ouvert = enCours ||
+        !maintenant.isBefore(ouverture) ||
+        (maReponse?.canRespond ?? false);
+    final tableau = direct || !ouvert || !effectifActif
+        ? null
+        : ref.watch(matchAvailabilityBoardProvider(match.id)).valueOrNull;
+    final moi = maReponse?.status == MatchAvailabilityStatus.available
+        ? maReponse?.participantId
+        : null;
+    final publie = tableau?.convocationState == 'published';
+    final enAttente = publie &&
+        moi != null &&
+        tableau!.players.any((p) => p.participantId == moi && p.isWaitlisted);
+
+    // Prono : comme ailleurs, il ferme quand le Live ouvre.
+    final ferme = match.predictionsClosedAt;
+    final pronoOuvert = !match.isInternal &&
+        ref.watch(clubModuleEnabledProvider(ClubModule.predictions)) &&
+        maintenant.isBefore(match.kickoffAt) &&
+        (ferme == null || ferme.isAfter(maintenant)) &&
+        !maintenant.isBefore(
+          matchEffectiveFeaturesOpenAt(
+            match.kickoffAt,
+            availabilityOpensAt: maReponse?.opensAt,
+          ),
+        );
+    final pronoFait = pronoOuvert &&
+        ref
+                .watch(inlineMatchPredictionProvider(match.id))
+                .valueOrNull
+                ?.isFilled ==
+            true;
+
+    final section = '/matches/${match.id}/lineup?section=';
+    void ouvre(String route) => context.push(route);
+    final info = _Bouton(
+      NuitIcones.info,
+      'Info',
+      () => ouvre(ouvert ? '${section}info' : '${section}info&infoOnly=true'),
+    );
+    final effectif = _Bouton(
+      NuitIcones.effectif,
+      'Effectif',
+      () => ouvre('${section}effectif'),
+    );
+    final compo = _Bouton(NuitIcones.compo, 'Compo', () {
+      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
+      // sur iPhone.
+      primeStadiumVideo();
+      ouvre('${section}composition');
+    });
+    final live = _Bouton(
+      NuitIcones.live,
+      'Live',
+      () => ouvre('${section}live'),
+      rouge: true,
+      bat: true,
+    );
+    final prono = _Bouton(
+      NuitIcones.prono,
+      'Prono',
+      () => ouvre('/matches/${match.id}/prediction'),
+      rouge: !pronoFait,
+    );
+
+    final etat = direct
+        ? _etatDirect(ref)
+        : _etatAvant(ref, tableau, moi, ouvert, ouverture, maintenant);
+
+    final indisponible = maReponse != null &&
+        maReponse.isUnavailablePeriod &&
+        maintenant.isBefore(maReponse.kickoffAt);
+    final repond = !enCours &&
+        effectifActif &&
+        ouvert &&
+        reponse.when(
+          loading: () => true,
+          error: (_, __) => true,
+          data: (v) => v != null && (v.canRespond || indisponible),
+        );
+    final adresse = match.address?.trim() ?? '';
+    final quand = direct
+        ? 'Aujourd’hui · ${_heure(match.kickoffAt)}'
+        : _jour(match.kickoffAt) == 'Aujourd’hui' && !match.isInternal
+            ? 'Rendez-vous à ${_heure(match.effectiveMeetingAt)}'
+            : null;
+
+    return _Terrain(
+      matchId: match.id,
+      hauteur: hauteur,
+      etat: etat,
+      dit: _dit(etat, tableau),
+      titre: enCours ? 'En direct' : 'Prochain match',
+      droite: match.calendarTypeLabel,
+      direct: enCours,
+      surTouche: enCours && !direct
+          ? compo.surTouche
+          : direct
+              ? live.surTouche
+              : info.surTouche,
+      equipes: match.isInternal
+          ? Text(
+              'Match entre nous',
+              textAlign: TextAlign.center,
+              style: NuitTexte.grand.copyWith(color: Colors.white),
+            )
+          : _Equipes(
+              aGauche: match.isHome
+                  ? ClubIdentity.name
+                  : match.opponentName ?? 'Adversaire',
+              aDroite: match.isHome
+                  ? match.opponentName ?? 'Adversaire'
+                  : ClubIdentity.name,
+              grand: true,
+              ecussonAGauche: match.isHome,
+              milieu: const Text('–'),
+            ),
+      boutons: !ouvert
+          ? [info]
+          : [
+              info,
+              if (effectifActif) ...[effectif, compo],
+              if (direct) live else if (pronoOuvert) prono,
+            ],
+      bas: [
+        if (adresse.isNotEmpty || quand != null)
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (adresse.isNotEmpty) _Adresse(adresse),
+                if (quand != null)
+                  Padding(
+                    padding: EdgeInsets.only(left: adresse.isEmpty ? 0 : 26),
+                    child: Text(quand, style: _blanc),
+                  ),
+              ],
+            ),
+          ),
+        if (enAttente)
+          const _Creux(
+            icone: NuitIcones.hourglass,
+            texte: 'Liste d’attente : tu n’es pas encore convoqué. '
+                'Tu seras prévenu si une place se libère.',
+            petit: true,
+            key: Key('home-waitlist-notice'),
+          ),
+        if (!ouvert && effectifActif)
+          _Creux(
+            icone: NuitIcones.hourglass,
+            texte: 'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
+                'à ${_heure(ouverture)}',
+          ),
+        if (repond)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: MatchAvailabilitySelector(
+              matchId: match.id,
+              embeddedOnDark: true,
+            ),
+          ),
+      ],
+    );
+  }
+
+  ClubKit? _maillot(WidgetRef ref) =>
+      ref.watch(matchKitSnapshotProvider(match.id)).valueOrNull?.kit ??
+      (JerseyOption.fromId(match.jerseyNote) ?? JerseyOption.france).kit;
+
+  PelouseEtat _etatAvant(
+    WidgetRef ref,
+    MatchAvailabilityBoard? tableau,
+    String? moi,
+    bool ouvert,
+    DateTime ouverture,
+    DateTime maintenant,
+  ) {
+    final avatars = tableau == null
+        ? const <String, AvatarDuMatch>{}
+        : ref.watch(avatarsDuMatchProvider(match.id)).valueOrNull ?? const {};
+    PelouseJoueur joueur(MatchAvailabilityBoardPlayer p,
+        {bool attend = false}) {
+      final a = avatars[p.participantId];
+      return PelouseJoueur(
+        id: p.participantId,
+        nom: p.firstNameOnly,
+        avatar: a?.avatar ?? Avatar.base,
+        niveau: a?.niveau ?? 0,
+        gardien: p.isGoalkeeper,
+        attend: attend,
+        moi: p.participantId == moi,
+      );
+    }
+
+    final joueurs = <PelouseJoueur>[];
+    MatchAvailabilityBoardPlayer? coach;
+    if (tableau != null) {
+      final places = tableau.squadSizeLimit;
+      final convoques = [
+        for (final p in tableau.convoked)
+          if (!p.isCoach) p,
+      ];
+      final attente = tableau.waitlisted;
+      if (tableau.convocationState == 'published') {
+        joueurs
+          ..addAll(convoques.map(joueur))
+          ..addAll(attente.map((p) => joueur(p, attend: true)));
+      } else {
+        // Convocations pas encore parties : tous les présents, dans la limite
+        // des places.
+        final presents = [...convoques, ...attente];
+        for (final (i, p) in presents.indexed) {
+          joueurs.add(joueur(p, attend: i >= places));
+        }
+      }
+      coach = tableau.players
+          .where(
+            (p) =>
+                p.isCoach && p.status == MatchAvailabilityBoardStatus.present,
+          )
+          .firstOrNull;
+    }
+    return PelouseEtat(
+      scene: ouvert ? PelouseScene.cercle : PelouseScene.vide,
+      match: match.id,
+      haut: '${_jour(match.kickoffAt)}\n'
+          '${nuitJourEnMots(match.kickoffAt.toClub())}',
+      texte: _heure(match.kickoffAt),
+      trace: ouvert ? null : _trace(maintenant, ouverture),
+      places: tableau?.squadSizeLimit ?? 16,
+      joueurs: joueurs,
+      coach: coach?.firstNameOnly,
+      maillot: _maillot(ref),
+    );
+  }
+
+  PelouseEtat _etatDirect(WidgetRef ref) {
+    final MatchLiveStateBundle? direct =
+        ref.watch(matchLiveStateProvider(match.id)).valueOrNull;
+    final s = direct?.session;
+    if (s == null || !s.sessionExists || s.state == MatchLiveState.notStarted) {
+      return PelouseEtat(
+        scene: PelouseScene.horloge,
+        match: match.id,
+        haut: 'Pas commencé',
+        texte: _heure(match.kickoffAt),
+        arrose: true,
+        maillot: _maillot(ref),
+      );
+    }
+    final secondes = s.elapsedAt(ServerClock.now()).inSeconds;
+    final mi = s.half == 2 ? '2ᵉ mi-temps' : '1ʳᵉ mi-temps';
+    final but = direct!.events
+        .where((e) => e.type != MatchLiveEventType.substitution)
+        .lastOrNull;
+    return PelouseEtat(
+      scene: PelouseScene.horloge,
+      match: match.id,
+      haut: switch (s.state) {
+        MatchLiveState.halftime => 'Mi-temps',
+        MatchLiveState.finished => 'Terminé',
+        _ => mi,
+      },
+      texte: match.isHome
+          ? '${s.scoreOwn} – ${s.scoreAdverse}'
+          : '${s.scoreAdverse} – ${s.scoreOwn}',
+      bas: s.state == MatchLiveState.paused ? 'En pause' : '',
+      score: (s.scoreOwn, s.scoreAdverse),
+      chrono: secondes,
+      marche: s.state == MatchLiveState.running,
+      duree: s.planPlannedDurationMinutes,
+      arrose: s.state == MatchLiveState.halftime,
+      but: but == null
+          ? null
+          : [
+              if (but.type == MatchLiveEventType.goalUs &&
+                  but.scorerName != null)
+                but.scorerName!,
+              but.minute == 1 ? '1ʳᵉ minute' : '${but.minute}ᵉ minute',
+            ].join(', '),
+      maillot: _maillot(ref),
+    );
+  }
+
+  /// Ce que dit un lecteur d'écran à la place du dessin.
+  static String _dit(PelouseEtat e, MatchAvailabilityBoard? t) {
+    final n = e.joueurs.length;
+    return [
+      e.haut.replaceAll('\n', ' '),
+      e.score == null ? e.texte : 'Score : ${e.texte}',
+      if (e.bas.isNotEmpty) e.bas,
+      if (t != null)
+        '$n ${n > 1 ? 'joueurs' : 'joueur'} ${n > e.places ? 'pour' : 'sur'} '
+            '${e.places} places${e.coach == null ? '' : ', et le coach'}',
+    ].join('. ');
+  }
+}
+
+/// Pas de prochain match à montrer : il charge, il n'y en a pas, le club est
+/// tout neuf, ou le réseau a lâché.
+class _SansMatch extends ConsumerWidget {
+  const _SansMatch({
+    required this.hauteur,
+    required this.charge,
+    required this.erreur,
+    required this.guide,
+    required this.dejaJoue,
+    required this.surReessaie,
+  });
+
+  final double hauteur;
+  final bool charge;
+  final bool erreur;
+  final ClubStartGuide? guide;
+  final bool dejaJoue;
+  final VoidCallback surReessaie;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (charge) {
+      return _Terrain(
+        hauteur: hauteur,
+        dit: 'Les matchs arrivent',
+        etat: const PelouseEtat(scene: PelouseScene.vide, charge: true),
+      );
+    }
+    if (erreur) {
+      return _Terrain(
+        hauteur: hauteur,
+        dit: 'Impossible de charger les matchs.',
+        etat: const PelouseEtat(
+          scene: PelouseScene.vide,
+          haut: 'Impossible de\ncharger les matchs.',
+        ),
+        bas: [
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: NuitBouton.rouge('Réessayer', onTap: surReessaie),
+          ),
+        ],
+      );
+    }
+    final g = guide;
+    if (g != null) {
+      final faites = ref
+              .watch(clubStartProgressProvider(g.hasMatches))
+              .valueOrNull
+              ?.doneCount ??
+          0;
+      return _Terrain(
+        hauteur: hauteur,
+        titre: 'Aucun match pour le moment.',
+        etat: PelouseEtat(
+          scene: PelouseScene.vide,
+          large: true,
+          trait: const [0.0, .25, 1.0][faites.clamp(0, 2)],
+        ),
+      );
+    }
+    return _Terrain(
+      hauteur: hauteur,
+      titre: 'Prochain match',
+      equipes: Text(
+        dejaJoue ? 'Pas de match programmé' : 'Aucun match pour le moment.',
+        textAlign: TextAlign.center,
+        style: NuitTexte.grand.copyWith(color: Colors.white),
+      ),
+      etat: const PelouseEtat(scene: PelouseScene.vide, tond: true),
+    );
+  }
+}

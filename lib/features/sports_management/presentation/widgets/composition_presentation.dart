@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -6,6 +7,7 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
@@ -17,6 +19,7 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation_camera.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/football_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
@@ -184,6 +187,13 @@ Future<void> showCompositionPresentation(
 }) {
   if (!ClubRules.enabled(ClubFeature.compositionVideo)) {
     return Future<void>.value();
+  }
+  if (NouveauDesign.actif) {
+    return montreFilmNuit(
+      context,
+      data: data,
+      landing: landing != null && landing.isOnScreen ? landing : null,
+    );
   }
   primeStadiumVideo();
   // La page d'arrivée doit être affichée pour qu'on s'y pose. Sans terrain où
@@ -713,7 +723,7 @@ class _CompositionPresentationPageState
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Aperçu : personne n’a été prévenu.',
                               maxLines: 2,
                               style: TextStyle(
@@ -725,7 +735,7 @@ class _CompositionPresentationPageState
                               Text(
                                 _videoStatus!.split('\n').first,
                                 maxLines: 2,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppTheme.textFaint,
                                   fontSize: 12,
                                 ),
@@ -753,7 +763,7 @@ class _CompositionPresentationPageState
     if (status == null) return;
     showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Vidéo du stade'),
         content: SelectableText(status.replaceAll(' · ', '\n')),

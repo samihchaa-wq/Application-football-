@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
@@ -98,6 +100,34 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
               'moment.',
         ),
     };
+
+    if (NouveauDesign.actif) {
+      final attend = _state == _ConfirmState.checking;
+      return AuthAccueil(
+        enfants: [
+          NuitSeule(
+            icone: switch (_state) {
+              _ConfirmState.checking => null,
+              _ConfirmState.confirmed => NuitIcones.check,
+              _ConfirmState.invalid => NuitIcones.lien,
+              _ConfirmState.failed => NuitIcones.erreur,
+            },
+            titre: title,
+            texte: message,
+            bouton: attend
+                ? null
+                : _state == _ConfirmState.failed
+                    ? NuitBouton.rouge('Réessayer', onTap: _confirm)
+                    : NuitBouton.rouge(
+                        ref.watch(authControllerProvider).isAuthenticated
+                            ? 'Retour à l’application'
+                            : 'Se connecter',
+                        onTap: () => context.go('/matches'),
+                      ),
+          ),
+        ],
+      );
+    }
 
     return PfAuthSurface(
       title: title,

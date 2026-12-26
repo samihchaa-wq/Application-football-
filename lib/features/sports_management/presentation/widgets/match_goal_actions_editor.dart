@@ -1,11 +1,17 @@
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_scorer_picker_dialog.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
+part 'match_goal_actions_nuit.dart';
 
 /// Onglet « Faits du match » : la chronologie des buts des deux camps.
 ///
@@ -21,7 +27,11 @@ class MatchGoalActionsEditor extends StatelessWidget {
     required this.editable,
     required this.onChanged,
     required this.onReorder,
+    this.incompleteKey,
   });
+
+  /// Nouveau design : posée sur le premier but sans buteur, pour y aller.
+  final Key? incompleteKey;
 
   final List<MatchGoalAction> goalActions;
 
@@ -34,6 +44,7 @@ class MatchGoalActionsEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     if (goalActions.isEmpty) {
       return Card(
         child: Padding(
@@ -91,7 +102,7 @@ class MatchGoalActionsEditor extends StatelessWidget {
   }
 }
 
-class _GoalActionCard extends StatelessWidget {
+class _GoalActionCard extends StatelessWidget with _GoalPickers {
   const _GoalActionCard({
     required this.goal,
     required this.dragIndex,
@@ -101,13 +112,17 @@ class _GoalActionCard extends StatelessWidget {
     required this.onChanged,
   });
 
+  @override
   final MatchGoalAction goal;
 
   /// Position du but dans la liste quand il peut être déplacé, sinon nul.
   final int? dragIndex;
+  @override
   final List<MatchCompositionEntry> squad;
+  @override
   final String opponentName;
   final bool editable;
+  @override
   final void Function(MatchGoalAction updated) onChanged;
 
   @override
@@ -186,9 +201,7 @@ class _GoalActionCard extends StatelessWidget {
       _AttributionTile(
         icon: const _TileIcon(Icons.sports_soccer_outlined),
         label: 'Buteur',
-        value: goal.isOwnGoal
-            ? 'CSC adverse'
-            : (goal.scorerName ?? 'Non attribué'),
+        value: _scorerLabel,
         muted: goal.hasUnknownScorer,
         enabled: editable,
         onTap: () => _pickScorer(context),
@@ -197,11 +210,7 @@ class _GoalActionCard extends StatelessWidget {
         _AttributionTile(
           icon: const AssistBootIcon(size: 17),
           label: 'Passe décisive',
-          value: switch (goal.assistKind) {
-            MatchGoalAssistKind.player => goal.assistName ?? 'Non attribué',
-            MatchGoalAssistKind.none => 'Aucune passe décisive',
-            MatchGoalAssistKind.unknown => 'Non attribuée',
-          },
+          value: _assistLabel,
           muted: goal.assistKind != MatchGoalAssistKind.player,
           // Sans buteur, il n'y a pas de passe décisive à rattacher.
           enabled: editable && goal.scorerParticipantId != null,
@@ -214,13 +223,32 @@ class _GoalActionCard extends StatelessWidget {
     return _AttributionTile(
       icon: const _TileIcon(Icons.flag_outlined),
       label: 'Origine du but',
-      value:
-          goal.isOwnGoal ? 'CSC ${ClubIdentity.name}' : 'But de $opponentName',
+      value: _originLabel,
       muted: false,
       enabled: editable,
       onTap: () => _pickOpponentOrigin(context),
     );
   }
+}
+
+/// Ce qu'on choisit sur un but : son buteur, son passeur, son origine.
+mixin _GoalPickers {
+  MatchGoalAction get goal;
+  List<MatchCompositionEntry> get squad;
+  String get opponentName;
+  void Function(MatchGoalAction updated) get onChanged;
+
+  String get _scorerLabel =>
+      goal.isOwnGoal ? 'CSC adverse' : (goal.scorerName ?? 'Non attribué');
+
+  String get _assistLabel => switch (goal.assistKind) {
+        MatchGoalAssistKind.player => goal.assistName ?? 'Non attribué',
+        MatchGoalAssistKind.none => 'Aucune passe décisive',
+        MatchGoalAssistKind.unknown => 'Non attribuée',
+      };
+
+  String get _originLabel =>
+      goal.isOwnGoal ? 'CSC ${ClubIdentity.name}' : 'But de $opponentName';
 
   Future<void> _pickScorer(BuildContext context) async {
     final choice = await pickMatchLiveScorer(
@@ -228,6 +256,10 @@ class _GoalActionCard extends StatelessWidget {
       candidates: squad,
       title: 'Qui a marqué\u00A0?',
       extraChoiceLabel: 'CSC adverse',
+      extraChoiceDetail: 'Un adversaire a marqué contre son camp.',
+      selected: goal.isOwnGoal
+          ? kMatchLiveExtraChoiceId
+          : goal.scorerParticipantId ?? kMatchLiveClearChoiceId,
       extraChoiceIcon: Icons.shield_moon_outlined,
       clearChoiceLabel: 'Buteur inconnu',
       clearChoiceIcon: Icons.help_outlined,
@@ -258,6 +290,11 @@ class _GoalActionCard extends StatelessWidget {
       title: 'Qui a fait la passe\u00A0?',
       playerLeading: const AssistBootIcon(size: 22),
       extraChoiceLabel: 'Aucune passe décisive',
+      selected: switch (goal.assistKind) {
+        MatchGoalAssistKind.player => goal.assistParticipantId,
+        MatchGoalAssistKind.none => kMatchLiveExtraChoiceId,
+        MatchGoalAssistKind.unknown => kMatchLiveClearChoiceId,
+      },
       extraChoiceIcon: Icons.block_outlined,
       clearChoiceLabel: 'Passeur inconnu',
       clearChoiceIcon: Icons.help_outlined,
@@ -278,30 +315,32 @@ class _GoalActionCard extends StatelessWidget {
   }
 
   Future<void> _pickOpponentOrigin(BuildContext context) async {
-    final ownGoal = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.flag_outlined),
-              title: Text('But de $opponentName'),
-              onTap: () => Navigator.of(sheetContext).pop(false),
-            ),
-            ListTile(
-              leading: const Icon(Icons.shield_moon_outlined),
-              title: Text('CSC ${ClubIdentity.name}'),
-              subtitle: const Text(
-                'Un de nos joueurs a marqué contre son camp.',
+    final ownGoal = NouveauDesign.actif
+        ? await _choisitOrigine(context, goal, opponentName)
+        : await showModalBottomSheet<bool>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheetContext) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.flag_outlined),
+                    title: Text('But de $opponentName'),
+                    onTap: () => Navigator.of(sheetContext).pop(false),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.shield_moon_outlined),
+                    title: Text('CSC ${ClubIdentity.name}'),
+                    subtitle: const Text(
+                      'Un de nos joueurs a marqué contre son camp.',
+                    ),
+                    onTap: () => Navigator.of(sheetContext).pop(true),
+                  ),
+                ],
               ),
-              onTap: () => Navigator.of(sheetContext).pop(true),
             ),
-          ],
-        ),
-      ),
-    );
+          );
     if (ownGoal == null) return;
     onChanged(ownGoal ? goal.withOwnGoal() : goal.withoutOwnGoal());
   }
@@ -336,6 +375,20 @@ class _MinuteFieldState extends State<_MinuteField> {
     }
   }
 
+  static final _formatters = [
+    FilteringTextInputFormatter.digitsOnly,
+    // Limité à deux chiffres, un but de la 105e minute (prolongation)
+    // était noté à la 10e. Un chiffre de trop est refusé à la frappe :
+    // la minute affichée reste celle qui sera enregistrée.
+    TextInputFormatter.withFunction((before, after) {
+      final minute = int.tryParse(after.text) ?? 0;
+      return minute > kMatchGoalMaxMinute ? before : after;
+    }),
+  ];
+
+  /// Champ vide : minute inconnue.
+  void _typed(String value) => widget.onChanged(int.tryParse(value));
+
   bool _hasFocus = false;
 
   @override
@@ -346,6 +399,28 @@ class _MinuteFieldState extends State<_MinuteField> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Focus(
+        onFocusChange: (value) => _hasFocus = value,
+        child: CaseNuit(
+          nom: 'Min',
+          milieu: true,
+          child: TextField(
+            controller: _controller,
+            enabled: widget.editable,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: NuitTexte.texte.enDemi,
+            inputFormatters: _formatters,
+            onChanged: _typed,
+            decoration: champNuNuit.copyWith(
+              hintText: '–',
+              hintStyle: NuitTexte.texte.enGris,
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       width: 64,
       child: Focus(
@@ -359,22 +434,13 @@ class _MinuteFieldState extends State<_MinuteField> {
             color: AppTheme.textPrimary,
             fontWeight: FontWeight.w400,
           ),
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            // Limité à deux chiffres, un but de la 105e minute (prolongation)
-            // était noté à la 10e. Un chiffre de trop est refusé à la frappe :
-            // la minute affichée reste celle qui sera enregistrée.
-            TextInputFormatter.withFunction((before, after) {
-              final minute = int.tryParse(after.text) ?? 0;
-              return minute > kMatchGoalMaxMinute ? before : after;
-            }),
-          ],
+          inputFormatters: _formatters,
           decoration: InputDecoration(
             isDense: true,
             labelText: 'Min',
             filled: true,
             fillColor: AppTheme.surface,
-            labelStyle: const TextStyle(color: AppTheme.textFaint),
+            labelStyle: TextStyle(color: AppTheme.textFaint),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 8,
               vertical: 10,
@@ -394,8 +460,7 @@ class _MinuteFieldState extends State<_MinuteField> {
               ),
             ),
           ),
-          // Champ vide : minute inconnue.
-          onChanged: (value) => widget.onChanged(int.tryParse(value)),
+          onChanged: _typed,
         ),
       ),
     );

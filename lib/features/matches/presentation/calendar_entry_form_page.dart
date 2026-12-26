@@ -1,3 +1,8 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
@@ -268,6 +273,16 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     }
 
     final busy = _saving || state.isLoading;
+    if (NouveauDesign.actif) {
+      return _nuit(
+        seasons: seasons,
+        opponents: opponents,
+        seasonRounds: seasonRounds,
+        sportsEnabled: sportsEnabled,
+        canManage: isAdmin,
+        busy: busy,
+      );
+    }
 
     return UnsavedChangesGuard(
       hasChanges: () => _hasUnsavedInput,
@@ -345,6 +360,214 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Le même formulaire, les mêmes réglages, dans le nouveau design.
+  Widget _nuit({
+    required List<Map<String, dynamic>> seasons,
+    required List<Map<String, dynamic>> opponents,
+    required List<int?> seasonRounds,
+    required bool sportsEnabled,
+    required bool canManage,
+    required bool busy,
+  }) {
+    final neuf = widget.event == null;
+    final choixSaisons = [
+      for (final s in seasons) ('${s['id']}', '${s['name']}'),
+    ];
+    final saison = choixSaisons.where((s) => s.$1 == _seasonId).firstOrNull;
+    final adversaire = opponents
+        .where((o) => '${o['id']}' == _opponentId)
+        .map((o) => '${o['name']}')
+        .firstOrNull;
+    return UnsavedChangesGuard(
+      hasChanges: () => _hasUnsavedInput,
+      saving: _saving,
+      confirm: nuitQuitte,
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _autovalidate,
+        child: NuitPage(
+          titre: neuf ? 'Nouvel événement' : 'Modifier l’événement',
+          surRetour: () => Navigator.maybePop(context),
+          bas: NuitBouton.rouge(
+            _saving
+                ? 'Enregistrement…'
+                : !neuf
+                    ? 'Enregistrer'
+                    : _isEvent
+                        ? 'Ajouter l’événement'
+                        : 'Ajouter le match',
+            occupe: busy,
+            onTap: canManage ? _submit : null,
+          ),
+          enfants: [
+            if (neuf)
+              NuitBulleType<_CalendarEntryKind>(
+                choix: const [
+                  (_CalendarEntryKind.championnat, 'Championnat'),
+                  (_CalendarEntryKind.amical, 'Amical'),
+                  (_CalendarEntryKind.internal, 'Match entre nous'),
+                  (_CalendarEntryKind.event, 'Événement'),
+                ],
+                valeur: _kind,
+                onChange: busy ? null : _changeKind,
+              ),
+            if (_isEvent) ...[
+              NuitBulle(
+                titre: 'Événement',
+                teinte: NuitTeinte.or,
+                interieur: NuitBulle.dans,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!neuf) ...[
+                      NuitChoix(
+                        nom: 'Saison',
+                        valeur: saison?.$2 ?? 'Sélectionne une saison',
+                        onTap: busy || choixSaisons.isEmpty
+                            ? null
+                            : () async {
+                                final choix = await nuitUnChoix<String>(
+                                  context,
+                                  titre: 'Saison',
+                                  choix: choixSaisons,
+                                  valeur: _seasonId,
+                                );
+                                if (mounted && choix != null) {
+                                  setState(() => _seasonId = choix.$1);
+                                }
+                              },
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    NuitChamp(
+                      nom: 'Nom de l’événement',
+                      controleur: _eventTitleController,
+                      actif: !busy,
+                      max: 120,
+                      action: TextInputAction.next,
+                      majuscules: TextCapitalization.sentences,
+                      validateur: (v) => (v ?? '').trim().isEmpty
+                          ? 'Écris le nom de l’événement.'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    NuitAdresse(
+                      nom: 'Lieu de rendez-vous',
+                      controleur: _addressController,
+                      actif: !busy,
+                      validateur: (v) => (v ?? '').trim().isEmpty
+                          ? 'Indique le lieu de rendez-vous.'
+                          : null,
+                    ),
+                  ],
+                ),
+              ),
+              NuitBulleQuand(
+                teinte: NuitTeinte.or,
+                debut: _startsAt,
+                onDate: busy ? null : _pickDate,
+                onHeure: busy ? null : _pickTime,
+              ),
+              if (!neuf && canManage)
+                NuitBoutonPage(
+                  'Supprimer l’événement',
+                  onTap: busy ? null : _confirmDeleteEvent,
+                ),
+            ] else ...[
+              if (_isNormalMatch)
+                NuitBulleMatch(
+                  adversaire: adversaire ?? '',
+                  aAdversaire: () => _opponentId.isNotEmpty,
+                  onAdversaire: busy
+                      ? null
+                      : () async {
+                          final id =
+                              await nuitAdversaire(context, ref, opponents);
+                          if (id != null && mounted) await _selectOpponent(id);
+                        },
+                  domicile: _isHome,
+                  onDomicile: busy ? null : _changeVenue,
+                  maillot: _selectedJersey,
+                  onMaillot: busy
+                      ? null
+                      : (option) => setState(() => _selectedJersey = option),
+                ),
+              NuitBulleQuand(
+                debut: _startsAt,
+                onDate: busy ? null : _pickDate,
+                onHeure: busy ? null : _pickTime,
+                suite: [
+                  MatchMeetingTimePicker(
+                    kickoffAt: _startsAt,
+                    customMeetingAt: _meetingAt,
+                    enabled: !busy,
+                    onChanged: (value) => setState(() => _meetingAt = value),
+                  ),
+                  if (_isChampionship)
+                    NuitJournee(
+                      journee: _championshipRound,
+                      prises: seasonRounds,
+                      onChange: busy
+                          ? null
+                          : (v) => setState(() => _championshipRound = v),
+                    ),
+                ],
+              ),
+              NuitBulle(
+                titre: 'Convocations',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ConvocationLaunchPicker(
+                      kickoffAt: _startsAt,
+                      mode: _launchMode,
+                      customAt: _customLaunchAt,
+                      enabled: !busy,
+                      onModeChanged: (mode) =>
+                          setState(() => _launchMode = mode),
+                      onCustomAtChanged: (value) =>
+                          setState(() => _customLaunchAt = value),
+                      opensPredictions: _isNormalMatch &&
+                          ref.watch(
+                            clubModuleEnabledProvider(ClubModule.predictions),
+                          ),
+                    ),
+                    if (_isNormalMatch && sportsEnabled)
+                      NuitLigneCompteur(
+                        nom: 'Joueurs convoqués',
+                        compteur: NuitCompteur(
+                          nom: 'Joueurs convoqués',
+                          valeur: int.tryParse(_squadSizeController.text),
+                          min: 1,
+                          max: 30,
+                          onChange: busy
+                              ? null
+                              : (v) => setState(
+                                    () => _squadSizeController.text = '$v',
+                                  ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              MatchAddressFields(
+                controller: _addressController,
+                enabled: !busy,
+                onEdited: () => _addressEditedByUser = true,
+                onPickVenue: () => _pickVenue(canManage),
+                showRemember: _isNormalMatch,
+                isHome: _isHome,
+                remember: _rememberAddressAsDefault,
+                onRememberChanged: (value) =>
+                    setState(() => _rememberAddressAsDefault = value),
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -840,7 +1063,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: controller.dispose,
-        child: AlertDialog(
+        child: PfDialogue(
           scrollable: true,
           title: const Text('Nouvel adversaire'),
           content: TextField(
@@ -870,7 +1093,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     if (alreadyExists) {
       final createAnyway = await showDialog<bool>(
             context: context,
-            builder: (dialogContext) => AlertDialog(
+            builder: (dialogContext) => PfDialogue(
               scrollable: true,
               title: const Text('Adversaire déjà existant'),
               content: Text(
@@ -1133,6 +1356,19 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         messenger.showSnackBar(
           const SnackBar(content: Text(championshipRoundNotSaved)),
         );
+      } else if (NouveauDesign.actif) {
+        messenger.showSnackBar(
+          SnackBar(
+            persist: false,
+            content: Text(
+              !_isEvent
+                  ? 'Match ajouté au calendrier.'
+                  : widget.event == null
+                      ? 'Événement ajouté au calendrier.'
+                      : 'Événement enregistré.',
+            ),
+          ),
+        );
       }
     } catch (error) {
       if (!mounted) return;
@@ -1146,32 +1382,41 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   Future<void> _confirmDeleteEvent() async {
     final event = widget.event;
     if (event == null) return;
-    final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            scrollable: true,
-            title: const Text('Supprimer cet événement\u00A0?'),
-            content: const Text('Cette action est irréversible.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Annuler'),
+    final confirmed = NouveauDesign.actif
+        ? await nuitQuestion(
+            context,
+            titre: 'Supprimer cet événement\u00A0?',
+            texte: 'Il disparaît du calendrier pour tout le monde. Cette '
+                'action est irréversible.',
+            oui: 'Supprimer l’événement',
+          )
+        : await showDialog<bool>(
+              context: context,
+              builder: (dialogContext) => PfDialogue(
+                scrollable: true,
+                title: const Text('Supprimer cet événement\u00A0?'),
+                content: const Text('Cette action est irréversible.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext, false),
+                    child: const Text('Annuler'),
+                  ),
+                  FilledButton(
+                    style: PfButtonStyles.danger,
+                    onPressed: () => Navigator.pop(dialogContext, true),
+                    child: const Text('Supprimer'),
+                  ),
+                ],
               ),
-              FilledButton(
-                style: PfButtonStyles.danger,
-                onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Supprimer'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+            ) ??
+            false;
     if (!confirmed || !mounted) return;
     setState(() => _saving = true);
     try {
       await ref.read(clubEventsRepositoryProvider).deleteEvent(event.id);
       ref.invalidate(clubEventsProvider);
       if (!mounted) return;
+      if (NouveauDesign.actif) nuitMot(context, 'Événement supprimé.');
       Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;

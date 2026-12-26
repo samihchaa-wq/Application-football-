@@ -29,7 +29,9 @@ void main() {
       // Operators may have no team, so /matches is not a valid home for them.
       // Its own home navigation is exercised in platform_control_page_test.
       if (path ==
-          'lib/features/platform/presentation/platform_control_page.dart') {
+              'lib/features/platform/presentation/platform_control_page.dart' ||
+          path ==
+              'lib/features/platform/presentation/platform_control_nuit.dart') {
         continue;
       }
 

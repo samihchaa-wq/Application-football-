@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
@@ -35,6 +36,24 @@ class PfBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      final contenu = NuitBulle(
+        titre: title,
+        droite: trailing,
+        teinte: NuitTeinte.proche(surface),
+        interieur: padding.resolve(Directionality.of(context)),
+        dehors: EdgeInsets.zero,
+        child: child,
+      );
+      return onTap == null
+          ? contenu
+          : NuitAppui(
+              onTap: onTap,
+              echelle: .98,
+              rayon: NuitMesures.rayonBulle,
+              child: contenu,
+            );
+    }
     final text = Theme.of(context).textTheme;
     final titleText = Text(
       title,

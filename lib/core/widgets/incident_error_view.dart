@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,36 @@ class IncidentErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Material(
+        color: NuitCouleurs.sol,
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              child: NuitSeule(
+                icone: NuitIcones.erreur,
+                titre: title,
+                texte: message,
+                bouton: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SelectableText(
+                      'Référence : $incidentReference',
+                      textAlign: TextAlign.center,
+                      style: NuitTexte.petit.enGris,
+                    ),
+                    if (onRetry != null) ...[
+                      const SizedBox(height: 14),
+                      NuitBouton.noir('Réessayer', onTap: onRetry),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final headlineStyle = Theme.of(context).textTheme.headlineSmall;
 
     return Material(

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
@@ -350,6 +351,128 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    Future<void> touche(WidgetTester tester, Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> rubrique(WidgetTester tester, String nom) => touche(
+          tester,
+          find.descendant(of: find.byType(NuitMenu), matching: find.text(nom)),
+        );
+
+    testWidgets('un montant illisible se dit sous le champ, puis part', (
+      tester,
+    ) async {
+      final billing = _FakeBilling();
+      await open(tester, fake: billing);
+      await rubrique(tester, 'Clubs');
+      await touche(tester, find.text('Équipe Beta'));
+      expect(find.text('Suspendu pour impayé'), findsOneWidget);
+      await touche(tester, find.byKey(const Key('platform-record-payment')));
+      final montant = find.byKey(const Key('platform-payment-amount'));
+      await tester.enterText(montant, 'abc');
+      await touche(tester, find.byKey(const Key('platform-payment-save')));
+      expect(
+        find.text('Écris un montant, par exemple 79 ou 79,50.'),
+        findsOneWidget,
+      );
+      expect(billing.recorded, isEmpty);
+
+      await tester.enterText(montant, '79,00');
+      await touche(tester, find.byKey(const Key('platform-payment-save')));
+      expect(billing.recorded.single['p_club_id'], 'b');
+      expect(billing.recorded.single['p_amount_cents'], 7900);
+      expect(billing.recorded.single['p_method'], 'virement');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('offrir une période demande un motif', (tester) async {
+      final billing = _FakeBilling();
+      await open(tester, fake: billing);
+      await rubrique(tester, 'Clubs');
+      await touche(tester, find.text('Équipe Beta'));
+      await touche(tester, find.byKey(const Key('platform-grant-period')));
+      await touche(tester, find.text('3 mois'));
+      await touche(tester, find.byKey(const Key('platform-grant-save')));
+      expect(find.text('Écris un motif.'), findsOneWidget);
+      expect(billing.calls, isEmpty);
+      await tester.enterText(
+        find.byKey(const Key('platform-grant-reason')),
+        'Club pilote',
+      );
+      await touche(tester, find.byKey(const Key('platform-grant-save')));
+      expect(billing.calls.single['p_months'], 3);
+      expect(billing.calls.single['p_reason'], 'Club pilote');
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('la caisse compte le mois et les réglages gardent l’offre', (
+      tester,
+    ) async {
+      final billing = _FakeBilling();
+      await open(tester, fake: billing);
+      await rubrique(tester, 'Plus');
+      await touche(tester, find.text('Caisse'));
+      expect(find.text('Frais de carte'), findsOneWidget);
+      expect(find.text('77,64\u00a0€'), findsOneWidget);
+      expect(find.text('Offert'), findsOneWidget);
+      await rubrique(tester, 'Plus');
+      await touche(tester, find.text('Réglages'));
+      await touche(tester, find.byKey(const Key('platform-offer-edit')));
+      final essai = find.byKey(const Key('platform-offer-trial'));
+      await tester.enterText(essai, '900');
+      await touche(tester, find.byKey(const Key('platform-offer-save')));
+      expect(find.text('Entre 0 et 365 jours.'), findsOneWidget);
+      await tester.enterText(essai, '90');
+      await touche(tester, find.byKey(const Key('platform-offer-save')));
+      expect(
+        billing.calls.lastWhere(
+          (c) => c['name'] == 'platform_save_billing_settings',
+        )['p_trial_days'],
+        90,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('un compte refusé ne voit aucune donnée', (tester) async {
+      await open(
+        tester,
+        fetch: () async => throw const PlatformAccessDenied(),
+      );
+      expect(find.byType(NuitMenu), findsNothing);
+      expect(find.textContaining('Équipe'), findsNothing);
+    });
+
+    for (final (largeur, texte) in [(320.0, 2.0), (1280.0, 1.0)]) {
+      testWidgets('rien ne déborde à $largeur points, texte ×$texte', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          width: largeur,
+          textScale: texte,
+          fetch: () async => _rich,
+        );
+        for (final nom in ['Services', 'Clubs', 'Risques', 'Plus']) {
+          await rubrique(tester, nom);
+          expect(tester.takeException(), isNull, reason: nom);
+        }
+        await rubrique(tester, 'Clubs');
+        await touche(tester, find.text('AS Abonnée'));
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
+    }
   });
 
   testWidgets('refresh after revocation removes previously visible team data', (

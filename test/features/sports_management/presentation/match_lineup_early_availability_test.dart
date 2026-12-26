@@ -1,8 +1,10 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +92,39 @@ void main() {
     expect(find.text('Effectif'), findsNothing);
     expect(find.text('Prono'), findsNothing);
   });
+
+  group('nouveau design', () {
+    setUp(() => NouveauDesign.regle(actif: true));
+    tearDown(() => NouveauDesign.regle(actif: false));
+
+    testWidgets('trop tôt : Info seul, sans onglets, et la date d’ouverture',
+        (tester) async {
+      await _pump(tester, kickoffAt: kickoffAt, availabilityOpensAt: null);
+      expect(find.text('Match'), findsOneWidget);
+      expect(find.text('Rendez-vous'), findsOneWidget);
+      expect(find.text('Info'), findsNothing);
+      expect(find.text('Effectif'), findsNothing);
+      expect(find.textContaining('Ouverture le '), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('disponibilités ouvertes : les onglets', (tester) async {
+      await _pump(
+        tester,
+        kickoffAt: kickoffAt,
+        availabilityOpensAt: DateTime.now().subtract(const Duration(hours: 1)),
+      );
+      for (final t in ['Info', 'Effectif', 'Compo', 'Prono']) {
+        expect(find.text(t), findsOneWidget);
+      }
+      expect(find.textContaining('Ouverture le '), findsNothing);
+      expect(
+        find.text('Aucune rencontre passée contre cet adversaire.'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 Future<void> _pump(
@@ -124,6 +159,8 @@ Future<void> _pump(
       overrides: [
         sportsManagementEnabledProvider.overrideWithValue(true),
         isAdminViewProvider.overrideWithValue(false),
+        myMatchAvailabilityProvider('match-1')
+            .overrideWith((ref) async => null),
         clubModulesProvider.overrideWith(
           (ref) async => predictions
               ? const ClubModules.allEnabled()

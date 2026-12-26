@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:flutter/material.dart';
 
@@ -126,6 +127,13 @@ String formatUnavailabilityPeriod(
       startsOn.month == endsOn.month &&
       startsOn.day == endsOn.day) {
     return 'le ${formatUnavailabilityDay(startsOn, today: today)}';
+  }
+  // « du 12 au 25 octobre » : le mois une seule fois.
+  if (NouveauDesign.actif &&
+      startsOn.year == endsOn.year &&
+      startsOn.month == endsOn.month) {
+    return 'du ${AppFormats.dayOfMonth(startsOn.day)} '
+        'au ${formatUnavailabilityDay(endsOn, today: today)}';
   }
   return 'du ${formatUnavailabilityDay(startsOn, today: today)} '
       'au ${formatUnavailabilityDay(endsOn, today: today)}';
