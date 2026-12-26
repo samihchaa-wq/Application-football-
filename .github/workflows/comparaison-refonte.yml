@@ -1,4 +1,4 @@
-name: Comparaison visuelle des lots A à D
+name: Diagnostic Stats 320 px
 on:
   pull_request:
     branches: [codex/integration-refonte-a-b-c-d]
@@ -17,69 +17,10 @@ jobs:
           channel: stable
           flutter-version: 3.47.9
           cache: true
-      - name: Préparer les écrans avec les données fictives
+      - name: Identifier le composant qui déborde sur petit écran
         run: |
-          mkdir -p /tmp/photos
-          node docs/refonte/sources/1-accueil/essais/bresilienne.cjs
-          bash docs/refonte/avant/preparer.sh
-          python3 docs/refonte/ecrans/effectif/photos/faire.py
-      - name: Photographier les deux interfaces
-        if: always()
-        run: |
-          cd /tmp/refonte/appli
-          for n in 1 0; do
-            export NOUVEAU=$n SORTIE=/tmp/photos/flutter-$n LARGEUR=390
-            mkdir -p "$SORTIE"
-            flutter test --no-pub -r expanded test/photos > /tmp/test-$n.log 2>&1 || tail -40 /tmp/test-$n.log
-            grep -E "Error:|\[E\]|tests passed|tests failed" /tmp/test-$n.log | head -80 || true
-            find "$SORTIE" -name '*.png' | wc -l
-          done
-      - name: Photographier les maquettes
-        if: always()
-        run: |
-          npm install --prefix /tmp/outils --ignore-scripts playwright@1.56.1
-          export NODE_PATH=/tmp/outils/node_modules
-          node <<'JS'
-          const fs=require('fs'),path=require('path'),{chromium,ouvre,situations,choisit}=require('./docs/refonte/outils/commun.js');
-          (async()=>{
-            const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']});
-            const base='docs/refonte/ecrans';
-            for(const e of fs.readdirSync(base)){
-              if(!fs.existsSync(base+'/'+e+'/index.html')||['composants','jonglage'].includes(e))continue;
-              const dir='/tmp/photos/maquettes/'+e;fs.mkdirSync(dir,{recursive:true});
-              try{
-                const p=await ouvre(b,e,{w:390,h:927,ech:2,calme:true});
-                for(const id of await situations(p)){
-                  await choisit(p,id);await p.waitForTimeout(500);
-                  await p.locator('#stage').screenshot({path:dir+'/'+id+'.png',timeout:4500});
-                }
-                await p.close();
-              }catch(err){console.log(e,err.message)}
-            }
-            const dir='/tmp/photos/valides';fs.mkdirSync(dir,{recursive:true});
-            for(const f of fs.readdirSync('docs/refonte/valides').filter(x=>x.endsWith('.html'))){
-              const p=await b.newPage({viewport:{width:390,height:927},deviceScaleFactor:2});
-              await p.goto('file://'+path.resolve('docs/refonte/valides',f));await p.waitForTimeout(1600);
-              await p.screenshot({path:dir+'/'+f+'.png'});await p.close();
-            }
-            await b.close();
-          })()
-          JS
-      - name: Ranger les captures par interface
-        if: always()
-        run: |
-          python3 -m pip install pillow==11.3.0
-          python3 - <<'PY'
-          from PIL import Image
-          from pathlib import Path
-          for f in Path('/tmp/photos').rglob('*.png'):
-              im=Image.open(f).convert('RGB')
-              im.thumbnail((390,845))
-              im.save(f.with_suffix('.webp'),quality=88)
-          PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ecrans-test
-          path: /tmp/photos/**/*.webp
-          retention-days: 2
+          flutter pub get --enforce-lockfile
+          f=test/features/statistics/presentation/stats_nuit_test.dart
+          sed -i '/await ouvre(tester, partie: partie, taille: taille, texte: texte);/i\        debugPrint("Écran $partie");' "$f"
+          sed -i 's/expect(tester.takeException(), isNull);/await tester.pump();/' "$f"
+          flutter test --no-pub -r expanded "$f" --plain-name 'rien ne déborde'
