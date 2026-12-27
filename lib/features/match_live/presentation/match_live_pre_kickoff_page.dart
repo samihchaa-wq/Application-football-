@@ -185,6 +185,7 @@ class _MatchLivePreKickoffPageState
     );
     final demarre = NuitBouton.rouge(
       'Démarrer le match',
+      marge: 20,
       large: boutonsDessous(context),
       occupe: _busy,
       onTap: () => _confirmAndStart(lineup),
@@ -199,11 +200,11 @@ class _MatchLivePreKickoffPageState
                   children: [compte, demarre],
                 )
               : Row(
-                  spacing: 12,
                   children: [
-                    const SizedBox(),
+                    const SizedBox(width: 4),
                     Expanded(child: compte),
-                    demarre
+                    const SizedBox(width: 12),
+                    demarre,
                   ],
                 ),
       child: Column(

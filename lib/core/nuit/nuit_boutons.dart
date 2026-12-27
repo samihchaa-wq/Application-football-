@@ -81,6 +81,7 @@ class NuitBouton extends StatelessWidget {
     this.occupe = false,
     this.large = true,
     this.haut = 50,
+    this.marge = 14,
     this.lecture,
     super.key,
   }) : rouge = true;
@@ -92,6 +93,7 @@ class NuitBouton extends StatelessWidget {
     this.occupe = false,
     this.large = true,
     this.haut = 50,
+    this.marge = 14,
     this.lecture,
     super.key,
   }) : rouge = false;
@@ -109,6 +111,9 @@ class NuitBouton extends StatelessWidget {
 
   /// Sa hauteur, tant que son texte tient sur une ligne.
   final double haut;
+
+  /// De chaque côté du texte.
+  final double marge;
 
   /// Ce que dit le lecteur d'écran, si le texte ne suffit pas.
   final String? lecture;
@@ -129,7 +134,7 @@ class NuitBouton extends StatelessWidget {
             child: Container(
               width: large ? double.infinity : null,
               constraints: BoxConstraints(minHeight: haut),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: EdgeInsets.symmetric(horizontal: marge, vertical: 6),
               decoration: BoxDecoration(
                 color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,
                 borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),

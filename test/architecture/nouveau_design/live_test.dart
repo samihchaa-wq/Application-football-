@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
@@ -11,16 +12,40 @@ import 'package:petit_filet/features/match_live/domain/match_live_add_player_opt
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 
 import 'photo_outils.dart';
 
+const _butSansButeur = 'But à la 31\u1D49 minute';
 const _systeme = '4-2-1-3';
 const _onze = 'GB:Yanis|DG:Margaux|DCG:Samba|DCD:Pierre-Emmanuel|DD:Thomas Ra.|'
     'MDG:Aurélien|MDD:Baptiste|MOC:Tiago|AG:Gaël|BU:Corentin|AD:Rayan';
 const _banc = ['Driss', 'Thomas Pe.', 'Nassim', 'Hugo'];
+
+/// Avant les deux changements : la composition publiée, puis tout le groupe.
+final _publie =
+    _onze.replaceAll('Baptiste', 'Nassim').replaceAll('Rayan', 'Hugo');
+const _bancPublie = ['Driss', 'Thomas Pe.', 'Baptiste', 'Rayan'];
+const _groupe = [
+  'Driss',
+  'Thomas Ra.',
+  'Thomas Pe.',
+  'Pierre-Emmanuel',
+  'Margaux',
+  'Baptiste',
+  'Samba',
+  'Aurélien',
+  'Tiago',
+  'Gaël',
+  'Corentin',
+  'Rayan',
+  'Nassim',
+  'Hugo',
+  'Yanis',
+];
 
 Map<String, dynamic> _joueur(String nom, String zone, int rang, Offset? ou) => {
       'participant_id': nom,
@@ -46,7 +71,7 @@ Map<String, dynamic> _compo(String code, String onze, List<String> banc) {
     'has_unpublished_changes': false,
     'squad_size_exception_approved': false,
     'entries': [
-      for (final (i, p) in onze.split('|').indexed)
+      for (final (i, p) in onze.split('|').where((p) => p != '').indexed)
         _joueur(
           p.split(':')[1],
           'field',
@@ -164,12 +189,12 @@ class _Depot implements MatchLiveRepository {
           'match_id': 'm',
           'session_state': etat,
           'roster': [
-            for (final n in ['Quentin', 'Sofiane'])
+            for (final n in ['Moussa', 'Élodie', 'Quentin'])
               {
                 'kind': 'roster',
                 'season_player_id': 'sp-$n',
                 'display_name': n,
-                'is_goalkeeper': n == 'Sofiane',
+                'is_goalkeeper': false,
               },
           ],
           'guests': const [],
@@ -237,11 +262,37 @@ void main() {
   Finder joueur(String id) => find.byKey(ValueKey('joueur-$id'));
   Finder banc(String id) => find.byKey(ValueKey('banc-$id'));
 
+  // Les mesures de la maquette ne valent qu'à la taille normale du texte.
+  bool mesures(WidgetTester t) =>
+      MediaQuery.textScalerOf(t.element(find.byType(MatchLiveTab))).scale(10) ==
+      10;
+
   photographie('avant le match, le coach place ses joueurs', (t) async {
-    final depot = _Depot('not_started');
-    await ouvre(t, depot);
+    await ouvre(
+      t,
+      _Depot('not_started')
+        ..onze = ''
+        ..banc = _groupe,
+    );
     await photo(t, 'live-placer');
     if (!nouveau) return;
+    expect(find.text('0 titulaire sur 11'), findsOneWidget);
+    if (mesures(t)) {
+      // Les mesures de la maquette.
+      expect(t.getSize(find.byType(CaseSystemeNuit)).height, 67);
+      final demarre =
+          t.getRect(find.widgetWithText(NuitBouton, 'Démarrer le match'));
+      expect(demarre.right, t.getSize(find.byType(MatchLiveTab)).width - 20);
+      expect(demarre.width, closeTo(155.7, .6));
+      expect(t.getTopLeft(find.text('0 titulaire sur 11')).dx, 24);
+    }
+    await touche(t, find.text('Retirer'));
+    await photo(t, 'live-retirer');
+    await touche(t, find.text('Fermer'));
+
+    final depot = _Depot('not_started');
+    await ouvre(t, depot);
+    await photo(t, 'live-placer-onze');
     expect(find.text('11 titulaires sur 11'), findsOneWidget);
     expect(find.text('Démarrer le match').hitTestable(), findsOneWidget);
 
@@ -258,25 +309,38 @@ void main() {
 
     await touche(t, find.text('Ajouter'));
     expect(find.text('Ajouter au banc'), findsOneWidget);
-    await touche(t, find.text('Quentin'));
     await photo(t, 'live-ajouter');
+    await touche(t, find.text('Quentin'));
+    await photo(t, 'live-ajouter-un');
     await touche(t, find.text('Invité'));
     await photo(t, 'live-ajouter-invite');
     await touche(t, find.text('Annuler'));
 
     await touche(t, find.text('Retirer'));
-    await photo(t, 'live-retirer');
     await touche(t, find.widgetWithText(NuitBouton, 'Driss'));
     await photo(t, 'live-retirer-question');
   });
 
   photographie('les messages avant le match', (t) async {
-    await ouvre(t, _Depot('not_started'), coach: false, admin: true);
+    await ouvre(
+      t,
+      _Depot('not_started')
+        ..onze = ''
+        ..banc = _groupe,
+      coach: false,
+      admin: true,
+    );
     await photo(t, 'live-sanscoach');
     expect(find.text('Tu ne peux pas lancer le Live'), findsOneWidget);
-    await ouvre(t, _Depot('not_started'), coach: false);
+    await ouvre(
+      t,
+      _Depot('not_started')
+        ..onze = _publie
+        ..banc = _bancPublie,
+      coach: false,
+    );
     await photo(t, 'live-avantj');
-    await ouvre(t, _Depot('running', autre: true));
+    await ouvre(t, _Depot('running', autre: true)..buteur = 'Gaël');
     await photo(t, 'live-autre');
     expect(find.text('Prendre la main'), findsOneWidget);
     await ouvre(t, _Depot('finished'), coach: false);
@@ -288,6 +352,21 @@ void main() {
     await ouvre(t, depot);
     await photo(t, 'live-encours');
     if (!nouveau) return;
+    if (mesures(t)) {
+      Size bouton(String mot) =>
+          t.getSize(find.widgetWithText(NuitBouton, mot));
+      expect(bouton('Choisir').height, 46);
+      expect(bouton('Ajouter').height, 44);
+      expect(bouton('Retirer').height, 44);
+      expect(t.getSize(find.byType(RondNuit).first).height, 64);
+      expect(find.text('$_butSansButeur · buteur à désigner'), findsOneWidget);
+      // Quatre points entre un prénom et ses minutes.
+      final nom = t.getRect(find.byKey(const ValueKey('nom-Gaël')));
+      expect(nom.width, closeTo(22.4 + 4 + 15.5 + 12, .6));
+    } else {
+      // Sur deux lignes, le point qui les sépare disparaît.
+      expect(find.text('$_butSansButeur\nbuteur à désigner'), findsOneWidget);
+    }
 
     await touche(t, find.bySemanticsLabel(RegExp('^Ajouter un but à Étoile')));
     expect(depot.recu, contains('adjustScore'));
@@ -297,8 +376,27 @@ void main() {
     await photo(t, 'live-buteur');
     await touche(t, find.text('Annuler'));
 
+    await touche(t, find.text('Journal'));
+    await photo(t, 'live-journal');
+    await touche(t, find.byTooltip('Corriger').first);
+    await photo(t, 'live-corriger');
+    await touche(t, find.text('Fermer').last);
+    await touche(t, find.text('Fermer'));
+
+    await touche(t, find.text(_systeme));
+    await photo(t, 'live-dispositif');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await attends(t);
+    await touche(t, find.text('Retirer'));
+    await photo(t, 'live-retirer-banc');
+    await touche(t, find.text('Fermer'));
+
     // Un changement se prépare, puis se valide en bas de l'écran.
-    depot.recu.clear();
+    depot
+      ..recu.clear()
+      ..buteur = 'Gaël';
+    await ouvre(t, depot);
+    expect(find.text('Choisir'), findsNothing);
     await touche(t, banc('Driss'));
     await photo(t, 'live-choisi');
     await touche(t, joueur('Gaël'));
@@ -320,13 +418,6 @@ void main() {
     await touche(t, find.text('Valider'));
     expect(find.text('Changement en attente'), findsNothing);
     expect(depot.recu, isNotEmpty);
-
-    await touche(t, find.text('Journal'));
-    await photo(t, 'live-journal');
-    await touche(t, find.byTooltip('Corriger').first);
-    await photo(t, 'live-corriger');
-    await touche(t, find.text('Fermer').last);
-    await touche(t, find.text('Fermer'));
 
     await touche(t, find.text('Plus'));
     await photo(t, 'live-plus');
@@ -356,6 +447,10 @@ void main() {
     }
 
     ClubRules.reset();
+    ClubIdentity.set(
+      name: 'Entente Sportive de Saint-Valbrume-en-Montcornu-lès-Carvannes',
+      shortName: 'ESV',
+    );
     await ouvre(
       t,
       _Depot('running', moi: true)
@@ -377,9 +472,11 @@ void main() {
             n: 1,
         }
         ..faits = [
-          _but(8, 'Constantin', 1, 0),
+          _but(8, 'Constantin', 1, 0, passe: 'Marie-Antoinette'),
+          _but(19, 'eux', 1, 1),
           _change('c1', 'Alexandre', 'Emmanuelle'),
           _change('c2', 'Abdoulaye', 'Jean-Baptiste'),
+          _but(31, 'Pierre-Emmanuel', 2, 1),
         ],
       adversaire: 'Association Sportive et Culturelle du '
           'Pont-Merlan-sur-Valbrume',
@@ -388,7 +485,11 @@ void main() {
   });
 
   photographie('vu par un joueur', (t) async {
-    await ouvre(t, _Depot('running')..buteur = 'Gaël', coach: false);
+    await ouvre(
+      t,
+      _Depot('running', autre: true)..buteur = 'Gaël',
+      coach: false,
+    );
     await photo(t, 'live-joueur');
     expect(find.text('Fin'), findsNothing);
     expect(find.text('Faits du match'), findsOneWidget);

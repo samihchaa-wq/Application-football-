@@ -237,8 +237,14 @@ void main() {
     await plus(const Key('prono-eux'));
     await attends(t);
     await photo(t, 'prono-saisi');
-    // Quitter sans enregistrer : la question dit le score.
-    await t.ensureVisible(find.text('Info'));
+    // Quitter sans enregistrer : la question dit le score. Sur un petit
+    // téléphone, les onglets sont sortis par le haut.
+    await t.dragUntilVisible(
+      find.text('Info'),
+      find.byType(Scrollable).first,
+      const Offset(0, 200),
+    );
+    await attends(t);
     await t.tap(find.text('Info'));
     await attends(t);
     expect(find.textContaining('n’est pas enregistré'), findsOneWidget);

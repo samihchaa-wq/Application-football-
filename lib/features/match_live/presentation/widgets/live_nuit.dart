@@ -27,24 +27,29 @@ class MessageLiveNuit extends StatelessWidget {
     this.suite,
     this.bouton,
     this.texteKey,
+    this.gris = false,
     super.key,
   });
 
   final String texte;
+
+  /// Rien à faire ici : une simple phrase, plus discrète.
+  final bool gris;
   final String? suite;
   final Widget? bouton;
   final Key? texteKey;
 
   @override
   Widget build(BuildContext context) => NuitBulle(
-        interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+        interieur:
+            EdgeInsets.symmetric(horizontal: 14, vertical: gris ? 26 : 22),
         child: Column(
           children: [
             Text(
               texte,
               key: texteKey,
               textAlign: TextAlign.center,
-              style: NuitTexte.texte,
+              style: gris ? NuitTexte.texte.enGris : NuitTexte.texte,
             ),
             if (suite != null)
               Padding(
@@ -73,12 +78,16 @@ class AvisLiveNuit extends StatelessWidget {
   const AvisLiveNuit(
     this.texte, {
     required this.icone,
+    this.suite,
     this.or = false,
     this.bouton,
     super.key,
   });
 
   final String texte;
+
+  /// La fin de la phrase : à la suite, après un point, ou à la ligne.
+  final String? suite;
   final IconData icone;
 
   /// À compléter ; sinon, une simple information.
@@ -96,9 +105,7 @@ class AvisLiveNuit extends StatelessWidget {
           size: 23,
           color: or ? NuitCouleurs.ambre : NuitCouleurs.gris,
         ),
-        Expanded(
-          child: Text(texte, style: NuitTexte.texte.copyWith(height: 20 / 18)),
-        ),
+        Expanded(child: _texte(context)),
         if (bouton != null && !dessous) bouton!,
       ],
     );
@@ -118,6 +125,29 @@ class AvisLiveNuit extends StatelessWidget {
                 child: mots,
               ),
       ),
+    );
+  }
+
+  Widget _texte(BuildContext context) {
+    final style = NuitTexte.texte.copyWith(height: 20 / 18);
+    final fin = suite;
+    if (fin == null) return Text(texte, style: style);
+    final entier = '$texte · $fin';
+    return LayoutBuilder(
+      builder: (context, c) {
+        final p = TextPainter(
+          text: TextSpan(text: entier, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final tient = p.width <= c.maxWidth;
+        p.dispose();
+        return Text(
+          tient ? entier : '$texte\n$fin',
+          semanticsLabel: entier,
+          style: style,
+        );
+      },
     );
   }
 }
@@ -158,59 +188,69 @@ class RondNuit extends StatelessWidget {
           onTap: onTap,
           echelle: .9,
           child: ExcludeSemantics(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,
-                        shape: BoxShape.circle,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 64),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icone, size: 25, color: NuitCouleurs.encre),
                       ),
-                      child: Icon(icone, size: 25, color: NuitCouleurs.encre),
-                    ),
-                    if (nombre > 0)
-                      Positioned(
-                        top: -3,
-                        left: 27,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 21,
-                            minHeight: 18,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                          decoration: BoxDecoration(
-                            color: NuitCouleurs.rouge,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Center(
-                            widthFactor: 1,
-                            heightFactor: 1,
-                            child: Text(
-                              '$nombre',
-                              textScaler: TextScaler.noScaling,
-                              style: NuitTexte.petit.enFort.copyWith(height: 1),
+                      if (nombre > 0)
+                        Positioned(
+                          top: -5,
+                          right: -7,
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minWidth: 21,
+                              minHeight: 20,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            decoration: BoxDecoration(
+                              color: NuitCouleurs.rouge,
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: NuitTeinte.ardoise.fond,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              widthFactor: 1,
+                              heightFactor: 1,
+                              child: Text(
+                                '$nombre',
+                                textScaler: TextScaler.noScaling,
+                                style:
+                                    NuitTexte.petit.enDemi.copyWith(height: 1),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                // Un mot seul rétrécit au lieu de se couper en deux.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    precision == null ? debut : '$debut\n$precision',
-                    textAlign: TextAlign.center,
-                    style: style,
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  // Un mot seul rétrécit au lieu de se couper en deux.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      precision == null ? debut : '$debut\n$precision',
+                      textAlign: TextAlign.center,
+                      style: style,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -383,18 +423,20 @@ class CaseNuit extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 64),
         padding: milieu
             ? const EdgeInsets.fromLTRB(4, 10, 4, 7)
-            : const EdgeInsets.fromLTRB(12, 10, 7, 7),
+            : const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: NuitCouleurs.sol,
           borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
         ),
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             MergeSemantics(
               child: Column(
                 crossAxisAlignment: milieu
                     ? CrossAxisAlignment.stretch
                     : CrossAxisAlignment.start,
+                spacing: milieu ? 0 : 8,
                 children: [
                   Row(
                     spacing: 5,
@@ -419,8 +461,8 @@ class CaseNuit extends StatelessWidget {
             ),
             if (fleche != null)
               Positioned(
-                right: 0,
-                bottom: 0,
+                right: -3,
+                bottom: -3,
                 child: Icon(fleche, size: 24, color: NuitCouleurs.gris),
               ),
           ],
@@ -609,7 +651,14 @@ class DuelNuit extends StatelessWidget {
             children: [
               Row(children: [for (final s in scores) Expanded(child: s)]),
               if (tiret)
-                ExcludeSemantics(child: Text('–', style: NuitTexte.grand)),
+                ExcludeSemantics(
+                  child: Text(
+                    '–',
+                    style: NuitTexte.grand.copyWith(
+                      fontWeight: NuitTexte.texte.fontWeight,
+                    ),
+                  ),
+                ),
             ],
           ),
         ],
@@ -669,19 +718,29 @@ class ScoreNuit extends StatelessWidget {
       spacing: 4,
       children: [
         if (modifiable)
-          _bouton(
+          _RondNoir(
             NuitIcones.moins,
             'Retirer un but à $nom',
             score > 0 ? moins : null,
           ),
         Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: chiffre)),
-        if (modifiable) _bouton(NuitIcones.plus, 'Ajouter un but à $nom', plus),
+        if (modifiable)
+          _RondNoir(NuitIcones.plus, 'Ajouter un but à $nom', plus),
       ],
     );
   }
+}
 
-  static Widget _bouton(IconData icone, String nom, VoidCallback? onTap) =>
-      Tooltip(
+/// Une icône dans un rond noir.
+class _RondNoir extends StatelessWidget {
+  const _RondNoir(this.icone, this.nom, this.onTap);
+
+  final IconData icone;
+  final String nom;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
         message: nom,
         excludeFromSemantics: true,
         child: Semantics(
@@ -745,7 +804,7 @@ class _LigneDuTemps extends StatelessWidget {
                     child: const ColoredBox(color: Colors.white),
                   ),
                   Positioned(
-                    left: x - 7.5,
+                    left: x - 8,
                     top: -6,
                     child: const DessinNuit.ballon(hauteur: 15),
                   ),
@@ -810,17 +869,45 @@ class _ChangementsNuitState extends State<ChangementsNuit> {
   Widget build(BuildContext context) {
     final n = widget.changements.length;
     final occupe = widget.occupe;
-    final k = MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.6);
+    final echelle = MediaQuery.textScalerOf(context);
+    final k = echelle.scale(1).clamp(1, 1.6);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          liveRegion: true,
-          child: Text(
-            n > 1 ? '$n changements en attente' : 'Changement en attente',
-            style: NuitTexte.petit.enDemi,
+        // Le titre : un bandeau, tout en haut de la bulle.
+        SizedBox(
+          height: echelle.scale(NuitTexte.petit.fontSize!) * 19 / 15 + 3,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -10,
+                top: -10,
+                right: -10,
+                bottom: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: NuitTeinte.ardoise.bandeau,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(NuitMesures.rayonBulle),
+                    ),
+                  ),
+                  child: Semantics(
+                    header: true,
+                    liveRegion: true,
+                    child: Text(
+                      n > 1
+                          ? '$n changements en attente'
+                          : 'Changement en attente',
+                      style: NuitTexte.petit.enDemi,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         ConstrainedBox(
@@ -835,12 +922,18 @@ class _ChangementsNuitState extends State<ChangementsNuit> {
                   constraints: const BoxConstraints(minHeight: 46),
                   child: Row(
                     children: [
-                      Expanded(child: EchangeNuit(entre: entre, sort: sort)),
-                      NuitIcone(
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: EchangeNuit(
+                          entre: entre,
+                          sort: sort,
+                          grand: true,
+                        ),
+                      ),
+                      _RondNoir(
                         NuitIcones.defaire,
-                        nom: 'Annuler ce changement',
-                        taille: 24,
-                        onTap: occupe ? null : () => widget.defait(i),
+                        'Annuler ce changement',
+                        occupe ? null : () => widget.defait(i),
                       ),
                     ],
                   ),
@@ -864,10 +957,18 @@ class _ChangementsNuitState extends State<ChangementsNuit> {
 
 /// Une flèche verte pour celui qui entre, rouge pour celui qui sort.
 class EchangeNuit extends StatelessWidget {
-  const EchangeNuit({required this.entre, required this.sort, super.key});
+  const EchangeNuit({
+    required this.entre,
+    required this.sort,
+    this.grand = false,
+    super.key,
+  });
 
   final String entre;
   final String sort;
+
+  /// Tant qu'il n'est pas validé : les flèches sont un peu plus grandes.
+  final bool grand;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -877,7 +978,7 @@ class EchangeNuit extends StatelessWidget {
         ),
         child: ExcludeSemantics(
           child: Wrap(
-            spacing: 12,
+            spacing: grand ? 15 : 12,
             children: [
               _cote(NuitIcones.monte, NuitCouleurs.oui, entre),
               _cote(NuitIcones.descend, NuitCouleurs.non, sort),
@@ -886,12 +987,34 @@ class EchangeNuit extends StatelessWidget {
         ),
       );
 
-  static Widget _cote(IconData icone, Color couleur, String nom) => Row(
+  Widget _cote(IconData icone, Color couleur, String nom) => Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 3,
+        spacing: grand ? 6 : 3,
         children: [
-          Icon(icone, size: 20, color: couleur),
+          Icon(icone, size: grand ? 24 : 20, color: couleur),
           Flexible(child: Text(nom, style: NuitTexte.texte)),
+        ],
+      );
+}
+
+/// Des lignes séparées d'un trait qui ne va pas jusqu'au bord. Il se pose sur
+/// la ligne, sans l'agrandir.
+class SousUnTraitNuit extends StatelessWidget {
+  const SousUnTraitNuit({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        children: [
+          child,
+          const Positioned(
+            left: NuitMesures.marge,
+            right: NuitMesures.marge,
+            top: 0,
+            height: 1,
+            child: ColoredBox(color: NuitCouleurs.trait),
+          ),
         ],
       );
 }
@@ -908,7 +1031,8 @@ class ButLiveNuit extends StatelessWidget {
     final eux = but.type == MatchLiveEventType.goalThem;
     final couleur = eux ? NuitCouleurs.non : NuitCouleurs.encre;
     final (own, adverse) = (but.scoreOwnAfter, but.scoreAdverseAfter);
-    return Padding(
+    return Container(
+      constraints: const BoxConstraints(minHeight: 56),
       padding: EdgeInsets.fromLTRB(14, 8, menu == null ? 14 : 4, 8),
       child: Row(
         spacing: 10,
@@ -928,7 +1052,8 @@ class ButLiveNuit extends StatelessWidget {
                       Text(
                         liveGoalLabel(but),
                         textAlign: eux ? TextAlign.right : TextAlign.left,
-                        style: NuitTexte.texte.copyWith(color: couleur),
+                        style: NuitTexte.texte
+                            .copyWith(color: couleur, height: 20 / 18),
                       ),
                       if (own != null && adverse != null)
                         Text('$own – $adverse', style: NuitTexte.petit.enGris),

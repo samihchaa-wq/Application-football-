@@ -66,7 +66,8 @@ class PassageNuit extends StatelessWidget {
         child: Text(
           texte,
           softWrap: false,
-          style: NuitTexte.petit.enDemi.copyWith(height: 1),
+          style:
+              NuitTexte.petit.enDemi.copyWith(height: 1, color: Colors.white),
         ),
       ),
     );

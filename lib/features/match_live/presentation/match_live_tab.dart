@@ -100,7 +100,9 @@ class MatchLiveTab extends ConsumerWidget {
             const message =
                 'Ce match a commencé sans Live : les pronostics sont clos. '
                 'Le compte rendu apparaîtra ici une fois validé.';
-            if (NouveauDesign.actif) return const MessageLiveNuit(message);
+            if (NouveauDesign.actif) {
+              return const MessageLiveNuit(message, gris: true);
+            }
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),

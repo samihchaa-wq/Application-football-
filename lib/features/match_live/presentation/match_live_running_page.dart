@@ -601,14 +601,16 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
           if (canEdit)
             for (final event in _goalsToAttribute)
               AvisLiveNuit(
-                'But à la ${AppFormats.ordinalFeminine(event.minute)} '
-                'minute · buteur à désigner',
+                'But à la ${AppFormats.ordinalFeminine(event.minute)} minute',
+                suite: 'buteur à désigner',
                 key: ValueKey('but-${event.id}'),
                 icone: NuitIcones.ballon,
                 or: true,
                 bouton: NuitBouton.rouge(
                   'Choisir',
                   large: false,
+                  haut: 46,
+                  marge: 17,
                   onTap: () => _pickGoalScorer(
                     context,
                     controller,
@@ -627,6 +629,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                   : [
                       NuitBouton.noir(
                         'Ajouter',
+                        haut: 44,
                         lecture: 'Ajouter un joueur',
                         onTap: setupControlsDisabled ||
                                 !ClubRules.enabled(ClubFeature.liveAddPlayers)
@@ -639,6 +642,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                       ),
                       NuitBouton.noir(
                         'Retirer',
+                        haut: 44,
                         lecture: 'Retirer un joueur du banc',
                         onTap: setupControlsDisabled ||
                                 !ClubRules.enabled(

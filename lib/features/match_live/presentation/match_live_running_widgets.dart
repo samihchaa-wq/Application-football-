@@ -758,7 +758,7 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return MessageLiveNuit(message);
+    if (NouveauDesign.actif) return MessageLiveNuit(message, gris: true);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -870,7 +870,15 @@ class _MatchLiveSpectatorViewState
                       style: NuitTexte.texte.enGris,
                     ),
                   )
-                : NuitLignes([for (final but in faits) ButLiveNuit(but)]),
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, but) in faits.indexed)
+                        i == 0
+                            ? ButLiveNuit(but)
+                            : SousUnTraitNuit(child: ButLiveNuit(but)),
+                    ],
+                  ),
           ),
         ],
       );

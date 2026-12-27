@@ -59,18 +59,8 @@ class _JournalNuit extends StatelessWidget {
     for (var i = 0; i < ordered.length;) {
       final salvo = salvos[ordered[i]];
       if (salvo == null) {
-        if (trait) {
-          lignes.add(
-            const Divider(
-              height: 1,
-              thickness: 1,
-              indent: 14,
-              endIndent: 14,
-              color: NuitCouleurs.trait,
-            ),
-          );
-        }
-        lignes.add(_ligne(context, ordered[i], marks, null));
+        final ligne = _ligne(context, ordered[i], marks, null);
+        lignes.add(trait ? SousUnTraitNuit(child: ligne) : ligne);
         trait = true;
         i++;
         continue;

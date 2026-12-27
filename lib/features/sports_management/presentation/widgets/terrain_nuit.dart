@@ -326,7 +326,8 @@ class TerrainNuit extends StatelessWidget {
                   : centres[i].dx +
                       5 +
                       math.min(0, t.width - 38 - centres[i].dx),
-              top: seuls ? noms[i]!.place.bottom : centres[i].dy - p / 2 - 6,
+              top:
+                  seuls ? noms[i]!.place.bottom + 2 : centres[i].dy - p / 2 - 6,
               width: seuls ? 80 : null,
               child: IgnorePointer(
                 child: _CacheEnVol(
@@ -435,12 +436,20 @@ class TerrainNuit extends StatelessWidget {
     final nom = e.displayName.trim();
     final seuls = live?.seuls ?? false;
     final minutes = live?.minutes[e.participantId];
-    final fin = minutes == null ? '' : '\u00A0$minutes';
-    final (un, deux) = _taillesDeNom
-        .putIfAbsent(('$nom$fin', echelle.scale(15), seuls, petit), () {
-      Size mesure(String t, double haut, [double max = double.infinity]) {
+    final (un, deux) = _taillesDeNom.putIfAbsent(
+        ('$nom\u00A0${minutes ?? ''}', echelle.scale(15), seuls, petit), () {
+      Size mesure(
+        String t,
+        double haut, {
+        bool fin = true,
+        double max = double.infinity,
+      }) {
         final p = TextPainter(
-          text: TextSpan(text: t, style: NomSurPelouse.style(haut, petit)),
+          text: TextSpan(
+            text: t,
+            style: NomSurPelouse.style(haut, petit),
+            children: NomSurPelouse.suite(fin ? minutes : null),
+          ),
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
           textScaler: echelle,
@@ -450,19 +459,18 @@ class TerrainNuit extends StatelessWidget {
         return s;
       }
 
-      final un = mesure('$nom$fin', seuls ? 24 : 19);
+      final un = mesure(nom, seuls ? 24 : 19);
       final mots = RegExp(r'[^\s-]+-?').allMatches(nom).toList();
       Size? deux;
       if (mots.length > 1) {
         final h = seuls ? 17.0 : 16.0;
         final mot = [
-          for (final m in mots)
-            mesure(m == mots.last ? '${m[0]}$fin' : m[0]!, h).width,
+          for (final m in mots) mesure(m[0]!, h, fin: m == mots.last).width,
         ].reduce(math.max);
-        final s = mesure('$nom$fin', h, mot + 1);
-        deux = Size(mot + (seuls ? 15 : 14), s.height + (seuls ? 5 : 3));
+        final s = mesure(nom, h, max: mot + 1);
+        deux = Size(mot + (seuls ? 14 : 12), s.height + (seuls ? 5 : 3));
       }
-      return (Size(un.width + 13, un.height), deux);
+      return (Size(un.width + 12, un.height), deux);
     });
     return NomTerrain(
       centre: centre,
@@ -516,6 +524,23 @@ class NomSurPelouse extends StatelessWidget {
       (petit ? NuitTexte.petit.enDemi : NuitTexte.petit)
           .copyWith(height: haut / 15);
 
+  /// Les minutes, quatre points après le prénom et sans le quitter.
+  static List<InlineSpan> suite(String? minutes, {bool choisi = false}) => [
+        if (minutes != null) ...[
+          const TextSpan(
+            text: '\u00A0',
+            style: TextStyle(letterSpacing: 1.6),
+          ),
+          TextSpan(
+            text: minutes,
+            style: TextStyle(
+              color: choisi ? null : NuitCouleurs.gris,
+              fontWeight: NuitTexte.petit.fontWeight,
+            ),
+          ),
+        ],
+      ];
+
   @override
   Widget build(BuildContext context) => AnimatedContainer(
         duration: NuitMouvement.dureeDe(
@@ -531,16 +556,7 @@ class NomSurPelouse extends StatelessWidget {
           child: Text.rich(
             TextSpan(
               text: nom,
-              children: [
-                if (minutes != null)
-                  TextSpan(
-                    text: '\u00A0$minutes',
-                    style: TextStyle(
-                      color: choisi ? null : NuitCouleurs.gris,
-                      fontWeight: NuitTexte.petit.fontWeight,
-                    ),
-                  ),
-              ],
+              children: suite(minutes, choisi: choisi),
             ),
             textAlign: TextAlign.center,
             softWrap: deux,
@@ -667,13 +683,12 @@ class _PlaceLibre extends StatelessWidget {
                           child: Icon(
                             NuitIcones.plus,
                             size: 16,
-                            color: Colors.white,
+                            color: NuitCouleurs.encre,
                           ),
                         ),
                         Text(
                           poste,
-                          style: NuitTexte.petit.enDemi
-                              .copyWith(height: 1, color: Colors.white),
+                          style: NuitTexte.petit.enDemi.copyWith(height: 1),
                         ),
                       ],
                     ),
