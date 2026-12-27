@@ -4,6 +4,8 @@
 
 ## Ce que Samih veut conserver
 
+**La V9 est la version retenue.** Samih, le 27 décembre 2026 au soir : « elle est très bien comme ça ». Ne pas la retravailler sans une nouvelle demande de sa part.
+
 Les mêmes petits personnages, leur silhouette et leur tenue. Travailler le mouvement, les appuis et le contact avec la balle. Ne pas redessiner les joueurs ni inventer de nouveaux gestes. Aucun achat ni accessoire ajouté. La priorité est de rendre les mouvements naturels, y compris à vitesse réelle. Le niveau de qualité souhaité est une ambition, pas une validation déjà obtenue.
 
 À plusieurs, une possession dure de 1 au niveau du joueur en touches. En une touche, choisir directement un renvoi compatible. Dès deux touches, réception puis renvoi, avec zéro à trois gestes sur place entre les deux. Un blocage puis sa libération comptent ensemble. Le niveau 5 permet une passe directe. Le mode solo possède sa propre logique. Laisser le générateur choisir les enchaînements compatibles.
