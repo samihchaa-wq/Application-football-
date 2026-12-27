@@ -1,7 +1,7 @@
 part of 'platform_cash_section.dart';
 
 extension _Nuit on _PlatformCashSectionState {
-  DateTime get _maintenant => widget.now ?? DateTime.now();
+  DateTime get _maintenant => widget.now ?? ServerClock.now().toClub();
 
   Widget _nuit(AsyncValue<PlatformLedger> lu) => Column(
         key: const Key('platform-cash'),
@@ -103,7 +103,6 @@ extension _Nuit on _PlatformCashSectionState {
           ]),
           // Un seul moyen de paiement : le registre le dit déjà.
           if (moyens.length > 1) ...[
-            const Divider(height: 1),
             NuitLignes([
               for (final m in moyens)
                 GestRang(gestMoyen(m.key), formatEuros(m.value)),
@@ -114,23 +113,25 @@ extension _Nuit on _PlatformCashSectionState {
     );
   }
 
-  Widget _registre(PlatformLedger registre) => NuitBulle(
-        titre: 'Registre',
-        child: NuitLignes([
-          if (registre.entries.isEmpty)
-            const NuitLigne(nom: 'Aucun mouvement sur cette période.'),
-          for (final e in registre.entries) _mouvement(e),
-          if (registre.entries.isNotEmpty)
-            Padding(
-              padding: NuitBulle.dans,
-              child: NuitBouton.noir(
-                'Exporter dans un tableur',
-                key: const Key('platform-cash-export'),
-                onTap: () => _export(registre),
+  Widget _registre(PlatformLedger registre) => registre.entries.isEmpty
+      ? const GestMot('Registre', 'Aucun mouvement sur cette période.')
+      : NuitBulle(
+          titre: 'Registre',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NuitLignes([for (final e in registre.entries) _mouvement(e)]),
+              Padding(
+                padding: NuitBulle.dans,
+                child: NuitBouton.noir(
+                  'Exporter dans un tableur',
+                  key: const Key('platform-cash-export'),
+                  onTap: () => _export(registre),
+                ),
               ),
-            ),
-        ]),
-      );
+            ],
+          ),
+        );
 
   Widget _mouvement(PlatformLedgerEntry e) {
     final piece = switch (e.kind) {
@@ -142,13 +143,15 @@ extension _Nuit on _PlatformCashSectionState {
       platformDay(e.day),
       if (piece == null) ...[
         // La base écrit « 15 j d'essai en plus, jusqu'au 29/12/2026 ».
-        (e.periodLabel ?? 'Période offerte')
-            .replaceFirst(RegExp(r', jusqu’au .*$'), '')
-            .replaceFirstMapped(
-              RegExp(r'(\d+) j\b'),
-              (m) => AppFormats.counted(int.parse(m[1]!), 'jour'),
-            ),
-        if (e.label?.isNotEmpty == true) e.label!,
+        [
+          (e.periodLabel ?? 'Période offerte')
+              .replaceFirst(RegExp(r', jusqu’au .*$'), '')
+              .replaceFirstMapped(
+                RegExp(r'(\d+) j\b'),
+                (m) => AppFormats.counted(int.parse(m[1]!), 'jour'),
+              ),
+          if (e.label?.isNotEmpty == true) e.label!,
+        ].join(', '),
       ] else ...[
         '${e.kind == LedgerKind.refund ? 'Remboursé, ' : ''}'
             '${e.kind == LedgerKind.refund ? gestMoyen(e.method).toLowerCase() : gestMoyen(e.method)}, '
@@ -187,6 +190,13 @@ class _Avoirs extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lu = ref.watch(platformCreditNotesProvider);
     final liste = lu.valueOrNull;
+    if (liste?.isEmpty ?? false) {
+      return const GestMot(
+        'Avoirs',
+        'Aucun remboursement.',
+        key: Key('platform-credit-notes'),
+      );
+    }
     return GestListe('Avoirs', key: const Key('platform-credit-notes'), [
       if (liste == null)
         lu.isLoading
@@ -198,8 +208,6 @@ class _Avoirs extends ConsumerWidget {
                 iconeFin: NuitIcones.recharger,
                 onTap: () => ref.invalidate(platformCreditNotesProvider),
               )
-      else if (liste.isEmpty)
-        const NuitLigne(nom: 'Aucun remboursement.')
       else
         for (final n in liste)
           NuitLigne(

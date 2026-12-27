@@ -118,6 +118,7 @@ extension _Nuit on _PlatformControlPageState {
           if (error is PlatformAccessDenied)
             NuitSeule(
               icone: NuitIcones.cadenas,
+              ton: NuitTon.petit,
               titre: 'Accès réservé au gestionnaire',
               texte: 'Ce compte ne peut pas ouvrir le poste de contrôle.',
               bouton: NuitBouton.noir(
@@ -128,6 +129,7 @@ extension _Nuit on _PlatformControlPageState {
           else
             NuitSeule(
               icone: NuitIcones.sansReseau,
+              ton: NuitTon.petit,
               titre: 'Données indisponibles',
               texte: 'La connexion n’a pas permis de lire les données.',
               bouton: NuitBouton.noir('Réessayer', onTap: _relit),
@@ -198,25 +200,24 @@ extension _Nuit on _PlatformControlPageState {
         actions: ouverte ? const [] : _outils,
         enfants: [
           ...corps,
-          if (_section != _moreSection || club != null) _pied(s),
+          if (_section != _moreSection && club == null) _pied(s),
         ],
       ),
     );
   }
 
-  Widget _pied(PlatformSnapshot s) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 2, 24, 14),
-        child: Text(
-          'Données chargées ${_le(gestJourHeure(DateTime.now(), s.fetchedAt))}, '
-          'puis revérifiées chaque minute. Une mesure manquante n’est jamais '
-          'remplacée par zéro.',
-          style: NuitTexte.petit.enGris,
-        ),
-      );
-
-  /// « Aujourd'hui à » se dit sans article, « 24 décembre à » avec.
-  String _le(String quand) =>
-      RegExp(r'^\d').hasMatch(quand) ? 'le $quand' : quand.toLowerCase();
+  Widget _pied(PlatformSnapshot s) {
+    final l = s.fetchedAt.toClub();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 2, 24, 14),
+      child: Text(
+        'Données chargées le ${nuitJourEnMots(l)} à '
+        '${l.hour}h${l.minute.toString().padLeft(2, '0')}, puis revérifiées '
+        'chaque minute. Une mesure manquante n’est jamais remplacée par zéro.',
+        style: NuitTexte.petit.enGris,
+      ),
+    );
+  }
 
   // -------------------------------------------------------------------------
   // Accueil
@@ -254,7 +255,7 @@ extension _Nuit on _PlatformControlPageState {
       for (final alerte in a?.alerts ?? const <PlatformAlert>[])
         NuitLigne(
           key: ValueKey('platform-alert-${alerte.id}'),
-          avant: const GestEtat(CockpitKind.bad, taille: 24),
+          avant: const GestEtat(CockpitKind.bad),
           nom: alerte.title,
           dit: _ditAlerte(alerte),
           onTap: () => _ouvreAlerte(alerte, s),
@@ -262,7 +263,7 @@ extension _Nuit on _PlatformControlPageState {
       if ((a?.stripe.failures7d ?? 0) > 0)
         NuitLigne(
           key: const Key('platform-stripe-failures'),
-          avant: const GestEtat(CockpitKind.warn, taille: 24),
+          avant: const GestEtat(CockpitKind.warn),
           nom: '${AppFormats.counted(a!.stripe.failures7d, 'confirmation')} '
               'de paiement en échec cette semaine',
           dit: a.stripe.lastFailureError,
@@ -273,7 +274,9 @@ extension _Nuit on _PlatformControlPageState {
           key: const Key('platform-pending-documents'),
           icone: NuitIcones.facture,
           nom: '${documents.join(' et ')} en attente',
-          dit: 'Il manque l’adresse d’un club ou ton SIRET.',
+          dit: a!.pendingInvoices + a.pendingCreditNotes > 1
+              ? 'Il manque l’adresse d’un club ou ton SIRET.'
+              : 'Il manque l’adresse du club ou ton SIRET.',
           onTap: () => _va(() => _openMore('cash')),
         ),
       if ((t.trialsEnding7d ?? 0) > 0)
@@ -332,7 +335,7 @@ extension _Nuit on _PlatformControlPageState {
     } else if (!aFaire) {
       lignes.add(
         const NuitLigne(
-          avant: GestEtat(CockpitKind.ok, taille: 24),
+          avant: GestEtat(CockpitKind.ok),
           nom: 'Rien à traiter',
           dit: 'Aucune alerte, aucun document en attente.',
         ),
@@ -433,7 +436,8 @@ extension _Nuit on _PlatformControlPageState {
             nom: t.name,
             dit: '${t.isTrial ? 'Fin du mois gratuit' : 'Renouvellement'} '
                 '${gestDans(t.daysUntilDue(now)!)}, le '
-                '${platformDay(t.nextDueAt)}',
+                // Dans les 30 jours : l'année n'apprend rien.
+                '${platformDay(t.nextDueAt).replaceFirst(RegExp(r' \d{4}$'), '')}',
             etat: _euros(t.amountDueCents),
             couleurEtat: NuitCouleurs.encre,
             onTap: () => _va(() => _openClub(t.id)),
@@ -536,7 +540,6 @@ extension _Nuit on _PlatformControlPageState {
                 ],
               ),
             ),
-            const Divider(height: 1),
             NuitLigne(
               key: const Key('platform-club-sort'),
               nom: 'Trier par',
@@ -584,7 +587,12 @@ extension _Nuit on _PlatformControlPageState {
                         children: [
                           GestEtat(kind, taille: 18),
                           const SizedBox(width: 5),
-                          Expanded(child: Text(etat, style: NuitTexte.petit)),
+                          Expanded(
+                            child: Text(
+                              etat,
+                              style: NuitTexte.petit.enGris,
+                            ),
+                          ),
                         ],
                       ),
                       Text(
@@ -682,7 +690,7 @@ class _Filtres<T> extends StatelessWidget {
         builder: (context, c) {
           const ecart = 8.0;
           final rangees = <List<(T, String, double)>>[[]];
-          var reste = c.maxWidth;
+          final restes = [c.maxWidth];
           for (final (v, nom) in choix) {
             final p = TextPainter(
               text: TextSpan(
@@ -693,13 +701,14 @@ class _Filtres<T> extends StatelessWidget {
               textDirection: TextDirection.ltr,
               textScaler: MediaQuery.textScalerOf(context),
             )..layout();
-            final l = (p.width + 28).clamp(0.0, c.maxWidth);
+            // Un poil de plus : un arrondi ne doit pas couper le nom.
+            final l = (p.width + 28.1).clamp(0.0, c.maxWidth);
             p.dispose();
-            if (rangees.last.isNotEmpty && l + ecart > reste) {
+            if (rangees.last.isNotEmpty && l + ecart > restes.last) {
               rangees.add([]);
-              reste = c.maxWidth;
+              restes.add(c.maxWidth);
             }
-            reste -= l + (rangees.last.isEmpty ? 0 : ecart);
+            restes.last -= l + (rangees.last.isEmpty ? 0 : ecart);
             rangees.last.add((v, nom, l));
           }
           return Column(
@@ -710,12 +719,14 @@ class _Filtres<T> extends StatelessWidget {
                   children: [
                     for (final (j, (v, nom, l)) in r.indexed) ...[
                       if (j > 0) const SizedBox(width: ecart),
-                      Expanded(
-                        flex: l.round(),
+                      // La place qui reste se partage à égalité.
+                      SizedBox(
+                        width: l + restes[i] / r.length - .01,
                         child: NuitTuile(
                           key: ValueKey('platform-filter-$v'),
                           texte: nom,
                           choisi: v == valeur,
+                          haut: 46,
                           onTap: () => onChange(v),
                         ),
                       ),

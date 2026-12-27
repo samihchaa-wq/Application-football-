@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
 import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
@@ -46,7 +48,7 @@ class PlatformCashSection extends ConsumerStatefulWidget {
 
 class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
   late LedgerPeriod _period =
-      LedgerPeriod.current(widget.now ?? DateTime.now());
+      LedgerPeriod.current(widget.now ?? ServerClock.now().toClub());
 
   void _redessine(VoidCallback change) => setState(change);
 
@@ -119,7 +121,7 @@ class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
             ],
             selected: {_period.month == null},
             onSelectionChanged: (value) => setState(() {
-              final now = widget.now ?? DateTime.now();
+              final now = widget.now ?? ServerClock.now().toClub();
               _period = value.first
                   ? _period.asYear
                   : _period.asMonth(

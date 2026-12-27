@@ -151,12 +151,16 @@ class NuitTuile extends StatelessWidget {
     required this.onTap,
     this.texte,
     this.child,
+    this.haut = 50,
     super.key,
   });
 
   final bool choisi;
   final VoidCallback? onTap;
   final String? texte;
+
+  /// Sa hauteur, tant que son texte tient sur une ligne.
+  final double haut;
   final Widget? child;
 
   @override
@@ -173,7 +177,7 @@ class NuitTuile extends StatelessWidget {
         child: NuitAppui(
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 50),
+            constraints: BoxConstraints(minHeight: haut),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             alignment: Alignment.center,
             decoration: BoxDecoration(

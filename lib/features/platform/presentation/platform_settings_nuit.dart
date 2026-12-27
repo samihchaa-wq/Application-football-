@@ -27,7 +27,6 @@ class _ReglagesNuit extends ConsumerWidget {
                       AppFormats.counted(value.trialDays, 'jour'),
                     ),
                   ]),
-                  const Divider(height: 1),
                   Padding(
                     padding: NuitBulle.dans,
                     child: Column(

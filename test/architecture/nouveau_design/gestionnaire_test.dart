@@ -15,6 +15,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 import 'package:petit_filet/core/nuit/nuit.dart';
 
+import 'accueil_outils.dart' show onEst;
 import 'photo_outils.dart';
 
 class _Controller extends AuthController {
@@ -47,7 +48,8 @@ class _Repository implements AuthRepository {
 final _la = DateTime.utc(2026, 12, 24, 9, 30);
 DateTime _j(int n) => _la.add(Duration(days: n));
 
-PlatformTeam _abonne(String id, String nom, int du, int joueurs, double v) =>
+PlatformTeam _abonne(
+        String id, String nom, int du, int joueurs, double v, int matchs) =>
     PlatformTeam(
         id: id,
         name: nom,
@@ -58,7 +60,7 @@ PlatformTeam _abonne(String id, String nom, int du, int joueurs, double v) =>
         nextDueAt: _j(du),
         members: joueurs + 4,
         players: joueurs,
-        matches: 31,
+        matches: matchs,
         visitsPerDay: v,
         visits30d: (v * 30).round(),
         people7d: 9,
@@ -81,14 +83,16 @@ final _instantane = PlatformSnapshot(
         nextDueAt: _j(5),
         members: 22,
         players: 18,
+        matches: 4,
+        paidCents: 0,
         visitsPerDay: 6.5,
         visits30d: 160,
         people7d: 15,
         lastVisitOn: _la,
         basePriceCents: 7900,
         amountDueCents: 7900),
-    _abonne('esv', 'Étoile Sportive de Valbrume-Tilleuls', 22, 25, 8.2),
-    _abonne('fc', 'FC Hautefeuille', 200, 21, 2.1),
+    _abonne('esv', 'Étoile Sportive de Valbrume-Tilleuls', 22, 25, 8.2, 31),
+    _abonne('fc', 'FC Hautefeuille', 200, 21, 2.1, 22),
     PlatformTeam(
         id: 'us',
         name: 'US Brèvecombe',
@@ -97,6 +101,7 @@ final _instantane = PlatformSnapshot(
         createdAt: _j(-500),
         members: 16,
         players: 14,
+        matches: 19,
         visitsPerDay: 0,
         visits30d: 0,
         people7d: 0,
@@ -169,7 +174,64 @@ final _services = PlatformServices(fetchedAt: _la, reports: {
       status: ServiceStatus.notConfigured, message: 'Gmail : pas encore relié'),
 });
 
+/// Un jour où tout est réglé : un seul club, à jour.
+final _calme = PlatformSnapshot(
+  fetchedAt: _la,
+  teams: [_instantane.teams[2]],
+  totals: const PlatformTotals(
+      clubs: 4,
+      trialing: 0,
+      paying: 4,
+      suspended: 0,
+      trialsEnding7d: 0,
+      due30d: 0,
+      due30dCents: 0,
+      members: 92,
+      players: 78,
+      visitsToday: 12,
+      people7d: 33),
+  health: _instantane.health,
+);
+
+Future<dynamic> _rpcCalme(String nom, Map<String, dynamic> p) async =>
+    nom == 'platform_payment_alerts'
+        ? {
+            'alerts': const [],
+            'stripe': {'events_7d': 3, 'failures_7d': 0},
+            'card_payments_7d': const [],
+            'pending_invoices': 0,
+            'pending_credit_notes': 0,
+          }
+        : _rpc(nom, p);
+
 Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
+      'platform_club_billing' when p.containsValue('essai') => {
+          'base_price_cents': 7900,
+          'amount_due_cents': 7900,
+          'subscription_status': 'trialing',
+          'trial_ends_at': '2026-12-29T10:00:00Z',
+          'suspension_on': '2026-12-29T00:00:00Z',
+        },
+      'platform_club_billing' when p.containsValue('us') => {
+          'base_price_cents': 7900,
+          'amount_due_cents': 7900,
+          'subscription_status': 'past_due',
+          'auto_suspended_at': '2026-09-20T00:00:00Z',
+          'contact': {'name': 'Yanis Costa', 'email': 'contact@example.com'},
+          'admins': [
+            {'name': 'Yanis Costa', 'email': 'contact@example.com'}
+          ],
+          'payments': [
+            {
+              'id': 'p3',
+              'amount_cents': 7900,
+              'method': 'virement',
+              'received_on': '2025-09-20',
+              'invoice_number': 'PF-2025-0002',
+              'invoice_status': 'issued'
+            }
+          ],
+        },
       'platform_club_billing' => {
           'base_price_cents': 7900,
           'amount_due_cents': 7900,
@@ -182,7 +244,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
             'phone': '01 23 45 67 89'
           },
           'admins': [
-            {'name': 'Franck Morel', 'email': 'franck@example.com'}
+            {'name': 'Franck Morel', 'email': 'contact@example.com'}
           ],
           'payments': [
             {
@@ -232,8 +294,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
               'method': 'carte',
               'fee_cents': 136,
               'refunded_cents': 0,
-              'document_number': 'PF-2026-0004',
-              'document_status': 'issued'
+              'document_status': 'pending'
             },
             {
               'kind': 'gift',
@@ -242,7 +303,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
               'club_id': 'essai',
               'club_name': 'AS Montcornu',
               'amount_cents': 0,
-              'label': 'Club pilote',
+              'label': 'club pilote',
               'period_label': '15 j d’essai en plus, jusqu’au 29/12/2026'
             }
           ],
@@ -261,11 +322,16 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
           'base_price_cents': 7900,
           'trial_days': 30
         },
-      'platform_invoices' when NouveauDesign.actif => [
-          for (final (id, n, b) in [
-            ('f1', null, 'buyer_address'),
-            ('f2', null, null),
-            ('f3', 'PF-2026-0001', null),
+      'platform_list_invoices' when NouveauDesign.actif => [
+          for (final (id, n, b, club) in [
+            ('f1', null, 'buyer_address', 'FC Hautefeuille'),
+            (
+              'f3',
+              'PF-2026-0001',
+              null,
+              'Étoile Sportive de Valbrume-Tilleuls'
+            ),
+            ('f4', 'PF-2025-0002', null, 'US Brèvecombe'),
           ])
             {
               'id': id,
@@ -275,7 +341,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
               'issued_on': n == null ? null : '2026-12-13',
               'amount_cents': 7900,
               'received_on': '2026-12-12',
-              'buyer_name': 'FC Hautefeuille',
+              'buyer_name': club,
               'blocker': b,
             },
         ],
@@ -292,7 +358,7 @@ Widget _police(Widget page) => Builder(
 
 Future<void> _nouveau(
   WidgetTester t,
-  Future<void> Function([double h]) ouvre,
+  Future<void> Function([double h, _Cas cas]) ouvre,
   Future<void> Function(Finder f) touche,
 ) async {
   Finder rub(String nom) =>
@@ -342,21 +408,61 @@ Future<void> _nouveau(
     }
     await touche(find.text('Annuler').last);
   }
+  for (final (club, n) in [
+    ('AS Montcornu', 'gest-essai'),
+    ('US Brèvecombe', 'gest-suspendu'),
+  ]) {
+    await ouvre(1900);
+    await touche(rub('Clubs'));
+    await touche(find.text(club));
+    await photo(t, n);
+  }
+  for (final (cas, n, mot) in [
+    (_Cas.calme, 'gest-calme', 'Rien à traiter'),
+    (_Cas.muets, 'gest-muets', 'Services'),
+    (_Cas.refuse, 'gest-refuse', 'Accès réservé au gestionnaire'),
+    (_Cas.panne, 'gest-panne', 'Données indisponibles'),
+  ]) {
+    await ouvre(cas == _Cas.calme ? 1900 : 845, cas);
+    if (cas == _Cas.muets) {
+      await touche(rub('Services'));
+      // Jamais de faux chiffre : seule la base répond encore.
+      expect(find.text('Indisponible'), findsNWidgets(5));
+    }
+    expect(find.text(mot), findsWidgets);
+    await photo(t, n);
+  }
 }
+
+/// Ce que répond le serveur.
+enum _Cas { normal, calme, muets, refuse, panne }
 
 void main() {
   photographie('gestionnaire', (t) async {
-    Future<void> ouvre([double h = 845]) async {
+    onEst(_la);
+    Future<void> ouvre([double h = 845, _Cas cas = _Cas.normal]) async {
+      final rpc = cas == _Cas.calme ? _rpcCalme : _rpc;
       telephone(t, h);
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(appli(_police(const PlatformControlPage()), reglages: [
         authControllerProvider.overrideWith((ref) => _Controller()),
-        platformSnapshotProvider.overrideWith((ref) async => _instantane),
-        platformServicesProvider.overrideWith((ref) async => _services),
+        platformSnapshotProvider.overrideWith(
+          (ref) async => switch (cas) {
+            _Cas.refuse => throw const PlatformAccessDenied(),
+            _Cas.panne => throw Exception('panne'),
+            _Cas.calme => _calme,
+            _ => _instantane,
+          },
+        ),
+        platformServicesProvider.overrideWith(
+          (ref) async => cas == _Cas.muets
+              ? PlatformServices(fetchedAt: _la, reports: const {})
+              : _services,
+        ),
         platformBillingRepositoryProvider
-            .overrideWithValue(PlatformBillingRepository(_rpc)),
+            .overrideWithValue(PlatformBillingRepository(rpc)),
         invoiceRepositoryProvider.overrideWithValue(InvoiceRepository(
-            rpc: _rpc, selectClubInvoices: () async => const [])),
+            rpc: rpc, selectClubInvoices: () async => const [])),
       ]));
       await attends(t);
     }

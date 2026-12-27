@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
@@ -691,7 +692,7 @@ class _RecordPaymentDialogState
   final _reference = TextEditingController();
   final _note = TextEditingController();
   String _method = 'virement';
-  DateTime _receivedOn = DateTime.now();
+  DateTime _receivedOn = ServerClock.now().toClub();
 
   @override
   void dispose() {
@@ -702,7 +703,7 @@ class _RecordPaymentDialogState
   }
 
   Future<void> _pickDate() async {
-    final now = DateTime.now();
+    final now = ServerClock.now().toClub();
     final picked = NouveauDesign.actif
         ? await nuitJour(
             context,

@@ -278,10 +278,12 @@ class RingGauge extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: NuitTexte.petit.enGris,
+          NuitEquilibre(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: NuitTexte.petit.enGris,
+            ),
           ),
         ],
       );

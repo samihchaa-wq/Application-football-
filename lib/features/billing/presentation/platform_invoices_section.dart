@@ -4,6 +4,8 @@ import 'package:petit_filet/features/platform/presentation/platform_billing_pane
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart'
+    show formatEuros;
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';

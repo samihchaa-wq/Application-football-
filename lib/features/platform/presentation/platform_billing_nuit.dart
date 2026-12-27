@@ -34,6 +34,10 @@ String gestDuree(int mois, int jours) => [
 String _moyen(String methode) =>
     methode == 'carte' ? 'Carte' : platformPaymentMethods[methode] ?? 'Autre';
 
+/// Toujours avec l'année : une échéance se lit de loin.
+String _jour(DateTime? d) =>
+    d == null ? platformDay(null) : nuitJourEnMots(d.toClub(), annee: true);
+
 String gestMoyen(String? methode) => _moyen(methode ?? 'autre');
 
 /// La fiche d'un club : l'abonnement d'abord, puis les chiffres et le reste.
@@ -120,10 +124,10 @@ class PlatformClubNuit extends ConsumerWidget {
                     ? 'Suspendu pour impayé'
                     : 'Suspendu par toi'
                 : b.isTrial
-                    ? 'Essai jusqu’au ${platformDay(fin)}'
+                    ? 'Essai jusqu’au ${_jour(fin)}'
                     : fin == null
                         ? 'Abonnement sans échéance'
-                        : 'Payé jusqu’au ${platformDay(fin)}',
+                        : 'Payé jusqu’au ${_jour(fin)}',
             style: NuitTexte.grand,
           ),
           if (dit != null) ...[
@@ -134,7 +138,7 @@ class PlatformClubNuit extends ConsumerWidget {
             const SizedBox(height: 8),
             Text('Note : ${b.notes}', style: NuitTexte.texte.enGris),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           NuitBouton.rouge(
             'Noter un paiement reçu',
             key: const Key('platform-record-payment'),
@@ -192,6 +196,7 @@ class PlatformClubNuit extends ConsumerWidget {
         key: const Key('platform-club-terms'),
         nom: 'Tarif et note',
         etat: formatEuros(b.basePriceCents ?? 0),
+        couleurEtat: NuitCouleurs.encre,
         onTap: () => actes._terms(context, ref),
       ),
       NuitLigne(
@@ -213,34 +218,32 @@ class PlatformClubNuit extends ConsumerWidget {
   }
 
   Widget _paiements(BuildContext context, WidgetRef ref, PlatformBilling b) =>
-      GestListe('Paiements', [
-        if (b.payments.isEmpty && b.grants.isEmpty)
-          const NuitLigne(nom: 'Aucun paiement noté pour ce club.'),
-        for (final p in b.payments)
-          NuitLigne(
-            key: ValueKey('platform-payment-${p.id}'),
-            nom: p.receivedOn == null
-                ? platformDay(null)
-                : nuitJourEnMots(p.receivedOn!.toClub(), annee: true),
-            dit: [
-              '${_moyen(p.method)}, ${p.invoiceNumber == null ? 'facture en attente' : 'facture ${p.invoiceNumber}'}',
-              if (p.refundedCents > 0)
-                'Remboursé : ${formatEuros(p.refundedCents)}',
-            ].join('\n'),
-            etat: formatEuros(p.amountCents),
-            couleurEtat: NuitCouleurs.encre,
-            onTap: () => _ouvrePaiement(context, ref, b, p),
-          ),
-        for (final g in b.grants)
-          NuitLigne(
-            nom: '${gestDuree(g.months, g.days)}'
-                '${g.trialExtension ? ' d’essai en plus' : ''}',
-            dit: '${g.reason}\nLe ${platformDay(g.createdAt)}, jusqu’au '
-                '${platformDay(g.periodEnd)}',
-            etat: 'Offert',
-            couleurEtat: NuitCouleurs.encre,
-          ),
-      ]);
+      b.payments.isEmpty && b.grants.isEmpty
+          ? const GestMot('Paiements', 'Aucun paiement noté pour ce club.')
+          : GestListe('Paiements', [
+              for (final p in b.payments)
+                NuitLigne(
+                  key: ValueKey('platform-payment-${p.id}'),
+                  nom: _jour(p.receivedOn),
+                  dit: [
+                    '${_moyen(p.method)}, ${p.invoiceNumber == null ? 'facture en attente' : 'facture ${p.invoiceNumber}'}',
+                    if (p.refundedCents > 0)
+                      'Remboursé : ${formatEuros(p.refundedCents)}',
+                  ].join('\n'),
+                  etat: formatEuros(p.amountCents),
+                  couleurEtat: NuitCouleurs.encre,
+                  onTap: () => _ouvrePaiement(context, ref, b, p),
+                ),
+              for (final g in b.grants)
+                NuitLigne(
+                  nom: '${gestDuree(g.months, g.days)}'
+                      '${g.trialExtension ? ' d’essai en plus' : ''}',
+                  dit: '${g.reason}\nLe ${platformDay(g.createdAt)}, jusqu’au '
+                      '${platformDay(g.periodEnd)}',
+                  etat: 'Offert',
+                  couleurEtat: NuitCouleurs.encre,
+                ),
+            ]);
 
   Future<void> _ouvrePaiement(
     BuildContext context,
@@ -315,14 +318,22 @@ class PlatformClubNuit extends ConsumerWidget {
                     copiedMessage: 'Copié : $valeur',
                   ),
         );
+    const cle = Key('platform-club-contacts');
+    const absent = 'Le club n’a pas encore saisi ses coordonnées.';
+    final admins = [
+      for (final a in b.admins)
+        if (a.email != null && a.email != c.email)
+          ligne(NuitIcones.personne, 'Admin : ${a.name}', a.email),
+    ];
+    if (c.isEmpty && admins.isEmpty) {
+      return const GestMot('Contacts', absent, key: cle);
+    }
     return GestListe(
       'Contacts',
-      key: const Key('platform-club-contacts'),
+      key: cle,
       [
         if (c.isEmpty)
-          const NuitLigne(
-            nom: 'Le club n’a pas encore saisi ses coordonnées.',
-          )
+          const NuitLigne(nom: absent)
         else ...[
           ligne(
             NuitIcones.personne,
@@ -338,9 +349,7 @@ class PlatformClubNuit extends ConsumerWidget {
           if (c.registrationNumber != null)
             ligne(NuitIcones.document, 'RNA ou SIRET', c.registrationNumber),
         ],
-        for (final a in b.admins)
-          if (a.email != null && a.email != c.email)
-            ligne(NuitIcones.personne, 'Admin : ${a.name}', a.email),
+        ...admins,
       ],
     );
   }

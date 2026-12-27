@@ -166,8 +166,9 @@ class _NuitBullePliableState extends State<NuitBullePliable> {
                 child: Row(
                   children: [
                     if (widget.avant != null) ...[
+                      const SizedBox(width: 6),
                       widget.avant!,
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 16),
                     ],
                     Expanded(
                       child: Text(widget.titre, style: style.enDemi),

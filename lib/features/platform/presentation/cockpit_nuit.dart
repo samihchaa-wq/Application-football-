@@ -84,7 +84,10 @@ class GestTuile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(valeur, style: NuitTexte.grand),
+                  Text(
+                    valeur,
+                    style: NuitTexte.grand.enChiffres.copyWith(height: 29 / 24),
+                  ),
                   Text(dit, style: NuitTexte.petit.enGris),
                 ],
               ),
@@ -128,6 +131,21 @@ class GestTuiles extends StatelessWidget {
       );
 }
 
+/// Une bulle qui n'a qu'une phrase à dire.
+class GestMot extends StatelessWidget {
+  const GestMot(this.titre, this.texte, {super.key});
+
+  final String titre;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => NuitBulle(
+        titre: titre,
+        interieur: NuitBulle.dans,
+        child: Text(texte, style: NuitTexte.texte.enGris),
+      );
+}
+
 /// Des lignes dans une bulle qui porte leur titre.
 class GestListe extends StatelessWidget {
   const GestListe(this.titre, this.lignes, {this.droite, super.key});
@@ -153,8 +171,9 @@ String _quand(DateTime now, DateTime? date) {
   return 'Il y a ${AppFormats.counted(d.inDays, 'jour')}';
 }
 
-/// « Aujourd'hui à 4h30 », « 23 décembre à 4h30 ».
-String gestJourHeure(DateTime now, DateTime? date) {
+/// « Aujourd'hui à 4h30 », « 23 décembre à 4h30 ». Avec [nuit], ce qui s'est
+/// passé avant le jour dit « Cette nuit à 4h30 ».
+String gestJourHeure(DateTime now, DateTime? date, {bool nuit = false}) {
   if (date == null) return 'Non mesuré';
   final l = date.toClub();
   final n = now.toClub();
@@ -162,7 +181,7 @@ String gestJourHeure(DateTime now, DateTime? date) {
       .difference(DateTime.utc(l.year, l.month, l.day))
       .inDays;
   final jour = switch (jours) {
-    0 => 'Aujourd’hui',
+    0 => nuit && l.hour < 6 ? 'Cette nuit' : 'Aujourd’hui',
     1 => 'Hier',
     _ => nuitJourEnMots(l),
   };
@@ -342,7 +361,7 @@ class GestServicesTuiles extends StatelessWidget {
           _quand(snapshot.fetchedAt, sauvegarde),
           sauvegarde == null
               ? 'Aucune trouvée'
-              : gestJourHeure(snapshot.fetchedAt, sauvegarde),
+              : gestJourHeure(snapshot.fetchedAt, sauvegarde, nuit: true),
           etat: _backupKind(snapshot),
           onTap: () => ouvre('base'),
         ),
@@ -395,12 +414,12 @@ class _Fin extends StatelessWidget {
             child: Text(
               valeur,
               textAlign: TextAlign.right,
-              style: NuitTexte.texte,
+              style: NuitTexte.texte.enChiffres,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           GestEtat(etat),
-          const SizedBox(width: 6),
+          const SizedBox(width: 12),
           const Icon(NuitIcones.suiv, size: 22, color: NuitCouleurs.gris),
         ],
       );
@@ -722,7 +741,7 @@ class GestRisques extends StatelessWidget {
           ),
           _echeance(
             'Nom de domaine',
-            'L’adresse du site',
+            AppConfig.supportEmail.split('@').last,
             now,
             domaine,
             'expires_at',
@@ -827,16 +846,11 @@ class GestJauges extends StatelessWidget {
           final n = (c.maxWidth ~/ mini).clamp(1, jauges.length);
           return Wrap(
             alignment: WrapAlignment.center,
+            spacing: 6,
             runSpacing: 12,
             children: [
               for (final j in jauges)
-                SizedBox(
-                  width: c.maxWidth / n - .01,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: j,
-                  ),
-                ),
+                SizedBox(width: (c.maxWidth - 6 * (n - 1)) / n - .01, child: j),
             ],
           );
         },

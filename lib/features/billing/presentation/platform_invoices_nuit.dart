@@ -40,46 +40,56 @@ class _FacturesNuit extends ConsumerWidget {
                     ? 'Facture prête'
                     : 'Facture en attente',
             droite: attente.length > 1 ? '${attente.length}' : null,
-            child: NuitLignes([
-              for (final i in attente) _enAttente(context, ref, i),
-              if (pretes > 0)
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NuitLignes([
+                  for (final i in attente) _enAttente(context, ref, i),
+                ]),
+                if (pretes > 0)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: NuitBouton.rouge(
+                      pretes == 1
+                          ? 'Émettre la facture'
+                          : 'Émettre les $pretes factures prêtes',
+                      key: const Key('platform-invoices-issue'),
+                      onTap: () => actes._issue(context),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (emises.isEmpty)
+          const GestMot('Factures émises', 'Aucune facture émise.')
+        else
+          NuitBulle(
+            titre: 'Factures émises',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NuitLignes([
+                  for (final i in emises)
+                    NuitLigne(
+                      nom: i.number!,
+                      dit: i.buyerName,
+                      etat: formatEuros(i.amountCents),
+                      couleurEtat: NuitCouleurs.encre,
+                      iconeFin: NuitIcones.telecharger,
+                      onTap: () => _pdf(context, i, save),
+                    ),
+                ]),
                 Padding(
                   padding: NuitBulle.dans,
-                  child: NuitBouton.rouge(
-                    pretes == 1
-                        ? 'Émettre la facture'
-                        : 'Émettre les $pretes factures prêtes',
-                    key: const Key('platform-invoices-issue'),
-                    onTap: () => actes._issue(context),
+                  child: NuitBouton.noir(
+                    'Livre des recettes',
+                    key: const Key('platform-invoices-export'),
+                    onTap: () => actes._export(context, ref, emises),
                   ),
                 ),
-            ]),
+              ],
+            ),
           ),
-        NuitBulle(
-          titre: 'Factures émises',
-          droite: emises.isEmpty ? null : '${emises.length}',
-          child: NuitLignes([
-            if (emises.isEmpty) const NuitLigne(nom: 'Aucune facture émise.'),
-            for (final i in emises)
-              NuitLigne(
-                nom: i.number!,
-                dit: i.buyerName,
-                etat: formatInvoiceAmount(i.amountCents),
-                couleurEtat: NuitCouleurs.encre,
-                iconeFin: NuitIcones.telecharger,
-                onTap: () => _pdf(context, i, save),
-              ),
-            if (emises.isNotEmpty)
-              Padding(
-                padding: NuitBulle.dans,
-                child: NuitBouton.noir(
-                  'Livre des recettes',
-                  key: const Key('platform-invoices-export'),
-                  onTap: () => actes._export(context, ref, emises),
-                ),
-              ),
-          ]),
-        ),
       ],
     );
   }
@@ -92,17 +102,44 @@ class _FacturesNuit extends ConsumerWidget {
       key: ValueKey('platform-pending-invoice-${i.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NuitLigne(
-          icone: i.blocker == null ? NuitIcones.facture : NuitIcones.hourglass,
-          nom:
-              '${i.buyerName ?? 'Club'}, ${formatInvoiceAmount(i.amountCents)}',
-          dit: 'Payé le ${nuitJourEnMots(i.receivedOn)}. ${switch (i.blocker) {
-            null => 'Il ne manque plus rien.',
-            InvoiceBlocker.seller =>
-              'Il manque tes coordonnées, dont le SIRET.',
-            InvoiceBlocker.buyerAddress => 'Il manque l’adresse du club.',
-            InvoiceBlocker.clubDeleted => 'Club supprimé : à écarter.',
-          }}',
+        MergeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  i.blocker == null ? NuitIcones.facture : NuitIcones.hourglass,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        '${i.buyerName ?? 'Club'}, '
+                        '${formatEuros(i.amountCents)}',
+                        style: NuitTexte.texte,
+                      ),
+                      Text(
+                        'Payé le ${nuitJourEnMots(i.receivedOn)}. '
+                        '${switch (i.blocker) {
+                          null => 'Il ne manque plus rien.',
+                          InvoiceBlocker.seller =>
+                            'Il manque tes coordonnées, dont le SIRET.',
+                          InvoiceBlocker.buyerAddress =>
+                            'Il manque l’adresse du club.',
+                          InvoiceBlocker.clubDeleted =>
+                            'Club supprimé : à écarter.',
+                        }}',
+                        style: NuitTexte.petit.enGris,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -118,6 +155,7 @@ class _FacturesNuit extends ConsumerWidget {
                 const SizedBox(height: 8),
               ],
               NuitDuo(
+                ecart: 8,
                 NuitBouton.noir('Aperçu', onTap: () => _pdf(context, i, save)),
                 NuitBouton.noir(
                   'Écarter',
