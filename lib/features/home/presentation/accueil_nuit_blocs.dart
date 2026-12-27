@@ -38,6 +38,7 @@ class _Terrain extends StatefulWidget {
     this.quand,
     this.bas = const [],
     this.surTouche,
+    super.key,
   });
 
   final double hauteur;
@@ -80,6 +81,10 @@ class _TerrainState extends State<_Terrain> {
       ?..motsPeints = _pelouse.date
       ..fige = _pelouse.fige;
   }
+
+  /// Le milieu du cercle, à l'écran.
+  Offset get milieu =>
+      (context.findRenderObject()! as RenderBox).localToGlobal(_zone.center);
 
   /// L'adresse se touche sur la hauteur d'un doigt, plus que sa ligne.
   bool _surLAdresse(Offset p) {
@@ -775,15 +780,20 @@ class _Equipes extends StatelessWidget {
 
 /// Le dernier match, en bleu marine.
 class _Dernier extends ConsumerWidget {
-  const _Dernier({required this.match, required this.passe});
+  const _Dernier({required this.match, required this.passe, this.chute});
 
   final MatchModel match;
   final bool passe;
 
+  /// D'où tombe son score, s'il vient de quitter la pelouse.
+  final Offset? chute;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final nous = match.ownScore;
-    final eux = match.opponentScore;
+    // Sans compte rendu, le score du direct terminé.
+    final (nous, eux) = match.ownScore == null && match.isLiveSessionFinished
+        ? (match.liveOwnScore, match.liveOpponentScore)
+        : (match.ownScore, match.opponentScore);
     final connu = nous != null && eux != null;
     final score = !connu
         ? '– –'
@@ -813,9 +823,11 @@ class _Dernier extends ConsumerWidget {
     final jour = _jour(match.kickoffAt);
     final autre = match.opponentName ?? 'Adversaire';
     final styleScore = NuitTexte.grand.enFort.copyWith(color: couleur);
-    final texteScore = MorceauNuit(
-      PieceNuit.score,
-      child: Text(score, style: styleScore),
+    final texteScore = _Chute(
+      key: ValueKey(match.id),
+      depuis: connu ? chute : null,
+      score: score,
+      style: styleScore,
     );
 
     // Sa fiche se prépare pendant qu'on regarde l'accueil : au toucher, la bulle
@@ -844,6 +856,7 @@ class _Dernier extends ConsumerWidget {
       );
     }
 
+    final bords = BorderRadius.circular(NuitMesures.rayonBulle);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         NuitMesures.espace,
@@ -853,18 +866,25 @@ class _Dernier extends ConsumerWidget {
       ),
       child: MorceauNuit(
         PieceNuit.dernier,
+        // Rien n'est coupé à ses bords : le score tombe d'au-dessus.
         child: Material(
           color: NuitTeinte.marine.fond,
-          borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-          clipBehavior: Clip.antiAlias,
+          borderRadius: bords,
           child: InkWell(
+            borderRadius: bords,
             onTap: ouvre,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  color: NuitTeinte.marine.bandeau,
+                  decoration: BoxDecoration(
+                    color: NuitTeinte.marine.bandeau,
+                    borderRadius: BorderRadius.only(
+                      topLeft: bords.topLeft,
+                      topRight: bords.topRight,
+                    ),
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: NuitMesures.marge,
                     vertical: 7,
@@ -904,14 +924,19 @@ class _Dernier extends ConsumerWidget {
                         ),
                       if (adresse.isNotEmpty)
                         _ToucheLarge(child: _Adresse(adresse, petit: true)),
-                      if (peutVoter)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8, bottom: 6),
-                          child: NuitBouton.rouge(
-                            'Voter pour l’HDM',
-                            onTap: () => showMotmVoteSheet(context, match.id),
-                          ),
-                        ),
+                      NuitHauteur(
+                        child: peutVoter
+                            ? Padding(
+                                padding:
+                                    const EdgeInsets.only(top: 8, bottom: 6),
+                                child: NuitBouton.rouge(
+                                  'Voter pour l’HDM',
+                                  onTap: () =>
+                                      showMotmVoteSheet(context, match.id),
+                                ),
+                              )
+                            : const SizedBox(width: double.infinity),
+                      ),
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -923,6 +948,107 @@ class _Dernier extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Le score du dernier match. Il tombe de la pelouse, grand et blanc, si son
+/// match vient de finir.
+class _Chute extends StatelessWidget {
+  const _Chute({
+    required this.depuis,
+    required this.score,
+    required this.style,
+    super.key,
+  });
+
+  final Offset? depuis;
+  final String score;
+  final TextStyle style;
+
+  /// Au tiers du temps, il lui reste [_large] du chemin.
+  static const _tiers = .34;
+  static const _large = .62;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: depuis == null ? 1 : 0, end: 1),
+        duration: const Duration(milliseconds: 950),
+        curve: const Cubic(.45, 0, .2, 1),
+        builder: (context, v, _) {
+          final debut = v < _tiers;
+          final part = debut ? v / _tiers : (v - _tiers) / (1 - _tiers);
+          return _Tombe(
+            depuis: depuis ?? Offset.zero,
+            reste: debut ? 1 - (1 - _large) * part : _large * (1 - part),
+            echelle: debut ? 3 - .7 * part : 2.3 - 1.3 * part,
+            child: MorceauNuit(
+              PieceNuit.score,
+              child: Text(
+                score,
+                style: style.copyWith(
+                  color: Color.lerp(
+                    Colors.white,
+                    style.color,
+                    ((v - _tiers) / .12).clamp(0, 1),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+/// Peint son enfant sur le chemin de [depuis], un point de l'écran, à sa place.
+class _Tombe extends SingleChildRenderObjectWidget {
+  const _Tombe({
+    required this.depuis,
+    required this.reste,
+    required this.echelle,
+    required super.child,
+  });
+
+  final Offset depuis;
+
+  /// La part du chemin qui reste.
+  final double reste;
+  final double echelle;
+
+  @override
+  _RenderTombe createRenderObject(BuildContext context) => _RenderTombe(this);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTombe renderObject) =>
+      renderObject.ou = this;
+}
+
+class _RenderTombe extends RenderProxyBox {
+  _RenderTombe(this._ou);
+
+  _Tombe _ou;
+  set ou(_Tombe v) {
+    _ou = v;
+    markNeedsPaint();
+  }
+
+  AspectNuit get _aspect => _ou.reste == 0
+      ? AspectNuit.repos
+      : AspectNuit(
+          ecart: (_ou.depuis - localToGlobal(size.center(Offset.zero))) *
+              _ou.reste,
+          echelle: _ou.echelle,
+        );
+
+  Matrix4 get _trajet => _aspect.autour(size.center(Offset.zero));
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_ou.reste == 0) return super.paint(context, offset);
+    context.pushTransform(needsCompositing, offset, _trajet, super.paint);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.multiply(_trajet);
 }
 
 /// « Dernier match », la date au milieu, la compétition. S'il manque de la

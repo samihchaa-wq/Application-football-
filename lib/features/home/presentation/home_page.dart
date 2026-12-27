@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/count_up.dart';
@@ -47,6 +49,8 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  Timer? _horloge;
+
   @override
   void initState() {
     super.initState();
@@ -54,7 +58,22 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (!mounted) return;
       ref.read(matchesControllerProvider.notifier).load(allSeasons: true);
     });
+    // Le cercle se trace, les réponses ouvrent, le Live ouvre, le match finit :
+    // sans rien recharger.
+    _horloge = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && NouveauDesign.actif) setState(() {});
+    });
   }
+
+  @override
+  void dispose() {
+    _horloge?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _recharge() => ref
+      .read(matchesControllerProvider.notifier)
+      .load(allSeasons: true, forceRefresh: true);
 
   Future<void> _createFirstMatch() async {
     final created = await Navigator.of(context).push<bool>(
@@ -124,9 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 surAccueil: true,
               )
             : null,
-        surReessaie: () => ref
-            .read(matchesControllerProvider.notifier)
-            .load(allSeasons: true, forceRefresh: true),
+        recharge: _recharge,
       );
     }
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));

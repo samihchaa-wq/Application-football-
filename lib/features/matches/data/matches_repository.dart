@@ -42,6 +42,8 @@ class MatchesRepository {
       ),
       match_live_sessions(
         state,
+        score_as_grinta,
+        score_adverse,
         finished_at,
         exported
       )

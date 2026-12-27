@@ -92,6 +92,8 @@ class CalendarMatchesLocalCache {
       },
       'match_live_sessions': <String, dynamic>{
         'state': match.liveState,
+        'score_as_grinta': match.liveOwnScore,
+        'score_adverse': match.liveOpponentScore,
         'finished_at': match.liveFinishedAt?.toUtc().toIso8601String(),
         'exported': match.liveExported,
       },

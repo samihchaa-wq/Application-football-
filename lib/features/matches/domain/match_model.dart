@@ -17,6 +17,8 @@ class MatchModel {
     this.predictionsClosedAt,
     this.resultValidatedAt,
     this.liveState,
+    this.liveOwnScore,
+    this.liveOpponentScore,
     this.liveFinishedAt,
     this.liveExported = false,
     this.oddsWin,
@@ -48,6 +50,10 @@ class MatchModel {
 
   /// État du Tableau Blanc, s'il a été ouvert pour ce match.
   final String? liveState;
+
+  /// Le score suivi en direct. Le résultat, lui, attend le compte rendu.
+  final int? liveOwnScore;
+  final int? liveOpponentScore;
   final DateTime? liveFinishedAt;
   final bool liveExported;
 
@@ -114,7 +120,8 @@ class MatchModel {
     return round == null ? 'Championnat' : 'Championnat · J$round';
   }
 
-  MatchDisplayPhase phase({DateTime? now}) {
+  /// [direct] : l'état du Live, s'il est plus frais que celui de la liste.
+  MatchDisplayPhase phase({DateTime? now, String? direct}) {
     if (!isCancelled && isFinishedAt(now: now)) {
       return MatchDisplayPhase.past;
     }
@@ -122,7 +129,7 @@ class MatchModel {
       kickoffAt: kickoffAt,
       status: status,
       plannedDurationMinutes: plannedDurationMinutes,
-      liveState: liveState,
+      liveState: direct ?? liveState,
       now: now,
     );
   }
@@ -190,6 +197,8 @@ class MatchModel {
         '${json['result_validated_at'] ?? ''}',
       )?.toClub(),
       liveState: live['state']?.toString(),
+      liveOwnScore: (live['score_as_grinta'] as num?)?.toInt(),
+      liveOpponentScore: (live['score_adverse'] as num?)?.toInt(),
       liveFinishedAt:
           DateTime.tryParse('${live['finished_at'] ?? ''}')?.toClub(),
       liveExported: live['exported'] == true,

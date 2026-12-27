@@ -5,7 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
-typedef _Request = ({String method, String path, Object? body});
+typedef _Request = ({
+  String method,
+  String path,
+  Map<String, String> query,
+  Object? body,
+});
 
 /// Matchs : création avec les bons paramètres, suppression / annulation /
 /// archivage confirmés par le serveur (jamais présentés comme réussis sinon),
@@ -30,6 +35,7 @@ void main() {
       requests.add((
         method: request.method,
         path: path,
+        query: request.uri.queryParameters,
         body: raw.isEmpty ? null : jsonDecode(raw),
       ));
       final body =
@@ -50,6 +56,30 @@ void main() {
   tearDown(() async {
     await client.dispose();
     await server.close(force: true);
+  });
+
+  test('la liste demande aussi le score du direct', () async {
+    responses['matches'] = [
+      {
+        'id': 'm1',
+        'kickoff_at': '2026-12-20T14:00:00Z',
+        'match_live_sessions': {
+          'state': 'finished',
+          'score_as_grinta': 2,
+          'score_adverse': 1,
+        },
+      },
+    ];
+
+    final match = (await repository.fetchMatches()).single;
+
+    expect(
+      requests.single.query['select'],
+      contains('match_live_sessions(state,score_as_grinta,score_adverse,'),
+    );
+    expect((match.liveOwnScore, match.liveOpponentScore), (2, 1));
+    // Ce n'est pas le résultat : personne ne l'a encore validé.
+    expect((match.ownScore, match.opponentScore), (null, null));
   });
 
   group('création', () {

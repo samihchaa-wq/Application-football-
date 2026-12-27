@@ -52,7 +52,7 @@ part 'accueil_nuit_blocs.dart';
 
 /// L'accueil : le prochain match sur la pelouse, et le dernier dessous. Tout
 /// tient sur l'écran ; la pelouse prend la place qui reste.
-class AccueilNuit extends StatefulWidget {
+class AccueilNuit extends ConsumerStatefulWidget {
   const AccueilNuit({
     required this.prochain,
     required this.dernier,
@@ -60,7 +60,7 @@ class AccueilNuit extends StatefulWidget {
     required this.charge,
     required this.erreur,
     required this.guide,
-    required this.surReessaie,
+    required this.recharge,
     super.key,
   });
 
@@ -72,39 +72,91 @@ class AccueilNuit extends StatefulWidget {
   final bool charge;
   final bool erreur;
   final ClubStartGuide? guide;
-  final VoidCallback surReessaie;
+
+  /// Relit la liste des matchs.
+  final VoidCallback recharge;
 
   @override
-  State<AccueilNuit> createState() => _AccueilNuitState();
+  ConsumerState<AccueilNuit> createState() => _AccueilNuitState();
 }
 
-class _AccueilNuitState extends State<AccueilNuit> {
-  Timer? _horloge;
-
+class _AccueilNuitState extends ConsumerState<AccueilNuit> {
   /// Une bulle devient la fiche de son match quand on l'ouvre.
   final _depart = DepartNuit();
 
+  /// La même pelouse du début à la fin, quel que soit ce qu'elle montre.
+  final _terrain = GlobalKey<_TerrainState>();
+
+  /// Ce qu'on voit. Le match qui finit y reste un peu.
+  late AccueilNuit _vu = widget;
+
+  /// Il tourne du coup de sifflet final jusqu'à ce que le match quitte la
+  /// pelouse.
+  Timer? _sifflet;
+
+  /// D'où tombe le score du match qui vient de finir.
+  Offset? _chute;
+
   @override
-  void initState() {
-    super.initState();
-    // Le cercle se trace, les réponses ouvrent, le Live ouvre : sans rien
-    // recharger.
-    _horloge = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
+  void didUpdateWidget(AccueilNuit old) {
+    super.didUpdateWidget(old);
+    // Le score final reste d'abord quelques secondes.
+    if (_sifflet == null || _sifflet!.tick > 0) _suit();
   }
 
   @override
   void dispose() {
-    _horloge?.cancel();
+    _sifflet?.cancel();
     super.dispose();
+  }
+
+  /// Le match se joue encore : la liste peut dater d'avant le coup d'envoi.
+  bool _seJoue(MatchModel match) {
+    final direct = matchLiveStateProvider(match.id);
+    if (!ref.exists(direct)) return false;
+    final session = ref.read(direct).valueOrNull?.session;
+    return session != null &&
+        session.isLive &&
+        match.phase(direct: session.state.name) == MatchDisplayPhase.live;
+  }
+
+  /// Montre ce que dit la liste des matchs.
+  void _suit() {
+    final match = _vu.prochain;
+    if (match != null && match.id != widget.prochain?.id) {
+      if (_seJoue(match)) return;
+      _chute = _sifflet != null &&
+              match.id == widget.dernier?.id &&
+              !NuitMouvement.calme(context)
+          ? _terrain.currentState?.milieu
+          : null;
+      _sifflet?.cancel();
+      _sifflet = null;
+    }
+    _vu = widget;
+  }
+
+  /// Le coup de sifflet final : le score reste quelques secondes, puis il
+  /// descend dans « Dernier match ».
+  void _siffle(MatchModel match) {
+    if (_sifflet != null) return;
+    _sifflet = Timer.periodic(const Duration(milliseconds: 6500), (_) {
+      setState(_suit);
+      // Toujours là : la liste n'est pas arrivée, le réseau a dû manquer.
+      if (_sifflet != null) widget.recharge();
+    });
+    widget.recharge();
+    // Le vote s'ouvre : son bouton doit être là quand le score arrive.
+    if (ref.read(clubModuleEnabledProvider(ClubModule.manOfTheMatch))) {
+      ref.refresh(sportMotmVoteProvider(match.id).future).ignore();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     _depart
-      ..matchId = widget.prochain?.id
-      ..dernierId = widget.dernier?.id;
+      ..matchId = _vu.prochain?.id
+      ..dernierId = _vu.dernier?.id;
     return PorteeNuit(
       cote: _depart,
       child: NuitPage(
@@ -117,7 +169,7 @@ class _AccueilNuitState extends State<AccueilNuit> {
   }
 
   Widget _corps(BuildContext context, BoxConstraints c) {
-    final prochain = widget.prochain;
+    final prochain = _vu.prochain;
     return SingleChildScrollView(
       child: Etire(
         hauteurMin: c.maxHeight,
@@ -132,27 +184,34 @@ class _AccueilNuitState extends State<AccueilNuit> {
               NuitMesures.espace,
             ),
             child: prochain != null
-                ? _Prochain(match: prochain, hauteur: c.maxHeight)
+                ? _Prochain(
+                    match: prochain,
+                    hauteur: c.maxHeight,
+                    terrain: _terrain,
+                    surSifflet: () => _siffle(prochain),
+                  )
                 : _SansMatch(
                     hauteur: c.maxHeight,
-                    charge: widget.charge,
-                    erreur: widget.erreur,
-                    guide: widget.guide,
-                    dejaJoue: widget.dernier != null,
-                    surReessaie: widget.surReessaie,
+                    terrain: _terrain,
+                    charge: _vu.charge,
+                    erreur: _vu.erreur,
+                    guide: _vu.guide,
+                    dejaJoue: _vu.dernier != null,
+                    surReessaie: _vu.recharge,
                   ),
           ),
-          if (widget.guide != null)
+          if (_vu.guide != null)
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: NuitMesures.espace,
               ),
-              child: MorceauNuit(PieceNuit.avis, child: widget.guide!),
+              child: MorceauNuit(PieceNuit.avis, child: _vu.guide!),
             ),
-          if (widget.dernier != null)
+          if (_vu.dernier != null)
             _Dernier(
-              match: widget.dernier!,
-              passe: widget.dernierEstPasse,
+              match: _vu.dernier!,
+              passe: _vu.dernierEstPasse,
+              chute: _chute,
             ),
         ],
       ),
@@ -190,10 +249,19 @@ String _jour(DateTime d) {
 }
 
 class _Prochain extends ConsumerWidget {
-  const _Prochain({required this.match, required this.hauteur});
+  const _Prochain({
+    required this.match,
+    required this.hauteur,
+    required this.terrain,
+    required this.surSifflet,
+  });
 
   final MatchModel match;
   final double hauteur;
+  final GlobalKey<_TerrainState> terrain;
+
+  /// Le direct se termine pendant qu'on le regarde.
+  final VoidCallback surSifflet;
 
   /// La semaine qui précède l'ouverture des réponses : le cercle se trace.
   static double _trace(DateTime maintenant, DateTime ouverture) =>
@@ -206,9 +274,18 @@ class _Prochain extends ConsumerWidget {
     final effectifActif = ref.watch(sportsManagementEnabledProvider);
     final reponse = ref.watch(myMatchAvailabilityProvider(match.id));
     final maReponse = reponse.valueOrNull;
-    final enCours = match.phase(now: maintenant) == MatchDisplayPhase.live;
+    // C'est l'accueil qui décide quand un match commencé quitte la pelouse.
+    final enCours = !maintenant.isBefore(matchLiveOpensAt(match.kickoffAt));
     // Un match entre nous, ou un club sans mode live, garde le cercle.
     final direct = enCours && !match.isInternal && ClubRules.liveEnabled;
+    if (direct) {
+      ref.listen(matchLiveStateProvider(match.id), (avant, apres) {
+        if ((avant?.valueOrNull?.session.isLive ?? false) &&
+            apres.valueOrNull?.session.state == MatchLiveState.finished) {
+          surSifflet();
+        }
+      });
+    }
     final ouverture =
         maReponse?.opensAt.toUtc() ?? matchFeaturesOpenAt(match.kickoffAt);
     final ouvert = enCours ||
@@ -322,6 +399,7 @@ class _Prochain extends ConsumerWidget {
             : null;
 
     return _Terrain(
+      key: terrain,
       hauteur: hauteur,
       etat: etat,
       dit: _dit(etat, tableau),
@@ -529,6 +607,7 @@ class _Prochain extends ConsumerWidget {
 class _SansMatch extends ConsumerWidget {
   const _SansMatch({
     required this.hauteur,
+    required this.terrain,
     required this.charge,
     required this.erreur,
     required this.guide,
@@ -537,6 +616,7 @@ class _SansMatch extends ConsumerWidget {
   });
 
   final double hauteur;
+  final GlobalKey<_TerrainState> terrain;
   final bool charge;
   final bool erreur;
   final ClubStartGuide? guide;
@@ -547,6 +627,7 @@ class _SansMatch extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (charge) {
       return _Terrain(
+        key: terrain,
         hauteur: hauteur,
         dit: 'Les matchs arrivent',
         etat: const PelouseEtat(scene: PelouseScene.vide, charge: true),
@@ -554,6 +635,7 @@ class _SansMatch extends ConsumerWidget {
     }
     if (erreur) {
       return _Terrain(
+        key: terrain,
         hauteur: hauteur,
         dit: 'Impossible de charger les matchs.',
         etat: const PelouseEtat(
@@ -576,6 +658,7 @@ class _SansMatch extends ConsumerWidget {
               ?.doneCount ??
           0;
       return _Terrain(
+        key: terrain,
         hauteur: hauteur,
         titre: 'Aucun match pour le moment.',
         etat: PelouseEtat(
@@ -586,6 +669,7 @@ class _SansMatch extends ConsumerWidget {
       );
     }
     return _Terrain(
+      key: terrain,
       hauteur: hauteur,
       titre: 'Prochain match',
       equipes: Text(

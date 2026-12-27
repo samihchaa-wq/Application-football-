@@ -87,6 +87,8 @@ function applique(e,doux){
   const s=e.sc,a=was&&was.match===e.match&&was.sc;
   if(doux&&a&&s&&e.scene==='horloge'&&!c.coupB&&!PF.still&&montre()&&s[0]+s[1]===a[0]+a[1]+1){enBut=1;c.frappe(s[0]>a[0])}
   else if(!(enBut&&c.coupB))textes();
+  /* le match suivant prend la pelouse : le score s'en va avec le sien, l'appli le fait tomber dans « Dernier match » */
+  if(doux&&was&&was.sc&&was.match!==e.match){c.txt.p=0;[c.txt.a,c.txt.ha,c.txt.hb]=c.txt.n}
   if(e.charge){const boucle=()=>{if(!E||!E.charge)return;c.traitS.set(0);c.traitS.t=1;c.dans(2.6,boucle)};if(!was||!was.charge)boucle()}
   c.mes=.9}
 

@@ -74,5 +74,18 @@ const image=()=>{temps+=16;const l=images.splice(0);l.forEach(f=>f(temps));retur
  pont.etat(hote,JSON.stringify({...etat,scene:'vide',ha:'Impossible de\ncharger les matchs.',txt:''}));
  for(let i=0;i<240;i++)image();
  assert.equal(pont.date(hote),null);
- console.log('Passage : la date dite est la date peinte');
+ // Le match fini quitte la pelouse, et son score tombe dans « Dernier match » :
+ // l'herbe ne le montre plus, même un instant.
+ const vu=()=>ecran.colle.filter(c=>c.i===texte).at(-1).a;
+ const fini={...etat,scene:'horloge',ha:'Terminé',txt:'2 – 1',sc:[2,1],chrono:5400};
+ pont.etat(hote,JSON.stringify(fini));
+ for(let i=0;i<240;i++)image();
+ assert.equal(vu(),1,'le score est peint');
+ pont.etat(hote,JSON.stringify({...etat,match:'suivant',ha:'Dimanche\n21 juin',txt:'15h00'}));
+ image();
+ assert.equal(vu(),0,'le score est parti avec son match');
+ for(let i=0;i<240;i++)image();
+ assert.equal(vu(),1,'la date du match suivant est peinte');
+ assert.equal(JSON.parse(pont.date(hote))[1].mot,'21 juin');
+ console.log('Passage : la date dite est la date peinte, le score s’en va avec son match');
 })().catch(e=>{process.exitCode=1;process.stderr.write(String(e&&e.stack||e)+'\n')});

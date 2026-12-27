@@ -35,7 +35,7 @@ import 'package:petit_filet/features/sports_management/presentation/match_availa
 const tilleuls = 'Stade des Tilleuls, 4 rue du Lavoir';
 const moulin = 'Stade Émile-Roux, 12 route du Moulin';
 
-/// Un match à [dans] d'ici.
+/// Un match à [dans] d'ici. [scoreDirect] : celui du direct, sans compte rendu.
 MatchModel unMatch(
   String id,
   Duration dans,
@@ -46,6 +46,7 @@ MatchModel unMatch(
   int? journee,
   String adresse = tilleuls,
   String? direct,
+  (int, int)? scoreDirect,
 }) =>
     MatchModel(
       id: id,
@@ -62,6 +63,8 @@ MatchModel unMatch(
       championshipRound: journee,
       address: adresse,
       liveState: direct,
+      liveOwnScore: scoreDirect?.$1,
+      liveOpponentScore: scoreDirect?.$2,
     );
 
 /// Où en est le direct : « not_started », « running », « halftime »,
@@ -229,7 +232,8 @@ List<Override> reglagesAccueil(
     avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
     matchKitSnapshotProvider.overrideWith((ref, id) async => null),
     inlineMatchPredictionProvider.overrideWith((ref, id) async => null),
-    sportMotmVoteProvider.overrideWith((ref, id) async => vote),
+    sportMotmVoteProvider
+        .overrideWith((ref, id) async => id == vote?.matchId ? vote : null),
     matchDetailsProvider.overrideWith((ref, id) => Future.error('sans fiche')),
     publishedMatchCompositionProvider.overrideWith((ref, id) async => null),
     matchGoalActionsProvider.overrideWith((ref, id) async => const []),

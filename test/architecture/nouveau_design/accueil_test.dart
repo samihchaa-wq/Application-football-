@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
+import 'package:petit_filet/features/home/presentation/pelouse/pelouse.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,6 +67,224 @@ void main() {
     expect(await apres('halftime'), isTrue, reason: 'mi-temps');
     expect(await apres('paused'), isTrue, reason: 'en pause');
     expect(await apres('finished'), isFalse, reason: 'terminé');
+  });
+
+  final suivant = unMatch('s', _heure * 24 * 7, 'US Carvannes',
+      chezNous: false, journee: 13, adresse: moulin);
+  final avant =
+      unMatch('d', _heure * -24 * 7, 'FC Pont-Merlan', nous: 3, eux: 1);
+
+  /// Un direct à 2 – 1, que l'arbitre va siffler.
+  Future<(ListeDesMatchs, ValueNotifier<MatchLiveStateBundle>)> finDeMatch(
+    WidgetTester t,
+  ) async {
+    MatchModel match(String direct) => unMatch(
+          'm',
+          const Duration(minutes: -98),
+          'AS Montcornu',
+          journee: 12,
+          direct: direct,
+          scoreDirect: (2, 1),
+        );
+    final direct = ValueNotifier(
+      unDirect('running', nous: 2, eux: 1, mi: 2, secondes: 5390),
+    );
+    final liste = ListeDesMatchs([match('running'), suivant, avant])
+      ..aRelire = [match('finished'), suivant, avant];
+    await ouvre(t, liste, direct: direct);
+    expect(find.text('En direct'), findsOneWidget);
+    return (liste, direct);
+  }
+
+  Future<void> siffle(
+    WidgetTester t,
+    ValueNotifier<MatchLiveStateBundle> direct,
+  ) async {
+    direct.value = unDirect('finished', nous: 2, eux: 1, mi: 2, secondes: 5400);
+    await t.pump();
+    await t.pump();
+  }
+
+  /// Le score de « Dernier match » : son milieu, combien de fois il est agrandi
+  /// et sa couleur.
+  (Offset, double, Color?) score(WidgetTester t, String ecrit) {
+    final la = find.text(ecrit);
+    final place = t.getRect(la);
+    return (
+      place.center,
+      place.height / t.getSize(la).height,
+      t.widget<Text>(la).style!.color,
+    );
+  }
+
+  /// Rien ne cache le bout d'un texte.
+  bool entier(WidgetTester t, String ecrit) {
+    final place = t.getRect(find.text(ecrit));
+    var enfant = t.renderObject(find.text(ecrit));
+    for (var p = enfant.parent; p != null; enfant = p, p = p.parent) {
+      final coupe = p.describeApproximatePaintClip(enfant);
+      if (coupe == null) continue;
+      final vu = MatrixUtils.transformRect(p.getTransformTo(null), coupe);
+      if (vu.intersect(place) != place) return false;
+    }
+    return true;
+  }
+
+  photographie('Au coup de sifflet final, le score reste, puis il tombe',
+      (t) async {
+    final (liste, direct) = await finDeMatch(t);
+    await siffle(t, direct);
+    expect(liste.relue, 1, reason: 'le match est fini : la liste a changé');
+
+    // Il reste quelques secondes.
+    await t.pump(const Duration(seconds: 6));
+    expect(find.text('En direct'), findsOneWidget);
+    final cercle = t.getCenter(find.textContaining('Terminé'));
+    expect(find.text('3 – 1'), findsOneWidget);
+
+    // Le match suivant prend la pelouse. Le score part du milieu du cercle.
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('En direct'), findsNothing);
+    expect(find.text('Prochain match'), findsOneWidget);
+    expect(find.text('3 – 1'), findsNothing);
+    var (milieu, echelle, couleur) = score(t, '2 – 1');
+    expect((milieu - cercle).distance, lessThan(1));
+    expect(echelle, moreOrLessEquals(3, epsilon: .01));
+    expect(couleur, Colors.white);
+    expect(entier(t, '2 – 1'), isTrue, reason: 'il est sorti de sa bulle');
+
+    // Il fait un tiers du chemin en blanc, puis prend sa couleur.
+    const course = Cubic(.45, 0, .2, 1);
+    for (final (ms, blanc) in [(200, true), (620, false)]) {
+      await t.pump(Duration(milliseconds: ms == 200 ? 200 : 420));
+      final v = course.transform(ms / 950);
+      (milieu, echelle, couleur) = score(t, '2 – 1');
+      expect(couleur, blanc ? Colors.white : NuitCouleurs.gagne, reason: '$ms');
+      expect(
+        echelle,
+        moreOrLessEquals(
+          v < .34 ? 3 - .7 * v / .34 : 2.3 - 1.3 * (v - .34) / .66,
+          epsilon: .02,
+        ),
+        reason: '$ms',
+      );
+      await photo(t, 'fin-chute-$ms');
+    }
+    await t.pump(const Duration(milliseconds: 400));
+    (milieu, echelle, couleur) = score(t, '2 – 1');
+    expect(echelle, 1);
+    expect(couleur, NuitCouleurs.gagne);
+    expect(milieu.dy, greaterThan(cercle.dy));
+    // Il est entre les deux équipes.
+    if (!_petit(t)) {
+      final nous = t.getRect(_nom(ClubIdentity.name).last);
+      expect(milieu.dx, greaterThan(nous.right));
+      expect(milieu.dx, lessThan(t.getRect(_nom('AS Montcornu')).left));
+    }
+    await photo(t, 'fin-pose');
+  });
+
+  photographie('Une liste relue trop tôt attend que le score soit resté',
+      (t) async {
+    final (liste, direct) = await finDeMatch(t);
+    await siffle(t, direct);
+    // La nouvelle liste est là, et le Calendrier la relit encore.
+    await liste.load(forceRefresh: true);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.textContaining('Terminé'), findsOneWidget);
+    expect(find.text('2 – 1'), findsNothing);
+    await t.pump(const Duration(seconds: 4));
+    expect(find.text('2 – 1'), findsOneWidget);
+  });
+
+  photographie('Réseau coupé à la fin, le score attend la liste', (t) async {
+    final (liste, direct) = await finDeMatch(t);
+    final finie = liste.aRelire;
+    liste.aRelire = null;
+    await siffle(t, direct);
+    await t.pump(const Duration(seconds: 20));
+    expect(find.textContaining('Terminé'), findsOneWidget);
+    liste.aRelire = finie;
+    await liste.load(forceRefresh: true);
+    await t.pump();
+    expect(find.textContaining('Terminé'), findsNothing);
+    expect(score(t, '2 – 1').$2, moreOrLessEquals(3, epsilon: .01));
+  });
+
+  photographie('Sans mouvement, le score change de place d’un coup', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final (_, direct) = await finDeMatch(t);
+    await siffle(t, direct);
+    await t.pump(const Duration(milliseconds: 6500));
+    final (_, echelle, couleur) = score(t, '2 – 1');
+    expect((echelle, couleur), (1, NuitCouleurs.gagne));
+  });
+
+  photographie('Sans compte rendu, « Dernier match » dit le score du direct',
+      (t) async {
+    for (final (chezNous, eux, ecrit, couleur) in [
+      (true, 1, '2 – 1', NuitCouleurs.gagne),
+      (false, 1, '1 – 2', NuitCouleurs.gagne),
+      (true, 2, '2 – 2', NuitCouleurs.nul),
+      (false, 4, '4 – 2', NuitCouleurs.perdu),
+    ]) {
+      await ouvre(
+        t,
+        ListeDesMatchs([
+          unMatch('m', _heure * -20, 'AS Montcornu',
+              chezNous: chezNous, direct: 'finished', scoreDirect: (2, eux)),
+        ]),
+      );
+      expect(score(t, ecrit).$2, 1);
+      expect(score(t, ecrit).$3, couleur, reason: ecrit);
+    }
+    // Un direct que personne n'a terminé n'a pas de score final.
+    await ouvre(
+      t,
+      ListeDesMatchs([
+        unMatch('m', _heure * -20, 'AS Montcornu',
+            direct: 'running', scoreDirect: (2, 1)),
+      ]),
+    );
+    expect(find.text('– –'), findsOneWidget);
+    expect(find.text('2 – 1'), findsNothing);
+  });
+
+  photographie('Sans direct, le match quitte la pelouse à l’heure prévue',
+      (t) async {
+    addTearDown(ServerClock.reset);
+    await ouvre(
+      t,
+      ListeDesMatchs([
+        unMatch('m', const Duration(minutes: -104), 'AS Montcornu'),
+        suivant,
+      ]),
+    );
+    expect(find.text('En direct'), findsOneWidget);
+    final la = DateTime.now();
+    ServerClock.calibrate(
+      serverNow: la.add(const Duration(minutes: 2)),
+      sentAt: la,
+      receivedAt: la,
+    );
+    await t.pump(const Duration(seconds: 30));
+    await t.pump();
+    expect(find.text('En direct'), findsNothing);
+    expect(find.text('Dernier match'), findsOneWidget);
+  });
+
+  photographie('La pelouse ne se refait pas quand les matchs arrivent',
+      (t) async {
+    final liste = ListeDesMatchs(const [], charge: true);
+    await ouvre(t, liste);
+    final pelouse = t.element(find.byType(Pelouse));
+    liste.aRelire = [suivant];
+    await liste.load(forceRefresh: true);
+    await t.pump();
+    expect(find.text('Prochain match'), findsOneWidget);
+    expect(t.element(find.byType(Pelouse)), same(pelouse));
   });
 
   photographie('« Rendez-vous » est juste sous l’adresse', (t) async {
