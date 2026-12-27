@@ -20,7 +20,6 @@ Color couleurRecapNuit(int i, int nombre) => i == 0 || i == nombre - 1
 typedef _QuiNuit = ({String nom, String? photo, bool gardien});
 
 final _geantNuit = NuitTexte.texte.enDemi.copyWith(
-  color: Colors.white,
   fontSize: 44,
   height: 48 / 44,
 );
@@ -99,7 +98,6 @@ class _BasNuit extends StatelessWidget {
               // Jamais un mot seul sur la dernière ligne.
               phrase.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0'),
               style: NuitTexte.texte.copyWith(
-                color: Colors.white,
                 fontSize: 24,
                 height: 30 / 24,
               ),
@@ -107,8 +105,7 @@ class _BasNuit extends StatelessWidget {
             if (petit != null)
               Text(
                 petit!,
-                style: NuitTexte.petit
-                    .copyWith(color: Colors.white, height: 20 / 15),
+                style: NuitTexte.petit.copyWith(height: 20 / 15),
               ),
           ],
         ),
@@ -131,7 +128,6 @@ class _ChiffreNuit extends StatelessWidget {
     final signes = texte.characters.toList();
     final fin = 610 + (signes.length - 1) * 70;
     final style = NuitTexte.texte.enDemi.copyWith(
-      color: Colors.white,
       fontSize: t,
       height: (ligne ?? (long ? 144 : 200)) / t,
     );
@@ -378,7 +374,6 @@ extension _PosteNuit on _PositionSlide {
           Text(
             'Le plus souvent',
             style: NuitTexte.texte.copyWith(
-              color: Colors.white,
               height: 22 / 18,
             ),
           ),
@@ -522,8 +517,7 @@ extension _BadgesNuit on _BadgesSlide {
               nom,
               textAlign: TextAlign.center,
               minScale: .4,
-              style: NuitTexte.petit
-                  .copyWith(color: Colors.white, height: 18 / 15),
+              style: NuitTexte.petit.copyWith(height: 18 / 15),
             ),
           ],
         ),
@@ -591,8 +585,7 @@ extension _OnzeNuit on _XiSlide {
       );
 
   Widget _joueur(WrappedXiPlayer p) {
-    final style =
-        NuitTexte.petit.copyWith(color: Colors.white, height: 18 / 15);
+    final style = NuitTexte.petit.copyWith(height: 18 / 15);
     return MergeSemantics(
       child: Column(
         mainAxisSize: MainAxisSize.min,

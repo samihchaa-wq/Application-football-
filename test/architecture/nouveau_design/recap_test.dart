@@ -44,6 +44,121 @@ Widget _e(Widget page) => DefaultTextStyle.merge(
 
 const _vide = Armoire(validated: [], inProgress: [], locked: []);
 
+ArmoireBadge _b(
+  String code,
+  String nom,
+  String emoji,
+  String couleur,
+  String cat, {
+  String? metric,
+  int? seuil,
+}) =>
+    ArmoireBadge(
+      def: BadgeDef(
+        code: code,
+        name: nom,
+        description: '',
+        emoji: emoji,
+        imageUrl: null,
+        color: couleur,
+        family: 'joueur',
+        kind: 'tier',
+        category: cat,
+        metric: metric,
+        threshold: seuil,
+        sortOrder: 1,
+        hasStar: false,
+        secret: false,
+      ),
+      state: BadgeState.validated,
+      current: null,
+      target: null,
+      displayValue: seuil,
+      isNew: false,
+      knownToClub: false,
+      stars: 1,
+    );
+
+final _armoire = Armoire(
+  validated: [
+    _b('goals_season__5', 'Première gâchette', '⚽', '#6E7A86', 'saison',
+        metric: 'goals_season', seuil: 5),
+    _b('matches_played__50', 'Fidèle', '👟', '#4FA9E8', 'all_time',
+        metric: 'matches_played', seuil: 50),
+    _b('max_match_goals__3', 'Triplé', '🎩', '#F1706E', 'faits_de_jeu',
+        metric: 'max_match_goals'),
+    _b('goals__25', 'Buteur confirmé', '⚽', '#4FA9E8', 'all_time',
+        metric: 'goals', seuil: 25),
+  ],
+  inProgress: const [],
+  locked: const [],
+);
+
+const _onze = [
+  ('Gardien', 'Yanis', 61.1),
+  ('Arrière latéral', 'Théo', 66.7),
+  ('Défenseur central', 'Gaël', 66.7),
+  ('Défenseur central', 'Samba', 64.0),
+  ('Arrière latéral', 'Tiago', 62.5),
+  ('Milieu défensif', 'Pierre-Emmanuel', 71.4),
+  ('Milieu', 'Hugo', 70.0),
+  ('Milieu', 'Margaux', 71.4),
+  ('Ailier', 'Rayan', 75.0),
+  ('Attaquant', 'Karim', 76.9),
+  ('Ailier', 'Corentin', 71.4),
+];
+
+/// L'année de la maquette ; [debut], celle d'un joueur qui n'a presque rien.
+SeasonWrapped _annee({bool debut = false}) =>
+    demoSeasonWrapped('2027', overrides: {
+      'top_position': 'Attaquant',
+      'position_shares': [
+        {'position': 'Attaquant', 'share': 62},
+        {'position': 'Ailier', 'share': 24},
+        {'position': 'Milieu offensif', 'share': 14},
+      ],
+      'duo_name': 'Gaël',
+      'voted_name': 'Corentin',
+      'fan_name': 'Hugo',
+      'vote_matches': 19,
+      'club_matches': 24,
+      'win_pct_pool': 14,
+      'avg_response_pool': 16,
+      'badge_count': 4,
+      'badges': [
+        for (final b in _armoire.validated)
+          {'code': b.def.code, 'name': b.def.name, 'emoji': b.def.emoji},
+      ],
+      'xi': {
+        'formation': '4-3-3',
+        'players': [
+          for (final (poste, nom, taux) in _onze)
+            {
+              'family': poste,
+              'name': nom,
+              'matches': 10,
+              'wins': 7,
+              'win_pct': taux,
+              'is_me': nom == 'Karim',
+            },
+        ],
+      },
+      if (debut) ...{
+        'win_pct': null,
+        'win_pct_rank': null,
+        'avg_response_hours': null,
+        'avg_response_rank': null,
+        'position_shares': <Object>[],
+        'top_position': null,
+        'badges': <Object>[],
+        'badge_count': 0,
+        'goals': 0,
+        'goals_rank': null,
+        'duo_name': 'Gaël et Hugo',
+        'fan_name': null,
+      },
+    });
+
 const _gens = {
   'co': 'Corentin',
   'hu': 'Hugo',
@@ -137,6 +252,7 @@ void main() {
     WidgetTester t, {
     Future<SeasonWrapped?> Function()? annee,
     bool apercu = false,
+    Armoire armoire = _vide,
   }) async {
     await t.pumpWidget(appli(
       _e(SeasonWrappedPage(preview: apercu)),
@@ -148,7 +264,7 @@ void main() {
         wrappedMusicProvider.overrideWithValue(_Musique()),
         wrappedPlayerNameProvider.overrideWithValue('Karim'),
         wrappedPlayerPhotoProvider.overrideWithValue(null),
-        myArmoireProvider.overrideWith((ref) async => _vide),
+        myArmoireProvider.overrideWith((ref) async => armoire),
       ],
     ));
     await attends(t, 30);
@@ -163,7 +279,34 @@ void main() {
     await bilan(t, annee: () async => null);
     expect(find.text('Pas encore de bilan'), findsOneWidget);
     await photo(t, 'pas-encore');
+    await bilan(t, annee: () async => throw StateError('x'));
+    expect(find.text('Bilan indisponible'), findsOneWidget);
+    expect(
+      find.text('Ton bilan n’a pas pu être chargé. Réessaie plus tard.'),
+      findsOneWidget,
+    );
+    await photo(t, 'panne');
   });
+
+  for (final debut in [false, true]) {
+    final nom = debut ? 'bilan-debut' : 'bilan';
+    photographie('$nom, tous ses écrans', (t) async {
+      telephone(t);
+      final a = _annee(debut: debut);
+      await bilan(t, annee: () async => a, armoire: _armoire);
+      for (final k in wrappedSlidePlan(a, ClubRules.wrappedStatsMask)) {
+        await attends(t, 30);
+        final titre = wrappedSlideTitle(k, a);
+        expect(
+          find.text(nouveau ? titre.replaceFirst(' · ', ', ') : titre),
+          findsWidgets,
+        );
+        await photo(t, '$nom-${k.name}');
+        await t.tapAt(const Offset(300, 300));
+      }
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 
   photographie('bilan, sans un but', (t) async {
     telephone(t);
@@ -216,6 +359,7 @@ void main() {
     telephone(t);
     final urne = _Urne();
     await ceremonie(t, _etat(), urne);
+    await photo(t, 'vote-accueil');
     await touche(t, 'Voter');
     await touche(t, 'Passer cette catégorie');
     await touche(t, 'Théo');
@@ -249,8 +393,10 @@ void main() {
   photographie('cérémonie, les résultats', (t) async {
     telephone(t);
     await ceremonie(t, _etat(phase: 'closed'), _Urne());
+    await photo(t, 'resultats');
     await touche(t, 'Commencer');
     for (final nom in ['gardien', 'egalite', 'gagne']) {
+      if (nom == 'gagne') await photo(t, 'suspense');
       await touche(t, 'Dévoiler');
       await photo(t, nom);
       if (nom != 'gagne') await touche(t, 'Catégorie suivante');

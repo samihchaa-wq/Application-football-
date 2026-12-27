@@ -16,7 +16,7 @@ class SceneNuit extends StatelessWidget {
     this.fond,
     this.faits = 0,
     this.total = 0,
-    this.encre = Colors.white,
+    this.encre,
     this.actions = const [],
     this.sous,
     this.bas = const [],
@@ -34,8 +34,8 @@ class SceneNuit extends StatelessWidget {
   final int faits;
   final int total;
 
-  /// La couleur du titre et des traits.
-  final Color encre;
+  /// La couleur du titre et des traits, sinon celle des textes et du blanc.
+  final Color? encre;
   final List<Widget> actions;
 
   /// Reste sous le titre pendant que le reste défile.
@@ -94,7 +94,8 @@ class SceneNuit extends StatelessWidget {
                     duration: const Duration(milliseconds: 200),
                     height: 4,
                     decoration: BoxDecoration(
-                      color: i < faits ? encre : encre.withValues(alpha: .28),
+                      color: (encre ?? Colors.white).withValues(
+                          alpha: i < faits ? 1 : (encre == null ? .3 : .25)),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),

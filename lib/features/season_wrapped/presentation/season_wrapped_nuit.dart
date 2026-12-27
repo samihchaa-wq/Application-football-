@@ -21,34 +21,11 @@ class _SeulNuit extends StatelessWidget {
           ),
         ],
         enfants: [
-          Semantics(
-            liveRegion: true,
-            child: NuitBulle(
-              interieur:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
-              child: Column(
-                children: [
-                  if (icone == null)
-                    const NuitAttend(taille: 27)
-                  else
-                    Icon(icone, size: 30),
-                  const SizedBox(height: 10),
-                  Text(
-                    titre,
-                    textAlign: TextAlign.center,
-                    style: NuitTexte.texte,
-                  ),
-                  if (texte != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      texte!,
-                      textAlign: TextAlign.center,
-                      style: NuitTexte.texte.enGris,
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          NuitSeule(
+            ton: NuitTon.phrase,
+            icone: icone,
+            titre: titre,
+            texte: texte,
           ),
         ],
       );
@@ -129,7 +106,7 @@ class _ApercuNuit extends StatelessWidget {
           ),
           child: Text(
             'Aperçu, chiffres d’exemple',
-            style: NuitTexte.petit.copyWith(color: Colors.white),
+            style: NuitTexte.petit,
           ),
         ),
       );
