@@ -2,7 +2,7 @@
 
 Décision confirmée le 26 décembre 2026. Le nouveau dessin supprime 57 choix d’administration sur 70. Il en reste 13. Il n'y a pas de menu avancé pour retrouver les choix retirés. Les fonctions correspondantes restent disponibles selon les règles fixes ci-dessous. Les préférences personnelles et les autorisations restent distinctes.
 
-La page de l'ancien dessin reste disponible tant que le club ne bascule pas. Ce changement d'interface ne réécrit pas les valeurs déjà en base. Vérifier les valeurs héritées et les traitements serveur avant la bascule. Le test `reglages_club_test.dart` fournit le catalogue complet et vérifie les contrôles réellement proposés.
+La page de l'ancien dessin reste disponible tant que le club ne bascule pas. Un réglage enlevé ne compte plus dès que le club passe au nouveau dessin : sa valeur enregistrée est ignorée et la règle fixe s'applique (décision du 27 décembre 2026). Elle n'est pas effacée : le club la retrouve s'il revient à l'ancien dessin. Les matchs déjà créés gardent leur heure d'ouverture ; leurs cotes sont recalculées. Vérifié par `reglages_retires_nouveau_design.test.sql`. Le test `reglages_club_test.dart` fournit le catalogue complet et vérifie les contrôles réellement proposés.
 
 ## Effectif et convocations
 1. Convoqués par défaut : gardé
