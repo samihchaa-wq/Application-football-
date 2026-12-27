@@ -127,7 +127,11 @@ class _MaillotNuit extends StatelessWidget {
                 SizedBox(
                   width: 44,
                   height: 51,
-                  child: KitJersey(kit: option.kit, semanticLabel: 'Maillot'),
+                  child: KitJersey(
+                    kit: option.kit,
+                    tour: TourMaillot.fin,
+                    semanticLabel: 'Maillot',
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Text(

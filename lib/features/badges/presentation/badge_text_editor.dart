@@ -20,11 +20,16 @@ class BadgeTextEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void ouvre() => showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => _BadgeTextDialog(badge: badge),
-        );
+    void ouvre() => NouveauDesign.actif
+        ? nuitFeuilleLibre<void>(
+            context,
+            contenu: (_) => _BadgeTextDialog(badge: badge),
+          )
+        : showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => _BadgeTextDialog(badge: badge),
+          );
     if (NouveauDesign.actif) {
       return NuitLigne(
         icone: NuitIcones.modifier,
@@ -79,6 +84,12 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
     return !_saving && name.isNotEmpty && changed;
   }
 
+  /// Nouveau design : rien de changé, la feuille se ferme.
+  void _valide() {
+    if (_name.text.trim().isEmpty) return;
+    _canSave ? _save() : Navigator.of(context).pop();
+  }
+
   Future<void> _save() async {
     if (!_canSave) return;
     // La fenêtre peut être fermée avant la réponse.
@@ -112,7 +123,7 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
   @override
   Widget build(BuildContext context) {
     if (NouveauDesign.actif) {
-      return NuitBoite(
+      return NuitCorps(
         titre: 'Nom et descriptif',
         contenu: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +142,7 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
               nom: 'Descriptif',
               controleur: _description,
               actif: !_saving,
-              lignes: 5,
+              grandit: true,
               max: _maxDescriptionLength,
               majuscules: TextCapitalization.sentences,
             ),
@@ -145,7 +156,7 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
           NuitBouton.rouge(
             'Enregistrer',
             occupe: _saving,
-            onTap: _canSave ? _save : null,
+            onTap: _valide,
           ),
         ),
       );

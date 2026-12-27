@@ -138,7 +138,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
       enfants: [
         NuitBulle(
           titre: 'Le club',
-          interieur: NuitBulle.dans,
+          interieur: const EdgeInsets.all(NuitMesures.marge),
           child: club == null
               ? _panne
                   ? Column(
@@ -202,7 +202,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
                       erreur: _fauteNom,
                       surChange: (_) => _redessine(() => _fauteNom = null),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 26),
                     NuitChamp(
                       champKey: const Key('club-settings-short-name'),
                       nom: 'Nom court',
@@ -234,7 +234,6 @@ extension _IdentiteNuit on _ClubKitsPageState {
                       onTap: _saving ? null : () => _ouvreMaillot(k),
                     ),
               ]),
-              const Divider(height: 1),
               Padding(
                 padding: NuitBulle.dans,
                 child: NuitBouton.noir(
@@ -257,7 +256,9 @@ extension _IdentiteNuit on _ClubKitsPageState {
                     padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
                     child: Row(
                       children: [
-                        SizedBox(width: 38, child: KitJersey(kit: k)),
+                        SizedBox(
+                            width: 38,
+                            child: KitJersey(tour: TourMaillot.fin, kit: k)),
                         const SizedBox(width: 12),
                         Expanded(child: Text(k.label, style: NuitTexte.texte)),
                         const SizedBox(width: 12),
@@ -347,11 +348,13 @@ class _Paire extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(width: 38, child: KitJersey(kit: kit)),
+              SizedBox(
+                  width: 38, child: KitJersey(tour: TourMaillot.fin, kit: kit)),
               const SizedBox(width: 4),
               SizedBox(
                 width: 38,
-                child: KitJersey(kit: kit, isGoalkeeper: true),
+                child: KitJersey(
+                    tour: TourMaillot.fin, kit: kit, isGoalkeeper: true),
               ),
             ],
           ),
@@ -475,7 +478,8 @@ class _PageMaillotState extends State<_PageMaillot> {
               children: [
                 SizedBox(
                   width: 86,
-                  child: KitJersey(kit: _kit, isGoalkeeper: gardien),
+                  child: KitJersey(
+                      tour: TourMaillot.fin, kit: _kit, isGoalkeeper: gardien),
                 ),
                 const SizedBox(height: 4),
                 Container(
@@ -487,7 +491,9 @@ class _PageMaillotState extends State<_PageMaillot> {
                   ),
                   child: Text(
                     gardien ? 'Gardien' : 'Joueurs',
-                    style: NuitTexte.texte,
+                    style: choisi
+                        ? NuitTexte.texte.copyWith(color: Colors.white)
+                        : NuitTexte.texte,
                   ),
                 ),
               ],
@@ -524,7 +530,7 @@ class _PageMaillotState extends State<_PageMaillot> {
           key: ValueKey('kit-pattern-${p.name}'),
           onTap: prend,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(2, 9, 2, 9),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             decoration: BoxDecoration(
               color: NuitCouleurs.sol,
               borderRadius: BorderRadius.circular(16),
@@ -537,14 +543,17 @@ class _PageMaillotState extends State<_PageMaillot> {
               children: [
                 SizedBox(
                   width: 42,
-                  height: 49,
-                  child: KitJersey(kit: essai, isGoalkeeper: _gardien),
+                  height: 48,
+                  child: KitJersey(
+                      tour: TourMaillot.fin,
+                      kit: essai,
+                      isGoalkeeper: _gardien),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   p.label,
                   textAlign: TextAlign.center,
-                  style: NuitTexte.petit,
+                  style: NuitTexte.petit.copyWith(height: 18 / 15),
                 ),
               ],
             ),
@@ -573,47 +582,46 @@ class _PageMaillotState extends State<_PageMaillot> {
           width: largeur,
           child: Column(
             children: [
-              const SizedBox(height: 3),
+              const SizedBox(height: 5),
               Container(
-                padding: const EdgeInsets.all(2),
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
+                  color: couleur,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: choisi ? Colors.white : NuitTeinte.ardoise.fond,
+                    color: choisi ? Colors.white : const Color(0xFF8F9BAA),
                     width: 2,
                   ),
+                  boxShadow: [
+                    if (choisi) ...[
+                      const BoxShadow(color: Colors.white, spreadRadius: 4),
+                      BoxShadow(
+                          color: NuitTeinte.ardoise.fond, spreadRadius: 2),
+                    ],
+                  ],
                 ),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: couleur,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: choisi ? Colors.white : NuitCouleurs.bord,
-                      width: 2,
-                    ),
-                  ),
-                  child: AnimatedScale(
-                    scale: choisi ? 1 : 0,
-                    duration: NuitMouvement.dureeDe(context),
-                    curve: NuitMouvement.ressort,
-                    child: Icon(
-                      NuitIcones.check,
-                      size: 26,
-                      color: couleur.computeLuminance() > .3
-                          ? NuitCouleurs.sol
-                          : Colors.white,
-                    ),
+                child: AnimatedScale(
+                  scale: choisi ? 1 : 0,
+                  duration: NuitMouvement.dureeDe(context),
+                  curve: NuitMouvement.ressort,
+                  child: Icon(
+                    NuitIcones.check,
+                    size: 26,
+                    color: couleur.computeLuminance() > .3
+                        ? NuitCouleurs.sol
+                        : Colors.white,
                   ),
                 ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 5),
               Text(
                 mot,
                 textAlign: TextAlign.center,
-                style: choisi ? NuitTexte.petit.enDemi : NuitTexte.petit,
+                style: (choisi ? NuitTexte.petit.enDemi : NuitTexte.petit)
+                    .copyWith(height: 17 / 15),
               ),
+              const SizedBox(height: 5),
             ],
           ),
         ),
@@ -732,21 +740,20 @@ class _PageMaillotState extends State<_PageMaillot> {
                     surChange: (_) => setState(() => _faute = null),
                   ),
                 ),
-                const Divider(height: 1),
                 NuitInterrupteur(
                   key: ValueKey('kit-enabled-${widget.depart.slot.id}'),
                   texte: 'Proposé pour les matchs',
                   marge: NuitMesures.marge,
+                  serre: true,
+                  occupe: _occupe,
                   valeur: _kit.enabled,
-                  onChange: _occupe
-                      ? null
-                      : (v) {
-                          if (!v && widget.dernier) {
-                            _dit('Garde au moins un maillot proposé.');
-                          } else {
-                            setState(() => _kit = _kit.copyWith(enabled: v));
-                          }
-                        },
+                  onChange: (v) {
+                    if (!v && widget.dernier) {
+                      _dit('Garde au moins un maillot proposé.');
+                    } else {
+                      setState(() => _kit = _kit.copyWith(enabled: v));
+                    }
+                  },
                 ),
               ],
             ),

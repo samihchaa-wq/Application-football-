@@ -101,9 +101,9 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
               majuscules: TextCapitalization.sentences,
               surChange: (_) => setState(() {}),
               erreur: _verifie ? _fauteTitre : null,
-              aide: _place(_titleController.text, _titleMaxLength),
+              compte: _place(_titleController.text, _titleMaxLength),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             NuitChamp(
               nom: 'Message',
               controleur: _bodyController,
@@ -112,7 +112,8 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
               majuscules: TextCapitalization.sentences,
               surChange: (_) => setState(() {}),
               erreur: _verifie ? _fauteTexte : null,
-              aide: _place(_bodyController.text, _bodyMaxLength),
+              interligne: 23,
+              compte: _place(_bodyController.text, _bodyMaxLength),
             ),
           ],
         ),
@@ -124,69 +125,66 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: NuitTuile(
-                          key: const Key('notification-select-all'),
-                          texte: 'Tout le monde',
-                          choisi: memes(profiles),
-                          onTap: libre ? () => prend(profiles) : null,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: NuitTuile(
-                          key: const Key('notification-select-admins'),
-                          texte: 'Admins',
-                          choisi: memes(admins),
-                          onTap: libre ? () => prend(admins) : null,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: NuitTuile(
-                          key: const Key('notification-select-none'),
-                          texte: 'Aucun',
-                          choisi: false,
-                          onTap: _sending || _recipients.isEmpty
-                              ? null
-                              : () => setState(_recipients.clear),
-                        ),
-                      ),
-                    ],
+                  Expanded(
+                    flex: 4,
+                    child: NuitTuile(
+                      key: const Key('notification-select-all'),
+                      texte: 'Tout le monde',
+                      choisi: memes(profiles),
+                      onTap: libre ? () => prend(profiles) : null,
+                    ),
                   ),
-                  if (_verifie && _recipients.isEmpty) ...[
-                    const SizedBox(height: 8),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        'Choisis au moins une personne.',
-                        style:
-                            NuitTexte.petit.copyWith(color: NuitCouleurs.non),
-                      ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: NuitTuile(
+                      key: const Key('notification-select-admins'),
+                      texte: 'Admins',
+                      choisi: memes(admins),
+                      onTap: libre ? () => prend(admins) : null,
                     ),
-                  ],
-                  if (profiles.length > 8) ...[
-                    const SizedBox(height: 12),
-                    NuitChamp(
-                      champKey: const Key('notification-search'),
-                      nom: 'Rechercher',
-                      controleur: _searchController,
-                      surChange: (v) => setState(() => _search = v.trim()),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: NuitTuile(
+                      key: const Key('notification-select-none'),
+                      texte: 'Aucun',
+                      choisi: false,
+                      onTap: _sending || _recipients.isEmpty
+                          ? null
+                          : () => setState(_recipients.clear),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
-            const Divider(height: 1),
+            if (_verifie && _recipients.isEmpty)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                  child: Text(
+                    'Choisis au moins une personne.',
+                    style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                  ),
+                ),
+              ),
+            if (profiles.length > 8)
+              Padding(
+                padding: NuitBulle.dans,
+                child: NuitChamp(
+                  champKey: const Key('notification-search'),
+                  nom: 'Rechercher',
+                  controleur: _searchController,
+                  surChange: (v) => setState(() => _search = v.trim()),
+                ),
+              )
+            else
+              const SizedBox(height: 10),
             NuitLignes([
               if (shown.isEmpty)
                 NuitLigne(
@@ -218,7 +216,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(24, 2, 24, 16),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
         child: Text(
           'Chacun la retrouve dans son historique. Le téléphone ne sonne que '
           'chez ceux qui ont activé les notifications.',
@@ -264,8 +262,11 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(14),
-                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: NuitMesures.marge,
+                          vertical: 12,
+                        ),
+                        margin: const EdgeInsets.only(bottom: 14),
                         decoration: BoxDecoration(
                           color: NuitCouleurs.sol,
                           borderRadius:
@@ -275,6 +276,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(title, style: NuitTexte.texte.enDemi),
+                            const SizedBox(height: 2),
                             Text(body, style: NuitTexte.texte),
                           ],
                         ),
@@ -283,6 +285,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                         names.length == recipients.length
                             ? 'Tout le monde'
                             : names.join(', '),
+                        style: NuitTexte.texte,
                       ),
                     ],
                   )
@@ -316,6 +319,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
               );
       if (!mounted) return;
       final skippedCount = selectedCount - targetedCount;
+      final envoye = AppFormats.counted(targetedCount, 'personne');
       if (targetedCount == 0) {
         _showMessage(
           selectedCount > 1
@@ -323,6 +327,17 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                   'Aucune n’a activé les notifications sur son téléphone.'
               : 'Message ajouté à son historique. Cette personne n’a pas '
                   'activé les notifications sur son téléphone.',
+        );
+      } else if (NouveauDesign.actif) {
+        _showMessage(
+          switch (skippedCount) {
+            <= 0 => 'Envoyé à $envoye.',
+            1 => 'Envoyé à $envoye. 1 personne n’a pas activé les '
+                'notifications\u00A0: elle lira le message dans l’appli.',
+            _ => 'Envoyé à $envoye. $skippedCount personnes n’ont pas activé '
+                'les notifications\u00A0: elles liront le message dans '
+                'l’appli.',
+          },
         );
       } else if (skippedCount > 0) {
         _showMessage(

@@ -39,42 +39,66 @@ class _Club implements ClubRepository {
 const _blanc = Color(0xFFFFFFFF), _noir = Color(0xFF000000);
 const _rouge = Color(0xFFD62828), _nuit = Color(0xFF0B2545);
 
+const _maillots = [
+  ClubKit(
+    slot: JerseyOption.france,
+    label: 'Domicile',
+    body: _rouge,
+    trim: _blanc,
+    goalkeeperBody: Color(0xFF168A52),
+    goalkeeperTrim: _blanc,
+    enabled: true,
+  ),
+  ClubKit(
+    slot: JerseyOption.orange,
+    label: 'Extérieur',
+    body: _noir,
+    trim: _rouge,
+    pattern: KitPattern.stripes,
+    goalkeeperBody: Color(0xFFFBE80C),
+    goalkeeperTrim: _noir,
+    enabled: true,
+  ),
+  ClubKit(
+    slot: JerseyOption.blue,
+    label: 'Troisième',
+    body: _nuit,
+    trim: _blanc,
+    pattern: KitPattern.sash,
+    goalkeeperBody: Color(0xFF7B2CBF),
+    goalkeeperTrim: _blanc,
+    enabled: false,
+  ),
+];
+
 void main() {
-  photographie('identite', (t) async {
-    final r = <Override>[clubRepositoryProvider.overrideWithValue(_Club())];
-    telephone(t, 852);
-    await t.pumpWidget(appli(const ClubSettingsPage(openSection: 'identity'),
-        onglet: 0, reglages: r));
-    await attends(t);
-    await photo(t, 'identite');
-    ClubKits.setFromJson([
-      for (final k in [
-        ClubKit(
-            slot: JerseyOption.france,
-            label: 'Domicile',
-            body: _rouge,
-            trim: _blanc,
-            enabled: true),
-        ClubKit(
-            slot: JerseyOption.orange,
-            label: 'Extérieur',
-            body: _noir,
-            trim: _rouge,
-            enabled: true),
-        ClubKit(
-            slot: JerseyOption.blue,
-            label: 'Troisième',
-            body: _nuit,
-            trim: _blanc,
-            enabled: false),
-      ])
-        k.toJson()
-    ]);
-    telephone(t, 1500);
+  final r = <Override>[clubRepositoryProvider.overrideWithValue(_Club())];
+
+  Future<void> ouvre(
+      WidgetTester t, List<ClubKit> maillots, double haut) async {
+    ClubKits.setFromJson([for (final k in maillots) k.toJson()]);
+    addTearDown(ClubKits.reset);
+    telephone(t, haut);
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(appli(const ClubKitsPage(), onglet: 0, reglages: r));
     await attends(t);
-    await photo(t, 'maillots');
+  }
+
+  photographie('identite', (t) async {
+    telephone(t, 852);
+    if (!nouveau) {
+      await t.pumpWidget(
+        appli(
+          const ClubSettingsPage(openSection: 'identity'),
+          onglet: 0,
+          reglages: r,
+        ),
+      );
+      await attends(t);
+      await photo(t, 'identite');
+    }
+    await ouvre(t, _maillots, 1500);
+    await photo(t, nouveau ? 'identite' : 'maillots');
     if (nouveau) {
       await t.tap(find.text('Extérieur'));
       await attends(t);
@@ -84,6 +108,46 @@ void main() {
       await attends(t);
       await photo(t, 'maillots-noir');
     }
-    ClubKits.reset();
+  });
+
+  photographie('identite, le reste', (t) async {
+    if (!nouveau) return;
+    await ouvre(t, _maillots.sublist(0, 1), 1500);
+    await photo(t, 'identite-un-seul');
+    await t.tap(find.text('Domicile'));
+    await attends(t);
+    // Le dernier maillot proposé ne se supprime pas.
+    await t.ensureVisible(find.text('Supprimer ce maillot'));
+    await t.tap(find.text('Supprimer ce maillot'));
+    await attends(t);
+    expect(find.text('Garde au moins un maillot proposé.'), findsOneWidget);
+
+    await ouvre(
+      t,
+      [
+        ..._maillots.sublist(0, 2),
+        _maillots.last.copyWith(archived: true),
+      ],
+      1500,
+    );
+    await photo(t, 'identite-supprimes');
+    await t.tap(find.text('Maillots supprimés'));
+    await attends(t);
+    await photo(t, 'identite-restaurer');
+    expect(find.text('Restaurer'), findsOneWidget);
+    await t.tap(find.text('Domicile'));
+    await attends(t);
+    await photo(t, 'maillots');
+    await t.ensureVisible(find.text('Supprimer ce maillot'));
+    await t.tap(find.text('Supprimer ce maillot'));
+    await attends(t);
+    await photo(t, 'maillots-supprime');
+    question(t, 190);
+    await t.tap(find.text('Annuler'));
+    await attends(t);
+    await t.ensureVisible(find.text('Gardien'));
+    await t.tap(find.text('Gardien'));
+    await attends(t);
+    await photo(t, 'maillots-gardien');
   });
 }

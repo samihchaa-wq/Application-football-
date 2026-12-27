@@ -597,7 +597,9 @@ class _BoutonMaillot extends StatelessWidget {
                 spacing: ecart,
                 children: [
                   if (kit != null)
-                    SizedBox(width: taille, child: KitJersey(kit: kit!)),
+                    SizedBox(
+                        width: taille,
+                        child: KitJersey(kit: kit!, tour: TourMaillot.halo)),
                   Flexible(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1049,7 +1051,9 @@ class _DeuxEquipes extends StatelessWidget {
                     color: NuitCouleurs.sol,
                     shape: BoxShape.circle,
                   ),
-                  child: SizedBox(width: 29, child: KitJersey(kit: kit(e))),
+                  child: SizedBox(
+                      width: 29,
+                      child: KitJersey(kit: kit(e), tour: TourMaillot.halo)),
                 ),
                 Expanded(
                   child: Column(

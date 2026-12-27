@@ -66,6 +66,7 @@ class _BadgesNuitState extends State<_BadgesNuit> {
           child: NuitLignes([
             for (final b in badges)
               NuitLigne(
+                ample: true,
                 avant: _Embleme(b),
                 nom: b.name,
                 dit: b.description.isEmpty ? null : b.description,
@@ -108,7 +109,7 @@ class _BadgesNuitState extends State<_BadgesNuit> {
   List<Widget> _creation() => [
         NuitBulle(
           titre: 'Image',
-          interieur: NuitBulle.dans,
+          interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           child: Row(
             children: [
               ExcludeSemantics(
@@ -143,14 +144,13 @@ class _BadgesNuitState extends State<_BadgesNuit> {
                               widget.surImage();
                             },
                     ),
-                    if (_fauteImage != null) ...[
-                      const SizedBox(height: 6),
+                    const SizedBox(height: 6),
+                    if (_fauteImage != null)
                       Text(
                         _fauteImage!,
                         style:
-                            NuitTexte.petit.copyWith(color: NuitCouleurs.perdu),
+                            NuitTexte.petit.copyWith(color: NuitCouleurs.non),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -173,12 +173,12 @@ class _BadgesNuitState extends State<_BadgesNuit> {
                   if (_fauteNom != null) setState(() => _fauteNom = null);
                 },
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 26),
               NuitChamp(
                 nom: 'Description',
                 controleur: widget.description,
                 actif: !widget.cree,
-                lignes: 3,
+                grandit: true,
                 majuscules: TextCapitalization.sentences,
                 aide: 'Ce qu’il faut faire pour le gagner. Facultatif.',
               ),
@@ -333,7 +333,7 @@ class _FicheBadgeState extends ConsumerState<_FicheBadge> {
       titre: b.name,
       enfants: [
         NuitBulle(
-          interieur: const EdgeInsets.all(16),
+          interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           child: Row(
             children: [
               _Embleme(b, taille: 112),
@@ -381,11 +381,12 @@ class _FicheBadgeState extends ConsumerState<_FicheBadge> {
                       ? NuitCouleurs.sol
                       : NuitCouleurs.sol.withValues(alpha: 0),
                   child: NuitLigne(
+                    ample: true,
                     avant: _Embleme(p),
                     nom: p.name,
                     dit: p.description.isEmpty ? null : p.description,
                     etat: p.code == b.code ? 'Celui-ci' : null,
-                    couleurEtat: NuitCouleurs.encre,
+                    couleurEtat: Colors.white,
                   ),
                 ),
             ]),
@@ -449,6 +450,7 @@ extension _DecerneNuit on _AwardSheetState {
         enfants: [
           NuitSeule(
             icone: NuitIcones.trophy,
+            ton: NuitTon.petit,
             titre: gardiens
                 ? 'Tous les gardiens ont déjà ce badge'
                 : 'Tout le monde a déjà ce badge',
@@ -466,7 +468,7 @@ extension _DecerneNuit on _AwardSheetState {
       titre: titre,
       enfants: [
         NuitBulle(
-          interieur: const EdgeInsets.all(16),
+          interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
           child: Row(
             children: [
               _Embleme(b),
@@ -510,7 +512,6 @@ extension _DecerneNuit on _AwardSheetState {
                   ),
                 )
               else ...[
-                const Divider(height: 1),
                 NuitLignes([
                   for (final p in vus)
                     NuitLigne(

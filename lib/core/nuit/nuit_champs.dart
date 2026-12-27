@@ -59,6 +59,7 @@ class NuitChamp extends StatelessWidget {
     this.exemple,
     this.actif = true,
     this.lignes = 1,
+    this.grandit = false,
     this.max,
     this.clavier,
     this.majuscules = TextCapitalization.none,
@@ -76,6 +77,8 @@ class NuitChamp extends StatelessWidget {
     this.surEnvoi,
     this.champKey,
     this.leger = false,
+    this.compte,
+    this.interligne,
     super.key,
   });
 
@@ -88,6 +91,9 @@ class NuitChamp extends StatelessWidget {
 
   /// Plus d'une ligne : le champ grandit avec le texte.
   final int lignes;
+
+  /// Une seule ligne au départ, qui grandit avec un long texte.
+  final bool grandit;
   final int? max;
   final TextInputType? clavier;
   final TextCapitalization majuscules;
@@ -112,11 +118,23 @@ class NuitChamp extends StatelessWidget {
   /// Sans cadre, le nom en gris : dans une feuille du match.
   final bool leger;
 
+  /// Sous le champ, à droite : la place qui reste.
+  final String? compte;
+
+  /// La hauteur d'une ligne, dans un long message.
+  final double? interligne;
+
   /// Sous le champ, aligné sur son nom.
   static Widget _mot(String mot) => Transform.translate(
         offset: const Offset(-NuitMesures.marge, 0),
-        child:
-            Text(mot, style: NuitTexte.petit.copyWith(color: NuitCouleurs.non)),
+        child: Padding(
+          // Flutter en laisse déjà 4 : 6 en tout.
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            mot,
+            style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+          ),
+        ),
       );
 
   @override
@@ -141,8 +159,8 @@ class NuitChamp extends StatelessWidget {
               key: champKey,
               controller: controleur,
               enabled: actif,
-              minLines: lignes > 1 ? lignes : null,
-              maxLines: lignes > 1 ? lignes + 6 : 1,
+              minLines: lignes > 1 || grandit ? lignes : null,
+              maxLines: lignes > 1 || grandit ? lignes + 6 : 1,
               keyboardType: clavier,
               textCapitalization: majuscules,
               textInputAction: action,
@@ -162,7 +180,9 @@ class NuitChamp extends StatelessWidget {
                 if (max != null) LengthLimitingTextInputFormatter(max),
                 ...?formats,
               ],
-              style: NuitTexte.texte,
+              style: interligne == null
+                  ? NuitTexte.texte
+                  : NuitTexte.texte.copyWith(height: interligne! / 18),
               decoration: InputDecoration(
                 hintText: exemple,
                 // Aligné sur le nom du champ, pas sur son texte.
@@ -174,12 +194,25 @@ class NuitChamp extends StatelessWidget {
                         horizontal: NuitMesures.marge,
                         vertical: 14.5,
                       )
-                    : null,
+                    : lignes > 1
+                        ? const EdgeInsets.symmetric(
+                            horizontal: NuitMesures.marge,
+                            vertical: 12,
+                          )
+                        : null,
                 enabledBorder: leger ? _nu : null,
                 disabledBorder: leger ? _nu : null,
               ),
             ),
           ),
+          if (compte != null) ...[
+            const SizedBox(height: 5),
+            Text(
+              compte!,
+              textAlign: TextAlign.right,
+              style: NuitTexte.petit.enGris,
+            ),
+          ],
         ],
       );
 

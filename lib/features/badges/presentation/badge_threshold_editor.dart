@@ -31,16 +31,19 @@ class BadgeThresholdEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void ouvre() => showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => _BadgeThresholdDialog(
-            badge: badge,
-            compte: compte,
-            min: min,
-            max: max,
-          ),
-        );
+    final boite = _BadgeThresholdDialog(
+      badge: badge,
+      compte: compte,
+      min: min,
+      max: max,
+    );
+    void ouvre() => NouveauDesign.actif
+        ? nuitFeuilleLibre<void>(context, contenu: (_) => boite)
+        : showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => boite,
+          );
     if (NouveauDesign.actif) {
       return NuitLigne(
         key: const Key('badge-threshold-edit'),
@@ -81,6 +84,9 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
       TextEditingController(text: '${widget.badge.threshold ?? ''}');
   bool _saving = false;
 
+  /// La faute se dit quand on enregistre, pas pendant la frappe.
+  bool _verifie = false;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +110,19 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
         value >= widget.min &&
         value <= widget.max &&
         value != widget.badge.threshold;
+  }
+
+  bool get _hors {
+    final v = _parsed;
+    return v == null || v < widget.min || v > widget.max;
+  }
+
+  void _valide() {
+    if (_hors) {
+      setState(() => _verifie = true);
+    } else {
+      _canSave ? _save() : Navigator.of(context).pop();
+    }
   }
 
   Future<void> _save() async {
@@ -146,9 +165,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
   Widget build(BuildContext context) {
     if (NouveauDesign.actif) {
       final libre = widget.max >= 10000;
-      final v = _parsed;
-      final hors = v == null || v < widget.min || v > widget.max;
-      return NuitBoite(
+      return NuitCorps(
         titre: 'Nombre à atteindre',
         texte: 'Plus bas, ceux qui l’atteignent gagnent le badge tout de '
             'suite. Plus haut, personne ne perd un badge déjà gagné.',
@@ -165,7 +182,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
                   : '${widget.min} ou plus, à cause du palier d’avant.'
               : 'Entre ${widget.min} et ${widget.max}, à cause des paliers '
                   'voisins.',
-          erreur: !hors
+          erreur: !_hors || !_verifie
               ? null
               : libre
                   ? 'Choisis un nombre à partir de ${widget.min}.'
@@ -181,7 +198,7 @@ class _BadgeThresholdDialogState extends ConsumerState<_BadgeThresholdDialog> {
             'Enregistrer',
             key: const Key('badge-threshold-save'),
             occupe: _saving,
-            onTap: _canSave ? _save : null,
+            onTap: _valide,
           ),
         ),
       );

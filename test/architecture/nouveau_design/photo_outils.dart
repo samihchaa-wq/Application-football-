@@ -28,7 +28,7 @@ import 'releve_outils.dart';
 const _cle = Key('photo');
 
 final _env = Platform.environment;
-double _largeur = 390;
+double _largeur = 393;
 double _texte = 1;
 
 /// NOUVEAU=0 : les mêmes écrans, avec l'ancien dessin.
@@ -37,14 +37,15 @@ final bool nouveau = _env['NOUVEAU'] != '0';
 /// Où vont les photos ; sans lui, on vérifie seulement.
 final String? _sortie = _env['SORTIE'];
 
-/// LARGEUR=320 TEXTE=1.6 : un seul téléphone, au choix. Une photo : 390.
+/// LARGEUR=320 TEXTE=1.6 : un seul téléphone, au choix. Une photo : 393, le
+/// téléphone de la maquette.
 final List<(double, double)> _telephones = [
   if (_env['LARGEUR'] != null || _env['TEXTE'] != null || _sortie != null)
     (
-      double.parse(_env['LARGEUR'] ?? '390'),
+      double.parse(_env['LARGEUR'] ?? '393'),
       double.parse(_env['TEXTE'] ?? '1'),
     )
-  else ...[(390, 1), (320, 1.6)],
+  else ...[(393, 1), (320, 1.6)],
 ];
 
 /// Les écritures de l'appli. Roboto et les icônes viennent de Flutter, comme dans le navigateur.
@@ -122,7 +123,7 @@ void _photographie(String nom, Future<void> Function(WidgetTester t) corps) {
   });
 }
 
-/// Un iPhone de 390×845. Pour voir toute une longue page : une hauteur plus grande.
+/// Un iPhone de 393×845. Pour voir toute une longue page : une hauteur plus grande.
 void telephone(WidgetTester t, [double hauteur = 845]) {
   t.view
     ..physicalSize = Size(_largeur * 2, hauteur * 2)

@@ -94,7 +94,12 @@ final _communs = [
 
 class _Depot implements BadgeAdminRepository {
   @override
-  Future<Set<String>> fetchAwardees(String badgeCode) async => {'p1'};
+  Future<Set<String>> fetchAwardees(String badgeCode) async =>
+      switch (badgeCode) {
+        'custom_boulette' => {'p4', 'p8'},
+        'role_goalkeeper' => {'p5'},
+        _ => {'p1'},
+      };
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -107,7 +112,10 @@ final _r = <Override>[
         AdminPerson(id: 'p3', name: 'Driss Amrani'),
         AdminPerson(id: 'p4', name: 'Hugo Lefort'),
         AdminPerson(id: 'p1', name: 'Karim Benali'),
-        AdminPerson(id: 'p5', name: 'Yanis Costa'),
+        AdminPerson(id: 'p5', name: 'Lucas Perrin', isGoalkeeper: true),
+        AdminPerson(id: 'p6', name: 'Maximilien de la Roche-Vauvert'),
+        AdminPerson(id: 'p7', name: 'Théo Marchand'),
+        AdminPerson(id: 'p8', name: 'Yanis Costa'),
       ]),
 ];
 
@@ -134,21 +142,56 @@ void main() {
     await attends(t);
     await photo(t, 'badges-fiche');
     if (nouveau) {
-      await t.tap(find.text('Nombre à atteindre'));
-      await attends(t);
-      await photo(t, 'badges-seuil');
-      await t.tap(find.text('Annuler'));
-      await attends(t);
-      await t.tap(find.text('Décerner ce badge'));
-      await attends(t);
-      await photo(t, 'badges-decerner');
-      for (var i = 0; i < 2; i++) {
+      Future<void> touche(Finder f) async {
+        await t.ensureVisible(f);
+        await t.tap(f);
+        await attends(t);
+      }
+
+      Future<void> retour() async {
         await t.tap(find.byTooltip('Retour').last);
         await attends(t);
       }
-      await t.tap(find.text('Créer'));
-      await attends(t);
+
+      await touche(find.text('Nom et descriptif'));
+      await photo(t, 'badges-texte');
+      feuilleBoutons(t, 326);
+      await touche(find.text('Annuler'));
+      await touche(find.text('Nombre à atteindre'));
+      await photo(t, 'badges-seuil');
+      feuilleBoutons(t, 308);
+      // Hors des paliers voisins : la feuille reste, et dit pourquoi.
+      await t.enterText(find.byKey(const Key('badge-threshold-field')), '40');
+      await touche(find.text('Enregistrer'));
+      await photo(t, 'badges-seuil-refus');
+      expect(find.text('Choisis un nombre entre 6 et 19.'), findsOneWidget);
+      await touche(find.text('Annuler'));
+      await retour();
+      await touche(find.text('Gardien').first);
+      await touche(find.text('Décerner ce badge'));
+      expect(
+        find.text('Tous les gardiens ont déjà ce badge'),
+        findsOneWidget,
+      );
+      await photo(t, 'badges-decerne-a-tous');
+      await retour();
+      await retour();
+      await touche(find.text('Mystères'));
+      await touche(find.text('La Boulette'));
+      await touche(find.text('Décerner ce badge'));
+      await photo(t, 'badges-decerner');
+      await touche(find.text('Décerner').first);
+      await photo(t, 'badges-donne');
+      question(t, 188);
+      await touche(find.text('Annuler'));
+      await retour();
+      await retour();
+      await touche(find.text('Créer'));
       await photo(t, 'badges-creer');
+      await touche(find.text('Créer le badge'));
+      expect(find.text('Donne un nom au badge.'), findsOneWidget);
+      expect(find.text('Choisis d’abord une image.'), findsOneWidget);
+      await photo(t, 'badges-refus');
       return;
     }
     await t.tap(find.text('Seuil : 10'));

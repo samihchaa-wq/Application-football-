@@ -341,6 +341,7 @@ class NuitLigne extends StatelessWidget {
     this.occupe = false,
     this.couleurEtat = NuitCouleurs.gris,
     this.etatFort = false,
+    this.ample = false,
     super.key,
   });
 
@@ -355,6 +356,9 @@ class NuitLigne extends StatelessWidget {
 
   /// Un prix, un total : en gras.
   final bool etatFort;
+
+  /// À côté d'un badge : plus d'air, et le nom ressort.
+  final bool ample;
 
   /// À la fin de la ligne, à la place du chevron.
   final Widget? apres;
@@ -371,29 +375,35 @@ class NuitLigne extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final montre = apres == null && (chevron ?? onTap != null);
+    final haut = ample ? 11.0 : 8.0;
+    final ecart = SizedBox(width: ample ? 14 : 12);
     final h = Container(
       constraints: const BoxConstraints(minHeight: 54),
       padding: EdgeInsets.fromLTRB(
         NuitMesures.marge,
-        8,
-        montre ? 9 : NuitMesures.marge,
-        8,
+        haut,
+        montre || onTap != null ? 9 : NuitMesures.marge,
+        haut,
       ),
       child: Row(
         children: [
           if (avant != null) avant! else if (icone != null) Icon(icone),
-          if (avant != null || icone != null) const SizedBox(width: 12),
+          if (avant != null || icone != null) ecart,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nom, style: NuitTexte.texte),
+                Text(
+                  nom,
+                  style: ample ? NuitTexte.texte.enDemi : NuitTexte.texte,
+                ),
+                if (ample) const SizedBox(height: 1),
                 if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
               ],
             ),
           ),
           if (etat != null) ...[
-            const SizedBox(width: 12),
+            ecart,
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: MediaQuery.sizeOf(context).width * .4,
@@ -406,9 +416,9 @@ class NuitLigne extends StatelessWidget {
               ),
             ),
           ],
-          if (apres != null) ...[const SizedBox(width: 12), apres!],
+          if (apres != null) ...[ecart, apres!],
           if (montre) ...[
-            const SizedBox(width: 12),
+            ecart,
             if (occupe)
               const NuitAttend()
             else if (finClaire)
