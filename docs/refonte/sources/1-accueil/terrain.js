@@ -72,6 +72,29 @@ const TOUCHES=PF.touches={
  ciseau:contact(.38,.39,1.06,.48,{saut:.30}),
  bicyclette:contact(.225,.12,1.42,.60,{saut:.34})
 };
+// Répartition en jeu libre uniquement. Le niveau définit les choix
+// possibles, le nombre de touches le plus fréquent reste un ou deux.
+const LONGUEURS=[[1],[54,46],[38,44,18],[31,41,21,7],[26,38,23,9,4]];
+const USAGE=[
+ {pied:34,interieur:19,cuisse:19,poitrine:11,exterieur:6,tete:6,
+  epaule:3,croise:2.6,opposee:1.9,suspension:1.7,amortiNuque:1.6},
+ {droit:25,gauche:25,cuisse:19,epaule:6,tour:5.7,inverse:3.3,hop:2.1,
+  crossover:2.2,doubleTour:1.6,pose:3,poseInterne:1.9,poseExterne:1.8,
+  genoux:1.5,clipper:1.9,front:1.9,nuque:2.2,roulette:1.6},
+ {pied:35,volee:16,cuisse:9,exterieur:9,tete:8,pichenette:8,talon:5,
+  epaule:3,aveugle:3,teteSautee:3,pigeon:1.9,foulard:2.7,pivot:2.5,
+  talonSaute:1.7,ciseau:3.5,bicyclette:2.5,scorpion:2.2}
+];
+const special=n=>{
+ const a=TOUCHES[n];
+ return a.tour||a.tient||a.arriere||['pivot','ciseau','bicyclette','foulard'].includes(n);
+};
+const acrobatie=n=>['ciseau','bicyclette','scorpion','talonSaute','pivot'].includes(n);
+const pioche=poids=>{
+ let tir=Math.random()*poids.reduce((a,b)=>a+b,0);
+ const index=poids.findIndex(v=>(tir-=v)<0);
+ return index<0?poids.length-1:index;
+};
 /* sa place au repos, quand personne ne le touche */
 const REPOS=5.9;
 
@@ -250,6 +273,26 @@ PF.terrain={
    const projection=cote=>Math.abs(G.u*Math.cos(face)-G.v*cote*Math.sin(face));
    if(projection(g)<.28&&projection(-g)>.35)g=-g;
   }
+  // Un geste croisé se joue du côté dégagé. Sur les grands groupes,
+  // vérifier avant la chandelle que le contact ne tombera pas sur
+  // la tête ou le maillot d'un voisin dans la projection du terrain.
+  if(meme&&(n==='foulard'||n==='clipper')&&c.j.length>2){
+   const espace=cote=>{
+    const [X,Y]=c.vise(j,n,cote,face),h=z1/s+.14;
+    const dz=(Y-j.y)/(s*PLAT),haut=h*PLAT+dz*Math.sqrt(1-PLAT*PLAT);
+    let libre=.56;
+    for(const v of c.j){
+     if(v===j||!v.arr||v.sort||Math.abs(X-v.x)>s)continue;
+     for(const a of [.87,1.31]){
+      const z=(Y-v.y)/s-(h-a*v.gr)*Math.sqrt(1-PLAT*PLAT);
+      libre=Math.min(libre,Math.hypot((X-v.x)/s,z,haut-a*v.gr*PLAT));
+     }
+    }
+    return libre;
+   };
+   const marge=espace(g);
+   if(marge<.43&&espace(-g)>marge+.065)g=-g;
+  }
   // Les deux coordonnées de réception sont figées ici. Le joueur
   // ajuste son appui, le ballon ne poursuit jamais une cible mobile.
   const base=j.p&&j.arr&&!j.ox&&!j.oy?c.xy(j.p):[j.x,j.y];
@@ -259,11 +302,26 @@ PF.terrain={
   const porteeInitiale=hyp(b.x-base[0],b.y-base[1])/s;
   const entre=!!(j.p&&j.arr&&!meme&&!j.ox&&!j.oy&&porteeInitiale>1.18);
   const marge=entre?PF.smooth(1.18,3.8,porteeInitiale):0;
-  const avance=entre?(.132+.245*marge)*(G.nuque?.68:1):0;
+  const initiative=Math.sin((j.ph||0)+c.t*1.865+g*.68);
+  const avance=entre?(.148+.279*marge+.079*initiative)*(G.nuque?.68:1):0;
   const pas=entre?clamp(.19*Math.sin(entree-face)-g*(.066+.062*marge)
-    +.094*Math.sin(ecart),-.24,.24):0;
-  const x=meme?j.x:base[0]+s*(Math.cos(entree)*avance-Math.sin(face)*pas);
-  const y=meme?j.y:base[1]+s*PLAT*(Math.sin(entree)*avance+Math.cos(face)*pas);
+    +.094*Math.sin(ecart)+.062*Math.cos(c.t*1.86),-.255,.255):0;
+  let x=meme?j.x:base[0]+s*(Math.cos(entree)*avance-Math.sin(face)*pas);
+  let y=meme?j.y:base[1]+s*PLAT*(Math.sin(entree)*avance+Math.cos(face)*pas);
+  if(entre&&c.j.length>12){
+   // Réserver aussi la largeur des bras de celui qui reste sur la
+   // couronne. Si la réception serait trop serrée, raccourcir ou
+   // décaler le dernier pas AVANT de résoudre la trajectoire.
+   const [X,Y]=c.pres({x,y,gr:j.gr},G.u,G.v*g,face);
+   let proche=.82,decalage=0;
+   for(const v of c.j){
+    if(v===j||!v.arr||v.sort)continue;
+    const r=hyp(X-v.x,Y-v.y)/s;
+    if(r<proche){proche=r;decalage=Math.atan2(Y-v.y,X-v.x)}
+   }
+   const espace=Math.min(.202,.82-proche)*s;
+   x+=espace*Math.cos(decalage);y+=espace*PLAT*Math.sin(decalage);
+  }
   const [x1,y1]=c.pres({x,y,gr:j.gr},G.u,G.v*g,face);
   const dx=x1-b.x,dy=y1-b.y,portee=hyp(dx,dy)/s;
   const renvoi=!!j.suite&&!j.suite.length&&!j.serie;
@@ -274,10 +332,19 @@ PF.terrain={
    // une cloche plus ample. La gravité et les jongles restent inchangés.
    const distance=hyp(j.x-depart.x,j.y-depart.y)/s;
    const geste=precedent?.n;
-   const acrobatie=['ciseau','bicyclette','scorpion','pivot','talonSaute'].includes(geste);
-   const variation=geste==='pichenette'?.085:geste==='exterieur'?-.052:0;
-   const rythme=acrobatie?clamp(.755+.062*distance,.80,1.20):
-    clamp(.605+.133*distance+variation,.62,1.48);
+   const aerien=acrobatie(geste);
+   // Séparer le rythme du geste et la hauteur d'arrivée. Sur le même
+   // trajet, un extérieur file un peu plus, une pichenette prend l'air.
+   // Le pied et le rythme propre au passeur nuancent deux remises.
+   const tempo=Math.sin((depart.ph||0)+c.t*.91+(precedent?.g||1)*1.6);
+   const variation=geste==='pichenette'?.094:geste==='exterieur'?-.044:
+    geste==='tete'||geste==='teteSautee'?-.062:geste==='cuisse'?.029:0;
+   const loin=PF.smooth(2.5,6.6,distance);
+   const hautDepart=PF.smooth(.72,1.43,b.z/s);
+   const hautArrivee=PF.smooth(.72,1.4,z1/s);
+   const rythme=aerien?clamp(.758+.067*distance+.028*tempo,.81,1.19):
+    clamp(.609+.139*distance-.114*loin+variation+.034*tempo
+      -(.064*hautDepart+.056*hautArrivee)*(.45+.55*loin),.633,1.43);
    // Le ballon doit encore franchir la tête sur une talonnade et
    // arriver en descente, même si les deux contacts sont très décalés.
    const haut=Math.max(z1,b.z);
@@ -285,10 +352,14 @@ PF.terrain={
    const degagement=Math.sqrt(2*(sommet-b.z)/p)+Math.sqrt(2*(sommet-z1)/p);
    T=Math.max(rythme,degagement,.32+Math.abs(orientation)*.152,G.av+.132);
   }
-  const vitesse=portee/T;
+  // Résistance horizontale linéaire. Normaliser l'intégrale sur toute
+  // la durée pour conserver le point de contact et la parabole verticale.
+  const frein=depart&&!meme?Math.min(.169,.032*portee):0;
+  const chute=frein?-Math.expm1(-frein):0;
+  const vitesse=portee/T*(frein?frein/chute:1);
   const axe=meme?0:Math.sin(ang(entree-face));
   const force=cible?clamp(hyp(cible.x-x,cible.y-y)/s/8.4,.15,.73):.34;
-  const e=b.e={n,g,debut:c.t,tc:c.t+T,tf:c.t+T+(G.tient||0),recoit:!meme,renvoi,force,axe,ecart,entree:vitesse};
+  const e=b.e={n,g,debut:c.t,tc:c.t+T,tf:c.t+T+(G.tient||0),recoit:!meme,renvoi,force,axe,ecart,entree:vitesse*Math.exp(-frein),descente:(p*T/2+(b.z-z1)/T)/s};
   // Prévenir le buste dès l'armé du contrôle précédant le lob.
   e.lob=G.z<.8&&!G.tient&&!G.tour&&!!TOUCHES[j.suite?.[0]]?.arriere;
   j.ge.push(e);
@@ -302,11 +373,14 @@ PF.terrain={
   // leur cadence, et le pied porteur est posé avant les derniers 25 %.
   const cadence=entre?Math.min(T,.685+.087*marge):T;
   const attente=.73*(T-cadence);
+  j.offre=null;
   j.appel={ajuste,entree:entre,g,t:c.t,duree:T,cadence,attente,x0:j.x,y0:j.y,x,y,d0:j.d,v0:clamp(j.vd||0,-2.8,2.8),orientation};
   if(depart&&precedent){
    // L'impulsion est le changement de vitesse normale au contact.
    const avant=b.m==='tenu'?0:(b.vz||0)-(b.g||0)*(b.T||0);
    precedent.choc=clamp(((z1-b.z)/T+p*T/2-avant)/(10*s),.16,1.18);
+   precedent.portee=portee;
+   precedent.monte=((z1-b.z)/T+p*T/2)/s;
    precedent.sortie=vitesse;precedent.direction=ang(Math.atan2(dy/PLAT,dx)-depart.d);
    if(!meme&&depart.p){
     const [X,Y]=c.xy(depart.p),d=depart.d;
@@ -332,57 +406,145 @@ PF.terrain={
   const coupe=precedent?.n==='exterieur'?1:precedent?.n==='interieur'?-.68:
    precedent?.n==='foulard'?-.83:precedent?.n==='pivot'?.66:0;
   const effet=depart&&!meme&&!arriere?coupe*(precedent?.g||1)*Math.min(.185,.044*portee):0;
-  const spin=meme?(g*(G.tour?4.7:2.5)):(2.15+vitesse*.86);
+  // Le pied qui donne l'impulsion choisit l'axe de rotation. Ne pas
+  // changer de sens suivant le pied que choisira le destinataire.
+  const frappe=precedent?.n,source=precedent?.g||g;
+  const souple=['cuisse','epaule','opposee','poitrine','amortiNuque'].includes(frappe);
+  const pique=frappe==='tete'||frappe==='teteSautee'||frappe==='scorpion';
+  const spin=meme?(TOUCHES[frappe]?.tour?3.9:souple?1.38:2.44):
+   (pique?2.36:souple?2.08:3.42)+Math.min(3.47,vitesse*.82);
+  const rotation=effet?clamp(-4.2*effet,-.71,.71):source*(meme?.23:.09);
+  const axeVol=meme?depart.d:Math.atan2(dy/PLAT,dx);
+  const sens=pique?1:-1;
+  // Pour un pied croisé derrière le genou, le ballon reste du côté
+  // du pied d'appui, y compris au retour devant le corps.
+  const croise=n==='clipper'||n==='foulard';
+  const courbe=!meme?0:croise?-g*.326:G.arriere?g*.425:
+    G.nuque?g*.32:frappe==='clipper'?-source*.324:0;
   Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,x1,y1,p1:(y1-y)/PLAT,
    z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,
-   da:spin,effet,dir:Math.atan2(dy,dx),sortie:null,degage:0,
-   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*(G.arriere?.45:.32):0,cap:effet?Math.atan2(dy/PLAT,dx):face,e})},
+   da:spin,frein,chute,effet,rotation,axeVol,sens,dir:Math.atan2(dy,dx),sortie:null,degage:0,
+   courbe,cap:effet?Math.atan2(dy/PLAT,dx):face,e})},
  pose(x,y){Object.assign(this.b,{m:'va',px:x,py:y,vers:null,chez:null})},
  suivant(j,face=j.d){
   const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));
   const poids=o.map(q=>{
    const a=ang(Math.atan2((q.y-j.y)/PLAT,q.x-j.x)-face);
    const pret=q.ge.some(e=>e.n==='bicyclette'&&c.t-e.tf<.9)?.08:1;
-   return pret*(.35+.65*Math.cos(a*.5)**2);
+   // Lever la tête avant de donner. Alterner petites remises et
+   // changements de côté, en favorisant le joueur déjà en appui.
+   const distance=hyp(q.x-j.x,(q.y-j.y)/PLAT)/c.Tj;
+   const loin=PF.smooth(2.6,5.6,distance);
+   const variation=c.derniereLongueur>4.65?1.31-.59*loin:.86+.43*loin;
+   const ouvert=q.offre&&c.t>q.offre.t+q.offre.duree*.65?1.36:1;
+   // Sur un cercle plein, éviter la passe qui raserait la tête
+   // d'un voisin. Tester la corde dans le plan du terrain avant
+   // de choisir la cible, et non lorsque la balle arrive sur lui.
+   let ligne=1;
+   if(P.length>12){
+    const dx=q.x-j.x,dy=q.y-j.y,l2=dx*dx+dy*dy;
+    for(const v of P){
+     if(v===j||v===q||!l2)continue;
+     const x=v.x-j.x,y=v.y-j.y,u=(x*dx+y*dy)/l2;
+     if(u<=.04||u>=.96)continue;
+     const marge=hyp(x-dx*u,y-dy*u)/c.Tj;
+     ligne=Math.min(ligne,.024+.976*PF.smooth(.34,.89,marge));
+    }
+   }
+   return ligne*pret*variation*ouvert*(.29+.71*Math.cos(a*.5)**2);
   });
   let tir=Math.random()*poids.reduce((a,x)=>a+x,0);
   return o.find((q,i)=>(tir-=poids[i])<=0)||o[0]||null},
  passe(j){const c=this,b=c.b,P=c.prets(),q=b.cible&&b.cible!==j&&P.includes(b.cible)?b.cible:c.suivant(j);b.cible=null;if(!q)return false;
+  c.derniereLongueur=hyp(q.x-j.x,(q.y-j.y)/PLAT)/c.Tj;
   b.hist=[j,...b.hist].slice(0,2);j.suite=null;j.ver=undefined;c.lance(q,1,c.accueil(q),0);return true},
  /* le joueur visé s'en va : le ballon change de direction, ou retombe */
  relance(s){const c=this,b=c.b,q=c.mode==='cercle'&&c.suivant(s);if(q)c.lance(q,.8+hyp(q.x-b.x,q.y-b.y)/32,c.accueil(q));else if(b.m!=='horl'){b.m='tombe';b.vers=b.chez=null;b.v=0}},
  /* Décider avant le départ de la passe : en une touche, préparer directement le renvoi. */
  accueil(j){
-  const N=NIVEAUX[j.niv],n=1+Math.floor(Math.random()*N.n);
-  const choisir=L=>L[Math.floor(Math.random()*L.length)];
-  const direct=N.renvoi.filter(x=>!TOUCHES[x].arriere&&!['bicyclette','ciseau','foulard'].includes(x));
-  if(n===1){j.suite=[];return choisir(direct)}
-  const a=choisir(N.reception),suite=[];
-  for(let i=1;i<n;i++){
-   const avant=TOUCHES[suite[suite.length-1]||a],fin=i===n-1;
-   let options=(fin?N.renvoi:N.place).filter(x=>!suite.includes(x));
-   // Le pied revient sous la balle après un tour. Éviter deux blocages successifs.
-   if(avant.tour)options=fin?['pied']:['droit','gauche'];
-   else if(avant.tient||avant.arriere){
-    options=options.filter(x=>!TOUCHES[x].tient&&!TOUCHES[x].arriere&&!TOUCHES[x].nuque);
-    if(avant.nuque||avant===TOUCHES.front)options=fin?['pied','cuisse']:['droit','gauche','cuisse'];
+  const N=NIVEAUX[j.niv],r=this.rythme||(this.rythme={repos:0,depuis:0,recents:[]});
+  const n=1+pioche(LONGUEURS[j.niv].map((w,i)=>{
+   const long=i>=3&&r.long;
+   return w*(long?.14:1)*(i===j.longueur-1&&N.n>2?.76:1);
+  }));
+  const bloc=[];
+  const choisir=(liste,categorie)=>{
+   const dernier=bloc[bloc.length-1];
+   // Une seule figure par possession. Laisser passer une remise
+   // simple après une figure et espacer deux grandes acrobaties.
+   const choix=liste.filter(x=>!special(x)||
+    (!r.repos&&!bloc.some(special)&&!(r.recentVol&&acrobatie(x))));
+   const options=choix.length?choix:liste;
+   const poids=options.map(x=>{
+    let w=USAGE[categorie][x]||1;
+    const age=r.recents.indexOf(x);
+    if(special(x)){
+     if(age>=0)w*=.085;
+     else w*=1+Math.min(1.45,r.depuis*.23);
+    }
+    if(x===dernier)w*=.23;
+    if(x===r.fin&&categorie===2)w*=.25;
+    if(x===j.fin&&categorie===2)w*=.56;
+    if(x===j.debut&&categorie===0)w*=.56;
+    if(x===r.debut&&categorie===0)w*=.57;
+    // Alternance des pieds et sortie du contrôle vers une surface
+    // voisine. Une poitrine descend plus souvent sur la cuisse.
+    if(dernier==='poitrine'&&x==='cuisse')w*=2.6;
+    if((dernier==='droit'&&x==='gauche')||(dernier==='gauche'&&x==='droit'))w*=2;
+    if(dernier==='cuisse'&&['volee','gauche','droit'].includes(x))w*=1.6;
+    if(dernier&&TOUCHES[dernier].z>.8&&acrobatie(x))w*=.26;
+    if(!dernier&&categorie===2&&x==='pied')w*=1.45;
+    return w;
+   });
+   return options[pioche(poids)];
+  };
+  if(n===1){
+   bloc.push(choisir(N.renvoi.filter(x=>!TOUCHES[x].arriere&&
+    !['bicyclette','ciseau','foulard'].includes(x)),2));
+  }else{
+   bloc.push(choisir(N.reception,0));
+   for(let i=1;i<n;i++){
+    const avant=TOUCHES[bloc[i-1]],fin=i===n-1;
+    let options=(fin?N.renvoi:N.place).filter(x=>!bloc.slice(1).includes(x));
+    if(avant.tour)options=fin?['pied']:['droit','gauche'];
+    else if(avant.tient||avant.arriere){
+     options=options.filter(x=>!TOUCHES[x].tient&&!TOUCHES[x].arriere&&!TOUCHES[x].nuque);
+     if(avant.nuque||avant===TOUCHES.front)options=fin?['pied','cuisse']:['droit','gauche','cuisse'];
+    }
+    bloc.push(choisir(options,fin?2:1));
    }
-   suite.push(choisir(options));
   }
-  j.suite=suite;return a},
+  const figure=bloc.some(special),acro=bloc.some(acrobatie);
+  r.repos=figure?1:Math.max(0,r.repos-1);
+  r.recentVol=acro?4:Math.max(0,(r.recentVol||0)-1);
+  r.depuis=figure?0:r.depuis+1;
+  r.recents=bloc.concat(r.recents).slice(0,14);
+  j.longueur=n;r.long=n>=4;
+  r.debut=j.debut=bloc[0];r.fin=j.fin=bloc[n-1];
+  j.suite=bloc.slice(1);return bloc[0]},
  seul(j,a){
   const G=TOUCHES[a],L=NIVEAUX[j.niv].seul;
-  if(G.tour||G.tient||G.arriere||Math.random()<.35)return 'pied';
-  return L[Math.floor(Math.random()*L.length)]},
+  if(G.tour||G.tient||G.arriere||Math.random()<.30)return 'pied';
+  const recent=j.solo||[];
+  const x=L[pioche(L.map(n=>{
+   let w=USAGE[1][n]||USAGE[2][n]||1;
+   if(special(n)&&recent.slice(0,2).some(special))return 0;
+   if(n===a||recent.includes(n))w*=.24;
+   return w;
+  }))];
+  j.solo=[x,...recent].slice(0,5);
+  return x},
  vol(a,b,z0){
   const A=TOUCHES[a],B=TOUCHES[b];
   // Une nuque ou un front se dégage vers le bas, sans catapulter la balle.
   if(A.nuque||a==='front')return (.82+Math.sqrt(.82**2+2*PESE*(z0-B.z)))/PESE;
   // La cuisse et le buste absorbent l'arrivée. Conserver un
   // rebond bas pour que la balle reste devant le corps.
-  const marge=A.tient?.165:a==='cuisse'?.19:a==='poitrine'?.115:
-    a==='epaule'||a==='opposee'?.169:A.simple?.305:.34;
-  const h=Math.max(z0+marge,B.z+(B.tour?.072:.12),B.arriere||A.arriere||B.nuque||b==='foulard'?1.86:0)+Math.random()*.065;
+  const marge=A.tient?.165:a==='cuisse'?.176:a==='poitrine'?.095:
+    a==='epaule'||a==='opposee'?.163:A.simple?(B.tour?.264:.251):.296;
+  const lift=acrobatie(b)?.187:B.tour?.096:.116;
+  const dos=B.arriere||A.arriere||B.nuque||b==='foulard';
+  const h=Math.max(z0+marge,B.z+lift,dos?1.875:0)+Math.random()*(dos?.064:.117);
   const temps=Math.sqrt(2*(h-z0)/PESE)+Math.sqrt(2*(h-B.z)/PESE);
   return B.saut?Math.max(temps,Math.sqrt(B.saut/9.1)+.36):temps},
  touche(j){
@@ -437,6 +599,53 @@ PF.terrain={
  // Pieds en coordonnées de terrain. Un pied en charge garde son point
  // fixe pendant que la hanche le dépasse. L'autre rejoint sa nouvelle
  // empreinte en arc. Mise à jour à l'horloge physique, jamais au dessin.
+ // Le voisin de la cible fait un pas pour se rendre disponible.
+ // Au passage suivant, il peut reprendre sa place. Les coordonnées
+ // sont bornées par l'espace entre deux partenaires de la couronne.
+ demarque(){
+  const c=this,b=c.b,t=c.t,s=c.Tj,dest=b.vers;
+  if(PF.still||!dest||!dest.arr||c.places.length<3)return;
+  const libres=c.prets().filter(j=>j!==dest&&j.p&&!j.ox&&!j.oy&&
+   !j.offre&&j!==b.chez&&(!j.accompagne||t-j.accompagne.t>j.accompagne.delai+.76)&&
+   (!j.derniereOuverture||t-j.derniereOuverture>2.65));
+  const dist=(x,y,j)=>hyp(x-j.x,(y-j.y)/PLAT)/s;
+  for(const j of libres){
+   j.priorite=dist(dest.x,dest.y,j)+1.55*Math.cos(t*2.7+j.ph);
+   if(j===b.cible)j.priorite-=4;
+  }
+  libres.sort((a,b)=>a.priorite-b.priorite);
+  let places=Math.min(3,Math.ceil(c.places.length/6));
+  for(const j of libres){
+   if(!places)break;
+   const [x,y]=c.xy(j.p);
+   if(dist(x,y,j)>.17||hyp(j.vx,j.vy)>.58*s)continue;
+   const distance=Math.min(...c.j.filter(q=>q!==j&&q.arr&&!q.sort).map(q=>dist(x,y,q)));
+   const libre=PF.smooth(.84,2.1,distance);
+   if(libre<.12)continue;
+   const a=Math.atan2(-y/PLAT,-x),C=Math.cos(a),S=Math.sin(a);
+   const cote=Math.sign((dest.y-y)*C/PLAT-(dest.x-x)*S)||1;
+   const signale=j===b.cible,tempo=.5+.5*Math.sin(t*5.7+j.ph*2);
+   const pas=cote*(.084+libre*(.09+.096*tempo));
+   const avant=signale?.138:.037+.083*tempo;
+   let X=x+s*(C*avant-S*pas),Y=y+s*PLAT*(S*avant+C*pas);
+   if(c.places.length>12){
+    // Laisser le couloir libre pendant la descente du lob.
+    const dx=b.x1-b.x0,dy=b.y1-b.y0;
+    const u=clamp(((X-b.x0)*dx+(Y-b.y0)*dy)/(dx*dx+dy*dy||1));
+    if(hyp(X-b.x0-u*dx,Y-b.y0-u*dy)<.81*s){
+     X=x-.146*s*C;Y=y-.146*s*PLAT*S;
+    }
+   }
+   if(c.j.some(q=>q!==j&&q.arr&&!q.sort&&dist(X,Y,q)<.91))continue;
+   // Un pivot peut avoir laissé un pied en l'air. Laisser ce pied
+   // finir le premier pas avant de délester l'autre jambe.
+   const pieds=j.pieds?.p;
+   const reprise=pieds?.[0].h>0?-1:pieds?.[1].h>0?1:0;
+   j.offre={p:j.p,t:t+(reprise?0:.038+.173*tempo),duree:.53+.125*tempo,x0:j.x,y0:j.y,x:X,y:Y,
+    d:c.deFace(j,a+.23*cote),g:reprise||cote};
+   j.derniereOuverture=t;places--;
+  }
+ },
  phasePas(plan){return (this.t-plan.t-plan.attente)/plan.cadence},
  appuis(j,dt,plan,retour){
   const c=this,t=c.t,s=c.Tj*j.gr;
@@ -452,24 +661,31 @@ PF.terrain={
   let flex=0,bras=0,charge=0;
   for(let i=0;i<2;i++){
    const p=P.p[i],g=i?1:-1;
+   const offre=j.offre;
    let but,debut,fin,hausse=.068;
    if(plan&&plan.entree){
     // Petit pas avec le pied libre, puis pose franche de l'appui
     // avant l'armé. Le buste ralentit après la pose du pied.
     const premier=g===plan.g,d=plan.d0+plan.orientation;
     but=sol(g,plan.x,plan.y,d,premier?.14:.127,premier?-.132:.043);
-    debut=plan.t+plan.attente+plan.cadence*(premier?.006:.30);
-    fin=plan.t+plan.attente+plan.cadence*(premier?.34:.648);
+    debut=plan.t+plan.attente+plan.cadence*(premier?.006:.332);
+    fin=plan.t+plan.attente+plan.cadence*(premier?.32:.648);
     hausse=premier?.107:.092;
    }else if(retour){
     // Le pied de frappe amortit l'élan. Revenir au cercle en deux pas.
     const premier=g===retour.g;
     but=sol(g,retour.x,retour.y,retour.d+retour.a,.153,g*.068);
-    debut=retour.t+retour.delai+(premier?.265:.035);
-    fin=debut+.259;
+    debut=retour.t+retour.delai+(premier?.279:.035);
+    fin=debut+.231;
     hausse=.085;
+   }else if(offre){
+    const premier=g===offre.g;
+    but=sol(g,offre.x,offre.y,offre.d,.161,.064*g);
+    debut=offre.t+(premier?0:.452)*offre.duree;
+    fin=debut+.426*offre.duree;
+    hausse=premier?.076:.058;
    }
-   const cible=plan?.entree?plan:retour;
+   const cible=plan?.entree?plan:retour||offre;
    if(cible&&p.ordre!==cible){
     p.ordre=cible;
     p.pas={debut,fin,but,x:p.x,y:p.y,d:p.d,h:p.h||0,hausse};
@@ -502,7 +718,8 @@ PF.terrain={
   const lecture=plan?.entree?PF.smooth(.01,.16,t-plan.t)*
    PF.smooth(-.32,-.055,temps)*(1-PF.smooth(-.055,.15,temps)):0;
   P.flex=flex+.049*lecture;P.bras=bras;P.charge=charge-(plan?.g||0)*.05*lecture;
-  P.elan=plan?.entree?Math.sin(PI*clamp(temps/.73))**2:0;
+  const tempsLibre=j.offre?clamp((t-j.offre.t)/j.offre.duree):0;
+  P.elan=plan?.entree?Math.sin(PI*clamp(temps/.73))**2:.57*Math.sin(PI*tempsLibre)**2;
   P.frein=plan?.entree?Math.sin(PI*clamp((temps-.435)/.38))**2:0;
  },
  step(dt){
@@ -523,6 +740,9 @@ PF.terrain={
   c.places.forEach(p=>{p.a+=clamp((p.ta-p.a)*5,-.68,.68)*dt});
   if(c.mode==='horloge')c.horloge(dt);
   c.secou=(c.secou||0)*Math.exp(-5.5*dt);if(c.onde){c.onde.r+=dt*24;c.onde.f*=Math.exp(-2.1*dt);if(c.onde.f<.01)c.onde=null}
+  if(c.mode==='cercle'&&b.m==='air'&&!b.meme&&b.e&&b.e!==c.volLu){
+   c.volLu=b.e;c.demarque();
+  }
   for(const j of c.j){
    if(j.tenT&&t>j.tenT){j.tenT=0;j.ten=j.tenN;j.s.x=.84}
    if(t<j.w)continue;let tx,ty,vm=24,vers=null;
@@ -539,6 +759,11 @@ PF.terrain={
    const rec=j.accompagne;
    const retour=!place&&rec&&!j.sort&&j.arr&&j.role==='rond'&&t-rec.t<rec.delai+.59&&
      hyp(tx-rec.x,ty-rec.y)<.56&&b.chez!==j?rec:null;
+   if(j.offre){
+    const r=j.offre;
+    if(c.mode!=='cercle'||r.p!==j.p||place||retour||j===b.chez||!j.arr||j.sort||
+       PF.still||t>r.t+r.duree+.48||hyp(tx-r.x,ty-r.y)>.49*c.Tj)j.offre=null;
+   }
    const suivi=retour&&t-retour.t<.40?retour:null;
    const dx=tx-j.x,dy=ty-j.y,l=hyp(dx,dy),sp=vm*Math.min(1,l/3.7),k=Math.min(1,dt*9);
    j.vx+=((l?dx/l:0)*sp-j.vx)*k;j.vy+=((l?dy/l:0)*sp-j.vy)*k;j.x+=j.vx*dt;j.y+=j.vy*dt;
@@ -556,6 +781,11 @@ PF.terrain={
     j.x=lerp(retour.x0,retour.x,u)+pousse*Math.cos(retour.axe);
     j.y=lerp(retour.y0,retour.y,u)+pousse*Math.sin(retour.axe)*PLAT;
     j.vx=j.vy=0
+   }else if(j.offre){
+    const r=j.offre,q=(t-r.t)/r.duree;
+    // Le bassin suit le pied libre avec un léger retard.
+    const u=.58*PF.smooth(.044,.54,q)+.42*PF.smooth(.378,.95,q);
+    j.x=lerp(r.x0,r.x,u);j.y=lerp(r.y0,r.y,u);j.vx=j.vy=0;
    }
    if(j.role==='rond'){if(l<.95)j.arr=1;if(l>2.4&&b.chez!==j)j.arr=0;
     /* il a ramassé le ballon à côté de sa place : il y revient tranquillement en jonglant */
@@ -589,7 +819,15 @@ PF.terrain={
    const j=b.vers;
    b.t=Math.min(b.T,b.t+dt);
    const f=b.t/b.T;
-   b.x=lerp(b.x0,b.x1,f);b.y=lerp(b.y0,b.y1,f);b.p=lerp(b.p0,b.p1,f);
+   const u=b.frein?-Math.expm1(-b.frein*f)/b.chute:f;
+   b.x=lerp(b.x0,b.x1,u);b.y=lerp(b.y0,b.y1,u);b.p=lerp(b.p0,b.p1,u);
+   if(!b.meme&&b.frein){
+    // À proximité du corps la profondeur est locale. Faire entrer la
+    // sphère du bon côté du joueur sans la faire passer dans son torse.
+    const profondeur=(b.y1-b.y0)/PLAT-(b.p1-b.p0);
+    const bord=x=>x*(1-PF.smooth(0,.224,x));
+    b.p+=clamp(profondeur,-5*c.Tj,5*c.Tj)*(bord(u)-bord(1-u));
+   }
    b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
    // Pour un contrôle vers le dos, la balle contourne l'épaule.
    // Le déplacement transversal est nul aux deux contacts.

@@ -82,12 +82,18 @@ function trajectoire(x,y){
  c.j=[acteur,q];c.Tj=1;c.t=0;
  c.lance(q,1,'pied');
  const {T,x1,y1,z1}=b;
+ const frein=.032*Math.hypot(x1-.45,y1);
+ let couvert=0,pas=Infinity;
  q.x+=2;q.y-=1;
  for(let i=1;i<=9;i++){
   c.t+=T/10;c.volBallon(T/10);
   const u=i/10;
-  assert(Math.abs(b.x-PF.lerp(.45,x1,u))<1e-8);
-  assert(Math.abs(b.y-y1*u)<1e-8);
+  const f=Math.min(.169,frein),part=Math.expm1(-f*u)/Math.expm1(-f);
+  assert(Math.abs(b.x-PF.lerp(.45,x1,part))<1e-8);
+  assert(Math.abs(b.y-y1*part)<1e-8);
+  const actuel=Math.hypot(b.x-.45,b.y);
+  assert(actuel>couvert&&actuel-couvert<pas);
+  pas=actuel-couvert;couvert=actuel;
   assert(Math.abs(b.z-(PF.lerp(.31,z1,u)+5.2*T*T*u*(1-u)))<1e-8);
  }
  return {T,v:e.sortie,d:e.direction};
@@ -144,7 +150,9 @@ function deviation(g,n){
  try{
   for(const u of [.25,.5,.75,1]){
    c.t+=T/4;c.volBallon(T/4);
-   const x=b.x-PF.lerp(x0,x1,u),y=2*(b.y-PF.lerp(y0,y1,u));
+   const d=Math.min(.169,.032*Math.hypot(dx,dy*.5));
+   const part=Math.expm1(-d*u)/Math.expm1(-d);
+   const x=b.x-PF.lerp(x0,x1,part),y=2*(b.y-PF.lerp(y0,y1,part));
    assert(Math.abs(x*dx+y*dy)<1e-8);
    assert(Math.abs(Math.hypot(x,y)-4*u*(1-u)*Math.abs(effet))<1e-8);
   }
@@ -165,4 +173,41 @@ for(const d of [-.57,.57,Math.PI-.57,Math.PI+.57]){
  const b=c.b={x:.4,y:.03,z:.45,m:'air',chez:a,e:{n:'pied',g:1},hist:[]};
  c.lance(a,.65,'ciseau',1,Math.sign(Math.cos(d)*Math.sin(d)));
  assert(Math.abs(b.x1)>.35);
+}
+
+
+// Tirages en jeu libre. Une figure est un blocage, un tour, un
+// retour derrière la jambe ou une acrobatie du répertoire avancé.
+{
+ const essai=Object.create(PF.terrain),N=20000;
+ essai.rythme=null;
+ const groupe=Array.from({length:6},(_,i)=>({niv:4,num:i+1,cote:i%2?1:-1}));
+ const spectaculaire=n=>{
+  const g=PF.touches[n];
+  return g.tient||g.tour||g.arriere||['pivot','foulard','bicyclette','ciseau'].includes(n);
+ };
+ let simple=0,longue=0,poses=0,identiques=0,acro=0;
+ let repos=false,dernier='',derniereAcrobatie=-10;
+ for(let i=0;i<N;i++){
+  const j=groupe[i%groupe.length],bloc=[essai.accueil(j),...j.suite],fin=bloc.at(-1);
+  const figures=bloc.filter(spectaculaire);
+  assert(figures.length<=1);
+  assert(!(repos&&figures.length));
+  repos=!!figures.length;
+  if(bloc.length===1)simple++;
+  if(bloc.length===5)longue++;
+  if(bloc.some(n=>PF.touches[n].tient))poses++;
+  if(['ciseau','bicyclette','scorpion'].includes(fin)){
+   assert(i-derniereAcrobatie>4);
+   derniereAcrobatie=i;acro++;
+  }
+  if(fin===dernier)identiques++;
+  dernier=fin;
+ }
+ assert(simple/N>.19&&simple/N<.35);
+ assert(longue/N>.01&&longue/N<.085);
+ assert(poses/N>.03&&poses/N<.13);
+ assert(acro/N>.012&&acro/N<.065);
+ assert(identiques/N<.10);
+ console.log('Niveau 5 sur',N,'possessions',{simple,longue,poses,acro,identiques});
 }

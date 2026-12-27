@@ -40,7 +40,11 @@ function posture(c,j,o){
     o.ga=.72*charge-.067*regard;
     o.te=-.04*elan+.065*frein;
     o.ro=-o.ga*.52;
-    o.bassin=.154*bras;
+    // L'épaule accompagne le pied opposé. Sur un pas chassé,
+    // le bassin tourne moins et reste prêt à pivoter vers la passe.
+    o.bassin=(j.offre?.104:.178)*bras;
+    o.clavicule=-.023*bras;
+    o.coude=.28*bras-.17*signal;
     o.recul=-.053*frein;
     const reaction=j.reaction,depuis=t-(reaction?.t??t);
     const joie=reaction&&depuis>0&&depuis<.95?
@@ -91,7 +95,8 @@ function posture(c,j,o){
     const effort=e.force??.65,axe=e.axe||0,angleSortie=e.ecart||0;
     const choc=e.choc??.7,allonge=(e.sortie||0)*.014;
     const retour=onde(0,.12,.43,f),direction=Math.sin(e.direction??angleSortie);
-    const reponse=clamp((e.entree||0)/6);
+    const pente=clamp(((e.descente||2.8)-1.4)/4);
+    const reponse=clamp(.65*(e.entree||0)/6+.35*pente);
     // Le premier appui absorbe l'arrivée. La jambe guide ensuite le
     // ballon dans le prolongement de la passe réellement partie.
     const frein=reponse*onde(-.144,.012,.215);
@@ -187,17 +192,36 @@ function posture(c,j,o){
     const tire=e.renvoi&&basDuCorps,controle=!e.renvoi&&basDuCorps;
     // Remise en cloche : moins de recul du talon, puis la pointe
     // accompagne la montée de la balle. Garder la hauteur au contact.
-    const vitesse=tire?(.41+.42*effort):.58;
+    // La durée de préparation dépend du partenaire. Une passe
+    // voisine demande moins d'armé, un contrôle haut amortit plus.
+    const profondeur=clamp((e.sortie||0)/6);
+    const vitesse=tire?(.367+.497*effort+.077*style):.47+.151*pente;
     const arme=onde(-.42,-.19,-.018),detente=onde(-.127,.07,.29);
     const pendule=onde(-.33,-.105,.075)-.93*onde(-.087,.122,.41,f);
     const repriseAppui=onde(.128,.286,.477,f);
     if(basDuCorps){
       const energie=vitesse*poids;
+      const absorbe=onde(-.086,.092+.024*style,.352,f);
+      const rebond=onde(.066,.24+.028*style,.486,f);
+      const plante=onde(-.284,-.113,.072);
+      if(j.pieds){
+        // Cheville et genou porteurs prennent d'abord la charge.
+        // Le coude revient après le bassin, le regard reste stabilisé.
+        const lateral=g*(.67+.33*style);
+        const prend=.041*plante+(.036+.03*pente)*absorbe-.031*rebond;
+        o.transfert-=k*lateral*prend;
+        o.bassin+=k*g*.081*(plante-.62*rebond);
+        o.torsion-=k*g*.122*(absorbe-.48*rebond);
+        o.clavicule+=k*g*.027*(absorbe-rebond);
+        acc+=.035*plante+.039*pente*absorbe-.022*rebond;
+        brasH+=.062*plante-.03*absorbe+.034*rebond;
+        largeur+=.036*absorbe;
+      }
       if(j.pieds){
         // Flexion du genou porteur puis déroulé du pied. La tête
         // reste avec le ballon jusqu'à la fin de l'amorti.
         const releve=onde(-.13,.089,.314,f);
-        const roule=k*(tire?.185+.213*effort:.092)*releve;
+        const roule=k*(tire?.172+.237*effort:.066+.07*pente)*releve;
         if(roule>(o.roule||0)){o.roule=roule;o.porteur=-g}
         const sortie=tire?smooth(.012,.242,f):0;
         const suitBalle=clamp(-(j.lev||0),-.35,.4)*(1-.66*sortie);
@@ -224,7 +248,7 @@ function posture(c,j,o){
       brasH+=.093*arme+.065*detente-.139*repriseAppui;
       if(controle){
         const amortit=onde(-.085,.067,.252);
-        acc+=.054*amortit;be+=.108*amortit;tp+=.15*amortit;
+        acc+=(.024+.046*pente)*amortit;be+=.108*amortit;tp+=.15*amortit;
       }
     }
     if(G.nuque){
@@ -243,7 +267,12 @@ function posture(c,j,o){
         const fouet=onde(-.32,-.115,.005),suit=onde(0,.115,.39);
         be+=-.292*fouet+.377*suit;te+=-.175*fouet+.288*suit;
         tp+=-.21*fouet+.21*suit;
-        acc+=.067*fouet+.092*suit;
+        // Déplier la jambe au moment où le front part vers la balle.
+        // La nuque accompagne le coup sans bloquer la tête en haut.
+        const pousse=onde(-.13,.008,.18);
+        acc+=.067*fouet+.092*suit-.009*pousse;
+        be+=.017*pousse;te+=.025*pousse;
+        o.recul=(o.recul||0)+k*.006*pousse;
         aller('hoche',-.33+.67*coup,k);brasH+=.173*(1-coup)-.108*suit;
         largeur+=.094*fouet-.105*suit;
       }else{
@@ -258,7 +287,7 @@ function posture(c,j,o){
       aller('torsion',g*(.1*baisse-.086*relance),k);
       aller('transfert',-g*(.094*baisse-.078*relance),k);
       brasH+=.065*baisse+.115*relance;
-      aller('ro',-g*.416,k);o.eg=g;aller('ep',hausse+.38*onde(-.141,0,.137),k);
+      aller('ro',-g*.416,k);o.eg=g;aller('ep',hausse+.77*onde(-.141,0,.137),k);
       if(n==='opposee')aller('hd',-g*.69,k);
     }else if(n==='poitrine'){
       // Le sternum s'efface à la réception, les bras restent ouverts.
@@ -321,12 +350,21 @@ function posture(c,j,o){
         if(tire){
           const bascule=onde(-.385,-.17,-.014);
           const extension=onde(.004,.092,.259,f);
-          avant+=vitesse*(-.151*bascule+.058*extension+.048*retourPied);
+          avant+=vitesse*(-.151*bascule+(.026+.062*profondeur)*extension+.048*retourPied);
           bas+=vitesse*(.07*bascule+.15*extension+.074*retourPied);
         }else{
-          bas+=.09*onde(-.217,-.068,.002)-.082*onde(0,.063,.20);
+          bas+=(.041+.071*pente)*onde(-.217,-.068,.002)-(.048+.044*pente)*onde(0,.063,.20);
           avant+=.054*onde(-.245,-.094,0)-.091*onde(0,.103,.293);
         }
+      }
+      if(n==='clipper'){
+        // La jambe de frappe passe derrière le mollet d'appui.
+        // Porter le bassin à l'opposé du ballon en gardant la semelle.
+        const efface=onde(-.305,-.032,.246);
+        o.transfert+=g*k*.060*efface;
+        o.recul+=.031*k*efface;
+        ga-=g*.122*efface;
+        avant-=.023*efface;
       }
       if(n==='aveugle')aller('hd',-g*.94,k);
       if(lateral){ga=-g*(ciseau?.86:.47);be=-.16;te=-.09;aller('ro',g*.23,k)}
@@ -406,7 +444,11 @@ function posture(c,j,o){
       te+=taille*(.16*croise+.38*reception);
       tp+=taille*.31*reception;
       ga-=g*taille*(.19*croise-.15*reception);
-      pied(g,onde(.09,.351,.687),.27,.086,-.12,-.38);
+      // Ne pas ramener la cheville en ligne droite à travers la hanche.
+      // Elle redescend d'abord devant le corps avant de se replier.
+      const repli=smooth(.054,.423,q);
+      if(ciseau)pied(g,onde(.044,.382,.708),.27,.082,.415-.535*repli,-.38);
+      else pied(g,onde(.073,.29,.514),.27,.086,-.12,-.38);
     }else if(scorpion){
       // Plongeon en avant, la jambe de rappel est pliée en retard.
       // Les bras passent sous les épaules pour freiner la descente.
@@ -419,13 +461,17 @@ function posture(c,j,o){
     }
     if(G.tour&&e.T&&q>=0&&q<e.T){
       const p=q/e.T,autre=n==='hop'||n==='crossover',side=autre?-g:g;
-      const a=TAU*G.tour*p-PI/2,r=autre?.192:.205;
+      const a=TAU*G.tour*p-PI/2,r=autre?.187:.205;
       // Sur la portion haute, rapprocher la jambe de la hanche.
       const sommet=.5+.5*Math.sin(a),passage=Math.sin(PI*p);
-      const w=smooth(0,autre?.34:.068,p)*(1-smooth(autre?.65:.932,1,p));
+      // Lors du croisement, la jambe de rappel passe derrière la
+      // trajectoire. Commencer à la retirer dès que la pointe a franchi
+      // le sommet, sans attendre la descente complète du ballon.
+      const w=smooth(0,autre?.399:.106,p)*(1-smooth(autre?.568:.888,1,p));
       // Centre de l'orbite sur le ballon en vol, dans le repère du joueur.
-      pied(side,w,B[0]*side+Math.cos(a)*r,
-        B[1]+Math.sin(a)*r-o.y-.015-.022*sommet,
+      const repli=autre?smooth(.61,.952,p):0;
+      pied(side,w,B[0]*side+Math.cos(a)*r+.135*repli,
+        B[1]+Math.sin(a)*r-o.y-.015-.022*sommet-.105*repli,
         B[2]-.092+.052*passage-(autre?.035:.056)*sommet+(autre?.11*onde(.61,.84,1,p):0),.14*sommet-.19,.06,.22);
       if(!autre)pied(-g,amplitude,.126,.052+.065*envol,-g*.035,-.2);
       if(autre){
@@ -435,7 +481,12 @@ function posture(c,j,o){
       ga+=side*(.14*Math.cos(a)-.11)*w;
       be-=.13*amplitude;acc+=.022*onde(.51,.68,.94,p);
       o.torsion=(o.torsion||0)+side*.09*Math.cos(a)*w;
-      for(const b of [-1,1])vers(ma,b,w,{r:.435,h:.834+b*side*.054,f:.087});
+      for(const b of [-1,1]){
+        const oppose=b*side;
+        const arc=Math.sin(TAU*p-.62);
+        vers(ma,b,w,{r:.441+.048*sommet,h:.81+oppose*(.055+.112*arc),
+          f:.091-.129*oppose*Math.cos(a*.5)});
+      }
     }
     aller('be',be,k);aller('ga',ga,k);aller('te',te,k);aller('tp',tp,k);aller('acc',acc,k);
     for(const b of [-1,1]){
@@ -468,6 +519,14 @@ function posture(c,j,o){
         const incl=Math.sin(ga),droit=Math.cos(ga),ep=.37*droit-b*.17*incl;
         const h=.60-acc+ep*Math.cos(be),z=.02+(ep-.12)*Math.sin(be);
         vers(ma,b,k,{r:.17*droit+b*.37*incl+.19+.05*balancier,h:h-.16-.04*cot+.085*balancier,f:z+.12-.1*cot*bal+.124*cot*balancier});
+        continue;
+      }
+      if((n==='foulard'||n==='clipper')&&cot<0){
+        // Sur le pied croisé, projeter le bras d'équilibre vers
+        // l'avant pour dégager le flanc et ouvrir le passage au ballon.
+        const ouvre=onde(-.53,-.115,.368),ramene=onde(-.101,.103,.38);
+        vers(ma,b,k,{r:.288+.044*ouvre-.098*ramene,h:.784+.226*ouvre+.132*ramene,
+          f:.105+.336*ouvre-.375*ramene});
         continue;
       }
       // Dégager l'avant-bras du chemin de la balle. Le coude
