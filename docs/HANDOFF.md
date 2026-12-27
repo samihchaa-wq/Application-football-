@@ -4,11 +4,11 @@
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
-- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9. Tout est dans la PR #660, en brouillon.
-- **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique.
-- **Réponses de Samih (27 décembre)** : un badge « jours sur l'appli » gagné envoie la notification habituelle (déjà le cas ; rien pour les jours rattrapés à l'allumage) ; à la création d'un match, le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur.
-- **Question posée, sans réponse** : le premier maillot d'un nouveau club s'appelle « Domicile » ; l'appeler « Maillot 1 » ? (proposé : oui).
-- **Reste** : essai sur un vrai téléphone, « oui » de Samih pour fusionner, puis club de démonstration. La page vitrine vient tout à la fin.
+- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9, l'ouverture plus rapide, les quatre nettoyages du soir. Tout est dans la PR #660, en brouillon.
+- **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique ; un badge « jours sur l'appli » gagné envoie la notification habituelle (rien pour les jours rattrapés à l'allumage) ; à la création d'un match, le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur.
+- **Décidé le soir (QCM)** : aucune nouveauté ; réglages enlevés sans effet dans le nouveau design ; confidentialité complétée ; « Maillot 1 » au lieu de « Domicile » ; plus de nom court dans le nouveau design ; tout part avec la refonte.
+- **Ordre décidé** : 1. fusionner la PR #660 sur le mot « fusionne » de Samih ; 2. une **deuxième demande de fusion** pour la Brésilienne plus fluide, aux gestes décomposés, sans toucher aux personnages ; 3. le grand tri du dépôt (vieux agents, vieilles notes, branches), liste montrée à Samih avant d'effacer quoi que ce soit ; 4. trois autres conversations d'IA, créées par Samih, **après la fusion et avant d'allumer un vrai club** : « le hacker » (sécurité), « la foule » (beaucoup de faux comptes), « le touche à tout » (fait des bêtises partout, vérifie qu'on peut revenir en arrière, corrige). Toujours sur une copie d'essai locale avec de faux clubs, jamais sur l'appli en ligne ni la base commerciale. Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne.
+- **Reste à Samih** : essayer l'accueil sur son téléphone, écrire « fusionne », puis envoyer un e-mail aux membres pour le changement des textes légaux (l'appli ne l'envoie pas). Ensuite, club de démonstration avant d'allumer un vrai club. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 

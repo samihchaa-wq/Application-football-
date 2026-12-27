@@ -2,7 +2,7 @@
 
 **Tout le nouveau design est écrit et comparé aux maquettes, sauf la page vitrine, prévue à la fin.** Rien n'est en ligne. Le nouveau design reste éteint pour tous les clubs, même après une fusion, tant qu'on ne l'allume pas club par club.
 
-La fusion attend le « oui » de Samih. Elle publie l'appli et applique trois changements dans la base : l'interrupteur par club, les avatars, les badges « jours sur l'appli ».
+La fusion attend le « oui » de Samih. Elle publie l'appli et applique six changements dans la base : l'interrupteur par club, les avatars, les badges « jours sur l'appli », les réglages enlevés ignorés, les jours d'ouverture dans « Télécharger mes données », « Maillot 1 ».
 
 ## Ce qui a été vérifié
 
@@ -23,6 +23,14 @@ La fusion attend le « oui » de Samih. Elle publie l'appli et applique trois ch
 - L'heure du club partout, au lieu de l'horloge du téléphone.
 - Toutes les fenêtres qui gardaient l'ancien look.
 
+## Ajouté le soir, choisi par Samih
+
+- **Ouverture plus rapide** (téléphone moyen simulé). Première visite en 4 Mbit/s : 10,55 s → 9,32 s. Réouverture d'un membre : 3,25 s → 2,28 s, et 28 Ko à recevoir au lieu de 337. L'appli rouvre sans réseau, et passe à la version suivante sans rien garder de l'ancienne.
+- **Réglages enlevés** : quand un club bascule, une ancienne valeur ne joue plus, la règle fixe s'applique. Rien n'est effacé.
+- **Textes légaux** : la politique de confidentialité annonce les jours d'ouverture et l'avatar. Version 2026-12-27.
+- **« Maillot 1 »** remplace « Domicile » quand le club n'a rien choisi.
+- **Nom court** : la case disparaît du nouveau design, qui ne l'affiche nulle part.
+
 ## Gardé exprès, différent d'une maquette
 
 - Joueur sans photo : silhouette grise. Minutes jouées toujours visibles sur le terrain du Live.
@@ -33,8 +41,7 @@ La fusion attend le « oui » de Samih. Elle publie l'appli et applique trois ch
 ## Avant d'allumer un vrai club
 
 1. Club de démonstration d'abord, avec un match complet : créer, répondre, composer, Live, score, vote, stats.
-2. Relire en lecture seule les 57 réglages supprimés : le 27 décembre, aucun club n'avait une valeur différente du départ. Les points 1 à 6 de la [revue du matin](revue-27-decembre.md) décrivent ce qui se passerait sinon.
-3. Textes légaux : dire que l'appli compte les jours où on l'ouvre. Ce changement redemande l'accord de chaque membre et demande une petite migration. L'export « mes données » ne contient pas non plus ces jours.
+2. Prévenir les membres par e-mail que la politique de confidentialité a changé : les textes le promettent, l'appli ne l'envoie pas seule. À faire dès la fusion : le nouveau texte se voit aussi dans l'ancien design, et chaque membre l'accepte à sa prochaine ouverture.
 
 ## Pas vérifié
 
