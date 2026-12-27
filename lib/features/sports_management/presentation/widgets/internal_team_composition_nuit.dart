@@ -851,7 +851,7 @@ class _EquipePapier extends StatelessWidget {
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       children: [
-                        Text('Équipe $numero', style: NuitTexte.petit),
+                        Text('Équipe $numero', style: NuitTexte.petit.enDemi),
                         Text(_joueurs(joueurs.length), style: NuitTexte.petit),
                       ],
                     ),
@@ -916,6 +916,21 @@ class _NomEquipe extends StatelessWidget {
         onFocusChange: (la) {
           if (!la) surFini();
         },
+        child: Builder(builder: _cadre),
+      );
+
+  Widget _cadre(BuildContext context) {
+    final coins = BorderRadius.circular(NuitMesures.rayonBouton);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: NuitCouleurs.sol, borderRadius: coins),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: coins,
+          border: Focus.of(context).hasFocus
+              ? Border.all(color: Colors.white, width: 3)
+              : null,
+        ),
         child: Stack(
           children: [
             Semantics(
@@ -932,41 +947,33 @@ class _NomEquipe extends StatelessWidget {
                   FilteringTextInputFormatter.deny(RegExp('[\n<>]')),
                 ],
                 style: NuitTexte.texte.enDemi.copyWith(height: 22 / 18),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: NuitCouleurs.sol,
+                decoration: const InputDecoration(
+                  filled: false,
                   isDense: true,
-                  constraints: const BoxConstraints(minHeight: 48),
-                  contentPadding: const EdgeInsets.fromLTRB(12, 13, 36, 13),
-                  border: _tour(Colors.transparent),
-                  enabledBorder: _tour(Colors.transparent),
-                  focusedBorder: _tour(Colors.white),
+                  constraints: BoxConstraints(minHeight: 64),
+                  contentPadding: EdgeInsets.fromLTRB(12, 13, 36, 13),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
             const Positioned(
-              right: 10,
+              right: 7,
               top: 14,
               child: IgnorePointer(
                 child: Icon(
                   NuitIcones.crayon,
-                  size: 20,
+                  size: 24,
                   color: NuitCouleurs.gris,
                 ),
               ),
             ),
           ],
         ),
-      );
-
-  static OutlineInputBorder _tour(Color c) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-        borderSide: BorderSide(
-          color: c,
-          width: c == Colors.white ? 3 : 0,
-          style: c == Colors.white ? BorderStyle.solid : BorderStyle.none,
-        ),
-      );
+      ),
+    );
+  }
 }
 
 /// Sur le terrain : quelle équipe on regarde.
