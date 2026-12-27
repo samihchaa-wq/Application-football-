@@ -63,14 +63,17 @@ class SceneNuit extends StatelessWidget {
                       top: false,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (i, b) in bas.indexed) ...[
-                              if (i > 0) const SizedBox(height: 8),
-                              b,
+                        child: SousLeMot(
+                          ecart: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (i, b) in bas.indexed) ...[
+                                if (i > 0) const SizedBox(height: 8),
+                                b,
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),

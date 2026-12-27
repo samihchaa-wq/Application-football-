@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
 
 const _mot = 'C’est enregistré.';
 
@@ -128,6 +129,27 @@ void main() {
     await _pose(t);
     final bouton = t.getRect(find.byType(NuitBouton));
     expect(_bulle(t).bottom, bouton.top - 10 - 10);
+  });
+
+  testWidgets('au-dessus des boutons du bilan de saison', (t) async {
+    await _ouvre(
+      t,
+      SceneNuit(
+        titre: 'Bilan',
+        surFerme: () {},
+        corps: const SizedBox(),
+        bas: [_bouton('Partager'), _bouton('Quitter')],
+      ),
+      onglet: null,
+    );
+    ScaffoldMessenger.of(_ici).showSnackBar(
+      const SnackBar(content: Text(_mot)),
+    );
+    await t.pumpAndSettle();
+    expect(
+      _bulle(t).bottom,
+      lessThan(t.getRect(find.byType(NuitBouton).first).top),
+    );
   });
 
   testWidgets('il laisse passer les touches', (t) async {
