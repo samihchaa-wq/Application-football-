@@ -274,6 +274,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
         : _noOpenSeason
             ? const NuitSeule(
                 key: Key('waitlist-no-season'),
+                ton: NuitTon.clair,
                 icone: NuitIcones.calendarMonth,
                 titre: 'Aucune saison ouverte',
                 texte: 'La liste d’attente apparaîtra dès qu’une saison sera '
@@ -283,6 +284,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
                 ? NuitPanne(texte: _error!, surReessaie: _load)
                 : waitlist == null || _entries.isEmpty
                     ? NuitSeule(
+                        ton: NuitTon.clair,
                         icone: NuitIcones.groupe,
                         titre: 'Aucun joueur dans la saison',
                         texte: widget.editable

@@ -192,6 +192,7 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
       enfants: [
         if (panne)
           const NuitSeule(
+            ton: NuitTon.clair,
             icone: NuitIcones.erreur,
             titre: 'Connexion temporairement indisponible',
             texte: 'Ta session est toujours active, mais ton profil ne se '
@@ -199,6 +200,7 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
           )
         else
           const NuitSeule(
+            ton: NuitTon.clair,
             icone: NuitIcones.hourglass,
             titre: 'Compte en attente de validation',
             texte: 'Un responsable doit encore accepter ton inscription.',
@@ -212,7 +214,7 @@ class _AuthLoadingPageState extends ConsumerState<AuthLoadingPage> {
             occupe: auth.isLoading,
             onTap: controleur.refreshProfile,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           NuitBouton.noir(
             'Se déconnecter',
             onTap: auth.isLoading ? null : controleur.signOut,

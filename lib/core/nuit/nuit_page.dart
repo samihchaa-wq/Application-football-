@@ -112,7 +112,11 @@ class _NuitPageState extends State<NuitPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MorceauNuit(PieceNuit.entete, child: _entete()),
+                // Ni retour, ni titre, ni bouton : pas de bandeau vide.
+                if (widget.retour ||
+                    widget.titre.isNotEmpty ||
+                    widget.actions.isNotEmpty)
+                  MorceauNuit(PieceNuit.entete, child: _entete()),
                 if (widget.fixe != null) widget.fixe!,
                 Expanded(
                   child: MorceauNuit(

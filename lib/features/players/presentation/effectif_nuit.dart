@@ -23,6 +23,8 @@ class NuitRecherche extends StatelessWidget {
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(25),
           borderSide: trait,
+          // Rien de plus à côté du texte.
+          gapPadding: 0,
         );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -48,7 +50,8 @@ class NuitRecherche extends StatelessWidget {
               vertical: 14.5,
             ),
             prefixIcon: const Padding(
-              padding: EdgeInsets.only(left: 13, right: 9),
+              // Flutter laisse encore 4 points avant le texte.
+              padding: EdgeInsets.only(left: 13, right: 5),
               child: Icon(NuitIcones.chercher, size: 24),
             ),
             prefixIconConstraints: const BoxConstraints(minHeight: 50),
@@ -330,6 +333,7 @@ class NuitPanne extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NuitSeule(
+        ton: NuitTon.clair,
         icone: NuitIcones.sansReseau,
         titre: 'Chargement impossible',
         texte: texte,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 
 /// Les morceaux communs aux formulaires de match, aux matchs passés et aux
 /// équipes et stades, dans le nouveau design.
@@ -22,7 +24,7 @@ const _semaine = [
 /// « vendredi 25 décembre ». L'année n'est dite que si elle peut tromper :
 /// pas pour janvier prochain, oui pour un match d'il y a deux ans.
 String nuitJourSemaine(DateTime d, {bool jourSeul = false}) {
-  final ici = DateTime.now();
+  final ici = ServerClock.now().toClub();
   final jour = DateTime(d.year, d.month, d.day);
   final dans = jour.difference(DateTime(ici.year, ici.month, ici.day)).inDays;
   final evident = d.year == ici.year || (dans >= 0 && dans < 240);

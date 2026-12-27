@@ -4,6 +4,8 @@ import 'package:petit_filet/core/nuit/nuit_boites.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 
 /// Le nom et l'aide au-dessus, le champ, puis l'erreur dessous.
 class NuitCadre extends StatelessWidget {
@@ -259,12 +261,12 @@ const _jours = [
 
 /// « 13 février », « 1er mars 2027 » si l'année n'est pas celle en cours.
 String nuitJourEnMots(DateTime d, {bool annee = false}) =>
-    _jourEnMots(d, annee || d.year != DateTime.now().year);
+    _jourEnMots(d, annee || d.year != ServerClock.now().toClub().year);
 
 /// Le jour d'un match, sans son année s'il est à moins de six mois : en janvier,
 /// celui de décembre se comprend tout seul.
 String nuitJourDeMatch(DateTime d, {DateTime? maintenant}) {
-  final la = maintenant ?? DateTime.now();
+  final la = maintenant ?? ServerClock.now().toClub();
   return _jourEnMots(
     d,
     d.year != la.year && d.difference(la).inDays.abs() > 180,

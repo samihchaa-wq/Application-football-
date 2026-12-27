@@ -1,5 +1,7 @@
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:flutter/material.dart';
 
 /// Une période pendant laquelle un joueur s'est déclaré indisponible.
@@ -111,7 +113,7 @@ String formatUnavailabilityDay(DateTime day, {DateTime? today}) {
     'novembre',
     'décembre',
   ];
-  final reference = today ?? DateTime.now();
+  final reference = today ?? ServerClock.now().toClub();
   final label = '${AppFormats.dayOfMonth(day.day)} ${months[day.month - 1]}';
   return day.year == reference.year ? label : '$label ${day.year}';
 }

@@ -82,7 +82,7 @@ class _LigneAttenteNuit extends StatelessWidget {
               '$nombre',
               key: ValueKey('waitlist-count-${entry.seasonPlayerId}'),
               textAlign: TextAlign.center,
-              style: NuitTexte.grand,
+              style: NuitTexte.grand.enFort.enChiffres,
             ),
           )
         : _PasNuit(
@@ -108,7 +108,7 @@ class _LigneAttenteNuit extends StatelessWidget {
             child: Text(
               '$rang',
               textAlign: TextAlign.center,
-              style: NuitTexte.texte.enDemi,
+              style: NuitTexte.texte.enDemi.enChiffres,
             ),
           ),
           const SizedBox(width: 8),

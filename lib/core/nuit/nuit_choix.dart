@@ -160,40 +160,44 @@ class NuitTuile extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        container: true,
-        button: true,
-        selected: choisi,
-        child: Opacity(
-          opacity: onTap == null ? .42 : 1,
-          child: Material(
-            color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
-            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onTap,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 50),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                alignment: Alignment.center,
-                child: child ??
-                    ((texte ?? '').contains(' ')
-                        ? Text(
-                            texte!,
-                            textAlign: TextAlign.center,
-                            style: NuitTexte.texte,
-                          )
-                        // Un mot seul rétrécit au lieu de se couper en deux.
-                        : FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(texte ?? '', style: NuitTexte.texte),
-                          )),
-              ),
+  Widget build(BuildContext context) {
+    final style = choisi
+        ? NuitTexte.texte.copyWith(color: Colors.white)
+        : NuitTexte.texte;
+    return Semantics(
+      container: true,
+      button: true,
+      selected: choisi,
+      child: Opacity(
+        opacity: onTap == null ? .42 : 1,
+        child: Material(
+          color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              alignment: Alignment.center,
+              child: child ??
+                  ((texte ?? '').contains(' ')
+                      ? Text(
+                          texte!,
+                          textAlign: TextAlign.center,
+                          style: style,
+                        )
+                      // Un mot seul rétrécit au lieu de se couper en deux.
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(texte ?? '', style: style),
+                        )),
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Une case à cocher (ou ronde, s'il n'y a qu'une réponse) : toute la ligne se
@@ -299,6 +303,7 @@ class NuitInterrupteur extends StatelessWidget {
     required this.onChange,
     this.dit,
     this.marge = 0,
+    this.serre = false,
     this.aide,
     super.key,
   });
@@ -308,6 +313,9 @@ class NuitInterrupteur extends StatelessWidget {
   /// De chaque côté : `NuitMesures.marge` quand la ligne touche les bords de
   /// sa bulle, dans [NuitLignes].
   final double marge;
+
+  /// Seul sous autre chose, pas dans une liste de réglages : un peu plus bas.
+  final bool serre;
   final String? dit;
 
   /// Une aide faite ailleurs, sous le texte.
@@ -318,6 +326,7 @@ class NuitInterrupteur extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final duree = NuitMouvement.dureeDe(context);
+    final haute = marge > 0 && !serre;
     return MergeSemantics(
       child: Semantics(
         toggled: valeur,
@@ -327,10 +336,10 @@ class NuitInterrupteur extends StatelessWidget {
           child: Opacity(
             opacity: onChange == null ? .42 : 1,
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: marge > 0 ? 58 : 50),
+              constraints: BoxConstraints(minHeight: haute ? 58 : 50),
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  vertical: marge > 0 ? 9 : 6,
+                  vertical: haute ? 9 : 6,
                   horizontal: marge,
                 ),
                 child: Row(

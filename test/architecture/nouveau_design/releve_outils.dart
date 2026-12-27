@@ -194,6 +194,29 @@ String releve(Finder racine) {
         );
       }
     }
+    // Le fond d'un champ : son dessin est privé à Flutter.
+    if ('${barre.runtimeType}' == '_BorderContainer' &&
+        o is RenderBox &&
+        o.hasSize) {
+      final place = MatrixUtils.transformRect(
+        o.getTransformTo(null),
+        Offset.zero & o.size,
+      );
+      final opacite = voit(o, place);
+      final champ = barre as dynamic;
+      final tour = champ.border;
+      if (opacite != null) {
+        boite(
+          o,
+          BoxDecoration(
+            color: champ.fillColor as Color?,
+            borderRadius: tour is OutlineInputBorder ? tour.borderRadius : null,
+          ),
+          place,
+          opacite,
+        );
+      }
+    }
     if (barre is Ink && o is RenderBox && o.hasSize) {
       final place = MatrixUtils.transformRect(
         o.getTransformTo(null),

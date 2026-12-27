@@ -112,12 +112,16 @@ class _RosterNuitState extends ConsumerState<_RosterNuit> {
         enfants: [
           if (aucune)
             const NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.calendarMonth,
               titre: 'Aucune saison ouverte',
             )
           else if (lecture.hasError && !lecture.isLoading)
             NuitPanne(
-              texte: humanizeError(lecture.error!),
+              texte: phraseDePanne(
+                lecture.error!,
+                'L’effectif n’a pas pu s’ouvrir. Réessaie.',
+              ),
               surReessaie: () => saison == null
                   ? ref.invalidate(openSeasonIdProvider)
                   : ref.invalidate(rosterProvider(saison)),
@@ -144,6 +148,7 @@ class _RosterNuitState extends ConsumerState<_RosterNuit> {
       enfants: joueurs.isEmpty
           ? const [
               NuitSeule(
+                ton: NuitTon.clair,
                 icone: NuitIcones.groupe,
                 titre: 'Effectif vide',
                 texte: 'Les joueurs apparaîtront ici dès qu’un responsable '

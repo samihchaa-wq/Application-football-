@@ -453,6 +453,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
             NuitPanne(texte: _error!, surReessaie: _loadMatches)
           else
             const NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.calendarMonth,
               titre: 'Aucun match à venir',
               texte: 'Crée un match pour y ajouter un invité.',
@@ -600,6 +601,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
               NuitInterrupteur(
                 texte: 'Montrer les invités archivés',
                 marge: NuitMesures.marge,
+                serre: true,
                 valeur: _showArchived,
                 onChange: (v) => setState(() => _showArchived = v),
               ),

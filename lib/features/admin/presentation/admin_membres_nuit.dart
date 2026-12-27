@@ -30,7 +30,10 @@ class _MembresNuitState extends ConsumerState<_MembresNuit> {
         enfants: [
           if (lecture.hasError && !lecture.isLoading)
             NuitPanne(
-              texte: humanizeError(lecture.error!),
+              texte: phraseDePanne(
+                lecture.error!,
+                'L’effectif n’a pas pu s’ouvrir. Réessaie.',
+              ),
               surReessaie: () => ref.invalidate(adminDashboardProvider),
             )
           else
@@ -101,6 +104,7 @@ class _MembresNuitState extends ConsumerState<_MembresNuit> {
   List<Widget> _demandes(List<AdminProfileItem> demandes) => demandes.isEmpty
       ? const [
           NuitSeule(
+            ton: NuitTon.clair,
             icone: NuitIcones.valide,
             titre: 'Aucun compte en attente',
             texte: 'Envoie le lien d’inscription à tes joueurs : leurs '
@@ -198,6 +202,7 @@ class _MembresNuitState extends ConsumerState<_MembresNuit> {
       if (vus.isEmpty && !seul) const NuitAucunJoueur(),
       if (seul)
         const NuitSeule(
+          ton: NuitTon.clair,
           icone: NuitIcones.groupe,
           titre: 'Tu es seul pour l’instant',
           texte: 'Envoie le lien d’inscription à tes joueurs.',
