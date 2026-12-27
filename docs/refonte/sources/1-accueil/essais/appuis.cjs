@@ -23,12 +23,25 @@ function jouer(hz,n){
  c.moi=c.j[0];c.moi.toi=true;PF.still=true;c.faceLocale();PF.still=false;
  for(const j of c.j){[j.x,j.y]=c.xy(j.p);j.d=Math.atan2(-j.y,-j.x)}
  const bilan=[];
- let ancrages=0,appels=0;
+ let ancrages=0,appels=0,offres=0;
  for(let i=0;i<36*hz;i++){
   c.step(1/hz);
   const b=c.b,j=b.vers;
   assert([b.x,b.y,b.z,...c.j.flatMap(q=>[q.x,q.y,q.d])].every(Number.isFinite));
   assert(b.z>=0&&Math.sin(c.moi.d)>0);
+  for(const q of c.j){
+   const offre=q.offre;
+   if(!offre)continue;
+   assert(q!==b.vers&&q!==b.chez&&q.p===offre.p);
+   const p=(c.t-offre.t)/offre.duree;
+   if(p>.93&&p<1.10&&!offre.verifie){
+    assert(Math.hypot(q.x-offre.x,q.y-offre.y)<.003*c.Tj);
+    assert(q.pieds.p.every(pied=>!pied.h));
+    if(Math.hypot(q.x-offre.x0,(q.y-offre.y0)*2)>.085*c.Tj)offres++;
+    offre.verifie=true;
+   }
+   if(p>.06&&p<.87)assert(q.pieds.p.some(pied=>!(pied.h>.003)));
+  }
   if(j&&j.appel?.entree){
    const a=j.appel,u=(c.t-a.t)/a.duree;
    if(!a.vu){
@@ -46,13 +59,15 @@ function jouer(hz,n){
     ancrages++;
    }
   }
-  if((i+1)%hz===0)bilan.push([b.e?.n,b.x,b.y,b.z,c.moi.d,appels]);
+  if((i+1)%hz===0)bilan.push([b.e?.n,b.x,b.y,b.z,c.moi.d,appels,offres,
+   ...c.j.flatMap(q=>[q.x,q.y,q.d])]);
  }
  assert(ancrages>hz&&appels>=4);
+ assert(n===2?offres===0:offres>0);
  return bilan;
 }
 for(const n of [2,6,12,22]){
  const reference=jouer(120,n);
  for(const hz of [30,60])assert.deepEqual(jouer(hz,n),reference);
 }
-console.log('Approches et appuis fixes vérifiés à 30, 60 et 120 Hz dans quatre groupes.');
+console.log('Démarquages, approches et appuis fixes vérifiés à 30, 60 et 120 Hz dans quatre groupes.');

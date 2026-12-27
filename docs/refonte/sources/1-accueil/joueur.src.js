@@ -49,6 +49,23 @@ function pieces(max,S,N){
     uniform vec4 uBalle;
     void main(){
      vec3 c=tons(motif(vC),normalize(vN));
+     if(uJeu>.5){
+      // Relief très doux sur le tissu. Les plis suivent les coordonnées
+      // du torse. Estomper les petits détails à distance.
+      float pixel=fwidth(vM.y);
+      float detail=1.-smoothstep(.056,.146,pixel);
+      if(vM.w>.5&&vM.w<4.5){
+       float pli=vM.y+.145*vM.x*vM.x-.067*vM.x;
+       float bord=smoothstep(.72,1.10,vM.y);
+       float angle=sin(pli*31.)+.42*sin(pli*48.+2.*vM.x);
+       c*=1.-.145*bord+.062*detail*angle*(1.-smoothstep(.0,.56,pli));
+      }else if(vM.w>9.5&&vM.w<10.5){
+       float lacet=1.-smoothstep(.012,.036,abs(fract(vM.y*7.+.15)-.5)/7.);
+       float centre=1.-smoothstep(.38,.51,abs(vM.x));
+       float haut=smoothstep(.30,.5,vM.y)*(1.-smoothstep(.68,.75,vM.y));
+       c+=vec3(.245)*detail*centre*haut*lacet*step(.32,vM.z);
+      }
+     }
      if(uBalle.w>.001){
       // Occlusion locale au contact, en unités de rayon du ballon.
       vec3 delta=(uBalle.xyz-vMonde)/uBalle.w;
@@ -230,10 +247,24 @@ function corps(o){
       if(o.cheville){
         const v=ma.map((x,i)=>(x-co[i])/BR);
         v[1]-=.29;v[2]+=.14;
-        const l=.026/hyp(...v);
+        const geste=(o.coude||0)*g;
+        if(o.ombre){
+          // Le poignet se détend après le coude sans casser la ligne
+          // de l'avant-bras. Même palette et même volume de main.
+          v[0]-=g*(.052+.11*geste);
+          v[1]+=.15*geste;v[2]+=.083*geste;
+        }
+        const l=(o.ombre?.041:.026)/hyp(...v);
         for(let i=0;i<3;i++)bout[i]=ma[i]+v[i]*l;
       }
-      seg(ma,bout,.053,.047,pe);
+      if(o.ombre){
+        seg(ma,bout,.049,.043,pe,.92);
+        if(fin){
+          const a=mel(ma,bout,.51),u=mel(ma,bout,.97);
+          a[0]-=g*.021;a[2]+=.023;u[0]-=g*.024;u[2]+=.034;
+          seg(a,u,.022,.018,pe,1,1,.29);
+        }
+      }else seg(ma,bout,.053,.047,pe);
     }
   }
   /* tête : elle suit le ballon des yeux */
@@ -259,14 +290,31 @@ function corps(o){
 const PEAU=(r,h)=>{const a=.0346-r*r-(h+.050)*(h+.050),b=.0458-r*r-(h-.030)*(h-.030);return Math.max(a>0?.014+Math.sqrt(a):0,b>0?-.004+Math.sqrt(b):0)+.001};
 function visage(seg,tet,H,o,X,bl,cha){
   const t=o.t,V=(r,h,e=0)=>H(r,h,PEAU(r,h)+e),noir=C('#17100c'),cil=(t*.31+o.id*.37)%1<.035,so=C(o.ch==='#c9963f'?'#8a6535':o.ch==='#8d8d8d'?'#666a6c':'#17100c'),lev=C('#5c211b');
+  // Un regard très court précède la tête. Paupières décalées d'un
+  // joueur à l'autre, sourcils relevés sur les balles hautes.
+  const jeu=!!o.ombre,hauteur=clamp(o.leve||0,-.7,.7);
+  const attention=o.veille?.pret||0,joie=Math.abs(o.veille?.joie||0);
+  const rythme=(t*(.239+.045*Math.sin(o.id*3))+o.id*.331)%1;
+  const ferme=jeu?smooth(.938,.973,rythme)*(1-smooth(.975,1,rythme))*(1-.98*attention):Number(cil);
+  const regard=jeu?clamp(o.hd||0,-1,1)*.008:0;
+  const haut=jeu?.011*hauteur:0;
   for(const g of[-1,1]){
-    if(cil)seg(V(g*.054,.022,.002),V(g*.102,.022,.002),.0085,.0085,noir,1,1,0);
-    else{tet(V(g*.079,.006,-.008),V(g*.079,.044,-.010),.0275,.0275,noir,1,1,0);seg(V(g*.079-.009,.046,.018),V(g*.079-.009,.047,.018),.0095,.0095,C(BLANC),1,1,0)}
-    seg(V(g*.046,.097),V(g*.112,.093),.0125,.0100,so,1,1,0);
+    const x=g*.079+regard,y=.025+haut,ouvert=1-ferme;
+    if(ferme>.86)seg(V(x-.025,y,.002),V(x+.023,y,.002),.0085,.0085,noir,1,1,0);
+    else{
+      const r=.0275-.013*ferme;
+      tet(V(x,y-.019*ouvert,-.008),V(x,y+.019*ouvert,-.010),r,r,noir,1,1,0);
+      if(ouvert>.26){
+        const h=y+.021*ouvert;
+        seg(V(x-.009,h,.018*ouvert),V(x-.009,h+.001,.018*ouvert),.0095*ouvert,.0095*ouvert,C(BLANC),1,1,0);
+      }
+    }
+    const sourcil=jeu?.016*hauteur+.007*joie-.012*ferme:0;
+    seg(V(g*.046,.097+sourcil-.008*attention),V(g*.112,.093+sourcil),.0125,.0100,so,1,1,0);
     seg(V(g*.122,-.036,-.012),V(g*.126,-.034,-.012),.026,.026,MELE(o.peau,'#e0483c',.22),1,1,0)}
   seg(V(0,-.010,-.006),V(0,-.022,-.004),.016,.021,TEINTE(o.peau,.90),1,1,0);
-  const y=-.066,q=o.cf===2||o.cf===11?.020:.001;
-  seg(V(-.040,y+.010,q),V(-.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(-.014,y-.002,q),V(.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(.014,y-.002,q),V(.040,y+.010,q),.0085,.0085,lev,1,1,0);
+  const y=-.066+.003*joie,q=o.cf===2||o.cf===11?.020:.001;
+  seg(V(-.040,y+.010+.012*joie,q),V(-.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(-.014,y-.002,q),V(.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(.014,y-.002,q),V(.040,y+.010+.012*joie,q),.0085,.0085,lev,1,1,0);
   /* l'écusson du club, sur le cœur */
   if(!cha)seg(X(-.072,-.142,.130),X(-.072,-.168,.132),.023,.012,bl,.5,1,0);
 }

@@ -8,9 +8,20 @@ Les mêmes petits personnages, leur silhouette et leur tenue. Travailler le mouv
 
 À plusieurs, une possession dure de 1 au niveau du joueur en touches. En une touche, choisir directement un renvoi compatible. Dès deux touches, réception puis renvoi, avec zéro à trois gestes sur place entre les deux. Un blocage puis sa libération comptent ensemble. Le niveau 5 permet une passe directe. Le mode solo possède sa propre logique. Laisser le générateur choisir les enchaînements compatibles.
 
+## V9 · Jeu libre, appuis et trajectoires
+
+Partir du dernier commit de `claude/eager-meitner-aiuk3o`. La V9 prolonge la [V8](https://github.com/samihchaa-wq/Application-football-/commit/7d3d4da876de6fdb8f4b0a54649a159023470e4b). Les commandes du comparateur restent dans la démo privée. Aucun changement de compte, de maillot, d'achat ou de réglage.
+
+- La durée et le sommet du lob tiennent compte de la distance, des hauteurs, de l'orientation et du geste. Le freinage horizontal est normalisé pour conserver les deux contacts. L'axe de rotation vient du passeur. Un ballon croisé contourne le côté de la jambe d'appui.
+- Les voisins se proposent en deux pas décalés. La passe privilégie les joueurs ouverts. Quand le cercle est serré, on tient compte des partenaires sur le trajet et de la place nécessaire pour recevoir. Les points de contact sont déterminés avant le départ du ballon.
+- Le genou porteur absorbe la descente. Au ciseau, la cheville revient devant la hanche avant de se replier. Les bras dégagent le passage du coup du foulard et du clipper. Regard, paupières, poignets et éclairage du tissu sont plus détaillés dans le cercle.
+- En jeu libre, les poids sont dans `LONGUEURS` et `USAGE` de `terrain.js`. Les historiques sont locaux à la scène et au joueur. Une figure avancée par possession au maximum, puis une possession plus simple. Au moins quatre possessions ordinaires ou sans nouvelle acrobatie entre les grands gestes aériens. Le catalogue garde les 11 réceptions, 17 gestes sur place et 17 renvois.
+- Pour rejouer la mesure, le test `essais/bresilienne.cjs` enchaîne 20 000 possessions à six joueurs de niveau 5. Il mesure 5 287 passes directes, 776 séquences à cinq touches, 1 422 séquences avec blocage et 708 avec ciseau, bicyclette ou scorpion. Ce sont les résultats du tirage déterministe de ce test. Les fréquences en session varient.
+- Sur téléphone, tester d'abord le jeu libre à vitesse normale. Pour comparer le même mouvement, choisir les figures imposées et alterner entre V8 et V9. Contrôler aussi les lobs entre voisins et le placement de l'avatar local à 22. Dernières vérifications à faire dans la WebView Flutter sur un appareil réel avant fusion.
+
 ## V8 · Appuis, contacts et lecture du jeu
 
-La V8 inclut la V7, sur la branche `claude/eager-meitner-aiuk3o`. Reprendre cette version directement. La démo privée contient un comparateur et une caméra de gros plan. Ces commandes restent hors de l’accueil.
+La V8 inclut la V7, sur la branche `claude/eager-meitner-aiuk3o`. La démo privée contient un comparateur et une caméra de gros plan. Ces commandes restent hors de l’accueil.
 
 - Le temps d’attente dépend du lob. Les deux pas de réception gardent leur cadence. Le joueur se charge sur l’appui opposé, cherche le partenaire du regard puis revient au ballon. La pointe reste au sol quand le talon se lève.
 - Le contrôle poitrine se joue plus bas. Sur les jongles du pied, le bassin recule et la hanche s’ouvre pour dégager le tibia. Le ciseau se prépare du côté qui évite de masquer le ballon derrière la tête. La talonnade reste derrière le joueur.
@@ -71,4 +82,4 @@ git diff -- "$D/scene3d.js"
 diff -u docs/refonte/valides/1-accueil.html /tmp/accueil-petit-filet.html
 ```
 
-Dernier contrôle local réussi, 25 000 séquences, 562 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos restent dans la bibliothèque privée de Samih.
+Dernier contrôle local réussi, 25 000 séquences, 637 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos restent dans la bibliothèque privée de Samih.

@@ -119,8 +119,8 @@ function ballon(){ /* vingt faces blanches, douze noires, coutures */
   const W=512,Hh=256,cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d'),I=x.createImageData(W,Hh),d=I.data;
   for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const v=j/Hh*PI,uu=i/W*TAU,X=-Math.cos(uu)*Math.sin(v),Yy=Math.cos(v),Zz=Math.sin(uu)*Math.sin(v);let b=-9,b2=-9,p=0;for(const c of F){const q=(X*c[0]+Yy*c[1]+Zz*c[2])*c[3];if(q>b){b2=b;b=q;p=c[4]}else if(q>b2)b2=q}
     const co=clamp((.016-(b-b2))/.008),a=lerp(p?24:252,40,co*.9),o=(j*W+i)*4;d[o]=a;d[o+1]=a+(p?4:0);d[o+2]=a+(p?8:0);d[o+3]=255}
-  x.putImageData(I,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const s=new T.SphereGeometry(1,28,20);
-  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
+  x.putImageData(I,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const s=new T.SphereGeometry(1,40,28);
+  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){vec3 n=normalize(vN);vec3 cuir=texture2D(uC,vU).rgb;vec3 c=tons(cuir,n);if(uJeu>.5){float bord=1.-smoothstep(.0,.48,abs(n.y));c*=1.-.15*bord;vec3 pente=vec3(dFdx(cuir.r),0.,dFdy(cuir.r));c+=vec3(.09*dot(pente,vec3(-.72,0.,.67))+.13*pow(max(0.,dot(n,normalize(vec3(-.31,.73,-.60)))),24.));}gl_FragColor=vec4(max(c,vec3(0.)),1.);\n#include <colorspace_fragment>\n}'}));
   const b=new T.Mesh(s,new T.MeshBasicMaterial({color:'#17241b',side:T.BackSide}));R.ballon=m;R.ballonB=b;R.sc.add(m,b)}
 
 /* un point du décor, couché comme les joueurs */
@@ -133,7 +133,10 @@ function volumesBallon(c,b,cs,sn){
  // En longeant une surface on conserve le côté déjà pris, puis on
  // rejoint progressivement la parabole une fois l'obstacle dépassé.
  const avant=b.ecartement,dt=avant?c.t-avant.t:1;
- const mem=dt>=0&&dt<.12?Math.exp(-dt*29):0;
+ // La correction du contact précédent ne doit pas suivre le ballon
+ // sur le geste suivant. Rendre la main au solveur avant la frappe.
+ const proche=b.m==='air'?Math.min(b.t,b.T-b.t):.10;
+ const mem=dt>=0&&dt<.12?Math.exp(-dt*29)*smooth(.0,.046,proche):0;
  let X=x,Y=y,Z=z;
  if(mem){X+=avant.x*mem;Y+=avant.y*mem;Z+=avant.z*mem}
  const segments=[];
@@ -147,14 +150,17 @@ function volumesBallon(c,b,cs,sn){
  function placer(B){
   // Projeter le centre de la sphère hors des segments arrondis.
   // Plusieurs passages permettent de traiter la jonction pied/tibia.
-  for(let i=0;i<6;i++){
+  // Aux jonctions bras / maillot et cuisse / tibia le point
+  // projeté sur un premier volume peut rentrer dans le second.
+  // Sortir dès convergence, prolonger seulement un contact multiple.
+  for(let i=0;i<20;i++){
    let bouge=false;
    for(const {a,u,v,w,l,r,s} of segments){
     const t=l?clamp(((X-a[0])*u+(Y-a[1])*v+(Z-a[2])*w)/l):0;
     const dx=X-a[0]-t*u,dy=Y-a[1]-t*v,dz=Z-a[2]-t*w;
     const D=dx*dx+dy*dy+dz*dz;
     const R=rayon+lerp(r,s,t);
-    if(D>=R*R)continue;
+    if(D>=R*R-1e-8)continue;
     const d=Math.sqrt(D);
     if(d<1e-6){Y+=R;bouge=true;continue}
     const k=(R-d)/d;
@@ -425,8 +431,13 @@ Object.assign(PF.terrain,{
    const axe=c.axeB||(c.axeB=new T.Vector3()),delta=c.deltaB||(c.deltaB=new T.Quaternion());
    const vitesse=b.m==='air'?b.da:b.m==='tenu'?.55*Math.sin(t*5):b.m==='perdu'?b.da:0;
    if(vitesse){
-    axe.set(Math.sin(b.dir),b.m==='air'?(b.effet?clamp(-4.6*b.effet,-.72,.72):.16*(b.e?.g||1)):0,-Math.cos(b.dir)).normalize();
-    rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*dt)).normalize()
+    if(b.m==='air'&&b.axeVol!==undefined){
+     // Axe de rétro ou de lift dans le même repère incliné que le joueur.
+     const x=Math.sin(b.axeVol)*b.sens,z=-Math.cos(b.axeVol)*b.sens;
+     axe.set(x,z*SI+b.rotation*CO,z*CO-b.rotation*SI).normalize();
+    }else axe.set(Math.sin(b.dir),0,-Math.cos(b.dir)).normalize();
+    const amorti=b.m==='air'?Math.exp(-.164*b.t):1;
+    rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*amorti*dt)).normalize()
    }
   }
   /* le ballon du cercle roule vraiment */
