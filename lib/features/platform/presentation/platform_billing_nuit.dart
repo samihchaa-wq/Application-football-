@@ -250,7 +250,7 @@ class PlatformClubNuit extends ConsumerWidget {
       context,
       titre: 'Paiement de ${formatEuros(p.amountCents)}',
       texte: [
-        '${_moyen(p.method)}, le ${platformDay(p.receivedOn)}.',
+        '${_moyen(p.method)}, le ${_jour(p.receivedOn)}.',
         if (p.periodEnd != null) 'Payé jusqu’au ${platformDay(p.periodEnd)}.',
         p.invoiceNumber == null
             ? 'Facture en attente.'
@@ -442,7 +442,7 @@ class GestFeuille extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           NuitDuo(
             NuitBouton.noir(
               'Annuler',
@@ -488,6 +488,7 @@ class _Cases<T> extends StatelessWidget {
                       child: j < choix.length
                           ? NuitTuile(
                               key: ValueKey('gest-${choix[j].$1}'),
+                              haut: 48,
                               texte: choix[j].$2,
                               choisi: choix[j].$1 == valeur,
                               onTap: () => onChange(choix[j].$1),
@@ -627,7 +628,9 @@ extension _RemboursementNuit on _RefundDialogState {
           nom: 'Comment',
           choix: [
             if (widget.payment.refundableByCard) ('carte', 'Sur la carte'),
-            for (final e in platformPaymentMethods.entries) (e.key, e.value),
+            for (final e in platformPaymentMethods.entries)
+              if (e.key != 'autre' || !widget.payment.refundableByCard)
+                (e.key, e.value),
           ],
           valeur: _method,
           onChange: (v) => redessine(() => _method = v),
@@ -674,7 +677,7 @@ extension _TarifNuit on _TermsDialogState {
             aide: 'Visible par toi seul.',
             controleur: _notes,
             max: 2000,
-            lignes: 3,
+            grandit: true,
           ),
         ],
       );
@@ -696,7 +699,7 @@ extension _AdresseNuit on _BillingDetailsDialogState {
             aide: 'Vide : l’adresse donnée par le club sert.',
             controleur: _address,
             max: 300,
-            lignes: 2,
+            grandit: true,
           ),
         ],
       );

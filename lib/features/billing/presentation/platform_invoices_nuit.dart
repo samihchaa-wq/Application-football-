@@ -232,7 +232,7 @@ extension _FeuilleVendeurNuit on _SellerDialogState {
             nom: 'Adresse',
             controleur: _address,
             max: 300,
-            lignes: 2,
+            grandit: true,
           ),
           NuitChamp(
             champKey: const Key('platform-invoice-seller-siret'),
@@ -274,7 +274,7 @@ extension _FeuilleClubNuit on _BuyerDialogState {
             exemple: 'Rue, code postal, ville',
             controleur: _address,
             max: 300,
-            lignes: 2,
+            grandit: true,
             erreur: _faute ? 'Écris l’adresse complète du club.' : null,
           ),
         ],

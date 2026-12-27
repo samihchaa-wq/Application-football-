@@ -369,7 +369,9 @@ extension _Nuit on _PlatformControlPageState {
     final choix = await nuitFeuille<String>(
       context,
       titre: a.title,
-      texte: '${_ditAlerte(a)}\n${a.nextStep}',
+      texte: '${_ditAlerte(a)} ${a.regleChezStripe ? 'Règle le problème sur le '
+              'site de Stripe' : 'Règle le problème'}, puis marque l’alerte comme '
+          'traitée : elle disparaîtra de la liste.',
       contenu: (context) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -254,6 +254,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
               'received_on': '2026-01-15',
               'period_end': '2027-01-15T10:00:00Z',
               'stripe_fee_cents': 136,
+              'stripe_receipt_url': 'https://example.com/recu',
               'refundable_by_card': true,
               'invoice_number': 'PF-2026-0001',
               'invoice_status': 'issued'
@@ -367,6 +368,10 @@ Future<void> _nouveau(
   await photo(t, 'gest-accueil');
   await touche(find.text('Paiement en échec'));
   await photo(t, 'gest-alerte');
+  expect(
+    find.textContaining('elle disparaîtra de la liste.'),
+    findsOneWidget,
+  );
   await ouvre(1100);
   await touche(rub('Services'));
   await photo(t, 'gest-services');
@@ -385,6 +390,9 @@ Future<void> _nouveau(
   await photo(t, 'gest-reglages');
   await touche(find.text('Modifier l’offre'));
   await photo(t, 'gest-offre');
+  await touche(find.text('Annuler').last);
+  await touche(find.text('Compléter mes coordonnées'));
+  await photo(t, 'gest-coordonnees');
   await ouvre(1900);
   await touche(rub('Plus'));
   await touche(find.text('Caisse'));
@@ -395,13 +403,21 @@ Future<void> _nouveau(
   for (final (b, n) in [
     ('Noter un paiement reçu', 'gest-paie'),
     ('Offrir une période', 'gest-offrir'),
+    ('Tarif et note', 'gest-tarif'),
+    ('Adresse de facturation', 'gest-adresse'),
+    ('Suspendre l’accès', 'gest-suspendre'),
     ('15 janvier 2026', 'gest-paiement'),
   ]) {
     await touche(find.text(b).last);
     await photo(t, n);
+    if (n == 'gest-offrir') feuilleBoutons(t, 399);
+    if (n == 'gest-tarif' || n == 'gest-adresse') feuilleBoutons(t, 341);
     if (n == 'gest-paiement') {
+      expect(find.textContaining('le 15 janvier 2026.'), findsOneWidget);
+      expect(find.text('Reçu de la carte'), findsOneWidget);
       await touche(find.text('Rembourser'));
       await photo(t, 'gest-rembourse');
+      expect(find.text('Autre'), findsNothing);
       await t.enterText(find.byType(EditableText).first, '500');
       await touche(find.text('Rembourser').last);
       await photo(t, 'gest-rembourse-trop');
@@ -416,6 +432,11 @@ Future<void> _nouveau(
     await touche(rub('Clubs'));
     await touche(find.text(club));
     await photo(t, n);
+    final essai = n == 'gest-essai';
+    await touche(
+      find.text(essai ? 'Prolonger l’essai' : 'Rouvrir l’accès').last,
+    );
+    await photo(t, essai ? 'gest-prolonger' : 'gest-rouvrir');
   }
   for (final (cas, n, mot) in [
     (_Cas.calme, 'gest-calme', 'Rien à traiter'),
