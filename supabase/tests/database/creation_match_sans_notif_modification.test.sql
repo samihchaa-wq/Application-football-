@@ -126,7 +126,7 @@ select results_eq(
   $$select replace(message, 'JOUR', to_char((now() + interval '4 days') at time zone 'Europe/Paris', 'DD/MM'))
     from (values
       (1, 'Maillot pour le match du JOUR contre Adversaire création : Rouge du dimanche.'),
-      (2, 'Maillot pour le match du JOUR contre Adversaire création : Extérieur.'),
+      (2, 'Maillot pour le match du JOUR contre Adversaire création : Maillot 2.'),
       (3, 'Maillot pour le match du JOUR contre Adversaire création : chasuble verte.'),
       (4, 'Plus de consigne de maillot pour le match du JOUR contre Adversaire création.'),
       (5, 'Le match du JOUR contre Adversaire création se jouera à l’extérieur.')

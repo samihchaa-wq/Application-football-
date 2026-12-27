@@ -120,7 +120,15 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   « nouveau badge », comme pour les autres (27/12).
 - **Maillot d'un nouveau match** : pas de maillot « à domicile ». Le maillot 1
   du club est choisi d'avance, où que l'on joue ; le coach peut en prendre un
-  autre (27/12).
+  autre (27/12). Un maillot que le club n'a pas nommé s'appelle « Maillot 1 »,
+  plus « Domicile » (27/12, au soir).
+- **Réglages enlevés** : dès qu'un club passe au nouveau design, ses anciennes
+  valeurs ne comptent plus, la règle fixe s'applique (27/12, au soir).
+- **Nom court du club** : plus demandé dans le nouveau design, qui ne
+  l'affiche nulle part (27/12, au soir).
+- **Pas de nouveauté pour l'instant** : réponse aux événements, coupe, cartons
+  et entraînements proposés le 27/12 au soir, non retenus. Ne pas les faire
+  sans une nouvelle demande.
 
 ## Données et sécurité
 - Aucune écriture sur la base, les secrets ou les comptes d'AS Grinta

@@ -44,6 +44,16 @@ select is(
   'les maillots anciens sans couleur gardien restent lisibles'
 );
 
+select is(
+  array[
+    private.match_kit_snapshot_value(null, '#AA0000', '#FFFFFF', 'france') ->> 'label',
+    private.match_kit_snapshot_value(null, '#AA0000', '#FFFFFF', 'orange') ->> 'label',
+    private.match_kit_snapshot_value(null, '#AA0000', '#FFFFFF', 'blue') ->> 'label'
+  ],
+  array['Maillot 1', 'Maillot 2', 'Maillot 3'],
+  'un maillot sans nom choisi porte un numéro, jamais un lieu'
+);
+
 select ok(
   (select relrowsecurity from pg_class
    where oid = 'public.match_kit_snapshots'::regclass),
