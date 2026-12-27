@@ -371,7 +371,7 @@
     }
   });
 
-  if ('serviceWorker' in navigator) {
+  function installServiceWorker() {
     navigator.serviceWorker.register(
       'sw.js?v=' + encodeURIComponent(asGrintaWebVersion),
       { updateViaCache: 'none' }
@@ -404,6 +404,20 @@
         if (document.visibilityState === 'visible') refreshRegistration();
       });
     }).catch(function () {});
+  }
+
+  if ('serviceWorker' in navigator) {
+    // Toute première ouverture : l'installation télécharge les icônes et, sur
+    // certains téléphones, une seconde fois tout le programme. Elle attend que
+    // l'appli soit affichée, au lieu de prendre la place de ce que la personne
+    // attend. Aux ouvertures suivantes, la vérification reste immédiate.
+    if (navigator.serviceWorker.controller) {
+      installServiceWorker();
+    } else {
+      window.addEventListener('flutter-first-frame', function () {
+        setTimeout(installServiceWorker, 4000);
+      }, { once: true });
+    }
 
     // Première installation : la page n'avait pas encore de service worker,
     // il en prend simplement le contrôle. Elle est déjà à jour, la recharger

@@ -37,14 +37,24 @@
   <meta name="apple-mobile-web-app-title" content="Petit Filet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Petit Filet</title>
+  <!-- Connexion au serveur ouverte pendant que l'appli se prépare : les
+       données du club n'attendent plus qu'elle s'établisse. -->
+  <link rel="preconnect" href="https://a-remplacer.supabase.co" crossorigin>
   <link rel="preload" as="image" href="assets/assets/images/petit_filet_logo.webp">
   <!-- Téléchargés dès l'arrivée de la page, sans attendre app_shell.js puis
        flutter_bootstrap.js (1,4 s de petits fichiers en file sur mobile).
        Les adresses reçoivent la version à la publication
        (tool/stamp_web_release.py) pour être exactement celles demandées
        ensuite, sinon le navigateur téléchargerait deux fois. -->
+  <link rel="preload" as="script" href="build_version.js">
+  <link rel="preload" as="script" href="history_swipe.js">
+  <link rel="preload" as="script" href="app_shell.js">
   <link rel="preload" as="script" href="flutter_bootstrap.js">
   <link rel="preload" as="script" href="main.dart.js">
+  <!-- Ce que le programme demande dès qu'il démarre. Les polices s'ajoutent
+       ici à la publication, sous leur adresse définitive. -->
+  <link rel="preload" as="fetch" crossorigin href="assets/AssetManifest.bin.json">
+  <link rel="preload" as="fetch" crossorigin href="assets/FontManifest.json">
   <style>
     html, body { margin: 0; width: 100%; height: 100%; background: #0B0F14; }
     img {

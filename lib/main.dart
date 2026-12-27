@@ -52,7 +52,15 @@ void main() {
       );
     };
 
-    runApp(const _BootstrapApp());
+    runApp(
+      BootstrapApp(
+        prepare: _prepare,
+        app: ProviderScope(
+          observers: [FailedReadsObserver()],
+          child: const PetitFiletApp(),
+        ),
+      ),
+    );
   }, (error, stackTrace) => AppLogger.error('flutter.zone', error, stackTrace));
 }
 
@@ -78,48 +86,64 @@ void _installIncidentSink() {
   };
 }
 
-class _BootstrapApp extends StatefulWidget {
-  const _BootstrapApp();
-
-  @override
-  State<_BootstrapApp> createState() => _BootstrapAppState();
+/// Ce qu'il faut avant d'afficher l'appli : la connexion au serveur et la
+/// session de la personne, puis l'habillage de son club.
+Future<void> _prepare() async {
+  AppConfig.validate();
+  await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabaseAnonKey,
+    // Garde-fou : une requête identique répétée en boucle est espacée et
+    // signalée au lieu de consommer le quota Supabase en silence.
+    httpClient: RequestBurstGuard(
+      http.Client(),
+      onBurst: (endpoint) => AppLogger.error(
+        'network.request_burst.$endpoint',
+        StateError('Requête répétée en boucle'),
+      ),
+    ),
+  ).timeout(const Duration(seconds: 20));
+  _installIncidentSink();
+  // Habillage du club relu avant le premier rendu : pas de passage par les
+  // couleurs par défaut.
+  await ClubIdentityCache.restore(
+    Supabase.instance.client.auth.currentUser?.id,
+  );
+  // Les URLs signées des photos déjà vues sont relues du disque pendant
+  // l'amorçage : les avatars s'affichent alors sans attente réseau.
+  unawaited(ProfilePhotoUrlCache.instance.warmUp());
 }
 
-class _BootstrapAppState extends State<_BootstrapApp> {
+/// Prépare l'appli, puis l'affiche ; ou dit pourquoi elle ne démarre pas.
+@visibleForTesting
+class BootstrapApp extends StatefulWidget {
+  const BootstrapApp({super.key, required this.prepare, required this.app});
+
+  final Future<void> Function() prepare;
+  final Widget app;
+
+  @override
+  State<BootstrapApp> createState() => _BootstrapAppState();
+}
+
+class _BootstrapAppState extends State<BootstrapApp> {
   late Future<void> _initialization;
   String? _incidentReference;
+  bool _retrying = false;
 
   @override
   void initState() {
     super.initState();
-    _initialization = _initialize();
+    // Le logo de la page reste à l'écran pendant la préparation. Une première
+    // appli dessinée juste dessous, avec le même logo, retardait la vraie.
+    WidgetsBinding.instance.deferFirstFrame();
+    _initialization =
+        _initialize().whenComplete(WidgetsBinding.instance.allowFirstFrame);
   }
 
   Future<void> _initialize() async {
     try {
-      AppConfig.validate();
-      await Supabase.initialize(
-        url: AppConfig.supabaseUrl,
-        publishableKey: AppConfig.supabaseAnonKey,
-        // Garde-fou : une requête identique répétée en boucle est espacée et
-        // signalée au lieu de consommer le quota Supabase en silence.
-        httpClient: RequestBurstGuard(
-          http.Client(),
-          onBurst: (endpoint) => AppLogger.error(
-            'network.request_burst.$endpoint',
-            StateError('Requête répétée en boucle'),
-          ),
-        ),
-      ).timeout(const Duration(seconds: 20));
-      _installIncidentSink();
-      // Habillage du club relu avant le premier rendu : pas de passage par les
-      // couleurs par défaut.
-      await ClubIdentityCache.restore(
-        Supabase.instance.client.auth.currentUser?.id,
-      );
-      // Les URLs signées des photos déjà vues sont relues du disque pendant
-      // l'amorçage : les avatars s'affichent alors sans attente réseau.
-      unawaited(ProfilePhotoUrlCache.instance.warmUp());
+      await widget.prepare();
     } catch (error, stackTrace) {
       _incidentReference = AppLogger.error(
         'bootstrap.supabase',
@@ -132,6 +156,7 @@ class _BootstrapAppState extends State<_BootstrapApp> {
 
   void _retry() {
     setState(() {
+      _retrying = true;
       _incidentReference = null;
       _initialization = _initialize();
     });
@@ -147,15 +172,11 @@ class _BootstrapAppState extends State<_BootstrapApp> {
     return FutureBuilder<void>(
       future: _initialization,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done &&
-            !snapshot.hasError) {
-          return ProviderScope(
-            observers: [FailedReadsObserver()],
-            child: const PetitFiletApp(),
-          );
-        }
+        final ready = snapshot.connectionState == ConnectionState.done;
+        if (ready && !snapshot.hasError) return widget.app;
+        if (!ready && !_retrying) return const SizedBox.shrink();
         return _BootstrapShell(
-          home: snapshot.hasError
+          home: ready
               ? IncidentErrorView(
                   title: 'Impossible de démarrer l’application',
                   message: bootstrapErrorMessage(snapshot.error),

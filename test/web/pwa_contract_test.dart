@@ -159,9 +159,7 @@ void main() {
       // servi depuis le téléphone sans risque de mélanger deux versions.
       expect(worker, contains('const VERSIONED_MAIN_JS'));
       expect(
-        worker,
-        contains("path.endsWith('/main.dart.js') && url.searchParams.has('v')"),
-      );
+          worker, contains("const fixedAddress = url.searchParams.has('v')"));
       expect(worker, contains('const kept = await caches.match(request);'));
       final versioned = worker.indexOf("url.searchParams.has('v')");
       expect(versioned, lessThan(worker.indexOf('const mustStayFresh')));
@@ -196,8 +194,10 @@ void main() {
     });
 
     test(
-        'la police des icônes vient toujours du réseau : sinon une nouvelle '
-        'icône manque après une mise à jour', () {
+        'une police sans empreinte dans son adresse vient toujours du réseau : '
+        'sinon une nouvelle icône manque après une mise à jour', () {
+      // Avec son empreinte (`?v=`), elle est gardée au téléphone : une icône
+      // en plus change l'adresse (reouverture_test.dart).
       final fresh = worker.indexOf('const mustStayFresh');
       final fallback = worker.indexOf('return staleWhileRevalidate');
       for (final rule in [
@@ -205,9 +205,8 @@ void main() {
         "path.endsWith('/FontManifest.json')",
         "path.endsWith('/AssetManifest.bin')",
       ]) {
-        final at = worker.indexOf(rule);
+        final at = worker.indexOf(rule, fresh);
         expect(at, isNonNegative, reason: rule);
-        expect(at, greaterThan(fresh), reason: rule);
         expect(at, lessThan(fallback), reason: rule);
       }
     });

@@ -18,7 +18,7 @@ void main() {
 
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
-      // L'habillage « Pelouse » porte ses graisses (titres Lora, boutons).
+      // L'habillage « Pelouse » porte ses graisses (titres, boutons).
       if (_themed.any(entity.path.endsWith)) continue;
 
       final lines = entity.readAsLinesSync();

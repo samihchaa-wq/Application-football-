@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 from check_commercial_deploy import ROOT, check
 
 PLACEHOLDER_HOST = "a-remplacer.supabase.co"
-EXPECTED_OCCURRENCES = 4
+# Quatre dans la politique de sécurité, une pour la connexion ouverte d'avance.
+EXPECTED_OCCURRENCES = 5
 
 
 def replace_csp_hosts(html: str, project_url: str) -> str:

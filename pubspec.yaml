@@ -72,14 +72,6 @@ flutter:
     - family: NuitIcones
       fonts:
         - asset: assets/fonts/NuitIcones.ttf
-    # Titres de l'habillage « Pelouse » (empattement). Licence SIL OFL dans
-    # assets/fonts.
-    - family: Lora
-      fonts:
-        - asset: assets/fonts/Lora-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Lora-Bold.ttf
-          weight: 700
     - family: Oswald
       fonts:
         - asset: assets/fonts/Oswald-Light.ttf

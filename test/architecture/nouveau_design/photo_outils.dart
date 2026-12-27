@@ -76,8 +76,6 @@ Future<void> _polices() async {
   }
   await charge('MaterialIcons', ['$polices/MaterialIcons-Regular.otf']);
   await charge('Emoji', ['/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf']);
-  await charge(
-      'Lora', ['assets/fonts/Lora-Regular.ttf', 'assets/fonts/Lora-Bold.ttf']);
   await charge('NuitIcones', ['assets/fonts/NuitIcones.ttf']);
   await charge('SofiaSansCondensed', [
     for (final e in ['Regular', 'Medium', 'SemiBold'])
