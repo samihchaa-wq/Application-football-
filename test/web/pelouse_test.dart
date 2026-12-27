@@ -11,6 +11,7 @@ void main() {
   for (final (essai, quoi) in [
     ('bresilienne', 'Le jonglage suit la règle des niveaux'),
     ('mouvement', 'Les gestes ne plient aucun membre à l\'envers'),
+    ('sans3d', 'Sans 3D, les joueurs gardent leurs cheveux et leur visage'),
   ]) {
     test(quoi, () async {
       final r = await Process.run('node', ['$_maquette/essais/$essai.cjs']);

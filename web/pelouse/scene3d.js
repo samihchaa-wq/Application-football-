@@ -91,8 +91,10 @@ function corps(o){
   const X=(r,h,f)=>[cou[0]+r*cG+h*sG,cou[1]-r*sG*cB+h*cB*cG-f*sB,cou[2]-r*sG*sB+h*sB*cG+f*cB];
   const ep=g=>X(g*.170,-.060+(g===o.eg?(o.ep||0)*.045:0),-g*tw);
   const T1=o.ten,cha=o.cha>.5,m=C(T1.m),mf=C(T1.f),sh=C(T1.s),pe=C(o.peau),to=cha?C(T1.z):m,cl=CODE(C(T1.l||T1.m)),cb=CODE(C(T1.b)),cs=CODE(o.sh===BLANC?C('#b9c4cf'):TEINTE(o.sh,1.72));
+  /* « membre » : le dessin sans 3D range les membres entiers, il doit savoir où chacun commence */
+  const membre=o.membre||(()=>{});
   /* jambes : cuisse, short à ourlet droit, tibia, chaussette, chaussure */
-  for(const g of[-1,1]){
+  for(const g of[-1,1]){membre();
     const q=ph+(g>0?PI:0);let fx=g*(.105+.02*(1-run)),ff=Math.cos(q)*A*.82*run,fh=.052+Math.max(0,-Math.sin(q))*run*(.09+A*.42);ff-=run*.04;
     // Dans le cercle, la mise en tension se fait sur les avant-pieds.
     // Les deux chaussures ne sautillent plus ensemble pendant l'attente.
@@ -127,11 +129,11 @@ function corps(o){
     if(o.cheville)o.cheville(h0,ge,an,ta,po,o.y||0);
     seg(ta,po,.064,.055,C(o.sh),1,1,1,10,cs)}
   /* maillot : porté par-dessus le short. Le torse porte le motif ; le col et le bas des manches, la deuxième couleur */
-  seg([bas[0]-.040,hip+.020,0],[bas[0]+.040,hip+.020,0],.120,.120,sh,.92);
+  membre();seg([bas[0]-.040,hip+.020,0],[bas[0]+.040,hip+.020,0],.120,.120,sh,.92);
   const v0=[bas[0]+.05*sG,hip+.05*cB*cG,bas[2]+.05*sB*cG],v1=X(0,-.110,0);
   seg(v0,v1,o.coach?.180:.170,o.coach?.182:.174,to,.80,.60,1,cha?5:T1.p||4,cha?0xffffff:T1.p?CODE(mf):CODE(TEINTE(T1.m,.86)));
   /* bras : manche à revers, avant-bras, main ; le capitaine porte le brassard */
-  for(const g of[-1,1]){const e=ep(g),q=ph+(g>0?0:PI),cf=Math.cos(q)*A*.75*run;
+  for(const g of[-1,1]){membre();const e=ep(g),q=ph+(g>0?0:PI),cf=Math.cos(q)*A*.75*run;
     let mx=g*(.262-run*.02+k*.10+res*.008),mh=lerp(cou[1]-.365,cou[1]-.215+Math.max(0,cf)*.26,run),mf2=lerp(.055,.09+cf*.72,run)+.31*sB;mh+=k*.15;
     if(rep&&k<.4){let r=1,X=0,Y=0,Z=0;const vers=(p,x,y,z)=>{p*=rep;r-=p;X+=p*x;Y+=p*y;Z+=p*z}; /* où va la main, selon l'attitude */
      vers(.6*(w[0]+w[2]),g*.305,cou[1]-.285+Math.sin(t*2.6+o.id+g)*.02,.13);vers(.92*w[1],g*.190,hip+.075,.060);vers(w[3],-g*.075,cou[1]-.19-(g>0?.03:0),.21+(g>0?.03:0));vers(w[4],g*.165,hip+.050,.110);
@@ -152,7 +154,7 @@ function corps(o){
   const cT=Math.cos(o.te||0),sT=Math.sin(o.te||0),cP=Math.cos(o.tp||0),sP=Math.sin(o.tp||0),cR=Math.cos(o.ro||0),sR=Math.sin(o.ro||0),hc=[cou[0]+.215*sR,cou[1]+.215*cT*cR,cou[2]+.012+(o.hoche||0)*.07+.215*sT],
    H=(r,h,f)=>{const c=1-Math.abs(in_)*.12,h1=h*c-in_*f*.6,f1=f*c+in_*h*.6,h2=h1*cP-f1*sP,f2=f1*cP+h1*sP,r3=r*cR+h2*sR,h3=h2*cR-r*sR;return[hc[0]+r3*ca+f2*sa,hc[1]+h3,hc[2]-r3*sa+f2*ca]};
   const tet=(a,b,ra,rb,c,plat=1,bout=1,trait=1)=>pose(R.H,a,b,ra,rb,c,plat,bout,trait);
-  seg(X(0,-.05,0),[hc[0]-.10*sR,hc[1]-.10*cT,hc[2]-.10*sT],.070,.066,TEINTE(o.peau,.84));
+  membre();seg(X(0,-.05,0),[hc[0]-.10*sR,hc[1]-.10*cT,hc[2]-.10*sT],.070,.066,TEINTE(o.peau,.84));
   if(!cha)seg(X(0,-.046,.002),X(0,o.coach?.034:-.010,.004),.101,o.coach?.100:.086,mf,1,.25,.6);
   tet(H(0,-.050,.014),H(0,.030,-.004),.186,.214,pe);
   for(const g of[-1,1]){seg(H(g*.204,-.012,-.008),H(g*.208,.018,-.012),.036,.043,pe);if(fin)seg(H(g*.226,-.002,.006),H(g*.228,.010,.004),.018,.021,TEINTE(o.peau,.80),1,1,0)}
@@ -983,26 +985,23 @@ PF.terrain.aplat=function(){
     const T0=P(-.32,1.18);x.beginPath();x.arc(...T0,.20*u+.8,0,TAU);x.fillStyle=NOIR;x.fill();x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=j.peau;x.fill();x.beginPath();x.arc(...T0,.20*u,PI*(g>0?.7:1.05),PI*(g>0?1.95:2.3));x.fillStyle=j.ch;x.fill()};
   const L=c.fig.filter(j=>!(j.w&&c.t<j.w)).map(j=>[j.y,()=>{
     if(j.assis){tracteur(j);return}
-    if(c.mode==='cercle'&&j.role==='rond'){
-      // Sans WebGL, projeter les segments du même joueur sur le canevas.
-      const segs=[];
-      const sink={seg(a,b,z,d,e,f,ra,rb,color){
-        segs.push({depth:b+e,a,b:z,d,e:f,r:(ra+rb)*k,c:'#'+color.getHexString()});
-      }};
-      const G=R.G,H=R.H;R.G=R.H=sink;
-      const o={aw:j.aw,coach:false,assis:false,x:j.x,z:j.y,y:0,d:j.d,s:c.Tj*(j.gr||1)*Math.max(.04,j.s.x),t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:c.Tj*k>15};
-      try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
-      segs.sort((a,b)=>a.depth-b.depth);
-      for(const border of [true,false])for(const v of segs){
-        const p=c.S(v.a,v.b),q=c.S(v.d,v.e);
-        trait([p,q],Math.max(.5,v.r)+(border?1.8:0),border?NOIR:v.c);
-      }
-      return;
-    }
     const[X,Y]=c.S(j.x,j.y),u=c.Tj*(j.gr||1)*Math.max(.04,j.s.x)*k,t=j.ten,f=Math.sin(j.fo||0)*(j.run||0)*.16,P=(a,h)=>[X+a*u,Y-h*u],dos=Math.sin(j.d)<-.3,m=j.oc>.5?'#ffe14d':t.m;
+    const bord=T0=>{x.beginPath();x.arc(...T0,.20*u+1.5,0,TAU);x.fillStyle=NOIR;x.fill()},tete=T0=>{x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=dos?j===c.co?t.f:j.ch:j.peau;x.fill();if(!dos){x.beginPath();x.arc(...T0,.20*u,PI,TAU);x.fillStyle=j.ch;x.fill()}};
+    if(c.mode==='cercle'&&j.role==='rond'){
+      /* le corps en mouvement, projeté sur le canevas. Rien ne dit ici quel point est devant un autre : on peint donc les membres entiers,
+         du plus loin au plus proche, chacun dans son ordre (la chaussette sur la jambe). La tête garde ce rond simple, posé en dernier */
+      const M=[],G=R.G,H=R.H,loin=(y,z)=>y*SI+z*CO;let crane;
+      R.G={seg(a,b,z,d,e,f,ra,rb,color){if(crane)return;const v=M[M.length-1];v.p.push([a,z,d,f,(ra+rb)*k,'#'+color.getHexString()]);v.z+=loin(b,z)+loin(e,f)}};
+      R.H={seg(a,b,z,d,e,f){crane=crane||c.S((a+d)/2,(z+f)/2)}};
+      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
+      try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
+      /* les bras devant ou derrière le buste, le maillot par-dessus le short, le cou dans son col */
+      const z=v=>v.z/v.p.length,[g1,g2,buste,...bras]=M,cou=bras.pop(),devant=q=>bras.filter(v=>z(v)>=z(buste)===q);cou.p.reverse();
+      const L=[...devant(false),...(z(g1)<z(g2)?[g1,g2]:[g2,g1]),buste,...devant(true),cou].flatMap(v=>v.p);
+      const pieces=(plus,h)=>{for(const[a,z,d,f,l,q]of L)trait([c.S(a,z),c.S(d,f)],Math.max(.5,l)+plus,h||q)};
+      pieces(1.8,NOIR);bord(crane);pieces(0);tete(crane);return}
     const M=[[[P(-.10,.42),P(-.10+f,.04)],.15,t.b],[[P(.10,.42),P(.10-f,.04)],.15,t.b],[[P(-.09,.46),P(.09,.46)],.26,t.s],[[P(-.24,.84),P(-.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(.24,.84),P(.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(-.12,.80),P(.12,.80)],.24,m],[[P(-.07,.62),P(.07,.62)],.26,m]];
-    for(const[a,w]of M)trait(a,w*u+3,NOIR);const T0=P(0,1.12);x.beginPath();x.arc(...T0,.20*u+1.5,0,TAU);x.fillStyle=NOIR;x.fill();for(const[a,w,h]of M)trait(a,w*u,h);
-    x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=dos?j===c.co?t.f:j.ch:j.peau;x.fill();if(!dos){x.beginPath();x.arc(...T0,.20*u,PI,TAU);x.fillStyle=j.ch;x.fill()}}]);
+    for(const[a,w]of M)trait(a,w*u+3,NOIR);bord(P(0,1.12));for(const[a,w,h]of M)trait(a,w*u,h);tete(P(0,1.12))}]);
   if(b.vu>.02)L.push([b.y+.01,()=>{const r=.125*c.Tj*c.gB*k*b.vu,[X,Y]=c.S(b.x,b.y,b.z+(b.m==='horl'?0:.125*c.Tj*c.gB));for(const[a,h]of[[r+1.5,NOIR],[r,'#fff'],[r*.42,NOIR]]){x.beginPath();x.arc(X,Y,a,0,TAU);x.fillStyle=h;x.fill()}}]);
   L.sort((a,b)=>a[0]-b[0]).forEach(p=>p[1]());
   for(const p of R.pd){const f=p.t/p.d,[X,Y]=c.S(p.x,p.z,p.y);x.beginPath();x.arc(X,Y,p.s*k*.4,0,TAU);x.fillStyle=`rgba(${p.v?'138,203,96':'255,255,255'},${p.a*(1-f*f)})`;x.fill()}
