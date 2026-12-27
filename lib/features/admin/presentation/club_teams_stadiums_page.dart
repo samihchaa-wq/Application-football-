@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_secondary_tabs.dart';
 import 'package:petit_filet/features/admin/presentation/club_venues_page.dart';
@@ -27,8 +28,29 @@ class ClubTeamsStadiumsPage extends StatefulWidget {
 class _ClubTeamsStadiumsPageState extends State<ClubTeamsStadiumsPage> {
   late TeamsStadiumsTab _tab = widget.initialTab;
 
+  /// Chaque onglet a son bouton en bas : il dessine donc toute la page.
+  Widget _nuit() {
+    final onglets = NuitOnglets<TeamsStadiumsTab>(
+      nom: 'Équipes ou stades',
+      choix: const [
+        (TeamsStadiumsTab.teams, 'Équipes adverses'),
+        (TeamsStadiumsTab.venues, 'Stades'),
+      ],
+      valeur: _tab,
+      onChange: (v) => setState(() => _tab = v),
+    );
+    return IndexedStack(
+      index: _tab.index,
+      children: [
+        OpponentStadiumLibraryPage(embedded: true, onglets: onglets),
+        ClubVenuesPage(embedded: true, onglets: onglets),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return Scaffold(
       appBar: PfAppBar(title: const Text('Équipes et stades')),
       body: Column(

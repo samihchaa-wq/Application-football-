@@ -1,9 +1,12 @@
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
 import 'package:flutter/material.dart';
+
+part 'fiche_annee_nuit.dart';
 
 /// Taille logique des images partagées. Capturées à trois fois cette taille,
 /// elles sortent en 1080 × 1350, le format portrait des messageries.
@@ -216,6 +219,19 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return ColoredBox(
+        color: NuitCouleurs.sol,
+        child: SizedBox(
+          width: kSeasonWrappedShareWidth,
+          child: FicheAnneeNuit(
+            wrapped: wrapped,
+            playerName: playerName,
+            statsMask: statsMask,
+          ),
+        ),
+      );
+    }
     const skin = WrappedSkin.night;
 
     return _ShareFrame(

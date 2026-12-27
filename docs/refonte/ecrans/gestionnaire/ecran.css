@@ -1,0 +1,48 @@
+/* Le poste de contrôle du gestionnaire */
+.stage .nav button{padding:0;min-width:0}
+.ge-t{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.ge-t>*{display:block;min-width:0;padding:10px 12px 11px;border-radius:16px;background:var(--sol);text-align:left;transition:transform .4s var(--ressort)}
+.ge-t>button:active{transform:scale(.96);transition-duration:.08s}
+.ge-t span{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ge-t strong{display:block;margin-top:2px;font-size:var(--grand);line-height:29px;font-weight:500;font-variant-numeric:tabular-nums}
+.ge-t small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris);text-wrap:pretty}
+.ge-i{flex:none;width:22px!important;height:22px!important}
+.ge-i.ok{color:var(--gagne)}.ge-i.att{color:var(--ambre)}.ge-i.mal{color:var(--perdu)}.ge-i.nul{color:var(--gris)}
+.stage .ligne em{color:var(--encre);max-width:50%;text-wrap:balance;font-variant-numeric:tabular-nums}
+.stage .ligne em.ge-g{color:var(--gris)}
+.ge-j{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px 8px 14px;text-align:center}
+.ge-j svg{display:block;width:76px;height:76px;margin:0 auto 8px;transform:rotate(-90deg)}
+.ge-j circle{fill:none;stroke-width:7;stroke:var(--sol)}
+.ge-j circle+circle{stroke:var(--gagne);stroke-linecap:round;stroke-dasharray:var(--n) 100}
+.ge-j div{position:relative}
+.ge-j b{position:absolute;left:0;right:0;top:27px;font-size:var(--petit);line-height:22px;font-weight:500}
+.ge-j span{display:block;font-size:var(--petit);line-height:19px;color:var(--gris);text-wrap:balance}
+.ge-pied{margin:2px calc(var(--e) + var(--m)) 12px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ge-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ge-f .noir{flex:1 0 auto;width:auto;min-height:46px;padding:4px 14px}
+.stage [aria-pressed=true]{background:var(--rouge);color:#fff}
+.ge-c .ligne{padding-top:10px;padding-bottom:10px}
+.ge-c .ligne>span>b{font-weight:500}
+.ge-e{display:flex!important;align-items:center;gap:5px;font-size:var(--petit);line-height:20px;color:var(--encre)}
+.ge-e .ge-i{width:18px!important;height:18px!important}
+.ge-d{display:grid;gap:8px}
+.ge-d h2{font-size:var(--grand);line-height:28px;font-weight:500}
+.stage .ge-d h2+p{margin-top:-4px}
+.ge-v{display:grid;grid-template-columns:46px 1fr 46px;align-items:center;padding:4px 6px;text-align:center}
+.ge-v .act{border-radius:15px}
+.ge-v strong{font-size:var(--titre,18px);font-weight:500}
+.ge-s{padding:0 10px 10px}
+.ge-r{display:grid;gap:12px;margin-top:12px}
+.ge-r .champ{margin-top:0}
+.ge-r fieldset{margin:0;padding:0;border:0}
+.ge-r legend{padding:0;margin-bottom:6px}
+.ge-r .noir{min-height:48px;padding:4px 8px}
+.ge-r .coche{padding:4px 0}
+.ge-r .coche small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ge-r input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
+.stage .boite .ge-n{font-size:var(--petit);line-height:19px;margin:0;color:var(--gris)}
+.boite .choix{margin-top:14px}
+.ge-a{display:flex;align-items:flex-start;gap:12px;padding:12px var(--m)}
+.ge-a>span{flex:1;min-width:0}
+.ge-a small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.ge-a+.dans{padding-top:0}

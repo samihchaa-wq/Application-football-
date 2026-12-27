@@ -59,14 +59,19 @@ flutter:
   # La condensée de stade du bilan de saison : elle porte les chiffres et les
   # titres. Licence SIL OFL dans assets/fonts.
   fonts:
-    # Titres de l'habillage « Pelouse » (empattement). Licence SIL OFL dans
-    # assets/fonts.
-    - family: Lora
+    # Écriture et icônes du nouveau design, fabriquées par
+    # docs/refonte/outils/polices_appli.py. Licences dans assets/fonts.
+    - family: SofiaSansCondensed
       fonts:
-        - asset: assets/fonts/Lora-Regular.ttf
+        - asset: assets/fonts/SofiaSansCondensed-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Lora-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/SofiaSansCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SofiaSansCondensed-SemiBold.ttf
+          weight: 600
+    - family: NuitIcones
+      fonts:
+        - asset: assets/fonts/NuitIcones.ttf
     - family: Oswald
       fonts:
         - asset: assets/fonts/Oswald-Light.ttf

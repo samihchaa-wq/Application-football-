@@ -1,0 +1,9 @@
+{
+  "accueil": ["@alerte", "@alerte,@traite", "@deplie", "@va/service:site", "@va/caisse", "@va/club:esv"],
+  "services": ["@va/service:base", "@va/service:pay", "@va/service:code", "@va/service:gmail"],
+  "clubs": ["@filtre/suspendu", "@tri", "@tri,@trie/ancien"],
+  "club": ["@paie", "@paie,@envoi", "@offre", "@offre,@envoi", "@tarif", "@adresse", "@acces", "@paiement", "@paiement,@rembourse", "@deplie"],
+  "suspendu": ["@paie,@envoi"],
+  "caisse": ["@portee/1", "@periode/-1", "@fadresse", "@ecarte"],
+  "reglages": ["@modoffre", "@coord"]
+}

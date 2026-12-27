@@ -3,6 +3,7 @@ import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/incident_error_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Écran dont le code n'est téléchargé qu'à sa première ouverture.
@@ -22,6 +23,7 @@ class DeferredRoutePage extends StatefulWidget {
   const DeferredRoutePage({
     required this.load,
     required this.builder,
+    this.ready = false,
     this.applyUpdate = appUpdateApplyNow,
     super.key,
   });
@@ -32,6 +34,9 @@ class DeferredRoutePage extends StatefulWidget {
   /// Construit l'écran une fois son code chargé.
   final WidgetBuilder builder;
 
+  /// Le code est déjà là : l'écran se montre dès la première image.
+  final bool ready;
+
   /// Installe la nouvelle version s'il y en a une (« applying » : la page va
   /// se recharger). Remplaçable dans les tests.
   final Future<String> Function() applyUpdate;
@@ -41,7 +46,8 @@ class DeferredRoutePage extends StatefulWidget {
 }
 
 class _DeferredRoutePageState extends State<DeferredRoutePage> {
-  late Future<void> _loading = _load();
+  late Future<void> _loading =
+      widget.ready ? SynchronousFuture<void>(null) : _load();
   String? _incidentReference;
 
   Future<void> _load() =>

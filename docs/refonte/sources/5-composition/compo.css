@@ -1,0 +1,170 @@
+/* L'onglet Compo. Le terrain, le banc et les joueurs sont ceux du Live (live.css). Ici : la bulle du haut, les remplaçants sous le terrain, le choix qui monte sous le pouce, les deux équipes d'un match entre nous. */
+
+/* --- la bulle du haut : toujours la même forme. À gauche ce que l'équipe joue, à droite un bouton --- */
+.cp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;background:var(--ardoise)}
+.cp .cs{gap:1px;justify-content:center;min-height:56px;padding:0 0 0 12px!important}
+.cp .cs b{padding-right:34px}
+.cp .cs .ico{bottom:auto;top:50%;translate:0 -50%}
+.cp .noir{height:auto;min-height:56px;padding:4px 10px;line-height:20px;text-align:center}
+.cp .noir span{text-wrap:balance}
+.cp.pub{grid-template-columns:minmax(0,1fr) auto}
+.cp.pub .noir{padding:4px 16px 4px 11px}
+.cp p{align-self:center;padding-left:4px;line-height:22px}
+.cp p span{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
+.cp p b{font-weight:500}
+.pub p b{display:block;text-wrap:balance}
+
+/* --- le terrain en pleine largeur, les remplaçants dessous --- */
+.jeu{display:block}
+.ter{position:relative;width:100%}
+/* rien de lourd sur la pelouse : des lignes fines, des prénoms sans gras sur un fond léger */
+:root{--nom:rgba(9,24,16,.84)}
+.ter>svg g{stroke-width:.34}
+.ter .et{background:var(--nom);font-weight:400}
+.volj:not(.rang) .et{background:var(--nom);font-weight:400}
+.volj.pris .et{background:var(--rouge)!important}
+.ter .pion{font-weight:500}
+.ter .fs{display:none}
+/* même à cinq de front, chacun a sa place sous le doigt */
+.ter .jt,.ter .po{width:max(17.500%,44px);margin-left:calc(max(17.500%,44px)/-2)}
+/* un rond paraît plus gros qu'une tête découpée : il est un peu plus petit, au même endroit */
+.ter .pion:not(.ph),.ter .pion.fo{width:calc(var(--p)*.86);height:calc(var(--p)*.86);margin:calc(var(--p)*.07)}
+.po i{width:min(46px,90%)}
+.banc{--p:44px;width:auto;margin-top:8px}
+.banc.vide{display:none}
+.banc h3{height:38px;padding:0 var(--m);line-height:38px;text-align:left}
+.lb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px;padding:9px 6px 10px}
+.lb:empty{padding:0}
+.lb:empty::after{grid-column:1/-1;margin:14px auto 16px}
+.lb .jt{justify-content:flex-start;gap:4px;padding:5px 2px}
+.lb .et{line-height:20px}
+
+
+/* --- le petit chiffre : combien de matchs commencés sur le banc. Ambre : le dernier aussi --- */
+.fs{display:grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#4a586d;box-shadow:0 0 0 2px var(--ardoise);color:#fff;font-size:var(--petit);line-height:1;font-weight:500;font-variant-numeric:tabular-nums}
+.fs.der{background:var(--ambre);color:#0b0f14}
+.jt .fs{position:absolute;z-index:2;top:2px;left:calc(50% + 14px)}
+.leg{justify-content:flex-start;gap:3px 17px;margin:0 var(--m) 13px}
+.leg[hidden]{display:none}
+.dit{margin:0 calc(var(--e) + var(--m)) 14px;font-size:var(--petit);line-height:20px;color:var(--gris);text-align:center;text-wrap:balance}
+
+/* --- le bas de l'écran --- */
+.bc{display:grid;gap:8px}
+.bc.un3{grid-template-columns:auto minmax(0,1fr)}
+.bc.un3 .noir{padding:0 20px 0 13px}
+.bc.nous2{grid-template-columns:auto minmax(0,1fr)}
+.bc.nous2 .noir{padding:0 14px}
+.bc button:disabled{opacity:.42;cursor:default}
+.lv>.noir{width:100%}
+.ver{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding-left:4px}
+.ver p{line-height:20px;text-wrap:pretty}
+.ver .ico{color:var(--ambre)}
+.ver .rouge{width:auto;padding:0 18px}
+
+/* --- une place est touchée : les remplaçants montent en bas de l'écran --- */
+.rep:has(.cx){z-index:2}
+.cxh{display:flex;align-items:center;gap:8px;min-height:44px;padding-left:6px}
+.cxh p{flex:1;min-width:0;line-height:21px;text-wrap:balance}
+.cxh b{font-weight:500}
+.cxh span{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
+.cxh .noir{flex:none;height:44px;padding:0 14px}
+.cx .cr{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-4px;padding:0;border-radius:22px}
+.cxl{--p:44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:4px 0;margin:8px -6px -4px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.cxl::-webkit-scrollbar{display:none}
+.cxl .jt{gap:3px;min-height:76px;padding:4px 1px;border-radius:16px}
+.cxl .jt:active{background:var(--sol)}
+.cxl .et{max-width:100%;font-size:var(--petit);line-height:17px}
+.cxl .fs{left:calc(50% + 11px);top:1px}
+.cxv{padding:2px 6px 8px;color:var(--gris)}
+.rep.part{position:absolute!important;left:var(--e);right:var(--e);bottom:var(--e);margin:0;z-index:3;pointer-events:none}
+
+/* --- le match entre nous --- */
+.cp.nous{grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:9px 8px 8px 10px}
+.cp.nous .rd{width:78px}
+.cp.nous .rd i{transition:background .2s,transform .4s var(--ressort)}
+.cp.nous .rd[aria-pressed=true] i{background:var(--rouge)}
+.cp.nous .aff{padding:0 6px 0 4px}
+.cp.nous .aff .ico{float:left;margin:9px 8px 9px 0;color:var(--oui)}
+.cp.nous .aff b{text-wrap:balance}
+
+/* ceux qui n'ont pas encore d'équipe : un seul bloc, une ligne par joueur, tout aligné à gauche */
+.lib{--c1:#93a0ad;--c2:#0b1210;--g1:#93a0ad;--g2:#0b1210;overflow:hidden;background:var(--ardoise);transition:box-shadow .2s}
+.lib h3{height:38px;padding:0 var(--m);line-height:38px;background:var(--ardoise-b)}
+.lib .nb{display:inline-block;margin-left:4px}
+.lib h4{margin:0;padding:12px var(--m) 4px;font-size:var(--petit);line-height:18px;font-weight:400;color:var(--gris)}
+.lib .ll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;padding:0 8px}
+.grs{padding-bottom:10px}
+.jt.rang{--p:38px;flex-direction:row;gap:10px;width:100%;min-width:0;min-height:48px;padding:0 6px;border-radius:14px;text-align:left;transition:background .15s}
+.jt.rang:active{background:var(--sol)}
+.jt.rang .pion{font-size:var(--petit)}
+.jt.rang .et{min-width:0;line-height:19px}
+.jt.rang[aria-pressed=true]{background:var(--rouge)}
+.jt.rang[aria-pressed=true] .et{background:none}
+
+/* les deux équipes : chaque bulle porte son maillot, son nom, ses joueurs. Rien ne peut se croiser */
+.pap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:8px;margin:0 var(--e) var(--e)}
+.eqp{min-width:0;overflow:hidden;border-radius:26px;background:var(--ardoise);transition:box-shadow .2s}
+.eqp h3{display:flex;justify-content:space-between;height:36px;padding:0 var(--m);background:var(--ardoise-b);font-size:var(--petit)!important;line-height:36px;white-space:nowrap}
+.eqp .nj{display:inline-block;font-weight:400}
+.ne{display:block;margin:8px 8px 0;min-height:48px;padding:0!important;cursor:text}
+.ne textarea{display:block;width:100%;min-height:48px;margin:0;padding:13px 36px 13px 12px;border:0;background:none;color:inherit;font:inherit;font-weight:500;line-height:22px;resize:none;overflow:hidden}
+.ne textarea:focus-visible{outline:none}
+.ne:has(textarea:focus-visible){outline:3px solid #fff;outline-offset:2px}
+.ne .ico{right:10px;bottom:auto;top:14px;width:20px;height:20px;pointer-events:none}
+.cm2{width:calc(100% - 16px);height:auto!important;min-height:58px;margin:6px 8px 8px;justify-content:flex-start;padding:5px 10px 5px 11px;text-align:left;line-height:20px}
+.cm2 svg,.vq svg,.deq svg,.kits svg{display:block;overflow:visible;filter:drop-shadow(0 0 .8px rgba(255,255,255,.8))}
+.cm2 svg{width:41px;height:47px}
+.eqp .ll{display:grid;gap:2px;padding:0 8px 8px}
+.eqp .ll.vide::after{content:"Aucun joueur.";padding:9px 6px 6px;color:var(--gris)}
+.eqp.vise,.lib.vise{box-shadow:0 0 0 3px #fff;cursor:pointer}
+.vise .jt.rang{pointer-events:none}
+.eqp.vise .ne,.eqp.vise .cm2{pointer-events:none}
+
+/* le joueur touché, et où il peut aller */
+.va2 h3{padding:2px 6px 9px;font-weight:500}
+.bc.deux2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vq{height:auto;min-height:58px;padding:5px 9px;line-height:20px;text-align:left}
+.vq svg{width:36px;height:41px}
+.vq span{min-width:0;text-wrap:balance}
+
+/* sur le terrain : quelle équipe on regarde. Deux maillots, pas deux onglets de plus */
+.deq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 var(--e) 8px}
+.deq button{display:flex;align-items:center;gap:10px;min-width:0;min-height:60px;padding:6px 10px 6px 8px;border-radius:20px;background:var(--ardoise);line-height:20px;text-align:left;transition:background .2s,transform .5s var(--ressort)}
+.deq button:active{transform:scale(.97);transition-duration:.08s}
+.deq i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:23px;background:var(--sol)}
+.deq svg{width:29px;height:33px}
+.deq span{min-width:0}
+.deq b{display:block;font-weight:500;text-wrap:balance}
+.deq small{display:block;font-size:var(--petit);line-height:18px;font-weight:400}
+.deq [aria-pressed=true]{background:var(--rouge);font-weight:500}
+.deq [aria-pressed=false]{color:var(--gris)}
+
+/* le choix du maillot */
+.kits{display:grid;gap:8px}
+.kits .noir{height:auto;min-height:66px;justify-content:flex-start;gap:14px;padding:6px 14px;text-align:left}
+.kits .noir[aria-pressed=true]{background:var(--rouge)}
+.kits svg{width:44px;height:51px}
+.kits small{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
+
+/* en vol, une ligne garde son prénom à droite de la photo */
+.volj .pion{transition:background .35s .08s}
+.volj .pion path{transition:fill .35s .08s}
+.volj.rang{--p:38px}
+.volj.rang .et{top:-13px;left:calc(var(--p)/2 + 5px);translate:none;padding:0 9px;font-size:var(--texte);line-height:26px}
+.volj.rang .pion{font-size:var(--petit)}
+
+/* --- autour du téléphone : les images de l'appli d'aujourd'hui --- */
+
+/* --- les mêmes écrans dans l'appli d'aujourd'hui --- */
+#avant[data-q=vide] i{background-image:url(a/vide.webp)}
+#avant[data-q=prete] i{background-image:url(a/prete.webp)}
+#avant[data-q=publiee] i{background-image:url(a/publiee.webp)}
+#avant[data-q=verrou] i{background-image:url(a/verrou.webp)}
+#avant[data-q=video] i{background-image:url(a/video.webp)}
+#avant[data-q=joueur] i{background-image:url(a/joueur.webp)}
+#avant[data-q=rien] i{background-image:url(a/rien.webp)}
+#avant[data-q=partager] i{background-image:url(a/partager.webp)}
+#avant[data-q=partages] i{background-image:url(a/partages.webp)}
+#avant[data-q=terrain] i{background-image:url(a/terrain.webp)}
+#avant[data-q=nousj] i{background-image:url(a/nousj.webp)}
+#avant[data-q=nousrien] i{background-image:url(a/nousrien.webp)}

@@ -103,30 +103,30 @@ class CalendarCompactRow extends StatelessWidget {
   static const double _dayActionSize = 34;
   static const double _bandTrailingSize = 22;
 
-  static const _weekdayStyle = TextStyle(
-    fontFamily: AppTheme.displayFont,
-    fontSize: 13,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 1.2,
-    height: 1.1,
-    color: AppTheme.textPrimary,
-  );
+  static TextStyle get _weekdayStyle => TextStyle(
+        fontFamily: AppTheme.displayFont,
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 1.2,
+        height: 1.1,
+        color: AppTheme.textPrimary,
+      );
 
-  static const _dateStyle = TextStyle(
-    fontFamily: AppTheme.displayFont,
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
-    height: 1.1,
-    color: AppTheme.textPrimary,
-  );
+  static TextStyle get _dateStyle => TextStyle(
+        fontFamily: AppTheme.displayFont,
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        height: 1.1,
+        color: AppTheme.textPrimary,
+      );
 
-  static const _scoreStyle = TextStyle(
-    fontFamily: AppTheme.displayFont,
-    fontSize: 22,
-    fontWeight: FontWeight.w400,
-    height: 1.1,
-    color: AppTheme.textPrimary,
-  );
+  static TextStyle get _scoreStyle => TextStyle(
+        fontFamily: AppTheme.displayFont,
+        fontSize: 22,
+        fontWeight: FontWeight.w400,
+        height: 1.1,
+        color: AppTheme.textPrimary,
+      );
 
   static TextStyle? _timeStyle(TextTheme text) => text.labelMedium?.copyWith(
         color: AppTheme.textSecondary,

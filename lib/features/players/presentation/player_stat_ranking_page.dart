@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/word_safe_text.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -19,6 +22,8 @@ import 'package:petit_filet/features/statistics/data/statistics_repository.dart'
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+part 'player_stat_ranking_nuit.dart';
 
 /// Même largeur de colonne que le tableau des Statistiques.
 const _columnWidth = 64.0;
@@ -81,7 +86,10 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final rowContext = _highlightedRow.currentContext;
         if (!mounted || rowContext == null) return;
-        Scrollable.ensureVisible(rowContext, alignment: .4);
+        Scrollable.ensureVisible(
+          rowContext,
+          alignment: NouveauDesign.actif ? .6 : .4,
+        );
       });
     });
   }
@@ -89,6 +97,36 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
   @override
   Widget build(BuildContext context) {
     final stat = widget.stat;
+    if (NouveauDesign.actif) {
+      if (stat == null) {
+        return const NuitPage(
+          titre: 'Classement',
+          centre: true,
+          enfants: [_unknownStat],
+        );
+      }
+      return PlayerCardLinkScope(
+        enabled: true,
+        child: NuitPage(
+          titre: stat.fullLabel,
+          surTire: _refresh,
+          defilement: _scroll,
+          enfants: [
+            NuitOnglets(
+              nom: 'Période',
+              choix: const [
+                (StatisticsPeriod.current, 'Saison'),
+                (StatisticsPeriod.previous, 'Précédente'),
+                (StatisticsPeriod.allTime, 'Carrière'),
+              ],
+              valeur: _period,
+              onChange: (value) => setState(() => _period = value),
+            ),
+            _table(context, stat),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       appBar: PfAppBar(title: Text(stat?.label ?? 'Classement')),
       // Comme dans le module Statistiques : badges à côté des noms, et un nom
@@ -98,10 +136,7 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
         child: PlayerCardLinkScope(
           enabled: true,
           child: stat == null
-              ? const _Message(
-                  title: 'Classement introuvable',
-                  message: 'Ce lien ne désigne aucune statistique.',
-                )
+              ? _unknownStat
               : Column(
                   children: [
                     const SizedBox(height: AppSpacing.contentGap),
@@ -145,10 +180,12 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
         : null;
 
     return async.when(
-      loading: () => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        child: PfSkeleton.rows(itemCount: 7),
-      ),
+      loading: () => NouveauDesign.actif
+          ? const NuitSeule.attend()
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+              child: PfSkeleton.rows(itemCount: 7),
+            ),
       error: (error, _) => _Message(
         title: 'Classement indisponible',
         message: humanizeError(error),
@@ -183,6 +220,16 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
             ? -1
             : entries.indexWhere((e) => isPlayerOfCard(e.player, key));
         if (highlighted >= 0) _scrollToHighlighted(highlighted);
+
+        if (NouveauDesign.actif) {
+          return _ClassementNuit(
+            lignes: entries,
+            stat: stat,
+            mini: minMatches,
+            moi: highlighted,
+            cleMoi: _highlightedRow,
+          );
+        }
 
         // Le classement des moyennes s'arrête aux joueurs assez présents ; les
         // autres suivent, sous une ligne qui l'explique.
@@ -237,6 +284,11 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
     );
   }
 }
+
+const _unknownStat = _Message(
+  title: 'Classement introuvable',
+  message: 'Ce lien ne désigne aucune statistique.',
+);
 
 class _HeaderCell extends StatelessWidget {
   const _HeaderCell(this.label, {this.active = false});
@@ -382,6 +434,13 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitSeule(
+        icone: NuitIcones.barChart,
+        titre: title,
+        texte: message,
+      );
+    }
     final list = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(

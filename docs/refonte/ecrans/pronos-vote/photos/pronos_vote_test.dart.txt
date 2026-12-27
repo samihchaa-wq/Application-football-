@@ -1,0 +1,308 @@
+// Les photos d'aujourd'hui : onglet Prono, vote de l'Homme du match, classement des pronos.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/features/auth/domain/auth_profile.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
+import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
+import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
+import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
+import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import 'photo_outils.dart';
+
+class _Compte implements AuthRepository {
+  @override
+  Stream<supabase.AuthState> get authStateChanges => const Stream.empty();
+  @override
+  bool get hasSession => true;
+  @override
+  bool get currentUserHasNoClub => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Etat extends AuthController {
+  _Etat() : super(_Compte()) {
+    state = AuthState(
+      isLoading: false,
+      isAuthenticated: true,
+      hasSession: true,
+      profile: AuthProfile(
+        id: 'p1',
+        username: 'karim.benali',
+        firstName: 'Karim',
+        lastName: 'Benali',
+        role: AuthRole.pronostiqueur,
+        isGoalkeeper: false,
+        isActive: true,
+        mustChangePassword: false,
+      ),
+    );
+  }
+}
+
+final _coup = DateTime.utc(2027, 1, 10, 9);
+final _ouvert = DateTime(2020);
+
+class _Pronos implements PredictionsRepository {
+  _Pronos(this.rempli);
+  final bool rempli;
+  @override
+  Future<MatchPredictionItem?> fetchMatchPrediction(String id) async =>
+      MatchPredictionItem(
+        matchId: id,
+        opponentName: 'AS Montcornu',
+        kickoffAt: _coup,
+        status: 'a_venir',
+        scoreOwn: rempli ? 2 : 0,
+        scoreOpponent: rempli ? 1 : 0,
+        isFilled: rempli,
+        oddsWin: 1.24,
+        oddsDraw: 9.33,
+        oddsLoss: 11.20,
+        actualScoreOwn: null,
+        actualScoreOpponent: null,
+        availabilityOpensAt: _ouvert,
+      );
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+MatchDetailsData _details() => MatchDetailsData(
+      matchId: 'm',
+      opponentId: 'o',
+      opponentName: 'AS Montcornu',
+      isInternal: false,
+      kickoffAt: _coup,
+      status: 'a_venir',
+      resultValidatedAt: null,
+      location: 'domicile',
+      address: 'Stade des Tilleuls, 4 rue du Lavoir',
+      matchType: 'championnat',
+      championshipRound: 12,
+      scoreOwn: null,
+      scoreOpponent: null,
+      oddsWin: 1.24,
+      oddsDraw: 9.33,
+      oddsLoss: 11.20,
+      predictionParticipantCount: 0,
+      headToHead: [
+        HeadToHeadMatch(
+            date: DateTime(2026, 9, 20),
+            scoreOwn: 3,
+            scoreOpponent: 1,
+            ownIsHome: true),
+        HeadToHeadMatch(
+            date: DateTime(2026, 3, 22),
+            scoreOwn: 4,
+            scoreOpponent: 1,
+            ownIsHome: true),
+        HeadToHeadMatch(
+            date: DateTime(2025, 10, 5),
+            scoreOwn: 0,
+            scoreOpponent: 0,
+            ownIsHome: true),
+      ],
+      predictions: const [],
+    );
+
+Map<String, dynamic> _c(String nom,
+        {int b = 0, int p = 0, bool gb = false, bool inv = false,
+        int? voix, bool gagne = false}) =>
+    {
+      'participant_id': nom,
+      'display_name': nom,
+      'is_guest': inv,
+      'is_goalkeeper': gb,
+      'is_self': false,
+      'can_choose': true,
+      'goals': b,
+      'assists': p,
+      'votes_count': voix,
+      'is_winner': gagne,
+    };
+
+SportMotmVote _vote(String etat, {bool fait = false}) =>
+    SportMotmVote.fromJson({
+      'match_id': 'm',
+      'opponent_name': 'FC Pont-Merlan',
+      'state': etat,
+      'closes_at': '2027-01-04T09:45:00Z',
+      'has_voted': fait,
+      'is_eligible_voter': true,
+      'can_vote': !fait,
+      'candidates': etat == 'closed'
+          ? [
+              _c('Corentin', voix: 6, gagne: true),
+              _c('Gaël', voix: 4),
+              _c('Tiago', voix: 2),
+              _c('Yanis', voix: 2, gb: true),
+              _c('Rayan', voix: 1),
+            ]
+          : [
+              _c('Corentin', b: 1, p: 1),
+              _c('Gaël', b: 1),
+              _c('Tiago', p: 1),
+              _c('Yanis', gb: true),
+              _c('Rayan', b: 1),
+              _c('Hugo'),
+              _c('Aurélien'),
+              _c('Nassim'),
+              _c('Margaux'),
+              _c('Samba'),
+              _c('Pierre-Emmanuel'),
+              _c('Thomas Ra.'),
+              _c('Thomas Pe.', inv: true),
+            ],
+    });
+
+LeaderboardEntry _l(String id, String n, int pr, int bons, int ex, double pts) =>
+    LeaderboardEntry(
+        profileId: id,
+        name: n,
+        matchPoints: pts,
+        matchBons: bons,
+        matchExacts: ex,
+        matchPronos: pr);
+
+List<Override> _r({bool rempli = false, SportMotmVote? vote, bool vide = false}) =>
+    [
+      authControllerProvider.overrideWith((ref) => _Etat()),
+      isAdminViewProvider.overrideWithValue(false),
+      sportsManagementEnabledProvider.overrideWithValue(true),
+      clubModulesProvider
+          .overrideWith((ref) async => const ClubModules.allEnabled()),
+      predictionsRepositoryProvider.overrideWithValue(_Pronos(rempli)),
+      matchDetailsProvider('m').overrideWith((ref) async => _details()),
+      matchInfoProvider('m').overrideWith((ref) async => MatchInfo(
+            kickoffAt: _coup,
+            address: 'Stade des Tilleuls, 4 rue du Lavoir',
+            lastEncounters: const [],
+            availabilityOpensAt: _ouvert,
+          )),
+      upcomingMatchFixtureProvider('m')
+          .overrideWith((ref) async => UpcomingMatchFixtureData(
+                status: 'a_venir',
+                location: 'domicile',
+                opponentName: 'AS Montcornu',
+                kickoffAt: _coup,
+                address: 'Stade des Tilleuls, 4 rue du Lavoir',
+                championshipRound: 12,
+              )),
+      publishedMatchCompositionProvider('m').overrideWith((ref) async => null),
+      sportMotmVoteProvider('m').overrideWith((ref) async => vote),
+      statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
+      periodLeaderboardProvider.overrideWith((ref, p) async => vide
+          ? []
+          : [
+              _l('p2', 'Hugo', 11, 8, 2, 14.35),
+              _l('p3', 'Samba', 11, 7, 2, 12.80),
+              _l('p1', 'Karim', 10, 7, 1, 11.42),
+              _l('p4', 'Margaux', 9, 6, 2, 11.42),
+              _l('p5', 'Théo', 11, 6, 1, 9.65),
+              _l('p6', 'Pierre-Emmanuel', 10, 5, 1, 8.10),
+              _l('p7', 'Franck', 8, 5, 0, 6.72),
+              _l('p8', 'Yanis', 11, 4, 1, 6.30),
+              _l('p9', 'Driss', 7, 4, 0, 5.15),
+              _l('p10', 'Baptiste', 6, 2, 0, 2.48),
+              _l('p11', 'Adam', 3, 1, 0, 1.24),
+            ]),
+    ];
+
+/// L'onglet Prono, ouvert par son adresse comme dans l'appli.
+Widget _match() => Builder(
+      builder: (c) => MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        locale: Localizations.localeOf(c),
+        theme: Theme.of(c),
+        routerConfig: GoRouter(
+          initialLocation: '/matches/m/lineup?section=prediction',
+          routes: [
+            GoRoute(
+              path: '/matches/:id/lineup',
+              builder: (_, __) => ColoredBox(
+                color: AppTheme.background,
+                child: Theme(
+                    data: Theme.of(c),
+                    child: const MatchLineupPage(matchId: 'm')),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+void main() {
+  photographie('prono', (t) async {
+    telephone(t);
+    for (final rempli in [false, true]) {
+      await t.pumpWidget(
+          appli(_match(), onglet: 1, reglages: _r(rempli: rempli)));
+      await attends(t);
+      await photo(t, rempli ? 'prono-fait' : 'prono');
+    }
+  });
+  photographie('vote', (t) async {
+    telephone(t);
+    for (final (nom, vote) in [
+      ('vote', _vote('open')),
+      ('vote-fait', _vote('open', fait: true)),
+      ('vote-fin', _vote('closed')),
+    ]) {
+      await t.pumpWidget(appli(
+          Builder(
+              builder: (c) => Center(
+                  child: TextButton(
+                      onPressed: () => showMotmVoteSheet(c, 'm'),
+                      child: const Text('ouvrir')))),
+          onglet: 1,
+          reglages: _r(vote: vote)));
+      await attends(t);
+      await t.tap(find.text('ouvrir'));
+      await attends(t);
+      await photo(t, nom);
+      if (nom == 'vote') {
+        await t.tap(find.text('Corentin'));
+        await attends(t);
+        await photo(t, 'vote-question');
+      }
+    }
+  });
+  photographie('classement', (t) async {
+    // Le téléphone a du réseau.
+    for (final c in ['connectivity', 'connectivity_status']) {
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          MethodChannel('dev.fluttercommunity.plus/$c'),
+          (m) async => m.method == 'check' ? ['wifi'] : null);
+    }
+    telephone(t);
+    for (final vide in [false, true]) {
+      await t.pumpWidget(appli(
+          // Une page d'onglet : pas de flèche de retour.
+          Navigator(
+              key: UniqueKey(),
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) =>
+                      const StatsHubPage(initialSection: 'rankings'))),
+          onglet: 2, reglages: _r(vide: vide)));
+      await attends(t);
+      await photo(t, vide ? 'pronos-vide' : 'pronos');
+    }
+  });
+}

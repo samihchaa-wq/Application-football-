@@ -1,0 +1,207 @@
+/* La fiche d'un match. L'organisation est celle de l'appli d'aujourd'hui : la fenêtre en haut (quand, qui, où), les onglets, puis le contenu.
+   Les couleurs, les trois tailles d'écriture et les boutons sont ceux de l'accueil.
+   Une bulle par sujet, avec son bandeau d'une couleur plus claire :
+   bleu marine, un match, à venir ou déjà joué ; ardoise, les infos pratiques et ceux qui n'ont pas répondu ;
+   vert, ta réponse et les convoqués ; or, la liste d'attente ; bordeaux, les absents ; bleu nuit, la météo */
+.c-bres{
+  --vert:#0d3420;--vert-b:#165c35;
+  --ardoise-b:#364152;
+  --or-b:#6a4c0b;
+  --bordeaux:#36141b;--bordeaux-b:#742231;
+  --ciel:#12333f;--ciel-b:#1c5365;
+}
+.fi{position:absolute!important;inset:0 0 62px;z-index:2!important;display:flex;flex-direction:column;overflow:hidden}
+.fi h2,.fi h3{font-size:inherit;line-height:inherit;font-weight:500}
+.fi ul{list-style:none;margin:0;padding:0}
+.fh{flex:none;position:relative;z-index:1;height:52px;display:flex;align-items:center}
+/* ce qui défile s'éteint doucement avant d'arriver sous le titre */
+.fh::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;background:linear-gradient(var(--sol),rgba(11,15,20,0));opacity:0;transition:opacity .2s;pointer-events:none}
+.defile .fh::after{opacity:1}
+.fh h2{font-size:var(--grand);line-height:52px}
+.retour{flex:none;width:44px;height:48px;margin-left:12px;display:grid;place-items:center}
+.retour .ico{width:27px;height:27px;transition:transform .5s var(--ressort)}
+.retour:active .ico{transform:translateX(-4px);transition-duration:.08s}
+/* tout défile sous le titre, comme aujourd'hui */
+.fc{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+.fc::-webkit-scrollbar{display:none}
+
+/* --- la fenêtre : quand, qui, où. Sa couleur suit le type de match, comme dans l'appli --- */
+.fw{--f:var(--marine);--fb:var(--bleu);--fp:#091640;position:relative;overflow:hidden;background:var(--f)}
+.fw.am{--f:#1b4f7c;--fb:#27699f;--fp:#123a5e}
+.fw.en{--f:#2a1b57;--fb:#4a3292;--fp:#1b103c}
+.qd{position:relative;padding:7px var(--m) 8px;background:var(--fb)}
+.qd p{display:flex;justify-content:space-between;gap:12px;font-size:var(--grand);line-height:28px;font-weight:600;white-space:nowrap}
+.fw .mt{display:inline-block}
+.qd .ty{display:block;width:max-content;font-size:var(--petit);line-height:18px;color:#dbe4f5}
+.qui{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:10px var(--m)}
+.cote{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px;font-weight:500}
+.cote:last-child{justify-content:flex-end;text-align:right}
+.cote .ecu{width:28px;height:34px}
+.cote .nom{min-width:0;text-wrap:balance}
+.vs{flex:none;font-size:var(--petit);color:var(--gris)}
+.qui .seul{flex:1;text-align:center;font-weight:500}
+/* l'adresse est un bouton : une épingle, une flèche, et toute la largeur pour le doigt */
+.ou{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 9px 9px 12px;background:var(--fp);text-align:left}
+.ou>span{flex:1;min-width:0;text-wrap:pretty}
+.ou .ico{width:22px;height:22px;transition:transform .5s var(--ressort)}
+.ou .ico:last-child{color:var(--gris)}
+.ou:active .ico:last-child{transform:translateX(4px);transition-duration:.08s}
+
+/* --- les onglets : une seule façon de montrer celui qui est ouvert, la même pastille rouge que dans le menu du bas --- */
+.og{position:relative;display:flex;height:50px;margin:0 var(--e) var(--e);padding:0 5px;border-radius:25px;background:var(--ardoise)}
+.og button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:50px;color:var(--gris);transition:color .2s}
+.og [aria-selected=true]{color:#fff;font-weight:500}
+.og span{display:inline-block}
+.pil{position:absolute;left:0;top:5px;height:40px;border-radius:20px;background:var(--rouge)}
+
+/* --- une bulle et son bandeau --- */
+.bu{overflow:hidden;background:var(--ardoise)}
+.bu .tete{background:var(--ardoise-b)}
+
+/* --- Info : le rendez-vous et le maillot côte à côte, comme aujourd'hui --- */
+.duo{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--e);margin:0 var(--e) var(--e)}
+.duo.un{grid-template-columns:1fr}
+.duo .bu{border-radius:26px;min-width:0}
+.val{display:flex;align-items:center;gap:10px;min-height:66px;padding:0 var(--m)}
+.rdv{font-size:var(--grand);line-height:28px;font-weight:500}
+.val svg{flex:none;width:40px;height:46px;overflow:visible}
+
+/* --- la météo --- */
+.met{background:var(--ciel)}
+.met .tete{background:var(--ciel-b)}
+.m1{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:center;padding:9px var(--m) 8px}
+.m1 p:first-child{display:flex;align-items:center;gap:10px;font-size:var(--grand);line-height:28px;font-weight:500}
+.m1 .ico{width:42px;height:42px}
+.m1 span{display:block;color:var(--gris)}
+.m2{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;margin:0;padding:0 var(--m) 8px}
+.m2 div{display:flex;align-items:center;gap:7px;min-height:32px;border-top:1px solid rgba(255,255,255,.13)}
+.m2 dt{flex:1;color:var(--gris)}
+.m2 .ico{width:19px;height:19px;color:var(--gris)}
+
+/* --- les dernières rencontres : bleu marine, comme « Dernier match » sur l'accueil. Une case par match, trois par ligne --- */
+.ren{background:var(--marine)}
+.ren .tete{background:var(--bleu)}
+.ren>p{padding:12px var(--m) 14px;color:var(--gris)}
+.cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px!important}
+.rc{display:block;width:100%;padding:9px 2px;border-radius:16px;background:var(--sol);font-size:var(--petit);line-height:18px;text-align:center;transition:transform .5s var(--ressort)}
+.rc:active{transform:scale(.95);transition-duration:.08s}
+.rc span{display:block;text-wrap:balance}
+.rc b{display:block;font-size:var(--grand);line-height:29px;font-weight:600;white-space:nowrap}
+.rc em{font-style:normal}
+[data-r=gagne] b,[data-r=gagne] em{color:var(--gagne)}
+[data-r=nul] b,[data-r=nul] em{color:var(--nul)}
+[data-r=perdu] b,[data-r=perdu] em{color:var(--perdu)}
+
+/* --- ta réponse : toujours en bas de l'écran, au-dessus du menu --- */
+.rep{position:relative;padding:10px;background:var(--vert)}
+/* ce qui défile au-dessus s'éteint doucement avant d'y arriver */
+.vap{position:absolute;left:calc(-1*var(--e));right:calc(-1*var(--e));bottom:100%;height:18px;background:linear-gradient(rgba(11,15,20,0),var(--sol));pointer-events:none}
+.rep .pa,.rep .ouv,.rep .indispo{margin:0}
+.rep .ouv,.rep .indispo{background:none}
+.rep .ouv{height:44px;padding:0 6px}
+.rep .indispo{padding:4px 8px 6px}
+
+/* --- Effectif : le panneau du haut --- */
+.cde{padding:10px;background:var(--ardoise)}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.impair .inv{grid-column:1/-1}
+.cg .lim,.cg .noir,.cg .rouge{height:48px;border-radius:16px}
+.cg .rouge i{display:grid;place-items:center;min-width:25px;height:24px;padding:0 6px;border-radius:12px;background:rgba(0,0,0,.34);font-style:normal;font-size:var(--petit);line-height:1;font-weight:500}
+.lim{display:flex;align-items:center;justify-content:space-between;padding:0 7px 0 var(--m);background:var(--sol);cursor:text}
+.lim input{width:52px;height:34px;margin:0;padding:0;border:0;border-radius:10px;background:var(--ardoise-b);color:inherit;font:inherit;font-weight:500;text-align:center}
+.averti{display:flex;align-items:center;gap:8px;padding:10px 4px 0}
+.averti .ico{width:21px;height:21px;color:var(--ambre)}
+.averti.gr .ico{color:var(--gris)}
+/* le match a commencé : ces deux-là ne servent plus */
+.cg button:disabled,.lim:has(:disabled){opacity:.45;cursor:default}
+.cde.jou{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px var(--m)}
+.jou h3+span{color:var(--gris)}
+.jou .al{flex:1 0 100%}
+.jou .averti{padding:8px 0 0}
+
+/* --- puis un groupe par bulle, dans l'ordre d'aujourd'hui, sur trois colonnes --- */
+.ef{overflow:hidden;background:var(--ardoise);transition:box-shadow .2s}
+.ef h3{height:38px;padding:0 var(--m);line-height:38px;background:var(--ardoise-b)}
+.ef .nb{display:inline-block;margin-left:4px}
+.ef-conv{background:var(--vert)}.ef-conv h3{background:var(--vert-b)}
+.ef-att{background:var(--or)}.ef-att h3{background:var(--or-b)}
+.ef-abs{background:var(--bordeaux)}.ef-abs h3{background:var(--bordeaux-b)}
+.vd{padding:10px var(--m) 12px;color:var(--gris)}
+.jg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px 6px 6px!important}
+.jg.x2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jg:empty{display:none}
+.jo{position:relative;display:flex;align-items:center;min-width:0;min-height:44px;border-radius:16px}
+.jo.large{grid-column:span 2}
+.jb{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 0 0 7px;border-radius:16px;text-align:left}
+.jb[aria-pressed=true]{background:var(--rouge)}.jb[aria-pressed=true] .av{background:rgba(0,0,0,.24)}
+.av{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);font-style:normal;font-size:var(--petit);line-height:1;font-weight:500;letter-spacing:.02em}
+.jn{flex:1 1 0;min-width:0;line-height:19px}
+.jn em{display:block;font-style:normal;font-size:var(--petit);line-height:16px;color:#ffd27a}
+.jb .ico{width:18px;height:18px;margin-right:5px;color:var(--gris)}
+/* la cloche : un bouton rond et noir, avec le nombre de relances déjà faites */
+.dis{flex:none;position:relative;display:grid;place-items:center;width:44px;height:44px;margin-right:2px}
+.dis::before{content:"";position:absolute;width:34px;height:34px;border-radius:50%;background:var(--sol);transition:transform .4s var(--ressort)}
+.dis:active::before{transform:scale(.86);transition-duration:.08s}
+.dis .ico{position:relative;width:20px;height:20px;transform-origin:50% 8%}
+.fois{flex:none;margin-left:5px;color:var(--gris);font-size:var(--petit)}
+/* un joueur est choisi : les groupes où il peut aller s'entourent de blanc */
+.ici{box-shadow:0 0 0 3px #fff;cursor:pointer}
+.ici .jb,.ici .dis{pointer-events:none}
+.voir{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 2*var(--e));min-height:48px;margin:0 var(--e) var(--e);padding:0 9px 0 var(--m);border-radius:24px;background:var(--ardoise)}
+.voir .ico{width:22px;height:22px;color:var(--gris)}
+.vol{position:absolute!important;z-index:8!important;pointer-events:none;margin:0}
+
+/* un message à la place du contenu */
+.mot{padding:26px var(--m);background:var(--ardoise);text-align:center;text-wrap:balance}
+.mot p{color:var(--gris)}
+.mot p+.rouge{margin-top:14px}
+
+/* --- pendant le passage de l'accueil à la fiche : la bulle verte se replie et devient la fenêtre --- */
+.vole,.vole *,.vol,.vol *,.calme .fi,.calme .fi *{transition:none!important}
+.vole .fw{overflow:visible}
+.vole .fw,.vole .qd,.vole .ou,.vole .rep{background:none}
+.fw>i,.fond{position:absolute;left:0;width:100%}
+.pli{border-radius:26px 26px 0 0}
+.rideau{background:var(--sol);transform-origin:50% 100%}
+.coins{height:26px;background:radial-gradient(circle at 26px 0,rgba(11,15,20,0) 25.5px,var(--sol) 26px) 0 0/26px 26px no-repeat,radial-gradient(circle at 0 0,rgba(11,15,20,0) 25.5px,var(--sol) 26px) 100% 0/26px 26px no-repeat}
+.ourlet{background:var(--fp);border-radius:0 0 26px 26px}
+.fond{inset:0;border-radius:26px;background:var(--vert)}
+
+/* --- une question, ou une feuille qui monte du bas --- */
+.voile{position:absolute!important;inset:0;z-index:7!important;display:flex;align-items:center;justify-content:center;padding:0 20px;background:rgba(4,7,10,.66)}
+.voile.bas-f{align-items:flex-end;padding:0}
+.boite{width:100%;padding:20px;border-radius:26px;background:var(--ardoise)}
+.bas-f .boite{padding:20px 20px 22px;border-radius:26px 26px 0 0}
+.boite h2{font-size:var(--grand);line-height:28px;font-weight:500;text-wrap:balance}
+.boite p{margin-top:8px;color:var(--gris);text-wrap:pretty}
+.choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.choix.un{grid-template-columns:1fr}
+.noir{display:flex;align-items:center;justify-content:center;gap:9px;height:50px;border-radius:16px;background:var(--sol);transition:transform .5s var(--ressort)}
+.noir:active{transform:scale(.96);transition-duration:.08s}
+.gps{margin-top:12px}
+.gps button{display:flex;align-items:center;gap:11px;width:100%;min-height:50px;text-align:left;border-radius:12px}
+.gps button span{flex:1}
+.champ{display:block;margin-top:14px;color:var(--gris)}
+.champ input{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;border:0;border-radius:16px;background:var(--sol);color:var(--encre);font:inherit}
+.gard{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;margin-top:8px;text-align:left}
+.gard i{position:relative;width:48px;height:28px;border-radius:14px;background:var(--sol);transition:background .2s}
+.gard i::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--gris);transition:transform .4s var(--ressort),background .2s}
+.gard[aria-checked=true] i{background:var(--rouge)}
+.gard[aria-checked=true] i::after{background:#fff;transform:translateX(20px)}
+
+/* --- autour du téléphone : l'appli d'aujourd'hui, à la place de la maquette --- */
+@media (max-width:859.9px){.appareil{position:relative}}
+.compa{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--on) 12%,transparent)}
+.compa[hidden]{display:none}
+.compa button{height:44px;border-radius:9px;font-weight:500}
+.compa button[aria-pressed=true]{background:var(--on);color:var(--on-t)}
+.compa button:focus-visible{outline:3px solid #2f7bff;outline-offset:1px}
+.cmd .vie:disabled{opacity:.4}
+#avant{position:absolute;inset:0;z-index:5;overflow:hidden;background:#0a0e12}
+#avant[hidden]{display:none}
+#avant i{position:absolute;left:0;right:0;background-size:100% auto;background-repeat:no-repeat}
+#avant i:first-child{top:0;bottom:16.67vw}
+#avant i:last-child{bottom:0;height:16.67vw;background-position:0 100%}
+#avant[data-q=info] i{background-image:url(a/info.webp)}
+#avant[data-q=effectif] i{background-image:url(a/effectif.webp)}
+@media (min-width:520px){#avant{inset:8px;border-radius:44px}#avant i:first-child{top:16px;bottom:65px}#avant i:last-child{height:65px}}

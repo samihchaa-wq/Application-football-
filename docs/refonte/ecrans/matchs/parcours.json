@@ -1,0 +1,14 @@
+{
+ "nouveau":["^400","^900","^9999","@enregistre","@adv","@date","@date,@mois/1","@heure","@rv/1","@cv/a","@cv/c","@cv/c,@prend,!300","@stade","@mets/ev","@mets/en","@mets/1,@retour"],
+ "nouveau-rempli":["@enregistre,!1100"],
+ "evenement":["@enregistre"],
+ "modifier":["^500","^9999"],
+ "modifier-evenement":["@supprime"],
+ "passe":["^400","^9999","@passeOk","@date","@adv"],
+ "passe-rempli":["^900","^1400","^1900","^9999","@ancien","@ancien,@ancienOk","@present/Karim","@passeOk/1,!1300"],
+ "passe-compo":["^9999","@dispo","@dispo,@radio/4-4-2,!400","@poste/3"],
+ "importer":["@fichier","@prompt"],
+ "importer-lu":["@importeOk,!1100"],
+ "equipes":["@fiche/US Brèvecombe","@fiche/US Brèvecombe,@jette","@fiche/AS Montcornu,@jette","@onglet/st"],
+ "stades":["@fiche/Stade annexe","@fiche/Stade annexe,@jette,@oui"]
+}

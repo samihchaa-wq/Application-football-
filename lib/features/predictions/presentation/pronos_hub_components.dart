@@ -58,14 +58,20 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
   @override
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) {
-      return _MessageCard(
-        title: widget.previousSeason
-            ? 'Pas de pronostics la saison précédente'
-            : 'Aucun point pour le moment',
-        message: widget.previousSeason
-            ? 'Aucun match noté sur la saison précédente.'
-            : 'Le classement se remplit dès les premiers matchs notés.',
-      );
+      final title = widget.previousSeason
+          ? 'Pas de pronostics la saison précédente'
+          : 'Aucun point pour le moment';
+      final message = widget.previousSeason
+          ? 'Aucun match noté sur la saison précédente.'
+          : 'Le classement se remplit dès les premiers matchs notés.';
+      if (NouveauDesign.actif) {
+        return NuitSeule(
+          icone: NuitIcones.prono,
+          titre: title,
+          texte: message,
+        );
+      }
+      return _MessageCard(title: title, message: message);
     }
 
     final currentProfileId = ref.watch(
@@ -99,6 +105,28 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
     final ranks = _sort == _LbCol.name
         ? [for (var index = 0; index < sorted.length; index++) index + 1]
         : competitionRanks(sorted, _sortedColumnValue);
+
+    if (NouveauDesign.actif) {
+      return _ClassementNuit(
+        tri: _sort,
+        surTri: _onSort,
+        lignes: [
+          for (final (i, e) in sorted.indexed)
+            (
+              profileId: e.profileId,
+              nom: capitalizePersonName(e.name),
+              rang: ranks[i],
+              moi: currentProfileId != null && e.profileId == currentProfileId,
+              valeurs: {
+                _LbCol.pronos: e.matchPronos?.toString() ?? '–',
+                _LbCol.first: '${_first(e).round()}',
+                _LbCol.second: '${_second(e).round()}',
+                _LbCol.points: AppFormats.points(widget.points(e)),
+              },
+            ),
+        ],
+      );
+    }
 
     // Titres de colonnes en blanc, comme le tableau des joueurs.
     final style = pfTableHeaderTextStyle(context);

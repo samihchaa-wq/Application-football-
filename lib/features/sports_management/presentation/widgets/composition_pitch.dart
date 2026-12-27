@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -880,7 +881,7 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
     final hasPhoto = original != null && original.isNotEmpty;
     final url = _resolvedPhotoUrl;
     final showPhoto = hasPhoto && url != null;
-    final visualSize = showPhoto ? size : fallbackSize;
+    final visualSize = showPhoto || NouveauDesign.actif ? size : fallbackSize;
     final kit = widget.kit ??
         CompositionKitScope.maybeOf(context) ??
         ClubKits.enabled.firstOrNull ??
@@ -905,6 +906,7 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
   }
 
   Widget _initials(double visualSize) {
+    if (NouveauDesign.actif) return const NuitSilhouette();
     final initials = avatarInitials(widget.name);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -929,6 +931,15 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
   }
 
   Widget _photo(String url, {required ClubKit kit}) {
+    final image = _image(url, kit: kit);
+    return NouveauDesign.actif &&
+            PlayerPhotoMode.fromPhotoUrl(widget.photoUrl) ==
+                PlayerPhotoMode.other
+        ? ClipOval(child: image)
+        : image;
+  }
+
+  Widget _image(String url, {required ClubKit kit}) {
     final fallbackSize =
         widget.size * widget.fallbackScale.clamp(.5, 1).toDouble();
     return Image.network(

@@ -1,3 +1,12 @@
+import 'dart:math' as math;
+
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
+import 'package:petit_filet/features/sports_management/domain/formation_assignment.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
@@ -25,8 +34,10 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
     show CompositionPlayerTile, PlayerAvatar, SubstituteHistoryBadge;
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+part 'internal_team_composition_nuit.dart';
 part 'internal_team_composition_widgets.dart';
 
 /// Composition visuelle d'un « match entre nous ».
@@ -83,6 +94,12 @@ class _InternalTeamCompositionViewState
   int _viewMode = 0;
   int _terrainTeam = 1;
 
+  /// Nouveau design : ce qui est touché sur le terrain, et les joueurs qui
+  /// changent d'équipe.
+  final _choix = ChoixNuit();
+
+  void _metAJour(VoidCallback change) => setState(change);
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +110,7 @@ class _InternalTeamCompositionViewState
 
   @override
   void dispose() {
+    _choix.dispose();
     _team1Controller
       ..removeListener(_handleTeamNameChanged)
       ..dispose();
@@ -152,6 +170,7 @@ class _InternalTeamCompositionViewState
             ...JerseyOption.values,
           ].firstWhere((option) => option != team1)
         : requestedTeam2;
+    _nommeNuit();
   }
 
   /// La liste des présents a bougé pendant une saisie : elle suit, et les
@@ -270,6 +289,11 @@ class _InternalTeamCompositionViewState
   void _invalidateTeamLayout(int teamNo) {
     final entries = _entries;
     if (entries == null) return;
+    final placed = [
+      for (final entry in entries)
+        if (entry.teamNo == teamNo && entry.isPlaced)
+          _InternalTeamCard._classic(entry),
+    ];
     for (var index = 0; index < entries.length; index += 1) {
       if (entries[index].teamNo == teamNo &&
           entries[index].zone != 'available') {
@@ -284,6 +308,7 @@ class _InternalTeamCompositionViewState
     } else {
       _team2FormationCode = automaticCode;
     }
+    if (NouveauDesign.actif) _gardePlacesNuit(teamNo, placed);
   }
 
   void _dropOnClassicSlot(
@@ -442,7 +467,7 @@ class _InternalTeamCompositionViewState
     )) {
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: const Text('Mettre les compositions en ligne\u00A0?'),
           content: const Text(
@@ -513,7 +538,7 @@ class _InternalTeamCompositionViewState
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: const Text('Réinitialiser les compositions\u00A0?'),
         content: const Text(
@@ -680,15 +705,23 @@ class _InternalTeamCompositionViewState
         ? ref.watch(playerPositionArchiveProvider).valueOrNull
         : const <String, PlayerPositionProfile>{};
 
+    void retry() =>
+        ref.invalidate(internalMatchCompositionProvider(widget.matchId));
     return async.when(
-      loading: () => const Center(child: PfProgressIndicator()),
-      error: (_, __) => PfInlineErrorRetry(
-        message: 'Composition indisponible.',
-        onRetry: () =>
-            ref.invalidate(internalMatchCompositionProvider(widget.matchId)),
-      ),
+      loading: () => NouveauDesign.actif
+          ? const PfDelayedReveal(child: NuitSeule.attend())
+          : const Center(child: PfProgressIndicator()),
+      error: (_, __) => NouveauDesign.actif
+          ? NuitPanne(texte: 'Composition indisponible.', surReessaie: retry)
+          : PfInlineErrorRetry(
+              message: 'Composition indisponible.',
+              onRetry: retry,
+            ),
       data: (composition) {
         if (composition == null) {
+          if (NouveauDesign.actif) {
+            return const PhraseNuit('Match entre nous introuvable.');
+          }
           return const Card(
             child: Padding(
               padding: EdgeInsets.all(18),
@@ -743,6 +776,24 @@ class _InternalTeamCompositionViewState
         final frozenTeam2Kit = widget.editable ? null : kitHistory?.team2Kit;
         final validation = _validation(entries);
         final notOnlineYet = !widget.editable && !composition.online;
+
+        if (NouveauDesign.actif) {
+          return _contenuNuit(
+            context,
+            composition: composition,
+            groupes: [
+              ('Défenseurs', unassignedDefenders),
+              ('Milieux', unassignedMidfielders),
+              ('Attaquants', unassignedAttackers),
+              ('Autres', unassignedOther),
+            ],
+            libres: unassigned,
+            equipes: [team1, team2],
+            figes: [frozenTeam1Kit, frozenTeam2Kit],
+            fois: benchCounts,
+            pasEnLigne: notOnlineYet,
+          );
+        }
 
         final terrainEntries = _terrainTeam == 1 ? team1 : team2;
         final terrainCard = CompositionKitScope(

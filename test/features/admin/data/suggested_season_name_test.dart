@@ -48,6 +48,22 @@ void main() {
     expect(suggestedNewSeasonName(const [], DateTime(2027, 7, 1)), '2027-2028');
   });
 
+  test('la fin de la saison, en court', () {
+    String mot(DateTime jour) =>
+        seasonEndNotice(_season('2026-2027'), jour, court: true)!.text;
+    expect(
+      mot(DateTime(2027, 6, 21)),
+      'Fin de saison dans 9 jours, le 30 juin 2027. Elle se termine toute '
+      'seule le lendemain.',
+    );
+    expect(
+      mot(DateTime(2026, 12, 15)),
+      'Fin prévue le 30 juin 2027. Elle se termine toute seule le lendemain.',
+    );
+    expect(mot(DateTime(2027, 6, 30)), endsWith('toute seule demain.'));
+    expect(mot(DateTime(2027, 7, 2)), contains('Elle se ferme toute seule.'));
+  });
+
   group('seasonEndNotice', () {
     final season = _season('2026-2027');
 

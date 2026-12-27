@@ -1,0 +1,10 @@
+{
+  "prono": ["@but/a+", "@but/a+,@but/b+", "@but/a+,@enregistre", "@but/a+,@onglet/info", "@but/a+,@onglet/info,@oui", "^400"],
+  "prono-fait": ["@but/b+", "@but/b+,@but/b-", "^400"],
+  "prono-dehors": ["@but/b+", "^400"],
+  "prono-coupe": ["@enregistre"],
+  "vote": ["@choisit/Corentin", "@choisit/Pierre-Emmanuel", "@choisit/Hugo,@reviens", "@choisit/Gaël,@vote-oui", "@non"],
+  "vote-panne": ["@reessaie"],
+  "vote-fin": ["@non"],
+  "pronos": ["@trie/2", "@trie/0", "@trie/4", "@periode/toutes", "@periode/precedente", "@ailleurs-cloche"]
+}

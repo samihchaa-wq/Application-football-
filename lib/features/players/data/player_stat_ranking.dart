@@ -33,6 +33,21 @@ enum PlayerStat {
         PlayerStat.goalsPerMatch => 'B/M',
       };
 
+  /// Le nom entier, sans abréviation (nouveau design).
+  String get fullLabel => switch (this) {
+        PlayerStat.assists => 'Passes décisives',
+        PlayerStat.goalsPerMatch => 'Buts par match',
+        _ => label,
+      };
+
+  /// L'en-tête de colonne en toutes lettres (nouveau design).
+  String get fullColumnLabel => switch (this) {
+        PlayerStat.assists => 'Passes',
+        PlayerStat.manOfTheMatch => 'Fois',
+        PlayerStat.goalsPerMatch => 'Buts',
+        _ => label,
+      };
+
   /// Nom dans l'adresse de la page.
   String get slug => switch (this) {
         PlayerStat.matches => 'matchs',

@@ -1,3 +1,6 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -45,6 +48,9 @@ class _NotificationHistoryViewState
   /// Une ligne remise après un échec de suppression doit repartir d'un
   /// glissement neuf : sa clé change à chaque retour.
   final Map<int, int> _restored = {};
+
+  /// Nouveau design : les corbeilles ne se montrent que pendant le ménage.
+  bool _menage = false;
 
   @override
   void initState() {
@@ -147,7 +153,7 @@ class _NotificationHistoryViewState
     if (entries == null || entries.isEmpty) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => PfDialogue(
         scrollable: true,
         title: const Text('Effacer toutes les notifications\u00A0?'),
         content: const Text(
@@ -168,7 +174,10 @@ class _NotificationHistoryViewState
     );
     if (confirmed != true || !mounted) return;
     // La liste se vide tout de suite, sans attendre le serveur.
-    setState(() => _entries = const []);
+    setState(() {
+      _entries = const [];
+      _menage = false;
+    });
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       await ref.read(notificationInboxRepositoryProvider).deleteAll();
@@ -198,6 +207,95 @@ class _NotificationHistoryViewState
     }
   }
 
+  Widget _nuit(List<NotificationHistoryEntry>? entries) {
+    if (entries == null || entries.isEmpty) {
+      return NuitPage(
+        titre: 'Notifications',
+        centre: true,
+        surTire: _load,
+        enfants: [
+          if (entries == null && _error == null)
+            const PfDelayedReveal(child: NuitSeule.attend())
+          else if (entries == null)
+            NuitSeule(
+              icone: NuitIcones.sansReseau,
+              titre: 'Historique indisponible',
+              texte: humanizeError(_error!),
+              bouton: NuitBouton.noir(
+                'Réessayer',
+                onTap: _load,
+                occupe: _loading,
+              ),
+            )
+          else
+            const NuitSeule(
+              icone: NuitIcones.notifications,
+              titre: 'Aucune notification pour l’instant',
+              texte: 'Les notifications du club arriveront ici.',
+            ),
+        ],
+      );
+    }
+    Widget groupe(String titre, bool neuf) {
+      final l = [
+        for (final e in entries)
+          if (_unreadAtOpen.contains(e.id) == neuf) e,
+      ];
+      if (l.isEmpty) return const SizedBox.shrink();
+      return NuitBulle(
+        titre: titre,
+        child: NuitLignes([
+          for (final e in l)
+            _NuitMessage(
+              key: ValueKey('notification-history-${e.id}'),
+              entry: e,
+              menage: _menage,
+              onDelete: () => _delete(e),
+              // Un mot du club ne mène nulle part : pas de flèche.
+              onTap: const {null, '', '.'}.contains(e.url?.trim()) ||
+                      notificationRoute(e.url) == null
+                  ? null
+                  : () => _open(e),
+            ),
+        ]),
+      );
+    }
+
+    return PopScope(
+      canPop: !_menage,
+      onPopInvokedWithResult: (sorti, _) {
+        if (!sorti) setState(() => _menage = false);
+      },
+      child: NuitPage(
+        titre: 'Notifications',
+        surTire: _load,
+        surRetour: _menage ? () => setState(() => _menage = false) : null,
+        actions: [
+          if (!_menage)
+            NuitIcone(
+              NuitIcones.poubelle,
+              nom: 'Supprimer des notifications',
+              onTap: () => setState(() => _menage = true),
+            ),
+        ],
+        bas: _menage
+            ? NuitDuo(
+                NuitBouton.noir(
+                  'Effacer toutes',
+                  key: const ValueKey('notification-clear-all'),
+                  onTap: _deleteAll,
+                ),
+                NuitBouton.rouge(
+                  'Terminé',
+                  onTap: () => setState(() => _menage = false),
+                ),
+              )
+            : null,
+        enfants: [groupe('Nouvelles', true), groupe('Déjà lues', false)],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Une notification arrive pendant que l'écran est ouvert : elle s'affiche
@@ -213,6 +311,7 @@ class _NotificationHistoryViewState
     });
 
     final entries = _entries;
+    if (NouveauDesign.actif) return _nuit(entries);
     if (entries == null) {
       if (_error != null) {
         // Défile : très gros texte sur petit écran, « Réessayer » sortait.
@@ -273,6 +372,147 @@ class _NotificationHistoryViewState
                 );
               },
             ),
+    );
+  }
+}
+
+/// Un message de la cloche, dans le nouveau design.
+class _NuitMessage extends StatelessWidget {
+  const _NuitMessage({
+    required this.entry,
+    required this.menage,
+    required this.onDelete,
+    this.onTap,
+    super.key,
+  });
+
+  final NotificationHistoryEntry entry;
+  final bool menage;
+  final VoidCallback onDelete;
+  final VoidCallback? onTap;
+
+  /// Le serveur écrit « du 10/01 » : ici, « du 10 janvier ». Dans ses messages
+  /// (pas dans ceux du responsable), le score est en gras et ne se coupe pas en
+  /// deux.
+  TextSpan get _corps {
+    var texte = entry.body.replaceAllMapped(
+      RegExp(r'\bdu (\d{2})/(0[1-9]|1[0-2])(?![/\d])'),
+      (m) => 'du ${AppFormats.dayOfMonth(int.parse(m[1]!))}\u00A0'
+          '${nuitMois[int.parse(m[2]!) - 1]}',
+    );
+    final gris = NuitTexte.texte.enGris;
+    if (entry.kind == 'custom') return TextSpan(text: texte, style: gris);
+    texte = texte.replaceFirst(
+      RegExp(r'(?<=[^\s.!?…])\n(?=Pense )'),
+      '.\n',
+    );
+    final score = RegExp(r'(?<= )(\d{1,2}) - (\d{1,2})(?= )').firstMatch(texte);
+    if (score == null) return TextSpan(text: texte, style: gris);
+    return TextSpan(
+      style: gris,
+      children: [
+        TextSpan(text: texte.substring(0, score.start)),
+        TextSpan(
+          text: '${score[1]}\u00A0–\u00A0${score[2]}',
+          style: NuitTexte.texte.enFort,
+        ),
+        TextSpan(text: texte.substring(score.end)),
+      ],
+    );
+  }
+
+  static IconData _icone(String genre) => switch (genre) {
+        _ when genre.startsWith('availability') => NuitIcones.calendarMonth,
+        _ when genre.contains('jersey') => NuitIcones.maillot,
+        _ when genre.startsWith('match_') => NuitIcones.stade,
+        _ when genre.startsWith('composition') => NuitIcones.compo,
+        'convocation' || 'convocation_promoted' => NuitIcones.valide,
+        'convocation_demoted' => NuitIcones.hourglass,
+        _ when genre.contains('motm') || genre.startsWith('live') =>
+          NuitIcones.sifflet,
+        'badge' ||
+        'badge_unlocked' ||
+        'year_ceremony' ||
+        'year_wrapped' =>
+          NuitIcones.trophy,
+        'admin_pending_signup' => NuitIcones.groupe,
+        _ => NuitIcones.annonce,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final demande = !menage &&
+        entry.matchId != null &&
+        entry.kind.startsWith('availability');
+    final d = entry.createdAt;
+    final quand = '${AppFormats.weekdayLong(d)} '
+        '${AppFormats.dayOfMonth(d.day)} ${AppFormats.monthLong(d).toLowerCase()}, '
+        '${AppFormats.time(d)}';
+    final ligne = Padding(
+      padding:
+          EdgeInsets.fromLTRB(14, 11, menage || onTap != null ? 9 : 14, 11),
+      child: Stack(
+        children: [
+          // L'icône reste en face du titre, la flèche au milieu.
+          Icon(_icone(entry.kind)),
+          Row(
+            children: [
+              const SizedBox(width: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.title, style: NuitTexte.texte.enDemi),
+                    if (entry.body.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text.rich(_corps),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      quand[0].toUpperCase() + quand.substring(1),
+                      style: NuitTexte.petit.enGris,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (menage)
+                NuitIcone(
+                  NuitIcones.poubelle,
+                  nom: 'Supprimer : ${entry.title}',
+                  onTap: onDelete,
+                )
+              else if (onTap != null)
+                const Icon(NuitIcones.suiv, size: 22, color: NuitCouleurs.gris),
+            ],
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (menage || onTap == null)
+          ligne
+        else
+          MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: InkWell(onTap: onTap, child: ligne),
+            ),
+          ),
+        // La même réponse que sur l'accueil : rien si elle n'est plus ouverte.
+        if (demande)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: MatchAvailabilitySelector(
+              matchId: entry.matchId!,
+              topSpacing: 0,
+              bottomSpacing: 14,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -362,7 +602,7 @@ class _HistoryTile extends StatelessWidget {
                   tooltip: 'Supprimer cette notification',
                   visualDensity: VisualDensity.compact,
                   onPressed: onDismissed,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outlined,
                     size: 20,
                     color: AppTheme.textFaint,

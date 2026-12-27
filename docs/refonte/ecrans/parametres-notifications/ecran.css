@@ -1,0 +1,34 @@
+/* Paramètres */
+.pn-moi .av{width:48px;height:48px;font-size:var(--texte)}
+.pn-pied{padding:10px}
+.pn-version{margin:2px 24px 16px;font-size:var(--petit);line-height:19px;text-align:center;text-wrap:balance;color:var(--gris)}
+.tete>span{color:var(--encre)}
+.pn-pas{display:grid;gap:14px;margin-top:18px}
+.stage .pn-pas{margin-top:18px}
+.pn-pas li{display:flex;gap:12px}
+.pn-pas i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--sol);font-style:normal;font-weight:500}
+.pn-pas p{flex:1;padding-top:3px;text-wrap:pretty}
+.boite .seg{margin-top:14px}
+/* Notifications */
+.pn-m .ligne{align-items:flex-start;padding-top:11px;padding-bottom:11px}
+.pn-m .ligne>.ico.va{align-self:center}
+.pn-m strong{display:block;font-weight:500}
+.pn-m .pn-t{display:block;margin-top:2px;color:var(--gris);text-wrap:pretty}
+.pn-m .pn-t b{color:var(--encre);white-space:nowrap}
+.pn-m small{margin-top:4px}
+.pn-m .pa{padding:0 var(--m) 14px}
+.pn-m .act{align-self:center;margin:-4px -8px -4px 0}
+.pn-m>li{transition:opacity .2s}
+.stage .cx-t{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.stage .seule h2+p{color:var(--gris)}
+/* à remonter dans le socle : un mot en bas, avec un bouton */
+.toast.pn-barre{display:flex;align-items:center;gap:14px;padding:2px 6px 2px 18px;pointer-events:auto;text-align:left}
+.pn-barre button{flex:none;min-height:46px;padding:0 12px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.cx-tour{display:block;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:cx-tour .8s linear infinite}
+.seule>.cx-tour{width:30px;height:30px;margin:0 auto 10px}
+@keyframes cx-tour{to{transform:rotate(1turn)}}
+
+/* la photo du joueur : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}

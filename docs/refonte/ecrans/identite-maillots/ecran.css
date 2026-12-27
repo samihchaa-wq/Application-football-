@@ -1,0 +1,38 @@
+/* Identité du club et maillots */
+.im-club{display:flex;align-items:center;gap:14px;padding:14px var(--m)}
+.im-club img{flex:none;width:76px;height:76px;object-fit:contain;transition:filter .3s}
+.im-club img.neuf{filter:hue-rotate(150deg)}
+.im-club>div{flex:1;display:grid;gap:8px}
+.im-champs{display:grid;gap:12px;padding-top:0!important}
+/* le maillot : le même dessin que dans l'appli, avec un tour clair quand il est sombre */
+.im-m{display:block;flex:none;height:auto;overflow:visible}
+.im-m *{transition:fill .25s,stroke .25s}
+.im-l .im-m{width:38px}
+.im-l .im-paire{flex:none;display:flex;gap:4px}
+.im-l.off .im-paire{opacity:.45}
+/* l'aperçu reste en haut pendant qu'on descend */
+.im-vue{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 var(--e) var(--e);padding:8px;border-radius:26px;background:var(--ardoise);box-shadow:0 0 0 var(--e) var(--sol)}
+.im-vue button{display:grid;justify-items:center;gap:4px;padding:8px 4px 7px;border-radius:18px;transition:background .25s,transform .4s var(--ressort)}
+.im-vue button:active{transform:scale(.97);transition-duration:.08s}
+.im-vue .im-m{width:86px}
+.im-vue span{padding:2px 14px;border-radius:13px;line-height:24px}
+.im-vue [aria-pressed=true]{background:var(--sol)}
+.im-vue [aria-pressed=true] span{background:var(--rouge);color:#fff}
+.stage .gard{padding-left:var(--m);padding-right:var(--m)}
+/* les quatre modèles, dessinés avec les couleurs du moment */
+.im-mod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px}
+.im-mod button{display:grid;align-content:start;justify-items:center;gap:6px;min-width:0;padding:9px 2px;border-radius:16px;background:var(--sol);font-size:var(--petit);line-height:18px;text-align:center;box-shadow:inset 0 0 0 0 #fff;transition:box-shadow .2s,transform .4s var(--ressort)}
+.im-mod button:active{transform:scale(.95);transition-duration:.08s}
+.im-mod .im-m{width:42px}
+.im-mod [aria-checked=true]{box-shadow:inset 0 0 0 2px #fff}
+/* les couleurs, chacune avec son nom */
+.im-cou{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px 4px;padding:12px 8px 14px}
+.im-cou button{display:grid;align-content:start;justify-items:center;gap:5px;min-width:0;padding:5px 0;font-size:var(--petit);line-height:17px;text-align:center}
+.im-cou i{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--c);border:2px solid #8f9baa;transition:box-shadow .2s,transform .5s var(--ressort)}
+.im-cou button:active i{transform:scale(.88);transition-duration:.08s}
+.im-cou .ico{width:26px;height:26px;opacity:0;transform:scale(.4);transition:opacity .15s,transform .4s var(--ressort)}
+.im-cou [aria-checked=true] i{border-color:#fff;box-shadow:0 0 0 2px var(--ardoise),0 0 0 4px #fff}
+.im-cou [aria-checked=true] .ico{opacity:1;transform:none}
+.im-cou [aria-checked=true]{font-weight:500}
+.im-seg{padding:10px 10px 0}
+.im-suppr{margin:0 var(--e)}

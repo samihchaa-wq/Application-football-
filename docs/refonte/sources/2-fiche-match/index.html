@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fiche match et ses onglets</title>
+<meta name="claude:search" content="Maquette animée de la fiche d'un match de l'application de football Petit Filet, version 2, avant et après, avec ses onglets Info et Effectif. En haut, la fenêtre du match : date et heure, équipes, adresse. Info montre le rendez-vous, le maillot, la météo, les dernières rencontres et la réponse Présent ou Absent. Effectif montre la limite, la relance, puis les convoqués, la liste d'attente, les absents et les sans réponse, vu par un responsable ou par un joueur.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ecran.css">
+<link rel="stylesheet" href="fiche.css">
+</head>
+<body>
+<header class="bar">
+  <button class="pas" data-p="-1" type="button" aria-label="Situation précédente"></button>
+  <label><span class="vh">Situation</span><select id="sel"></select></label>
+  <button class="pas" data-p="1" type="button" aria-label="Situation suivante"></button>
+  <button class="vie" type="button"></button>
+</header>
+<div class="bouger" id="bouger" hidden><p>Ton appareil est réglé sur «&nbsp;Réduire les animations&nbsp;»&nbsp;: la page est figée.</p><button type="button">Lancer les animations</button></div>
+<p class="bouger" id="simple" hidden>Ce navigateur bloque le dessin détaillé&nbsp;: voici une version simplifiée. La vraie s’affiche sur ton iPhone, ou dans Safari.<span></span></p>
+<main class="page">
+  <nav class="liste" aria-label="Situations"></nav>
+  <div class="scene">
+    <div class="appareil"><div class="stage" id="stage"><p class="charge">Chargement…</p></div><div id="avant" role="img" aria-label="La fiche match dans l’appli d’aujourd’hui" hidden><i></i><i></i></div></div>
+    <div class="cmd">
+      <div class="compa" id="av" role="group" aria-label="Comparer" hidden><button type="button" data-v="1" aria-pressed="false">Avant</button><button type="button" data-v="0" aria-pressed="true">Après</button></div>
+      <div class="outils" id="outils"></div>
+      <button class="vie g" type="button"></button>
+    </div>
+  </div>
+  <div class="notes" id="notes" aria-live="polite"></div>
+</main>
+<script src="three.min.js"></script>
+<script src="ico.js"></script>
+<script src="app.js"></script>
+<script src="terrain.js"></script>
+<script src="horloge.js"></script>
+<script src="scene3d.js"></script>
+<script src="fiche.js"></script>
+<script src="cas.js"></script>
+<script src="page.js"></script>
+<script>PF.start()</script>
+</body>
+</html>

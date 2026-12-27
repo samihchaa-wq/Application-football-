@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 /// Styles de boutons pleins à couleur propre.
 ///
@@ -38,7 +39,9 @@ abstract final class PfButtonStyles {
   /// Action destructive (supprimer, retirer, tout effacer). Le rouge d'erreur,
   /// plus clair et plus rose que le rouge de la marque, la distingue d'un
   /// « Confirmer » ordinaire dans une même fenêtre.
-  static ButtonStyle get danger => solid(AppTheme.error);
+  /// Dans le nouveau design, un seul rouge : celui de tous les boutons.
+  static ButtonStyle get danger =>
+      NouveauDesign.actif ? const ButtonStyle() : solid(AppTheme.error);
 
   /// « Présent » choisi.
   static ButtonStyle get success => solid(AppTheme.success);

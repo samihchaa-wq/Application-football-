@@ -1,9 +1,11 @@
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,7 +18,17 @@ class HistoricalMatchCard extends StatelessWidget {
   final HistoricalMatchResult match;
 
   @override
-  Widget build(BuildContext context) => row(context);
+  Widget build(BuildContext context) =>
+      NouveauDesign.actif ? carte(context) : row(context);
+
+  /// La même, dans le nouveau design.
+  CalendarCarteNuit carte(BuildContext context) => CalendarCarteNuit(
+        ligne: row(context),
+        genre: CalendarGenreNuit.duMatch(match.matchType, archive: true),
+        type: match.calendarTypeLabel ?? '',
+        nousAGauche: match.isHome,
+        score: (match.ownScore, match.opponentScore),
+      );
 
   /// La ligne elle-même : le calendrier en lit la hauteur sans l'afficher.
   CalendarCompactRow row(BuildContext context) {

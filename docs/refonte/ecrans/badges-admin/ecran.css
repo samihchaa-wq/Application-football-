@@ -1,0 +1,27 @@
+/* Gestion des badges (administrateur). Les images des badges sont celles de l'appli, sans y toucher */
+.bd{flex:none;display:block;width:58px;height:auto}
+.bd.grand_{width:112px}
+.ba-l .ligne{gap:14px;padding-top:11px;padding-bottom:11px}
+.ba-l strong{display:block;font-weight:500}
+.ba-l small{margin-top:1px}
+.ba-l .ici{background:var(--sol)}
+.ba-l .ici em{color:#fff}
+.ba-d{display:flex;align-items:center;gap:16px;padding:16px var(--m)}
+.ba-d>div{flex:1;min-width:0;text-wrap:pretty}
+.stage .ba-d p+p{margin-top:8px;color:var(--gris);font-size:var(--petit);line-height:19px}
+.ba-j .av{flex:none;width:44px;height:44px}
+.ba-j .ligne em{padding:7px 14px;border-radius:14px;background:var(--sol);color:var(--encre)}
+.ba-champs{display:grid;gap:12px}
+/* le badge qu'on crée : le nom s'y écrit pendant la frappe */
+.ba-neuf{position:relative;flex:none;width:112px;border-radius:19px;overflow:hidden}
+.ba-neuf .bd{width:100%}
+.ba-neuf b{position:absolute;left:0;right:0;bottom:0;height:34.6%;display:grid;place-items:center;padding:0 6px;background:#8d3d00;color:#fff;font-weight:500;font-size:var(--texte);line-height:19px;text-align:center;text-transform:uppercase;overflow:hidden;overflow-wrap:anywhere;text-shadow:0 0 3px #000,0 1px 2px #000}
+.ba-neuf b.long{font-size:var(--petit);line-height:16px}
+.ba-neuf b:empty{display:none}
+.ba-neuf i{position:absolute;left:0;right:0;top:0;height:65.4%;display:grid;place-items:center;background:linear-gradient(160deg,#2f7d4f,#174a2c);color:#fff}
+.ba-neuf i .ico{width:44px;height:44px}
+.ba-d .noir{width:100%}
+.boite .champ{margin-top:14px}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}

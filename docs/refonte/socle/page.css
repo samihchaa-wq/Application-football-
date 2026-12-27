@@ -1,0 +1,88 @@
+/* page.css : la page autour du téléphone. Elle ne fait pas partie de l'appli : choisir une situation, comparer avant et après, lire ce qui change.
+   Sur l'iPhone, l'écran de l'appli prend toute la largeur ; sur le Mac, un téléphone au milieu, la liste à gauche, le texte à droite. */
+@font-face{font-family:"Sofia Sans Condensed";src:url(f/sofia.woff2) format("woff2");font-weight:1 1000;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(f/barlow400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(f/barlow500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Barlow Semi Condensed";src:url(f/barlow600.woff2) format("woff2");font-weight:600;font-display:swap}
+
+:root{
+  --fond:#e6e8ea;--encre:#15181b;--gris:#50575e;--trait:#c3c8cc;--on:#15181b;--on-t:#fff;
+  --ressort:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--fond:#30363d;--encre:#f0f2f3;--gris:#b7bec4;--trait:#4f5861;--on:#f0f2f3;--on-t:#15181b;color-scheme:dark}}
+:root[data-theme=dark]{--fond:#30363d;--encre:#f0f2f3;--gris:#b7bec4;--trait:#4f5861;--on:#f0f2f3;--on-t:#15181b;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:400 17px/1.45 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+[hidden]{display:none!important}
+.ico{width:24px;height:24px;fill:currentColor;display:block;flex:none}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;height:57px;padding:6px 8px;gap:4px;background:var(--fond);border-bottom:1px solid var(--trait)}
+.bar button{flex:0 0 44px;height:44px;display:grid;place-items:center;border-radius:8px}
+.bar label{flex:1;min-width:0}
+.bar select{width:100%;height:44px;font:500 17px "Barlow Semi Condensed",system-ui,sans-serif;color:var(--encre);background:var(--fond);border:2px solid var(--trait);border-radius:8px;padding:0 8px;text-overflow:ellipsis}
+.cmd{display:grid;gap:8px;padding:8px}
+.outils{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.outils:empty{display:none}
+.outils button{flex:1 1 150px;max-width:260px;min-height:46px;border-radius:10px;border:2px solid var(--trait);font-weight:500;font-size:16px;line-height:1.05;padding:6px 8px;transition:transform .5s var(--ressort)}
+.outils button:active{transform:scale(.96);transition-duration:.08s}
+.compa{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--on) 12%,transparent)}
+.compa button{height:44px;border-radius:9px;font-weight:500}
+.compa button[aria-pressed=true]{background:var(--on);color:var(--on-t)}
+.liste{display:none}
+.bar button:focus-visible,.bar select:focus-visible,.cmd button:focus-visible,.liste button:focus-visible{outline:3px solid #2f7bff;outline-offset:1px}
+
+.notes{padding:24px 20px 64px;display:grid;align-content:start;gap:8px;max-width:640px}
+.notes h2{font-size:21px;font-weight:600;line-height:1.2;margin-bottom:10px;text-wrap:balance}
+.notes p{max-width:62ch}
+.bouger{padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;background:#ffd84a;color:#000}
+.bouger button{min-height:44px;padding:0 18px;border-radius:8px;background:#000;color:#fff;font-weight:500}
+
+/* --- le téléphone --- */
+.appareil{position:relative}
+.stage{position:relative;overflow:hidden;height:660px;height:max(660px,calc(100svh - 82px));display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;isolation:isolate}
+/* l'appli d'aujourd'hui, à la place de la maquette. Une photo plus haute que l'écran défile ; le menu du bas reste en place */
+#avant{position:absolute;inset:0;z-index:5;overflow:hidden;background:#0a0e12}
+#avant>div{position:absolute;inset:0 0 var(--menu);overflow:hidden auto;scrollbar-width:none}
+#avant>div::-webkit-scrollbar{display:none}
+#avant i{display:block;width:100%;background:var(--photo) 0 0/100% auto no-repeat}
+#avant>div i{aspect-ratio:var(--forme)}
+#avant>i{position:absolute;left:0;bottom:0;height:var(--menu);background-position:0 100%}
+#avant{--menu:calc(100vw*65/390)}
+#avant.sans-menu{--menu:0px}
+
+@media (min-width:520px){
+  .bar{padding:6px 24px;justify-content:center}.bar label{flex:0 1 420px}
+  .appareil{width:409px;margin:24px auto 0;border-radius:52px;padding:8px;background:#0c0e0d;box-shadow:0 0 0 1px #5a605c}
+  .stage{border-radius:44px;height:clamp(660px,calc(100vh - 150px),790px)}
+  #avant{inset:8px;border-radius:44px;--menu:65.5px}
+  .cmd{max-width:409px;margin:0 auto;padding:12px 0}
+  .notes{margin:0 auto}
+}
+@media (min-width:860px){
+  .page{display:grid;grid-template-columns:auto minmax(0,400px);grid-template-rows:auto 1fr;justify-content:center;align-items:start;gap:24px 48px;padding:20px 24px}
+  .scene{display:contents}
+  .appareil{grid-column:1;grid-row:1/3;margin:0;position:sticky;top:77px}
+  .notes{grid-column:2;grid-row:1;padding:4px 0 0;margin:0}
+  .cmd{grid-column:2;grid-row:2;align-self:end;width:100%;max-width:none;margin:0;padding:0 0 4px}
+  .stage{height:clamp(660px,calc(100vh - 113px),790px)}
+}
+@media (min-width:1100px){
+  .bar{display:none}
+  .page{grid-template-columns:230px 409px minmax(0,380px)}
+  .appareil{grid-column:2;top:20px}
+  .notes,.cmd{grid-column:3}
+  .stage{height:clamp(660px,calc(100vh - 56px),790px)}
+  .liste{display:grid;gap:1px;grid-column:1;grid-row:1/3}
+  .liste h2{font-size:15px;line-height:20px;font-weight:600;margin:12px 0 3px 12px}
+  .liste h2:first-child{margin-top:0}
+  .liste button{text-align:left;min-height:32px;padding:4px 12px;border-radius:8px;font-size:16px;line-height:1.15;color:var(--gris);transition:background .15s,color .15s}
+  .liste button:hover{background:color-mix(in srgb,var(--on) 9%,transparent)}
+  .liste button[aria-current=true]{background:var(--on);color:var(--on-t);font-weight:500}
+}
+@media (min-width:1100px) and (pointer:coarse){.liste button{min-height:44px}}

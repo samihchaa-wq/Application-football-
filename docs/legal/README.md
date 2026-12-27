@@ -51,6 +51,7 @@ Registre des traitements : `REGISTRE_TRAITEMENTS.md`. Procédure en cas de fuite
 | Mineurs | Déclaration cochée à l'inscription (15 ans ou plus, ou accord parental) | Pratique courante ; aucune vérification d'identité n'est exigée par la loi |
 | Paiement par carte (20/11/2026) | Stripe ajouté à la politique de confidentialité (pour la seule personne qui paie) et aux conditions d'abonnement ; versions `2026-11-20` des deux textes | Le paiement par carte est en service ; Stripe ne traite pas les données des membres, il n'entre donc pas dans l'accord sur les données |
 | Facture (20/11/2026) | Plus de pénalités de retard ni d'indemnité de 40 € | Réservées aux dettes entre professionnels, déjà retirées des conditions d'abonnement ; la facture est émise après paiement |
+| Jours d'ouverture (27/12/2026) | La politique dit que l'appli compte les jours où chacun l'ouvre (ni l'heure, ni le contenu), pour les badges, les gestes de l'avatar et une moyenne par club ; elle cite aussi l'avatar. Version `2026-12-27` | Le comptage existait depuis novembre sans être annoncé ; les badges « jours sur l'appli » le rendent visible. « Télécharger mes données » donne ces jours |
 | Droit de rétractation | Aucun | Les clubs sont des personnes morales : pas de droit de rétractation pour un achat en ligne |
 
 ## À faire avant d'ouvrir au public
@@ -122,6 +123,11 @@ annoncent quelque chose de faux :
   ne transmet que l'identifiant, le nom et l'e-mail.
 - **Médiateur de la consommation** : question au juriste. La loi l'impose
   pour un contrat avec un consommateur, même gratuit ; il est payant.
+
+- **E-mail quand un texte change** : les textes promettent de prévenir dans
+  l'appli **et par e-mail** avant qu'un changement important s'applique.
+  L'appli montre bien « Les conditions ont changé », mais n'envoie aucun
+  e-mail toute seule : c'est à l'éditeur de l'envoyer (27/12/2026).
 
 ## Règles de conception à garder
 

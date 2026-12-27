@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
@@ -21,10 +22,10 @@ class PfAppBar extends AppBar {
     super.bottom,
     super.leading,
   }) : super(
-          toolbarHeight: 60,
+          toolbarHeight: NouveauDesign.actif ? 52 : 60,
           titleSpacing: 0,
           centerTitle: false,
-          flexibleSpace: const _HeaderBackdrop(),
+          flexibleSpace: NouveauDesign.actif ? null : const _HeaderBackdrop(),
           title: _PfTitleBar(
             pageName: title,
             actions: actions,
@@ -161,9 +162,12 @@ class _PfTitleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenGutter,
-      ),
+      // Sans flèche, le nouveau titre s'aligne sur le texte des bulles.
+      padding: NouveauDesign.actif &&
+              !noTitle &&
+              ModalRoute.of(context)?.impliesAppBarDismissal != true
+          ? const EdgeInsets.only(left: 24, right: AppSpacing.screenGutter)
+          : const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -173,10 +177,12 @@ class _PfTitleBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.left,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: -.3,
-                    ),
+                style: NouveauDesign.actif
+                    ? NuitTexte.grand
+                    : Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: -.3,
+                        ),
                 child: pageName,
               ),
             ),
@@ -211,8 +217,14 @@ class _PfTitleBar extends StatelessWidget {
 
 /// [labeled] écrit le nom à droite des boutons ; la barre se réduit
 /// légèrement si l'écran est trop étroit.
-List<Widget> pfHomeActions(BuildContext context, {bool labeled = false}) {
-  return _homeActions(context, labeled);
+///
+/// [enPremier] : un bouton de la page, juste avant l'armoire à badges.
+List<Widget> pfHomeActions(
+  BuildContext context, {
+  bool labeled = false,
+  Widget? enPremier,
+}) {
+  return _homeActions(context, labeled, enPremier);
 }
 
 /// Repère : sépare les actions collées à gauche de celles collées à droite.
@@ -220,23 +232,36 @@ class _ActionsGap extends SizedBox {
   const _ActionsGap();
 }
 
-List<Widget> _homeActions(BuildContext context, bool labeled) => [
+List<Widget> _homeActions(
+  BuildContext context,
+  bool labeled, [
+  Widget? enPremier,
+]) =>
+    [
       // Pages aux boutons nommés : la cloche à gauche, le reste à droite.
       if (labeled) const NotificationInboxButton(compact: true),
       if (labeled) const _ActionsGap(),
       // La cérémonie à gauche du récap.
       const CeremonyEntryButton(),
       const SeasonWrappedEntryButton(),
+      if (enPremier != null) enPremier,
       BadgeTrophyButton(showLabel: labeled),
       if (!labeled) ...[
-        const SizedBox(width: 2),
+        if (!NouveauDesign.actif) const SizedBox(width: 2),
         const NotificationInboxButton(),
       ],
-      const SizedBox(width: 2),
+      if (!NouveauDesign.actif) const SizedBox(width: 2),
       _settingsButton(context, labeled),
     ];
 
 Widget _settingsButton(BuildContext context, bool labeled) {
+  if (NouveauDesign.actif && !labeled) {
+    return NuitIcone(
+      NuitIcones.settings,
+      nom: 'Paramètres',
+      onTap: () => context.push('/more'),
+    );
+  }
   final button = IconButton(
     tooltip: 'Paramètres',
     iconSize: 27,

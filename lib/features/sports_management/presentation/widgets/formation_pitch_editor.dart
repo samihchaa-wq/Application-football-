@@ -155,6 +155,61 @@ Offset _displayPosition(
   return raw;
 }
 
+/// Le joueur affiché sur chaque poste, indexé par position dans
+/// [slots].
+///
+/// L'association est exclusive : un joueur n'apparaît que sur un seul
+/// poste. Les paires les plus proches sont servies en premier, si bien
+/// qu'un poste vide ne « récupère » jamais le joueur du poste voisin.
+Map<int, MatchCompositionEntry> formationEntriesBySlot(
+  List<FootballFormationSlot> slots,
+  List<MatchCompositionEntry> entries,
+) {
+  final legacyFlat442 = _usesLegacyFlat442Layout(entries);
+  final pairs = <({int slot, int entry, double distance})>[];
+  for (var slot = 0; slot < slots.length; slot += 1) {
+    for (var entry = 0; entry < entries.length; entry += 1) {
+      final current = _displayPosition(
+        entries[entry],
+        legacyFlat442: legacyFlat442,
+      );
+      final distance = (current - slots[slot].position).distance;
+      if (distance < .12) {
+        pairs.add((slot: slot, entry: entry, distance: distance));
+      }
+    }
+  }
+  pairs.sort((a, b) => a.distance.compareTo(b.distance));
+
+  final result = <int, MatchCompositionEntry>{};
+  final placed = <int>{};
+  for (final pair in pairs) {
+    if (result.containsKey(pair.slot) || placed.contains(pair.entry)) {
+      continue;
+    }
+    result[pair.slot] = entries[pair.entry];
+    placed.add(pair.entry);
+  }
+
+  // Compatibilité : les nouveaux gabarits peuvent déplacer un poste alors
+  // qu'une composition enregistrée conserve encore ses anciennes
+  // coordonnées. Dans ce cas seulement, slot_label permet de retrouver le
+  // joueur au lieu de le faire disparaître du terrain.
+  for (var slot = 0; slot < slots.length; slot += 1) {
+    if (result.containsKey(slot)) continue;
+    for (var entry = 0; entry < entries.length; entry += 1) {
+      if (placed.contains(entry)) continue;
+      if (entries[entry].slotLabel != slots[slot].label) {
+        continue;
+      }
+      result[slot] = entries[entry];
+      placed.add(entry);
+      break;
+    }
+  }
+  return result;
+}
+
 /// Dimensions d'un marqueur de joueur, dérivées de la largeur du terrain.
 ///
 /// Le banc du Tableau Blanc s'appuie sur les mêmes valeurs : sans cela ses
@@ -387,57 +442,6 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
     widget.onDroppedOnSlot(entry, selected);
   }
 
-  /// Le joueur affiché sur chaque poste, indexé par position dans
-  /// `widget.slots`.
-  ///
-  /// L'association est exclusive : un joueur n'apparaît que sur un seul
-  /// poste. Les paires les plus proches sont servies en premier, si bien
-  /// qu'un poste vide ne « récupère » jamais le joueur du poste voisin.
-  Map<int, MatchCompositionEntry> _entriesBySlot(bool legacyFlat442) {
-    final pairs = <({int slot, int entry, double distance})>[];
-    for (var slot = 0; slot < widget.slots.length; slot += 1) {
-      for (var entry = 0; entry < widget.entries.length; entry += 1) {
-        final current = _displayPosition(
-          widget.entries[entry],
-          legacyFlat442: legacyFlat442,
-        );
-        final distance = (current - widget.slots[slot].position).distance;
-        if (distance < .12) {
-          pairs.add((slot: slot, entry: entry, distance: distance));
-        }
-      }
-    }
-    pairs.sort((a, b) => a.distance.compareTo(b.distance));
-
-    final result = <int, MatchCompositionEntry>{};
-    final placed = <int>{};
-    for (final pair in pairs) {
-      if (result.containsKey(pair.slot) || placed.contains(pair.entry)) {
-        continue;
-      }
-      result[pair.slot] = widget.entries[pair.entry];
-      placed.add(pair.entry);
-    }
-
-    // Compatibilité : les nouveaux gabarits peuvent déplacer un poste alors
-    // qu'une composition enregistrée conserve encore ses anciennes
-    // coordonnées. Dans ce cas seulement, slot_label permet de retrouver le
-    // joueur au lieu de le faire disparaître du terrain.
-    for (var slot = 0; slot < widget.slots.length; slot += 1) {
-      if (result.containsKey(slot)) continue;
-      for (var entry = 0; entry < widget.entries.length; entry += 1) {
-        if (placed.contains(entry)) continue;
-        if (widget.entries[entry].slotLabel != widget.slots[slot].label) {
-          continue;
-        }
-        result[slot] = widget.entries[entry];
-        placed.add(entry);
-        break;
-      }
-    }
-    return result;
-  }
-
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
@@ -447,7 +451,8 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final legacyFlat442 = _usesLegacyFlat442Layout(widget.entries);
-            final entriesBySlot = _entriesBySlot(legacyFlat442);
+            final entriesBySlot =
+                formationEntriesBySlot(widget.slots, widget.entries);
             return DecoratedBox(
               decoration: BoxDecoration(
                 color: const Color(0xFF124529),

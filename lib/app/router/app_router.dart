@@ -5,9 +5,12 @@ import 'package:petit_filet/app/router/browser_back.dart';
 import 'package:petit_filet/app/router/browser_history.dart';
 import 'package:petit_filet/app/router/auth_redirect.dart';
 import 'package:petit_filet/app/router/deferred_route_page.dart';
+import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
@@ -69,8 +72,6 @@ import 'package:petit_filet/features/sports_management/presentation/admin_squad_
     deferred as squad_plan;
 import 'package:petit_filet/features/sports_management/presentation/admin_waitlist_page.dart'
     deferred as admin_waitlist;
-import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart'
-    deferred as match_lineup;
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart'
     deferred as match_report;
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
@@ -98,20 +99,33 @@ String liveRedirectLocation(String matchId) => Uri(
       queryParameters: const {'section': 'live'},
     ).toString();
 
+/// [matchId] : la fiche de ce match, où peut arriver la bulle de l'accueil ou
+/// un score en vol. [browserMoved] : le navigateur vient de changer de page.
 Page<void> _browserSafeMatchPage({
   required GoRouterState state,
   required Widget child,
+  String? matchId,
+  bool Function()? browserMoved,
 }) {
   // Flutter issue #114324: iOS WebKit can briefly redraw the route that is
   // being left after the native browser history swipe has already revealed
   // the destination. A real NoTransitionPage avoids that extra PageRoute.
-  if (shouldUseNoTransitionPageForWebKitHistory(
+  final webKit = shouldUseNoTransitionPageForWebKitHistory(
     isWeb: kIsWeb,
     platform: defaultTargetPlatform,
-  )) {
+  );
+  if (webKit && (matchId == null || !NouveauDesign.actif)) {
     return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
-  return MaterialPage<void>(key: state.pageKey, child: child);
+  return matchId == null
+      ? MaterialPage<void>(key: state.pageKey, child: child)
+      : pageFicheMatch(
+          state,
+          matchId: matchId,
+          net: webKit,
+          retourNet: () => webKit && (browserMoved?.call() ?? false),
+          child: child,
+        );
 }
 
 /// Un écran neuf par match. Une notification touchée alors qu'un autre match
@@ -169,6 +183,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ref.read(clubModuleStateProvider(module)) ?? true,
       );
 
+  late final BrowserBackObserver backObserver;
   final router = GoRouter(
     initialLocation: initialAppLocation(),
     overridePlatformDefaultLocation: kIsWeb,
@@ -228,18 +243,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId',
-                pageBuilder: (context, state) => _browserSafeMatchPage(
-                  state: state,
-                  child: MatchDetailsPage(
-                    key: _matchKey(state),
-                    matchId: state.pathParameters['matchId'] ?? '',
-                  ),
-                ),
+                pageBuilder: (context, state) {
+                  final matchId = state.pathParameters['matchId'] ?? '';
+                  return _browserSafeMatchPage(
+                    state: state,
+                    matchId: matchId,
+                    browserMoved: () => backObserver.browserJustMoved,
+                    child: MatchDetailsPage(
+                      key: _matchKey(state),
+                      matchId: matchId,
+                      envol: envolDe(state),
+                    ),
+                  );
+                },
               ),
               GoRoute(
                 path: '/matches/history/:matchId',
                 pageBuilder: (context, state) => _browserSafeMatchPage(
                   state: state,
+                  matchId: state.pathParameters['matchId'] ?? '',
+                  browserMoved: () => backObserver.browserJustMoved,
                   child: HistoricalMatchDetailPage(
                     key: _matchKey(state),
                     matchId: state.pathParameters['matchId'] ?? '',
@@ -259,12 +282,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId/lineup',
-                builder: (context, state) => DeferredRoutePage(
-                  key: _matchKey(state),
-                  load: match_lineup.loadLibrary,
-                  builder: (_) => match_lineup.MatchLineupPage(
-                    matchId: state.pathParameters['matchId'] ?? '',
-                  ),
+                pageBuilder: (_, state) => FicheMatchDifferee.page(
+                  state,
+                  // Voir [_browserSafeMatchPage].
+                  retourNet: () =>
+                      shouldUseNoTransitionPageForWebKitHistory(
+                        isWeb: kIsWeb,
+                        platform: defaultTargetPlatform,
+                      ) &&
+                      backObserver.browserJustMoved,
                 ),
               ),
               GoRoute(
@@ -634,7 +660,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   keepLastPage(router);
   refreshNotifier.addListener(() => resumeWaitingPage(router, redirect));
   shareUnsavedChanges(anyUnsavedChanges);
-  final backObserver = BrowserBackObserver(router);
+  backObserver = BrowserBackObserver(router);
   WidgetsBinding.instance.addObserver(backObserver);
   ref.onDispose(() => WidgetsBinding.instance.removeObserver(backObserver));
   return router;

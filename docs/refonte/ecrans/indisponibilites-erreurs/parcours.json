@@ -1,0 +1,11 @@
+{
+  "indispo": ["@annule/a", "@annule/a,@oui", "@annule/b", "@modifie/b", "@modifie/b,@date/du", "@modifie/a,@date/au", "@modifie/b,@enregistre", "@modifie/b,@enregistre,!900"],
+  "indispo-form": ["@date/du", "@date/au", "@date/du,@jour/2026-12-28,@prend", "@date/au,@mois/1", "@date/du,@revient", "@enregistre,!900"],
+  "indispo-date": ["@mois/1", "@mois/1,@mois/-1", "@jour/2027-02-28", "@prend"],
+  "indispo-equipe": ["@onglet/moi"],
+  "indispo-panne": ["@reessaie", "@reessaie,!1100"],
+  "hors-ligne": ["@reseau", "@reseau,!1100", "@reseau,!1100,@reseau,!1100"],
+  "suspendu-joueur": ["@sortir", "@actualise", "@ecrit"],
+  "suspendu-admin": ["@paie", "@paie,!1100"],
+  "introuvable": ["@ailleurs"]
+}

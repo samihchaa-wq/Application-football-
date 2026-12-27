@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
@@ -26,7 +27,9 @@ class NotFoundPage extends StatelessWidget {
           child: SingleChildScrollView(
             child: PfEmptyState(
               key: const Key('not-found-page'),
-              icon: Icons.explore_off_outlined,
+              icon: NouveauDesign.actif
+                  ? NuitIcones.itineraire
+                  : Icons.explore_off_outlined,
               title: 'Page introuvable',
               message: 'Cette adresse n’existe pas ou n’est plus disponible.',
               action: FilledButton(

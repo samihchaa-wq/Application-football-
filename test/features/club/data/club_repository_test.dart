@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -74,5 +75,24 @@ void main() {
     expect(club('2026-12-21T12:00:00Z').inviteCodeIsExpired(now), isTrue);
     expect(club('2026-12-23T12:00:00Z').inviteCodeIsExpired(now), isFalse);
     expect(club(null).inviteCodeIsExpired(now), isFalse);
+  });
+
+  test('un téléphone mal réglé ne décide pas de la fin du code', () {
+    addTearDown(ServerClock.reset);
+    final telephone = DateTime.now();
+    // Le téléphone a deux jours de retard sur le serveur.
+    ServerClock.calibrate(
+      serverNow: telephone.add(const Duration(days: 2)),
+      sentAt: telephone,
+      receivedAt: telephone,
+    );
+    final club = Club.fromJson({
+      'id': 'c1',
+      'name': 'FC Test',
+      'invite_code': 'ABCD2345',
+      'invite_code_expires_at':
+          telephone.add(const Duration(days: 1)).toUtc().toIso8601String(),
+    });
+    expect(club.inviteCodeIsExpired(), isTrue);
   });
 }

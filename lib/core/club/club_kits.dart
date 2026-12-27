@@ -164,12 +164,14 @@ abstract final class ClubKits {
   /// Change à chaque mise à jour des maillots.
   static ValueListenable<int> get revision => _revision;
 
-  /// Un nouveau club ne commence qu'avec un maillot Domicile.
+  /// Un nouveau club ne commence qu'avec son « Maillot 1 ».
   static List<ClubKit> defaultsFor({Color? primary, Color? secondary}) => [
         _legacyDefaults(primary: primary, secondary: secondary).first,
       ];
 
   /// Conserver les trois identifiants d'origine pour lire les anciens matchs.
+  /// Un maillot n'a pas de lieu : « Maillot 1 » se met où que l'on joue. Le
+  /// serveur a les mêmes noms (migration maillot_1_sans_nom_choisi).
   /// Les tenues absentes ne sont PAS proposées aux nouveaux matchs.
   static List<ClubKit> _legacyDefaults({Color? primary, Color? secondary}) {
     // Une nouvelle identité du produit ne recolore pas les tenues historiques.
@@ -178,14 +180,14 @@ abstract final class ClubKits {
     return [
       ClubKit(
         slot: JerseyOption.france,
-        label: 'Domicile',
+        label: 'Maillot 1',
         body: main,
         trim: second,
         enabled: true,
       ),
       ClubKit(
         slot: JerseyOption.orange,
-        label: 'Extérieur',
+        label: 'Maillot 2',
         body: const Color(0xFFFFFFFF),
         trim: main,
         goalkeeperBody: defaultGoalkeeperBodyFor(JerseyOption.orange),
@@ -193,7 +195,7 @@ abstract final class ClubKits {
       ),
       ClubKit(
         slot: JerseyOption.blue,
-        label: 'Troisième',
+        label: 'Maillot 3',
         body: const Color(0xFF1B1F2A),
         trim: second,
         goalkeeperBody: defaultGoalkeeperBodyFor(JerseyOption.blue),

@@ -1,4 +1,6 @@
 import 'package:petit_filet/core/config/app_config.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
 import 'package:petit_filet/core/security/captcha_controller.dart';
 import 'package:petit_filet/core/security/captcha_field.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
@@ -15,6 +17,8 @@ import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+part 'auth_register_nuit.dart';
 
 /// Les deux façons de s'inscrire.
 enum RegisterMode {
@@ -78,6 +82,14 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   String? _captchaToken;
   bool get _captchaEnabled => widget.captchaSiteKey.isNotEmpty;
 
+  /// Nouveau design : l'étape affichée, de 1 à 4, et ce qui manque sous chaque
+  /// champ de cette étape.
+  int _etape = 1;
+  bool _avance = true;
+  Map<_Champ, String> _fautes = const {};
+
+  void _redessine(VoidCallback f) => setState(f);
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +113,8 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       _inviteCodeController.text = normalizeInviteCode(code);
       _mode = RegisterMode.join;
       _formError = null;
+      _etape = 1;
+      _fautes = const {};
     } else if (widget.startInCreateMode) {
       _mode = RegisterMode.create;
     }
@@ -122,7 +136,16 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
 
   void _showError(String message) {
     if (!mounted) return;
-    setState(() => _formError = message);
+    setState(() {
+      _formError = message;
+      // Code refusé : retour là où il se corrige.
+      if (NouveauDesign.actif && message.startsWith('Code d’invitation')) {
+        _formError = null;
+        _avance = false;
+        _etape = 1;
+        _fautes = {_Champ.code: message};
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -248,10 +271,9 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
             );
       final username = registration.username;
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => RegistrationSuccessDialog(
+      await showRegistrationSuccess(
+        context,
+        RegistrationSuccessDialog(
           username: username,
           teamName: registration.clubName,
           isActive: registration.isActive,
@@ -277,22 +299,26 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   Widget build(BuildContext context) {
     // Le retour du téléphone effaçait toute l'inscription.
     return UnsavedChangesGuard(
-      hasChanges: () => [
+      hasChanges: () => _aSaisi,
+      saving: _submitting,
+      confirm: _confirmeSortie,
+      child: NouveauDesign.actif ? _nuit() : _buildForm(),
+    );
+  }
+
+  bool get _aSaisi => [
         _clubNameController,
         _clubShortNameController,
         _firstNameController,
         _lastNameController,
         _emailController,
         _passwordController,
-      ].any((field) => field.text.trim().isNotEmpty),
-      saving: _submitting,
-      confirm: (context) => confirmDiscardChanges(
+      ].any((field) => field.text.trim().isNotEmpty);
+
+  Future<bool> _confirmeSortie(BuildContext context) => confirmDiscardChanges(
         context,
         title: 'Quitter l’inscription\u00A0?',
-      ),
-      child: _buildForm(),
-    );
-  }
+      );
 
   Widget _buildForm() {
     return PfAuthSurface(

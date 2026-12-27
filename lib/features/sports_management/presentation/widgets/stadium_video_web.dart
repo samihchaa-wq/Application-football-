@@ -3,6 +3,7 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_club_colors_web.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_poster.dart';
@@ -71,7 +72,10 @@ web.HTMLVideoElement? _primed;
 /// À appeler pendant l'appui sur le bouton qui ouvre la vidéo, avant toute
 /// attente : une lecture lancée par un geste « débloque » la balise vidéo,
 /// que le téléphone laissera ensuite jouer sans nouveau geste.
+///
+/// Dans le nouveau design, la vidéo est dessinée : rien à débloquer.
 void primeStadiumVideo() {
+  if (NouveauDesign.actif) return;
   if (_primed != null) return;
   final video = _newVideoElement();
   unawaited(video.play().toDart.then<void>((_) {}, onError: (Object _) {}));

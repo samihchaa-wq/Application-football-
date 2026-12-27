@@ -35,6 +35,13 @@ class BrowserBackObserver with WidgetsBindingObserver {
   /// nouveau changement de page.
   DateTime? _movedAt;
 
+  DateTime? _browserMovedAt;
+
+  /// Le navigateur vient de changer de page, par son geste ou ses boutons.
+  bool get browserJustMoved =>
+      _browserMovedAt != null &&
+      DateTime.now().difference(_browserMovedAt!) < const Duration(seconds: 1);
+
   /// Adresse en attente de la réponse à la question.
   RouteInformation? _link;
 
@@ -42,6 +49,7 @@ class BrowserBackObserver with WidgetsBindingObserver {
   Future<bool> didPushRouteInformation(
     RouteInformation routeInformation,
   ) async {
+    _browserMovedAt = DateTime.now();
     final movedAt = _movedAt;
     _movedAt = null;
     if (movedAt != null &&

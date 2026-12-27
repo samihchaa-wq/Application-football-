@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
 /// Audit 73 : le retour ne jette pas une saisie sans prévenir.
@@ -52,6 +53,34 @@ void main() {
     await tester.tap(find.text('Quitter'));
     await tester.pumpAndSettle();
     expect(find.text('formulaire'), findsNothing);
+  });
+
+  testWidgets('nouveau design : des changements, pas une saisie', (t) async {
+    addTearDown(() => NouveauDesign.regle(actif: false));
+    Future<void> demande({required bool actif}) async {
+      NouveauDesign.regle(actif: actif);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => confirmDiscardEdits(context),
+              child: const Text('demande'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('demande'));
+      await t.pumpAndSettle();
+    }
+
+    await demande(actif: true);
+    expect(find.text('Tes changements seront perdus.'), findsOneWidget);
+    await t.tap(find.text('Rester'));
+    await t.pumpAndSettle();
+
+    await demande(actif: false);
+    expect(find.text('Ce que tu as saisi sera perdu.'), findsOneWidget);
+    expect(find.text('Continuer la saisie'), findsOneWidget);
   });
 
   // Lecteur d'écran : le deuxième appui ferme déjà le formulaire ; la réponse

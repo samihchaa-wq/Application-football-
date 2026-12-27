@@ -1,0 +1,34 @@
+/* Réglages du club */
+.rc-ligne{display:flex;align-items:center;gap:12px;min-height:58px;padding:9px var(--m)}
+.rc-ligne>span{flex:1;min-width:0;text-wrap:pretty}
+.rc-ligne small,.stage .lignes .gard small{display:block;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.lignes>li>.gard{min-height:58px;padding:9px var(--m)}
+/* moins, la valeur, plus */
+.rc-pas{flex:none;display:grid;grid-template-columns:44px 40px 44px;align-items:center;border-radius:16px;background:var(--sol)}
+.rc-pas button{display:grid;place-items:center;height:46px;transition:transform .4s var(--ressort)}
+.rc-pas button:active{transform:scale(.82);transition-duration:.08s}
+.rc-pas button:disabled{opacity:.35;cursor:default}
+.rc-pas .ico{width:24px;height:24px}
+.rc-pas output{text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+.rc-dit{margin:0 calc(var(--e) + var(--m)) 12px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+/* le code d'invitation */
+.rc-code{font-size:var(--grand);line-height:28px;font-weight:500;letter-spacing:.14em;user-select:text;-webkit-user-select:text}
+.stage .rc-code+p{margin-top:2px}
+.rc-boutons{display:grid;gap:8px;margin-top:14px}
+.stage .rc-perime{color:var(--perdu)}
+.pf-champs{display:grid;gap:12px}
+/* un choix dans une feuille : toute la ligne se touche */
+.rc-choix{margin-top:8px}
+.rc-choix .coche{align-items:flex-start;padding:11px 0}
+.rc-choix .coche+.coche{border-top:1px solid rgba(255,255,255,.13)}
+.rc-choix .coche i{border-radius:50%}
+.rc-choix.plusieurs .coche{align-items:center;padding:5px 0}
+.rc-choix.plusieurs .coche i{border-radius:8px}
+.rc-choix small{display:block;margin-top:2px;font-size:var(--petit);line-height:19px;color:var(--gris)}
+.rc-choix .av{width:40px;height:40px}
+.boite .champ+.champ,.boite p+.champ{margin-top:14px}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}
+.rc-choix .coche i.av{width:40px;height:40px;border-radius:0;box-shadow:none}
+.stage .dans>.rc-code{color:var(--encre)}

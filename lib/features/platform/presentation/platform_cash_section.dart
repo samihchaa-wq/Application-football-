@@ -1,3 +1,8 @@
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
+import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -14,6 +19,8 @@ import 'package:petit_filet/features/platform/domain/platform_cash.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+part 'platform_cash_nuit.dart';
 
 /// Caisse du Gestionnaire : registre des encaissements, remboursements et
 /// périodes offertes d'un mois ou d'une année, totaux, export, factures et
@@ -41,11 +48,14 @@ class PlatformCashSection extends ConsumerStatefulWidget {
 
 class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
   late LedgerPeriod _period =
-      LedgerPeriod.current(widget.now ?? DateTime.now());
+      LedgerPeriod.current(widget.now ?? ServerClock.now().toClub());
+
+  void _redessine(VoidCallback change) => setState(change);
 
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(platformLedgerProvider(_period));
+    if (NouveauDesign.actif) return _nuit(ledger);
     return Column(
       key: const Key('platform-cash'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,7 +121,7 @@ class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
             ],
             selected: {_period.month == null},
             onSelectionChanged: (value) => setState(() {
-              final now = widget.now ?? DateTime.now();
+              final now = widget.now ?? ServerClock.now().toClub();
               _period = value.first
                   ? _period.asYear
                   : _period.asMonth(
@@ -391,7 +401,7 @@ class _Metrics extends StatelessWidget {
                           Text(value.$2, style: const TextStyle(fontSize: 26)),
                           const SizedBox(height: 4),
                           Text(value.$3,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: AppTheme.textFaint)),
                         ],
                       ),
@@ -413,7 +423,7 @@ class _SectionLabel extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             letterSpacing: 1.5,
             color: AppTheme.textFaint,

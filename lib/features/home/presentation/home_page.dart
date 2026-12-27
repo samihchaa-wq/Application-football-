@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/count_up.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
@@ -19,6 +22,7 @@ import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/home/presentation/accueil_nuit.dart';
 import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
@@ -45,6 +49,8 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
+  Timer? _horloge;
+
   @override
   void initState() {
     super.initState();
@@ -52,7 +58,22 @@ class _HomePageState extends ConsumerState<HomePage> {
       if (!mounted) return;
       ref.read(matchesControllerProvider.notifier).load(allSeasons: true);
     });
+    // Le cercle se trace, les réponses ouvrent, le Live ouvre, le match finit :
+    // sans rien recharger.
+    _horloge = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && NouveauDesign.actif) setState(() {});
+    });
   }
+
+  @override
+  void dispose() {
+    _horloge?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _recharge() => ref
+      .read(matchesControllerProvider.notifier)
+      .load(allSeasons: true, forceRefresh: true);
 
   Future<void> _createFirstMatch() async {
     final created = await Navigator.of(context).push<bool>(
@@ -85,7 +106,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final history = [
       for (final m
           in historyState.valueOrNull ?? const <HistoricalMatchResult>[])
-        _fromHistory(m),
+        matchFromHistory(m),
     ]..sort((a, b) => b.kickoffAt.compareTo(a.kickoffAt));
     final lastIsHistory = history.isNotEmpty &&
         (past.isEmpty || history.first.kickoffAt.isAfter(past.first.kickoffAt));
@@ -106,6 +127,25 @@ class _HomePageState extends ConsumerState<HomePage> {
         !(state.isLoading && state.matches.isEmpty) &&
         state.error == null &&
         ref.watch(clubStartGuideVisibleProvider(active.isNotEmpty));
+    if (NouveauDesign.actif) {
+      return AccueilNuit(
+        prochain: next.firstOrNull,
+        dernier: last,
+        dernierEstPasse: lastIsHistory,
+        charge: active.isEmpty &&
+            ((state.isLoading && state.matches.isEmpty) ||
+                (last == null && historyState.isLoading)),
+        erreur: state.error != null,
+        guide: showsStartGuide
+            ? ClubStartGuide(
+                hasMatches: active.isNotEmpty,
+                onCreateMatch: _createFirstMatch,
+                surAccueil: true,
+              )
+            : null,
+        recharge: _recharge,
+      );
+    }
     final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
     final statsOn = ref.watch(clubModuleEnabledProvider(ClubModule.statistics));
 
@@ -317,21 +357,6 @@ Color _border(MatchModel m) =>
     CalendarCardPalette.matchBorder(m.matchType, unknownAsFinished: true);
 
 /// Un match passé ajouté par le club, sous la même forme que les autres.
-MatchModel _fromHistory(HistoricalMatchResult match) => MatchModel(
-      id: match.id,
-      seasonId: '',
-      opponentId: '',
-      kickoffAt: match.date,
-      isHome: match.isHome,
-      plannedDurationMinutes: 90,
-      status: 'archive',
-      ownScore: match.ownScore,
-      opponentScore: match.opponentScore,
-      opponentName: match.opponentName,
-      matchType: match.matchType ?? '',
-      address: match.address,
-    );
-
 class _LastMatchBubble extends ConsumerWidget {
   const _LastMatchBubble({required this.match, required this.isHistory});
   final MatchModel match;

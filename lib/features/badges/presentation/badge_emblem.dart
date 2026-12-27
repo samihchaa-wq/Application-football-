@@ -4,6 +4,7 @@ import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 
@@ -134,29 +135,33 @@ class BadgeEmblem extends StatelessWidget {
     final starry = isBallonDorBadgeColor(color);
     final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
         (sourceUrl != null && sourceUrl.isNotEmpty);
-    final body = BadgeEmblemBody(
-      size: size,
-      base: base,
-      descriptor: _descriptor,
-      value: baremeLabel,
-      child: starry
-          ? Stack(
-              fit: StackFit.expand,
-              children: [
-                const StarryBadgeBackground(),
-                if (hasImage)
-                  illustration
-                else
-                  Center(
-                    child: Icon(
-                      Icons.emoji_events,
-                      color: const Color(0xFFFFD76A),
-                      size: size * 0.4,
+    // Le nouveau design change l'écriture des écrans, pas celle des badges.
+    final body = DefaultTextStyle.merge(
+      style: TextStyle(fontFamily: NouveauDesign.actif ? 'Roboto' : null),
+      child: BadgeEmblemBody(
+        size: size,
+        base: base,
+        descriptor: _descriptor,
+        value: baremeLabel,
+        child: starry
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  const StarryBadgeBackground(),
+                  if (hasImage)
+                    illustration
+                  else
+                    Center(
+                      child: Icon(
+                        Icons.emoji_events,
+                        color: const Color(0xFFFFD76A),
+                        size: size * 0.4,
+                      ),
                     ),
-                  ),
-              ],
-            )
-          : illustration,
+                ],
+              )
+            : illustration,
+      ),
     );
     if (!showStar) return body;
 

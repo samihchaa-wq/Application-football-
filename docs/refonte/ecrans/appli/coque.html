@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Petit Filet, l'appli entière</title>
+<meta name="claude:search" content="Maquette de toute l'application de football Petit Filet, à essayer comme la vraie : l'accueil, les matchs, la composition, le live, le compte rendu, le calendrier, les stats, le profil, les réglages du club. Chaque bouton ouvre l'écran suivant. On passe de joueur à responsable, et une liste mène à n'importe quel écran. Sombre, en taille réelle.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/*ECRITURES*/
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:#30363d;color:#f0f2f3;font:400 18px/1.3 "Sofia Sans Condensed",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #6aa5ff;outline-offset:-3px}
+h1,h2,p{margin:0;font-weight:500}
+
+/* la barre de la maquette, au-dessus du téléphone : elle ne fait pas partie de l'appli */
+.barre{flex:none;display:flex;align-items:center;gap:6px;height:50px;padding:3px 6px}
+.barre #tout{flex:1;height:44px;padding:0 10px;border-radius:10px;display:flex;align-items:center;gap:10px}
+.barre #tout span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barre svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.qui{flex:none;display:flex;padding:3px;border-radius:12px;background:#1b2026}
+.qui button{height:38px;padding:0 12px;border-radius:9px;font-size:16px}
+.qui button[aria-pressed=true]{background:#f0f2f3;color:#15181b}
+
+.tel{position:relative;flex:1;overflow:hidden;background:#0b0f14}
+.tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b0f14;transform:translateX(-300vw)}
+.tel iframe.la{transform:none}
+.tour{position:absolute;inset:0;display:grid;place-items:center;background:#0b0f14;z-index:2}
+.tour i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:t .9s linear infinite}
+@keyframes t{to{rotate:1turn}}
+
+/* un écran de l'appli qui n'a pas de maquette */
+.manque{position:absolute;inset:0;z-index:3;background:#0b0f14;padding:0 10px}
+.manque header{display:flex;align-items:center;gap:4px;height:60px}
+.manque header button{width:44px;height:44px;display:grid;place-items:center}
+.manque header svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.manque h1{font-size:24px;font-weight:500}
+.manque section{padding:20px;border-radius:26px;background:#202833}
+.manque p+p{margin-top:8px;color:#b4bdc7}
+
+/* tous les écrans */
+.liste{position:fixed;inset:50px 0 0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:#30363d;padding:4px 10px 40px}
+.liste h2{padding:18px 8px 4px;font-size:15px;color:#b7bec4}
+.liste summary{min-height:44px;padding:10px 8px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
+.liste summary::-webkit-details-marker{display:none}
+.liste summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid #b7bec4;border-width:0 2px 2px 0;rotate:45deg;translate:-4px -2px;transition:rotate .2s}
+.liste details[open] summary::after{rotate:225deg}
+.liste details button{display:block;width:100%;min-height:44px;padding:9px 8px 9px 24px;border-radius:10px;color:#cfd5da}
+.liste details button[aria-current=true]{background:#f0f2f3;color:#15181b}
+.liste .sans{padding:9px 8px;color:#b7bec4}
+
+@media(min-width:760px){
+ body{display:grid;grid-template:auto 1fr/300px 1fr}
+ .barre{grid-column:1;grid-row:1;height:auto;padding:16px 10px 6px}
+ .barre #tout{display:none}.qui{flex:1}.qui button{flex:1;text-align:center}
+ .liste,.liste[hidden]{display:block!important;position:static;grid-column:1;grid-row:2;min-height:0}
+ .tel{grid-column:2;grid-row:1/3;align-self:center;justify-self:center;width:393px;height:min(852px,calc(100vh - 40px));flex:none;border-radius:46px;box-shadow:0 0 0 8px #0c0e0d,0 0 0 9px #5a605c}
+}
+@media(hover:hover){.liste summary:hover,.liste details button:hover:not([aria-current=true]){background:rgba(255,255,255,.08)}}
+@media(prefers-reduced-motion:reduce){.tour i{animation-duration:3s}.liste summary::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="barre">
+  <button id="tout" type="button" aria-expanded="false" aria-controls="liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="ici">Accueil</span></button>
+  <div class="qui" role="group" aria-label="Je suis"><button type="button" data-r="joueur" aria-pressed="true">Joueur</button><button type="button" data-r="resp" aria-pressed="false">Responsable</button></div>
+</div>
+<nav class="liste" id="liste" aria-label="Tous les écrans" hidden></nav>
+<main class="tel" id="tel">
+  <div class="tour" id="tour" role="status" aria-label="Chargement"><i></i></div>
+  <div class="manque" id="manque" hidden><header><button type="button" aria-label="Retour" id="mr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button><h1 id="mt"></h1></header><section><p>Cet écran n’a pas encore de maquette.</p><p>Pour l’instant, il resterait comme dans l’appli d’aujourd’hui.</p></section></div>
+</main>
+<script>
+{
+const ECRANS=/*ECRANS*/;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const tel=$('#tel'),cadres=new Map();
+let role='joueur',rep='present',avatar=null,direct=false,pile=[],usage=0;
+const resp=()=>role==='resp';
+
+/* les écrans, rangés pour la liste */
+const RANGES=[
+ ['Tous les jours',[['accueil','Accueil'],['calendrier','Calendrier'],['statistiques','Stats'],['joueur-badges','Fiche joueur, classements, badges'],['pronos-vote','Prono et vote'],['recap','Récap et Ballon d’or']]],
+ ['Le match',[['fiche','Info et Effectif'],['compo','Composition'],['live','Live'],['compte-rendu','Compte rendu'],['matchs','Créer un match, matchs passés, équipes']]],
+ ['Toi',[['parametres-notifications','Paramètres et notifications'],['profil','Profil et avatar'],['reglages-notifications','Réglages des notifications'],['indisponibilites-erreurs','Indisponibilité et erreurs'],['effectif','Effectif, liste d’attente, invités']]],
+ ['Le club, pour un responsable',[['reglages-club','Réglages du club'],['identite-maillots','Identité et maillots'],['saison','Saison'],['licences','Licences et dépenses'],['abonnement','Abonnement'],['badges-admin','Badges'],['notifier','Envoyer une notification']]],
+ ['Entrer dans l’appli',[['connexion','Connexion et inscription'],['club-conditions','Choix du club et textes']]],
+ ['Petit Filet',[['gestionnaire','Espace gestionnaire']]]];
+/* le nom écrit en haut, quand un même écran a plusieurs onglets */
+const COURT={compo:'Match',live:'Match, Live','joueur-badges':'Fiche et badges','parametres-notifications':'Paramètres',effectif:'Effectif',matchs:'Matchs'};
+
+const NOM=Object.fromEntries(RANGES.flatMap(r=>r[1]));
+
+/* une phrase des maquettes -> l'écran à ouvrir : [page, situation, options], ou 'retour', ou {manque:'Titre'} */
+const match=o=>{
+ if(o==='live')return['live',resp()?'encours':'joueur',{onglet:'live'}];
+ if(o==='prono')return['pronos-vote','prono'];
+ return['compo',resp()?'publiee':'joueur',{onglet:o,rep,live:direct}]};
+const TEXTE={'conditions d’abonnement':'texte-cgv','accord sur les données':'texte-donnees-club','onfidentialité':'texte-confidentialite','entions légales':'texte-mentions','onditions':'texte-cgu','le texte':'texte-cgu'};
+function cible(t,b){
+ let m;
+ if(/arrière|d’avant|^Referme|^Revient|^Retour au/.test(t))return'retour';
+ if(m=t.match(/(?:onglet|écran) (Info|Effectif|Compo|Prono|Live)/)){const a=cadres.get('accueil');direct=m[1]==='Live'||m[1]!=='Prono'&&!!a&&/^(rang|direct|mitemps|fin)$/.test(a.id);return match(m[1].toLowerCase())}
+ if(/cette étape/.test(t)){if(/Logo/.test(b))return['identite-maillots','identite'];if(/saison/.test(b))return['saison','aucune'];if(/Inviter/.test(b))return['reglages-club','invitation'];return['matchs','nouveau']}
+ if(/écran d’attente/.test(t))return['effectif','attente-compte'];
+ if(/Connexion s’ouvre|écran Connexion/.test(t))return['connexion','connexion'];
+ if(/création d’un match/.test(t))return['matchs','nouveau'];
+ if(/modification (de|du)/.test(t))return['matchs',/événement/.test(t)?'modifier-evenement':'modifier'];
+ if(/liste d’attente/.test(t))return['effectif',resp()?'file-admin':'file'];
+ if(/l’effectif/.test(t))return['effectif',resp()?'demandes':'effectif'];
+ if(/matchs passés/.test(t))return['matchs','passe'];
+ if(/équipes et les stades/.test(t))return['matchs','equipes'];
+ if(/saisie du compte rendu/.test(t))return['compte-rendu','valider'];
+ if(/dernier match|compte rendu/.test(t))return['compte-rendu',resp()?'admin':'fini'];
+ if(/ce match/.test(t))return['compte-rendu','clos'];
+ if(/cérémonie/.test(t))return['recap','vote-accueil'];
+ if(/gestion des badges|catalogue des badges/.test(t))return['badges-admin','mysteres'];
+ if(/badges/.test(t))return['joueur-badges',resp()?'armoire-admin':'armoire'];
+ if(/réglages des notifications/.test(t))return['reglages-notifications',resp()?'admin':'joueur'];
+ if(/envoi d’une notification/.test(t))return['notifier','vide'];
+ if(/notifications/.test(t))return['parametres-notifications','notifications'];
+ if(/paramètres/.test(t))return['parametres-notifications',resp()?'parametres-admin':'parametres'];
+ if(/identité|maillots/.test(t))return['identite-maillots','identite'];
+ if(/coordonnées du club/.test(t))return['reglages-club','coordonnees'];
+ if(/administration du club/.test(t))return['reglages-club','invitation'];
+ if(/réglages du club/.test(t))return['reglages-club','reglages'];
+ if(/profil/.test(t))return['profil',resp()?'profil-admin':'profil'];
+ if(/indisponibilités/.test(t))return['indisponibilites-erreurs',resp()?'indispo-equipe':'indispo'];
+ if(/saison/.test(t))return['saison','saison'];
+ if(/licences/.test(t))return['licences','licences'];
+ for(const k in TEXTE)if((/le texte/.test(t)&&k!=='le texte'?b:t).includes(k))return['club-conditions',TEXTE[k]];
+ if(/l’abonnement/.test(t))return['abonnement','actif'];
+ if(/mot de passe oublié/i.test(t))return['connexion','oublie'];
+ if(/classement des pronos/.test(t))return['pronos-vote','pronos'];
+ if(/les stats joueurs/.test(t))return['statistiques','stats'];
+ if(/les stats equipe/.test(t))return['statistiques','equipe'];
+ if(/la fiche de/.test(t))return['joueur-badges','joueur'];
+ if(/le vote/.test(t))return['pronos-vote','vote'];
+ if(/composition/.test(t))return match('compo');
+ if(/direct/.test(t)){direct=true;return match('live')}
+ if(/fiche du match|le match/.test(t)){direct=false;return match('info')}
+ if(/l’accueil|l’appli/.test(t))return'accueil';
+ if(/calendrier/.test(t))return'calendrier';
+ return null}
+const RACINE={accueil:()=>['accueil','present'],calendrier:()=>['calendrier',resp()?'calendrier-joue':'calendrier-prochain'],stats:()=>['statistiques','stats']};
+
+/* ---------- montrer ---------- */
+const parle=(c,id,opt)=>c.f.contentWindow.postMessage({pfva:id,opt},'*');
+function cadre(p,id,opt){
+ let c=cadres.get(p);if(c)return c;
+ /* un téléphone ne garde pas vingt écrans ouverts : au-delà de six, le plus ancien se ferme */
+ if(cadres.size>=6){const v=[...cadres].filter(([k])=>k!=='accueil'&&k!==p).sort((a,b)=>a[1].u-b[1].u)[0];v[1].f.remove();cadres.delete(v[0])}
+ const f=document.createElement('iframe');f.title=NOM[p]||p;f.name=JSON.stringify(opt||{});f.src=`e/${p}.html#${id}`;tel.append(f);
+ c={f,id,pret:false};cadres.set(p,c);return c}
+function montre(){
+ const h=pile[pile.length-1];$('#manque').hidden=!h.manque;
+ if(h.manque){$('#mt').textContent=h.manque;$('#ici').textContent=h.manque;$('#tour').hidden=true;return}
+ const opt=Object.assign({rep},h.opt);if(avatar&&(h.p==='accueil'||h.p==='profil'))opt.avatar=avatar;
+ const deja=cadres.has(h.p),c=cadre(h.p,h.id,opt);c.u=++usage;
+ if(deja&&(c.id!==h.id||h.neuf||c.neuf))c.pret?parle(c,h.id,opt):c.apres=[h.id,opt];else if(deja&&h.p==='accueil')parle(c,'.',{avatar,rep});
+ c.id=h.id;h.neuf=c.neuf=0;cadres.forEach((x,k)=>x.f.classList.toggle('la',k===h.p));$('#tour').hidden=c.pret;
+ $('#ici').textContent=COURT[h.p]||NOM[h.p];$$('.liste details button').forEach(b=>b.setAttribute('aria-current',b.dataset.p===h.p&&b.dataset.id===h.id));
+ try{history.replaceState(null,'','#'+h.p+'--'+h.id)}catch(_){}}
+function va(c,racine){
+ if(!c)return;if(c==='retour'){if(pile.length>1){pile.pop();montre()}else va('accueil');return}
+ if(typeof c==='string'){direct=false;pile=[];c=RACINE[c]();const k=cadres.get(c[0]);if(k&&c[0]==='accueil')c[1]=k.id}
+ if(racine)pile=[];
+ if(c.manque)pile.push({manque:c.manque});
+ else{const h=pile[pile.length-1],n={p:c[0],id:c[1],opt:c[2],neuf:1};
+  /* d'un onglet du match à l'autre : on reste au même endroit, la flèche ramène à l'écran d'avant */
+  if(h&&/^(compo|live|pronos-vote|fiche)$/.test(h.p)&&/^(compo|live|pronos-vote)$/.test(n.p)&&!/vote/.test(n.id)&&n.id!=='pronos')pile.pop();pile.push(n)}
+ montre()}
+addEventListener('message',e=>{
+ const m=e.data;if(!m||!m.pf)return;const x=[...cadres].find(([,c])=>c.f.contentWindow===e.source);if(!x)return;const[p,c]=x;
+ if(m.pret){c.pret=true;if(c.apres){parle(c,...c.apres);c.apres=0}const h=pile[pile.length-1];if(h&&h.p===p)setTimeout(()=>{$('#tour').hidden=true},250);return}
+ if(m.avatar){avatar=m.avatar;const a=cadres.get('accueil');if(a)a.neuf=1;return}
+ if(m.rep){if(rep!==m.rep){rep=m.rep;['calendrier','compo'].forEach(k=>{const x=cadres.get(k);if(x&&k!==p)x.neuf=1})}return}
+ if(m.menu){va(m.menu);return}
+ if(m.onglet){va(match(m.onglet));return}
+ if(m.ouvre){const t=cible(m.ouvre,m.bouton||'');if(t)va(t);else{console.warn('sans écran :',m.ouvre);va({manque:m.ouvre.replace(/^Ouvre |, (comme|déjà).*$/g,'')})}}});
+
+/* ---------- autour du téléphone ---------- */
+$('#liste').innerHTML=RANGES.map(([g,l])=>`<h2>${g}</h2>`+l.map(([p,n])=>`<details><summary>${n}</summary>${ECRANS[p].flatMap(([,s])=>s).map(([id,t])=>`<button type="button" data-p="${p}" data-id="${id}">${t}</button>`).join('')}</details>`).join('')).join('');
+const plie=o=>{$('#liste').hidden=!o;$('#tout').setAttribute('aria-expanded',o)};
+$('#tout').addEventListener('click',()=>plie($('#liste').hidden));
+$('#liste').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;plie(false);const p=b.dataset.p;direct=p==='live';va([p,b.dataset.id],1)});
+$('#mr').addEventListener('click',()=>va('retour'));
+$$('.qui button').forEach(b=>b.addEventListener('click',()=>{if(role===b.dataset.r)return;role=b.dataset.r;$$('.qui button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ /* le même écran, vu par l'autre, quand il existe ; sinon l'accueil */
+ const D=[['calendrier','calendrier-prochain','calendrier-joue'],['parametres-notifications','parametres','parametres-admin'],['profil','profil','profil-admin'],['joueur-badges','armoire','armoire-admin'],['reglages-notifications','joueur','admin'],['indisponibilites-erreurs','indispo','indispo-equipe'],['compo','joueur','publiee'],['live','joueur','encours'],['compte-rendu','fini','admin'],['effectif','effectif','membres'],['effectif','file','file-admin']],h=pile[pile.length-1],d=D.find(x=>x[0]===h.p&&(x[1]===h.id||x[2]===h.id))||D.find(x=>x[0]===h.p);
+ if(d&&(h.id===d[1]||h.id===d[2])){h.id=d[resp()?2:1];h.neuf=1;montre()}else if(resp()?0:/reglages-club|identite|saison|licences|abonnement|badges-admin|notifier|matchs|effectif/.test(h.p))va('accueil')}));
+const[p0,id0]=(location.hash||'').slice(1).split('--');
+va(ECRANS[p0]&&ECRANS[p0].some(([,s])=>s.some(x=>x[0]===id0))?[p0,id0]:'accueil');
+}
+</script>
+</body>
+</html>

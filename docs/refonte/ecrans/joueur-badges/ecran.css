@@ -1,0 +1,99 @@
+/* ---------- la fiche ---------- */
+.jb-moi{display:flex;align-items:center;gap:14px;padding:16px var(--m)}
+.jb-moi .av{width:72px;height:72px;font-size:var(--grand)}
+.jb-moi>span{flex:1;min-width:0}
+.jb-moi h2{font-size:var(--grand);line-height:28px;font-weight:500;overflow-wrap:anywhere}
+.jb-moi p{color:var(--gris);text-wrap:balance}
+.jb-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px}
+.jb-t{display:grid;align-content:start;justify-items:center;padding:10px 4px;border-radius:16px;background:var(--sol);font-size:var(--petit);line-height:18px;text-align:center;transition:transform .5s var(--ressort)}
+button.jb-t:active{transform:scale(.95);transition-duration:.08s}
+.jb-t b{font-size:var(--grand);line-height:29px;white-space:nowrap}
+.jb-t span{display:grid;align-content:center;min-height:36px;text-wrap:balance}
+.jb-t em{margin-top:2px;font-style:normal;color:var(--gris);text-wrap:balance}
+.jb-t em.r1{color:#ffc53d}.jb-t em.r2{color:#dbe3ec}.jb-t em.r3{color:#f0a36a}
+.jb-t em.r1,.jb-t em.r2,.jb-t em.r3{font-weight:500}
+/* bilan */
+.jb-barre{display:flex;gap:3px;height:12px;border-radius:6px;overflow:hidden}
+.jb-barre i{min-width:6px}
+.g{color:var(--gagne)}.n{color:var(--nul)}.p_{color:var(--perdu)}
+.jb-barre i.g{background:var(--gagne)}.jb-barre i.n{background:var(--nul)}.jb-barre i.p_{background:var(--perdu)}
+.jb-leg{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:var(--petit)}
+.jb-leg b{font-size:var(--texte)}
+.jb-forme{display:flex;align-items:center;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.13)}
+.jb-forme span{flex:1;font-size:var(--petit);line-height:18px;color:var(--gris)}
+.jb-forme i{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#0b0f14;font-style:normal;font-weight:500}
+.jb-forme i.g{background:var(--gagne)}.jb-forme i.n{background:var(--nul)}.jb-forme i.p_{background:var(--perdu)}
+/* évolution */
+.jb-ev{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.jb-ev .noir{grid-column:span 2;min-height:46px;padding:4px 6px}
+.jb-ev .noir:nth-child(n+4){grid-column:span 3}
+.jb-ev [aria-pressed=true]{background:var(--rouge);color:#fff}
+.jb-b{display:flex;justify-content:space-around;align-items:flex-end;gap:8px;margin-top:16px}
+.jb-b>div{flex:1;text-align:center;font-size:var(--petit);line-height:19px}
+.jb-b>div>b{display:block;font-size:var(--texte);line-height:24px;font-weight:500}
+.jb-b s{display:block;height:110px;position:relative;overflow:hidden;border-bottom:1px solid rgba(255,255,255,.3);text-decoration:none}
+.jb-b s i{position:absolute;left:50%;bottom:0;width:34px;height:110px;margin-left:-17px;border-radius:8px 8px 0 0;background:var(--gris);transform-origin:bottom;transition:transform .45s var(--doux)}
+.jb-b .top s i{background:#ffc53d}.jb-b .top>b{color:#ffc53d;font-weight:600}
+.jb-b small{display:block;font-size:var(--petit);color:var(--gris)}
+/* derniers matchs */
+.jb-m .ligne{align-items:center}
+.jb-m strong{display:block;font-weight:500;text-wrap:balance}
+.jb-f{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:var(--petit);line-height:20px}
+.jb-f span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.jb-f svg{flex:none;width:19px;height:19px}.jb-f .sou{width:26px;height:19px}
+.jb-sc{flex:none;width:62px;text-align:center;font-size:var(--petit);line-height:18px}
+.jb-sc b{display:block;font-size:var(--grand);line-height:28px;white-space:nowrap}
+/* ---------- les badges : ceux de l'appli, tels quels. Ce qu'ils comptent est aussi écrit dessous, en taille lisible ---------- */
+.jb-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;padding:14px 10px 16px}
+.jb-g>button,.jb-g>div{display:grid;grid-template-rows:134px auto;align-content:start;justify-items:center;gap:7px;min-width:0;text-align:center;transition:transform .5s var(--ressort)}
+.jb-g>button:active{transform:scale(.95);transition-duration:.08s}
+.jb-g span{line-height:19px;text-wrap:balance;overflow-wrap:break-word;max-width:100%}
+.jb-g small{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
+.jb-g small.neuf{color:#fff;font-weight:500}
+.jb-g small.porte{color:#ffc53d}
+.bd{flex:none;display:block;width:84px;height:auto;align-self:end}
+.bd.petit{width:58px}.bd.grand_{width:112px}
+.bd.mys{display:grid;place-items:center;height:125px;border-radius:16px;background:var(--sol);color:var(--gris)}
+.bd.mys .ico{width:34px;height:34px}
+/* en progression */
+.jb-p .ligne{gap:14px;padding-top:12px;padding-bottom:12px}
+.jb-p strong{display:block;font-weight:500}
+.jb-jauge{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:var(--petit);line-height:18px;white-space:nowrap}
+.jb-jauge i{flex:1;height:8px;border-radius:4px;overflow:hidden;background:var(--sol)}
+.jb-jauge i::before{content:"";display:block;height:100%;border-radius:4px;background:#ffc53d;transform:translateX(calc(var(--n) - 100%))}
+/* la feuille d'un badge */
+.jb-d{display:flex;align-items:center;gap:16px}
+.jb-d>span{flex:1;min-width:0}
+.jb-d p{margin-top:6px;color:var(--gris);text-wrap:pretty}
+.jb-q{margin-top:16px;color:var(--gris)}
+.jb-q ul{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px!important}
+.jb-q li{display:flex;align-items:center;gap:8px;color:var(--encre)}
+.jb-pal{margin-top:12px!important}
+.jb-pal .ligne{padding-left:0;padding-right:0}
+.jb-pal .ici strong{color:#ffc53d}
+.jb-pal strong{font-weight:500}
+/* ---------- le classement ---------- */
+.jb-cl .l{display:grid;grid-template-columns:26px 32px minmax(0,1fr) 62px 58px;align-items:center;gap:8px;width:100%;min-height:52px;padding:6px 8px 6px var(--m);text-align:left}
+.jb-cl .l>em,.jb-cl .l>b{font-style:normal;text-align:center;font-weight:400;font-variant-numeric:tabular-nums}
+.jb-cl .l>b{font-weight:600}
+.jb-cl .l>i:first-child{font-style:normal;text-align:right;color:var(--gris);font-variant-numeric:tabular-nums}
+.jb-cl .l>span{text-wrap:balance;overflow-wrap:break-word}
+.jb-cl .t{min-height:0;padding-top:7px;padding-bottom:7px;background:var(--ardoise-b);font-size:var(--petit);line-height:19px}
+.jb-cl .t>span:first-child{grid-column:1/4}
+.jb-cl .t>b,.jb-cl .t>em{white-space:nowrap}
+.jb-cl .moi{background:#fff;color:#0b0f14}
+.jb-cl .moi>i:first-child{color:#3b4653}.jb-cl .moi .av{background:rgba(11,15,20,.14)}
+.jb-cl .moi>span{font-weight:500}
+.jb-note{padding:9px var(--m);background:rgba(11,15,20,.32);font-size:var(--petit);line-height:19px;color:var(--gris)}
+.jb-cl.sans .l{grid-template-columns:26px 32px minmax(0,1fr) 62px}
+.stage .cx-t{margin-bottom:6px;font-size:var(--grand);line-height:28px;text-wrap:balance}
+.stage .seule h2+p{color:var(--gris)}
+/* réglages qui doivent passer après les règles du socle */
+.jb-m .ligne>.jb-sc{flex:none;width:62px}
+.jb-b{align-items:flex-start}
+.jb-pal .ligne{padding-left:var(--m);padding-right:var(--m)}
+
+/* la photo du joueur : découpée, sans rond ni fond. Un liseré clair très fin détache les cheveux sombres */
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+.av.fo svg{border-radius:50%;filter:none}

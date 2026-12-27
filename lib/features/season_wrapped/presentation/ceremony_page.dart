@@ -3,15 +3,37 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+
+part 'ceremony_nuit.dart';
+
+/// Referme la cérémonie.
+void _leave(BuildContext context) =>
+    context.canPop() ? context.pop() : context.go('/');
+
+const _nominated = 'Tu es nominé : tu ne peux pas voter pour toi.';
+const _noCandidate = 'Aucun candidat dans cette catégorie.';
+const _skipLabel = 'Passer cette catégorie';
+const _noVote = 'Aucun vote dans cette catégorie.';
+
+/// Le badge d'un trophée.
+Widget _trophy(CeremonyBadge badge, int year, double size) => BadgeEmblem(
+      emoji: '🏆',
+      imageUrl: badge.imageUrl,
+      color: badge.color,
+      descriptor: BadgeDescriptor(badge.name.toUpperCase(), '$year', true),
+      size: size,
+    );
 
 const Color _kGold = Color(0xFFFFD96A);
 const Color _kInk = Color(0xFF050505);
@@ -42,29 +64,40 @@ class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(ceremonyStateProvider);
+    final body = state.when(
+      // Relecture de l'état (retour dans l'appli, toutes les 5 min) : on
+      // garde l'écran en place au lieu de repartir du début.
+      skipLoadingOnReload: true,
+      skipLoadingOnRefresh: true,
+      loading: () => const _Waiting(),
+      error: (_, __) => const _Message('La cérémonie est indisponible.'),
+      data: (ceremony) {
+        if (!ceremony.enabled || ceremony.categories.isEmpty) {
+          return const _Message("Pas de cérémonie pour l'instant.");
+        }
+        if (ceremony.isClosed) return const _ResultsFlow();
+        return _VotingFlow(ceremony: ceremony);
+      },
+    );
     return Scaffold(
       backgroundColor: _kInk,
-      body: SafeArea(
-        child: state.when(
-          // Relecture de l'état (retour dans l'appli, toutes les 5 min) : on
-          // garde l'écran en place au lieu de repartir du début.
-          skipLoadingOnReload: true,
-          skipLoadingOnRefresh: true,
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: _kGold),
-          ),
-          error: (_, __) => const _Message('La cérémonie est indisponible.'),
-          data: (ceremony) {
-            if (!ceremony.enabled || ceremony.categories.isEmpty) {
-              return const _Message("Pas de cérémonie pour l'instant.");
-            }
-            if (ceremony.isClosed) return const _ResultsFlow();
-            return _VotingFlow(ceremony: ceremony);
-          },
-        ),
-      ),
+      // Le nouveau design compte lui-même les bords de l'écran.
+      body: NouveauDesign.actif ? body : SafeArea(child: body),
     );
   }
+}
+
+class _Waiting extends StatelessWidget {
+  const _Waiting();
+
+  @override
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? const _CeremonieNuit(
+          titre: 'Cérémonie',
+          centre: true,
+          corps: [Center(child: NuitAttend(taille: 30))],
+        )
+      : const Center(child: CircularProgressIndicator(color: _kGold));
 }
 
 class _Message extends StatelessWidget {
@@ -72,22 +105,28 @@ class _Message extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        children: [
-          const _CloseButton(),
-          const _HomeBadge(),
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                text,
-                textAlign: TextAlign.center,
-                style: WrappedType.title(_kCream, size: 26),
+  Widget build(BuildContext context) => NouveauDesign.actif
+      ? _CeremonieNuit(
+          titre: 'Cérémonie',
+          centre: true,
+          corps: [_RienNuit(text.replaceAll("'", '’'))],
+        )
+      : Stack(
+          children: [
+            const _CloseButton(),
+            const _HomeBadge(),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: WrappedType.title(_kCream, size: 26),
+                ),
               ),
             ),
-          ),
-        ],
-      );
+          ],
+        );
 }
 
 class _HomeBadge extends StatelessWidget {
@@ -112,13 +151,7 @@ class _CloseButton extends StatelessWidget {
         child: IconButton(
           tooltip: 'Fermer',
           icon: const Icon(Icons.close_rounded, color: _kCream),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/');
-            }
-          },
+          onPressed: () => _leave(context),
         ),
       );
 }
@@ -179,6 +212,9 @@ class _GoldButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    if (NouveauDesign.actif) {
+      return NuitBouton.rouge(_minusculesNuit(label), onTap: onPressed);
+    }
     return Semantics(
       button: true,
       enabled: enabled,
@@ -267,9 +303,20 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
   bool _saving = false;
   String? _error;
 
+  /// Nouveau design : on change un vote depuis la liste, puis on y revient.
+  bool _editing = false;
+
   List<CeremonyCategory> get _cats => widget.ceremony.categories;
 
+  void _next() => _go(_editing ? _cats.length + 1 : _step + 1);
+
+  void _edit(int step) {
+    _go(step);
+    _editing = NouveauDesign.actif;
+  }
+
   void _go(int step) => setState(() {
+        _editing = false;
         _step = step;
         _error = null;
         _picked = step >= 1 && step <= _cats.length
@@ -282,7 +329,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
     final picked = _picked;
     if (picked == null) return;
     if (picked == _choices[category.key]) {
-      _go(_step + 1);
+      _next();
       return;
     }
     setState(() {
@@ -294,7 +341,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
       _choices[category.key] = picked;
       if (mounted) {
         setState(() => _saving = false);
-        _go(_step + 1);
+        _next();
       }
     } catch (_) {
       if (mounted) {
@@ -310,16 +357,15 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
   Widget build(BuildContext context) {
     final ceremony = widget.ceremony;
     if (!ceremony.canVote && _step == 0) {
-      return _Stage(
-        child: _Intro(
-          title: 'LA CÉRÉMONIE ${ceremony.year}',
-          subtitle:
-              "Le vote est réservé aux joueurs qui ont pris part à l'année. "
-              'Reviens aux résultats !',
-          closes: ceremony.closesAt,
-          button: null,
-        ),
+      final closed = _Intro(
+        title: 'LA CÉRÉMONIE ${ceremony.year}',
+        subtitle:
+            "Le vote est réservé aux joueurs qui ont pris part à l'année. "
+            'Reviens aux résultats !',
+        closes: ceremony.closesAt,
+        button: null,
       );
+      return NouveauDesign.actif ? closed : _Stage(child: closed);
     }
     final last = _cats.length + 1;
     // Une catégorie supprimée par l'admin pendant le vote (l'état est relu
@@ -340,7 +386,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
         categories: _cats,
         choices: _choices,
         ceremony: ceremony,
-        onEdit: _go,
+        onEdit: _edit,
       );
     } else {
       final category = _cats[_step - 1];
@@ -352,9 +398,12 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
         error: _error,
         onPick: (id) => setState(() => _picked = id),
         onValidate: _validate,
-        onSkip: () => _go(_step + 1),
+        onSkip: _next,
+        step: _step,
+        total: _cats.length,
       );
     }
+    if (NouveauDesign.actif) return _EtapeNuit(_step, body);
     return _Stage(progress: _step / last, child: body);
   }
 }
@@ -374,6 +423,7 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final closing = closes;
+    if (NouveauDesign.actif) return _nuit();
     return Column(
       children: [
         Expanded(
@@ -443,6 +493,8 @@ class _VoteStep extends StatelessWidget {
     required this.onPick,
     required this.onValidate,
     required this.onSkip,
+    required this.step,
+    required this.total,
   });
   final CeremonyCategory category;
   final String? picked;
@@ -451,6 +503,10 @@ class _VoteStep extends StatelessWidget {
   final ValueChanged<String> onPick;
   final VoidCallback onValidate;
   final VoidCallback onSkip;
+
+  /// La catégorie en cours, sur combien.
+  final int step;
+  final int total;
 
   Widget _tile(CeremonyCandidate c, double width) {
     final selected = c.id == picked && !c.isMe;
@@ -496,6 +552,7 @@ class _VoteStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit();
     return Column(
       children: [
         Text(
@@ -514,7 +571,7 @@ class _VoteStep extends StatelessWidget {
         if (category.candidates.any((c) => c.isMe)) ...[
           const SizedBox(height: 6),
           Text(
-            'Tu es nominé : tu ne peux pas voter pour toi.',
+            _nominated,
             textAlign: TextAlign.center,
             style: WrappedType.label(_kGold.withValues(alpha: .9), size: 13),
           ),
@@ -524,7 +581,7 @@ class _VoteStep extends StatelessWidget {
           child: category.candidates.isEmpty
               ? Center(
                   child: Text(
-                    'Aucun candidat dans cette catégorie.',
+                    _noCandidate,
                     style: WrappedType.label(_kCream, size: 15),
                   ),
                 )
@@ -580,7 +637,7 @@ class _VoteStep extends StatelessWidget {
         TextButton(
           onPressed: saving ? null : onSkip,
           child: Text(
-            'Passer cette catégorie',
+            _skipLabel,
             style: WrappedType.label(_kCream.withValues(alpha: .7), size: 14),
           ),
         ),
@@ -601,9 +658,16 @@ class _Summary extends StatelessWidget {
   final CeremonyState ceremony;
   final ValueChanged<int> onEdit;
 
+  String get _when => switch (ceremony.closesAt) {
+        null => 'Résultats à la clôture du vote.',
+        final d => 'Résultats le ${_date(d)}.',
+      };
+
+  String _turnout(int voters) => '$voters votant${voters > 1 ? 's' : ''} '
+      'sur ${ceremony.electorate}';
+
   @override
   Widget build(BuildContext context) {
-    final closes = ceremony.closesAt;
     // Le compteur du serveur date de l'ouverture de l'écran : si cette
     // personne vient de voter pour la première fois, elle en fait partie.
     final alreadyVoted = [
@@ -611,6 +675,9 @@ class _Summary extends StatelessWidget {
     ].any((v) => v != null);
     final votedNow = choices.values.any((v) => v != null);
     final voters = ceremony.voters + (!alreadyVoted && votedNow ? 1 : 0);
+    if (NouveauDesign.actif) {
+      return _nuit(context, vote: alreadyVoted || votedNow, n: voters);
+    }
     return Column(
       children: [
         Text(
@@ -619,15 +686,12 @@ class _Summary extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          closes == null
-              ? 'Résultats à la clôture du vote.'
-              : 'Résultats le ${_date(closes)}.',
+          _when,
           style: WrappedType.label(_kCream, size: 15),
         ),
         const SizedBox(height: 4),
         Text(
-          '$voters votant${voters > 1 ? 's' : ''} '
-          'sur ${ceremony.electorate}',
+          _turnout(voters),
           style: WrappedType.label(_kCream.withValues(alpha: .7), size: 13),
         ),
         const SizedBox(height: 14),
@@ -702,13 +766,7 @@ class _Summary extends StatelessWidget {
         const SizedBox(height: 10),
         _GoldButton(
           label: 'TERMINER',
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/');
-            }
-          },
+          onPressed: () => _leave(context),
         ),
       ],
     );
@@ -733,8 +791,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
     final results = ref.watch(ceremonyResultsProvider);
     return results.when(
       skipLoadingOnReload: true,
-      loading: () =>
-          const Center(child: CircularProgressIndicator(color: _kGold)),
+      loading: () => const _Waiting(),
       error: (_, __) => const _Message('Résultats indisponibles.'),
       data: (data) {
         if (!data.available || data.results.isEmpty) {
@@ -767,14 +824,12 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
             year: data.year,
             revealed: _revealed,
             onReveal: () => setState(() => _revealed = true),
+            step: _step,
+            total: list.length,
             buttonLabel: isLast ? 'TERMINER' : 'CATÉGORIE SUIVANTE',
             onNext: () {
               if (isLast) {
-                if (context.canPop()) {
-                  context.pop();
-                } else {
-                  context.go('/');
-                }
+                _leave(context);
               } else {
                 setState(() {
                   _step++;
@@ -784,6 +839,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
             },
           );
         }
+        if (NouveauDesign.actif) return _EtapeNuit(_step, body);
         return _Stage(progress: _step / total, child: body);
       },
     );
@@ -820,21 +876,12 @@ class _BadgeWonState extends ConsumerState<_BadgeWon> {
   @override
   Widget build(BuildContext context) {
     final badge = widget.badge;
+    if (NouveauDesign.actif) return _GagneNuit(badge, widget.year);
     return Column(
       children: [
         Text('BADGE OBTENU !', style: WrappedType.label(_kGold, size: 15)),
         const SizedBox(height: 8),
-        BadgeEmblem(
-          emoji: '🏆',
-          imageUrl: badge.imageUrl,
-          color: badge.color,
-          descriptor: BadgeDescriptor(
-            badge.name.toUpperCase(),
-            '${widget.year}',
-            true,
-          ),
-          size: 120,
-        ),
+        _trophy(badge, widget.year, 120),
         const SizedBox(height: 10),
       ],
     );
@@ -849,6 +896,8 @@ class _Reveal extends StatelessWidget {
     required this.revealed,
     required this.onReveal,
     required this.buttonLabel,
+    required this.step,
+    required this.total,
     required this.onNext,
   });
   final CeremonyResult result;
@@ -856,11 +905,18 @@ class _Reveal extends StatelessWidget {
   final bool revealed;
   final VoidCallback onReveal;
   final String buttonLabel;
+
+  /// Le trophée en cours, sur combien.
+  final int step;
+  final int total;
   final VoidCallback onNext;
+
+  bool get _goalkeeper => result.kind == 'gardien';
 
   @override
   Widget build(BuildContext context) {
-    final goalkeeper = result.kind == 'gardien';
+    if (NouveauDesign.actif) return _nuit(context);
+    final goalkeeper = _goalkeeper;
     final winners = result.winners;
     final reduced = wrappedReducedMotion(context);
     return Column(
@@ -883,17 +939,7 @@ class _Reveal extends StatelessWidget {
                       child: Column(
                         children: [
                           if (result.badge != null) ...[
-                            BadgeEmblem(
-                              emoji: '🏆',
-                              imageUrl: result.badge!.imageUrl,
-                              color: result.badge!.color,
-                              descriptor: BadgeDescriptor(
-                                result.badge!.name.toUpperCase(),
-                                '$year',
-                                true,
-                              ),
-                              size: 170,
-                            ),
+                            _trophy(result.badge!, year, 170),
                             const SizedBox(height: 20),
                           ],
                           Text(
@@ -905,7 +951,7 @@ class _Reveal extends StatelessWidget {
                     )
                   else if (winners.isEmpty)
                     Text(
-                      'Aucun vote dans cette catégorie.',
+                      _noVote,
                       textAlign: TextAlign.center,
                       style: WrappedType.label(_kCream, size: 16),
                     )

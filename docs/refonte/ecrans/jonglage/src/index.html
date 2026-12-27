@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Niveaux de jonglage</title>
+<meta name="claude:search" content="Maquette animée des niveaux de jonglage sur l'accueil de l'application de football Petit Filet. On choisit un joueur seul ou deux joueurs, et le niveau de chacun : au départ, 10, 20, 50 ou 100 jours passés sur l'appli. Seul, il jongle sans s'arrêter ; à deux, de une à cinq touches, avec la tête, la cuisse, le talon, l'épaule, le tour du monde et le ballon posé sur la nuque. Une vue de près montre chaque geste.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="ecran.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<div class="bouger" id="bouger" hidden><p>Ton appareil est réglé sur «&nbsp;Réduire les animations&nbsp;»&nbsp;: la page est figée.</p><button type="button">Lancer les animations</button></div>
+<p class="bouger" id="simple" hidden>Ce navigateur bloque le dessin détaillé&nbsp;: voici une version simplifiée. La vraie s’affiche sur ton iPhone, ou dans Safari.<span></span></p>
+<main class="page">
+  <div class="scene"><div class="appareil"><div class="stage" id="stage"><p class="charge">Chargement…</p></div></div></div>
+  <section class="choix" aria-label="Choisir ce que tu regardes">
+    <h1>Niveaux de jonglage</h1>
+    <p class="vif">Le ballon arrive</p>
+    <div class="ligne"><div class="seg" role="group" aria-label="Nombre de joueurs"><button type="button" data-n="1">Seul</button><button type="button" data-n="2">À deux</button></div><button class="loupe" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="M15.2 15.2 21 21M10 7v6M7 10h6"/></svg>De près</button></div>
+    <div class="ligne niv" data-j="0"><span class="qui">Niveau</span><div class="seg" role="group"></div></div>
+    <div class="ligne niv" data-j="1" hidden><span class="qui">En bas</span><div class="seg" role="group" aria-label="Niveau du joueur du bas"></div></div>
+  </section>
+  <section class="regle">
+    <h2>Seul, il jongle sans s’arrêter</h2>
+    <ol><li><b>Départ</b><span>Il jongle du pied. Le ballon tombe parfois.</span></li><li><b>10 jours</b><span>Il jongle du pied. Le ballon ne tombe plus jamais.</span></li><li><b>20 jours</b><span>Il jongle aussi de la tête et de la cuisse.</span></li><li><b>50 jours</b><span>Il jongle aussi du talon et de l’épaule.</span></li><li><b>100 jours</b><span>Il ajoute le contrôle de la nuque et le tour du monde.</span></li></ol>
+    <h2>À deux, le ballon ne tombe jamais</h2>
+    <ol><li><b>Départ</b><span>Il renvoie le ballon en une touche.</span></li><li><b>10 jours</b><span>Il peut faire deux touches.</span></li><li><b>20 jours</b><span>Il peut faire trois touches, et renvoyer de la tête ou de la cuisse.</span></li><li><b>50 jours</b><span>Il peut faire quatre touches, et renvoyer de la tête, de la cuisse, du talon ou de l’épaule.</span></li><li><b>100 jours</b><span>Il peut faire cinq touches, un tour du monde, et poser le ballon sur la nuque.</span></li></ol>
+    <p>Le cercle vert montre ton joueur. Chacun voit le sien sur son téléphone, et aucun autre.</p>
+    <p>Les jours comptés sont ceux où le joueur a ouvert l’appli, un par jour au plus. Son niveau ne redescend jamais.</p>
+    <p>« De près », quand il est seul, sert à vérifier les gestes. Dans l’appli, les joueurs gardent leur taille.</p>
+  </section>
+</main>
+<script src="three.min.js"></script>
+<script src="ico.js"></script>
+<script src="app.js"></script>
+<script src="terrain.js"></script>
+<script src="horloge.js"></script>
+<script src="scene3d.js"></script>
+<script src="etats.js"></script>
+<script src="page.js"></script>
+<script>PF.start()</script>
+</body>
+</html>

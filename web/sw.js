@@ -83,6 +83,21 @@ async function keepBootFiles(urls) {
   }));
 }
 
+// Polices de cette version : reprises du cache d'avant quand elles n'ont pas
+// changé (même empreinte `?v=`), téléchargées sinon. L'activation efface
+// l'ancien cache : sans cette reprise, elles repassaient toutes par le réseau
+// à l'ouverture qui suit chaque mise à jour.
+async function keepFonts(cache) {
+  const manifest = await fetch('assets/FontManifest.json', { cache: 'no-store' });
+  const fonts = (await manifest.json())
+    .flatMap((family) => family.fonts.map((font) => `assets/${font.asset}`))
+    .filter((address) => address.includes('?v='));
+  await Promise.all(fonts.map(async (address) => {
+    const kept = await caches.match(address);
+    await (kept ? cache.put(address, kept) : cache.add(address));
+  }));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -94,6 +109,7 @@ self.addEventListener('install', (event) => {
       // sera simplement demandé au réseau à l'ouverture.
       if (WEB_VERSION !== 'dev') {
         await cache.add(VERSIONED_MAIN_JS).catch(() => {});
+        await keepFonts(cache).catch(() => {});
       }
     }),
   );
@@ -235,12 +251,18 @@ self.addEventListener('fetch', (event) => {
 
       const path = url.pathname;
 
-      // Programme principal versionné : il ne change jamais pour une même
-      // adresse. Il est donc servi depuis le téléphone dès qu'il y est, y
+      // Programme principal, polices et numéro de version : avec `?v=`
+      // (tool/stamp_web_release.py), ils ne changent jamais pour une même
+      // adresse. Ils sont donc servis depuis le téléphone dès qu'ils y sont, y
       // compris depuis le cache préchargé par une version plus récente pas
-      // encore activée (caches.match parcourt tous les caches). Sans version
-      // dans l'adresse (ancien bootstrap), il reste demandé au réseau.
-      if (path.endsWith('/main.dart.js') && url.searchParams.has('v')) {
+      // encore activée, ou gardé par la version d'avant (caches.match parcourt
+      // tous les caches). Sans `?v=`, ils restent demandés au réseau.
+      const fixedAddress = url.searchParams.has('v') && (
+        path.endsWith('/main.dart.js') ||
+        path.endsWith('/build_version.js') ||
+        path.includes('/assets/fonts/')
+      );
+      if (fixedAddress) {
         const kept = await caches.match(request);
         if (kept) return kept;
         // Cache HTTP du navigateur autorisé (pas de `no-store`) : l'adresse
@@ -264,12 +286,12 @@ self.addEventListener('fetch', (event) => {
           // porte pas la version, ils doivent donc toujours venir du réseau
           // tant qu'il répond.
           path.endsWith('.part.js') ||
-          // Polices et manifestes d'assets. La police des icônes ne contient
-          // que les icônes utilisées par CETTE version, sous une adresse qui
-          // ne porte pas la version : rendue depuis le cache d'avant pendant
-          // qu'elle se met à jour, elle manquait les icônes ajoutées par la
-          // version qui venait de s'installer (icônes de Statistiques et de
-          // Présent absentes sur iPhone). Réseau d'abord, cache en secours.
+          // Manifestes d'assets, et polices demandées sans empreinte (`?v=`,
+          // ci-dessus). La police des icônes ne contient que les icônes
+          // utilisées par CETTE version : rendue depuis le cache d'avant
+          // pendant qu'elle se met à jour, elle manquait les icônes ajoutées
+          // par la version qui venait de s'installer (icônes de Statistiques et
+          // de Présent absentes sur iPhone). Réseau d'abord, cache en secours.
           path.includes('/assets/fonts/') ||
           path.endsWith('/FontManifest.json') ||
           path.endsWith('/AssetManifest.json') ||

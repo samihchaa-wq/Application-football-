@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
@@ -185,7 +186,7 @@ class MatchSquadEditor extends StatelessWidget {
     if (remove == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text('Retirer ${entry.displayName} ?'),
         content: const Text(

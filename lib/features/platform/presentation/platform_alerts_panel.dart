@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -172,7 +173,7 @@ class PlatformAlertsPanel extends ConsumerWidget {
     // Une alerte marquée traitée disparaît de la liste : on confirme.
     final confirmed = await showDialog<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
+          builder: (dialogContext) => PfDialogue(
             scrollable: true,
             title: const Text('Marquer cette alerte comme traitée\u00A0?'),
             content: const Text(
@@ -193,17 +194,25 @@ class PlatformAlertsPanel extends ConsumerWidget {
           ),
         ) ??
         false;
-    if (!confirmed) return;
-    try {
-      await container
-          .read(platformBillingRepositoryProvider)
-          .resolveAlert(alert.id);
-      container.invalidate(platformAlertsProvider);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Alerte marquée comme traitée.')),
-      );
-    } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
-    }
+    if (confirmed) await resolvePlatformAlert(container, messenger, alert);
+  }
+}
+
+/// Marque l'alerte comme traitée : elle quitte la liste.
+Future<void> resolvePlatformAlert(
+  ProviderContainer container,
+  ScaffoldMessengerState messenger,
+  PlatformAlert alert,
+) async {
+  try {
+    await container
+        .read(platformBillingRepositoryProvider)
+        .resolveAlert(alert.id);
+    container.invalidate(platformAlertsProvider);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Alerte marquée comme traitée.')),
+    );
+  } catch (error) {
+    messenger.showSnackBar(SnackBar(content: Text(humanizeError(error))));
   }
 }

@@ -1,0 +1,6 @@
+{
+  "vide": ["@envoie", "@groupe/admins"],
+  "rempli": ["@envoie", "@envoie,@oui", "@retour"],
+  "quelques-uns": ["@envoie"],
+  "trop-long": ["@envoie"]
+}

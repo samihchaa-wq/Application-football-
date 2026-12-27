@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -35,10 +36,10 @@ bool shouldRefocusMatchesAfterRouteReturn({
 /// Onglet de navigation à allumer pour [path] (-1 : aucun).
 @visibleForTesting
 int highlightedShellTab({required int branchIndex, required String path}) {
-  if (branchIndex == 1 && path != '/matches' && !path.startsWith('/matches/')) {
-    return -1;
-  }
-  return branchIndex;
+  final match = path.startsWith('/matches/');
+  if (branchIndex == 1 && path != '/matches' && !match) return -1;
+  // Nouveau design : un match ouvert depuis l'accueil est dans le calendrier.
+  return match && NouveauDesign.actif ? 1 : branchIndex;
 }
 
 /// Largeur maximale du contenu quand la barre latérale est affichée.
@@ -512,6 +513,13 @@ class ShellBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return NuitMenu(
+        choisi: selectedIndex,
+        stats: showStats,
+        onChange: onSelect,
+      );
+    }
     return Padding(
       // Gros boutons avec texte, détachés des bords.
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),

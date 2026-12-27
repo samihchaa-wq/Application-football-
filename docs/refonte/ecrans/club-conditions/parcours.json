@@ -1,0 +1,11 @@
+{
+  "choix": ["@suite1", "@mode/create", "@mode/create,@suite1", "code=abcd-efgh,@suite1,@suite2,@age/15,@accepte/cgu,@suite3,!900", "@sortir"],
+  "choix-creer": ["club=Étoile_Sportive_de_Valbrume-Tilleuls,court=Valbrume-Tilleuls,@suite1"],
+  "choix-toi": ["prenom=,nom=,@suite2", "@retour"],
+  "choix-fin": ["@suite3", "@lire/confidentialite", "@age/13,@accepte/cgu,@lire/cgu,@retour", "@retour"],
+  "choix-fin-club": ["@suite3", "@accepte/contrat,@lire/cgv,@autre/donnees-club,@retour"],
+  "choix-refuse": ["@suite3,!900"],
+  "conditions": ["@accepter", "@accepte/cgu,@accepter,!900", "@supprime,mot=supprimer,@efface", "@supprime,@non", "@sortir"],
+  "premiere-fois": ["@accepter"],
+  "texte-cgu": ["^3000", "@autre/mentions"]
+}

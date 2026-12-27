@@ -1,0 +1,35 @@
+/* repris tel quel de la fiche match validée (valides/2-fiche-match.html) : l'en-tête du match et les dernières rencontres */
+/* --- la fenêtre : quand, qui, où. Sa couleur suit le type de match, comme dans l'appli --- */
+.fw{--f:var(--marine);--fb:var(--bleu);--fp:#091640;position:relative;overflow:hidden;background:var(--f)}
+.fw.am{--f:#1b4f7c;--fb:#27699f;--fp:#123a5e}
+.fw.en{--f:#2a1b57;--fb:#4a3292;--fp:#1b103c}
+.qd{position:relative;padding:7px var(--m) 8px;background:var(--fb)}
+.qd p{display:flex;justify-content:space-between;gap:12px;font-size:var(--grand);line-height:28px;font-weight:600;white-space:nowrap}
+.fw .mt{display:inline-block}
+.qd .ty{display:block;width:max-content;font-size:var(--petit);line-height:18px;color:#dbe4f5}
+.qui{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px;padding:10px var(--m)}
+.cote{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:9px;font-weight:500}
+.cote:last-child{justify-content:flex-end;text-align:right}
+.cote .ecu{width:28px;height:34px}
+.cote .nom{min-width:0;text-wrap:balance}
+.vs{flex:none;font-size:var(--petit);color:var(--gris)}
+.qui .seul{flex:1;text-align:center;font-weight:500}
+/* l'adresse est un bouton : une épingle, une flèche, et toute la largeur pour le doigt */
+.ou{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 9px 9px 12px;background:var(--fp);text-align:left}
+.ou>span{flex:1;min-width:0;text-wrap:pretty}
+.ou .ico{width:22px;height:22px;transition:transform .5s var(--ressort)}
+.ou .ico:last-child{color:var(--gris)}
+.ou:active .ico:last-child{transform:translateX(4px);transition-duration:.08s}
+/* --- les dernières rencontres : bleu marine, comme « Dernier match » sur l'accueil. Une case par match, trois par ligne --- */
+.ren{background:var(--marine)}
+.ren .tete{background:var(--bleu)}
+.ren>p{padding:12px var(--m) 14px;color:var(--gris)}
+.cs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px!important}
+.rc{display:block;width:100%;padding:9px 2px;border-radius:16px;background:var(--sol);font-size:var(--petit);line-height:18px;text-align:center;transition:transform .5s var(--ressort)}
+.rc:active{transform:scale(.95);transition-duration:.08s}
+.rc span{display:block;text-wrap:balance}
+.rc b{display:block;font-size:var(--grand);line-height:29px;font-weight:600;white-space:nowrap}
+.rc em{font-style:normal}
+[data-r=gagne] b,[data-r=gagne] em{color:var(--gagne)}
+[data-r=nul] b,[data-r=nul] em{color:var(--nul)}
+[data-r=perdu] b,[data-r=perdu] em{color:var(--perdu)}

@@ -29,7 +29,7 @@ void main() {
       (tester) async {
     await pumpPage(tester);
 
-    expect(find.text('Domicile'), findsOneWidget);
+    expect(find.text('Maillot 1'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('kit-label-france')),
       'Rouge et noir',

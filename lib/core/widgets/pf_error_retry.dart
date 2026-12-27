@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 
 /// Erreur de chargement avec bouton « Réessayer ».
@@ -22,7 +23,7 @@ class PfErrorRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PfEmptyState(
-      icon: Icons.error_outlined,
+      icon: NouveauDesign.actif ? NuitIcones.sansReseau : Icons.error_outlined,
       title: title,
       message: message,
       compact: compact,

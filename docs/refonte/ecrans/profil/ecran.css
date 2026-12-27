@@ -1,0 +1,31 @@
+/* Profil */
+.pf-moi .ligne{padding-top:12px;padding-bottom:12px}
+.pf-moi .ligne>.av{width:64px;height:64px;font-size:var(--texte)}
+.pf-moi strong{font-size:var(--grand);line-height:28px;font-weight:500}
+.pf-moi .noir{width:auto;min-height:46px;padding:4px 16px}
+.pf-champs{display:grid;gap:12px}
+/* le visage de l'avatar, en grand */
+.pf-pre{display:block;width:100%;height:210px;background:var(--ardoise)}
+/* Mon avatar : le visage et les onglets restent en haut, les choix défilent dessous */
+.pf-haut{position:sticky;top:0;z-index:3;margin:0 var(--e);padding-bottom:var(--e);background:var(--sol)}
+.pf-haut .pf-pre{height:240px;border-radius:26px}
+.stage .pf-haut .og{margin:var(--e) 0 0}
+.pf-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 var(--e) var(--e)}
+.pf-t{display:grid;justify-items:center;gap:4px;min-width:0;padding:4px 4px 7px;border-radius:18px;background:var(--ardoise);font-size:var(--petit);line-height:19px;transition:transform .5s var(--ressort),background .2s}
+.pf-t canvas{display:block;width:100%;height:76px;padding:0;border-radius:14px;background:var(--ardoise)}
+.pf-t[aria-pressed=true]{background:var(--rouge);color:#fff;font-weight:500}
+.pf-t[aria-label]{padding:4px}
+.pf-t:active{transform:scale(.95);transition-duration:.08s}
+.pf-oter .ligne{color:var(--encre)}
+.boite .champ+.champ,.boite p+.champ{margin-top:14px}
+.boite .lignes+.choix{margin-top:22px}
+@media (max-height:700px){.pf-haut .pf-pre{height:176px}}
+.av.ph{border-radius:0;background:none!important}
+.av.ph svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 .7px rgba(255,255,255,.75))}
+/* le visage de l'avatar, au début de sa ligne */
+.stage .pf-av>canvas.av{flex:none;width:52px;height:52px;margin:0 2px 0 -4px}
+/* cadrer son image */
+.pf-cadre{display:grid;place-items:center;height:240px;margin-top:16px;border-radius:20px;background:var(--sol);touch-action:none}
+.pf-cadre .av{width:200px;height:200px}
+.boite .pf-aide{margin:10px 0 18px;text-align:center;color:var(--gris);font-size:var(--petit)}
+.av.fo svg{border-radius:50%;filter:none}

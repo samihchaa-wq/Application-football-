@@ -373,7 +373,7 @@ class _InternalTeamCard extends StatelessWidget {
   final Map<String, int> finishedBenchCounts;
   final TextEditingController? controller;
 
-  MatchCompositionEntry _classic(InternalCompositionEntry entry) {
+  static MatchCompositionEntry _classic(InternalCompositionEntry entry) {
     return MatchCompositionEntry(
       participantId: entry.participantId,
       seasonPlayerId: entry.seasonPlayerId ?? '',

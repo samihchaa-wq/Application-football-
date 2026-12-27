@@ -29,3 +29,13 @@ paths = [
   '''^test/features/profile/presentation/profile_page_test\.dart$''',
 ]
 regexes = ['''^AncienMotDePasse1$''']
+
+[[allowlists]]
+description = "Noms de deux réglages (rappels de disponibilité), pris pour des clés à cause du mot « key »"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^test/architecture/nouveau_design/reglages_club_test\.dart$''',
+  '''^docs/refonte/ecrans/reglages-club/photos/reglages_club_test\.dart\.txt$''',
+]
+regexes = ['''^notify_availability_j[13]$''']

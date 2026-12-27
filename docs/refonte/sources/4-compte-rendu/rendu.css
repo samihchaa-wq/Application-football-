@@ -1,0 +1,167 @@
+/* Le compte rendu. Les blocs sont ceux de l'appli d'aujourd'hui, dans le même ordre.
+   La saisie du coach : le score, le choix « Effectif » ou « Faits du match », puis le contenu ; le bouton « Valider » reste en bas.
+   La page du match terminé : la fenêtre avec le score, la composition, puis trois blocs qui se déplient.
+   Bleu, un but ou un fait du match, comme partout ; ardoise, l'adversaire et les pronostics ; or, ce qui manque et l'Homme du match */
+
+/* --- la saisie : le score, puis le choix de ce qu'on remplit --- */
+.cst{padding:9px var(--m) 2px;font-size:var(--petit);line-height:19px;color:var(--gris);text-wrap:pretty}
+.volets{position:relative;margin:4px 10px 10px}
+.volets button{position:relative;z-index:1;transition:color .2s}
+.volets [aria-selected=true]{color:#fff;font-weight:500}
+.volets .pil{left:4px;top:4px;width:calc(50% - 4px);height:44px;transition:transform .42s var(--doux)}
+.volets[data-v=faits] .pil{transform:translateX(100%)}
+.net .volets .pil{transition:none}
+.reg.cr{grid-template-columns:minmax(0,1fr) 58px 58px}
+.reg.cr:not(:has(.rd)){grid-template-columns:1fr}
+.cs:disabled{opacity:1;cursor:default}
+.cs:disabled .ico{visibility:hidden}
+
+/* un but : son équipe dans le bandeau, puis trois cases noires, qui sont trois boutons */
+.but{overflow:hidden;background:var(--marine);touch-action:pan-y;-webkit-touch-callout:none}
+.but .tete{align-items:center;height:44px;padding:0 0 0 var(--m);background:var(--bleu)}
+.but .tete h3{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:18px;text-wrap:balance}
+.but.eux{background:var(--ardoise)}.but.eux .tete{background:var(--ardoise-b)}
+.but.ma{background:var(--or)}.but.ma .tete{background:var(--or-b)}
+.poi{flex:none;display:grid;place-items:center;width:48px;height:44px}
+button.poi{cursor:grab;touch-action:none}
+.poi .ico{width:25px;height:25px}
+i.poi .ico{width:22px;height:22px}
+.bg{display:grid;grid-template-columns:54px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px}
+.eux .bg{grid-template-columns:54px minmax(0,1fr)}
+.bg .cs{min-width:0;min-height:62px;padding-right:6px}
+.bg .cs span{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.bg .cs span .ico{position:static;flex:none;width:18px;height:18px;visibility:visible}
+.bg .cs b{padding-right:22px;line-height:20px;text-wrap:balance}
+.bg .cs>.ico{width:22px;height:22px}
+.bg .cs:has(+[hidden]){grid-column:span 2}
+.bg .mn{padding:10px 4px 7px;text-align:center}
+.bg .mn span{justify-content:center}
+.bg .mn input{text-align:center}
+.bg .mn input::placeholder{color:var(--gris);opacity:1}
+.flou{color:var(--ambre)}
+/* le but qu'on déplace passe au-dessus des autres */
+.but.pris{position:relative;z-index:5;box-shadow:0 0 0 3px #fff}
+.seule>.ico:first-child{width:30px;height:30px;margin:0 auto 8px;display:block}
+
+/* le bas de l'écran */
+.val2 .averti{padding:0 4px 10px;line-height:20px}
+.val2 .rouge:disabled,.boite .rouge:disabled{opacity:.42;cursor:default}
+/* le score qu'on valide : les deux équipes de part et d'autre, comme dans la fenêtre. Il n'est jamais coupé */
+.boite .rs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin-top:14px;color:var(--encre);line-height:20px}
+.rs b{font-size:var(--grand);line-height:28px;white-space:nowrap}
+.rs span{text-wrap:balance}
+.rs span:last-child{text-align:right}
+.boite .rs+p{margin-top:12px}
+.boite .averti{margin-top:10px;padding:10px 12px;border-radius:16px;background:var(--or);color:var(--encre)}
+.quel{margin-top:10px}
+.gr2 .deux2{display:flex;justify-content:flex-start;padding:8px 14px;text-align:left}
+.gr2.un .tout{justify-content:flex-start;gap:12px;padding:8px 14px;text-align:left}
+.gr3 .deux2{display:flex;justify-content:center;gap:12px;padding:8px 14px;text-align:left}
+.deux2 small{display:block;font-size:var(--petit);line-height:18px;color:var(--gris)}
+[aria-pressed=true].deux2 small{color:#ffe1e5}
+
+/* le petit message qui permet de revenir en arrière */
+.revient{position:absolute;left:50%;z-index:9;transform:translate(-50%,0);display:flex;align-items:center;gap:4px;padding:0 4px 0 18px;border-radius:14px;background:#f2f4f7;color:#0b0f14;font-weight:500;white-space:nowrap}
+.revient button{height:48px;padding:0 14px;color:#b3122a;font-weight:600}
+
+/* --- le match terminé : son score à la place de « VS », puis le vote --- */
+/* les chiffres ont la taille de ceux du Live, et le tiret aussi */
+.qui:has(.res){gap:8px}
+.qui:has(.res) .cote{gap:7px}
+.res{flex:none;display:flex;align-items:center;gap:7px;font-size:44px;line-height:48px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res i{font-style:normal;font-size:var(--grand)}
+.res[data-r=gagne]{color:var(--gagne)}.res[data-r=nul]{color:var(--nul)}.res[data-r=perdu]{color:var(--perdu)}
+.vo{position:relative;padding:0 10px 10px}
+.vf{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:44px;border-radius:16px}
+.vf .ico{width:22px;height:22px;color:var(--gris)}
+.vf .ico:first-child{color:var(--gagne)}
+/* une place dont on n'a pas gardé le nom */
+.inc{position:absolute;display:grid;place-items:center;width:20%;height:48px;margin:-24px 0 0 -10%}
+.inc i{display:grid;place-items:center;width:var(--p,40px);height:var(--p,40px);border-radius:50%;background:#5d6772;color:#fff;font-style:normal;box-shadow:0 0 0 2px #0b1210}
+/* « Compléter » montre la case à remplir */
+.but .vise{outline:3px solid #fff!important;outline-offset:2px}
+/* la couronne de l'Homme du match */
+/* elle suit la taille du rond : jamais sur les initiales, jamais sur le prénom du dessus */
+.cou{position:absolute;z-index:2;left:50%;top:calc(var(--p,40px)*-.4);width:calc(var(--p,40px)*.75);height:calc(var(--p,40px)*.6);transform:translate(-50%,0);pointer-events:none}
+.cou svg{display:block;width:100%;height:100%}
+/* le ballon et la chaussure s'écartent un peu pour lui laisser la place */
+.jt:has(.cou) .bt,.jt:has(.cou) .pd{right:calc(50% + 14px)}
+.ter .jt:has(.cou) .bt{top:-2px}
+.lb .cou{top:-3px}
+.lb .jt:has(.cou){padding-top:17px}
+
+/* les trois blocs qui se déplient */
+.fa.or{background:var(--or)}.fa.or .tete{background:var(--or-b)}
+.fa.gr{background:var(--ardoise)}.fa.gr .tete{background:var(--ardoise-b)}
+.faits{padding:4px 0!important}
+.faits li{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px var(--m)}
+.faits p{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:3px 11px;line-height:20px;text-wrap:pretty}
+.faits em{display:flex;align-items:center;gap:6px;font-style:normal;color:var(--gris)}
+.faits em .sou{flex:none;width:25px;height:18px}
+.faits .mi{flex:none;min-width:27px;color:var(--gris);font-variant-numeric:tabular-nums}
+.sb{flex:none;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 7px;border-radius:10px;background:rgba(255,255,255,.1)}
+.sb b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sb .ico{width:19px;height:19px}
+.faits .vis,.vis .sb{flex-direction:row-reverse}
+.vis .sb{padding:0 7px 0 10px}
+.vis p,.vis .mi{text-align:right;justify-content:flex-end}
+.voix{padding:5px 0!important}
+.voix li{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 var(--m)}
+.voix p{flex:1;min-width:0}
+.voix .rg{width:14px;text-align:center;font-variant-numeric:tabular-nums}
+.voix .pion{--p:34px;font-size:var(--petit)}
+.voix .g{background:var(--g1);color:var(--g2)}
+.pronos{display:grid;gap:6px;padding:10px!important}
+.pronos li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;min-height:40px;padding:3px 13px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--cp,transparent)}
+.pronos .cat{display:block;min-height:0;margin-top:6px;padding:0 4px;box-shadow:none;font-size:var(--petit);line-height:20px;color:var(--gris)}
+.pronos .cat:first-child{margin-top:0}
+.pronos b{font-weight:500;white-space:nowrap}
+.pronos span{text-align:right;font-variant-numeric:tabular-nums}
+.pronos .ex{--cp:#9b6cff;background:rgba(155,108,255,.17)}
+.pronos .pr{--cp:#ffc34d;background:rgba(255,195,77,.12)}
+.pronos .bo{--cp:#34c98a;background:rgba(52,201,138,.12)}
+
+/* --- le passage de l'accueil à la page du match, et la validation --- */
+.ombre{position:absolute!important;inset:0 0 auto;margin:0!important;z-index:2;pointer-events:none}
+.leve,.leve *{transition:none!important}
+/* la couronne ne se montre qu'une fois la page posée : elle arrive en dernier */
+.sans-couronne .cou{visibility:hidden}
+.vsc{display:flex;gap:7px}
+.vsc i{font-style:normal}
+.volsc{position:absolute;z-index:8;transform:translate(-50%,-50%);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+
+/* --- autour du téléphone : les images de l'appli d'aujourd'hui --- */
+#avant[data-q=valider] i{background-image:url(a/valider.webp)}
+#avant[data-q=faits] i{background-image:url(a/faits.webp)}
+#avant[data-q=corriger] i{background-image:url(a/corriger.webp)}
+#avant[data-q=fini] i{background-image:url(a/fini.webp)}
+#avant[data-q=clos] i{background-image:url(a/clos.webp)}
+#avant[data-q=ferme] i{background-image:url(a/ferme.webp)}
+
+/* ---------- les buts et les passes, à côté du rond ----------------------------------------------------------
+   La passe décisive est une vraie chaussure de foot, posée telle quelle, comme le ballon. S'il y en a plusieurs, le nombre est
+   écrit du côté libre, blanc cerné de noir comme eux : pas d'étiquette, donc rien qui cache le joueur d'à côté. */
+.sou,.cs .sou,.pd .sou{width:28px;height:20.5px}
+.jt .bt,.jt .pd{gap:0;background:none;box-shadow:none;flex-direction:row-reverse;border-radius:0}
+.jt .bt .ico{border-radius:50%;box-shadow:0 0 0 1px #0b1210}
+.bt b,.pd b{margin:0 -2px 0 0;padding:0;color:#fff;font-size:var(--texte);line-height:20px;font-weight:600;-webkit-text-stroke:4px #0b1210;paint-order:stroke fill}
+.jt .bt b{margin-right:0}
+/* sur le banc, la bulle est étroite : la chaussure et son nombre se rapprochent du rond */
+.lb .jt .pd:has(b){right:calc(50% + 7px)}
+/* tout au bord du terrain, le ballon et la chaussure passent de l'autre côté du rond */
+.jt.dr .bt,.jt.dr .pd{right:auto;left:calc(50% + 11px);flex-direction:row}
+.jt.dr .pd b{margin:-13px 0 0 -10px}
+.jt.dr:has(.cou) .bt,.jt.dr:has(.cou) .pd{left:calc(50% + 14px)}
+/* la page seule n’a pas de bandeau : un peu d’air au-dessus des noms */
+.cr>.eq2:first-child{padding-top:15px}
+/* dans les cases d’un but, la chaussure a le même poids que le ballon */
+.bg .cs span .sou{width:25px;height:18px;margin-left:-1px}
+/* un bloc replié ne se lit pas non plus à voix haute */
+.tete[aria-expanded=false]+.pli>*{visibility:hidden;transition:visibility 0s .35s}
+/* un but attend son buteur : l'onglet le dit, à l'or, comme la bulle du but */
+.reste{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:7px;padding:0 5px;border-radius:11px;background:var(--ambre);color:#0b0f14;font-style:normal;font-size:var(--petit);line-height:22px;font-weight:600;vertical-align:1px}
+.reste[hidden]{display:none}
+/* sous le terrain : ce que veulent dire les petits dessins */
+.leg{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 17px;margin:0 var(--e) 9px;font-size:var(--petit);line-height:20px;color:var(--gris)}
+.leg span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.leg .ico{width:18px;height:18px}.leg .sou{width:25px;height:18px}.leg svg:not(.ico){width:22px;height:17.500px}

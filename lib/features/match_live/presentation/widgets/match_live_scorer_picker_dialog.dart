@@ -1,6 +1,8 @@
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 
 /// Valeur renvoyée quand le choix supplémentaire est retenu (« CSC adverse »).
 /// Ce n'est jamais un participantId : il ne peut donc pas y avoir de collision.
@@ -25,12 +27,61 @@ Future<String?> pickMatchLiveScorer(
   IconData icon = Icons.sports_soccer_outlined,
   Widget? playerLeading,
   String? extraChoiceLabel,
-  IconData extraChoiceIcon = Icons.help_outlined,
+  IconData? extraChoiceIcon = Icons.help_outlined,
   String? clearChoiceLabel,
   IconData clearChoiceIcon = Icons.undo_outlined,
+
+  /// Nouveau design : une précision sous le choix supplémentaire, et ce qui est
+  /// choisi pour l'instant.
+  String? extraChoiceDetail,
+  String? selected,
 }) {
   final sorted = [...candidates]
     ..sort((a, b) => compareNames(a.displayName, b.displayName));
+  if (NouveauDesign.actif) {
+    return nuitFeuilleLongue<String>(
+      context,
+      titre: title,
+      annule: 'Annuler',
+      contenu: (context) {
+        Widget choix(String id, String nom, {IconData? icone, String? dit}) =>
+            NuitChoixLong(
+              nom,
+              icone: icone,
+              dit: dit,
+              choisi: id == selected,
+              onTap: () => Navigator.pop(context, id),
+            );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            if (extraChoiceLabel != null)
+              choix(
+                kMatchLiveExtraChoiceId,
+                extraChoiceLabel,
+                icone: _iconeNuit(extraChoiceIcon),
+                dit: extraChoiceDetail,
+              ),
+            if (clearChoiceLabel != null)
+              choix(
+                kMatchLiveClearChoiceId,
+                clearChoiceLabel,
+                icone: _iconeNuit(clearChoiceIcon),
+              ),
+            NuitGrille(
+              [
+                for (final entry in sorted)
+                  choix(entry.participantId, entry.displayName),
+              ],
+              colonnes: 3,
+              dehors: EdgeInsets.zero,
+            ),
+          ],
+        );
+      },
+    );
+  }
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
@@ -101,3 +152,10 @@ Future<String?> pickMatchLiveScorer(
     },
   );
 }
+
+IconData? _iconeNuit(IconData? icone) => switch (icone) {
+      Icons.shield_moon_outlined => NuitIcones.bouclier,
+      Icons.block_outlined => NuitIcones.interdit,
+      Icons.help_outlined => NuitIcones.aide,
+      _ => null,
+    };

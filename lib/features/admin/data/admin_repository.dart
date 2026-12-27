@@ -4,6 +4,7 @@ import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -75,13 +76,14 @@ class AdminSeasonItem {
   }
 }
 
-/// Phrase de fin de saison montrée à l'admin, et si elle demande d'agir
+/// Phrase de fin de saison montrée à l'admin ([court] : nouveau design), et si elle demande d'agir
 /// bientôt. La saison se finit toute seule le 1er juillet ; l'admin peut la
 /// finir avant.
 ({String text, bool urgent})? seasonEndNotice(
   AdminSeasonItem season,
-  DateTime now,
-) {
+  DateTime now, {
+  bool court = false,
+}) {
   final end = season.endsOn;
   if (end == null) return null;
   const months = [
@@ -102,6 +104,22 @@ class AdminSeasonItem {
       '${AppFormats.dayOfMonth(end.day)} ${months[end.month - 1]} ${end.year}';
   final today = DateTime(now.year, now.month, now.day);
   final days = end.difference(today).inDays;
+  if (court) {
+    return (
+      text: switch (days) {
+        < 0 => 'La saison est finie depuis le $endText. Elle se ferme toute '
+            'seule. Un match joué sans résultat est attendu 14 jours, puis '
+            'annulé.',
+        0 => 'Dernier jour de la saison aujourd’hui, le $endText. Elle se '
+            'termine toute seule demain.',
+        <= 14 => 'Fin de saison dans ${AppFormats.counted(days, 'jour')}, le '
+            '$endText. Elle se termine toute seule le lendemain.',
+        _ => 'Fin prévue le $endText. Elle se termine toute seule le '
+            'lendemain.',
+      },
+      urgent: days <= 14,
+    );
+  }
   if (days < 0) {
     return (
       text: 'La saison est finie depuis le $endText. Elle va être terminée '
@@ -479,5 +497,5 @@ final seasonArchiveBlockerProvider =
     FutureProvider.autoDispose.family<String?, String>((ref, seasonId) async {
   final rows =
       await ref.watch(adminRepositoryProvider).fetchSeasonMatchStates(seasonId);
-  return seasonArchiveBlocker(rows, DateTime.now());
+  return seasonArchiveBlocker(rows, ServerClock.now());
 });

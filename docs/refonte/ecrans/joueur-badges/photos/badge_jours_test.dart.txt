@@ -1,0 +1,61 @@
+// Le badge des jours passés sur l'appli : le moule de l'appli (BadgeEmblem), sans y toucher.
+// Dans la copie de travail : flutter test --no-pub test/photos/badge_jours_test.dart, puis python3 photos/badge_jours.py
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+
+import 'photo_outils.dart';
+
+// Les emojis, que l'essai n'affiche pas tout seul.
+Widget _e(Widget page) => Builder(
+    builder: (c) => Theme(
+        data: Theme.of(c).copyWith(
+            textTheme: Theme.of(c)
+                .textTheme
+                .apply(fontFamilyFallback: const ['Emoji'])),
+        child: page));
+
+void main() {
+  photographie('badge-jours', (t) async {
+    const paliers = [
+      ('p-j10', 10, '#4FA9E8', false),
+      ('p-j20', 20, '#1E3A8A', false),
+      ('p-j50', 50, '#7C3AED', false),
+      ('p-j100', 100, '#1C1C24', true),
+      // Dans l'armoire, le nombre est celui du joueur : ici 14 jours.
+      ('j10', 14, '#4FA9E8', false),
+      ('j20', 14, '#1E3A8A', false),
+    ];
+    for (final (nom, n, couleur, etoile) in paliers) {
+      const cle = Key('embleme');
+      await t.pumpWidget(appli(_e(Material(
+              type: MaterialType.transparency,
+              child: Center(
+                  child: RepaintBoundary(
+                      key: cle,
+                      child: BadgeEmblem(
+                        emoji: '🤹',
+                        color: couleur,
+                        baremeLabel: '$n',
+                        descriptor:
+                            const BadgeDescriptor('JOURS', "SUR L’APPLI"),
+                        showStar: etoile,
+                        starCount: 1,
+                        size: 124,
+                      )))))));
+      await t.pump(const Duration(milliseconds: 300));
+      final b = t.renderObject<RenderRepaintBoundary>(find.byKey(cle));
+      await t.runAsync(() async {
+        final o = await (await b.toImage(pixelRatio: 2))
+            .toByteData(format: ui.ImageByteFormat.png);
+        File('/tmp/refonte/avant/embleme-$nom.png')
+            .writeAsBytesSync(o!.buffer.asUint8List());
+      });
+    }
+  });
+}

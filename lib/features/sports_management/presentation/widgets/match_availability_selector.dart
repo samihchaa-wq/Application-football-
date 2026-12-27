@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
@@ -28,6 +30,7 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
     this.showManageShortcut = false,
     this.showPlayerCount = false,
     this.compact = false,
+    this.dansUneBarre = false,
   });
 
   final String matchId;
@@ -46,6 +49,10 @@ class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   /// Version serrée pour une ligne du calendrier : deux boutons « Présent » et
   /// « Absent » qui se partagent la largeur, avec la même logique de réponse.
   final bool compact;
+
+  /// En bas de la fiche du match : la barre a déjà sa couleur, le message
+  /// d'indisponibilité n'a pas la sienne.
+  final bool dansUneBarre;
 
   @override
   ConsumerState<MatchAvailabilitySelector> createState() =>
@@ -69,7 +76,14 @@ class _MatchAvailabilitySelectorState
     return availability.when(
       loading: () => widget.compact
           ? const SizedBox(width: 86, height: 40, child: PfLoader.inline())
-          : const SizedBox(height: 96, child: PfLoader.inline()),
+          : MorceauNuit(
+              PieceNuit.reponse,
+              rang: 4,
+              child: SizedBox(
+                height: NouveauDesign.actif ? 54 : 96,
+                child: const PfLoader.inline(),
+              ),
+            ),
       error: (_, __) => widget.compact
           ? IconButton(
               tooltip: 'Ta disponibilité est indisponible. Réessayer',
@@ -82,10 +96,14 @@ class _MatchAvailabilitySelectorState
                 top: widget.topSpacing,
                 bottom: widget.bottomSpacing,
               ),
-              child: PfInlineErrorRetry(
-                message: 'Ta disponibilité est momentanément indisponible.',
-                onRetry: () =>
-                    ref.invalidate(myMatchAvailabilityProvider(widget.matchId)),
+              child: MorceauNuit(
+                PieceNuit.reponse,
+                rang: 4,
+                child: PfInlineErrorRetry(
+                  message: 'Ta disponibilité est momentanément indisponible.',
+                  onRetry: () => ref
+                      .invalidate(myMatchAvailabilityProvider(widget.matchId)),
+                ),
               ),
             ),
       data: (value) {
@@ -109,7 +127,15 @@ class _MatchAvailabilitySelectorState
               top: widget.topSpacing,
               bottom: widget.bottomSpacing,
             ),
-            child: _DeclaredUnavailabilityCard(availability: value),
+            child: MorceauNuit(
+              PieceNuit.reponse,
+              rang: 3,
+              couleur: widget.dansUneBarre ? null : NuitCouleurs.creux,
+              child: _DeclaredUnavailabilityCard(
+                availability: value,
+                nue: widget.dansUneBarre,
+              ),
+            ),
           );
         }
 
@@ -195,7 +221,7 @@ class _MatchAvailabilitySelectorState
       final targetLabel = _statusLabel(status);
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (dialogContext) => PfDialogue(
           scrollable: true,
           title: Text(
             'Passer de «\u00A0$currentLabel\u00A0» à «\u00A0$targetLabel\u00A0»\u00A0?',
@@ -335,6 +361,61 @@ class _AvailabilityPanel extends StatelessWidget {
     final selectedAbsent =
         availability.status == MatchAvailabilityStatus.absent;
     const secondary = AppTheme.textSecondary;
+
+    if (NouveauDesign.actif) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final present = MorceauNuit(
+            PieceNuit.reponse,
+            child: NuitReponse(
+              texte: 'Présent',
+              icone: NuitIcones.check,
+              couleur: NuitCouleurs.oui,
+              choisi: selectedAvailable,
+              onTap: saving ? null : onAvailable,
+            ),
+          );
+          final absent = MorceauNuit(
+            PieceNuit.reponse,
+            rang: 1,
+            child: NuitReponse(
+              texte: 'Absent',
+              icone: NuitIcones.close,
+              couleur: NuitCouleurs.non,
+              choisi: selectedAbsent,
+              onTap: saving ? null : onAbsent,
+            ),
+          );
+          // Texte très agrandi : l'un sous l'autre plutôt que coupé.
+          final place =
+              2 * (51 + 52 * MediaQuery.textScalerOf(context).scale(1));
+          final reponses = constraints.maxWidth < place
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [present, const SizedBox(height: 10), absent],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: present),
+                    const SizedBox(width: 10),
+                    Expanded(child: absent),
+                  ],
+                );
+          if (!showManageShortcut) return reponses;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              reponses,
+              const SizedBox(height: 10),
+              NuitDuo(
+                NuitBouton.noir('Effectif', onTap: onOpenEffectif),
+                NuitBouton.noir('Compo', onTap: onOpenComposition),
+              ),
+            ],
+          );
+        },
+      );
+    }
 
     if (compact) {
       // Deux vrais boutons « Présent » / « Absent » qui se partagent toute la
@@ -589,9 +670,15 @@ class _CompactAvailabilityChoice extends StatelessWidget {
 /// Rappel affiché à la place des boutons quand le match tombe dans une période
 /// d'indisponibilité déclarée par le joueur.
 class _DeclaredUnavailabilityCard extends StatelessWidget {
-  const _DeclaredUnavailabilityCard({required this.availability});
+  const _DeclaredUnavailabilityCard({
+    required this.availability,
+    this.nue = false,
+  });
 
   final MatchAvailability availability;
+
+  /// Nouveau design : sans son propre fond.
+  final bool nue;
 
   @override
   Widget build(BuildContext context) {
@@ -601,6 +688,35 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
     final period = starts == null || ends == null
         ? null
         : formatUnavailabilityPeriod(starts, ends);
+
+    if (NouveauDesign.actif) {
+      return Container(
+        padding: nue
+            ? const EdgeInsets.fromLTRB(8, 4, 8, 6)
+            : const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        decoration: BoxDecoration(
+          color: nue ? null : NuitCouleurs.creux,
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              period == null
+                  ? 'Tu es déclaré indisponible'
+                  : 'Tu es déclaré indisponible $period',
+              style: NuitTexte.texte.enFort,
+            ),
+            if (availability.unavailabilityReason case final reason?)
+              Text(reason, style: NuitTexte.texte),
+            Text(
+              'Modifie ou annule ta période dans Paramètres.',
+              style: NuitTexte.texte,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Card(
       margin: EdgeInsets.zero,

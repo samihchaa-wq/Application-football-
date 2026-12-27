@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 from pathlib import Path
@@ -90,12 +91,16 @@ def stamp_index() -> None:
             raise SystemExit(f"Référence de shell introuvable dans {INDEX_PATH}: {source}")
         html = html.replace(source, stamped, 1)
 
-    # Préchargements : même adresse, encodée comme encodeURIComponent, que
-    # celle que demanderont app_shell.js (flutter_bootstrap.js) et le
-    # chargeur Flutter (mainJsPath), sinon le fichier serait téléchargé deux
-    # fois.
+    # Préchargements : exactement l'adresse demandée ensuite, sinon le fichier
+    # serait téléchargé deux fois. Celle des balises <script> ci-dessus pour
+    # les trois petits fichiers ; encodée comme encodeURIComponent pour ceux
+    # que demandent app_shell.js (flutter_bootstrap.js) et le chargeur Flutter
+    # (mainJsPath).
     encoded = encode_version(WEB_VERSION)
     preloads = {
+        'href="build_version.js"': f'href="{prefix}build_version.js?v={WEB_VERSION}"',
+        'href="history_swipe.js"': f'href="{prefix}history_swipe.js"',
+        'href="app_shell.js"': f'href="{prefix}app_shell.js?v={WEB_VERSION}"',
         'href="flutter_bootstrap.js"': f'href="{prefix}flutter_bootstrap.js?v={encoded}"',
         'href="main.dart.js"': f'href="{prefix}main.dart.js?v={encoded}"',
     }
@@ -104,6 +109,47 @@ def stamp_index() -> None:
             raise SystemExit(f"Préchargement introuvable ou ambigu dans {INDEX_PATH}: {source}")
         html = html.replace(source, stamped, 1)
 
+    INDEX_PATH.write_text(html, encoding="utf-8")
+
+
+FONT_MANIFEST_PATH = Path(
+    os.environ.get("WEB_FONT_MANIFEST_PATH", "build/web/assets/FontManifest.json")
+)
+FONT_MANIFEST_LINK = re.compile(
+    r'  <link rel="preload" as="fetch" crossorigin href="assets/FontManifest\.json">\n'
+)
+
+
+def stamp_fonts(prefix: str) -> None:
+    """Donne à chaque police une adresse propre à son contenu.
+
+    La police des icônes change dès qu'une version ajoute une icône, sans que
+    son adresse change : le téléphone devait donc redemander toutes les polices
+    au réseau à chaque ouverture (300 Ko) avant d'afficher l'appli. Avec
+    `?v=<empreinte>`, il garde celles qu'il a (web/sw.js) et ne télécharge que
+    celles qui ont changé. La page les demande aussi dès son arrivée, sans
+    attendre que le programme ait démarré.
+    """
+    if not FONT_MANIFEST_PATH.is_file():
+        print(f"Polices absentes ({FONT_MANIFEST_PATH}) : adresses non versionnées.")
+        return
+    manifest = json.loads(FONT_MANIFEST_PATH.read_text(encoding="utf-8"))
+    links = ""
+    for family in manifest:
+        for font in family["fonts"]:
+            content = (FONT_MANIFEST_PATH.parent / font["asset"]).read_bytes()
+            font["asset"] += f"?v={hashlib.sha256(content).hexdigest()[:12]}"
+            links += (
+                '  <link rel="preload" as="fetch" crossorigin '
+                f'href="{prefix}assets/{font["asset"]}">\n'
+            )
+    FONT_MANIFEST_PATH.write_text(
+        json.dumps(manifest, separators=(",", ":")), encoding="utf-8"
+    )
+    html = INDEX_PATH.read_text(encoding="utf-8")
+    if len(FONT_MANIFEST_LINK.findall(html)) != 1:
+        raise SystemExit(f"Préchargement des polices introuvable dans {INDEX_PATH}")
+    html = FONT_MANIFEST_LINK.sub(lambda found: found.group() + links, html)
     INDEX_PATH.write_text(html, encoding="utf-8")
 
 
@@ -135,6 +181,7 @@ def main() -> int:
 
     prefix = absolute_prefix(INDEX_PATH.read_text(encoding="utf-8"))
     stamp_index()
+    stamp_fonts(prefix)
     stamp_bootstrap()
     stamp_canvaskit(prefix)
     print(f"Shell Web versionné pour {WEB_VERSION}")

@@ -47,10 +47,26 @@ void main() {
       expect(ClubKits.all.single.slot, JerseyOption.france);
       expect(ClubKits.of(JerseyOption.france).body, const Color(0xFFAA0000));
       expect(ClubKits.of(JerseyOption.france).trim, const Color(0xFF00AA00));
-      expect(JerseyOption.france.label, 'Domicile');
+      expect(JerseyOption.france.label, 'Maillot 1');
       expect(ClubKits.enabled, hasLength(1));
     },
   );
+
+  test('un maillot sans nom choisi porte un numéro, jamais un lieu', () {
+    expect(
+      [
+        JerseyOption.france,
+        JerseyOption.orange,
+        JerseyOption.blue,
+      ].map((slot) => slot.label),
+      ['Maillot 1', 'Maillot 2', 'Maillot 3'],
+    );
+    // Un match entre nous a besoin de deux tenues.
+    expect(
+      ClubKits.forInternalMatch.map((kit) => kit.label),
+      ['Maillot 1', 'Maillot 2'],
+    );
+  });
 
   test('les maillots enregistrés remplacent les maillots par défaut', () {
     ClubKits.setFromJson(savedJson());
@@ -96,11 +112,11 @@ void main() {
     // maillots mémorisés du club A ne doivent pas apparaître sur B.
     ClubKits.reset();
     expect(ClubKits.usesDefaults, isTrue);
-    expect(ClubKits.of(JerseyOption.france).label, 'Domicile');
+    expect(ClubKits.of(JerseyOption.france).label, 'Maillot 1');
 
     ClubKits.setClubColors(primary: const Color(0xFF0055CC));
     expect(ClubKits.of(JerseyOption.france).body, const Color(0xFF0055CC));
-    expect(ClubKits.of(JerseyOption.france).label, 'Domicile');
+    expect(ClubKits.of(JerseyOption.france).label, 'Maillot 1');
   });
 
   test('couleurs gardien distinctes, sérialisation et relecture', () {

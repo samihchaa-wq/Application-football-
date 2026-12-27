@@ -8,12 +8,13 @@ Projet rédigé le 01/12/2026 pour l'audit L04. **À relire et valider par l'éd
 
 | N° | Traitement | Finalité | Base légale | Personnes | Données | Destinataires | Durée | Sécurité |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Comptes | Connexion, identification, récupération de compte | Contrat (CGU) | Membres | Prénom, nom, identifiant, e-mail, photo (facultative), déclaration d'âge, date et version d'acceptation des CGU | Supabase (Paris), Brevo (e-mails) | Compte supprimé après 3 ans sans connexion ; preuve d'acceptation gardée 5 ans | Mots de passe hachés, connexion chiffrée, cloisonnement par club (RLS) |
+| A1 | Comptes | Connexion, identification, récupération de compte | Contrat (CGU) | Membres | Prénom, nom, identifiant, e-mail, photo (facultative), avatar (facultatif), déclaration d'âge, date et version d'acceptation des CGU | Supabase (Paris), Brevo (e-mails) | Compte supprimé après 3 ans sans connexion ; preuve d'acceptation gardée 5 ans | Mots de passe hachés, connexion chiffrée, cloisonnement par club (RLS) |
 | A2 | Sécurité et journaux | Prévenir les abus, dépanner | Intérêt légitime | Membres | IP, dates de connexion, erreurs | Supabase, Cloudflare | 7 à 90 jours | Accès limité à l'éditeur |
 | A3 | Facturation et abonnement des clubs | Facturer, encaisser, suivre les paiements | Contrat, obligation légale (comptabilité) | Personne qui paie pour le club | Nom du contact, e-mail, adresse du club, montants, factures | Stripe (carte), Supabase | Factures : 10 ans (obligation comptable) | Aucune donnée de carte chez l'éditeur (Stripe) |
 | A4 | Sauvegardes | Reprise après incident | Intérêt légitime | Tous | Copie chiffrée de la base | Coffre privé de sauvegarde | 90 jours (30 dernières copies) | Chiffrement par phrase secrète |
 | A5 | Notifications | Prévenir des matchs | Consentement | Membres | Adresse technique d'envoi du navigateur, historique | Service de notification du navigateur (Google, Apple, Mozilla) | Historique 90 jours | Messages chiffrés |
 | A6 | Journal des actions de l'éditeur | Traçabilité des actions sensibles | Intérêt légitime | Clubs | Qui a fait quoi, quand | Supabase | À fixer (non écrit dans les textes) | Lecture réservée à l'éditeur |
+| A7 | Jours d'ouverture | Badges « jours sur l'appli », gestes de l'avatar, moyenne de visites par club | Intérêt légitime | Membres | Date des jours où l'appli est ouverte (ni heure, ni contenu) | Supabase | Tant que le compte existe | Personne ne lit les jours d'un membre dans l'appli ; l'éditeur ne voit que des totaux par club |
 
 ## Partie B. L'éditeur agit comme sous-traitant du club
 

@@ -1,0 +1,5 @@
+{
+  "licences": ["@paye/Driss Amrani", "@ajoute", "@ajoute,@ajouteOk", "@depense/1", "@depense/1,@renomme", "@depense/1,@supprime", "@depense/1,@supprime,@oui"],
+  "impayes": ["@paye/Karim Benali"],
+  "panne": ["@reessaie"]
+}

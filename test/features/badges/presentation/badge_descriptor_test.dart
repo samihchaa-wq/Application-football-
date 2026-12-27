@@ -31,6 +31,18 @@ void main() {
     expect(cerveau.period, 'SAISON');
   });
 
+  test('les badges de fidélité comptent les jours sur l’appli', () {
+    final descriptor = badgeDescriptorFor(
+      code: 'app_days__20',
+      metric: 'app_days',
+      category: 'joueur_all_time',
+      name: 'Jongleur',
+    );
+
+    expect(descriptor.label, 'JOURS');
+    expect(descriptor.period, 'SUR L’APPLI');
+  });
+
   test('badge du Ballon d’or : nom de la catégorie et année de la victoire',
       () {
     final descriptor = badgeDescriptorFor(

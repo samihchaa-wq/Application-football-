@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -33,6 +34,26 @@ class PfSecondaryTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Padding(
+        padding: padding ??
+            const EdgeInsets.fromLTRB(
+              NuitMesures.espace,
+              0,
+              NuitMesures.espace,
+              NuitMesures.espace,
+            ),
+        child: NuitOnglets<T>.libre(
+          choix: [
+            for (final s in segments)
+              (s.value, s.label ?? s.icon ?? const SizedBox.shrink()),
+          ],
+          valeur: selected.firstOrNull,
+          onChange: (v) => onSelectionChanged({v}),
+          dedans: subtle,
+        ),
+      );
+    }
     return Padding(
       padding: padding ??
           const EdgeInsets.fromLTRB(

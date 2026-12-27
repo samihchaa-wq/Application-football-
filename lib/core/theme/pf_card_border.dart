@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 /// Contour et fond travaillés des cartes « Nuit » : un dégradé de lumière
 /// qui part du coin haut-gauche, un liseré lumineux en haut, et un très
@@ -48,7 +49,8 @@ class PfCardBorder extends ShapeBorder {
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    if (rect.isEmpty) return;
+    // Nouveau design : des bulles unies, sans contour ni lumière.
+    if (rect.isEmpty || NouveauDesign.actif) return;
     final rrect = _rrect(rect);
     canvas.save();
     canvas.clipRRect(rrect);

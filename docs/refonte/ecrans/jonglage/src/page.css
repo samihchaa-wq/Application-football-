@@ -1,0 +1,52 @@
+/* Autour du téléphone : ce qu'on choisit, ce qu'il est en train de faire, et la règle.
+   Sur un téléphone, les boutons restent sous le pouce, en bas ; le terrain se voit au-dessus en même temps.
+   Le fond est à peine transparent : tout à fait opaque, certains navigateurs cessent de dessiner le haut du terrain */
+.choix{position:sticky;bottom:0;z-index:20;display:grid;gap:8px;padding:10px 10px max(12px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--fond) 99.6%,transparent);border-radius:22px 22px 0 0}
+.choix h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.choix .vif{min-height:24px;font-size:18px;line-height:24px;font-weight:500;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ligne{display:flex;align-items:center;gap:8px}
+.ligne[hidden],.loupe[hidden]{display:none}
+.qui{flex:0 0 56px;font-size:17px;color:var(--gris);padding-left:4px}
+/* un groupe de boutons collés : un seul est choisi */
+.seg{flex:1;min-width:0;display:flex;border:2px solid var(--trait);border-radius:12px;overflow:hidden}
+.seg button{flex:1 1 0;min-width:0;height:44px;font-size:17px;font-weight:500;white-space:nowrap;border-left:1px solid var(--trait);transition:background .15s,color .15s}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--on-t)}
+.seg .l{display:none}
+.loupe{flex:none;display:flex;align-items:center;gap:7px;height:48px;padding:0 14px 0 11px;border:2px solid var(--trait);border-radius:24px;font-size:17px;font-weight:500;transition:background .15s,color .15s}
+.loupe svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.loupe[aria-pressed=true]{background:var(--on);color:var(--on-t);border-color:var(--on)}
+.choix button:focus-visible{outline:3px solid #2f7bff;outline-offset:-3px}
+
+.regle{padding:26px 20px 56px;max-width:640px}
+.regle h2{font-size:21px;font-weight:600;line-height:1.2;margin-bottom:8px}
+.regle ol{list-style:none;padding:0;margin:0 -12px 20px}
+.regle li{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:9px 12px;border-radius:10px}
+.regle li b{font-weight:500}
+.regle li.ici{background:color-mix(in srgb,var(--on) 13%,transparent)}
+.regle p+p{margin-top:8px}
+
+/* de près, on ne garde que la pelouse et les équipes */
+.rac,.bas,.pa{transition:opacity .25s}
+.pres .rac,.pres .bas,.pres .pa{opacity:0;pointer-events:none}
+
+/* la hauteur d'un vrai téléphone, sans la barre du navigateur : les joueurs ont ici la taille qu'ils auront dans l'appli */
+@media (max-width:519.98px){.stage{height:clamp(660px,193vw,790px)}}
+@media (max-width:379.98px){.qui{flex-basis:50px;font-size:16px}.niv .seg button{font-size:16px}}
+@media (min-width:520px){
+  .choix{width:min(100%,520px);margin:16px auto 0;padding:12px}
+  .regle{margin:0 auto}
+  .seg .l{display:inline}.seg .c{display:none}
+}
+@media (min-width:860px){
+  /* sur un ordinateur : le téléphone à gauche, les boutons et la règle à droite */
+  .page{grid-template-columns:409px minmax(0,460px);grid-template-rows:auto 1fr;gap:8px 56px;padding:20px 24px}
+  .appareil{grid-column:1;grid-row:1/3;top:20px}
+  .choix{position:static;grid-column:2;grid-row:1;width:auto;margin:0;padding:8px 0 0;gap:12px;background:none;border-radius:0}
+  .choix h1{position:static;width:auto;height:auto;clip-path:none;font-size:30px;font-weight:600;line-height:1.15;margin-bottom:6px}
+  .choix .vif{order:9;text-align:left;font-size:22px;line-height:30px;min-height:30px;margin-top:4px}
+  .seg button{height:46px}
+  .seg button:hover:not([aria-pressed=true]),.loupe:hover:not([aria-pressed=true]){background:color-mix(in srgb,var(--on) 9%,transparent)}
+  .regle{grid-column:2;grid-row:2;margin:0;padding:18px 0 0;max-width:none}
+  .stage{height:clamp(660px,calc(100vh - 56px),790px)}
+}

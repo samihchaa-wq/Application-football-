@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,6 +40,7 @@ abstract final class ClubIdentityCache {
       ClubKits.setClubColors();
       final logo = data['logo'];
       ClubIdentity.setLogoUrl(logo is String ? logo : null);
+      NouveauDesign.regle(actif: data['design'] == true);
       restoredUserId = userId;
     } catch (_) {
       // Copie illisible : l'application démarre comme avant.
@@ -50,6 +52,7 @@ abstract final class ClubIdentityCache {
     required String name,
     required String shortName,
     String? logoUrl,
+    bool nouveauDesign = false,
   }) async {
     if (userId == null || userId.isEmpty) return;
     try {
@@ -60,6 +63,7 @@ abstract final class ClubIdentityCache {
           'name': name,
           'short': shortName,
           'logo': logoUrl,
+          'design': nouveauDesign,
         }),
       );
     } catch (_) {}

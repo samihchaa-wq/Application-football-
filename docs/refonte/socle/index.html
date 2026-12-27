@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{titre}}</title>
+<meta name="claude:search" content="{{recherche}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{styles}}
+</head>
+<body>
+<header class="bar">
+  <button class="pas" data-p="-1" type="button" aria-label="Situation précédente"></button>
+  <label><span class="vh">Situation</span><select id="sel"></select></label>
+  <button class="pas" data-p="1" type="button" aria-label="Situation suivante"></button>
+</header>
+<div class="bouger" id="bouger" hidden><p>Ton appareil est réglé sur «&nbsp;Réduire les animations&nbsp;»&nbsp;: la page est figée.</p><button type="button">Lancer les animations</button></div>
+<main class="page">
+  <nav class="liste" aria-label="Situations"></nav>
+  <div class="scene">
+    <div class="appareil"><div class="stage" id="stage"></div><div id="avant" role="img" aria-label="Le même écran dans l’appli d’aujourd’hui" hidden><div><i></i></div><i></i></div></div>
+    <div class="cmd">
+      <div class="compa" id="av" role="group" aria-label="Comparer" hidden><button type="button" data-v="1" aria-pressed="false">Avant</button><button type="button" data-v="0" aria-pressed="true">Après</button></div>
+      <div class="outils" id="outils"></div>
+    </div>
+  </div>
+  <div class="notes" id="notes" aria-live="polite"></div>
+</main>
+{{scripts}}
+<script>PF.start()</script>
+</body>
+</html>

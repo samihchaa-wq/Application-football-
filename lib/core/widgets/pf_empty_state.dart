@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +23,16 @@ class PfEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Center(
+        child: NuitSeule(
+          icone: tone == PfEmptyTone.alert ? NuitIcones.erreur : icon,
+          titre: title,
+          texte: (message?.trim().isEmpty ?? true) ? null : message,
+          bouton: action,
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;

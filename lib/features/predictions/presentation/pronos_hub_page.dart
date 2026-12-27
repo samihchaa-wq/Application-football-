@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'pronos_hub_ranking_sections.dart';
 part 'pronos_hub_components.dart';
+part 'pronos_hub_nuit.dart';
 
 enum _PronosCategory { matches, general }
 
@@ -62,6 +64,16 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return switch (_category) {
+        _PronosCategory.matches =>
+          CalendrierNuit(focusMatchId: widget.focusMatchId),
+        _PronosCategory.general => const NuitPage(
+            titre: 'Classements',
+            corps: _GeneralRankingsSection(),
+          ),
+      };
+    }
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final content = switch (_category) {

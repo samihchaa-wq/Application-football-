@@ -1,0 +1,11 @@
+{
+  "calendrier": ["^-9999", "^500", "^1100", "^9999", "@present/5", "@present/5,@absent/5", "@present/5,@absent/5,@oui", "@absent/6", "@cloche/5", "@cloche/5,@cloche/5", "@match/4"],
+  "calendrier-prochain": ["^300"],
+  "calendrier-attente": [],
+  "calendrier-direct": ["@match/5"],
+  "calendrier-indispo": ["^300"],
+  "calendrier-admin": ["^500", "^1100", "@nouveau", "@saisir", "@options/4", "@options/5", "@options/6", "@options/e1", "@options/8", "@options/5,@modifie", "@options/5,@annule", "@options/5,@annule,@oui", "@options/7,@supprime", "@options/5,@supprime", "@options/7,@supprime,@oui"],
+  "calendrier-joue": ["@options/4", "@options/4,@supprime", "@options/4,@supprime,mot=SUPPRIMER", "@options/4,@supprime,mot=SUPPRIMER,@efface"],
+  "calendrier-neuf": ["@masque"],
+  "calendrier-panne": ["@reessaie"]
+}

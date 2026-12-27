@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
 
 /// Ligne « libellé + bouton d'information + interrupteur » lisible par un
@@ -38,6 +39,21 @@ class PfSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) {
+      return Row(
+        children: [
+          Expanded(
+            child: NuitInterrupteur(
+              texte: label,
+              aide: help,
+              valeur: value,
+              onChange: onChanged,
+            ),
+          ),
+          if (trailingInfo != null) trailingInfo!,
+        ],
+      );
+    }
     final theme = Theme.of(context);
     final enabled = onChanged != null;
     final titleStyle = theme.listTileTheme.titleTextStyle ??

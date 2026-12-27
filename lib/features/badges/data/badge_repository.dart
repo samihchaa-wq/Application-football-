@@ -90,6 +90,7 @@ class BadgeDef {
         m == 'max_match_assists' ||
         m == 'seasons_complete' ||
         m == 'bet_against_grinta' ||
+        m == 'app_days' ||
         m.startsWith('title_'));
   }
 

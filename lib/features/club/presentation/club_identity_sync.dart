@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/club/data/club_identity_cache.dart';
@@ -34,10 +35,11 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
     }
   }
 
-  void reset({bool force = false}) {
+  void reset({bool force = false, bool gardeDesign = false}) {
     if (!force && keepsRestoredIdentity()) return;
     ClubIdentityCache.restoredUserId = null;
     ClubIdentity.reset();
+    if (!gardeDesign) NouveauDesign.regle(actif: false);
     AppTheme.resetClubColors();
     ClubKits.reset();
     ClubTime.reset();
@@ -60,7 +62,7 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
         final club = next.valueOrNull;
         if (next.hasError) {
           // Panne passagère : l'habillage restauré reste affiché.
-          reset();
+          reset(gardeDesign: true);
           return;
         }
         if (club == null) {
@@ -75,9 +77,11 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
             name: club.name,
             shortName: club.shortName,
             logoUrl: ref.read(clubRepositoryProvider).logoUrl(club),
+            nouveauDesign: club.nouveauDesign,
           ),
         );
         ClubIdentity.set(name: club.name, shortName: club.shortName);
+        NouveauDesign.regle(actif: club.nouveauDesign);
         applyClubColors(club);
         ClubKits.setFromJson(club.kits);
         ClubTime.use(club.timezone);

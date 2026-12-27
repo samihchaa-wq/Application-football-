@@ -1,0 +1,207 @@
+// Les photos d'aujourd'hui : le récap de l'année et la cérémonie du Ballon d'or.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/badges/data/badge_repository.dart';
+import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
+import 'package:petit_filet/features/season_wrapped/data/wrapped_music.dart';
+import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/ceremony_page.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_page.dart';
+import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'photo_outils.dart';
+
+class _Musique implements WrappedMusic {
+  @override
+  dynamic noSuchMethod(Invocation i) => Future<void>.value();
+}
+
+class _Repo implements CeremonyRepository {
+  @override
+  Future<void> vote(String c, String j) async {}
+  @override
+  Future<bool> claimBadge(String c) async => false;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Les emojis, que l'essai n'affiche pas tout seul.
+Widget _e(Widget page) => Builder(
+    builder: (c) => Theme(
+        data: Theme.of(c).copyWith(textTheme: Theme.of(c).textTheme.apply(fontFamilyFallback: const ['Emoji'])),
+        child: DefaultTextStyle.merge(style: const TextStyle(fontFamilyFallback: ['Emoji']), child: page)));
+
+ArmoireBadge _b(String code, String nom, String emoji, String couleur, String cat, {String? metric, int? seuil}) => ArmoireBadge(
+    def: BadgeDef(
+        code: code, name: nom, description: '', emoji: emoji, imageUrl: null, color: couleur, family: 'joueur', kind: 'tier',
+        category: cat, metric: metric, threshold: seuil, sortOrder: 1, hasStar: false, secret: false),
+    state: BadgeState.validated, current: null, target: null, displayValue: seuil, isNew: false, knownToClub: false, stars: 1);
+
+final _armoire = Armoire(validated: [
+  _b('goals_season__5', 'Première gâchette', '⚽', '#6E7A86', 'saison', metric: 'goals_season', seuil: 5),
+  _b('matches_played__50', 'Fidèle', '👟', '#4FA9E8', 'all_time', metric: 'matches_played', seuil: 50),
+  _b('max_match_goals__3', 'Triplé', '🎩', '#F1706E', 'faits_de_jeu', metric: 'max_match_goals'),
+  _b('goals__25', 'Buteur confirmé', '⚽', '#4FA9E8', 'all_time', metric: 'goals', seuil: 25),
+], inProgress: const [], locked: const []);
+
+const _xi = [
+  ['Gardien', 'Yanis', 61.1], ['Arrière latéral', 'Théo', 66.7], ['Défenseur central', 'Gaël', 66.7],
+  ['Défenseur central', 'Samba', 64.0], ['Arrière latéral', 'Tiago', 62.5], ['Milieu défensif', 'Pierre-Emmanuel', 71.4],
+  ['Milieu', 'Hugo', 70.0], ['Milieu', 'Margaux', 71.4], ['Ailier', 'Rayan', 75.0], ['Attaquant', 'Karim', 76.9], ['Ailier', 'Corentin', 71.4],
+];
+
+SeasonWrapped _annee({bool debut = false}) => demoSeasonWrapped('2027', overrides: {
+      'top_position': 'Attaquant',
+      'position_shares': [
+        {'position': 'Attaquant', 'share': 62}, {'position': 'Ailier', 'share': 24}, {'position': 'Milieu offensif', 'share': 14},
+      ],
+      'duo_name': 'Gaël', 'voted_name': 'Corentin', 'fan_name': 'Hugo', 'vote_matches': 19, 'club_matches': 24,
+      'win_pct_pool': 14, 'avg_response_pool': 16, 'badge_count': 4,
+      'badges': [for (final b in _armoire.validated) {'code': b.def.code, 'name': b.def.name, 'emoji': b.def.emoji}],
+      'xi': {
+        'formation': '4-3-3',
+        'players': [for (final p in _xi) {'family': p[0], 'name': p[1], 'matches': 10, 'wins': 7, 'win_pct': p[2], 'is_me': p[1] == 'Karim'}],
+      },
+      if (debut) ...{
+        'win_pct': null, 'win_pct_rank': null, 'avg_response_hours': null, 'avg_response_rank': null, 'position_shares': [], 'top_position': null,
+        'badges': [], 'badge_count': 0, 'goals': 0, 'goals_rank': null, 'duo_name': 'Gaël et Hugo', 'fan_name': null,
+      },
+    });
+
+List<Override> _r({SeasonWrapped? annee, bool panne = false}) => [
+      mySeasonWrappedProvider.overrideWith((ref) async => panne ? throw StateError('x') : annee),
+      wrappedMusicProvider.overrideWithValue(_Musique()),
+      wrappedPlayerNameProvider.overrideWithValue('Karim'),
+      wrappedPlayerPhotoProvider.overrideWithValue(null),
+      myArmoireProvider.overrideWith((ref) async => _armoire),
+    ];
+
+const _gens = {'co': 'Corentin', 'hu': 'Hugo', 'ka': 'Karim', 'ga': 'Gaël', 'pe': 'Pierre-Emmanuel', 'ya': 'Yanis', 'ma': 'Margaux', 'th': 'Théo'};
+Map<String, dynamic> _g(String id) => {'id': id, 'name': _gens[id], 'me': id == 'ka'};
+Map<String, dynamic> _cat(String k, String l, String h, List<String> g, {String kind = 'general'}) =>
+    {'key': k, 'label': l, 'hint': h, 'kind': kind, 'candidates': g.map(_g).toList()};
+final _cats = [
+  _cat('gardien', 'Meilleur gardien', 'Celui qui a sauvé le plus de points.', ['ya', 'hu'], kind: 'gardien'),
+  _cat('espoir', 'Révélation de l’année', 'La bonne surprise de l’année.', ['th', 'ma', 'ga']),
+  _cat('ballon', 'Ballon d’or', 'Le meilleur joueur de l’année.', ['co', 'hu', 'ka', 'ga', 'pe']),
+];
+CeremonyState _etat({bool peut = true, String phase = 'voting'}) => CeremonyState.fromJson({
+      'enabled': true, 'year': 2027, 'phase': phase, 'closes_at': '2028-01-07T19:00:00+00:00', 'can_vote': peut,
+      'voters': 11, 'electorate': 19, 'categories': _cats,
+    });
+Map<String, dynamic> _p(String id, int v, int r) => {..._g(id), 'votes': v, 'rank': r};
+final _resultats = CeremonyResults.fromJson({
+  'available': true, 'year': 2027, 'voters': 16,
+  'results': [
+    {'key': 'gardien', 'label': 'Meilleur gardien', 'kind': 'gardien', 'badge': {'name': 'Meilleur gardien', 'color': '#14161C'}, 'podium': [_p('ya', 12, 1), _p('hu', 4, 2)]},
+    {'key': 'espoir', 'label': 'Révélation de l’année', 'badge': {'name': 'Révélation de l’année', 'color': '#14161C'}, 'podium': [_p('th', 6, 1), _p('ma', 6, 1), _p('ga', 4, 3)]},
+    {'key': 'ballon', 'label': 'Ballon d’or', 'badge': {'name': 'Ballon d’or', 'color': '#14161C'}, 'podium': [_p('ka', 9, 1), _p('co', 5, 2), _p('ga', 2, 3)]},
+  ],
+});
+List<Override> _c(CeremonyState s) => [
+      ceremonyStateProvider.overrideWith((ref) async => s),
+      ceremonyResultsProvider.overrideWith((ref) async => _resultats),
+      ceremonyRepositoryProvider.overrideWithValue(_Repo()),
+      myArmoireProvider.overrideWith((ref) async => _armoire),
+    ];
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final debut in [false, true]) {
+    photographie(debut ? 'recap-debut' : 'recap', (t) async {
+      telephone(t);
+      final a = _annee(debut: debut);
+      await t.pumpWidget(appli(_e(const SeasonWrappedPage()), reglages: _r(annee: a)));
+      await attends(t, 30);
+      for (final k in wrappedSlidePlan(a, WrappedStatOption.allMask)) {
+        await attends(t, 30);
+        if (!debut || ['winRate', 'position', 'responsiveness', 'badges', 'duo'].contains(k.name)) await photo(t, '${debut ? 'recap-debut' : 'recap'}-${k.name}');
+        await t.tapAt(const Offset(360, 300));
+      }
+    });
+  }
+  photographie('recap-vide', (t) async {
+    telephone(t);
+    await t.pumpWidget(appli(_e(const SeasonWrappedPage()), reglages: _r()));
+    await attends(t);
+    await photo(t, 'recap-vide');
+    await t.pumpWidget(appli(_e(const SeasonWrappedPage()), reglages: _r(panne: true)));
+    await attends(t);
+    await photo(t, 'recap-panne');
+  });
+  photographie('ceremonie', (t) async {
+    telephone(t);
+    await t.pumpWidget(appli(_e(const SeasonCeremonyPage()), reglages: _c(_etat())));
+    await attends(t);
+    await photo(t, 'vote-accueil');
+    await t.tap(find.text('VOTER'));
+    await attends(t);
+    await t.tap(find.text('Passer cette catégorie'));
+    await attends(t);
+    await t.tap(find.text('Théo'));
+    await attends(t);
+    await t.tap(find.text('VALIDER'));
+    await attends(t);
+    await photo(t, 'vote-ballon');
+    await t.tap(find.text('Corentin'));
+    await attends(t);
+    await photo(t, 'vote-choisi');
+    await t.tap(find.text('VALIDER'));
+    await attends(t);
+    await photo(t, 'vote-fini');
+    await t.pumpWidget(appli(_e(const SeasonCeremonyPage()), reglages: _c(_etat(peut: false))));
+    await attends(t);
+    await photo(t, 'vote-reserve');
+    await t.pumpWidget(appli(_e(const SeasonCeremonyPage()), reglages: _c(const CeremonyState.off())));
+    await attends(t);
+    await photo(t, 'ceremonie-aucune');
+  });
+  photographie('resultats', (t) async {
+    telephone(t);
+    await t.pumpWidget(appli(_e(const SeasonCeremonyPage()), reglages: _c(_etat(phase: 'closed'))));
+    await attends(t);
+    await photo(t, 'resultats-accueil');
+    await t.tap(find.text('COMMENCER'));
+    await attends(t);
+    await photo(t, 'resultats-attente');
+    await t.tap(find.text('DÉVOILER'));
+    await attends(t);
+    await photo(t, 'resultats-gardien');
+    await t.tap(find.text('CATÉGORIE SUIVANTE'));
+    await attends(t);
+    await t.tap(find.text('DÉVOILER'));
+    await attends(t);
+    await photo(t, 'resultats-egalite');
+    await t.tap(find.text('CATÉGORIE SUIVANTE'));
+    await attends(t);
+    await t.tap(find.text('DÉVOILER'));
+    await attends(t);
+    await photo(t, 'resultats-gagne');
+  });
+  // Les badges du Ballon d'or, tels que l'appli les dessine : la maquette ne les redessine pas.
+  photographie('trophees', (t) async {
+    telephone(t);
+    for (final (k, n) in [('gardien', 'Meilleur gardien'), ('espoir', 'Révélation de l’année'), ('ballon', 'Ballon d’or')]) {
+      final cle = GlobalKey();
+      await t.pumpWidget(appli(_e(Material(
+          type: MaterialType.transparency,
+          child: Center(child: RepaintBoundary(key: cle, child: BadgeEmblem(emoji: '🏆', color: '#14161C', descriptor: BadgeDescriptor(n.toUpperCase(), '2027', true), size: 170)))))));
+      await attends(t);
+      final b = t.renderObject<RenderRepaintBoundary>(find.byKey(cle));
+      await t.runAsync(() async {
+        final o = await (await b.toImage(pixelRatio: 2)).toByteData(format: ui.ImageByteFormat.png);
+        File('/tmp/refonte/avant/trophee-$k.png').writeAsBytesSync(o!.buffer.asUint8List());
+      });
+    }
+  });
+}

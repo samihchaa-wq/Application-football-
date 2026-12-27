@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
@@ -12,12 +13,20 @@ Future<void> showMatchLiveAddPlayerSheet(
   WidgetRef ref, {
   required String matchId,
 }) async {
-  final addedCount = await showModalBottomSheet<int>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => _MatchLiveAddPlayerSheet(matchId: matchId),
-  );
+  Widget sheet(BuildContext _) => _MatchLiveAddPlayerSheet(matchId: matchId);
+  final addedCount = NouveauDesign.actif
+      ? await nuitFeuilleLongue<int>(
+          context,
+          titre: 'Ajouter un joueur',
+          texte: 'Tout joueur ajouté ici arrive directement sur le banc.',
+          contenu: sheet,
+        )
+      : await showModalBottomSheet<int>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: sheet,
+        );
 
   if (addedCount == null || addedCount < 1 || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -73,8 +82,137 @@ class _MatchLiveAddPlayerSheetState
     super.dispose();
   }
 
+  void _select(Set<String> ids, String id, bool selected) => setState(() {
+        selected ? ids.add(id) : ids.remove(id);
+        _error = null;
+      });
+
+  Widget _nuit(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 14),
+          NuitOnglets<int>(
+            dedans: true,
+            choix: const [(0, 'Effectif'), (1, 'Invité')],
+            valeur: _tab,
+            onChange: _busy ? null : (v) => setState(() => _tab = v),
+          ),
+          FutureBuilder<MatchLiveAddPlayerOptions>(
+            future: _optionsFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: NuitAttend(taille: 30)),
+                );
+              }
+              if (snapshot.hasError || snapshot.data == null) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      Text(
+                        humanizeError(snapshot.error),
+                        style: NuitTexte.texte,
+                      ),
+                      NuitBouton.noir(
+                        'Réessayer',
+                        onTap: () => setState(_loadOptions),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              return _tab == 0
+                  ? _rosterNuit(snapshot.data!.roster)
+                  : _guestNuit(snapshot.data!.guests);
+            },
+          ),
+          const SizedBox(height: 20),
+          SousLeMot(
+            ecart: 10,
+            child:
+                NuitBouton.rouge(_submitLabel, occupe: _busy, onTap: _submit),
+          ),
+        ],
+      );
+
+  Widget _rosterNuit(List<MatchLiveAddPlayerOption> options) => options.isEmpty
+      ? Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            'Tous les joueurs disponibles sont déjà dans la composition.',
+            style: NuitTexte.texte.enGris,
+          ),
+        )
+      : Column(
+          children: [
+            for (final option in options)
+              if (option.seasonPlayerId case final id?)
+                _cocheNuit(option, _selectedRosterIds, id),
+          ],
+        );
+
+  Widget _guestNuit(List<MatchLiveAddPlayerOption> options) {
+    final style = NuitTexte.petit.enGris.copyWith(height: 21 / 15);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        if (options.isNotEmpty) ...[
+          Text('Invités déjà connus', style: style),
+          for (final option in options)
+            if (option.guestPlayerId case final id?)
+              _cocheNuit(option, _selectedGuestIds, id),
+          const SizedBox(height: 14),
+          Text('Nouvel invité', style: style),
+        ],
+        NuitChamp(
+          nom: 'Prénom',
+          leger: true,
+          controleur: _guestFirstName,
+          actif: !_busy,
+          max: 80,
+          majuscules: TextCapitalization.words,
+          surChange: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 14),
+        NuitChamp(
+          nom: 'Nom (optionnel)',
+          leger: true,
+          controleur: _guestLastName,
+          actif: !_busy,
+          max: 80,
+          majuscules: TextCapitalization.words,
+        ),
+        const SizedBox(height: 8),
+        NuitInterrupteur(
+          texte: 'Gardien',
+          valeur: _guestIsGoalkeeper,
+          occupe: _busy,
+          onChange: (value) => setState(() => _guestIsGoalkeeper = value),
+        ),
+      ],
+    );
+  }
+
+  Widget _cocheNuit(
+    MatchLiveAddPlayerOption option,
+    Set<String> ids,
+    String id,
+  ) =>
+      NuitCoche(
+        texte: option.displayName,
+        dit: option.isGoalkeeper ? 'Gardien' : null,
+        valeur: ids.contains(id),
+        onChange: _busy ? null : (value) => _select(ids, id, value),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (NouveauDesign.actif) return _nuit(context);
     final theme = Theme.of(context);
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
@@ -162,12 +300,8 @@ class _MatchLiveAddPlayerSheetState
                             options: options.roster,
                             selectedIds: _selectedRosterIds,
                             busy: _busy,
-                            onChanged: (id, selected) => setState(() {
-                              selected
-                                  ? _selectedRosterIds.add(id)
-                                  : _selectedRosterIds.remove(id);
-                              _error = null;
-                            }),
+                            onChanged: (id, selected) =>
+                                _select(_selectedRosterIds, id, selected),
                           )
                         : _GuestPicker(
                             options: options.guests,
@@ -176,12 +310,8 @@ class _MatchLiveAddPlayerSheetState
                             firstNameController: _guestFirstName,
                             lastNameController: _guestLastName,
                             isGoalkeeper: _guestIsGoalkeeper,
-                            onExistingChanged: (id, selected) => setState(() {
-                              selected
-                                  ? _selectedGuestIds.add(id)
-                                  : _selectedGuestIds.remove(id);
-                              _error = null;
-                            }),
+                            onExistingChanged: (id, selected) =>
+                                _select(_selectedGuestIds, id, selected),
                             onNameChanged: () => setState(() => _error = null),
                             onGoalkeeperChanged: (value) => setState(() {
                               _guestIsGoalkeeper = value;
@@ -257,9 +387,11 @@ class _MatchLiveAddPlayerSheetState
     }
 
     if (requests.isEmpty) {
-      setState(() => _error = _tab == 0
-          ? 'Sélectionne au moins un joueur de l’effectif.'
-          : 'Sélectionne un invité ou renseigne son prénom.');
+      _dit(
+        _tab == 0
+            ? 'Sélectionne au moins un joueur de l’effectif.'
+            : 'Sélectionne un invité ou renseigne son prénom.',
+      );
       return;
     }
 
@@ -274,12 +406,15 @@ class _MatchLiveAddPlayerSheetState
       if (mounted) closeWindow(context, requests.length);
     } catch (error) {
       if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = humanizeError(error);
-        });
+        setState(() => _busy = false);
+        _dit(humanizeError(error));
       }
     }
+  }
+
+  void _dit(String message) {
+    if (NouveauDesign.actif) return nuitMot(context, message);
+    setState(() => _error = message);
   }
 }
 
