@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
@@ -16,6 +17,8 @@ import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_page.dart';
 import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthClientOptions, SupabaseClient;
 
 import 'photo_outils.dart';
 
@@ -333,10 +336,17 @@ List<Override> _r({
               BadgeHolder(profileId: 'p1', name: 'Karim'),
               BadgeHolder(profileId: 'p2', name: 'Hugo'),
             ],
+            'custom_boucher': const [
+              BadgeHolder(profileId: 'p4', name: 'Yanis'),
+            ],
             'title_top_scorer': const [
               BadgeHolder(profileId: 'p1', name: 'Karim'),
             ],
           }),
+      supabaseClientProvider.overrideWithValue(
+        SupabaseClient('https://exemple.supabase.co', 'x',
+            authOptions: const AuthClientOptions(autoRefreshToken: false)),
+      ),
       isAdminViewProvider.overrideWithValue(admin),
       canManageBadgesProvider.overrideWithValue(admin),
       teamStatisticsPeriodProvider
@@ -359,17 +369,21 @@ void main() {
     String nom, {
     List<Override>? reglages,
     double hauteur = 845,
+    int onglet = 2,
   }) async {
     telephone(t, hauteur);
     await t.pumpWidget(const SizedBox());
-    await t.pumpWidget(appli(_e(page), onglet: 2, reglages: reglages ?? _r()));
+    await t.pumpWidget(
+        appli(_e(page), onglet: onglet, reglages: reglages ?? _r()));
     await attends(t);
     await photo(t, nom);
   }
 
   photographie('joueur', (t) async {
     const fiche = PlayerCardPage(playerKey: _cle);
-    await ouvre(t, fiche, 'joueur', hauteur: 1500);
+    await ouvre(t, fiche, 'joueur', hauteur: 2400);
+    // « Nouveau » se dit dans l'armoire, pas sur la fiche.
+    if (nouveau) expect(find.text('Nouveau'), findsNothing);
     await t.tap(find.text('Carrière'));
     await attends(t);
     await photo(t, 'joueur-carriere');
@@ -392,16 +406,31 @@ void main() {
     }
   });
   photographie('armoire', (t) async {
-    await ouvre(t, const ArmoirePage(), 'armoire', hauteur: 1500);
+    await ouvre(t, const ArmoirePage(), 'armoire', hauteur: 1500, onglet: 0);
+    if (nouveau) {
+      Future<void> feuille(String badge, String nom) async {
+        await t.ensureVisible(find.text(badge).first);
+        await t.tap(find.text(badge).first);
+        await attends(t);
+        await photo(t, nom);
+        await t.ensureVisible(find.text('Fermer'));
+        await t.tap(find.text('Fermer'));
+        await attends(t);
+      }
+
+      await feuille('Triplé', 'armoire-badge');
+      await feuille('Meilleur buteur', 'armoire-porte');
+      await feuille('Le Boucher', 'armoire-boucher');
+    }
     await t.tap(find.text('Jongleur'));
     await attends(t);
     await photo(t, 'armoire-jours');
     await ouvre(t, const ArmoirePage(), 'armoire-admin',
-        reglages: _r(admin: true));
+        onglet: 0, reglages: _r(admin: true));
     await t.tap(find.text('Apprenti jongleur'), warnIfMissed: false);
     await attends(t);
     await photo(t, 'armoire-jours-badge');
     await ouvre(t, const ArmoirePage(), 'armoire-vide',
-        reglages: _r(vide: true));
+        onglet: 0, reglages: _r(vide: true));
   });
 }

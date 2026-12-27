@@ -118,6 +118,7 @@ class TuileBadgeNuit extends StatelessWidget {
     ArmoireBadge b, {
     required this.onTap,
     bool porte = false,
+    bool neuf = true,
     super.key,
   })  : nom = b.def.name,
         embleme = EmblemeNuit(
@@ -129,12 +130,12 @@ class TuileBadgeNuit extends StatelessWidget {
         ),
         dit = porte
             ? 'Arboré'
-            : b.isNew
+            : neuf && b.isNew
                 ? 'Nouveau'
                 : badgeCompteNuit(b.def, annee: b.wonYear),
         styleDit = porte
             ? NuitTexte.petit.copyWith(color: orNuit)
-            : b.isNew
+            : neuf && b.isNew
                 ? NuitTexte.petit.enDemi.copyWith(color: Colors.white)
                 : null;
 

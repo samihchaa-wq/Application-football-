@@ -695,7 +695,8 @@ class _ListeState<T> extends State<_Liste<T>> {
                 onTap: _occupe ? null : () => Navigator.pop(context, c.valeur),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 52),
-                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  // Le trait du haut compte dans la ligne.
+                  padding: EdgeInsets.only(top: i == 0 ? 7 : 8, bottom: 7),
                   foregroundDecoration: i == 0
                       ? null
                       : const BoxDecoration(

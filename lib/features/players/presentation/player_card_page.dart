@@ -505,6 +505,7 @@ class _BadgeSection extends ConsumerWidget {
                   for (final badge in list)
                     TuileBadgeNuit.gagne(
                       badge,
+                      neuf: false,
                       onTap: () => _openBadge(context, badge),
                     ),
                 ]),

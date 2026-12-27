@@ -266,7 +266,7 @@ class _ChiffresNuit extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     c.valeur,
-                    style: NuitTexte.grand.enDemi.copyWith(height: 29 / 24),
+                    style: NuitTexte.grand.enFort.copyWith(height: 29 / 24),
                   ),
                 ),
                 SizedBox(
@@ -376,7 +376,7 @@ class _BilanNuit extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: '$n',
-                        style: NuitTexte.texte.enDemi.copyWith(color: couleur),
+                        style: NuitTexte.texte.enFort.copyWith(color: couleur),
                       ),
                       TextSpan(text: ' $mot${n > 1 ? 's' : ''}'),
                     ],
@@ -475,13 +475,16 @@ class _EvolutionNuit extends StatelessWidget {
             if (i > 0) const SizedBox(width: 8),
             Expanded(
               child: NuitTuile(
+                haut: 46,
                 choisi: c.stat == stat,
                 onTap: () => surStat(c.stat),
                 child: WordSafeText(
                   c.stat.fullLabel,
                   textAlign: TextAlign.center,
                   minScale: .4,
-                  style: NuitTexte.texte,
+                  style: c.stat == stat
+                      ? NuitTexte.texte.copyWith(color: Colors.white)
+                      : NuitTexte.texte,
                 ),
               ),
             ),
@@ -540,7 +543,7 @@ class _BarresNuit extends StatelessWidget {
           Text(
             b.dit,
             style: (b.top ? NuitTexte.texte.enFort : NuitTexte.texte.enDemi)
-                .copyWith(color: couleur),
+                .copyWith(color: couleur, height: 24 / 18),
           ),
           Container(
             height: _haut,
@@ -611,8 +614,13 @@ class _MatchNuit extends StatelessWidget {
                     children: [
                       Text(m.opponentName, style: NuitTexte.texte.enDemi),
                       Text(
-                        '${nuitJourDeMatch(m.date)}\n'
-                        '${type == null ? (m.isHome ? 'Domicile' : 'Extérieur') : '$type, $lieu'}',
+                        nuitJourDeMatch(m.date),
+                        style: NuitTexte.petit.enGris,
+                      ),
+                      Text(
+                        type == null
+                            ? (m.isHome ? 'Domicile' : 'Extérieur')
+                            : '$type, $lieu',
                         style: NuitTexte.petit.enGris,
                       ),
                       if (m.goals > 0 || m.assists > 0 || m.isManOfTheMatch)
@@ -652,7 +660,7 @@ class _MatchNuit extends StatelessWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           m.scoreLabel.replaceFirst('-', ' – '),
-                          style: NuitTexte.grand.enDemi.copyWith(
+                          style: NuitTexte.grand.enFort.copyWith(
                             color: _couleurDe(m.result),
                             height: 28 / 24,
                           ),
@@ -684,7 +692,12 @@ class _MatchNuit extends StatelessWidget {
         children: [
           dessin,
           const SizedBox(width: 6),
-          Flexible(child: Text(mot, style: NuitTexte.petit)),
+          Flexible(
+            child: Text(
+              mot,
+              style: NuitTexte.petit.copyWith(height: 20 / 15),
+            ),
+          ),
         ],
       );
 }

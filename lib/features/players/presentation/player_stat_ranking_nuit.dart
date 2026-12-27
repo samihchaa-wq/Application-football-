@@ -36,7 +36,7 @@ class _ClassementNuit extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(child: Text('Joueur', style: tete)),
-                _case(stat.fullColumnLabel, 62, tete.enDemi),
+                _case(stat.fullColumnLabel, 62, tete.enFort),
                 if (_matchs) _case('Matchs', 58, tete),
               ],
             ),
@@ -105,7 +105,7 @@ class _ClassementNuit extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       e.rank == null ? '–' : '${e.rank}',
-                      style: NuitTexte.texte.copyWith(
+                      style: NuitTexte.texte.enChiffres.copyWith(
                         color:
                             ici ? const Color(0xFF3B4653) : NuitCouleurs.gris,
                       ),

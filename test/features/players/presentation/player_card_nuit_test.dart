@@ -139,7 +139,8 @@ void main() {
     // Gagné 4-0 à l'extérieur : l'équipe qui reçoit d'abord.
     expect(find.text('0 – 4'), findsOneWidget);
     expect(find.text('Gagné'), findsOneWidget);
-    expect(find.text('29 novembre\nChampionnat, extérieur'), findsOneWidget);
+    expect(find.text('29 novembre'), findsOneWidget);
+    expect(find.text('Championnat, extérieur'), findsWidgets);
     expect(find.text('2 buts'), findsOneWidget);
     expect(find.text('1 passe'), findsOneWidget);
     expect(find.text('Aucun badge gagné pour l’instant.'), findsOneWidget);
