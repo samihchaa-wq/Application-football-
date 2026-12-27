@@ -387,7 +387,7 @@ Object.assign(PF.terrain,{
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
    const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
-   o.bandeau=c.mode==='cercle'&&(j.toi||j.niv===4);posture(c,j,o);corps(o);
+   posture(c,j,o);corps(o);
    if(!seul&&nn<47){{const[r,h,f]=o.axe,q=(coach?.33:.225)*s,l=(coach?.33:.235)*s;m4.set(r[0]*q,h[0]*l,f[0]*q,o.dos[0],r[1]*q,h[1]*l,f[1]*q,o.dos[1],r[2]*q,h[2]*l,f[2]*q,o.dos[2],0,0,0,1);R.num.setMatrixAt(nn,m4)}const T1=j.ten,q=j.oc>.5,k=C(q?'#14211a':T1.n),b=C(q?T1.z:T1.m);R.numC.setXYZW(nn,k.r,k.g,k.b,coach?31:(j.num-1)%31);R.numO.setXYZ(nn,b.r,b.g,b.b);nn++}
    if(trace)machine(G,{x:jx,y:jz,d},s)});
   if(c.eauS>.02)for(const s of[-1,1]){const h=EAU.h*c.eauS-.10,x=s*EAU.x,a=t*TAU/EAU.tour,bx=Math.cos(a),bz=Math.sin(a); /* le pied, la tête, puis le bec qui tourne */
@@ -493,17 +493,15 @@ PF.terrain.aplat=function(){
       // Sans WebGL, projeter les segments du même joueur sur le canevas.
       const segs=[];
       const sink={seg(a,b,z,d,e,f,ra,rb,color){
-        segs.push({depth:b+e,a,b:z,d,e:f,band:o.bandeau&&color.getHexString()==='39dfcf'&&ra>o.s*.2,r:(ra+rb)*k,c:'#'+color.getHexString()});
+        segs.push({depth:b+e,a,b:z,d,e:f,r:(ra+rb)*k,c:'#'+color.getHexString()});
       }};
       const G=R.G,H=R.H;R.G=R.H=sink;
-      const o={aw:j.aw,coach:false,assis:false,x:j.x,z:j.y,y:0,d:j.d,s:c.Tj*(j.gr||1)*Math.max(.04,j.s.x),t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:c.Tj*k>15,bandeau:j.toi||j.niv===4};
+      const o={aw:j.aw,coach:false,assis:false,x:j.x,z:j.y,y:0,d:j.d,s:c.Tj*(j.gr||1)*Math.max(.04,j.s.x),t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:c.Tj*k>15};
       try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
       segs.sort((a,b)=>a.depth-b.depth);
       for(const border of [true,false])for(const v of segs){
         const p=c.S(v.a,v.b),q=c.S(v.d,v.e);
-        if(v.band){
-          if(!border){x.beginPath();x.ellipse(p[0],p[1],v.r*.49,v.r*.21,0,0,TAU);x.strokeStyle=v.c;x.lineWidth=v.r*.095;x.stroke()}
-        }else trait([p,q],Math.max(.5,v.r)+(border?1.8:0),border?NOIR:v.c);
+        trait([p,q],Math.max(.5,v.r)+(border?1.8:0),border?NOIR:v.c);
       }
       return;
     }
