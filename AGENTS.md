@@ -117,7 +117,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   (`docs/refonte/ETAT.md`), sans bandeau ni chaussure de couleur (27/12).
 - **Badges « jours sur l'appli »** : les quatre se font avec le nouveau
   design, pas plus tard. Celui qui en gagne un reçoit la notification
-  « nouveau badge », comme pour les autres (27/12).
+  « nouveau badge », comme pour les autres (27/12). Le compteur n'est pas
+  rétroactif : il part de zéro le jour de la fusion de la refonte, pour tout le
+  monde, badges et gestes compris (28/12).
 - **Maillot d'un nouveau match** : pas de maillot « à domicile ». Le maillot 1
   du club est choisi d'avance, où que l'on joue ; le coach peut en prendre un
   autre (27/12). Un maillot que le club n'a pas nommé s'appelle « Maillot 1 »,

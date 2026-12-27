@@ -42,7 +42,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
   - Plus de jongleur dans Profil : seulement le visage, en image fixe.
 - Photo aujourd'hui dans l'appli : « Type joueur » (fond transparent obligatoire, maillot ajouté) ou « Autre » (photo libre), puis la galerie, puis le cadrage. Une seule photo est gardée. La maquette garde ce fonctionnement, avec des mots plus clairs.
 - La personne veut passer à la mise en ligne « à un moment ». Lui proposer le plan (étape 5) après Profil.
-- **Jours d'ouverture : l'appli les compte déjà**, un par personne et par jour, de minuit à minuit heure de Paris (`private.profile_daily_visits`, `log_app_visit`), mais seulement depuis le 25 novembre 2026. Rien à ajouter pour les noter ; il faudra seulement permettre à l'appli de lire le total de chacun.
+- **Jours d'ouverture : l'appli les compte déjà**, un par personne et par jour, de minuit à minuit heure de Paris (`private.profile_daily_visits`, `log_app_visit`), mais seulement depuis le 25 novembre 2026. Rien à ajouter pour les noter ; il faudra seulement permettre à l'appli de lire le total de chacun. **Décidé le 28 décembre** : ces jours-là ne comptent pas, le compteur part de zéro le jour de la fusion de la refonte, pour tout le monde.
 - Refusé : fêter le passage d'un niveau.
 
 **L'appli entière en une maquette** (`ecrans/appli`, demandée par la personne) : `python3 ecrans/appli/faire.py <dossier>` réunit toutes les maquettes, chaque bouton ouvre le vrai écran suivant, avec le choix Joueur / Responsable. À relancer après chaque changement d'une maquette ; si une situation est ajoutée ou renommée, mettre à jour `ecrans.json`. La sortie n'est pas dans le dépôt.

@@ -98,6 +98,9 @@ begin
   set local session_replication_role = origin;
   insert into private.profile_daily_visits (club_id, profile_id, day)
   select v_club, '7b000000-0000-0000-0000-000000000002', current_date - n from generate_series(1, 20) n;
+  -- Cent vingt jours notés avant la mise en ligne de la refonte : ils ne comptent pas.
+  insert into private.profile_daily_visits (club_id, profile_id, day, counts_for_badges)
+  select v_club, '7b000000-0000-0000-0000-000000000001', current_date - n, false from generate_series(1, 120) n;
 end
 $prepare$;
 
@@ -108,6 +111,12 @@ select is(
    where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000001'),
   '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1}'::jsonb,
   'l''avatar choisi est montré'
+);
+select is(
+  (select e -> 'niveau' from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e
+   where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000001'),
+  '0'::jsonb,
+  'les jours d''avant la mise en ligne n''apprennent aucun geste'
 );
 select is(
   (select e from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e

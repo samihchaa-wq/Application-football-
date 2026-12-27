@@ -191,6 +191,10 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
     l’avatar qui jongle sur l’accueil. Allumer le nouveau design les donne tout
     de suite, sans notification, à ceux qui ont déjà assez de jours. L’éteindre
     les retire ; le rallumer les rend.
+  - Le compteur part de zéro le jour de la mise en ligne de la refonte, pour
+    tout le monde. Les jours notés avant (l’appli les note depuis le 25 novembre
+    2026) ne donnent ni badge ni geste ; ils servent encore à la moyenne de
+    visites par club et à « Télécharger mes données ».
   - Le nombre de jours ne se règle pas : les gestes de l’avatar suivent les
     mêmes paliers.
   - Le nombre exact de jours n’est montré qu’à la personne elle-même. Les autres,

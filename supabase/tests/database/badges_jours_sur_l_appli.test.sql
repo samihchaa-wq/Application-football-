@@ -22,7 +22,8 @@ from (values
   ('7e000000-0000-0000-0000-000000000001', 'Neuf jours', 'neuf'),
   ('7e000000-0000-0000-0000-000000000002', 'Vingt-trois jours', 'neuf'),
   ('7e000000-0000-0000-0000-000000000003', 'Admin', 'neuf'),
-  ('7e000000-0000-0000-0000-000000000004', 'Ancien', 'ancien')
+  ('7e000000-0000-0000-0000-000000000004', 'Ancien', 'ancien'),
+  ('7e000000-0000-0000-0000-000000000005', 'Jours d''avant', 'neuf')
 ) as v(id, label, club);
 update public.profiles set status = 'active' where id::text like '7e000000-%';
 update public.profiles set role = 'admin' where id = '7e000000-0000-0000-0000-000000000003';
@@ -36,6 +37,16 @@ from (values
 ) as v(id, jours)
 join public.profiles profile on profile.id = v.id
 cross join lateral generate_series(1, v.jours) n;
+
+-- Les jours notés avant la mise en ligne de la refonte ne comptent pas : lui en a
+-- quarante, puis neuf depuis.
+select col_not_null('private', 'profile_daily_visits', 'counts_for_badges', 'un jour compte ou ne compte pas');
+select col_default_is('private', 'profile_daily_visits', 'counts_for_badges', 'true', 'un nouveau jour compte');
+insert into private.profile_daily_visits (club_id, profile_id, day, counts_for_badges)
+select profile.club_id, profile.id, (now() at time zone 'Europe/Paris')::date - n, n < 10
+from public.profiles profile
+cross join lateral generate_series(1, 49) n
+where profile.id = '7e000000-0000-0000-0000-000000000005';
 
 -- Créer un club place la transaction dans ce club : on en ressort.
 select set_config('app.club_id', '', true);
@@ -132,6 +143,10 @@ select is(
   'le rattrapage n''envoie pas de notification'
 );
 select is(
+  pg_temp.gagnes('7e000000-0000-0000-0000-000000000005'), '{}'::integer[],
+  'quarante jours avant la mise en ligne et neuf depuis : aucun badge'
+);
+select is(
   coalesce(current_setting('app.club_id', true), ''), '',
   'allumer un club ne laisse pas la suite de la transaction dans ce club'
 );
@@ -157,6 +172,25 @@ select is(
 select is(
   pg_temp.annonces('7e000000-0000-0000-0000-000000000001'), 1::bigint,
   'avec la notification habituelle, une seule fois'
+);
+
+-- Le compte part bien de zéro : son dixième jour depuis la mise en ligne, pas le
+-- cinquantième en tout.
+select pg_temp.deviens('7e000000-0000-0000-0000-000000000005');
+set local role authenticated;
+select results_eq(
+  $$ select current_value, display_value
+     from public.profile_badge_display_metrics('7e000000-0000-0000-0000-000000000005')
+     where metric = 'app_days' $$,
+  $$ values (9, 9) $$,
+  'son armoire ne montre que les jours depuis la mise en ligne'
+);
+select lives_ok($$ select public.log_app_visit() $$, 'il ouvre l''appli un jour de plus');
+reset role;
+select pg_temp.deviens(null);
+select is(
+  pg_temp.gagnes('7e000000-0000-0000-0000-000000000005'), '{10}'::integer[],
+  'le premier badge arrive au dixième jour depuis la mise en ligne'
 );
 
 -- Le nombre exact de jours reste à lui : les autres ne voient que le palier du
