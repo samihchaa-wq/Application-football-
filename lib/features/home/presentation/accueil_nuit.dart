@@ -375,7 +375,7 @@ class _Prochain extends ConsumerWidget {
         if (!ouvert && effectifActif)
           _Creux(
             icone: NuitIcones.hourglass,
-            texte: 'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
+            texte: 'Ouverture le ${nuitJourDeMatch(ouverture.toClub())} '
                 'à ${_heure(ouverture)}',
             reponse: true,
           ),
@@ -452,7 +452,7 @@ class _Prochain extends ConsumerWidget {
       scene: ouvert ? PelouseScene.cercle : PelouseScene.vide,
       match: match.id,
       haut: '${_jour(match.kickoffAt)}\n'
-          '${nuitJourEnMots(match.kickoffAt.toClub())}',
+          '${nuitJourDeMatch(match.kickoffAt.toClub())}',
       texte: _heure(match.kickoffAt),
       trace: ouvert ? null : _trace(maintenant, ouverture),
       places: tableau?.squadSizeLimit ?? 16,

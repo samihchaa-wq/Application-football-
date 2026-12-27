@@ -872,7 +872,7 @@ class _Dernier extends ConsumerWidget {
                   child: _TeteDernier(
                     date: jour == 'Aujourd’hui'
                         ? jour
-                        : '$jour ${nuitJourEnMots(match.kickoffAt.toClub())}',
+                        : '$jour ${nuitJourDeMatch(match.kickoffAt.toClub())}',
                     competition: match.matchType.isEmpty || match.isInternal
                         ? ''
                         : match.calendarTypeLabel,

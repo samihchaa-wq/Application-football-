@@ -273,7 +273,7 @@ class _FenetreNuit extends StatelessWidget {
                         children: [
                           Expanded(
                             child: MotsNuit(
-                              {0: semaine, 1: nuitJourEnMots(jour)},
+                              {0: semaine, 1: nuitJourDeMatch(jour)},
                               child: Text(
                                 '$semaine ${nuitJourEnMots(jour, annee: true)}',
                                 style: NuitTexte.grand.enFort,

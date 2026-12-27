@@ -405,7 +405,7 @@ Future<DepartNuit> _accueil(
               'Samedi',
               'Dimanche',
             ][l.weekday - 1],
-            nuitJourEnMots(l),
+            nuitJourDeMatch(l),
             '${'${l.hour}'.padLeft(2, '0')}h${'${l.minute}'.padLeft(2, '0')}',
           ].indexed)
             (mot: mot, milieu: Offset(185, 230.0 + 34 * i), taille: 33),

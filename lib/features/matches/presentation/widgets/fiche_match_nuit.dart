@@ -374,7 +374,7 @@ class MaReponseNuit extends ConsumerWidget {
                 ),
                 Expanded(
                   child: Text(
-                    'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
+                    'Ouverture le ${nuitJourDeMatch(ouverture.toClub())} '
                     'à ${AppFormats.time(ouverture)}',
                     style: NuitTexte.texte,
                   ),

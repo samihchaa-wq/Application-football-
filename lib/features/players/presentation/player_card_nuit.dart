@@ -611,7 +611,7 @@ class _MatchNuit extends StatelessWidget {
                     children: [
                       Text(m.opponentName, style: NuitTexte.texte.enDemi),
                       Text(
-                        '${nuitJourEnMots(m.date)}\n'
+                        '${nuitJourDeMatch(m.date)}\n'
                         '${type == null ? (m.isHome ? 'Domicile' : 'Extérieur') : '$type, $lieu'}',
                         style: NuitTexte.petit.enGris,
                       ),

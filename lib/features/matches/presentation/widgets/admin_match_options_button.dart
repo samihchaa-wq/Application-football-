@@ -217,7 +217,7 @@ class AdminMatchOptionsButton extends ConsumerWidget {
           ? 'Match entre nous'
           : adversaire,
       texte: '${semaine[0].toUpperCase()}${semaine.substring(1)} '
-          '${nuitJourEnMots(jour)}',
+          '${nuitJourDeMatch(jour)}',
       contenu: (context) => NuitLignesFeuille([
         for (final (valeur, icone, mot) in choix)
           _OptionNuit(
