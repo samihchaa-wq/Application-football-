@@ -283,7 +283,14 @@ class _Prochain extends ConsumerWidget {
       'Live',
       () => ouvre('live'),
       rouge: true,
-      bat: true,
+      // Il bat pendant le match : ni avant le coup d'envoi, ni après la fin.
+      bat: direct &&
+          (ref
+                  .watch(matchLiveStateProvider(match.id))
+                  .valueOrNull
+                  ?.session
+                  .isLive ??
+              false),
     );
     final prono = _Bouton(
       NuitIcones.prono,

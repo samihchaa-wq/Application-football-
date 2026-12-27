@@ -1,0 +1,129 @@
+// L'accueil, comparé à docs/refonte/sources/1-accueil.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/features/home/presentation/home_page.dart';
+
+import 'accueil_outils.dart';
+import 'photo_outils.dart';
+
+const _heure = Duration(hours: 1);
+
+void main() {
+  /// L'accueil dans l'appli, avec le menu du bas.
+  Future<void> ouvre(
+    WidgetTester t,
+    ListeDesMatchs liste, {
+    direct,
+    guide,
+    double hauteur = 845,
+  }) async {
+    telephone(t, hauteur);
+    await t.pumpWidget(
+      appli(
+        const HomePage(),
+        onglet: 0,
+        reglages: reglagesAccueil(liste, direct: direct, guide: guide),
+      ),
+    );
+    await attends(t);
+  }
+
+  photographie('Le bouton Live bat pendant le match, pas avant ni après',
+      (t) async {
+    final direct = ValueNotifier(unDirect('not_started'));
+    await ouvre(
+      t,
+      ListeDesMatchs([unMatch('m', const Duration(minutes: -10), 'Montcornu')]),
+      direct: direct,
+    );
+    // L'onde blanche qui s'élargit autour du bouton.
+    bool bat() => t
+        .widgetList<Transform>(
+          find.descendant(
+            of: find.byKey(const ValueKey('Live')),
+            matching: find.byType(Transform),
+          ),
+        )
+        .any((w) => w.transform.getMaxScaleOnAxis() > 1.05);
+    Future<bool> apres(String etat) async {
+      direct.value = unDirect(etat, nous: 1);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      return bat();
+    }
+
+    expect(find.text('Live'), findsOneWidget);
+    expect(bat(), isFalse, reason: 'pas commencé');
+    expect(await apres('running'), isTrue, reason: 'en jeu');
+    expect(await apres('halftime'), isTrue, reason: 'mi-temps');
+    expect(await apres('paused'), isTrue, reason: 'en pause');
+    expect(await apres('finished'), isFalse, reason: 'terminé');
+  });
+
+  photographie('« Rendez-vous » est juste sous l’adresse', (t) async {
+    await ouvre(
+      t,
+      ListeDesMatchs([unMatch('m', _heure * 2, 'AS Montcornu')]),
+    );
+    final adresse = t.getRect(find.text(tilleuls));
+    final quand = t.getRect(find.textContaining('Rendez-vous à'));
+    expect(quand.top, adresse.bottom);
+    expect(quand.left, adresse.left);
+    await photo(t, 'jour');
+  });
+
+  photographie('Des noms longs se plient côte à côte, avec l’écusson',
+      (t) async {
+    for (final (i, (nous, eux, avant)) in const [
+      (
+        'Entente Sportive de Saint-Valbrume-en-Montcornu-lès-Carvannes',
+        'Association Sportive et Culturelle du Pont-Merlan-sur-Valbrume',
+        'Olympique Football Club de Carvannes-la-Forêt',
+      ),
+      (
+        'FC Saint-Valbrume-lès-Carvannes',
+        'AS Montcornu',
+        'Union Sportive Pont-Merlan',
+      ),
+      (
+        'Racing Club de Valbrume',
+        'Étoile de Montcornu',
+        'Avenir de Pont-Merlan'
+      ),
+    ].indexed) {
+      ClubIdentity.set(name: nous, shortName: nous);
+      await ouvre(
+        t,
+        ListeDesMatchs([
+          unMatch('m', _heure * 72, eux),
+          unMatch('d', _heure * -96, avant, nous: 3, eux: 1),
+        ]),
+      );
+      if (_petit(t)) continue;
+      Finder nom(String n) => find.byWidgetPredicate(
+            (w) =>
+                w is Text &&
+                (w.data ?? '')
+                        .replaceAll('\n', ' ')
+                        .replaceAll('- ', '-')
+                        .trim() ==
+                    n,
+          );
+      for (final (bloc, autre) in [(0, eux), (1, avant)]) {
+        final a = t.getRect(nom(nous).at(bloc));
+        final b = t.getRect(nom(autre));
+        // Sur la même rangée, sur trois lignes au plus.
+        expect(a.center.dy, moreOrLessEquals(b.center.dy, epsilon: 1));
+        expect(a.right, lessThan(b.left));
+        expect(a.height, lessThan(3 * 18 * 1.17 + 2), reason: '$nous, $bloc');
+        expect(b.height, lessThan(3 * 18 * 1.17 + 2), reason: autre);
+      }
+      expect(find.textContaining('…'), findsNothing);
+      await photo(t, 'longs-$i');
+    }
+  });
+}
+
+/// Le petit téléphone au texte agrandi.
+bool _petit(WidgetTester t) => t.view.physicalSize.width < 700;

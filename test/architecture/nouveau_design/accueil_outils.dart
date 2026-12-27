@@ -1,0 +1,250 @@
+// L'accueil d'un faux club, avec les gens et les matchs des maquettes. Le
+// terrain est le dessin simple : celui en 3D n'existe que dans un navigateur.
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:petit_filet/core/club/match_kit_snapshot.dart';
+import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/features/auth/presentation/auth_state.dart';
+import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
+import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
+import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
+import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
+import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
+import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
+import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
+import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
+import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
+import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+
+const tilleuls = 'Stade des Tilleuls, 4 rue du Lavoir';
+const moulin = 'Stade Émile-Roux, 12 route du Moulin';
+
+/// Un match à [dans] d'ici.
+MatchModel unMatch(
+  String id,
+  Duration dans,
+  String autre, {
+  bool chezNous = true,
+  int? nous,
+  int? eux,
+  int? journee,
+  String adresse = tilleuls,
+  String? direct,
+}) =>
+    MatchModel(
+      id: id,
+      seasonId: 's',
+      opponentId: 'o',
+      kickoffAt: DateTime.now().add(dans),
+      isHome: chezNous,
+      plannedDurationMinutes: 90,
+      status: nous == null ? 'a_venir' : 'termine',
+      ownScore: nous,
+      opponentScore: eux,
+      opponentName: autre,
+      matchType: 'championnat',
+      championshipRound: journee,
+      address: adresse,
+      liveState: direct,
+    );
+
+/// Où en est le direct : « not_started », « running », « halftime »,
+/// « finished ».
+MatchLiveStateBundle unDirect(
+  String etat, {
+  int nous = 0,
+  int eux = 0,
+  int mi = 1,
+  int secondes = 0,
+}) =>
+    MatchLiveStateBundle.fromRpc({
+      'session_exists': etat != 'not_started',
+      'state': etat,
+      'planned_duration_minutes': 90,
+      'half': mi,
+      'elapsed_seconds': secondes,
+      'running_since':
+          etat == 'running' ? DateTime.now().toUtc().toIso8601String() : null,
+      'score_as_grinta': nous,
+      'score_adverse': eux,
+      'events': const <Object>[],
+    });
+
+/// La liste des matchs. [aRelire] : ce que répond la prochaine lecture ; null,
+/// le réseau est coupé.
+class ListeDesMatchs extends StateNotifier<MatchesState>
+    implements MatchesController {
+  ListeDesMatchs(List<MatchModel> matchs, {bool charge = false, String? panne})
+      : super(MatchesState(matches: matchs, isLoading: charge, error: panne));
+
+  List<MatchModel>? aRelire;
+  int relue = 0;
+
+  @override
+  Future<void> load({
+    String? seasonId,
+    bool allSeasons = false,
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh) return;
+    relue++;
+    if (aRelire case final matchs?) state = MatchesState(matches: matchs);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+class _Direct extends MatchLiveStateController {
+  _Direct(this.source);
+
+  final ValueListenable<MatchLiveStateBundle> source;
+
+  @override
+  Future<MatchLiveStateBundle> build(String matchId) async {
+    void suit() => state = AsyncData(source.value);
+    source.addListener(suit);
+    ref.onDispose(() => source.removeListener(suit));
+    return source.value;
+  }
+}
+
+class _LectureDuDirect implements MatchLiveRepository {
+  _LectureDuDirect(this.source);
+
+  final ValueListenable<MatchLiveStateBundle> source;
+
+  @override
+  Future<MatchLiveStateBundle> fetchLiveState(String matchId) async =>
+      source.value;
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Auth extends StateNotifier<AuthState> implements AuthController {
+  _Auth() : super(const AuthState(isLoading: false));
+
+  @override
+  dynamic noSuchMethod(Invocation i) => null;
+}
+
+/// Les données de l'accueil. [presents] sur [places] places. [guide] : le club
+/// est tout neuf, et son administrateur regarde.
+List<Override> reglagesAccueil(
+  ListeDesMatchs liste, {
+  ValueListenable<MatchLiveStateBundle>? direct,
+  ClubStartProgress? guide,
+  ClubSubscription? abonnement,
+  SportMotmVote? vote,
+  int presents = 14,
+  int places = 16,
+  bool repond = false,
+  Duration ouvreDans = const Duration(days: -1),
+}) {
+  final enDirect = direct ?? ValueNotifier(unDirect('not_started'));
+  MatchModel de(String id) => liste.state.matches.firstWhere((m) => m.id == id);
+  return [
+    authControllerProvider.overrideWith((ref) => _Auth()),
+    isAdminViewProvider.overrideWithValue(guide != null || abonnement != null),
+    clubSubscriptionProvider.overrideWith((ref) async => abonnement),
+    clubStartGuideHiddenProvider.overrideWith((ref) async => guide == null),
+    if (guide != null)
+      clubStartProgressProvider.overrideWith((ref, _) async => guide),
+    matchesControllerProvider.overrideWith((ref) => liste),
+    allHistoricalMatchesProvider
+        .overrideWith((ref) => Stream.value(const <HistoricalMatchResult>[])),
+    sportsManagementEnabledProvider.overrideWithValue(true),
+    sportsManagementRoutingStateProvider.overrideWithValue(true),
+    clubModuleEnabledProvider.overrideWith((ref, module) => true),
+    onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
+    unreadNotificationCountProvider.overrideWith((ref) async => 12),
+    hasUnseenBadgeProvider.overrideWith((ref) async => false),
+    ceremonyStateProvider.overrideWith(
+      (ref) async => CeremonyState.fromJson(const {
+        'enabled': true,
+        'year': 2027,
+        'phase': 'voting',
+        'categories': [
+          {'key': 'ballon', 'label': 'Ballon d’or', 'candidates': <Object>[]},
+        ],
+      }),
+    ),
+    matchLiveStateProvider.overrideWith(() => _Direct(enDirect)),
+    matchLiveRepositoryProvider.overrideWithValue(_LectureDuDirect(enDirect)),
+    myMatchAvailabilityProvider.overrideWith(
+      (ref, id) async => MatchAvailability(
+        matchId: id,
+        participantId: 'moi',
+        seasonPlayerId: 'sp',
+        isEligible: true,
+        status: repond
+            ? MatchAvailabilityStatus.available
+            : MatchAvailabilityStatus.noResponse,
+        privateComment: null,
+        updatedAt: null,
+        availabilityState: 'open',
+        opensAt: DateTime.now().add(ouvreDans),
+        kickoffAt: de(id).kickoffAt,
+        canRespond: ouvreDans.isNegative,
+        compositionState: 'draft',
+      ),
+    ),
+    matchAvailabilityBoardProvider.overrideWith(
+      (ref, id) async => MatchAvailabilityBoard.fromRpc({
+        'match_id': id,
+        'kickoff_at': de(id).kickoffAt.toIso8601String(),
+        'availability_opens_at':
+            DateTime.now().add(ouvreDans).toIso8601String(),
+        'squad_size_limit': places,
+        'convocation_state': 'published',
+        'players': [
+          for (var i = 0; i < presents; i++)
+            {
+              'participant_id': i == 0 && repond ? 'moi' : 'p$i',
+              'first_name': 'Joueur $i',
+              'last_name': 'X',
+              'status': 'available',
+              'convocation_status': 'convoked',
+            },
+        ],
+      }),
+    ),
+    avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
+    matchKitSnapshotProvider.overrideWith((ref, id) async => null),
+    inlineMatchPredictionProvider.overrideWith((ref, id) async => null),
+    sportMotmVoteProvider.overrideWith((ref, id) async => vote),
+    matchDetailsProvider.overrideWith((ref, id) => Future.error('sans fiche')),
+    publishedMatchCompositionProvider.overrideWith((ref, id) async => null),
+    matchGoalActionsProvider.overrideWith((ref, id) async => const []),
+    matchCoreProvider.overrideWith(
+      (ref, id) async => MatchCore(
+        kickoffAt: de(id).kickoffAt,
+        address: de(id).address,
+        opponentId: 'o',
+        status: 'a_venir',
+        location: de(id).isHome ? 'domicile' : 'exterieur',
+        opponentName: de(id).opponentName ?? '',
+        availabilityOpensAt: DateTime.now().add(ouvreDans),
+      ),
+    ),
+    matchDetailedInfoProvider
+        .overrideWith((ref, id) => ref.watch(matchInfoProvider(id).future)),
+  ];
+}
