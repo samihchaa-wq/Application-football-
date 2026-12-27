@@ -8,6 +8,19 @@ const hasard=Object.create(Math);
 hasard.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
 new Function('PF','Math',lire('terrain.js'))(PF,hasard);
 const c=PF.terrain,types=['reception','place','renvoi'],vus=types.map(()=>new Set());
+// La règle de Samih, mot pour mot dans docs/refonte/ETAT.md. Du pied seulement
+// aux deux premiers niveaux, puis la tête et la cuisse, puis le talon et
+// l'épaule. Le reste, qu'il ne cite pas ou réserve au dernier niveau (« poser
+// sur la nuque, ce que tu veux »), attend 100 jours.
+const REGLE=[
+ ['pied','interieur','exterieur','croise','suspension','droit','gauche','pichenette','volee','aveugle','foulard','pivot'],
+ [],
+ ['tete','teteSautee','cuisse'],
+ ['talon','talonSaute','pigeon','epaule','opposee']
+];
+const permis=(g,niv)=>{const i=REGLE.findIndex(p=>p.includes(g));return niv>=(i<0?4:i)};
+for(const [niv,N] of PF.niveaux.entries())
+ assert.deepEqual(N.g.filter(g=>!permis(g,niv)),[],'niveau '+(niv+1)+' : gestes trop tôt');
 for(const [niv,N] of PF.niveaux.entries()){
  const j={niv},tailles=new Set();
  for(let i=0;i<5000;i++){
@@ -38,6 +51,26 @@ for(let i=0;i<60000;i++){
 }
 assert(passes>200);
 console.log('25 000 séquences, 45 gestes,',passes,'passes simulées');
+
+// Seul, il jongle sans s'arrêter et montre tout ce que son niveau a de
+// nouveau. Le ballon ne tombe qu'au départ.
+const perd=c.perd;
+for(const niv of PF.niveaux.keys()){
+ const seul={x:0,y:0,d:0,gr:1,cote:1,ge:[],role:'rond',arr:1,niv},joues=new Set();
+ let pertes=0;
+ const sol=()=>Object.assign(c.b,{m:'sol',x:0,y:0,z:0,vers:null,chez:null,e:null});
+ Object.assign(c,{j:[seul],perd(){pertes++;seul.serie=0;sol()}});sol();
+ for(let i=0;i<60000;i++){
+  seul.d=seul.ver??seul.d;c.t+=1/60;c.volBallon(1/60);
+  assert([c.b.x,c.b.y,c.b.z].every(Number.isFinite));
+  if(c.b.m==='air'&&c.b.t===0)joues.add(c.b.e.n);
+ }
+ assert.deepEqual([...joues].filter(g=>!permis(g,niv)),[],'seul, niveau '+(niv+1)+' : gestes trop tôt');
+ const promis=[[],[],['tete','cuisse'],['talon','epaule'],['nuque','tour']].slice(0,niv+1).flat();
+ assert.deepEqual(promis.filter(g=>!joues.has(g)),[],'seul, niveau '+(niv+1)+' : gestes jamais montrés');
+ assert.equal(pertes>0,niv===0,'seul, niveau '+(niv+1)+' : '+pertes+' pertes');
+}
+c.perd=perd;
 
 // Comparer trois passes à hauteur de pied identique. Un déplacement du
 // receveur après le départ ne doit pas dévier le ballon en vol.

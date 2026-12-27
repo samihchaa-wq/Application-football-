@@ -1,0 +1,31 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Les joueurs de l'accueil viennent de la maquette validée. Ces essais
+/// rejouent ses preuves (règle du jonglage, mouvements, dessin sans 3D) et
+/// vérifient que l'appli porte bien les mêmes scripts.
+const _maquette = 'docs/refonte/sources/1-accueil';
+
+void main() {
+  for (final (essai, quoi) in [
+    ('bresilienne', 'Le jonglage suit la règle des niveaux'),
+    ('mouvement', 'Les gestes ne plient aucun membre à l\'envers'),
+  ]) {
+    test(quoi, () async {
+      final r = await Process.run('node', ['$_maquette/essais/$essai.cjs']);
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    });
+  }
+
+  test('L\'appli dessine les joueurs comme la maquette', () {
+    String lis(String f) => File(f).readAsStringSync();
+    expect(lis('web/pelouse/scene3d.js'), lis('$_maquette/scene3d.js'));
+    // Dans la maquette, les prénoms et l'avatar « toi » sont inventés.
+    final jonglage = RegExp(r'const PALIERS=[\s\S]*?const REPOS=');
+    expect(
+      jonglage.stringMatch(lis('web/pelouse/terrain.js')),
+      jonglage.stringMatch(lis('$_maquette/terrain.js')),
+    );
+  });
+}

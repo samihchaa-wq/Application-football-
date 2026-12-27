@@ -20,19 +20,24 @@ PF.appui=(e,t)=>{
       +(TOUCHES[e.n].nuque?.29*roule:0)};
 };
 const PESE=10.4,PLAT=.5;
-/* Le niveau donne un plafond de touches et débloque des gestes cumulés.
+/* Le niveau donne un plafond de touches et débloque des gestes cumulés, dans
+   l'ordre demandé (docs/refonte/ETAT.md) : le pied, puis la tête et la cuisse,
+   puis le talon et l'épaule, et tout le reste à 100 jours. « seul » : les
+   renvois qu'il montre aussi quand il n'a personne à qui passer le ballon.
    Un blocage et sa libération forment un seul contact continu. */
 const PALIERS=[
- {j:0, reception:['cuisse','pied','interieur'], place:['droit','gauche','cuisse'], renvoi:['pied','cuisse','tete']},
- {j:10,reception:['poitrine','tete','exterieur'], place:['pose'], renvoi:['exterieur','pichenette','volee','teteSautee','aveugle']},
- {j:20,reception:['epaule','croise','suspension'], place:['tour','poseInterne','genoux','nuque','epaule'], renvoi:['talon','pigeon','epaule']},
- {j:50,reception:['opposee','amortiNuque'], place:['inverse','crossover','hop','poseExterne','front','clipper'], renvoi:['foulard','pivot','talonSaute']},
- {j:100,reception:[],place:['doubleTour','roulette'],renvoi:['scorpion','ciseau','bicyclette']}
+ {j:0, reception:['pied','interieur'], place:['droit','gauche'], renvoi:['pied']},
+ {j:10,reception:['exterieur'], place:[], renvoi:['exterieur','pichenette','volee','aveugle']},
+ {j:20,reception:['cuisse','tete','croise','suspension'], place:['cuisse'], renvoi:['cuisse','tete','teteSautee'], seul:['tete']},
+ {j:50,reception:['epaule','opposee'], place:['epaule'], renvoi:['talon','pigeon','epaule','foulard','pivot','talonSaute'], seul:['talon']},
+ {j:100,reception:['poitrine','amortiNuque'],
+  place:['tour','inverse','crossover','hop','doubleTour','nuque','roulette','pose','poseInterne','poseExterne','genoux','front','clipper'],
+  renvoi:['scorpion','ciseau','bicyclette']}
 ];
 const NIVEAUX=PF.niveaux=PALIERS.map(({j},i)=>{
- const groupe=k=>PALIERS.slice(0,i+1).flatMap(p=>p[k]);
+ const groupe=k=>PALIERS.slice(0,i+1).flatMap(p=>p[k]||[]);
  const reception=groupe('reception'),place=groupe('place'),renvoi=groupe('renvoi');
- return {j,n:i+1,reception,place,renvoi,g:[...new Set([...reception,...place,...renvoi])]};
+ return {j,n:i+1,reception,place,renvoi,seul:[...place,...groupe('seul')],g:[...new Set([...reception,...place,...renvoi])]};
 });
 /* Point de contact local (avant, côté, hauteur sous le ballon) et durée de préparation. */
 const contact=(u,v,z,av=.3,options={})=>({u,v,z,av,...options});
@@ -283,7 +288,7 @@ PF.terrain={
   }
   j.suite=suite;return a},
  seul(j,a){
-  const G=TOUCHES[a],L=NIVEAUX[j.niv].place;
+  const G=TOUCHES[a],L=NIVEAUX[j.niv].seul;
   if(G.tour||G.tient||G.arriere||Math.random()<.35)return 'pied';
   return L[Math.floor(Math.random()*L.length)]},
  vol(a,b,z0){
