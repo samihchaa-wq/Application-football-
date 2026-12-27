@@ -224,13 +224,17 @@ class BarreNuit extends StatelessWidget {
                     Positioned.fill(
                       child: Padding(
                         padding: _marge,
-                        child: MorceauNuit(
-                          PieceNuit.barre,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: teinte.fond,
-                              borderRadius:
-                                  BorderRadius.circular(NuitMesures.rayonBulle),
+                        child: SousLeMot(
+                          ecart: 10,
+                          child: MorceauNuit(
+                            PieceNuit.barre,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: teinte.fond,
+                                borderRadius: BorderRadius.circular(
+                                  NuitMesures.rayonBulle,
+                                ),
+                              ),
                             ),
                           ),
                         ),

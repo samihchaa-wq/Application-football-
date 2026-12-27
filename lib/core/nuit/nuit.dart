@@ -9,6 +9,7 @@ export 'nuit_champs.dart';
 export 'nuit_choix.dart';
 export 'nuit_icones.dart';
 export 'nuit_menu.dart';
+export 'nuit_messages.dart';
 export 'nuit_page.dart';
 export 'nuit_silhouette.dart';
 export 'nuit_style.dart';

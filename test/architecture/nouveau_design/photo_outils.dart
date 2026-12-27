@@ -18,6 +18,7 @@ import 'package:petit_filet/app/shell/app_shell.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 
 const _cle = Key('photo');
@@ -182,7 +183,10 @@ Widget appli(
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(_texte * (nouveau ? 1 : 1.10))),
-          child: ColoredBox(color: AppTheme.background, child: child),
+          child: ColoredBox(
+            color: AppTheme.background,
+            child: MessagesNuit(child: child!),
+          ),
         ),
       ),
     ),

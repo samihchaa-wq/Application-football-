@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -136,6 +138,11 @@ abstract final class NuitMouvement {
 
   static Duration dureeDe(BuildContext context, [Duration d = duree]) =>
       calme(context) ? Duration.zero : d;
+
+  /// Combien de temps un petit message reste, pour qu'on ait le temps de le
+  /// lire.
+  static Duration lecture(String texte) =>
+      Duration(milliseconds: max(1700, texte.length * 62));
 }
 
 class _Ressort extends Curve {

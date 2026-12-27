@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
+import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
 /// Une question au milieu. Le bouton rouge dit ce qui va se passer
@@ -44,18 +45,33 @@ class NuitBoite extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
-          child: _Corps(titre: titre, texte: texte, contenu: contenu, bas: bas),
+          child: _Corps(
+            titre: titre,
+            texte: texte,
+            contenu: contenu,
+            bas: bas,
+            auMilieu: true,
+          ),
         ),
       );
 }
 
 class _Corps extends StatelessWidget {
-  const _Corps({required this.titre, this.texte, this.contenu, this.bas});
+  const _Corps({
+    required this.titre,
+    this.texte,
+    this.contenu,
+    this.bas,
+    this.auMilieu = false,
+  });
 
   final String titre;
   final String? texte;
   final Widget? contenu;
   final Widget? bas;
+
+  /// Une question, et pas une feuille.
+  final bool auMilieu;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -72,7 +88,10 @@ class _Corps extends StatelessWidget {
             Text(texte!, style: NuitTexte.texte.enGris),
           ],
           if (contenu != null) ...[const SizedBox(height: 14), contenu!],
-          if (bas != null) ...[const SizedBox(height: 20), bas!],
+          if (bas != null) ...[
+            const SizedBox(height: 20),
+            SousLeMot(ecart: 10, aCote: auMilieu ? 20 : null, child: bas!),
+          ],
         ],
       );
 }
@@ -135,10 +154,9 @@ void nuitMot(
       SnackBar(
         persist: false,
         duration: duree ??
-            Duration(
-              milliseconds:
-                  bouton != null ? 6000 : (texte.length * 62).clamp(1700, 6000),
-            ),
+            (bouton != null
+                ? const Duration(seconds: 6)
+                : NuitMouvement.lecture(texte)),
         content: Text(texte),
         action: bouton == null
             ? null

@@ -11,6 +11,7 @@ import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/sync/resume_refresh_policy.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
 import 'package:petit_filet/core/widgets/connection_lost_banner.dart';
@@ -226,50 +227,56 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
             child: PfAccessibilityScope(
               child: ColoredBox(
                 color: AppTheme.background,
-                child: Column(
-                  children: [
-                    if (!isOnline)
-                      ConnectionLostBanner(
-                        onRetry: ref.read(connectivityServiceProvider).recheck,
-                      ),
-                    PageTitleSync(router: router),
-                    // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
-                    // diraient la même chose en trois fois et mangent l'écran.
-                    if (showsClubBanners) const ClubConfigurationStatusBanner(),
-                    if (showsClubBanners)
-                      ListenableBuilder(
-                        listenable: router.routerDelegate,
-                        builder: (context, _) => pushBannerAllowedOn(
-                          currentRoutePath(router),
-                        )
-                            ? PushDeviceBanner(
-                                navigatorContext: () => router
-                                    .routerDelegate.navigatorKey.currentContext,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ScreensBelowBanners(
-                      // Quand le nom du club arrive ou change, les écrans déjà
-                      // affichés sont redessinés avec le bon nom.
-                      child: ListenableBuilder(
-                        listenable: Listenable.merge([
-                          ClubIdentity.revision,
-                          ClubRules.revision,
-                          AppTheme.colorsRevision,
-                          NouveauDesign.changements,
-                        ]),
-                        builder: (context, _) => KeyedSubtree(
-                          key: ValueKey(
-                            'club-identity-${ClubIdentity.revision.value}-'
-                            '${ClubRules.revision.value}-'
-                            '${AppTheme.colorsRevision.value}-'
-                            '${NouveauDesign.actif}',
+                // Au-dessus de tout ce qui se redessine quand le club change :
+                // un message envoyé juste après y trouve encore sa place.
+                child: MessagesNuit(
+                  child: Column(
+                    children: [
+                      if (!isOnline)
+                        ConnectionLostBanner(
+                          onRetry:
+                              ref.read(connectivityServiceProvider).recheck,
+                        ),
+                      PageTitleSync(router: router),
+                      // Hors ligne, un seul bandeau (« Connexion perdue ») : les autres
+                      // diraient la même chose en trois fois et mangent l'écran.
+                      if (showsClubBanners)
+                        const ClubConfigurationStatusBanner(),
+                      if (showsClubBanners)
+                        ListenableBuilder(
+                          listenable: router.routerDelegate,
+                          builder: (context, _) => pushBannerAllowedOn(
+                            currentRoutePath(router),
+                          )
+                              ? PushDeviceBanner(
+                                  navigatorContext: () => router.routerDelegate
+                                      .navigatorKey.currentContext,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ScreensBelowBanners(
+                        // Quand le nom du club arrive ou change, les écrans déjà
+                        // affichés sont redessinés avec le bon nom.
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([
+                            ClubIdentity.revision,
+                            ClubRules.revision,
+                            AppTheme.colorsRevision,
+                            NouveauDesign.changements,
+                          ]),
+                          builder: (context, _) => KeyedSubtree(
+                            key: ValueKey(
+                              'club-identity-${ClubIdentity.revision.value}-'
+                              '${ClubRules.revision.value}-'
+                              '${AppTheme.colorsRevision.value}-'
+                              '${NouveauDesign.actif}',
+                            ),
+                            child: child ?? const SizedBox.shrink(),
                           ),
-                          child: child ?? const SizedBox.shrink(),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

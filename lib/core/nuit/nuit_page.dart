@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
+import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 
@@ -200,19 +201,24 @@ class NuitBas extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
         top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
             NuitMesures.espace,
             0,
             NuitMesures.espace,
             NuitMesures.espace,
           ),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: NuitTeinte.ardoise.fond,
-            borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+          child: SousLeMot(
+            ecart: 6,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: NuitTeinte.ardoise.fond,
+                borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+              ),
+              child: child,
+            ),
           ),
-          child: child,
         ),
       );
 }
