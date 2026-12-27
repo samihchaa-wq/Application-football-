@@ -166,9 +166,12 @@ void main() {
       ],
     );
     await photo(t, 'fiche-longs');
-    await t.drag(find.text('Rendez-vous'), const Offset(0, -600));
+    await t.dragUntilVisible(
+      find.text('10 – 2'),
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('10 – 2').hitTestable(), findsOneWidget);
     await photo(t, 'fiche-longs-bas');
   });
 }

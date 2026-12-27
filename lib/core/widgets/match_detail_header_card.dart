@@ -349,7 +349,8 @@ class _FenetreNuit extends StatelessWidget {
           : nous == eux
               ? NuitCouleurs.nul
               : NuitCouleurs.perdu;
-      final style = NuitTexte.score.copyWith(color: couleur, height: 48 / 44);
+      final style =
+          NuitTexte.score.enChiffres.copyWith(color: couleur, height: 48 / 44);
       milieu = Semantics(
         label: '${card.homeScore} – ${card.awayScore}',
         excludeSemantics: true,

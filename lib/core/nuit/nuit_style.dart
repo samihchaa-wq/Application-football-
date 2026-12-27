@@ -99,6 +99,11 @@ extension NuitTexteNuances on TextStyle {
   TextStyle get enDemi => copyWith(fontWeight: NuitTexte.demi);
   TextStyle get enFort => copyWith(fontWeight: NuitTexte.fort);
   TextStyle get enGris => copyWith(color: NuitCouleurs.gris);
+
+  /// Des chiffres de même largeur : ils restent en colonne d'une ligne à
+  /// l'autre, et ne bougent pas quand ils changent.
+  TextStyle get enChiffres =>
+      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
 /// Mesures propres aux fiches de match des maquettes 2 à 5.

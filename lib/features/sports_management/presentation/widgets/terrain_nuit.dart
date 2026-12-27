@@ -107,6 +107,7 @@ class TerrainNuit extends StatelessWidget {
     required this.equipe,
     this.choix,
     this.terrainKey,
+    this.bord,
     super.key,
   });
 
@@ -115,6 +116,10 @@ class TerrainNuit extends StatelessWidget {
   /// Ce qui est touché. Obligatoire quand on peut modifier.
   final ChoixNuit? choix;
   final Key? terrainKey;
+
+  /// Ce que les prénoms laissent libre au bord. Sans lui, ils s'arrêtent à la
+  /// ligne de touche.
+  final double? bord;
 
   /// Largeur sur hauteur.
   static const forme = .68;
@@ -140,8 +145,9 @@ class TerrainNuit extends StatelessWidget {
   static Map<int, NomTerrain> noms(
     EquipeNuit equipe,
     Size t,
-    TextScaler echelle,
-  ) {
+    TextScaler echelle, {
+    double? bord,
+  }) {
     final noms = {
       for (final MapEntry(key: i, value: e) in equipe.onze.entries)
         if (!e.isVacant)
@@ -156,7 +162,7 @@ class TerrainNuit extends StatelessWidget {
       noms.values.toList(),
       t,
       rayon: photo(t.width) / 2,
-      marge: (t.width * .0488).round() + 1,
+      marge: bord ?? (t.width * .0488).round() + 1,
       seuls: equipe.live?.seuls ?? false,
     );
     return noms;
@@ -218,7 +224,7 @@ class TerrainNuit extends StatelessWidget {
       for (final i in ordre)
         if (!equipe.onze[i]!.isVacant) i,
     ];
-    final noms = TerrainNuit.noms(equipe, t, echelle);
+    final noms = TerrainNuit.noms(equipe, t, echelle, bord: bord);
     final large = math.max(t.width * .175, 44.0);
     final duree = NuitMouvement.dureeDe(context, _Vols.duree);
     return Stack(

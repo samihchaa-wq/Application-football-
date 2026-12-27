@@ -13,10 +13,14 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
@@ -24,6 +28,7 @@ import 'package:petit_filet/features/sports_management/domain/football_formation
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
 import 'accueil_outils.dart';
 import 'photo_outils.dart';
@@ -249,7 +254,7 @@ void main() {
     await attends(t, 30);
   }
 
-  /// Le haut de la page, puis toute sa longueur.
+  /// Le haut de la page, puis toute sa longueur, puis les blocs dépliés.
   Future<void> photos(
     WidgetTester t,
     String nom,
@@ -259,11 +264,38 @@ void main() {
       await ouvre(h);
       await photo(t, 'termine-$nom$suite');
     }
+    var plis = 0;
+    for (final titre in [
+      'Prono',
+      'Votes de l’Homme du match',
+      'Faits du match'
+    ]) {
+      final bloc = find.text(titre);
+      if (bloc.evaluate().isEmpty) continue;
+      await t.ensureVisible(bloc);
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(bloc);
+      await attends(t);
+      plis++;
+    }
+    if (plis > 0) await photo(t, 'termine-$nom-plis');
   }
 
   photographie('Le vote est ouvert, puis tu as voté', (t) async {
     await photos(t, 'fini', (h) => ouvre(t, hauteur: h));
     expect(find.text('Voter pour l’Homme du match'), findsOneWidget);
+    // Au bord du petit terrain, un prénom composé reste sur une ligne, sous
+    // sa photo.
+    final nom = find.byKey(const ValueKey('nom-Thomas Ra.'));
+    if (MediaQuery.textScalerOf(t.element(nom)).scale(10) == 10) {
+      expect(t.getSize(nom).height, lessThan(25));
+      expect(
+        t.getCenter(nom).dy,
+        greaterThan(
+          t.getCenter(find.byKey(const ValueKey('joueur-Thomas Ra.'))).dy,
+        ),
+      );
+    }
     await photos(t, 'vote', (h) => ouvre(t, aVote: true, hauteur: h));
     expect(find.text('Vote enregistré'), findsOneWidget);
     expect(find.text('Modifier les statistiques'), findsNothing);
@@ -290,6 +322,9 @@ void main() {
   photographie('Vu par un admin', (t) async {
     await photos(t, 'admin', (h) => ouvre(t, admin: true, hauteur: h));
     expect(find.text('Modifier les statistiques'), findsOneWidget);
+    // Laisse passer le délai de correction.
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(days: 2));
   });
 
   photographie('Défaite à l’extérieur', (t) async {
@@ -313,19 +348,92 @@ void main() {
       ),
     );
     expect(find.text('2 – 1'), findsWidgets);
+    // Un prono encadré garde son nom sous celui des autres.
+    double bord(String nom) => t
+        .getTopLeft(
+          find.descendant(
+            of: find.byType(PronosNuit),
+            matching: find.text(nom),
+          ),
+        )
+        .dx;
+    expect(bord('Driss'), bord('Baptiste'));
+    // Des chiffres de même largeur : les colonnes restent droites.
+    for (final chiffres in ['2 – 1', '12’', '180 points', '2']) {
+      expect(
+        t.widget<Text>(find.text(chiffres).first).style!.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+        reason: chiffres,
+      );
+    }
   });
 
+  // Seuls les vieux matchs importés ont des places sans nom.
   photographie('Un joueur sans nom', (t) async {
-    await photos(
-      t,
-      'inconnu',
-      (h) => ouvre(
-        t,
-        onze: _onze.replaceAll('|DD:Thomas Ra.', '').replaceAll('|AD:Hugo', ''),
-        voix: const [('Rayan', 5), ('Corentin', 3)],
-        hauteur: h,
-      ),
-    );
+    onEst(DateTime.utc(2027, 1, 3, 14));
+    final places = formationForCode('4-2-1-3').slots;
+    HistoricalFieldPlayer joueur(String nom, [Offset? ou]) =>
+        HistoricalFieldPlayer(
+          name: nom,
+          positionLabel: '',
+          xPct: (ou?.dx ?? .5) * 100,
+          yPct: (ou?.dy ?? .5) * 100,
+          isGoalkeeper: nom == 'Yanis',
+          photoUrl: null,
+          isVacant: nom.isEmpty,
+        );
+    await photos(t, 'inconnu', (h) async {
+      telephone(t, h);
+      await t.pumpWidget(
+        appli(
+          HistoricalMatchDetailPage(
+            matchId: 'h',
+            initialMatch: HistoricalMatchResult(
+              id: 'h',
+              date: ClubTime.fromWallClock(DateTime(2027, 1, 3, 10)),
+              hasTime: true,
+              opponentName: 'FC Pont-Merlan',
+              ownScore: 3,
+              opponentScore: 1,
+              isHome: true,
+              address: tilleuls,
+              matchType: 'championnat',
+              championshipRound: 11,
+            ),
+          ),
+          onglet: 1,
+          reglages: [
+            isAdminViewProvider.overrideWithValue(false),
+            historicalMatchDetailProvider.overrideWith(
+              (ref, id) async => HistoricalMatchDetail(
+                formation: '4-2-1-3',
+                fieldPlayers: [
+                  for (final p in _onze.split('|'))
+                    joueur(
+                      const {'DD', 'AD'}.contains(p.split(':')[0])
+                          ? ''
+                          : p.split(':')[1],
+                      places
+                          .firstWhere((s) => s.label == p.split(':')[0])
+                          .position,
+                    ),
+                ],
+                benchPlayers: [for (final nom in _banc) joueur(nom)],
+                presentNames: const [],
+                scorers: const [
+                  HistoricalScorer(name: 'Corentin', goals: 1),
+                  HistoricalScorer(name: 'Gaël', goals: 1),
+                  HistoricalScorer(name: 'Rayan', goals: 1),
+                ],
+                motmNames: const ['Rayan'],
+              ),
+            ),
+          ],
+        ),
+      );
+      await attends(t, 30);
+    });
+    expect(find.byType(NomPerdu), findsNWidgets(2));
     expect(find.textContaining('Les emplacements grisés'), findsOneWidget);
   });
 
@@ -363,6 +471,11 @@ void main() {
         ],
         hauteur: h,
       ),
+    );
+    // Côté visiteurs, un nom sur plusieurs lignes reste contre le score.
+    expect(
+      t.widget<Text>(find.textContaining('CSC Entente')).textAlign,
+      TextAlign.right,
     );
   });
 }

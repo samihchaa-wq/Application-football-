@@ -259,9 +259,12 @@ class JeuNuit extends StatelessWidget {
 
   static const _ecart = 8.0;
 
+  /// Ce terrain est petit : les prénoms vont presque jusqu'au bord.
+  static const bord = 5.0;
+
   @override
   Widget build(BuildContext context) {
-    final terrain = TerrainNuit(equipe: equipe, choix: choix);
+    final terrain = TerrainNuit(equipe: equipe, choix: choix, bord: bord);
     if (boutonsDessous(context)) {
       // Texte très agrandi : le banc passe sous le terrain.
       return Padding(

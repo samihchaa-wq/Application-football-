@@ -38,7 +38,7 @@ class CompoTermineeNuit extends StatelessWidget {
           child: banc.isEmpty
               ? Padding(
                   padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-                  child: TerrainNuit(equipe: equipe),
+                  child: TerrainNuit(equipe: equipe, bord: JeuNuit.bord),
                 )
               : JeuNuit(
                   equipe: equipe,
@@ -252,7 +252,7 @@ class FaitsNuit extends StatelessWidget {
         child: Text(
           b.minute == null ? '—' : '${b.minute}’',
           textAlign: visiteurs ? TextAlign.right : TextAlign.left,
-          style: texte.enGris,
+          style: texte.enGris.enChiffres,
         ),
       ),
       Container(
@@ -269,7 +269,7 @@ class FaitsNuit extends StatelessWidget {
           spacing: 6,
           children: sens([
             const Icon(NuitIcones.ballon, size: 19),
-            Text(score, style: texte.enDemi),
+            Text(score, style: texte.enDemi.enChiffres),
           ]),
         ),
       ),
@@ -280,7 +280,11 @@ class FaitsNuit extends StatelessWidget {
       spacing: 11,
       runSpacing: 3,
       children: sens([
-        Text(qui, style: texte),
+        Text(
+          qui,
+          textAlign: visiteurs ? TextAlign.right : TextAlign.left,
+          style: texte,
+        ),
         if (passeur != null)
           Semantics(
             label: 'passe de $passeur',
@@ -366,7 +370,7 @@ class VotesNuit extends StatelessWidget {
                           child: Text(
                             '${l.rang}',
                             textAlign: TextAlign.center,
-                            style: NuitTexte.texte,
+                            style: NuitTexte.texte.enChiffres,
                           ),
                         ),
                         ExcludeSemantics(
@@ -455,17 +459,24 @@ class PronosNuit extends StatelessWidget {
     final points = Text(
       '${l.points} point${l.points == '0' || l.points == '1' ? '' : 's'}',
       textAlign: TextAlign.right,
-      style: NuitTexte.texte,
+      style: NuitTexte.texte.enChiffres,
     );
+    final coins = BorderRadius.circular(14);
     return MergeSemantics(
       child: Container(
         constraints: const BoxConstraints(minHeight: 40),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
         decoration: BoxDecoration(
           color: couleur?.withValues(alpha: l.rang.fond),
-          borderRadius: BorderRadius.circular(14),
-          border: couleur == null ? null : Border.all(color: couleur, width: 2),
+          borderRadius: coins,
         ),
+        // Par-dessus : le cadre ne décale pas le nom.
+        foregroundDecoration: couleur == null
+            ? null
+            : BoxDecoration(
+                borderRadius: coins,
+                border: Border.all(color: couleur, width: 2),
+              ),
         child: compoDessous(context)
             // Texte très agrandi : le nom garde sa ligne.
             ? Column(

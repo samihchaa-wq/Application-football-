@@ -64,8 +64,31 @@ with open('lib/core/nuit/nuit_icones.dart', 'w', encoding='utf-8') as o:
         o.write(f"  static const {k} = IconData(0x{0xE000 + i:x}, fontFamily: _f);\n")
     o.write('}\n')
 
+
+
+def sofia(poids):
+    return instantiateVariableFont(TTFont('docs/refonte/socle/f/sofia.woff2'), {'wght': poids})
+
+
+def petites_lettres(f, grasse, taille=.66):
+    """« 1ʳᵉ mi-temps », « 31ᵉ minute » : l'écriture n'a pas ces deux lettres. On prend r et e, en plus petit et en
+    haut. [grasse] : la même écriture, plus épaisse, pour que le trait ne paraisse pas maigre une fois réduit."""
+    haut = f['OS/2'].sCapHeight - f['OS/2'].sxHeight * taille
+    for lettre, code in [('r', 0x2B3), ('e', 0x1D49)]:
+        nom = f'uni{code:04X}'
+        p = TTGlyphPen(None)
+        grasse.getGlyphSet()[lettre].draw(TransformPen(p, Transform(taille, 0, 0, taille, 0, haut)))
+        g = f['glyf'][nom] = p.glyph()
+        g.recalcBounds(f['glyf'])
+        f['hmtx'][nom] = (round(grasse['hmtx'][lettre][0] * taille), g.xMin)
+        for table in f['cmap'].tables:
+            if table.isUnicode():
+                table.cmap[code] = nom
+
+
 for nom, w in [('Regular', 400), ('Medium', 500), ('SemiBold', 600)]:
-    f = instantiateVariableFont(TTFont('docs/refonte/socle/f/sofia.woff2'), {'wght': w})
+    f = sofia(w)
+    petites_lettres(f, sofia(w * 1.5))
     f.flavor = None
     f['OS/2'].usWeightClass = w
     f.save(f'assets/fonts/SofiaSansCondensed-{nom}.ttf')
