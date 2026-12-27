@@ -112,8 +112,9 @@ MatchLiveStateBundle unDirect(
       'planned_duration_minutes': 90,
       'half': mi,
       'elapsed_seconds': secondes,
-      'running_since':
-          etat == 'running' ? DateTime.now().toUtc().toIso8601String() : null,
+      'running_since': etat == 'running'
+          ? ServerClock.now().toUtc().toIso8601String()
+          : null,
       'score_as_grinta': nous,
       'score_adverse': eux,
       'events': const <Object>[],

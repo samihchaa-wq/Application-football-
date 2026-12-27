@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/utils/club_time.dart';
 // L'accueil, comparé à docs/refonte/sources/1-accueil.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,13 @@ import 'photo_outils.dart';
 const _heure = Duration(hours: 1);
 
 void main() {
+  // Il est 10h : « dans deux heures » reste aujourd'hui, même si l'essai tourne
+  // le soir.
+  setUp(() {
+    final jour = ServerClock.now().toClub();
+    onEst(ClubTime.wallClock(jour.year, jour.month, jour.day, 10));
+  });
+
   /// L'accueil dans l'appli, avec le menu du bas.
   Future<void> ouvre(
     WidgetTester t,
@@ -265,7 +273,7 @@ void main() {
     expect(find.text('En direct'), findsOneWidget);
     final la = DateTime.now();
     ServerClock.calibrate(
-      serverNow: la.add(const Duration(minutes: 2)),
+      serverNow: ServerClock.now().add(const Duration(minutes: 2)),
       sentAt: la,
       receivedAt: la,
     );
