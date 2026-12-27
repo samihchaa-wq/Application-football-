@@ -15,7 +15,7 @@ library;
 
 /// Version des CGU et de la politique de confidentialité acceptée à
 /// l'inscription. Format AAAA-MM-JJ.
-const String legalVersion = '2026-12-11';
+const String legalVersion = '2026-12-27';
 
 /// Version des conditions d'abonnement et de l'accord sur les données,
 /// acceptée par la personne qui crée un club. Format AAAA-MM-JJ.
@@ -225,18 +225,22 @@ const LegalDocument privacyPolicy = LegalDocument(
           'selon un accord écrit conforme à l’article 28 du RGPD.',
       'L’éditeur est lui-même responsable des données nécessaires à ton '
           'compte (connexion, e-mails de confirmation), à la sécurité du '
-          'service, aux journaux techniques et à la gestion des abonnements '
-          'des clubs.',
+          'service, aux journaux techniques, au compte des jours d’ouverture '
+          'et à la gestion des abonnements des clubs.',
     ]),
     LegalSection('Quelles données\u00A0?', [
       '• Compte : prénom, nom, identifiant de connexion, adresse e-mail '
           '(demandée à l’inscription ; un compte créé par un administrateur '
-          'peut ne pas en avoir), photo si tu en ajoutes une, ta déclaration '
-          'd’âge et la date à laquelle tu as accepté les conditions.',
+          'peut ne pas en avoir), photo si tu en ajoutes une, avatar si tu le '
+          'personnalises (peau, coupe, couleur des cheveux, barbe), ta '
+          'déclaration d’âge et la date à laquelle tu as accepté les '
+          'conditions.',
       '• Coordonnées facultatives : téléphone, si toi ou un administrateur '
           'du club le renseignez.',
       '• Vie du club : rôle, disponibilités et absences déclarées, '
           'participations aux matchs, statistiques, pronostics, votes, badges.',
+      '• Jours d’ouverture : la date des jours où tu ouvres l’application. Ni '
+          'l’heure, ni ce que tu y fais.',
       '• Coordonnées du club : nom, e-mail et téléphone de la personne à '
           'contacter, adresse et numéro d’immatriculation, saisis par les '
           'administrateurs.',
@@ -275,14 +279,20 @@ const LegalDocument privacyPolicy = LegalDocument(
           'gérer ses activités et ses membres.',
       '• Sécuriser le service et prévenir les abus : intérêt légitime de '
           'l’éditeur.',
-      '• Notifications et photo de profil : ton choix. Tu peux couper les '
-          'notifications ou retirer ta photo à tout moment.',
+      '• Compter les jours d’ouverture, pour tes badges et les gestes de ton '
+          'avatar sur l’accueil, et pour savoir, en chiffre global par club, '
+          'si l’application est utilisée : intérêt légitime de l’éditeur à '
+          'faire vivre le service.',
+      '• Notifications, photo de profil et avatar : ton choix. Tu peux couper '
+          'les notifications, retirer ta photo ou changer ton avatar à tout '
+          'moment.',
       '• Garder la preuve de ton acceptation des conditions : obligation de '
           'preuve de l’éditeur.',
     ]),
     LegalSection('Qui les voit\u00A0?', [
-      'Les membres actifs de ton club voient ton nom, ta photo et ta vie '
-          'sportive. Ton téléphone, si tu l’as renseigné (effaçable à tout '
+      'Les membres actifs de ton club voient ton nom, ta photo, ton avatar et '
+          'ta vie sportive. Ils ne voient pas tes jours d’ouverture, seulement '
+          'les badges gagnés et les gestes de ton avatar. Ton téléphone, si tu l’as renseigné (effaçable à tout '
           'moment depuis ton profil), n’est visible que de toi et des '
           'administrateurs, qui voient en plus tes absences et leur motif. '
           'Aucun autre club n’a accès à tes données. Les votes '
@@ -339,7 +349,7 @@ const LegalDocument privacyPolicy = LegalDocument(
           'son compte, son nom est remplacé par « Ancien joueur ». Pour toute '
           'autre demande, écrire à $_contactEmail.',
       'Quand ton compte est supprimé, tes données de compte sont effacées '
-          '(identifiant, e-mail, téléphone, photo, '
+          '(identifiant, e-mail, téléphone, photo, avatar, jours d’ouverture, '
           'pronostics, votes, préférences). Seul ce qui sert aux statistiques '
           'du club reste, sous le nom « Ancien joueur ».',
       'Si ton club arrête l’application, ses données sont gardées '
@@ -375,7 +385,8 @@ const LegalDocument privacyPolicy = LegalDocument(
     ]),
     LegalSection('Cookies et stockage', [
       'L’application n’utilise ni cookie publicitaire ni outil de mesure '
-          'd’audience. Elle garde seulement sur ton appareil ce qui est '
+          'd’audience ; les jours d’ouverture sont comptés sans rien déposer '
+          'sur ton appareil. Elle garde seulement sur ton appareil ce qui est '
           'nécessaire à son fonctionnement (session ouverte, préférences, '
           'copie locale du calendrier) : ce stockage ne demande pas de '
           'consentement.',

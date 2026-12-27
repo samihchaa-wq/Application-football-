@@ -73,6 +73,26 @@ void main() {
     }
   });
 
+  test('la politique dit ce que l’appli garde des visites et de l’avatar', () {
+    String paragraphe(String debut) => privacyPolicy.sections
+        .expand((section) => section.paragraphs)
+        .firstWhere((texte) => texte.startsWith(debut), orElse: () => '');
+
+    // Les jours comptés depuis novembre 2026, puis montrés par des badges.
+    expect(
+      paragraphe('• Jours d’ouverture'),
+      allOf(contains('Ni l’heure'), contains('ni ce que tu y fais')),
+    );
+    expect(paragraphe('• Compter les jours'), contains('intérêt légitime'));
+    // Le dessin choisi dit quelque chose de la personne : il est annoncé.
+    expect(paragraphe('• Compte :'), contains('avatar si tu le personnalises'));
+    final suppression = paragraphe('Quand ton compte est supprimé');
+    expect(suppression, contains('avatar'));
+    expect(suppression, contains('jours d’ouverture'));
+    // Un nouveau texte se fait accepter de nouveau.
+    expect(legalVersion.compareTo('2026-12-11'), greaterThan(0));
+  });
+
   testWidgets('la page affiche le document demandé', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
