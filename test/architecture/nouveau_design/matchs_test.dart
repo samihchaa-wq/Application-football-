@@ -291,6 +291,7 @@ void main() {
     WidgetTester t,
     Widget page, {
     double hauteur = 845,
+    bool premierPropose = true,
   }) async {
     onEst(_auj);
     ClubKits.setFromJson([
@@ -305,7 +306,7 @@ void main() {
           trim: Color(col),
           goalkeeperBody: const Color(0xFF168A52),
           goalkeeperTrim: const Color(0xFFFFFFFF),
-          enabled: true,
+          enabled: premierPropose || slot != JerseyOption.france,
         ).toJson(),
     ]);
     addTearDown(ClubKits.reset);
@@ -368,10 +369,40 @@ void main() {
     await attends(t);
   }
 
+  for (final (nom, premierPropose, touches, attendu) in [
+    ('le premier maillot du club est choisi d’avance', true, 0, 'france'),
+    ('un autre maillot se choisit d’un geste', true, 1, 'orange'),
+    ('un maillot retouché s’enlève', true, 2, null),
+    ('sans le premier, le suivant est choisi d’avance', false, 0, 'orange'),
+  ]) {
+    photographie(nom, (t) async {
+      await ouvre(
+        t,
+        const CalendarEntryFormPage(),
+        premierPropose: premierPropose,
+      );
+      if (!nouveau) return;
+      await touche(t, find.text('Adversaire'));
+      await t.tap(find.text('AS Montcornu'));
+      await attends(t);
+      for (var i = 0; i < touches; i++) {
+        await touche(t, find.text('Extérieur').last);
+      }
+      await t.tap(find.text('Ajouter le match'));
+      await attends(t);
+      expect(creation.envoi?['maillot'], attendu);
+      expect(creation.envoi?['domicile'], isTrue);
+    });
+  }
+
   photographie('créer un match', (t) async {
     await ouvre(t, const CalendarEntryFormPage());
     await photo(t, 'nouveau');
-    if (!nouveau) return;
+    if (!nouveau) {
+      // Design actuel : le coach choisit, comme avant.
+      expect(find.byKey(const ValueKey('jersey-selected-frame')), findsNothing);
+      return;
+    }
 
     // Sans adversaire, l'oubli est dit et ramené à l'écran.
     await t.tap(find.text('Ajouter le match'));
@@ -417,7 +448,8 @@ void main() {
       'adresse': '6 rue du Lavoir',
       'garde': false,
       'type': 'championnat',
-      'maillot': null,
+      // Le premier maillot du club, même à l'extérieur.
+      'maillot': 'france',
       'mode': ConvocationLaunchMode.automatic,
       'heure': 21,
     });

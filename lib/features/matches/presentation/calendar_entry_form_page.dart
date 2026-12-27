@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
@@ -152,6 +153,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   int? _championshipRound;
   String? _clubHomeAddress;
   JerseyOption? _selectedJersey;
+  bool _jerseyChosen = false;
+
+  /// Nouveau design : le premier maillot du club tant que le coach n'en a pas
+  /// choisi un autre, que le match soit à domicile ou non.
+  JerseyOption? get _jersey => _jerseyChosen || !NouveauDesign.actif
+      ? _selectedJersey
+      : ClubKits.enabled.firstOrNull?.slot;
   double? _oddsWin;
   double? _oddsDraw;
   double? _oddsLoss;
@@ -492,10 +500,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                         },
                   domicile: _isHome,
                   onDomicile: busy ? null : _changeVenue,
-                  maillot: _selectedJersey,
+                  maillot: _jersey,
                   onMaillot: busy
                       ? null
-                      : (option) => setState(() => _selectedJersey = option),
+                      : (option) => setState(() {
+                            _selectedJersey = option;
+                            _jerseyChosen = true;
+                          }),
                 ),
               NuitBulleQuand(
                 debut: _startsAt,
@@ -1331,7 +1342,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
               : _addressController.text.trim(),
           rememberAddressAsDefault: _rememberAddressAsDefault,
           matchType: _matchType,
-          jerseyNote: _selectedJersey?.id,
+          jerseyNote: _jersey?.id,
         );
         final chosenRound = _championshipRound;
         if (_isChampionship && chosenRound != null) {

@@ -28,7 +28,7 @@ La fusion attend le « oui » de Samih. Elle publie l'appli et applique trois ch
 - Joueur sans photo : silhouette grise. Minutes jouées toujours visibles sur le terrain du Live.
 - Fiche d'un paiement, côté gestionnaire : « Payé jusqu'au… », utile et déjà dans l'appli.
 - Formations plus nombreuses que sur la maquette. Rendez-vous 30 minutes avant, par défaut.
-- Création d'un match : aucun maillot choisi d'avance. Question posée à Samih.
+- Création d'un match : le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur (réponse de Samih).
 
 ## Avant d'allumer un vrai club
 

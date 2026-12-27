@@ -382,7 +382,7 @@ La colonne Flutter donne le nom de la photo, que refont les essais de `test/arch
 | `importer-lu` · Importer lu | `importer-lu` | — | Conforme. L'appli montre les vingt premiers matchs, et non quatre : c'est la seule vérification avant l'import. |
 | `modifier` · Modifier un match | `modifier` | Oui | Conforme. Différence voulue : le nombre de joueurs convoqués reste modifiable. |
 | `modifier-evenement` · Modifier un événement | `modifier-evenement` | Oui | Conforme. Différence voulue : le choix de la saison reste au-dessus du titre. |
-| `nouveau` · Créer un match | `nouveau` | Oui | Conforme, feuilles comprises (adversaire, jour, heure, stade). Aucun maillot n'est choisi d'avance, comme dans l'ancienne appli. |
+| `nouveau` · Créer un match | `nouveau` | Oui | Conforme, feuilles comprises (adversaire, jour, heure, stade). Le premier maillot du club est choisi d'avance. |
 | `nouveau-rempli` · Nouveau rempli | `nouveau-rempli` | Oui | Conforme. |
 | `passe` · Match passé | `passe` | Oui | Conforme, feuilles comprises. |
 | `passe-compo` · Passé composition | `passe-compo-remplie` | — | Conforme. Les dispositifs sont ceux de l'appli, plus nombreux. |

@@ -116,7 +116,11 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi
   (`docs/refonte/ETAT.md`), sans bandeau ni chaussure de couleur (27/12).
 - **Badges « jours sur l'appli »** : les quatre se font avec le nouveau
-  design, pas plus tard (27/12).
+  design, pas plus tard. Celui qui en gagne un reçoit la notification
+  « nouveau badge », comme pour les autres (27/12).
+- **Maillot d'un nouveau match** : pas de maillot « à domicile ». Le maillot 1
+  du club est choisi d'avance, où que l'on joue ; le coach peut en prendre un
+  autre (27/12).
 
 ## Données et sécurité
 - Aucune écriture sur la base, les secrets ou les comptes d'AS Grinta

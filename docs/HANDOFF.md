@@ -6,7 +6,8 @@
 
 - **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9. Tout est dans la PR #660, en brouillon.
 - **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique.
-- **Questions posées, sans réponse** : 1. prévenir par une notification quand un de ces quatre badges tombe (proposé : oui) ; 2. maillot « Domicile » choisi d'avance à la création d'un match, comme sur la maquette (proposé : non, le coach choisit).
+- **Réponses de Samih (27 décembre)** : un badge « jours sur l'appli » gagné envoie la notification habituelle (déjà le cas ; rien pour les jours rattrapés à l'allumage) ; à la création d'un match, le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur.
+- **Question posée, sans réponse** : le premier maillot d'un nouveau club s'appelle « Domicile » ; l'appeler « Maillot 1 » ? (proposé : oui).
 - **Reste** : essai sur un vrai téléphone, « oui » de Samih pour fusionner, puis club de démonstration. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
