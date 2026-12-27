@@ -11,6 +11,8 @@ void main() {
   for (final (essai, quoi) in [
     ('bresilienne', 'Le jonglage suit la règle des niveaux'),
     ('mouvement', 'Les gestes ne plient aucun membre à l\'envers'),
+    ('face', 'Le joueur local reste de face dans le cercle'),
+    ('appuis', 'Les appuis restent stables de 30 à 120 Hz'),
     ('sans3d', 'Sans 3D, les joueurs gardent leurs cheveux et leur visage'),
   ]) {
     test(quoi, () async {

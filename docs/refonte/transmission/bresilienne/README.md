@@ -8,17 +8,18 @@ Les mêmes petits personnages, leur silhouette et leur tenue. Travailler le mouv
 
 À plusieurs, une possession dure de 1 au niveau du joueur en touches. En une touche, choisir directement un renvoi compatible. Dès deux touches, réception puis renvoi, avec zéro à trois gestes sur place entre les deux. Un blocage puis sa libération comptent ensemble. Le niveau 5 permet une passe directe. Le mode solo possède sa propre logique. Laisser le générateur choisir les enchaînements compatibles.
 
-## Catalogue cumulatif vérifié dans PALIERS
+## Reprise sur la branche de Claude · V6
 
-Chaque ligne indique les nouveautés. Le niveau affiché vaut l’indice interne + 1. La [fonction get_match_avatars](../../../../supabase/migrations/20261225110000_avatars_des_joueurs.sql) utilise les jours distincts d’ouverture de l’application. Le [dépôt Flutter](../../../../lib/features/avatar/data/avatar_repository.dart) borne le niveau de 0 à 4.
+Base de travail [11cebe1](https://github.com/samihchaa-wq/Application-football-/commit/11cebe1c044861b9439d5b79e3d0b4d99b479926). Cette version contient déjà les changements de mouvement et de vue locale de la V5. Éviter de réappliquer le commit 08280b2 de la PR 660 ou de remplacer en bloc les scripts par ceux de cette PR. Préserver en particulier les paliers, le dessin de secours, les tenues sans accessoire de niveau et la transition entre l’accueil et la fiche du match.
 
-| Niveau | Jours minimum | Touches maximum | Réception | Sur place | Renvoi |
-|---|---:|---:|---|---|---|
-| 1 | 0 | 1 | Cuisse (`cuisse`), Cou-de-pied (`pied`), Intérieur du pied (`interieur`) | Jongle du pied droit (`droit`), Jongle du pied gauche (`gauche`), Cuisse (`cuisse`) | Cou-de-pied (`pied`), Cuisse (`cuisse`), Tête (`tete`) |
-| 2 | 10 | 2 | Poitrine (`poitrine`), Tête (`tete`), Extérieur du pied (`exterieur`) | Blocage du pied (`pose`) | Extérieur du pied (`exterieur`), Pichenette (`pichenette`), Volée (`volee`), Tête sautée (`teteSautee`), Passe sans regarder (`aveugle`) |
-| 3 | 20 | 3 | Épaule (`epaule`), Pied croisé (`croise`), Contrôle en suspension (`suspension`) | Tour du monde (`tour`), Blocage intérieur (`poseInterne`), Entre les genoux (`genoux`), Blocage de nuque (`nuque`), Épaule (`epaule`) | Talonnade (`talon`), Aile de pigeon (`pigeon`), Épaule (`epaule`) |
-| 4 | 50 | 4 | Épaule opposée (`opposee`), Contrôle de nuque (`amortiNuque`) | Tour du monde inversé (`inverse`), Crossover (`crossover`), Hop the world (`hop`), Blocage extérieur (`poseExterne`), Équilibre sur le front (`front`), Clipper (`clipper`) | Coup du foulard (`foulard`), Volée en pivot (`pivot`), Talonnade sautée (`talonSaute`) |
-| 5 | 100 | 5 | — | Double tour du monde (`doubleTour`), Roulette sur la nuque (`roulette`) | Coup du scorpion (`scorpion`), Ciseau latéral (`ciseau`), Bicyclette (`bicyclette`) |
+- Chaque appareil place son joueur disponible en haut du cercle en conservant ses voisins. Il reste libre de s’ouvrir de trois quarts. La simulation de la balle est locale. La posture au repos utilise `attitude` pour laisser `att` à la liste d’attente.
+- Les empreintes restent en coordonnées du terrain. Le receveur avance, plante un appui puis ajuste sa position après le contrôle. Le point d’arrivée du ballon est fixé au départ. Le renvoi déclenche une reprise d’équilibre et un retour en deux pas.
+- La frappe, l’amorti et les retombées ont des mouvements distincts. Les bras, le bassin et le regard travaillent en décalé. Les partenaires peuvent faire signe et réagir après une acrobatie. Les ombres des membres et de la balle partagent une seule passe de dessin en 3D.
+- Sur téléphone, vérifier la réaction après une passe courte, le dégagement de la nuque, les tours, les retombées et le cadrage d’une balle haute. Ouvrir le même match sur deux comptes, vérifier le joueur local, une promotion et le passage vers la fiche du match. Observer la cadence avec un effectif complet.
+
+## Catalogue et progression
+
+La [règle validée](../../ETAT.md) et les tableaux `PALIERS` et `NIVEAUX` de [terrain.js](../../sources/1-accueil/terrain.js) font référence pour le solo et le groupe. Les paliers de la branche de Claude sont conservés. [Le test de progression](../../sources/1-accueil/essais/bresilienne.cjs) vérifie séparément le solo et le groupe. Le dépôt Flutter utilise les indices 0 à 4.
 
 11 réceptions, 17 gestes sur place et 17 renvois donnent 45 entrées et 38 identifiants distincts. Les catégories partagent certains gestes. Au niveau 1, seul le renvoi direct est possible en groupe. Après un tour, le pied reprend la balle. Éviter les blocages successifs. Le renvoi direct exclut les gestes arrière, la bicyclette, le ciseau et le foulard.
 
@@ -42,6 +43,10 @@ Chaque ligne indique les nouveautés. Le niveau affiché vaut l’indice interne
 D=docs/refonte/sources/1-accueil
 node "$D/essais/bresilienne.cjs"
 node "$D/essais/mouvement.cjs"
+node "$D/essais/face.cjs"
+node "$D/essais/appuis.cjs"
+node "$D/essais/sans3d.cjs"
+node test/web/passage.cjs
 cmp "$D/scene3d.js" web/pelouse/scene3d.js
 # En cas de modification des sources, reconstruire et examiner les écarts
 python3 docs/refonte/sources/construire.py "$D" /tmp/accueil-petit-filet.html
@@ -49,4 +54,4 @@ git diff -- "$D/scene3d.js"
 diff -u docs/refonte/valides/1-accueil.html /tmp/accueil-petit-filet.html
 ```
 
-Dernier contrôle local réussi, 25 000 séquences, 640 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos V1 à V4 restent dans sa bibliothèque privée.
+Dernier contrôle local réussi, 25 000 séquences, 726 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos restent dans la bibliothèque privée de Samih.

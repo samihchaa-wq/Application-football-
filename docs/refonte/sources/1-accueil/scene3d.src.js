@@ -109,7 +109,7 @@ function construire(){
   R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
   const sol=new T.Mesh(new T.PlaneGeometry(900,900).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));sol.renderOrder=-1;sc.add(sol);
   R.G=pieces(3200,16,3);R.H=pieces(700,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
-  ballon();buts();anneaux();numeros();confettis();poudres();jets();
+  ballon();buts();ombres();anneaux();numeros();confettis();poudres();jets();
   return R}
 
 function ballon(){ /* vingt faces blanches, douze noires, coutures */
@@ -187,6 +187,56 @@ function buts(){ /* poteaux ronds et filet */
 
 /* le vert de « Présent » */
 const VERT='#43e894';
+/* Une seule passe instanciée pour les ombres du cercle. Le pied et
+   sa projection coïncident au sol. Plus le membre s'élève, plus le
+   contour s'adoucit. Les silhouettes restent liées aux articulations. */
+function ombres(){
+ const N=48*16+1,g=new T.PlaneGeometry(2,2).rotateX(-PI/2);
+ const forme=new T.InstancedBufferAttribute(new Float32Array(N*4),4);
+ g.setAttribute('aO',forme);
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,
+  vertexShader:`attribute vec4 aO;varying vec4 o;varying vec2 p;
+   void main(){o=aO;p=position.xz*vec2(aO.x+aO.y+aO.z,aO.y+aO.z);
+   gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec4 o;varying vec2 p;
+   void main(){vec2 v=vec2(max(0.,abs(p.x)-o.x),p.y);
+   float d=length(v),a=max(o.z,.65*fwidth(d));
+   float k=1.-smoothstep(o.y-a,o.y+a,d);
+   gl_FragColor=vec4(.001,.008,.009,k*o.w);
+   #include <colorspace_fragment>
+   }`});
+ const M=new T.InstancedMesh(g,m,N),mat=new T.Matrix4();
+ M.frustumCulled=false;M.count=0;M.renderOrder=1;R.sc.add(M);
+ const trace=(x,z,u,v,r,flou,op)=>{
+  if(M.count>=N||op<.004)return;
+  const dx=u-x,dz=v-z,l=hyp(dx,dz),ca=l?dx/l:1,sa=l?dz/l:0;
+  const a=l*.5+r+flou,b=r+flou;
+  mat.set(ca*a,0,-sa*b,(x+u)*.5,0,1,0,.026,sa*a,0,ca*b,(z+v)*.5,0,0,0,1);
+  forme.setXYZW(M.count,l*.5,r,flou,op);
+  M.setMatrixAt(M.count++,mat);
+ };
+ const segment=(o,a,b,r,type)=>{
+  const C=Math.cos(o.d),S=Math.sin(o.d),s=o.s;
+  const h=a[1]+o.y,k=b[1]+o.y,H=Math.max(0,(h+k)/2);
+  const x=o.x+s*(a[2]*C-a[0]*S),z=o.z+s*CO*(a[0]*C+a[2]*S);
+  const u=o.x+s*(b[2]*C-b[0]*S),v=o.z+s*CO*(b[0]*C+b[2]*S);
+  // Ombre portée et occlusion de proximité au ras de la semelle.
+  trace(x+.42*s*h,z+.225*s*h,u+.42*s*k,v+.225*s*k,
+    s*r,s*(.045+.085*H),type===2?.22:type===1?.26:.145);
+  if(type===1)trace(x,z,u,v,s*.078,s*(.079+H*.23),.53*(1-smooth(.048,.29,H)));
+ };
+ R.ombres={segment,debut(ya){M.count=0;M.rotation.y=ya},
+  fin(c,b,cs,sn){
+   if(c.mode==='cercle'&&b.vu>.02){
+    const s=c.Tj,h=b.z/s,rb=.125*s*c.gB;
+    const x=b.x*cs-b.y*sn,z=b.x*sn+b.y*cs;
+    const X=x+.19*b.z,Z=z+.135*b.z;
+    trace(X,Z,X,Z,rb*b.vu,s*(.035+.087*h),b.vu*(.56-.30*smooth(0,1.85,h)));
+   }
+   M.visible=M.count>0;M.instanceMatrix.needsUpdate=forme.needsUpdate=true;
+  }};
+}
+
 function anneaux(){ /* les places libres, en pointillé sur l'herbe ; et sous ton joueur, un cercle plein bordé de sombre (opacité de 2 à 3) */
   const N=40,g=new T.PlaneGeometry(2,2).rotateX(-PI/2),a=new T.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('aC',a);
   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:R.u.uTemps},vertexShader:'attribute vec4 aC;varying vec4 c;varying vec2 p;void main(){c=aC;p=position.xz;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -267,7 +317,7 @@ Object.assign(PF.terrain,{
   /* le cercle, entre les quatre boutons. En haut, la place d'un joueur debout ; en bas, celle de ses pieds.
      Le traceur de lignes est seul : on ne garde que la place qu'il lui faut là où il est, et la vue s'approche quand il descend */
   const debout=c.mode==='cercle'||c.traceur,t=c.taille(),libre=c.mode==='horloge'?.75:.5,y=c.traceur&&!c.traceur.part?Math.cos(c.arc*TAU-.80*c.Tj/RAYON)*RAYON:0,
-   ha=c.mode==='cercle'?1.60*t*SI:c.traceur?Math.max(libre,y+1.60*t*SI-RAYON):libre,ba=c.mode==='cercle'?.24*t:c.traceur?Math.max(libre,.24*t-y-RAYON):libre,l=RAYON+(debout?.40*t:.3);
+   ha=c.mode==='cercle'?(c.moi?.role==='rond'&&c.moi.toi?2.24:1.60)*t*SI:c.traceur?Math.max(libre,y+1.60*t*SI-RAYON):libre,ba=c.mode==='cercle'?.24*t:c.traceur?Math.max(libre,.24*t-y-RAYON):libre,l=RAYON+(debout?.40*t:.3);
   const p=Math.min(z.h/(2*RAYON+ha+ba),W*(debout?.335:.325)/l),v={x:0,z:0,pxm:p,ya:0,f,cy:z.y+z.h/2+(ha-ba)/2*p};
   if(c.mode==='horloge'&&c.coupB&&c.coupB.p>1&&c.coupB.nous)v.pxm*=1.045;
   return v},
@@ -328,16 +378,32 @@ Object.assign(PF.terrain,{
    /* Le pivot anime les pas. Seule posture() pilote les membres pendant une touche. */
    {const L=j.ge||(j.ge=[]);
     j.piv=lerp(j.piv||0,smooth(.9,3.2,Math.abs(j.vd||0))*(1-j.run),Math.min(1,dt*12));j.fo+=j.piv*11*dt;if(L.length)j.ge=L.filter(e=>t<e.tf+1.35)}
-   const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
+   // Préparer la réception sans attendre l'impact. L'anticipation
+   // du regard diminue à proximité du contact et pendant une retenue.
+   if(c.mode==='cercle'&&j.role==='rond'){
+    // Seul le destinataire pressenti fait signe. Les autres s'ouvrent
+    // et se mettent sur les appuis quand le ballon passe à proximité.
+    const libre=b.vers!==j&&b.chez!==j&&j.arr;
+    const appelle=libre&&b.cible===j&&c.j.length>2;
+    const avance=appelle?Math.sin(j.d)*(b.x-j.x)-Math.cos(j.d)*(b.y-j.y):0;
+    j.signal=lerp(j.signal||0,appelle?(avance>0?1:-1):0,1-Math.exp(-dt*(appelle?6.2:10)));
+    const ecart=hyp(b.x-j.x,b.y-j.y)/c.Tj;
+    const pret=libre&&b.m==='air'?1-smooth(.8,2.83,ecart):0;
+    j.intention=lerp(j.intention||0,appelle?1:pret,1-Math.exp(-dt*6.7));
+   }
+   const cible=b.m==='air'&&b.vers===j;
+   j.ouverture=lerp(j.ouverture||0,cible?1:0,1-Math.exp(-dt*(cible?8:5)));
+   const avance=b.m==='air'?.078*smooth(.06,.32,(b.e?.tc??t)-t):0;
+   const a=Math.atan2(b.y-j.y+(avance?(b.y1-b.y0)*avance/b.T:0),b.x-j.x+(avance?(b.x1-b.x0)*avance/b.T:0))-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
    j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
-   const regard=clamp(Math.atan2(b.z/c.Tj-1.08,.64+distance),-.48,.6);
+   const regard=clamp(Math.atan2((b.z+(avance?avance*(b.vz-b.g*(b.t+avance*.5)):0))/c.Tj-1.08,.64+distance),-.48,.6);
    j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
-   if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.att=j===c.co?(j.attT+=4,j.att===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
-   const at=c.traceur&&j===c.traceur.j?1:j.role==='rond'&&(b.vers===j||b.chez===j)?0:j.att;j.aw=j.aw||[0,1,2,3,4].map(i=>i===at?1:0);for(let i=0;i<5;i++)j.aw[i]+=((i===at?1:0)-j.aw[i])*Math.min(1,dt*7)}
+   if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.attitude=j===c.co?(j.attT+=4,j.attitude===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
+   const at=c.traceur&&j===c.traceur.j?1:j.role==='rond'&&(b.vers===j||b.chez===j)?0:j.attitude;j.aw=j.aw||[0,1,2,3,4].map(i=>i===at?1:0);for(let i=0;i<5;i++)j.aw[i]+=((i===at?1:0)-j.aw[i])*Math.min(1,dt*7)}
   /* confettis */
   for(const q of R.cf){q.t+=dt;const f=Math.exp(-1.5*dt);q.vx*=f;q.vz*=f;q.vy=Math.max(-2.6*q.e,q.vy-13*q.e*dt);q.x+=(q.vx+Math.sin(q.t*4+q.r)*1.1*q.e)*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<.06){q.y=.06;q.pose=1}}R.cf=R.cf.filter(q=>q.t<q.d);
   /* poussière de craie */
@@ -382,11 +448,13 @@ Object.assign(PF.terrain,{
   const b=c.b,fin=c.Tj*k>15;
   /* les personnages se tiennent droits à l'écran, même quand le terrain est couché : on les pose dans le repère de l'écran */
   const ya=c.V.ya.x,cs=Math.cos(ya),sn=Math.sin(ya),ici=(x,z)=>[x*cs-z*sn,x*sn+z*cs],P3=(x,h,z)=>{const[X,Z]=ici(x,z);return pose3(X,h,Z)};for(const m of[G.M,G.B,R.H.M,R.H.B,R.num])m.rotation.y=ya;
+  R.ombres.debut(ya);
   const volumes=c.mode==='cercle'&&b.vu>.02?volumesBallon(c,b,cs,sn):null;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
    const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
+   if(c.mode==='cercle'&&j.role==='rond')o.ombre=R.ombres.segment;
    posture(c,j,o);corps(o);
    if(!seul&&nn<47){{const[r,h,f]=o.axe,q=(coach?.33:.225)*s,l=(coach?.33:.235)*s;m4.set(r[0]*q,h[0]*l,f[0]*q,o.dos[0],r[1]*q,h[1]*l,f[1]*q,o.dos[1],r[2]*q,h[2]*l,f[2]*q,o.dos[2],0,0,0,1);R.num.setMatrixAt(nn,m4)}const T1=j.ten,q=j.oc>.5,k=C(q?'#14211a':T1.n),b=C(q?T1.z:T1.m);R.numC.setXYZW(nn,k.r,k.g,k.b,coach?31:(j.num-1)%31);R.numO.setXYZ(nn,b.r,b.g,b.b);nn++}
    if(trace)machine(G,{x:jx,y:jz,d},s)});
@@ -403,6 +471,7 @@ Object.assign(PF.terrain,{
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
   if(volumes)volumes.placer(B);
+  R.ombres.fin(c,b,cs,sn);
   if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);
   /* confettis */
@@ -487,6 +556,12 @@ PF.terrain.aplat=function(){
     const M=[[[P(-.88,.42),P(-.88,.50)],.44,'#2f3d38'],[[P(-1.02,.72),P(-.74,.72)],.13,'#d71932'],[[P(-.6,.32),P(.62,.32)],.20,'#46545b'],[[P(-.56,.55),P(-.62,.92)],.13,NOIR],[[P(.02,.14),P(.22,.14)],.26,'#a80f24'],[[P(.22,.47),P(.64,.44)],.36,'#d71932'],[[P(-.32,.52),P(.04,.50),P(.06,.32)],.13,o.f],[[P(-.34,.66),P(-.32,.86)],.30,o.m],[[P(-.28,.86),P(-.06,.80)],.09,j.peau]];
     for(const[a,w]of M)trait(a,w*u+1.6,NOIR);for(const[a,w,h]of M)trait(a,w*u,h);for(const[a,w]of[[-.42,.25],[.50,.155]]){rond(a,w,w,NOIR);rond(a,w,w*.5,'#f3efe2');rond(a,w,w*.18,'#d71932')}
     const T0=P(-.32,1.18);x.beginPath();x.arc(...T0,.20*u+.8,0,TAU);x.fillStyle=NOIR;x.fill();x.beginPath();x.arc(...T0,.20*u,0,TAU);x.fillStyle=j.peau;x.fill();x.beginPath();x.arc(...T0,.20*u,PI*(g>0?.7:1.05),PI*(g>0?1.95:2.3));x.fillStyle=j.ch;x.fill()};
+  if(c.mode==='cercle'){
+    // Dans le rendu de secours, conserver un contact au sol lisible.
+    const ombre=(X,Y,r,a)=>{x.beginPath();x.ellipse(X,Y,r,.52*r,0,0,TAU);x.fillStyle='rgba(0,17,14,'+a+')';x.fill()};
+    for(const j of c.fig)if(j.role==='rond'&&c.t>=j.w)ombre(...c.S(j.x,j.y),.315*c.Tj*k,.29);
+    if(b.vu>.02)ombre(...c.S(b.x,b.y),.14*c.Tj*k*b.vu,.49/(1+b.z/c.Tj*.64));
+  }
   const L=c.fig.filter(j=>!(j.w&&c.t<j.w)).map(j=>[j.y,()=>{
     if(j.assis){tracteur(j);return}
     const[X,Y]=c.S(j.x,j.y),u=c.Tj*(j.gr||1)*Math.max(.04,j.s.x)*k,t=j.ten,f=Math.sin(j.fo||0)*(j.run||0)*.16,P=(a,h)=>[X+a*u,Y-h*u],dos=Math.sin(j.d)<-.3,m=j.oc>.5?'#ffe14d':t.m;
