@@ -241,6 +241,12 @@ class JeuNuit extends StatelessWidget {
     required this.equipe,
     this.choix,
     this.pied,
+    this.dehors = const EdgeInsets.fromLTRB(
+      NuitMesures.espace,
+      0,
+      NuitMesures.espace,
+      NuitMesures.espace,
+    ),
     super.key,
   });
 
@@ -249,18 +255,13 @@ class JeuNuit extends StatelessWidget {
 
   /// Les boutons au bas du banc.
   final List<Widget>? pied;
+  final EdgeInsets dehors;
 
   static const _ecart = 8.0;
 
   @override
   Widget build(BuildContext context) {
     final terrain = TerrainNuit(equipe: equipe, choix: choix);
-    const dehors = EdgeInsets.fromLTRB(
-      NuitMesures.espace,
-      0,
-      NuitMesures.espace,
-      NuitMesures.espace,
-    );
     if (boutonsDessous(context)) {
       // Texte très agrandi : le banc passe sous le terrain.
       return Padding(
@@ -548,7 +549,8 @@ class _BancGauche extends StatelessWidget {
           context,
           const Duration(milliseconds: 150),
         ),
-        padding: const EdgeInsets.symmetric(vertical: 5),
+        // La couronne de l'Homme du match dépasse au-dessus de sa photo.
+        padding: EdgeInsets.only(top: e.isMotm ? 20 : 7, bottom: 4),
         decoration: BoxDecoration(
           color: choisi ? NuitCouleurs.rouge : NuitCouleurs.rouge.withAlpha(0),
           borderRadius: BorderRadius.circular(18),
@@ -583,7 +585,7 @@ class _BancGauche extends StatelessWidget {
                       if (passage != null)
                         Positioned(
                           left: milieu + 5,
-                          top: -5,
+                          top: -6,
                           child: PassageNuit(passage.$1, passage.$2),
                         ),
                     ],

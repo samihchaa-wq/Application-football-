@@ -6,7 +6,6 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 
 /// La page d'un match terminé, dans le nouveau design : les remplaçants à
@@ -27,57 +26,23 @@ class CompoTermineeNuit extends StatelessWidget {
   final List<MatchCompositionEntry> banc;
   final ValueChanged<MatchCompositionEntry>? surJoueur;
 
-  static const _ecart = 8.0;
-
   @override
   Widget build(BuildContext context) {
     final equipe = EquipeNuit.lecture(onze, banc: banc, surJoueur: surJoueur);
     final tous = [...onze, ...banc];
-    final Widget jeu;
-    if (banc.isEmpty) {
-      jeu = Padding(
-        padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-        child: TerrainNuit(equipe: equipe),
-      );
-    } else if (compoDessous(context)) {
-      // Texte très agrandi : le banc passe sous le terrain.
-      jeu = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TerrainNuit(equipe: equipe),
-          const SizedBox(height: 8),
-          _banc(double.infinity, 0),
-          const SizedBox(height: NuitMesures.espace),
-        ],
-      );
-    } else {
-      jeu = Padding(
-        padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: LayoutBuilder(
-              builder: (context, c) {
-                final gauche = largeurBancNuit(context, banc);
-                final terrain = c.maxWidth - gauche - _ecart;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: _ecart,
-                  children: [
-                    _banc(gauche, terrain / TerrainNuit.forme),
-                    Expanded(child: TerrainNuit(equipe: equipe)),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        jeu,
+        if (banc.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: NuitMesures.espace),
+            child: TerrainNuit(equipe: equipe),
+          )
+        else
+          JeuNuit(
+            equipe: equipe,
+            dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
+          ),
         LegendeNuit(
           buts: tous.any((e) => e.goals > 0),
           passes: tous.any((e) => e.assists > 0),
@@ -94,100 +59,6 @@ class CompoTermineeNuit extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _banc(double largeur, double haut) => Container(
-        width: largeur,
-        constraints: BoxConstraints(minHeight: haut),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: NuitTeinte.ardoise.fond,
-          borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              color: NuitTeinte.ardoise.bandeau,
-              constraints: const BoxConstraints(minHeight: 36),
-              alignment: Alignment.center,
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Banc ${banc.length}',
-                  textAlign: TextAlign.center,
-                  style: NuitTexte.texte,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(5, 5, 5, 6),
-              child: haut == 0
-                  ? GrilleNuit(
-                      colonnes: 4,
-                      min: 68,
-                      cases: [for (final e in banc) _joueur(e)],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [for (final e in banc) _joueur(e)],
-                    ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _joueur(MatchCompositionEntry e) {
-    const taille = 40.0;
-    final nom = e.displayName.trim();
-    final contenu = ExcludeSemantics(
-      child: Padding(
-        padding: EdgeInsets.only(top: e.isMotm ? 17 : 7, bottom: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 3,
-          children: [
-            SizedBox(
-              height: taille,
-              child: LayoutBuilder(
-                builder: (context, c) => Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    PhotoNuit(
-                      entree: e,
-                      taille: taille,
-                      gardien: e.isGoalkeeper,
-                      petite: .86,
-                    ),
-                    ...ReperesNuit.autour(
-                      e,
-                      Offset(c.maxWidth / 2, taille / 2),
-                      taille,
-                      banc: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Text(
-              nom,
-              textAlign: TextAlign.center,
-              style: NuitTexte.texte.copyWith(height: 19 / 18),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Semantics(
-      container: true,
-      button: surJoueur != null,
-      label: [nom, 'banc', ...ReperesNuit.dit(e)].join(', '),
-      child: surJoueur == null
-          ? contenu
-          : NuitAppui(onTap: () => surJoueur!(e), child: contenu),
     );
   }
 }

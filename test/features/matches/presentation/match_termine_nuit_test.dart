@@ -16,12 +16,14 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/admin_match_options_button.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 const _id = 'match-1';
@@ -77,7 +79,10 @@ const _onze = [
   ('Yanis', .5, .9, 0, 0),
 ];
 
-MatchComposition _compo() => MatchComposition.tryFromRpc({
+MatchComposition _compo([
+  List<String> banc = const ['Driss', 'Thomas Pe.', 'Baptiste', 'Rayan'],
+]) =>
+    MatchComposition.tryFromRpc({
       'match_id': _id,
       'status': 'published',
       'entries': [
@@ -95,8 +100,7 @@ MatchComposition _compo() => MatchComposition.tryFromRpc({
             'is_goalkeeper': n == 'Yanis',
             'sort_order': i,
           },
-        for (final (i, n)
-            in ['Driss', 'Thomas Pe.', 'Baptiste', 'Rayan'].indexed)
+        for (final (i, n) in banc.indexed)
           {
             'participant_id': 'b$i',
             'season_player_id': 'sb$i',
@@ -270,6 +274,104 @@ void main() {
     }
     expect(t.takeException(), isNull);
     await finDuDelai(t);
+  });
+
+  /// Le terrain et chaque remplaçant, depuis le coin du bloc.
+  Future<Map<String, Rect>> places(WidgetTester t, Widget jeu) async {
+    await t.pumpWidget(_appli(
+      Scaffold(body: ListView(children: [jeu])),
+      const [],
+    ));
+    await t.pumpAndSettle();
+    final coin = t.getTopLeft(find.byType(ListView));
+    return {
+      'terrain': t.getRect(find.byType(TerrainNuit)).shift(-coin),
+      for (final n in ['Driss', 'Thomas Pe.', 'Baptiste', 'Rayan'])
+        n: t
+            .getRect(find.byWidgetPredicate(
+              (w) => w is PhotoNuit && w.entree.displayName == n,
+            ))
+            .shift(-coin),
+    };
+  }
+
+  testWidgets('le banc et le terrain sont à la même place que dans la saisie',
+      (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final compo = _compo();
+    final onze = compo.entriesFor(MatchCompositionZone.field);
+    final banc = compo.entriesFor(MatchCompositionZone.bench);
+    final equipe = EquipeNuit.lecture(onze, banc: banc);
+    final choix = ChoixNuit();
+    addTearDown(choix.dispose);
+    final saisie = await places(
+      t,
+      JeuNuit(
+        choix: choix,
+        equipe: EquipeNuit(
+          places: equipe.places,
+          onze: equipe.onze,
+          banc: banc,
+          live: const ReperesLive(),
+          surPlace: (_, __) {},
+          surBanc: (_) {},
+        ),
+      ),
+    );
+    final fini = await places(
+      t,
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
+        child: CompoTermineeNuit(onze: onze, banc: banc),
+      ),
+    );
+    expect(fini, saisie);
+    // Une case du banc fait 73 points de haut, sa photo est à 7 du haut.
+    expect(saisie['Driss']!.top, 36 + 5 + 7);
+    expect(saisie['Thomas Pe.']!.top - saisie['Driss']!.top, 73);
+  });
+
+  testWidgets('la couronne d’un remplaçant pousse sa photo', (t) async {
+    final compo = _compo();
+    final banc = [
+      for (final e in compo.entriesFor(MatchCompositionZone.bench))
+        e.displayName == 'Driss' ? e.copyWith(isMotm: true) : e,
+    ];
+    final p = await places(
+      t,
+      CompoTermineeNuit(
+        onze: compo.entriesFor(MatchCompositionZone.field),
+        banc: banc,
+      ),
+    );
+    expect(p['Driss']!.top, 36 + 5 + 20);
+  });
+
+  testWidgets('un long banc : le terrain reste à l’écran', (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 700));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final compo = _compo([for (var i = 0; i < 14; i++) 'Un $i']);
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await t.pumpWidget(_appli(
+      Scaffold(
+        body: ListView(
+          controller: page,
+          children: [
+            CompoTermineeNuit(
+              onze: compo.entriesFor(MatchCompositionZone.field),
+              banc: compo.entriesFor(MatchCompositionZone.bench),
+            ),
+          ],
+        ),
+      ),
+      const [],
+    ));
+    await t.pumpAndSettle();
+    page.jumpTo(300);
+    await t.pump();
+    expect(t.getTopLeft(find.byType(PelouseNuit)).dy, 0);
   });
 
   testWidgets('match annulé : la page le dit et ne propose rien', (t) async {
