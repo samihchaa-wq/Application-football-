@@ -267,7 +267,7 @@ Object.assign(PF.terrain,{
   /* le cercle, entre les quatre boutons. En haut, la place d'un joueur debout ; en bas, celle de ses pieds.
      Le traceur de lignes est seul : on ne garde que la place qu'il lui faut là où il est, et la vue s'approche quand il descend */
   const debout=c.mode==='cercle'||c.traceur,t=c.taille(),libre=c.mode==='horloge'?.75:.5,y=c.traceur&&!c.traceur.part?Math.cos(c.arc*TAU-.80*c.Tj/RAYON)*RAYON:0,
-   ha=c.mode==='cercle'?1.60*t*SI:c.traceur?Math.max(libre,y+1.60*t*SI-RAYON):libre,ba=c.mode==='cercle'?.24*t:c.traceur?Math.max(libre,.24*t-y-RAYON):libre,l=RAYON+(debout?.40*t:.3);
+   ha=c.mode==='cercle'?(c.moi?.role==='rond'&&c.moi.toi?2.24:1.60)*t*SI:c.traceur?Math.max(libre,y+1.60*t*SI-RAYON):libre,ba=c.mode==='cercle'?.24*t:c.traceur?Math.max(libre,.24*t-y-RAYON):libre,l=RAYON+(debout?.40*t:.3);
   const p=Math.min(z.h/(2*RAYON+ha+ba),W*(debout?.335:.325)/l),v={x:0,z:0,pxm:p,ya:0,f,cy:z.y+z.h/2+(ha-ba)/2*p};
   if(c.mode==='horloge'&&c.coupB&&c.coupB.p>1&&c.coupB.nous)v.pxm*=1.045;
   return v},
@@ -328,16 +328,21 @@ Object.assign(PF.terrain,{
    /* Le pivot anime les pas. Seule posture() pilote les membres pendant une touche. */
    {const L=j.ge||(j.ge=[]);
     j.piv=lerp(j.piv||0,smooth(.9,3.2,Math.abs(j.vd||0))*(1-j.run),Math.min(1,dt*12));j.fo+=j.piv*11*dt;if(L.length)j.ge=L.filter(e=>t<e.tf+1.35)}
-   const a=Math.atan2(b.y-j.y,b.x-j.x)-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
+   // Préparer la réception sans attendre l'impact. L'anticipation
+   // du regard diminue à proximité du contact et pendant une retenue.
+   const cible=b.m==='air'&&b.vers===j;
+   j.ouverture=lerp(j.ouverture||0,cible?1:0,1-Math.exp(-dt*(cible?8:5)));
+   const avance=b.m==='air'?.078*smooth(.06,.32,(b.e?.tc??t)-t):0;
+   const a=Math.atan2(b.y-j.y+(avance?(b.y1-b.y0)*avance/b.T:0),b.x-j.x+(avance?(b.x1-b.x0)*avance/b.T:0))-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
    j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
-   const regard=clamp(Math.atan2(b.z/c.Tj-1.08,.64+distance),-.48,.6);
+   const regard=clamp(Math.atan2((b.z+(avance?avance*(b.vz-b.g*(b.t+avance*.5)):0))/c.Tj-1.08,.64+distance),-.48,.6);
    j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
-   if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.att=j===c.co?(j.attT+=4,j.att===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
-   const at=c.traceur&&j===c.traceur.j?1:j.role==='rond'&&(b.vers===j||b.chez===j)?0:j.att;j.aw=j.aw||[0,1,2,3,4].map(i=>i===at?1:0);for(let i=0;i<5;i++)j.aw[i]+=((i===at?1:0)-j.aw[i])*Math.min(1,dt*7)}
+   if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.attitude=j===c.co?(j.attT+=4,j.attitude===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
+   const at=c.traceur&&j===c.traceur.j?1:j.role==='rond'&&(b.vers===j||b.chez===j)?0:j.attitude;j.aw=j.aw||[0,1,2,3,4].map(i=>i===at?1:0);for(let i=0;i<5;i++)j.aw[i]+=((i===at?1:0)-j.aw[i])*Math.min(1,dt*7)}
   /* confettis */
   for(const q of R.cf){q.t+=dt;const f=Math.exp(-1.5*dt);q.vx*=f;q.vz*=f;q.vy=Math.max(-2.6*q.e,q.vy-13*q.e*dt);q.x+=(q.vx+Math.sin(q.t*4+q.r)*1.1*q.e)*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if(q.y<.06){q.y=.06;q.pose=1}}R.cf=R.cf.filter(q=>q.t<q.d);
   /* poussière de craie */

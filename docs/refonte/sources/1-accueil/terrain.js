@@ -117,11 +117,34 @@ PF.terrain={
  rond(N){
   const c=this,old=c.places;if(old.length===N)return;
   c.places=Array.from({length:N},(_,i)=>{const a=-PI/2+TAU*(i+.5)/N;return{i,a,ta:a,q:null}});
-  old.filter(p=>p.q).sort((a,b)=>a.a-b.a).forEach(p=>{const v=c.places.filter(q=>!q.q);if(!v.length){p.q.p=null;p.q.role='';return}const m=v.reduce((m,q)=>Math.abs(q.a-p.a)<Math.abs(m.a-p.a)?q:m);m.q=p.q;p.q.p=m;m.a=p.a});
+  old.filter(p=>p.q).sort((a,b)=>a.a-b.a).forEach(p=>{const v=c.places.filter(q=>!q.q);if(!v.length){p.q.p=null;p.q.role='';return}const m=v.reduce((m,q)=>Math.abs(ang(q.a-p.a))<Math.abs(ang(m.a-p.a))?q:m);m.q=p.q;p.q.p=m;m.a=m.ta+ang(p.a-m.ta)});
   if(!N){c.ordre=[];return}
   const res=N>4?[N/2|0,(N/2|0)-2]:[],reste=c.places.filter(p=>!res.includes(p.i)),o=[reste.shift()];
   while(reste.length){let b=0,bd=-1;reste.forEach((p,k)=>{const d=Math.min(...o.map(o=>{const e=Math.abs(o.i-p.i);return Math.min(e,N-e)}))*10-Math.abs(p.ta)*.01;if(d>bd){bd=d;b=k}});o.push(reste.splice(b,1)[0])}
   c.ordre=[...o,...res.map(i=>c.places[i])]},
+ // Une rotation des places sur cet appareil garde les voisins, les
+ // réservations et les identités. Ne jamais permuter les participants.
+ faceLocale(){
+  const c=this,j=c.moi;
+  if(c.mode!=='cercle'||!j?.toi||j.att||j.sort||j.role!=='rond'||j.p?.q!==j)return;
+  const delta=ang(-PI/2-j.p.ta);
+  if(Math.abs(delta)<1e-7)return;
+  const direct=PF.still||!c.j.some(q=>q.arr&&q.role==='rond');
+  for(const p of c.places){
+   p.ta=ang(p.ta+delta);
+   // À un demi-tour près, les arrondis ne doivent pas envoyer
+   // deux voisins dans des sens opposés.
+   const reste=ang(p.a-p.ta);
+   p.a=direct?p.ta:p.ta+(Math.abs(Math.abs(reste)-PI)<1e-7?-Math.sign(delta)*PI:reste);
+  }
+  c.mes=Math.max(.5,c.mes||0);
+ },
+ // Le joueur peut ouvrir le buste pour une passe latérale. Fixer
+ // cette limite AVANT le calcul de la trajectoire et du point de contact.
+ deFace(j,d){
+  return j.toi&&!j.sort&&j.role==='rond'&&j.y<-.35*RAYON?
+   PI/2+clamp(ang(d-PI/2),-1.04,1.04):d
+ },
  xy(p){return[Math.cos(p.a)*RAYON,Math.sin(p.a)*RAYON]},
  prend(j,p){j.p=p;p.q=j;j.role='rond';j.cha=0},
  /* un joueur entre : à une place libre, sinon sur la liste d'attente */
@@ -154,7 +177,7 @@ PF.terrain={
   return[x,c.W/2+x*v.pxm-.32*s*v.pxm>66?3.8:Math.min(3.8,(z.y+z.h-2*PF.rac.y-9-v.cy)/v.pxm)]},
  leCoach(dt){
   const c=this,la=c.cp&&c.mode==='cercle';let q=c.co;if(!q&&!la)return;
-  if(!q)q=c.co={role:'coach',x:-c.demi()-2,y:c.placeCoach()[1],vx:0,vy:0,d:0,ph:2.3,ge:[],s:{x:1},gr:1.07,cote:1,cha:0,peau:'#c98c61',cf:12,sh:'#1d2622',att:4};
+  if(!q)q=c.co={role:'coach',x:-c.demi()-2,y:c.placeCoach()[1],vx:0,vy:0,d:0,ph:2.3,ge:[],s:{x:1},gr:1.07,cote:1,cha:0,peau:'#c98c61',cf:12,sh:'#1d2622',attitude:4};
   q.ten=PF.survet(c.kit.j); /* son survêtement suit le maillot du match */
   const[tx,ty]=la?c.placeCoach():[-c.demi()-2.5,q.y],dx=tx-q.x,dy=ty-q.y,l=hyp(dx,dy),v=la?Math.min(clamp(c.demi()*.18,3,4),l*1.8):c.mode==='cercle'?4.4:Math.max(8,c.demi()*.9),k=Math.min(1,dt*6);
   if(!la&&l<.9){c.co=null;return}
@@ -202,7 +225,7 @@ PF.terrain={
   const c=this,b=c.b,G=TOUCHES[n],s=c.Tj,depart=b.chez,precedent=b.e;
   const z1=G.z*s*j.gr,p=pes*s;
   if(b.vers&&precedent&&precedent.tc>c.t)b.vers.ge=b.vers.ge.filter(e=>e!==precedent);
-  const face=c.oriente(j,n,meme),cible=b.cible;
+  const face=c.deFace(j,c.oriente(j,n,meme)),cible=b.cible;
   const entree=Math.atan2((b.y-j.y)/PLAT,b.x-j.x);
   const ecart=cible?ang(Math.atan2((cible.y-j.y)/PLAT,cible.x-j.x)-face):0;
   const orientation=ang(face-j.d);
@@ -241,13 +264,13 @@ PF.terrain={
   // Prévenir le buste dès l'armé du contrôle précédant le lob.
   e.lob=G.z<.8&&!G.tient&&!G.tour&&!!TOUCHES[j.suite?.[0]]?.arriere;
   j.ge.push(e);
-  j.appel={t:c.t,duree:T,x0:j.x,y0:j.y,x,y,d0:j.d,orientation};
+  j.appel={t:c.t,duree:T,x0:j.x,y0:j.y,x,y,d0:j.d,v0:clamp(j.vd||0,-2.8,2.8),orientation};
   if(depart&&precedent){
    // L'impulsion est le changement de vitesse normale au contact.
    const avant=b.m==='tenu'?0:(b.vz||0)-(b.g||0)*(b.T||0);
    precedent.choc=clamp(((z1-b.z)/T+p*T/2-avant)/(10*s),.16,1.18);
    precedent.sortie=vitesse;precedent.direction=ang(Math.atan2(dy/PLAT,dx)-depart.d);
-   if(!meme)depart.accompagne={t:c.t,d:depart.d,a:clamp(precedent.direction,-1,1)*.19};
+   if(!meme)depart.accompagne={t:c.t,d:depart.d,a:ang(c.deFace(depart,depart.d+clamp(precedent.direction,-1,1)*.19)-depart.d)};
   }
   const spin=meme?(g*(G.tour?4.7:2.5)):(3.1+vitesse*.92);
   Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,x1,y1,p1:(y1-y)/PLAT,
@@ -357,11 +380,12 @@ PF.terrain={
   }
   const c=this;c.t+=dt;const t=c.t,b=c.b;
   for(const e of c.evt.filter(e=>e.t<=t)){c.evt.splice(c.evt.indexOf(e),1);e.f()}
+  c.faceLocale();
   if(c.mes>0){c.mes-=dt;c.mesure()}
   c.tjS.t=c.taille();c.Tj=c.tjS.step(dt);c.traitS.step(dt);
   c.trou=lerp(c.trou===undefined?1:c.trou,c.trouT===0?0:1,Math.min(1,dt*4));
   if(c.arc<c.arcT)c.arc=Math.min(c.arcT,c.arc+dt*(c.traceur?(c.traceur.vite?.32:.19):.9));else if(c.traceur&&c.arcT<.98)c.arc=c.arcT=Math.min(.9,c.arcT+dt*.0016);
-  c.places.forEach(p=>{p.a=lerp(p.a,p.ta,Math.min(1,dt*5))});
+  c.places.forEach(p=>{p.a+=clamp((p.ta-p.a)*5,-.68,.68)*dt});
   if(c.mode==='horloge')c.horloge(dt);
   c.secou=(c.secou||0)*Math.exp(-5.5*dt);if(c.onde){c.onde.r+=dt*24;c.onde.f*=Math.exp(-2.1*dt);if(c.onde.f<.01)c.onde=null}
   for(const j of c.j){
@@ -391,10 +415,11 @@ PF.terrain={
    const au=b.chez===j||b.vers===j;if(!au&&!j.suite)j.ver=undefined;
    /* il se tourne comme un corps qui a un poids : il s'élance, puis ralentit avant d'arriver, juste à temps pour toucher le ballon. En courant, il regarde devant lui */
    let cib=au&&j.ver!==undefined&&!j.sort?j.ver:vers?Math.atan2(vers[1]-j.y,vers[0]-j.x):j.d;const co=PF.smooth(1.2,2.5,hyp(j.vx,j.vy)/c.Tj);if(co)cib+=ang(Math.atan2(j.vy,j.vx)-cib)*co;
+   if(j.arr&&b.m!=='perdu'&&b.m!=='pris')cib=c.deFace(j,cib);
    if(place){
     const r=clamp((t-plan.t)/(plan.duree*.83));
-    j.vd=plan.orientation*6*r*(1-r)/(plan.duree*.83);
-    j.d=plan.d0+plan.orientation*r*r*(3-2*r);
+    j.vd=plan.orientation*6*r*(1-r)/(plan.duree*.83)+plan.v0*(1-r)*(1-3*r);
+    j.d=plan.d0+plan.orientation*r*r*(3-2*r)+plan.v0*plan.duree*.83*r*(1-r)**2;
    }else if(suivi){
     const r=clamp((t-suivi.t)/.4);
     j.d=suivi.d+suivi.a*r*r*(3-2*r);j.vd=suivi.a*6*r*(1-r)/.4;

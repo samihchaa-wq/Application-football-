@@ -26,6 +26,21 @@ function cheville(h,k,a,t,p,sol){
 function posture(c,j,o){
   if(j.role==='rond'||j.ge?.length)o.cheville=cheville;
   o.be=o.ga=o.te=o.tp=o.ro=o.acc=o.ep=o.eg=0;
+  // Le pied reste au sol pendant la prise d'information. Le bassin
+  // se décale sur un seul appui et l'épaule opposée s'ouvre.
+  if(j.role==='rond'&&!j.sort){
+    const phase=j.ph||0,t=c.t,libre=1-(o.run||0);
+    const poids=Math.sin(t*1.83+phase+.62*Math.sin(t*.73+phase));
+    const souffle=Math.sin(t*2.7+phase),appel=j.ouverture||0;
+    const regard=clamp(o.hd||0,-.8,.8);
+    o.veille={
+      r:libre*(.031*poids+.024*regard),
+      flex:libre*(.012*(1-poids*poids)+.041*appel),
+      epaule:libre*(.16*regard-.063*poids),
+      bras:libre*(.026*Math.sin(t*1.83+phase-.56)+.012*souffle),
+      pret:libre*appel
+    };
+  }
   const L=j.ge;if(!L||!L.length)return;
   const t=c.t,B=vuDe(c,j,o.s),ja=[{w:0},{w:0}],ma=[{w:0},{w:0}];
   const aller=(k,x,w)=>o[k]=lerp(o[k]||0,x,w);
@@ -127,6 +142,16 @@ function posture(c,j,o){
       o.torsion+=g*k*ressort*(.046*prepare-.075*suit+.031*reprise);
       o.transfert+=g*k*ressort*(-.023*prepare+.046*suit-.019*reprise);
       o.recul+=k*ressort*(-.024*prepare+.042*suit-.012*reprise);
+    }
+    if(simple&&!tete&&!revers){
+      // La rotation part des hanches, la cage thoracique suit et le
+      // coude freine après la main lors du retour en position neutre.
+      const pousse=onde(-av,-.09,.12),libere=onde(-.09,.064,.30,f);
+      const pivot=g*poids*elan;
+      aller('bassin',pivot*(.174*pousse-.22*libere+.06*reprise),k);
+      aller('clavicule',pivot*(-.035*prepare+.052*suit-.022*reprise),k);
+      aller('coude',pivot*(.48*prepare-.62*suit+.29*reprise),k);
+      aller('ro',-.31*ga,k);
     }
     let largeur=.38+.063*arm+.04*frappe,brasH=.79+.095*arm-.045*suite;
     const pied=(side,w,r,h,z,incl=0,angle=.06,ouverture=.16)=>{
@@ -283,6 +308,7 @@ function posture(c,j,o){
     o.recul=(o.recul||0)-.07*esquive;
     o.acc+=.059*esquive;
   }
+  if(o.veille)for(const cle in o.veille)o.veille[cle]*=1-actif;
   if(actif){o.run*=1-actif;o.piv*=1-actif;o.leve*=1-actif;if(o.aw)o.aw=o.aw.map(x=>x*(1-actif))}
   if(ja[0].w||ja[1].w)o.jb=ja;if(ma[0].w||ma[1].w)o.ma=ma;
 }

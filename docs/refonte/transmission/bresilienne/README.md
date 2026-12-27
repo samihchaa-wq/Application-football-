@@ -29,6 +29,14 @@ Chaque ligne indique les nouveautés. Le niveau affiché vaut l’indice interne
 - [V3 · suspension et inertie](https://github.com/samihchaa-wq/Application-football-/commit/7d79c22ae87a0ed98dee610ca507d505c48e181c) — impulsion tardive, genoux souples, bras décalés, retour au sol plus tôt. Sur les poses isolées, environ 0,37 s sans appui pour la bicyclette contre 0,86 s auparavant. Le tour simple conserve son appui.
 - [V4 · contacts](https://github.com/samihchaa-wq/Application-football-/commit/489cdbe2f09a469fb5de4fbbf1e3eaa003b10162) — orbite du pied élargie, choix du côté du lob, recul du buste et correction des intersections dans le repère du rendu. Pour la talonnade, le joueur envoie le ballon derrière lui, laisse retomber la balle vers son talon et renvoie sans demi-tour. Ne pas confondre une occultation à l’écran et une traversée réelle du corps.
 
+## V5 · Voir son joueur de face
+
+Dans le cercle, chaque appareil place le participant identifié par `toi` en haut, face au jeu. `faceLocale` décale toutes les places du même angle et conserve les voisins. Lors d’une promotion, le groupe rejoint progressivement ses nouvelles positions. Le statut d’attente `att` transmis par Flutter reste distinct de la posture au repos `attitude`. Les échanges sont simulés localement. Les deux téléphones ne synchronisent pas le ballon.
+
+Le joueur peut ouvrir le buste de trois quarts. La direction de réception est calculée avant la trajectoire. Le regard anticipe le vol, les genoux fléchissent à la réception et le bassin, les clavicules, les coudes et les poignets accompagnent la frappe à des rythmes différents. Les tenues et le catalogue restent inchangés.
+
+Pour la recette sur téléphone, ouvrir le même match avec deux participants disponibles. Vérifier le cercle vert et le visage en haut pour chacun, puis tester une arrivée tardive, une promotion et une passe au voisin. Sur petit écran, contrôler la marge au-dessus du ballon pendant les lobs et vérifier que les boutons restent accessibles.
+
 ## Modifier sans désynchroniser l’application
 
 - [terrain.js](../../sources/1-accueil/terrain.js) pilote les niveaux, les choix, les contacts et les vols. La cible du ballon reste fixe en vol. Le joueur se place pour recevoir. Vérifier aussi les contrôles de nuque, les renvois de la tête et la sortie d’un joueur.
@@ -42,6 +50,7 @@ Chaque ligne indique les nouveautés. Le niveau affiché vaut l’indice interne
 D=docs/refonte/sources/1-accueil
 node "$D/essais/bresilienne.cjs"
 node "$D/essais/mouvement.cjs"
+node "$D/essais/face.cjs"
 cmp "$D/scene3d.js" web/pelouse/scene3d.js
 # En cas de modification des sources, reconstruire et examiner les écarts
 python3 docs/refonte/sources/construire.py "$D" /tmp/accueil-petit-filet.html
@@ -49,4 +58,4 @@ git diff -- "$D/scene3d.js"
 diff -u docs/refonte/valides/1-accueil.html /tmp/accueil-petit-filet.html
 ```
 
-Dernier contrôle local réussi, 25 000 séquences, 640 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos V1 à V4 restent dans sa bibliothèque privée.
+Dernier contrôle local réussi, 25 000 séquences, 640 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos V1 à V5 restent dans sa bibliothèque privée.
