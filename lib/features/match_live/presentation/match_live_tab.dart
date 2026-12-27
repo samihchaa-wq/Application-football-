@@ -741,8 +741,9 @@ class _ConnectionLostNotice extends ConsumerWidget {
               ? 'tu restes pilote encore $left\u00A0s'
               : 'tu n’es plus pilote, tu reprends la main au retour du '
                   'réseau si personne ne l’a prise';
+          final suite = NouveauDesign.actif ? '\n' : ' ';
           text = 'Pas de réseau : $place.'
-              '${pending > 0 ? ' ${AppFormats.counted(pending, 'saisie gardée, envoyée', 'saisies gardées, envoyées')} au retour du réseau.' : ''}';
+              '${pending > 0 ? '$suite${AppFormats.counted(pending, 'saisie gardée, envoyée', 'saisies gardées, envoyées')} au retour du réseau.' : ''}';
         } else if (pending > 0) {
           text = '${AppFormats.counted(pending, 'saisie')} en cours d’envoi.';
         } else {

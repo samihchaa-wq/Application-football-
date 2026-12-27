@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -191,6 +192,7 @@ void main() {
     bool admin = false,
     double hauteur = 1200,
     String adversaire = 'FC Pont-Merlan',
+    List<Override> reglages = const [],
   }) async {
     telephone(t, hauteur);
     const onglet = MatchLiveTab(matchId: 'm');
@@ -212,6 +214,7 @@ void main() {
               opponentName: adversaire,
             ),
           ),
+          ...reglages,
         ],
       ),
     );
@@ -389,6 +392,31 @@ void main() {
     await photo(t, 'live-joueur');
     expect(find.text('Fin'), findsNothing);
     expect(find.text('Faits du match'), findsOneWidget);
+  });
+
+  photographie('plus de réseau : les saisies attendent', (t) async {
+    await ouvre(
+      t,
+      _Depot('running', moi: true)..buteur = 'Gaël',
+      reglages: [
+        matchLiveConnectionLostSinceProvider.overrideWith(
+          (ref, _) => DateTime.now().subtract(const Duration(seconds: 15)),
+        ),
+        matchLivePendingScoreCountProvider.overrideWith((ref, _) => 2),
+      ],
+    );
+    await photo(t, 'live-reseau');
+    // Chaque phrase commence sa ligne.
+    expect(
+      find.textContaining(
+        RegExp(
+          'Pas de réseau : tu restes pilote encore \\d+\u00A0s.'
+          '${nouveau ? r'\n' : ' '}'
+          '2 saisies gardées, envoyées au retour du réseau.',
+        ),
+      ),
+      findsOneWidget,
+    );
   });
 
   photographie('un long banc : le terrain reste à l’écran', (t) async {
