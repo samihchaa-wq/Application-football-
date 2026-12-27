@@ -93,7 +93,7 @@ class _TeteMoisNuit extends SliverPersistentHeaderDelegate {
         _phase = m.hauteurDe(phase, _p, double.infinity);
 
   static final _t = NuitTexte.texte.enDemi.copyWith(height: 24 / 18);
-  static final _p = NuitTexte.petit.enGris;
+  static final _p = NuitTexte.petit.enGris.copyWith(height: 24 / 15);
 
   final String titre;
   final String phase;
@@ -102,7 +102,8 @@ class _TeteMoisNuit extends SliverPersistentHeaderDelegate {
   final double _phase;
 
   @override
-  double get minExtent => 14 + _titre + (_deuxLignes ? _phase : 0);
+  // Un point de plus : les deux textes sont posés sur la même ligne.
+  double get minExtent => 15 + _titre + (_deuxLignes ? _phase : 0);
 
   @override
   double get maxExtent => minExtent;
@@ -112,6 +113,7 @@ class _TeteMoisNuit extends SliverPersistentHeaderDelegate {
     final a = Semantics(header: true, child: Text(titre, style: _t));
     final b = Text(phase, style: _p);
     return Container(
+      constraints: const BoxConstraints.expand(),
       color: NuitCouleurs.sol,
       padding: const EdgeInsets.fromLTRB(24, 6, 24, 8),
       child: _deuxLignes
@@ -149,7 +151,10 @@ class _SaisonNuit extends StatelessWidget {
           trait,
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('Saison $nom', style: NuitTexte.petit.enGris),
+            child: Text(
+              'Saison $nom',
+              style: NuitTexte.petit.enGris.copyWith(height: 21 / 15),
+            ),
           ),
           trait,
         ],

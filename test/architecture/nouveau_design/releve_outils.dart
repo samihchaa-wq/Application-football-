@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 
 String releve(Finder racine) {
   final textes = <Map<String, Object?>>[];
@@ -172,6 +174,36 @@ String releve(Finder racine) {
   void visite(Element e) {
     final o = e.renderObject;
     final barre = e.widget;
+    // Les badges ne sont pas redessinés : la maquette en montre une photo.
+    if (barre is BadgeEmblem) return;
+    if (barre is NuitReponse && o is RenderBox && o.hasSize) {
+      final place = MatrixUtils.transformRect(
+        o.getTransformTo(null),
+        Offset.zero & o.size,
+      );
+      final opacite = voit(o, place);
+      if (opacite != null) {
+        boite(
+          o,
+          BoxDecoration(
+            color: barre.choisi ? barre.couleur : NuitCouleurs.sol,
+            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+          ),
+          place,
+          opacite,
+        );
+      }
+    }
+    if (barre is Ink && o is RenderBox && o.hasSize) {
+      final place = MatrixUtils.transformRect(
+        o.getTransformTo(null),
+        Offset.zero & o.size,
+      );
+      final opacite = voit(o, place);
+      if (opacite != null && barre.decoration is BoxDecoration) {
+        boite(o, barre.decoration! as BoxDecoration, place, opacite);
+      }
+    }
     if (barre is LinearProgressIndicator && o is RenderBox && o.hasSize) {
       final place = MatrixUtils.transformRect(
         o.getTransformTo(null),
@@ -239,10 +271,10 @@ String releve(Finder racine) {
         }
       }
     }
-    e.visitChildren(visite);
+    e.debugVisitOnstageChildren(visite);
   }
 
-  racine.evaluate().first.visitChildren(visite);
+  racine.evaluate().first.debugVisitOnstageChildren(visite);
   return jsonEncode({
     'textes': textes,
     'icones': icones,

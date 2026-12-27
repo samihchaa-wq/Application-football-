@@ -297,7 +297,7 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     final events = eventsAsync.valueOrNull ?? const <ClubEvent>[];
     final historicalMatches =
         historyAsync.valueOrNull ?? const <HistoricalMatchResult>[];
-    final now = DateTime.now();
+    final now = ServerClock.now();
 
     final entries = <_FeedEntry>[];
     for (final match in state.matches) {

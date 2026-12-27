@@ -203,16 +203,17 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
       return NuitPage(
         titre: 'Calendrier',
         retour: false,
-        actions: [
-          if (isAdmin)
-            NuitIcone(
-              NuitIcones.plus,
-              key: const ValueKey('calendar-new-event-action'),
-              nom: 'Nouvel événement',
-              onTap: _openCreate,
-            ),
-          ...pfHomeActions(context),
-        ],
+        actions: pfHomeActions(
+          context,
+          enPremier: isAdmin
+              ? NuitIcone(
+                  NuitIcones.plus,
+                  key: const ValueKey('calendar-new-event-action'),
+                  nom: 'Nouvel événement',
+                  onTap: _openCreate,
+                )
+              : null,
+        ),
         corps: liste,
       );
     }

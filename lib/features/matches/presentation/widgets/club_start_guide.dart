@@ -134,7 +134,7 @@ class ClubStartGuide extends ConsumerWidget {
                 onTap: () => _hide(ref),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 44),
-                  margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  margin: const EdgeInsets.fromLTRB(14, 0, 16, 8),
                   child: Align(
                     widthFactor: 1,
                     heightFactor: 1,
