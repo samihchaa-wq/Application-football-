@@ -156,6 +156,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
         data: (seasonId) => seasonId == null
             ? _nuitSeule(
                 NuitSeule(
+                  ton: NuitTon.petit,
+                  ecart: 34,
                   icone: NuitIcones.calendarMonth,
                   titre: 'Aucune saison ouverte',
                   texte: 'Les licences se comptent saison par saison. '
@@ -192,10 +194,12 @@ class _LicensePageState extends ConsumerState<LicensePage> {
 
   Widget _nuitPanne(Object error, VoidCallback surReessai) => _nuitSeule(
         NuitSeule(
-          icone: NuitIcones.sansReseau,
+          ton: NuitTon.petit,
+          ecart: 34,
+          icone: NuitIcones.erreur,
           titre: 'Impossible de charger les licences',
-          texte: humanizeError(error),
-          bouton: NuitBouton.noir('Réessayer', onTap: surReessai),
+          texte: phraseDePanne(error, 'Vérifie ta connexion, puis réessaie.'),
+          bouton: NuitBouton.rouge('Réessayer', onTap: surReessai),
         ),
       );
 
@@ -214,8 +218,9 @@ class _LicensePageState extends ConsumerState<LicensePage> {
           button: onTap != null,
           child: InkWell(
             onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 9, 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 58),
+              padding: const EdgeInsets.fromLTRB(14, 9, 9, 9),
               child: Row(
                 children: [
                   Expanded(
@@ -229,7 +234,10 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text('$n sur ${players.length}', style: NuitTexte.texte),
+                  Text(
+                    '$n sur ${players.length}',
+                    style: NuitTexte.texte.enChiffres,
+                  ),
                   const SizedBox(width: 12),
                   if (onTap == null)
                     const SizedBox(width: 22)
@@ -267,7 +275,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                     onTap: () => _editExpense(e, seasonId),
                   ),
               ]),
-              const Divider(height: 1),
               Padding(
                 padding: NuitBulle.dans,
                 child: NuitBouton.noir(
@@ -291,6 +298,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
           ),
         if (players.isEmpty)
           NuitSeule(
+            ton: NuitTon.petit,
+            ecart: 34,
             icone: NuitIcones.groupe,
             titre: 'Aucun joueur dans l’effectif',
             texte: 'Ajoute les joueurs de la saison, ils apparaîtront ici.',
@@ -301,6 +310,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
           )
         else if (shown.isEmpty)
           const NuitSeule(
+            ton: NuitTon.petit,
             icone: NuitIcones.check,
             titre: 'Tout le monde est à jour',
             texte: 'Plus aucun paiement n’est attendu.',

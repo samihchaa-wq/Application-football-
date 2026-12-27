@@ -79,6 +79,11 @@ bool looksFrench(String text) {
   return text.toLowerCase().split(RegExp('[^a-z]+')).any(_frenchWords.contains);
 }
 
+/// Ce que dit une page qui n'a pas pu s'ouvrir : [coupure] si le réseau
+/// manque, sinon la raison de l'erreur.
+String phraseDePanne(Object error, String coupure) =>
+    isNetworkFailure(error) ? coupure : humanizeError(error);
+
 /// Traduit une erreur technique (PostgREST, Postgres, Auth…) en un message
 /// clair et rassurant pour l'utilisateur. On ne montre jamais de trace brute
 /// du type « PostgrestException(message: …, code: 23505) ».
