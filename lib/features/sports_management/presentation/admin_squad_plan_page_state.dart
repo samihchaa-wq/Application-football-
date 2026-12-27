@@ -525,17 +525,24 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
               Expanded(child: Center(child: child)),
             ],
           );
-    if (_loading && NouveauDesign.actif) {
-      return withBackArrow(const PfDelayedReveal(child: NuitSeule.attend()));
+    // Nouveau design : le match demandé s'affiche dès l'ouverture, sans
+    // attendre la liste des matchs.
+    final dejaLa =
+        NouveauDesign.actif && _selectedMatchId != null && _matches.isEmpty;
+    if (_loading && !dejaLa) {
+      return withBackArrow(
+        NouveauDesign.actif
+            ? const PfDelayedReveal(child: NuitSeule.attend())
+            : const PfProgressIndicator(),
+      );
     }
-    if (_loading) return withBackArrow(const PfProgressIndicator());
     if (_matches.isEmpty && _error != null) {
       // Sans ce cas, une coupure réseau affichait « Aucun match disponible ».
       return withBackArrow(
         PfErrorRetry(message: _error!, onRetry: _loadMatches),
       );
     }
-    if (_matches.isEmpty) {
+    if (_matches.isEmpty && !_loading) {
       return withBackArrow(
         const PfEmptyState(
           icon: Icons.event_busy_outlined,
@@ -590,15 +597,24 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           key: const ValueKey('internal-teams'),
           visible: showInternalTeams,
           maintainState: true,
-          child: InternalTeamCompositionView(
-            matchId: _selectedMatchId!,
-            editable: !_locked,
+          child: MorceauNuit(
+            PieceNuit.panneau,
+            child: InternalTeamCompositionView(
+              matchId: _selectedMatchId!,
+              editable: !_locked,
+            ),
           ),
         ),
       if (_selectedMatchId != null && !showInternalTeams)
         KeyedSubtree(
           key: ValueKey(step),
-          child: _buildStep(step, _selectedMatchId!, isInternal),
+          // Info fait arriver ses bulles une à une.
+          child: step == _AdminStep.info
+              ? _buildStep(step, _selectedMatchId!, isInternal)
+              : MorceauNuit(
+                  PieceNuit.panneau,
+                  child: _buildStep(step, _selectedMatchId!, isInternal),
+                ),
         ),
     ];
 
@@ -607,12 +623,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         surTire: _refreshMatches,
         fenetre: _selectedMatchId == null
             ? null
-            : PassageMatchNuit(
+            : UpcomingMatchFixtureHeader(
                 matchId: _selectedMatchId!,
-                child: UpcomingMatchFixtureHeader(
-                  matchId: _selectedMatchId!,
-                  bottomSpacing: NuitMesures.espace,
-                ),
+                bottomSpacing: NuitMesures.espace,
               ),
         bas: _selectedMatchId == null || step != _AdminStep.info
             ? null
@@ -620,13 +633,16 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         enfants: [
           // Trop tôt : il n'y a qu'Info, donc aucun onglet.
           if (steps.length > 1)
-            NuitOnglets<_AdminStep>(
-              nom: 'Le match',
-              choix: steps,
-              valeur: step,
-              onChange: (value) {
-                if (!_busy) _selectStep(value);
-              },
+            MorceauNuit(
+              PieceNuit.onglets,
+              child: NuitOnglets<_AdminStep>(
+                nom: 'Le match',
+                choix: steps,
+                valeur: step,
+                onChange: (value) {
+                  if (!_busy) _selectStep(value);
+                },
+              ),
             ),
           if (_error != null)
             NuitAvis(texte: _error!, icone: NuitIcones.erreur),

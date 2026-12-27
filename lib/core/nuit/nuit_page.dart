@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
+import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 
 /// Une page : son titre, son contenu qui défile, et son bouton principal en
 /// bas, sous le pouce.
@@ -99,7 +100,9 @@ class _NuitPageState extends State<NuitPage> {
       );
     }
     return Scaffold(
-      backgroundColor: NuitCouleurs.sol,
+      // Pendant le passage de l'accueil à la fiche, on voit l'accueil dessous.
+      backgroundColor:
+          PorteeNuit.enRouteDe(context) ? Colors.transparent : NuitCouleurs.sol,
       body: SafeArea(
         bottom: false,
         child: Center(
@@ -108,7 +111,7 @@ class _NuitPageState extends State<NuitPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _entete(),
+                MorceauNuit(PieceNuit.entete, child: _entete()),
                 if (widget.fixe != null) widget.fixe!,
                 Expanded(
                   child: Stack(

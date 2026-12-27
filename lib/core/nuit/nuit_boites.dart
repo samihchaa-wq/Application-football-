@@ -146,3 +146,21 @@ void nuitMot(
       ),
     );
 }
+
+/// Grandit ou rétrécit avec ce qu'il contient, sans que la page saute.
+class NuitHauteur extends StatelessWidget {
+  const NuitHauteur({required this.child, super.key});
+
+  final Widget child;
+
+  // Un AnimatedSize sans durée se relancerait pendant qu'il se mesure.
+  @override
+  Widget build(BuildContext context) => NuitMouvement.calme(context)
+      ? child
+      : AnimatedSize(
+          duration: NuitMouvement.duree,
+          curve: NuitMouvement.doux,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}

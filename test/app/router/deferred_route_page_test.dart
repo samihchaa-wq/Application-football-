@@ -33,6 +33,20 @@ void main() {
     expect(updates, 0);
   });
 
+  testWidgets('code déjà là : l’écran est là dès la première image',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DeferredRoutePage(
+          ready: true,
+          load: () async {},
+          builder: (_) => const Text('Écran chargé'),
+        ),
+      ),
+    );
+    expect(find.text('Écran chargé'), findsOneWidget);
+  });
+
   testWidgets('nouvelle version publiée : elle s’installe, sans erreur',
       (tester) async {
     await open(

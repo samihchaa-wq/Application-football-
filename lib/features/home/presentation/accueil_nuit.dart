@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -28,8 +29,10 @@ import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
+import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
@@ -74,6 +77,9 @@ class AccueilNuit extends StatefulWidget {
 class _AccueilNuitState extends State<AccueilNuit> {
   Timer? _horloge;
 
+  /// La bulle devient la fiche du match quand on l'ouvre.
+  final _depart = DepartNuit();
+
   @override
   void initState() {
     super.initState();
@@ -91,55 +97,65 @@ class _AccueilNuitState extends State<AccueilNuit> {
   }
 
   @override
-  Widget build(BuildContext context) => NuitPage(
+  Widget build(BuildContext context) {
+    _depart.matchId = widget.prochain?.id;
+    return PorteeNuit(
+      cote: _depart,
+      child: NuitPage(
         titre: 'Accueil',
         retour: false,
         actions: pfHomeActions(context),
-        corps: LayoutBuilder(
-          builder: (context, c) {
-            final prochain = widget.prochain;
-            return SingleChildScrollView(
-              child: Etire(
-                hauteurMin: c.maxHeight,
-                etire: 1,
-                children: [
-                  const HomeSubscriptionNotice(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      NuitMesures.espace,
-                      0,
-                      NuitMesures.espace,
-                      NuitMesures.espace,
-                    ),
-                    child: prochain != null
-                        ? _Prochain(match: prochain, hauteur: c.maxHeight)
-                        : _SansMatch(
-                            hauteur: c.maxHeight,
-                            charge: widget.charge,
-                            erreur: widget.erreur,
-                            guide: widget.guide,
-                            dejaJoue: widget.dernier != null,
-                            surReessaie: widget.surReessaie,
-                          ),
+        corps:
+            MorceauNuit(PieceNuit.corps, child: LayoutBuilder(builder: _corps)),
+      ),
+    );
+  }
+
+  Widget _corps(BuildContext context, BoxConstraints c) {
+    final prochain = widget.prochain;
+    return SingleChildScrollView(
+      child: Etire(
+        hauteurMin: c.maxHeight,
+        etire: 1,
+        children: [
+          const MorceauNuit(PieceNuit.reste, child: HomeSubscriptionNotice()),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              NuitMesures.espace,
+              0,
+              NuitMesures.espace,
+              NuitMesures.espace,
+            ),
+            child: prochain != null
+                ? _Prochain(match: prochain, hauteur: c.maxHeight)
+                : _SansMatch(
+                    hauteur: c.maxHeight,
+                    charge: widget.charge,
+                    erreur: widget.erreur,
+                    guide: widget.guide,
+                    dejaJoue: widget.dernier != null,
+                    surReessaie: widget.surReessaie,
                   ),
-                  if (widget.guide != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: NuitMesures.espace,
-                      ),
-                      child: widget.guide,
-                    ),
-                  if (widget.dernier != null)
-                    _Dernier(
-                      match: widget.dernier!,
-                      passe: widget.dernierEstPasse,
-                    ),
-                ],
+          ),
+          if (widget.guide != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: NuitMesures.espace,
               ),
-            );
-          },
-        ),
-      );
+              child: MorceauNuit(PieceNuit.reste, child: widget.guide!),
+            ),
+          if (widget.dernier != null)
+            MorceauNuit(
+              PieceNuit.reste,
+              child: _Dernier(
+                match: widget.dernier!,
+                passe: widget.dernierEstPasse,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 const _joursEnMots = [
@@ -226,35 +242,51 @@ class _Prochain extends ConsumerWidget {
                 ?.isFilled ==
             true;
 
-    final section = '/matches/${match.id}/lineup?section=';
-    void ouvre(String route) => context.push(route);
+    // La fiche se prépare pendant qu'on regarde l'accueil : au toucher, la
+    // bulle peut devenir sa fenêtre tout de suite.
+    FicheMatchDifferee.prepare();
+    ref
+      ..listen(upcomingMatchFixtureProvider(match.id), (_, __) {})
+      ..listen(matchDetailedInfoProvider(match.id), (_, __) {});
+    void ouvre(String section) {
+      final prete = FicheMatchDifferee.prete &&
+          ref.read(upcomingMatchFixtureProvider(match.id)).hasValue &&
+          ref.read(matchDetailedInfoProvider(match.id)).hasValue;
+      context.push(
+        '/matches/${match.id}/lineup?section=$section',
+        extra: prete && !NuitMouvement.calme(context)
+            ? DepartNuit.de(context)
+            : null,
+      );
+    }
+
     final info = _Bouton(
       NuitIcones.info,
       'Info',
-      () => ouvre(ouvert ? '${section}info' : '${section}info&infoOnly=true'),
+      () => ouvre(ouvert ? 'info' : 'info&infoOnly=true'),
     );
     final effectif = _Bouton(
       NuitIcones.effectif,
       'Effectif',
-      () => ouvre('${section}effectif'),
+      () => ouvre('effectif'),
     );
     final compo = _Bouton(NuitIcones.compo, 'Compo', () {
       // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
       // sur iPhone.
       primeStadiumVideo();
-      ouvre('${section}composition');
+      ouvre('composition');
     });
     final live = _Bouton(
       NuitIcones.live,
       'Live',
-      () => ouvre('${section}live'),
+      () => ouvre('live'),
       rouge: true,
       bat: true,
     );
     final prono = _Bouton(
       NuitIcones.prono,
       'Prono',
-      () => ouvre('/matches/${match.id}/prediction'),
+      () => context.push('/matches/${match.id}/prediction'),
       rouge: !pronoFait,
     );
 
@@ -281,7 +313,6 @@ class _Prochain extends ConsumerWidget {
             : null;
 
     return _Terrain(
-      matchId: match.id,
       hauteur: hauteur,
       etat: etat,
       dit: _dit(etat, tableau),
@@ -330,7 +361,11 @@ class _Prochain extends ConsumerWidget {
                 if (quand != null)
                   Padding(
                     padding: EdgeInsets.only(left: adresse.isEmpty ? 0 : 26),
-                    child: Text(quand, style: _blanc),
+                    child: MorceauNuit(
+                      PieceNuit.adresse,
+                      rang: 1,
+                      child: Text(quand, style: _blanc),
+                    ),
                   ),
               ],
             ),
@@ -348,6 +383,7 @@ class _Prochain extends ConsumerWidget {
             icone: NuitIcones.hourglass,
             texte: 'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
                 'à ${_heure(ouverture)}',
+            reponse: true,
           ),
         if (repond)
           Padding(

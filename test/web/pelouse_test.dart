@@ -19,6 +19,12 @@ void main() {
     });
   }
 
+  test('Vers la fiche du match, la date peinte est rendue mot par mot',
+      () async {
+    final r = await Process.run('node', ['test/web/passage.cjs']);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+  });
+
   test('L\'appli dessine les joueurs comme la maquette', () {
     String lis(String f) => File(f).readAsStringSync();
     expect(lis('web/pelouse/scene3d.js'), lis('$_maquette/scene3d.js'));

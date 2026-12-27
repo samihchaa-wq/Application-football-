@@ -82,6 +82,9 @@ class _FicheNuitState extends State<FicheNuit> {
                 valueListenable: _bas,
                 builder: (context, bas, _) => ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
+                  // En arrivant de l'accueil, la suite vient d'en dessous.
+                  clipBehavior:
+                      PorteeNuit.enRouteDe(context) ? Clip.none : Clip.hardEdge,
                   padding: EdgeInsets.only(
                     bottom: widget.bas == null && bas == null
                         ? MediaQuery.paddingOf(context).bottom
@@ -106,7 +109,11 @@ class _FicheNuitState extends State<FicheNuit> {
             if (widget.bas != null) widget.bas!,
             ValueListenableBuilder(
               valueListenable: _bas,
-              builder: (context, bas, _) => BarreNuit(child: bas?.$2),
+              builder: (context, bas, _) => BarreNuit(
+                child: bas == null
+                    ? null
+                    : MorceauNuit(PieceNuit.contenuBarre, child: bas.$2),
+              ),
             ),
           ],
         ),
@@ -174,11 +181,15 @@ class BarreNuit extends StatelessWidget {
   final Widget? child;
   final NuitTeinte teinte;
 
+  static const _marge = EdgeInsets.fromLTRB(
+    NuitMesures.espace,
+    0,
+    NuitMesures.espace,
+    NuitMesures.espace,
+  );
+
   @override
-  Widget build(BuildContext context) => AnimatedSize(
-        duration: NuitMouvement.dureeDe(context),
-        curve: NuitMouvement.doux,
-        alignment: Alignment.topCenter,
+  Widget build(BuildContext context) => NuitHauteur(
         child: child == null
             ? const SizedBox(width: double.infinity)
             : SafeArea(
@@ -192,34 +203,41 @@ class BarreNuit extends StatelessWidget {
                       right: 0,
                       top: -18,
                       height: 18,
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                NuitCouleurs.sol.withValues(alpha: 0),
-                                NuitCouleurs.sol,
-                              ],
+                      child: MorceauNuit(
+                        PieceNuit.fonduBarre,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  NuitCouleurs.sol.withValues(alpha: 0),
+                                  NuitCouleurs.sol,
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(
-                        NuitMesures.espace,
-                        0,
-                        NuitMesures.espace,
-                        NuitMesures.espace,
+                    Positioned.fill(
+                      child: Padding(
+                        padding: _marge,
+                        child: MorceauNuit(
+                          PieceNuit.barre,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: teinte.fond,
+                              borderRadius:
+                                  BorderRadius.circular(NuitMesures.rayonBulle),
+                            ),
+                          ),
+                        ),
                       ),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: teinte.fond,
-                        borderRadius:
-                            BorderRadius.circular(NuitMesures.rayonBulle),
-                      ),
+                    ),
+                    Padding(
+                      padding: _marge + const EdgeInsets.all(10),
                       child: child,
                     ),
                   ],
@@ -326,26 +344,30 @@ class MaReponseNuit extends ConsumerWidget {
     if (maintenant.isBefore(ouverture) &&
         !indisponible &&
         !(mienne?.canRespond ?? false)) {
-      return ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Row(
-            spacing: 9,
-            children: [
-              const Icon(
-                NuitIcones.hourglass,
-                size: 24,
-                color: NuitCouleurs.encre,
-              ),
-              Expanded(
-                child: Text(
-                  'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
-                  'à ${AppFormats.time(ouverture)}',
-                  style: NuitTexte.texte,
+      return MorceauNuit(
+        PieceNuit.reponse,
+        rang: 2,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              spacing: 9,
+              children: [
+                const Icon(
+                  NuitIcones.hourglass,
+                  size: 24,
+                  color: NuitCouleurs.encre,
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Text(
+                    'Ouverture le ${nuitJourEnMots(ouverture.toClub())} '
+                    'à ${AppFormats.time(ouverture)}',
+                    style: NuitTexte.texte,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -356,6 +378,8 @@ class MaReponseNuit extends ConsumerWidget {
       error: (_, __) => true,
       data: (v) => v != null && (v.canRespond || indisponible),
     );
-    return repond ? MatchAvailabilitySelector(matchId: matchId) : null;
+    return repond
+        ? MatchAvailabilitySelector(matchId: matchId, dansUneBarre: true)
+        : null;
   }
 }

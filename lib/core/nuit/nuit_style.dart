@@ -25,6 +25,9 @@ abstract final class NuitCouleurs {
   /// Le trait entre deux lignes.
   static const trait = Color(0x21FFFFFF);
   static const voile = Color(0xA804070A);
+
+  /// Un message dans le vert, à la place d'un bouton.
+  static const creux = Color(0x75062A14);
 }
 
 /// La couleur d'une bulle : son fond, et le bandeau plus clair du haut.

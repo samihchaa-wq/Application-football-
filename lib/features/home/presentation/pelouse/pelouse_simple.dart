@@ -4,15 +4,38 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/home/presentation/pelouse/pelouse_etat.dart';
 
-/// De quoi demander à la pelouse si un joueur a été touché.
+/// Ce qu'on peut demander à la pelouse dessinée en 3D. La pelouse simple ne
+/// répond rien.
 class PelouseControleur {
   bool Function(Offset position)? _touche;
+  List<MotPeint> Function()? _date;
+  void Function({required bool oui, required bool sansDate})? _fige;
 
   /// Vrai si le toucher était pour un joueur : son prénom s'affiche.
   bool touche(Offset position) => _touche?.call(position) ?? false;
 
-  // ignore: use_setters_to_change_properties
-  void branche(bool Function(Offset position)? touche) => _touche = touche;
+  /// Les mots de la date peinte dans l'herbe. Vide s'il n'y en a pas.
+  List<MotPeint> date() => _date?.call() ?? const [];
+
+  /// Arrête le dessin sur une image, avec ou sans sa date, ou le relance.
+  void fige({required bool oui, required bool sansDate}) =>
+      _fige?.call(oui: oui, sansDate: sansDate);
+
+  void branche({
+    required bool Function(Offset position) touche,
+    required List<MotPeint> Function() date,
+    required void Function({required bool oui, required bool sansDate}) fige,
+  }) {
+    _touche = touche;
+    _date = date;
+    _fige = fige;
+  }
+
+  void debranche() {
+    _touche = null;
+    _date = null;
+    _fige = null;
+  }
 }
 
 /// La même pelouse, sans joueurs ni mouvement : les lignes, et ce qui est

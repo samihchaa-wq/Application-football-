@@ -227,49 +227,57 @@ extension on MatchAvailabilityBoardContent {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NuitBulle(
-            interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 12,
-                  children: [
-                    Text('Effectif', style: NuitTexte.texte.enDemi),
-                    if (!isInternal)
-                      Text(
-                        'Limite indicative : ${board.squadSizeLimit}',
-                        style: NuitTexte.texte.enGris,
-                      ),
-                  ],
-                ),
-                if (trop)
-                  const AvertiNuit(
-                    'La limite indicative est dépassée',
-                    marge: EdgeInsets.only(top: 8),
+          MorceauNuit(
+            PieceNuit.panneau,
+            child: NuitBulle(
+              interieur:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 12,
+                    children: [
+                      Text('Effectif', style: NuitTexte.texte.enDemi),
+                      if (!isInternal)
+                        Text(
+                          'Limite indicative : ${board.squadSizeLimit}',
+                          style: NuitTexte.texte.enGris,
+                        ),
+                    ],
                   ),
-              ],
+                  if (trop)
+                    const AvertiNuit(
+                      'La limite indicative est dépassée',
+                      marge: EdgeInsets.only(top: 8),
+                    ),
+                ],
+              ),
             ),
           ),
-          for (final (titre, teinte, joueurs, nombre) in groupes)
-            GroupeNuit(
+          for (final (i, (titre, teinte, joueurs, nombre)) in groupes.indexed)
+            MorceauNuit(
+              PieceNuit.panneau,
               key: ValueKey(titre),
-              titre: titre,
-              nombre: nombre,
-              teinte: teinte,
-              joueurs: [
-                for (final j in joueurs)
-                  JoueurNuit(
-                    key: ValueKey('board-player-${j.participantId}'),
-                    id: j.participantId,
-                    nom: j.firstNameOnly,
-                    nomDeFamille: j.lastName,
-                    photoUrl: j.photoUrl,
-                    gardien: j.isGoalkeeper,
-                    coach: j.isCoach,
-                  ),
-              ],
+              rang: i + 1,
+              child: GroupeNuit(
+                titre: titre,
+                nombre: nombre,
+                teinte: teinte,
+                joueurs: [
+                  for (final j in joueurs)
+                    JoueurNuit(
+                      key: ValueKey('board-player-${j.participantId}'),
+                      id: j.participantId,
+                      nom: j.firstNameOnly,
+                      nomDeFamille: j.lastName,
+                      photoUrl: j.photoUrl,
+                      gardien: j.isGoalkeeper,
+                      coach: j.isCoach,
+                    ),
+                ],
+              ),
             ),
         ],
       ),

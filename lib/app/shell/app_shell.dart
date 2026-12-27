@@ -36,10 +36,10 @@ bool shouldRefocusMatchesAfterRouteReturn({
 /// Onglet de navigation à allumer pour [path] (-1 : aucun).
 @visibleForTesting
 int highlightedShellTab({required int branchIndex, required String path}) {
-  if (branchIndex == 1 && path != '/matches' && !path.startsWith('/matches/')) {
-    return -1;
-  }
-  return branchIndex;
+  final match = path.startsWith('/matches/');
+  if (branchIndex == 1 && path != '/matches' && !match) return -1;
+  // Nouveau design : un match ouvert depuis l'accueil est dans le calendrier.
+  return match && NouveauDesign.actif ? 1 : branchIndex;
 }
 
 /// Largeur maximale du contenu quand la barre latérale est affichée.

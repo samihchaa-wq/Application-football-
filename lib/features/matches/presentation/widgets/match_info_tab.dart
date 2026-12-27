@@ -221,55 +221,59 @@ extension on MatchInfoTab {
                 ),
               ),
           ];
+          final enfants = [
+            if (bulles.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  NuitMesures.espace,
+                  0,
+                  NuitMesures.espace,
+                  NuitMesures.espace,
+                ),
+                child: bulles.length == 1
+                    ? bulles.single
+                    : IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: NuitMesures.espace,
+                          children: [
+                            for (final b in bulles) Expanded(child: b)
+                          ],
+                        ),
+                      ),
+              ),
+            // Mêmes conditions que l'ancien dessin : une adresse connue, et
+            // la météo voulue par le club.
+            if (info.kickoffAt != null &&
+                info.address != null &&
+                ref.watch(clubModuleEnabledProvider(ClubModule.weather)))
+              MatchWeatherCard(
+                matchId: matchId,
+                kickoffAt: info.kickoffAt!,
+                plannedDurationMinutes: 90,
+              ),
+            if (!info.isInternal)
+              NuitBulle(
+                titre: rencontres.length > 1
+                    ? 'Dernières rencontres'
+                    : 'Dernière rencontre',
+                teinte: NuitTeinte.marine,
+                child: rencontres.isEmpty
+                    ? Padding(
+                        padding: NuitBulle.dans,
+                        child: Text(
+                          'Aucune rencontre passée contre cet adversaire.',
+                          style: NuitTexte.texte.enGris,
+                        ),
+                      )
+                    : _RencontresNuit(rencontres),
+              ),
+          ];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (bulles.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    NuitMesures.espace,
-                    0,
-                    NuitMesures.espace,
-                    NuitMesures.espace,
-                  ),
-                  child: bulles.length == 1
-                      ? bulles.single
-                      : IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: NuitMesures.espace,
-                            children: [
-                              for (final b in bulles) Expanded(child: b)
-                            ],
-                          ),
-                        ),
-                ),
-              // Mêmes conditions que l'ancien dessin : une adresse connue, et
-              // la météo voulue par le club.
-              if (info.kickoffAt != null &&
-                  info.address != null &&
-                  ref.watch(clubModuleEnabledProvider(ClubModule.weather)))
-                MatchWeatherCard(
-                  matchId: matchId,
-                  kickoffAt: info.kickoffAt!,
-                  plannedDurationMinutes: 90,
-                ),
-              if (!info.isInternal)
-                NuitBulle(
-                  titre: rencontres.length > 1
-                      ? 'Dernières rencontres'
-                      : 'Dernière rencontre',
-                  teinte: NuitTeinte.marine,
-                  child: rencontres.isEmpty
-                      ? Padding(
-                          padding: NuitBulle.dans,
-                          child: Text(
-                            'Aucune rencontre passée contre cet adversaire.',
-                            style: NuitTexte.texte.enGris,
-                          ),
-                        )
-                      : _RencontresNuit(rencontres),
-                ),
+              for (final (i, e) in enfants.indexed)
+                MorceauNuit(PieceNuit.panneau, rang: i, child: e),
             ],
           );
         },

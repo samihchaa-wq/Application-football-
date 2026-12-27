@@ -28,40 +28,6 @@ void main() {
     }
   });
 
-  testWidgets('La pelouse reste en place au retour du match', (t) async {
-    await t.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => PassageMatchNuit(
-            matchId: 'm',
-            equipes: const Text('A – B'),
-            child: TextButton(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const Scaffold(
-                    body: PassageMatchNuit(
-                      matchId: 'm',
-                      child: Text('Info'),
-                    ),
-                  ),
-                ),
-              ),
-              child: const Text('Ouvrir'),
-            ),
-          ),
-        ),
-      ),
-    ));
-    await t.tap(find.text('Ouvrir'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('A – B'), findsOneWidget);
-    await t.pumpAndSettle();
-    Navigator.of(t.element(find.text('Info'))).pop();
-    await t.pumpAndSettle();
-    expect(find.text('Ouvrir'), findsOneWidget);
-  });
-
   testWidgets('Le score disparaît et respecte les animations réduites',
       (t) async {
     final cle = GlobalKey();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 void main() {
   test('onglet allumé : aucun hors du calendrier', () {
@@ -12,6 +13,16 @@ void main() {
     expect(highlightedShellTab(branchIndex: 1, path: '/admin/club'), -1);
     expect(highlightedShellTab(branchIndex: 1, path: '/profile'), -1);
     expect(highlightedShellTab(branchIndex: 2, path: '/stats'), 2);
+  });
+
+  test('nouveau design : un match ouvert depuis l’accueil allume Calendrier',
+      () {
+    int allume(String path) => highlightedShellTab(branchIndex: 0, path: path);
+    expect(allume('/matches/abc/lineup'), 0);
+    NouveauDesign.regle(actif: true);
+    addTearDown(() => NouveauDesign.regle(actif: false));
+    expect(allume('/matches/abc/lineup'), 1);
+    expect(allume('/accueil'), 0);
   });
 
   test('une seule largeur de lecture, sauf le calendrier', () {

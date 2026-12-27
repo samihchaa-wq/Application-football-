@@ -166,7 +166,17 @@ class MatchLineupPage extends ConsumerWidget {
       // changer d'onglet l'efface.
       final leave = await confirmLeaving(context, Navigator.of(context));
       if (!leave || !context.mounted) return;
-      context.go('/matches/$matchId/lineup?section=$next');
+      final adresse = '/matches/$matchId/lineup?section=$next';
+      // Nouveau design : la page d'où l'on vient reste dessous, « Retour » y
+      // ramène depuis n'importe quel onglet.
+      if (NouveauDesign.actif && Navigator.of(context).canPop()) {
+        context.replace(
+          adresse,
+          extra: GoRouterState.of(context).extra,
+        );
+      } else {
+        context.go(adresse);
+      }
     }
 
     final panels = <Widget>[
@@ -177,7 +187,12 @@ class MatchLineupPage extends ConsumerWidget {
           showAfterComposition: true,
         ),
       if (showEffectif && NouveauDesign.actif) ...[
-        if (!isInternal) VoirListeNuit(onTap: () => context.push('/waitlist')),
+        if (!isInternal)
+          MorceauNuit(
+            PieceNuit.panneau,
+            rang: 4,
+            child: VoirListeNuit(onTap: () => context.push('/waitlist')),
+          ),
       ] else if (showEffectif)
         Align(
           alignment: Alignment.centerRight,
@@ -215,28 +230,35 @@ class MatchLineupPage extends ConsumerWidget {
         kinds: notificationKindsForMatchSection(resolvedSection),
         child: FicheNuit(
           surTire: refresh,
-          fenetre: PassageMatchNuit(
+          fenetre: UpcomingMatchFixtureHeader(
             matchId: matchId,
-            child: UpcomingMatchFixtureHeader(
-              matchId: matchId,
-              bottomSpacing: NuitMesures.espace,
-            ),
+            bottomSpacing: NuitMesures.espace,
           ),
           bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
           enfants: [
             // Trop tôt : il n'y a qu'Info, donc aucun onglet.
             if (sections.length > 1)
-              NuitOnglets<String>(
-                nom: 'Le match',
-                choix: sections,
-                valeur: resolvedSection,
-                onChange: select,
+              MorceauNuit(
+                PieceNuit.onglets,
+                child: NuitOnglets<String>(
+                  nom: 'Le match',
+                  choix: sections,
+                  valeur: resolvedSection,
+                  onChange: select,
+                ),
               ),
             GlisseOnglet(
               onglet: sections.indexWhere((s) => s.$1 == resolvedSection),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: panels,
+                children: [
+                  // Info et Effectif font arriver leurs bulles une à une.
+                  if (showInfo || showEffectif)
+                    ...panels
+                  else
+                    for (final p in panels)
+                      MorceauNuit(PieceNuit.panneau, child: p),
+                ],
               ),
             ),
           ],
@@ -308,12 +330,9 @@ class _MatchInfoOnlyPage extends ConsumerWidget {
     if (NouveauDesign.actif) {
       return FicheNuit(
         surTire: refresh,
-        fenetre: PassageMatchNuit(
+        fenetre: UpcomingMatchFixtureHeader(
           matchId: matchId,
-          child: UpcomingMatchFixtureHeader(
-            matchId: matchId,
-            bottomSpacing: NuitMesures.espace,
-          ),
+          bottomSpacing: NuitMesures.espace,
         ),
         bas: MaReponseNuit(matchId: matchId),
         enfants: [MatchInfoTab(matchId: matchId)],

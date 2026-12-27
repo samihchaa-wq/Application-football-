@@ -23,7 +23,6 @@ class _Bouton {
 /// dessinée derrière tout le bloc.
 class _Terrain extends StatefulWidget {
   const _Terrain({
-    this.matchId,
     required this.hauteur,
     required this.etat,
     this.dit = '',
@@ -38,7 +37,6 @@ class _Terrain extends StatefulWidget {
 
   final double hauteur;
   final PelouseEtat etat;
-  final String? matchId;
   final String dit;
   final String titre;
   final String droite;
@@ -66,6 +64,14 @@ class _TerrainState extends State<_Terrain> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    DepartNuit.de(context)
+      ?..motsPeints = _pelouse.date
+      ..fige = _pelouse.fige;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final bloc = Etire(
       etire: 2,
@@ -85,23 +91,27 @@ class _TerrainState extends State<_Terrain> {
               horizontal: NuitMesures.marge,
               vertical: 7,
             ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 12,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    widget.titre,
-                    style: NuitTexte.petit.enDemi.copyWith(color: Colors.white),
+            child: MorceauNuit(
+              PieceNuit.reste,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      widget.titre,
+                      style:
+                          NuitTexte.petit.enDemi.copyWith(color: Colors.white),
+                    ),
                   ),
-                ),
-                if (widget.droite.isNotEmpty)
-                  Text(
-                    widget.droite,
-                    style: NuitTexte.petit.copyWith(color: Colors.white),
-                  ),
-              ],
+                  if (widget.droite.isNotEmpty)
+                    Text(
+                      widget.droite,
+                      style: NuitTexte.petit.copyWith(color: Colors.white),
+                    ),
+                ],
+              ),
             ),
           ),
         if (widget.equipes == null)
@@ -114,34 +124,34 @@ class _TerrainState extends State<_Terrain> {
               NuitMesures.marge,
               0,
             ),
-            child: widget.equipes,
+            child: MorceauNuit(PieceNuit.reste, child: widget.equipes!),
           ),
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 4),
           child: Semantics(
             label: widget.dit,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                for (final (i, b) in widget.boutons.indexed)
-                  Align(
-                    key: ValueKey(b.nom),
-                    alignment: const [
-                      Alignment.topLeft,
-                      Alignment.topRight,
-                      Alignment.bottomLeft,
-                      Alignment.bottomRight,
-                    ][i],
-                    child: _BoutonRond(b),
-                  ),
-              ],
+            child: MorceauNuit(
+              PieceNuit.reste,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final (i, b) in widget.boutons.indexed)
+                    Align(
+                      key: ValueKey(b.nom),
+                      alignment: const [
+                        Alignment.topLeft,
+                        Alignment.topRight,
+                        Alignment.bottomLeft,
+                        Alignment.bottomRight,
+                      ][i],
+                      child: _BoutonRond(b),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
-        AnimatedSize(
-          duration: NuitMouvement.dureeDe(context),
-          curve: NuitMouvement.doux,
-          alignment: Alignment.topCenter,
+        NuitHauteur(
           child: widget.bas.isEmpty
               ? const SizedBox(width: double.infinity)
               : Padding(
@@ -161,46 +171,44 @@ class _TerrainState extends State<_Terrain> {
       ],
     );
 
-    final terrain = ClipRRect(
-      borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-      child: ColoredBox(
-        color: const Color(0xFF277539),
-        child: Stack(
-          // Le bloc prend toute la hauteur offerte.
-          fit: StackFit.passthrough,
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              height: _haut > widget.hauteur ? _haut : widget.hauteur,
-              child: ExcludeSemantics(
-                child: Pelouse(
-                  etat: widget.etat,
-                  zone: _zone,
-                  hauteur: _haut > widget.hauteur ? _haut : widget.hauteur,
-                  controleur: _pelouse,
+    return MorceauNuit(
+      PieceNuit.bulle,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+        child: ColoredBox(
+          color: const Color(0xFF277539),
+          child: Stack(
+            // Le bloc prend toute la hauteur offerte.
+            fit: StackFit.passthrough,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: _haut > widget.hauteur ? _haut : widget.hauteur,
+                child: ExcludeSemantics(
+                  child: Pelouse(
+                    etat: widget.etat,
+                    zone: _zone,
+                    hauteur: _haut > widget.hauteur ? _haut : widget.hauteur,
+                    controleur: _pelouse,
+                  ),
                 ),
               ),
-            ),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapUp: (d) {
-                if (!_pelouse.touche(d.localPosition)) widget.surTouche?.call();
-              },
-              excludeFromSemantics: true,
-              child: bloc,
-            ),
-          ],
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) {
+                  if (!_pelouse.touche(d.localPosition)) {
+                    widget.surTouche?.call();
+                  }
+                },
+                excludeFromSemantics: true,
+                child: bloc,
+              ),
+            ],
+          ),
         ),
       ),
-    );
-    final id = widget.matchId;
-    if (id == null) return terrain;
-    return PassageMatchNuit(
-      matchId: id,
-      equipes: widget.equipes,
-      child: terrain,
     );
   }
 }
@@ -334,6 +342,7 @@ class _Creux extends StatelessWidget {
     required this.icone,
     required this.texte,
     this.petit = false,
+    this.reponse = false,
     super.key,
   });
 
@@ -341,36 +350,51 @@ class _Creux extends StatelessWidget {
   final String texte;
   final bool petit;
 
+  /// À la place de Présent et Absent : il est aussi en bas de la fiche.
+  final bool reponse;
+
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 8),
-        constraints: BoxConstraints(minHeight: petit ? 0 : 48),
-        padding: petit
-            ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
-            : const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: const Color(0x75062A14),
-          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icone,
-              size: 24,
-              color: petit ? NuitCouleurs.ambre : Colors.white,
+  Widget build(BuildContext context) {
+    final creux = Container(
+      constraints: BoxConstraints(minHeight: petit ? 0 : 48),
+      padding: petit
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+          : const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+      decoration: BoxDecoration(
+        color: NuitCouleurs.creux,
+        borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icone,
+            size: 24,
+            color: petit ? NuitCouleurs.ambre : Colors.white,
+          ),
+          SizedBox(width: petit ? 7 : 9),
+          Expanded(
+            child: Text(
+              texte,
+              style: petit
+                  ? NuitTexte.petit.copyWith(color: Colors.white)
+                  : _blanc,
             ),
-            SizedBox(width: petit ? 7 : 9),
-            Expanded(
-              child: Text(
-                texte,
-                style: petit
-                    ? NuitTexte.petit.copyWith(color: Colors.white)
-                    : _blanc,
-              ),
-            ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: reponse
+          ? MorceauNuit(
+              PieceNuit.reponse,
+              rang: 2,
+              couleur: NuitCouleurs.creux,
+              child: creux,
+            )
+          : creux,
+    );
+  }
 }
 
 class _Adresse extends StatelessWidget {
@@ -382,6 +406,9 @@ class _Adresse extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = petit ? NuitTexte.petit.enGris : _blanc;
+    // Celle du prochain match est aussi dans la fenêtre de sa fiche.
+    Widget passe(PieceNuit piece, Widget child) =>
+        petit ? child : MorceauNuit(piece, child: child);
     return Semantics(
       button: true,
       hint: 'Ouvrir l’itinéraire',
@@ -393,13 +420,18 @@ class _Adresse extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                NuitIcones.locationOn,
-                size: petit ? 17 : 21,
-                color: style.color,
+              passe(
+                PieceNuit.epingle,
+                Icon(
+                  NuitIcones.locationOn,
+                  size: petit ? 17 : 21,
+                  color: style.color,
+                ),
               ),
-              SizedBox(width: petit ? 5 : 5),
-              Expanded(child: Text(adresse, style: style)),
+              const SizedBox(width: 5),
+              Expanded(
+                child: passe(PieceNuit.adresse, Text(adresse, style: style)),
+              ),
             ],
           ),
         ),

@@ -18,7 +18,10 @@ function mesurer(t){
   if(me.av&&m>me.av*.86&&m<45){Q.finesse(Q.niveau-1,c);me.fini=1;return}
   if(m>24&&Q.niveau<3){me.av=m;Q.finesse(Q.niveau+1,c)}else me.av=0}
 function suite(){if(PF.still)return;clearTimeout(garde);raf=requestAnimationFrame(loop);garde=setTimeout(()=>{cancelAnimationFrame(raf);raf=0;if(c&&montre())loop(performance.now())},400)}
-function run(){if(!c)return;if(PF.still){pose();return}if(!raf&&montre()){last=performance.now();suite()}}
+/* pendant le passage vers la fiche du match : une seule image, sans la date quand c'est elle qui voyage */
+let gele=0;
+function image(){const p=c.txt.p;if(gele>1)c.txt.p=0;try{c.draw()}catch(e){panne(e);return}c.txt.p=p}
+function run(){if(!c)return;if(gele){image();return}if(PF.still){pose();return}if(!raf&&montre()){last=performance.now();suite()}}
 /* l'appareil demande moins d'animations : on montre directement la fin de chaque mouvement */
 function pose(){if(!c)return;try{for(let i=0;i<420;i++)c.step(1/60);c.draw()}catch(e){panne(e)}}
 function arret(){cancelAnimationFrame(raf);clearTimeout(garde);raf=0}
@@ -106,13 +109,18 @@ let ecriture=null;
 const polices=()=>ecriture||(ecriture=Promise.race([(async()=>{const f=new FontFace('Sofia Sans Condensed',`url(${PF.ici}sofia.woff2)`,{weight:'1 1000'});document.fonts.add(await f.load())})().catch(()=>{}),new Promise(r=>setTimeout(r,1200))]));
 
 window.PFPelouse={
-  monter(el,json,prevenu){hote=el;surPanne=prevenu;E=JSON.parse(json);hote.style.cssText+='position:relative;overflow:hidden;pointer-events:none;background:#277539';
+  monter(el,json,prevenu){hote=el;gele=0;surPanne=prevenu;E=JSON.parse(json);hote.style.cssText+='position:relative;overflow:hidden;pointer-events:none;background:#277539';
     if(oeil)oeil.disconnect();visible=true;let vu=false;
     if('IntersectionObserver' in window){oeil=new IntersectionObserver(l=>{const i=l[l.length-1].isIntersecting;if(i)vu=true;visible=i||!vu;revient()});oeil.observe(el)}
     polices().then(()=>{if(hote!==el)return;try{monter()}catch(e){panne(e)}})},
   etat(el,json){if(hote!==el)return;const e=JSON.parse(json);if(!c){E=e;return}
     if(e.w!==c.W||Math.abs(e.h-c.H)>1){E=e;PF.rejouer();return}
     try{applique(e,true)}catch(x){panne(x);return}run();if(PF.still)pose()},
+  /* où est peint chaque mot de la date : son milieu, et la taille de ses lettres. Rien s'il n'y a pas de date */
+  date(el){if(hote!==el||!c||!c.txt)return null;const T1=c.txt,l=(T1.ha||'').split('<br>');if(!T1.a||l.length<2||T1.p<.5)return null;
+    const m=c.V.pxm.x,t=c.lettre(m),y=c.V.cy.x+(c.dz||0)*m;return JSON.stringify([...l,T1.a].map((mot,i)=>({mot,x:c.W/2,y:y+(i-1)*t*1.0213,t})))},
+  /* le passage : figée, puis rendue au mouvement */
+  fige(el,oui,sansDate){if(hote!==el||!c)return;arret();gele=oui?sansDate?2:1:0;c.recale();image();if(!gele)run()},
   /* vrai si un joueur a été touché, ou si un prénom était affiché */
   touche(el,x,y){if(hote!==el||!c||!E||E.scene!=='cercle')return false;const j=vise(x,y);if(j){nommer(j);return true}if(nomme){nommer(null);return true}return false},
   fin(el){if(hote!==el)return;arret();if(oeil)oeil.disconnect();hote=null;c=null;E=null;nomme=null}};

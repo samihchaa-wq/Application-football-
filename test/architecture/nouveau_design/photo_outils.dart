@@ -127,30 +127,37 @@ void telephone(WidgetTester t, [double hauteur = 845]) {
 
 /// L'écran [page] dans l'appli. [onglet] : le menu du bas, avec l'onglet allumé (0 accueil, 1 calendrier, 2 stats) ; null : pas de menu.
 /// [reglages] : les fausses données, à prendre dans les essais du même écran (test/features/…).
-Widget appli(Widget page, {List<Override> reglages = const [], int? onglet}) {
-  final router = GoRouter(
-    initialLocation: '/avant/page',
-    routes: [
-      ShellRoute(
-        builder: (context, state, child) => onglet == null
-            ? child
-            : Scaffold(
-                backgroundColor: AppTheme.background,
-                body: SafeArea(child: child),
-                bottomNavigationBar:
-                    ShellBottomNav(selectedIndex: onglet, onSelect: (_) {}),
-              ),
+/// [routeur] : plusieurs écrans et le passage de l'un à l'autre ; [page] ne sert alors pas.
+Widget appli(
+  Widget page, {
+  List<Override> reglages = const [],
+  int? onglet,
+  GoRouter? routeur,
+}) {
+  final router = routeur ??
+      GoRouter(
+        initialLocation: '/avant/page',
         routes: [
-          // La page est ouverte depuis une autre : sa flèche de retour est donc là.
-          GoRoute(
-            path: '/avant',
-            builder: (_, __) => const SizedBox(),
-            routes: [GoRoute(path: 'page', builder: (_, __) => page)],
+          ShellRoute(
+            builder: (context, state, child) => onglet == null
+                ? child
+                : Scaffold(
+                    backgroundColor: AppTheme.background,
+                    body: SafeArea(child: child),
+                    bottomNavigationBar:
+                        ShellBottomNav(selectedIndex: onglet, onSelect: (_) {}),
+                  ),
+            routes: [
+              // La page est ouverte depuis une autre : sa flèche de retour est donc là.
+              GoRoute(
+                path: '/avant',
+                builder: (_, __) => const SizedBox(),
+                routes: [GoRoute(path: 'page', builder: (_, __) => page)],
+              ),
+            ],
           ),
         ],
-      ),
-    ],
-  );
+      );
   return RepaintBoundary(
     key: _cle,
     child: ProviderScope(

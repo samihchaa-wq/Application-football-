@@ -5,6 +5,7 @@ import 'dart:js_interop_unsafe';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/pelouse/pelouse_js.dart';
 import 'package:petit_filet/features/home/presentation/pelouse/pelouse_etat.dart';
 import 'package:petit_filet/features/home/presentation/pelouse/pelouse_simple.dart';
@@ -89,23 +90,52 @@ class _PelouseState extends State<Pelouse> {
     ).toDart;
   }
 
+  List<MotPeint> _date() {
+    final pont = _pont;
+    final hote = _hote;
+    if (pont == null || hote == null || _simple) return const [];
+    final json = pont.callMethodVarArgs<JSString?>('date'.toJS, [hote])?.toDart;
+    return [
+      if (json != null)
+        for (final m
+            in (jsonDecode(json) as List<dynamic>).cast<Map<String, dynamic>>())
+          (
+            mot: m['mot'] as String,
+            milieu: Offset(
+              (m['x'] as num).toDouble(),
+              (m['y'] as num).toDouble(),
+            ),
+            taille: (m['t'] as num).toDouble(),
+          ),
+    ];
+  }
+
+  void _fige({required bool oui, required bool sansDate}) {
+    final hote = _hote;
+    if (hote == null || _simple) return;
+    _pont?.callMethodVarArgs('fige'.toJS, [hote, oui.toJS, sansDate.toJS]);
+  }
+
+  void _branche() =>
+      widget.controleur.branche(touche: _touche, date: _date, fige: _fige);
+
   @override
   void initState() {
     super.initState();
-    widget.controleur.branche(_touche);
+    _branche();
   }
 
   @override
   void didUpdateWidget(Pelouse old) {
     super.didUpdateWidget(old);
-    if (old.controleur != widget.controleur) old.controleur.branche(null);
-    widget.controleur.branche(_touche);
+    if (old.controleur != widget.controleur) old.controleur.debranche();
+    _branche();
     _envoie();
   }
 
   @override
   void dispose() {
-    widget.controleur.branche(null);
+    widget.controleur.debranche();
     final pont = _pont;
     final hote = _hote;
     if (pont != null && hote != null) {

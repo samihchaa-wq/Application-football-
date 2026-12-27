@@ -796,7 +796,7 @@ Object.assign(PF.terrain,{
   const capH=()=>x.measureText('0').actualBoundingBoxAscent,fini=()=>{if(!c.tex){c.tex=new T.CanvasTexture(cv);c.tex.anisotropy=8;c.tex.generateMipmaps=true;c.tex.minFilter=T.LinearMipmapLinearFilter}c.tex.needsUpdate=true;R.u.uTexte.value=c.tex};
   if(T1.a&&lignes.length>1){ /* un match à venir : le jour, la date, l'heure, tous à la même taille, d'un bout à l'autre de l'année */
    po(GRAS,100);const hc=capH()/100,l=[-1,0,1].map(i=>[x.measureText(LONG[i+1]).width/200,(i*PAS-.5)*hc,(i*PAS+.5)*hc]);[g,c.dz]=c.cadre(l,c.dz);
-   const h=g*hc;po(GRAS,g);[...lignes,T1.a].forEach((t,i)=>x.fillText(t,S/2,S/2+h/2+(i-1)*PAS*h));return fini()}
+   c.gT=g;const h=g*hc;po(GRAS,g);[...lignes,T1.a].forEach((t,i)=>x.fillText(t,S/2,S/2+h/2+(i-1)*PAS*h));return fini()}
   if(T1.a){const ref=T1.a.length<5?'10h00':T1.a;po(GRAS,300);g=300*Math.min(1.35,S*.8/x.measureText(ref).width);po(GRAS,g)}
   const cap=T1.a?capH():0,ec=34,tient=(L,w)=>{po(FIN,100);return Math.min(MOT,...L.filter(Boolean).map(q=>100*w/x.measureText(q).width))};if(T1.a)x.fillText(T1.a,S/2,S/2+cap/2);
   const l=T1.a?tient([lhb],690):tient(lignes,840),ld=T1.a?tient([lignes[0]],690):l; /* plus petits seulement si le rond n'est pas assez large */
@@ -1007,6 +1007,8 @@ PF.terrain.aplat=function(){
   for(const p of R.pd){const f=p.t/p.d,[X,Y]=c.S(p.x,p.z,p.y);x.beginPath();x.arc(X,Y,p.s*k*.4,0,TAU);x.fillStyle=`rgba(${p.v?'138,203,96':'255,255,255'},${p.a*(1-f*f)})`;x.fill()}
   for(const p of R.cf){const[X,Y]=c.S(p.x,p.z,p.y);x.save();x.translate(X,Y);x.rotate(p.a+p.t*3);x.fillStyle=p.k;x.fillRect(-.3*k,-.17*k,.6*k,.34*k);x.restore()}};
 
+/* la taille des lettres de la date, en pixels, quand un mètre fait pxm pixels */
+PF.terrain.lettre=function(pxm){return(this.gT||150)*2*GT/1024*pxm};
 PF.trois={
  monter(c){ /* renvoie la toile ; le stade n'est construit qu'une fois */
   if(!R)try{construire();surveiller()}catch(e){simplifier(/creating webgl/i.test(e.message)?'':e.message)}

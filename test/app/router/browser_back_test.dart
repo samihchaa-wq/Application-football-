@@ -14,6 +14,7 @@ import 'package:petit_filet/features/club/data/club_subscription.dart';
 void main() {
   const question = 'Quitter sans enregistrer\u00A0?';
   late GoRouter router;
+  late BrowserBackObserver observer;
   final saving = ValueNotifier(false);
   late int forwards;
   late int backs;
@@ -127,7 +128,7 @@ void main() {
         ),
       ],
     );
-    final observer = BrowserBackObserver(
+    observer = BrowserBackObserver(
       router,
       goForward: () => forwards++,
       goBack: () => backs++,
@@ -323,6 +324,19 @@ void main() {
         expect(find.text(question), findsNothing);
       });
     }
+  });
+
+  // Sur un iPhone, le geste du navigateur a déjà montré la page d'avant : elle
+  // ne doit pas rejouer son arrivée.
+  testWidgets('la page dit si c’est le navigateur qui vient de changer', (
+    tester,
+  ) async {
+    await pump(tester, unsaved: false);
+    await tap(tester, 'ouvrir le match');
+    expect(observer.browserJustMoved, isFalse);
+    await browserGoes(tester, '/matches');
+    expect(find.text('calendrier'), findsOneWidget);
+    expect(observer.browserJustMoved, isTrue);
   });
 
   group('retour du téléphone', () {
