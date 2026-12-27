@@ -40,17 +40,24 @@ class NuitBoite extends StatelessWidget {
   final Widget? bas;
 
   @override
-  Widget build(BuildContext context) => Dialog(
-        clipBehavior: Clip.antiAlias,
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: _Corps(
-            titre: titre,
-            texte: texte,
-            contenu: contenu,
-            bas: bas,
-            auMilieu: true,
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+        tween: Tween(begin: .92, end: 1.0),
+        duration: NuitMouvement.dureeDe(context),
+        curve: NuitMouvement.doux,
+        builder: (context, taille, child) =>
+            Transform.scale(scale: taille, child: child),
+        child: Dialog(
+          clipBehavior: Clip.antiAlias,
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: _Corps(
+              titre: titre,
+              texte: texte,
+              contenu: contenu,
+              bas: bas,
+              auMilieu: true,
+            ),
           ),
         ),
       );
@@ -126,6 +133,12 @@ Future<T?> nuitFeuilleLibre<T>(
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: 560),
       clipBehavior: Clip.antiAlias,
+      sheetAnimationStyle: AnimationStyle(
+        duration: NuitMouvement.duree,
+        curve: NuitMouvement.doux,
+        reverseDuration: const Duration(milliseconds: 170),
+        reverseCurve: Curves.easeIn.flipped,
+      ),
       builder: (context) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
