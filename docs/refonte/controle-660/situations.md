@@ -140,7 +140,7 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 | `contrat` · Contrat | **À produire** | — |  |
 | `en-attente` · En attente | **À produire** | — |  |
 | `essai-bientot` · Essai bientôt | **À produire** | — |  |
-| `essai-fini` · Essai fini | **À produire** | — |  |
+| `essai-fini` · Essai fini | **À produire** | — | Abonnement. Capture partielle « abonnement-a-payer », même tarif et actions, contrat non accepté dans le test. |
 | `panne` · Panne | **À produire** | — |  |
 | `photos-plein` · Photos plein | **À produire** | — |  |
 | `renouveler` · Renouveler | **À produire** | — |  |
@@ -176,7 +176,7 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 | `calendrier-direct` · Calendrier direct | **À produire** | — |  |
 | `calendrier-indispo` · Calendrier indisponibilité | **À produire** | — |  |
 | `calendrier-joue` · Calendrier joué | **À produire** | — |  |
-| `calendrier-prochain` · Calendrier prochain | **À produire** | — |  |
+| `calendrier-prochain` · Calendrier prochain | **À produire** | — | Capture partielle « calendrier ». Les trois matchs à venir correspondent, un match terminé décale la liste. |
 | `calendrier` · Calendrier | `calendrier` | Oui | Les réponses Présent et Absent restent dans la carte. La date, le résultat, le lieu et la cloche suivent la maquette. À tester depuis un lien de notification. |
 | `calendrier-admin` · Calendrier admin | `calendrier-admin` | Oui |  |
 | `calendrier-neuf` · Calendrier neuf | `calendrier-neuf` | Oui |  |
@@ -521,9 +521,9 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `reglages-convocations` · Réglages convocations | **À produire** | — |  |
-| `reglages-jeux` · Réglages jeux | **À produire** | — |  |
-| `reglages-matchs` · Réglages matchs | **À produire** | — |  |
+| `reglages-convocations` · Réglages convocations | **À produire** | — | Capture complète « reglages ». Quatre choix présents. Refaire au même défilement. |
+| `reglages-jeux` · Réglages jeux | **À produire** | — | Capture complète « reglages ». Ordre et durée de 24 h visibles. Vérifier les modules coupés. |
+| `reglages-matchs` · Réglages matchs | **À produire** | — | Capture complète « reglages ». Durée, vidéo, direct et pilote visibles. Cadrage à reproduire. |
 | `reglages-minimum` · Réglages minimum | **À produire** | — |  |
 | `coordonnees` · Coordonnees | `reglages-coordonnees` | Oui |  |
 | `invitation` · Invitation | `reglages-invitation` | Oui | Avec une invitation valide, le bloc vient après les réglages. La capture Flutter reprend tout le défilement. |

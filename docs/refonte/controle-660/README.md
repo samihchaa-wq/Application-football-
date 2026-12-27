@@ -1,5 +1,7 @@
 # Petit Filet · Dernier contrôle de la refonte #660
 
+**27 décembre 2026 · [Lire la dernière revue de la PR #660](revue-27-decembre.md) avant toute fusion.** Sept points ouverts, dont les anciens réglages encore actifs. La revue ci-dessous est antérieure.
+
 **État du 26 décembre 2026. Brouillon, sans publication.** Les quatre lots sont intégrés dans [#660](https://github.com/samihchaa-wq/Application-football-/pull/660), branche `codex/integration-refonte-a-b-c-d`. La #659 y est déjà incluse. Ne pas fusionner séparément les maquettes ou les PR temporaires. La version applicative examinée est `efa452e9b5bd76e2bb9f29526e3e8a26cb76830e`, comparée à `main` sur `4ae202843d225e6e8ae13a37a3a6127e929aa342`. Relever les deux versions actuelles avant de conclure.
 
 **Objectif de Samih** — Reproduire les maquettes validées écran par écran et conserver les actions et les données de Petit Filet. Les choix explicitement supprimés de l'administration sont volontaires. Les contrôles automatisés ne garantissent pas la fidélité visuelle. Ne pas annoncer 100 % ni considérer la PR prête tant qu'il existe des points sans preuve.
