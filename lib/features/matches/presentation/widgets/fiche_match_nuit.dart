@@ -345,7 +345,8 @@ class MaReponseNuit extends ConsumerWidget {
         kickoff == null ||
         info.isCancelled ||
         info.isFinished ||
-        !maintenant.isBefore(kickoff)) {
+        // Un quart d'heure avant, l'effectif ne bouge plus.
+        !maintenant.isBefore(matchLiveOpensAt(kickoff))) {
       return null;
     }
     final reponse = ref.watch(myMatchAvailabilityProvider(matchId));

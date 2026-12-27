@@ -2,8 +2,10 @@
 // terrain est le dessin simple : celui en 3D n'existe que dans un navigateur.
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
@@ -35,6 +37,13 @@ import 'package:petit_filet/features/sports_management/presentation/match_availa
 const tilleuls = 'Stade des Tilleuls, 4 rue du Lavoir';
 const moulin = 'Stade Émile-Roux, 12 route du Moulin';
 
+/// L'appli croit être à cette heure-là, jusqu'à la fin de l'essai.
+void onEst(DateTime quand) {
+  final la = DateTime.now();
+  ServerClock.calibrate(serverNow: quand, sentAt: la, receivedAt: la);
+  addTearDown(ServerClock.reset);
+}
+
 /// Un match à [dans] d'ici. [scoreDirect] : celui du direct, sans compte rendu.
 MatchModel unMatch(
   String id,
@@ -47,12 +56,14 @@ MatchModel unMatch(
   String adresse = tilleuls,
   String? direct,
   (int, int)? scoreDirect,
+  DateTime? rdv,
+  String? maillot,
 }) =>
     MatchModel(
       id: id,
       seasonId: 's',
       opponentId: 'o',
-      kickoffAt: DateTime.now().add(dans),
+      kickoffAt: ServerClock.now().add(dans),
       isHome: chezNous,
       plannedDurationMinutes: 90,
       status: nous == null ? 'a_venir' : 'termine',
@@ -62,6 +73,8 @@ MatchModel unMatch(
       matchType: 'championnat',
       championshipRound: journee,
       address: adresse,
+      meetingAt: rdv,
+      jerseyNote: maillot,
       liveState: direct,
       liveOwnScore: scoreDirect?.$1,
       liveOpponentScore: scoreDirect?.$2,
@@ -148,8 +161,9 @@ class _Auth extends StateNotifier<AuthState> implements AuthController {
   dynamic noSuchMethod(Invocation i) => null;
 }
 
-/// Les données de l'accueil. [presents] sur [places] places. [guide] : le club
-/// est tout neuf, et son administrateur regarde.
+/// Les données de l'accueil et de la fiche d'un match. [presents] sur [places]
+/// places. [guide] : le club est tout neuf, et son administrateur regarde.
+/// [absence] : le joueur s'est déclaré indisponible.
 List<Override> reglagesAccueil(
   ListeDesMatchs liste, {
   ValueListenable<MatchLiveStateBundle>? direct,
@@ -160,6 +174,9 @@ List<Override> reglagesAccueil(
   int places = 16,
   bool repond = false,
   Duration ouvreDans = const Duration(days: -1),
+  (DateTime, DateTime)? absence,
+  List<MatchEncounter> rencontres = const [],
+  bool meteo = true,
 }) {
   final enDirect = direct ?? ValueNotifier(unDirect('not_started'));
   MatchModel de(String id) => liste.state.matches.firstWhere((m) => m.id == id);
@@ -175,7 +192,11 @@ List<Override> reglagesAccueil(
         .overrideWith((ref) => Stream.value(const <HistoricalMatchResult>[])),
     sportsManagementEnabledProvider.overrideWithValue(true),
     sportsManagementRoutingStateProvider.overrideWithValue(true),
-    clubModuleEnabledProvider.overrideWith((ref, module) => true),
+    clubModuleEnabledProvider.overrideWith(
+      (ref, module) => meteo || module != ClubModule.weather,
+    ),
+    clubModulesProvider
+        .overrideWith((ref) async => const ClubModules.allEnabled()),
     onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
     unreadNotificationCountProvider.overrideWith((ref) async => 12),
     hasUnseenBadgeProvider.overrideWith((ref) async => false),
@@ -203,10 +224,12 @@ List<Override> reglagesAccueil(
         privateComment: null,
         updatedAt: null,
         availabilityState: 'open',
-        opensAt: DateTime.now().add(ouvreDans),
+        opensAt: ServerClock.now().add(ouvreDans),
         kickoffAt: de(id).kickoffAt,
-        canRespond: ouvreDans.isNegative,
+        canRespond: ouvreDans.isNegative && absence == null,
         compositionState: 'draft',
+        unavailabilityStartsOn: absence?.$1,
+        unavailabilityEndsOn: absence?.$2,
       ),
     ),
     matchAvailabilityBoardProvider.overrideWith(
@@ -214,7 +237,7 @@ List<Override> reglagesAccueil(
         'match_id': id,
         'kickoff_at': de(id).kickoffAt.toIso8601String(),
         'availability_opens_at':
-            DateTime.now().add(ouvreDans).toIso8601String(),
+            ServerClock.now().add(ouvreDans).toIso8601String(),
         'squad_size_limit': places,
         'convocation_state': 'published',
         'players': [
@@ -245,10 +268,24 @@ List<Override> reglagesAccueil(
         status: 'a_venir',
         location: de(id).isHome ? 'domicile' : 'exterieur',
         opponentName: de(id).opponentName ?? '',
-        availabilityOpensAt: DateTime.now().add(ouvreDans),
+        meetingAt: de(id).meetingAt,
+        matchType: de(id).matchType,
+        championshipRound: de(id).championshipRound,
+        jerseyNote: de(id).jerseyNote,
+        availabilityOpensAt: ServerClock.now().add(ouvreDans),
       ),
     ),
-    matchDetailedInfoProvider
-        .overrideWith((ref, id) => ref.watch(matchInfoProvider(id).future)),
+    matchDetailedInfoProvider.overrideWith((ref, id) async {
+      final info = await ref.watch(matchInfoProvider(id).future);
+      return MatchInfo(
+        kickoffAt: info.kickoffAt,
+        address: info.address,
+        meetingAt: info.meetingAt,
+        matchType: info.matchType,
+        championshipRound: info.championshipRound,
+        jerseyNote: info.jerseyNote,
+        lastEncounters: rencontres,
+      );
+    }),
   ];
 }
