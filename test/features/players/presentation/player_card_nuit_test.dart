@@ -68,6 +68,7 @@ void main() {
     Widget page, {
     PlayerCardDetails? fiche,
     Armoire? armoire,
+    List<BadgeDef> catalogue = const [],
   }) async {
     await tester.binding.setSurfaceSize(const Size(1000, 2600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -118,7 +119,7 @@ void main() {
             myArmoireProvider.overrideWith((ref) async => armoire),
           myFeaturedCodesProvider.overrideWith((ref) async => {'porte'}),
           canManageBadgesProvider.overrideWithValue(false),
-          badgeCatalogProvider.overrideWith((ref) async => const []),
+          badgeCatalogProvider.overrideWith((ref) async => catalogue),
           badgeHoldersProvider.overrideWith((ref) async => const {}),
         ],
         child: MaterialApp(home: page),
@@ -212,5 +213,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Personne ne l’a encore obtenu'), findsOneWidget);
     expect(find.text('Ne plus arborer'), findsOneWidget);
+  });
+
+  testWidgets('l’armoire compte les jours sur l’appli', (tester) async {
+    final jours = [
+      for (final (i, (seuil, nom)) in const [
+        (10, 'Apprenti jongleur'),
+        (20, 'Jongleur'),
+        (50, 'Technicien'),
+        (100, 'Magicien du ballon'),
+      ].indexed)
+        BadgeDef(
+          code: 'app_days__$seuil',
+          name: nom,
+          description: 'Ouvrir l’appli $seuil jours différents.',
+          emoji: 'x',
+          imageUrl: null,
+          color: null,
+          family: 'joueur',
+          kind: 'tier',
+          category: 'joueur_all_time',
+          metric: 'app_days',
+          threshold: seuil,
+          sortOrder: 90 + i,
+          auto: true,
+        ),
+    ];
+    await ouvre(
+      tester,
+      const ArmoirePage(),
+      catalogue: jours,
+      armoire: buildArmoire(
+        catalog: jours,
+        earnedAt: {'app_days__10': DateTime(2026, 12, 20)},
+        featuredCodes: const {},
+        seenCodes: const {'app_days__10'},
+        metrics: const {'app_days': 14},
+        displayMetrics: const {'app_days': 14},
+        starCounts: const {},
+      ),
+    );
+
+    expect(find.text('Apprenti jongleur'), findsOneWidget);
+    expect(find.text('Jours sur l’appli'), findsOneWidget);
+    expect(find.text('Jongleur'), findsOneWidget);
+    expect(find.text('14 sur 20'), findsOneWidget);
+
+    // Tous les paliers, sous le même nom.
+    await tester.tap(find.text('Jongleur'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jours sur l’appli'), findsNWidgets(2));
+    expect(find.text('Magicien du ballon'), findsOneWidget);
   });
 }

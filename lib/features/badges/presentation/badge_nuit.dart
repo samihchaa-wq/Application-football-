@@ -60,6 +60,7 @@ BadgeDescriptor _socle(BadgeDef def, int? annee) => badgeDescriptorFor(
 String badgeCompteNuit(BadgeDef def, {int? annee}) {
   if (def.isBallonDor) return annee == null ? '' : '$annee';
   if (def.metric?.startsWith('title_') ?? false) return 'Saison';
+  if (def.metric == 'app_days') return 'Jours sur l’appli';
   final s = _socle(def, annee);
   if (s.period case final p?) {
     final quoi = switch (s.label) {

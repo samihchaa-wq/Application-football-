@@ -184,6 +184,17 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
 - Les badges automatiques se calculent une fois le compte rendu entièrement
   enregistré, y compris lors d’une correction : jamais avec les nouveaux
   buteurs et l’ancien score.
+- Quatre badges « jours sur l’appli » : Apprenti jongleur (10 jours), Jongleur
+  (20), Technicien (50) et Magicien du ballon (100). Un jour compte une fois,
+  même si l’appli est ouverte dix fois ; un badge gagné reste gagné.
+  - Ils n’existent que dans un club qui a le nouveau design, car ils parlent de
+    l’avatar qui jongle sur l’accueil. Allumer le nouveau design les donne tout
+    de suite, sans notification, à ceux qui ont déjà assez de jours. L’éteindre
+    les retire ; le rallumer les rend.
+  - Le nombre de jours ne se règle pas : les gestes de l’avatar suivent les
+    mêmes paliers.
+  - Le nombre exact de jours n’est montré qu’à la personne elle-même. Les autres,
+    responsables compris, ne voient que le badge et son palier.
 - Photos de profil, de joueur et d’invité.
 - L’accueil (dernier match, série en cours) tient compte des matchs passés
   ajoutés par le club.

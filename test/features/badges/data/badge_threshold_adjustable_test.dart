@@ -30,6 +30,10 @@ void main() {
         _badge(metric: 'matches_played_season').hasAdjustableThreshold, isTrue);
   });
 
+  test('jours sur l’appli : pas de seuil, les gestes de l’avatar suivent', () {
+    expect(_badge(metric: 'app_days').hasAdjustableThreshold, isFalse);
+  });
+
   test('titres, exploits d’un match et badges manuels : pas de seuil', () {
     expect(_badge(metric: 'title_top_scorer').hasAdjustableThreshold, isFalse);
     expect(_badge(metric: 'max_match_goals').hasAdjustableThreshold, isFalse);

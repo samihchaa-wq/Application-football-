@@ -72,6 +72,8 @@ String _rawDescriptorFor({
       return 'CLEAN SHEETS · CARRIÈRE';
     case 'mvp':
       return 'HDM · CARRIÈRE';
+    case 'app_days':
+      return 'JOURS · SUR L’APPLI';
     case 'max_match_goals':
       if (code == 'max_match_goals__3') return 'TRIPLÉ';
       if (code == 'max_match_goals__4') return 'QUADRUPLÉ';

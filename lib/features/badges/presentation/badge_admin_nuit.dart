@@ -244,6 +244,7 @@ String _groupe(BadgeDef b) => switch (b.metric) {
       'clean_sheets_season' => 'Matchs sans but encaissé dans la saison',
       'clean_sheets' => 'Matchs sans but encaissé depuis toujours',
       'mvp' => 'Homme du match',
+      'app_days' => 'Jours sur l’appli',
       'max_match_goals' => 'Buts dans un match',
       'max_match_assists' => 'Passes décisives dans un match',
       'seasons_complete' => 'Saisons complètes',

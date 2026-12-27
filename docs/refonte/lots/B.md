@@ -26,7 +26,7 @@ Pas fait : l'onglet Prono garde l'ancien tableau, il appartient au lot D (`Ranki
 
 Fait : la fiche (période, six chiffres et leurs rangs, bilan, évolution, derniers matchs, badges), les six classements, l'armoire, la feuille d'un badge et celle de ses paliers, avec les écrans vides, comparés aux maquettes en photos à 390 px, puis à 320 px avec un texte à 160 %.
 
-Pas fait : les badges « jours sur l'appli » (Apprenti jongleur, Jongleur…). La base compte déjà les jours où on ouvre l'appli ; il manque les quatre badges et leur calcul. À décider avant : un badge existe pour tous les clubs, donc ceux qui gardent l'ancien dessin les verraient aussi, alors qu'ils parlent d'un avatar qu'ils n'ont pas.
+Fait le 27 décembre : les quatre badges « jours sur l'appli » (Apprenti jongleur, Jongleur, Technicien, Magicien du ballon), comparés à la maquette en photo. Un club ne les a que si son nouveau design est allumé : l'ancien dessin ne change pas. Règles dans `docs/regles-metier.md`. L'écriture à l'intérieur des badges est restée celle de l'ancien dessin, comme sur la maquette.
 
 À vérifier sur un vrai téléphone : les vraies photos et les vraies images des badges, et le retour d'un classement au même endroit de la fiche.
 
