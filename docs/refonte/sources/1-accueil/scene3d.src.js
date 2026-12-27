@@ -120,7 +120,7 @@ function ballon(){ /* vingt faces blanches, douze noires, coutures */
   for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const v=j/Hh*PI,uu=i/W*TAU,X=-Math.cos(uu)*Math.sin(v),Yy=Math.cos(v),Zz=Math.sin(uu)*Math.sin(v);let b=-9,b2=-9,p=0;for(const c of F){const q=(X*c[0]+Yy*c[1]+Zz*c[2])*c[3];if(q>b){b2=b;b=q;p=c[4]}else if(q>b2)b2=q}
     const co=clamp((.016-(b-b2))/.008),a=lerp(p?24:252,40,co*.9),o=(j*W+i)*4;d[o]=a;d[o+1]=a+(p?4:0);d[o+2]=a+(p?8:0);d[o+3]=255}
   x.putImageData(I,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const s=new T.SphereGeometry(1,28,20);
-  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
+  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
   const b=new T.Mesh(s,new T.MeshBasicMaterial({color:'#17241b',side:T.BackSide}));R.ballon=m;R.ballonB=b;R.sc.add(m,b)}
 
 /* un point du décor, couché comme les joueurs */
@@ -395,11 +395,21 @@ Object.assign(PF.terrain,{
    j.ouverture=lerp(j.ouverture||0,cible?1:0,1-Math.exp(-dt*(cible?8:5)));
    const avance=b.m==='air'?.078*smooth(.06,.32,(b.e?.tc??t)-t):0;
    const a=Math.atan2(b.y-j.y+(avance?(b.y1-b.y0)*avance/b.T:0),b.x-j.x+(avance?(b.x1-b.x0)*avance/b.T:0))-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
+   // Coup d'œil au partenaire pendant la montée. En fin de course
+   // le ballon redevient prioritaire, y compris sur une passe directe.
+   let regardPartenaire=0;
+   if(c.mode==='cercle'&&cible&&b.cible&&b.T>.645&&b.e?.n!=='aveugle'){
+    const a=Math.atan2((b.cible.y-j.y)/CO,b.cible.x-j.x)-j.d;
+    const angle=Math.atan2(Math.sin(a),Math.cos(a));
+    regardPartenaire=.92*smooth(.018,.19,b.t)*(1-smooth(b.T-.49,b.T-.295,b.t))*
+     (1-smooth(1.48,2.4,Math.abs(angle)));
+    q=lerp(q,clamp(angle,-1.02,1.02),regardPartenaire);
+   }
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
    j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
    const regard=clamp(Math.atan2((b.z+(avance?avance*(b.vz-b.g*(b.t+avance*.5)):0))/c.Tj-1.08,.64+distance),-.48,.6);
-   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
+   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard*(1-regardPartenaire):.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
    if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.attitude=j===c.co?(j.attT+=4,j.attitude===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
@@ -415,7 +425,7 @@ Object.assign(PF.terrain,{
    const axe=c.axeB||(c.axeB=new T.Vector3()),delta=c.deltaB||(c.deltaB=new T.Quaternion());
    const vitesse=b.m==='air'?b.da:b.m==='tenu'?.55*Math.sin(t*5):b.m==='perdu'?b.da:0;
    if(vitesse){
-    axe.set(Math.sin(b.dir),b.m==='air'?.21*(b.e?.g||1):0,-Math.cos(b.dir)).normalize();
+    axe.set(Math.sin(b.dir),b.m==='air'?(b.effet?clamp(-4.6*b.effet,-.72,.72):.16*(b.e?.g||1)):0,-Math.cos(b.dir)).normalize();
     rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*dt)).normalize()
    }
   }
@@ -432,7 +442,7 @@ Object.assign(PF.terrain,{
 
  draw(){
   if(R.plat){this.aplat();return}
-  const c=this,t=c.t,u=R.u,gl=R.gl,k=c.V.pxm.x;TRAIT.value=(c.trait||1.15)*(1-.5*(c.tondS||0))/k; /* le tracteur est petit : son contour est plus fin */
+  const c=this,t=c.t,u=R.u,gl=R.gl,k=c.V.pxm.x;JEU.value=c.mode==='cercle'?1:0;TRAIT.value=(c.trait||1.15)*(1-.5*(c.tondS||0))/k; /* le tracteur est petit : son contour est plus fin */
   /* pelouse : sur l'accueil, le tour du terrain et les surfaces passeraient derrière les textes */
   {const x=c.traitS.x,f=(a,b)=>clamp((x-a)/(b-a));
    {const e=smooth(.098,.17,x);drapeaux(c,(c.vueLarge?e*(1+.28*Math.sin(e*PI)):1)*(c.surfS>.03?c.surfS:0))}
@@ -471,6 +481,8 @@ Object.assign(PF.terrain,{
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
   if(volumes)volumes.placer(B);
+  // Même centre corrigé pour la balle et son ombre sur les joueurs.
+  OCC.value.set(B.position.x,B.position.y,B.position.z,volumes?rb*b.vu:0);
   R.ombres.fin(c,b,cs,sn);
   if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);

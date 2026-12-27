@@ -11,6 +11,7 @@ let R=null; /* un seul rendu pour toute la page */
 /* ---------- pièces arrondies --------------------------------------------------------------------------
    Une silhouette est faite de cônes à bouts ronds (ou plats) entre deux points. Tous les joueurs tiennent dans deux
    objets : le corps, et la tête, plus finement arrondie. Une deuxième passe dessine le contour sombre. */
+const JEU={value:0},OCC={value:new T.Vector4()};
 const TRAIT={value:.05},LUM={value:new T.Vector3(0,.66,-.75).normalize()};
 const FORME=`attribute float aH;attribute vec4 iA;attribute vec4 iB;
 vec3 forme(out vec3 n){float r=mix(iA.y,iA.z,aH),c=max(iB.x,.04);
@@ -18,7 +19,20 @@ vec3 forme(out vec3 n){float r=mix(iA.y,iA.z,aH),c=max(iB.x,.04);
  return vec3(position.x*r,position.y*r*c+aH*iA.x,position.z*r*iA.w);}`;
 /* deux tons francs et un reflet. La lumière tombe droit d'en haut, blanche et sans ombre portée : ce peut être midi, ou les projecteurs.
    Le reflet garde la couleur de la matière : un cheveu noir ne devient pas gris */
-const TONS=`uniform vec3 uLum;vec3 tons(vec3 c,vec3 n){float l=dot(n,uLum);
+const TONS=`uniform vec3 uLum;uniform float uJeu;
+vec3 tons(vec3 c,vec3 n){float l=dot(n,uLum);
+ // Dans le rond, lumière diffuse, reflet du ciel et rebond de la pelouse.
+ // Les teintes du maillot et les contours restent ceux du club.
+ if(uJeu>.5){
+  vec3 haut=vec3(0.,.5,-.8660254);
+  float h=dot(n,haut),soleil=dot(n,vec3(-.368,.395,-.841));
+  float jour=smoothstep(-.55,.93,soleil);
+  vec3 ciel=mix(vec3(.48,.50,.57),vec3(1.12,1.085,1.05),jour);
+  vec3 rebond=vec3(.039,.091,.052)*max(0.,-h);
+  float bord=smoothstep(.55,1.,1.-abs(n.y))*smoothstep(-.4,.84,h);
+  float reflet=smoothstep(.82,.99,dot(n,vec3(-.245,.72,-.649)));
+  return c*(ciel+rebond)+(c*.32+vec3(.028,.03,.035))*(reflet+.92*bord);
+ }
  vec3 o=c*mix(vec3(.70,.68,.78),vec3(1.),smoothstep(-.07,.09,l-.10));
  return o+(o*.55+vec3(.020))*smoothstep(.80,.93,l);}`;
 function pieces(max,S,N){
@@ -28,21 +42,31 @@ function pieces(max,S,N){
   for(let j=0;j<r.length-1;j++)for(let i=0;i<S;i++){const a=j*S+i,b=a+S,c=j*S+(i+1)%S,d=c+S;if(j)ix.push(a,b,c);if(j<r.length-2)ix.push(b,d,c)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('aH',new T.Float32BufferAttribute(h,1));g.setIndex(ix);
   const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);for(const a of[iA,iB])a.setUsage(T.DynamicDrawUsage);g.setAttribute('iA',iA);g.setAttribute('iB',iB);
-  const plein=new T.ShaderMaterial({uniforms:{uLum:LUM},vertexShader:FORME+`varying vec3 vN,vC,vD;varying vec4 vM;
+  const plein=new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uBalle:OCC},vertexShader:FORME+`varying vec3 vN,vC,vD,vMonde;varying vec4 vM;
     vec3 lin(vec3 s){return mix(s/12.92,pow((s+.055)/1.055,vec3(2.4)),step(.04045,s));}
-    void main(){vec3 n;vec3 q=forme(n);vN=mat3(instanceMatrix)*n;vC=instanceColor;vM=vec4(position.x,q.y/max(iA.x,.001),position.z,iB.z);
+    void main(){vec3 n;vec3 q=forme(n);vN=mat3(instanceMatrix)*n;vMonde=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz;vC=instanceColor;vM=vec4(position.x,q.y/max(iA.x,.001),position.z,iB.z);
      vD=iB.z>.5?lin(vec3(floor(iB.w/65536.),mod(floor(iB.w/256.),256.),mod(iB.w,256.))/255.):vec3(0.);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.);}`,
     /* ce qui est peint sur le tissu, dans une deuxième couleur. t va de 0 à 1 le long de la pièce.
        Les motifs de l'appli : 1 rayures verticales, 2 bandes horizontales, 3 bande diagonale. Puis 4 les côtés d'un maillot uni,
        5 le bas d'une chasuble, 6 le revers d'une manche, 7 les bandes d'une chaussette, 8 et 9 le côté d'un short, 10 semelle et lacets,
        11 les épaules d'une veste */
-    fragmentShader:TONS+`varying vec3 vN,vC,vD;varying vec4 vM;
+    fragmentShader:TONS+`varying vec3 vN,vC,vD,vMonde;varying vec4 vM;
     float ou(float m,vec3 p){float t=p.y;if(m>10.5)return t-.80;
      if(m<1.5)return -cos(atan(p.x,p.z)*6.);if(m<2.5)return -cos(t*12.566);if(m<3.5)return .36-abs(p.x-t*2.+1.05);
      if(m<4.5)return .24-abs(p.z);if(m<5.5)return .05-abs(t+.14);if(m<6.5)return t-.93;if(m<7.5)return .050-abs(abs(t-.215)-.115);
      if(m<9.5)return min(.26-abs(p.z),(m<8.5?p.x:-p.x));return max(-.42-p.z,min(min(.42-abs(p.x),p.z-.1),.24-abs(t-.52)));}
     vec3 motif(vec3 c){if(vM.w<.5)return c;float k=ou(vM.w,vM.xyz),w=fwidth(k)*.8;return mix(c,vD,smoothstep(-w,w,k));}
-    void main(){gl_FragColor=vec4(tons(motif(vC),normalize(vN)),1.);\n#include <colorspace_fragment>\n}`});
+    uniform vec4 uBalle;
+    void main(){
+     vec3 c=tons(motif(vC),normalize(vN));
+     if(uBalle.w>.001){
+      // Occlusion locale au contact, en unités de rayon du ballon.
+      vec3 delta=(uBalle.xyz-vMonde)/uBalle.w;
+      float d2=dot(delta,delta);
+      float contact=1.-smoothstep(.85,3.8,d2);
+      c*=1.-.33*contact;
+     }
+     gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
   /* le contour : la même forme, un peu gonflée et vue de l'intérieur. Repoussé en profondeur, il ne perce jamais le tissu */
   const bord=new T.ShaderMaterial({side:T.BackSide,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2000,uniforms:{uTrait:TRAIT},vertexShader:FORME+`uniform float uTrait;varying vec3 vC;void main(){vec3 n;vec3 q=forme(n);vC=instanceColor;if(iB.y<.01){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 w=instanceMatrix*vec4(q+n*uTrait*iB.y,1.);w.y-=uTrait*1.1;gl_Position=projectionMatrix*modelViewMatrix*w;}`,
     fragmentShader:`varying vec3 vC;void main(){gl_FragColor=vec4(vC*.035+vec3(.004,.011,.007),1.);\n#include <colorspace_fragment>\n}`});
@@ -116,6 +140,15 @@ function corps(o){
     if(o.y>0){ff-=.08*g*smooth(0,.14,o.y);fh+=Math.min(.16,o.y*.5)}
     if(o.assis){fx=g*.185;fh=.30;ff=.38}
     let kr=lerp(g*.14,g*.9,la),kh=o.assis?1.4:0,kf=lerp(1,.45,la);const J=o.jb&&o.jb[g>0?1:0],jw=J?J.w:0; /* une jambe qui joue autrement que du pied */
+    // Lever le talon autour des métatarses et conserver la pointe
+    // en place. Le pied libre reste piloté par sa propre trajectoire.
+    const bascule=empreinte&&g===o.porteur?(o.roule||0)*(1-jw)*o.pieds.poids:0;
+    if(bascule){
+      const d=empreinte.yaw+g*.108;
+      fh+=.119*(Math.sin(bascule+.052)-.052);
+      const avance=.119*(1-Math.cos(bascule));
+      fx+=avance*Math.sin(d);ff+=avance*Math.cos(d);
+    }
     if(empreinte)kr+=.56*empreinte.yaw;
     if(jw){fx=lerp(fx,g*J.r,jw);fh=lerp(fh,J.h,jw);ff=lerp(ff,J.f,jw);kr=lerp(kr,g*J.gr,jw);kh=lerp(kh,J.gh,jw);kf=lerp(kf,J.gf,jw)}
     const h0=[bas[0]+g*.080*Math.cos(angle),hip-.01,bas[2]-g*.080*Math.sin(angle)];
@@ -143,6 +176,10 @@ function corps(o){
       const d=empreinte.yaw+g*.108;
       po[0]=an[0]+.12*Math.sin(d);po[2]=an[2]+.12*Math.cos(d);
       po[1]-=.43*(empreinte.h||0);
+      if(bascule){
+        po[1]-=.148*Math.tan(bascule);
+        ta[1]+=.011*bascule;
+      }
     }
     if(jw){const a=[an[0]+g*J.pr,an[1]+J.ph,an[2]+J.pf],b=[an[0]-g*J.pr*.23,an[1]-J.ph*.23,an[2]-J.pf*.23];for(let i=0;i<3;i++){po[i]=lerp(po[i],a[i],jw);ta[i]=lerp(ta[i],b[i],jw)}}
     if(o.cheville)o.cheville(h0,ge,an,ta,po,o.y||0);
@@ -464,12 +501,31 @@ function posture(c,j,o){
     // l'amplitude derrière le genou puis accélère dans les derniers cm.
     const basDuCorps=['pied','droit','gauche','interieur','exterieur','pichenette','aveugle','volee'].includes(n);
     const tire=e.renvoi&&basDuCorps,controle=!e.renvoi&&basDuCorps;
-    const vitesse=tire?(.68+.32*effort):.58;
+    // Remise en cloche : moins de recul du talon, puis la pointe
+    // accompagne la montée de la balle. Garder la hauteur au contact.
+    const vitesse=tire?(.41+.42*effort):.58;
     const arme=onde(-.42,-.19,-.018),detente=onde(-.127,.07,.29);
     const pendule=onde(-.33,-.105,.075)-.93*onde(-.087,.122,.41,f);
     const repriseAppui=onde(.128,.286,.477,f);
     if(basDuCorps){
       const energie=vitesse*poids;
+      if(j.pieds){
+        // Flexion du genou porteur puis déroulé du pied. La tête
+        // reste avec le ballon jusqu'à la fin de l'amorti.
+        const releve=onde(-.13,.089,.314,f);
+        const roule=k*(tire?.185+.213*effort:.092)*releve;
+        if(roule>(o.roule||0)){o.roule=roule;o.porteur=-g}
+        const sortie=tire?smooth(.012,.242,f):0;
+        const suitBalle=clamp(-(j.lev||0),-.35,.4)*(1-.66*sortie);
+        tp+=.59*suitBalle-.17*sortie;
+        te+=.21*suitBalle-.102*sortie;
+        if(n!=='aveugle')aller('hd',clamp((j.hd||0)*.78+.22*direction*sortie,-.93,.93),k*.84);
+        // Le coude opposé prolonge le geste après la frappe.
+        const rappel=onde(.03,.195,.46,f);
+        o.coude=(o.coude||0)-g*k*.32*rappel;
+        o.clavicule=(o.clavicule||0)+g*k*.023*rappel;
+        o.recul+=k*(.031*releve-.029*rappel);
+      }
       // Bassin en avance sur la ligne d'épaules, tête stabilisée.
       o.bassin+=k*g*energie*(.26*arme-.31*detente+.12*repriseAppui);
       o.torsion+=k*g*energie*.075*pendule;
@@ -518,15 +574,15 @@ function posture(c,j,o){
       aller('torsion',g*(.1*baisse-.086*relance),k);
       aller('transfert',-g*(.094*baisse-.078*relance),k);
       brasH+=.065*baisse+.115*relance;
-      aller('ro',-g*.416,k);o.eg=g;aller('ep',hausse,k);
+      aller('ro',-g*.416,k);o.eg=g;aller('ep',hausse+.38*onde(-.141,0,.137),k);
       if(n==='opposee')aller('hd',-g*.69,k);
     }else if(n==='poitrine'){
       // Le sternum s'efface à la réception, les bras restent ouverts.
-      const amorti=smooth(-.07,.135,q);
+      const amorti=smooth(-.036,.143,q);
       const ouvre=onde(-.42,-.142,.022),repli=onde(.05,.203,.49,f);
-      be=.065-.37*amorti-.22*ouvre+.41*repli;te=-.17+.28*repli;tp=.15+.17*repli;
+      be=.065-.37*amorti-.22*ouvre+.41*repli;te=-.305+.43*repli;tp=.224+.131*repli;
       largeur=.47+.062*ouvre-.156*repli;brasH+=.253*ouvre+.099*amorti-.13*repli;
-      aller('recul',.07*ouvre-.088*amorti+.08*repli,k);
+      aller('recul',.07*ouvre-.088*amorti+.08*repli+.022*onde(-.2,-.019,.094),k);
       acc+=.067*amorti;
     }else if(n==='genoux'){
       // Les chaussures restent au sol pendant la pince.
@@ -537,7 +593,7 @@ function posture(c,j,o){
       be=-.095-.08*suite+.22*arme+.18*repriseAppui;
       ga-=g*(.16*arme+.111*suite);brasH+=.16*arme-.129*repriseAppui;
       tp+=.18*arme;acc+=.086*arme+.043*repriseAppui;
-      pied(g,k,.123,.305+.235*l+.046*suite,.237+.108*l,-.73+.24*frappe,.12);
+      pied(g,k,.123,.305+.235*l+.046*suite+.043*onde(-.192,0,.19),.237+.108*l,-.73+.24*frappe,.12);
     }else if(revers){
       const lat=n==='pigeon',swing=smooth(-.215,.105,q);
       const plonge=onde(-.307,-.084,.053),tombe=onde(.008,.188,.47);
@@ -559,6 +615,10 @@ function posture(c,j,o){
       const z=G.u-.096*Math.cos(angle)*Math.cos(incl);
       const h=G.z-saut-.078-.096*Math.sin(incl)+appui.h
         -(n==='volee'?.030:ciseau?.052:externe&&!bloque?.060:velo?.061:.006);
+      // Dégager le tibia en ouvrant la hanche. Le ballon doit être
+      // joué par le dessus du pied. La cheville ne compense pas le genou.
+      const dessus=['pied','droit','gauche','aveugle','pichenette'].includes(n)||G.tour;
+      const arrive=onde(-.194,-.006,.17);
       const delta=frappe-smooth(-.17,.085,0);
       // Temps du genou, puis extension de la jambe. La vitesse n'est
       // pas nulle à l'impact. Pour un amorti le pied accompagne la chute.
@@ -577,8 +637,8 @@ function posture(c,j,o){
         if(tire){
           const bascule=onde(-.385,-.17,-.014);
           const extension=onde(.004,.092,.259,f);
-          avant+=vitesse*(-.263*bascule+.103*extension+.061*retourPied);
-          bas+=vitesse*(.095*bascule+.119*extension+.09*retourPied);
+          avant+=vitesse*(-.151*bascule+.058*extension+.048*retourPied);
+          bas+=vitesse*(.07*bascule+.15*extension+.074*retourPied);
         }else{
           bas+=.09*onde(-.217,-.068,.002)-.082*onde(0,.063,.20);
           avant+=.054*onde(-.245,-.094,0)-.091*onde(0,.103,.293);
@@ -599,8 +659,22 @@ function posture(c,j,o){
         pied(g,k,r,lerp(h+bas,.058,plie),lerp(.29-.09*(frappe-.75)+.10*smooth(.06,.32,q),.39,plie),incl,angle);
       }else{
         if(ciseau){acc+=.123*onde(.115,.285,.58);ga*=1-smooth(.135,.52,q)}
-        pied(g,k,r-(croise?.21:.045)*delta+g*oriente,Math.max(.052,h+bas-.14*plie),z+avant-.235*plie,incl-.53*plie,angle+g*torsion*.34*suite,
-          interne?.53:externe?.38:croise?.07:lateral?.68:.14);
+        if(dessus){
+          // Le talon reste en retrait de la verticale du ballon.
+          // Recul du bassin dès la montée, pointe relevée au contact.
+          o.recul-=k*.063*arrive;
+          avant-=.029*arrive;
+          bas-=(n==='pichenette'?.023:.007)*arrive;
+        }
+        if(n==='interieur'||n==='exterieur'){
+          // Le genou s'écarte de la ligne du ballon sur les bords du pied.
+          o.recul-=k*arrive*(interne?.109:.076);
+          avant-=arrive*(interne?.031:.039);
+          bas+=arrive*(interne?-.006:.008);
+        }
+        bas+=arrive*(ciseau?.037:n==='volee'?.016:0);
+        pied(g,k,r-(croise?.21:.045)*delta+g*oriente,Math.max(.052,h+bas-.14*plie),z+avant-.235*plie,incl-.53*plie+(dessus?.196:n==='interieur'?.152:n==='exterieur'?.067:0)*arrive,angle+g*torsion*.34*suite,
+          interne?.53:externe?.38:croise?.07:lateral?.68:dessus?.14+.36*arrive:.14);
       }
     }
     if(saut){
@@ -712,8 +786,12 @@ function posture(c,j,o){
         vers(ma,b,k,{r:.17*droit+b*.37*incl+.19+.05*balancier,h:h-.16-.04*cot+.085*balancier,f:z+.12-.1*cot*bal+.124*cot*balancier});
         continue;
       }
-      vers(ma,b,k,{r:largeur-cot*.038*poids+.045*balancier-.078*contre,h:brasH-.133*contre-cot*.083*poids+.077*cot*balancier-.06*relance+.042*cot*oscillation,
-        f:.055+.185*contre-(.31+.14*effort)*cot*bal+.16*Math.sin(be)-.073*b*torsion*balance+.09*cot*balancier-.048*cot*oscillation});
+      // Dégager l'avant-bras du chemin de la balle. Le coude
+      // s'ouvre avant le contrôle puis la main redescend en retard.
+      const passage=j.pieds&&e.recoit&&(basDuCorps||n==='cuisse'||n==='poitrine')?
+        onde(-.38,-.073,.245)*smooth(-.06,.22,B[0]*b):0;
+      vers(ma,b,k,{r:largeur+.078*passage-cot*.038*poids+.045*balancier-.078*contre,h:brasH-.124*passage-.133*contre-cot*.083*poids+.077*cot*balancier-.06*relance+.042*cot*oscillation,
+        f:.055-.162*passage+.185*contre-(.31+.14*effort)*cot*bal+.16*Math.sin(be)-.073*b*torsion*balance+.09*cot*balancier-.048*cot*oscillation});
     }
    }
    if(e.n==='main'){ /* il se baisse, prend le ballon, se relève, le lâche */
@@ -849,7 +927,7 @@ function ballon(){ /* vingt faces blanches, douze noires, coutures */
   for(let j=0;j<Hh;j++)for(let i=0;i<W;i++){const v=j/Hh*PI,uu=i/W*TAU,X=-Math.cos(uu)*Math.sin(v),Yy=Math.cos(v),Zz=Math.sin(uu)*Math.sin(v);let b=-9,b2=-9,p=0;for(const c of F){const q=(X*c[0]+Yy*c[1]+Zz*c[2])*c[3];if(q>b){b2=b;b=q;p=c[4]}else if(q>b2)b2=q}
     const co=clamp((.016-(b-b2))/.008),a=lerp(p?24:252,40,co*.9),o=(j*W+i)*4;d[o]=a;d[o+1]=a+(p?4:0);d[o+2]=a+(p?8:0);d[o+3]=255}
   x.putImageData(I,0,0);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;const s=new T.SphereGeometry(1,28,20);
-  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
+  const m=new T.Mesh(s,new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uC:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vN;void main(){vU=uv;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}',fragmentShader:TONS+'uniform sampler2D uC;varying vec2 vU;varying vec3 vN;void main(){gl_FragColor=vec4(tons(texture2D(uC,vU).rgb,normalize(vN)),1.);\n#include <colorspace_fragment>\n}'}));
   const b=new T.Mesh(s,new T.MeshBasicMaterial({color:'#17241b',side:T.BackSide}));R.ballon=m;R.ballonB=b;R.sc.add(m,b)}
 
 /* un point du décor, couché comme les joueurs */
@@ -1124,11 +1202,21 @@ Object.assign(PF.terrain,{
    j.ouverture=lerp(j.ouverture||0,cible?1:0,1-Math.exp(-dt*(cible?8:5)));
    const avance=b.m==='air'?.078*smooth(.06,.32,(b.e?.tc??t)-t):0;
    const a=Math.atan2(b.y-j.y+(avance?(b.y1-b.y0)*avance/b.T:0),b.x-j.x+(avance?(b.x1-b.x0)*avance/b.T:0))-j.d;let q=((a%TAU)+TAU+PI)%TAU-PI;q=clamp(q,-1.2,1.2)*(1-smooth(1.7,PI,Math.abs(q)))*(b.m==='tenu'&&b.chez===j?0:smooth(.5,1.6,hyp(b.x-j.x,b.y-j.y)));if(j===c.co)q=clamp(q*.6,-.55,.55);
+   // Coup d'œil au partenaire pendant la montée. En fin de course
+   // le ballon redevient prioritaire, y compris sur une passe directe.
+   let regardPartenaire=0;
+   if(c.mode==='cercle'&&cible&&b.cible&&b.T>.645&&b.e?.n!=='aveugle'){
+    const a=Math.atan2((b.cible.y-j.y)/CO,b.cible.x-j.x)-j.d;
+    const angle=Math.atan2(Math.sin(a),Math.cos(a));
+    regardPartenaire=.92*smooth(.018,.19,b.t)*(1-smooth(b.T-.49,b.T-.295,b.t))*
+     (1-smooth(1.48,2.4,Math.abs(angle)));
+    q=lerp(q,clamp(angle,-1.02,1.02),regardPartenaire);
+   }
    /* la tête, les bras et le regard vers le haut prennent leur élan eux aussi */
    j.vh=(j.vh||0)+((q-(j.hd||0))*81-18*(j.vh||0))*dt;j.hd=(j.hd||0)+j.vh*dt;
    j.eqs=lerp(j.eqs||0,b.vers===j&&b.m==='air'||b.chez===j&&b.m==='tenu'?1:0,Math.min(1,dt*7));const distance=hyp(b.x-j.x,b.y-j.y)/c.Tj;
    const regard=clamp(Math.atan2((b.z+(avance?avance*(b.vz-b.g*(b.t+avance*.5)):0))/c.Tj-1.08,.64+distance),-.48,.6);
-   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard:.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
+   j.lev=lerp(j.lev||0,c.mode==='cercle'?regard*(1-regardPartenaire):.6*smooth(1.35,2.1,b.z/c.Tj),1-Math.exp(-9*dt));
    j.oc=lerp(j.oc===undefined?(j.cha?1:0):j.oc,j.cha?1:0,Math.min(1,dt*6));
    /* son attitude : 0 prêt, 1 mains sur les hanches, 2 il sautille, 3 bras croisés, 4 mains dans les poches. Il passe de l'une à l'autre sans à-coup */
    if(j.attT===undefined||t>j.attT){j.attT=t+3+Math.random()*5;const q=Math.random();j.attitude=j===c.co?(j.attT+=4,j.attitude===4?3:4):j.role==='file'?(q<.4?1:q<.7?3:2):q<.45?0:q<.7?2:q<.9?1:3}
@@ -1144,7 +1232,7 @@ Object.assign(PF.terrain,{
    const axe=c.axeB||(c.axeB=new T.Vector3()),delta=c.deltaB||(c.deltaB=new T.Quaternion());
    const vitesse=b.m==='air'?b.da:b.m==='tenu'?.55*Math.sin(t*5):b.m==='perdu'?b.da:0;
    if(vitesse){
-    axe.set(Math.sin(b.dir),b.m==='air'?.21*(b.e?.g||1):0,-Math.cos(b.dir)).normalize();
+    axe.set(Math.sin(b.dir),b.m==='air'?(b.effet?clamp(-4.6*b.effet,-.72,.72):.16*(b.e?.g||1)):0,-Math.cos(b.dir)).normalize();
     rotation.premultiply(delta.setFromAxisAngle(axe,vitesse*dt)).normalize()
    }
   }
@@ -1161,7 +1249,7 @@ Object.assign(PF.terrain,{
 
  draw(){
   if(R.plat){this.aplat();return}
-  const c=this,t=c.t,u=R.u,gl=R.gl,k=c.V.pxm.x;TRAIT.value=(c.trait||1.15)*(1-.5*(c.tondS||0))/k; /* le tracteur est petit : son contour est plus fin */
+  const c=this,t=c.t,u=R.u,gl=R.gl,k=c.V.pxm.x;JEU.value=c.mode==='cercle'?1:0;TRAIT.value=(c.trait||1.15)*(1-.5*(c.tondS||0))/k; /* le tracteur est petit : son contour est plus fin */
   /* pelouse : sur l'accueil, le tour du terrain et les surfaces passeraient derrière les textes */
   {const x=c.traitS.x,f=(a,b)=>clamp((x-a)/(b-a));
    {const e=smooth(.098,.17,x);drapeaux(c,(c.vueLarge?e*(1+.28*Math.sin(e*PI)):1)*(c.surfS>.03?c.surfS:0))}
@@ -1200,6 +1288,8 @@ Object.assign(PF.terrain,{
   const B=R.ballon,rb=.125*c.Tj*c.gB;B.visible=b.vu>.02;const h=rb+b.z;
   B.position.set(b.x,h*CO+LEV+.02+(b.p||0)*SI,b.y-(h-(b.m==='horl'?rb:0))*SI);B.scale.setScalar(rb*b.vu);
   if(volumes)volumes.placer(B);
+  // Même centre corrigé pour la balle et son ombre sur les joueurs.
+  OCC.value.set(B.position.x,B.position.y,B.position.z,volumes?rb*b.vu:0);
   R.ombres.fin(c,b,cs,sn);
   if(b.m==='horl'&&c.qB)B.quaternion.copy(c.qB);else if(c.mode==='cercle'&&c.rotation)B.quaternion.copy(c.rotation);else{q4.setFromAxisAngle(v3.set(-Math.sin(b.dir),0,Math.cos(b.dir)).negate(),b.a);B.quaternion.copy(q4)}
   R.ballonB.visible=B.visible;R.ballonB.position.copy(B.position);R.ballonB.scale.setScalar(rb*b.vu+TRAIT.value*b.vu);

@@ -1,6 +1,7 @@
 /* ---------- pièces arrondies --------------------------------------------------------------------------
    Une silhouette est faite de cônes à bouts ronds (ou plats) entre deux points. Tous les joueurs tiennent dans deux
    objets : le corps, et la tête, plus finement arrondie. Une deuxième passe dessine le contour sombre. */
+const JEU={value:0},OCC={value:new T.Vector4()};
 const TRAIT={value:.05},LUM={value:new T.Vector3(0,.66,-.75).normalize()};
 const FORME=`attribute float aH;attribute vec4 iA;attribute vec4 iB;
 vec3 forme(out vec3 n){float r=mix(iA.y,iA.z,aH),c=max(iB.x,.04);
@@ -8,7 +9,20 @@ vec3 forme(out vec3 n){float r=mix(iA.y,iA.z,aH),c=max(iB.x,.04);
  return vec3(position.x*r,position.y*r*c+aH*iA.x,position.z*r*iA.w);}`;
 /* deux tons francs et un reflet. La lumière tombe droit d'en haut, blanche et sans ombre portée : ce peut être midi, ou les projecteurs.
    Le reflet garde la couleur de la matière : un cheveu noir ne devient pas gris */
-const TONS=`uniform vec3 uLum;vec3 tons(vec3 c,vec3 n){float l=dot(n,uLum);
+const TONS=`uniform vec3 uLum;uniform float uJeu;
+vec3 tons(vec3 c,vec3 n){float l=dot(n,uLum);
+ // Dans le rond, lumière diffuse, reflet du ciel et rebond de la pelouse.
+ // Les teintes du maillot et les contours restent ceux du club.
+ if(uJeu>.5){
+  vec3 haut=vec3(0.,.5,-.8660254);
+  float h=dot(n,haut),soleil=dot(n,vec3(-.368,.395,-.841));
+  float jour=smoothstep(-.55,.93,soleil);
+  vec3 ciel=mix(vec3(.48,.50,.57),vec3(1.12,1.085,1.05),jour);
+  vec3 rebond=vec3(.039,.091,.052)*max(0.,-h);
+  float bord=smoothstep(.55,1.,1.-abs(n.y))*smoothstep(-.4,.84,h);
+  float reflet=smoothstep(.82,.99,dot(n,vec3(-.245,.72,-.649)));
+  return c*(ciel+rebond)+(c*.32+vec3(.028,.03,.035))*(reflet+.92*bord);
+ }
  vec3 o=c*mix(vec3(.70,.68,.78),vec3(1.),smoothstep(-.07,.09,l-.10));
  return o+(o*.55+vec3(.020))*smoothstep(.80,.93,l);}`;
 function pieces(max,S,N){
@@ -18,21 +32,31 @@ function pieces(max,S,N){
   for(let j=0;j<r.length-1;j++)for(let i=0;i<S;i++){const a=j*S+i,b=a+S,c=j*S+(i+1)%S,d=c+S;if(j)ix.push(a,b,c);if(j<r.length-2)ix.push(b,d,c)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('aH',new T.Float32BufferAttribute(h,1));g.setIndex(ix);
   const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);for(const a of[iA,iB])a.setUsage(T.DynamicDrawUsage);g.setAttribute('iA',iA);g.setAttribute('iB',iB);
-  const plein=new T.ShaderMaterial({uniforms:{uLum:LUM},vertexShader:FORME+`varying vec3 vN,vC,vD;varying vec4 vM;
+  const plein=new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uBalle:OCC},vertexShader:FORME+`varying vec3 vN,vC,vD,vMonde;varying vec4 vM;
     vec3 lin(vec3 s){return mix(s/12.92,pow((s+.055)/1.055,vec3(2.4)),step(.04045,s));}
-    void main(){vec3 n;vec3 q=forme(n);vN=mat3(instanceMatrix)*n;vC=instanceColor;vM=vec4(position.x,q.y/max(iA.x,.001),position.z,iB.z);
+    void main(){vec3 n;vec3 q=forme(n);vN=mat3(instanceMatrix)*n;vMonde=(modelMatrix*instanceMatrix*vec4(q,1.)).xyz;vC=instanceColor;vM=vec4(position.x,q.y/max(iA.x,.001),position.z,iB.z);
      vD=iB.z>.5?lin(vec3(floor(iB.w/65536.),mod(floor(iB.w/256.),256.),mod(iB.w,256.))/255.):vec3(0.);gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(q,1.);}`,
     /* ce qui est peint sur le tissu, dans une deuxième couleur. t va de 0 à 1 le long de la pièce.
        Les motifs de l'appli : 1 rayures verticales, 2 bandes horizontales, 3 bande diagonale. Puis 4 les côtés d'un maillot uni,
        5 le bas d'une chasuble, 6 le revers d'une manche, 7 les bandes d'une chaussette, 8 et 9 le côté d'un short, 10 semelle et lacets,
        11 les épaules d'une veste */
-    fragmentShader:TONS+`varying vec3 vN,vC,vD;varying vec4 vM;
+    fragmentShader:TONS+`varying vec3 vN,vC,vD,vMonde;varying vec4 vM;
     float ou(float m,vec3 p){float t=p.y;if(m>10.5)return t-.80;
      if(m<1.5)return -cos(atan(p.x,p.z)*6.);if(m<2.5)return -cos(t*12.566);if(m<3.5)return .36-abs(p.x-t*2.+1.05);
      if(m<4.5)return .24-abs(p.z);if(m<5.5)return .05-abs(t+.14);if(m<6.5)return t-.93;if(m<7.5)return .050-abs(abs(t-.215)-.115);
      if(m<9.5)return min(.26-abs(p.z),(m<8.5?p.x:-p.x));return max(-.42-p.z,min(min(.42-abs(p.x),p.z-.1),.24-abs(t-.52)));}
     vec3 motif(vec3 c){if(vM.w<.5)return c;float k=ou(vM.w,vM.xyz),w=fwidth(k)*.8;return mix(c,vD,smoothstep(-w,w,k));}
-    void main(){gl_FragColor=vec4(tons(motif(vC),normalize(vN)),1.);\n#include <colorspace_fragment>\n}`});
+    uniform vec4 uBalle;
+    void main(){
+     vec3 c=tons(motif(vC),normalize(vN));
+     if(uBalle.w>.001){
+      // Occlusion locale au contact, en unités de rayon du ballon.
+      vec3 delta=(uBalle.xyz-vMonde)/uBalle.w;
+      float d2=dot(delta,delta);
+      float contact=1.-smoothstep(.85,3.8,d2);
+      c*=1.-.33*contact;
+     }
+     gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
   /* le contour : la même forme, un peu gonflée et vue de l'intérieur. Repoussé en profondeur, il ne perce jamais le tissu */
   const bord=new T.ShaderMaterial({side:T.BackSide,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2000,uniforms:{uTrait:TRAIT},vertexShader:FORME+`uniform float uTrait;varying vec3 vC;void main(){vec3 n;vec3 q=forme(n);vC=instanceColor;if(iB.y<.01){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 w=instanceMatrix*vec4(q+n*uTrait*iB.y,1.);w.y-=uTrait*1.1;gl_Position=projectionMatrix*modelViewMatrix*w;}`,
     fragmentShader:`varying vec3 vC;void main(){gl_FragColor=vec4(vC*.035+vec3(.004,.011,.007),1.);\n#include <colorspace_fragment>\n}`});
@@ -106,6 +130,15 @@ function corps(o){
     if(o.y>0){ff-=.08*g*smooth(0,.14,o.y);fh+=Math.min(.16,o.y*.5)}
     if(o.assis){fx=g*.185;fh=.30;ff=.38}
     let kr=lerp(g*.14,g*.9,la),kh=o.assis?1.4:0,kf=lerp(1,.45,la);const J=o.jb&&o.jb[g>0?1:0],jw=J?J.w:0; /* une jambe qui joue autrement que du pied */
+    // Lever le talon autour des métatarses et conserver la pointe
+    // en place. Le pied libre reste piloté par sa propre trajectoire.
+    const bascule=empreinte&&g===o.porteur?(o.roule||0)*(1-jw)*o.pieds.poids:0;
+    if(bascule){
+      const d=empreinte.yaw+g*.108;
+      fh+=.119*(Math.sin(bascule+.052)-.052);
+      const avance=.119*(1-Math.cos(bascule));
+      fx+=avance*Math.sin(d);ff+=avance*Math.cos(d);
+    }
     if(empreinte)kr+=.56*empreinte.yaw;
     if(jw){fx=lerp(fx,g*J.r,jw);fh=lerp(fh,J.h,jw);ff=lerp(ff,J.f,jw);kr=lerp(kr,g*J.gr,jw);kh=lerp(kh,J.gh,jw);kf=lerp(kf,J.gf,jw)}
     const h0=[bas[0]+g*.080*Math.cos(angle),hip-.01,bas[2]-g*.080*Math.sin(angle)];
@@ -133,6 +166,10 @@ function corps(o){
       const d=empreinte.yaw+g*.108;
       po[0]=an[0]+.12*Math.sin(d);po[2]=an[2]+.12*Math.cos(d);
       po[1]-=.43*(empreinte.h||0);
+      if(bascule){
+        po[1]-=.148*Math.tan(bascule);
+        ta[1]+=.011*bascule;
+      }
     }
     if(jw){const a=[an[0]+g*J.pr,an[1]+J.ph,an[2]+J.pf],b=[an[0]-g*J.pr*.23,an[1]-J.ph*.23,an[2]-J.pf*.23];for(let i=0;i<3;i++){po[i]=lerp(po[i],a[i],jw);ta[i]=lerp(ta[i],b[i],jw)}}
     if(o.cheville)o.cheville(h0,ge,an,ta,po,o.y||0);

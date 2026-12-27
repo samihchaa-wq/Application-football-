@@ -8,6 +8,23 @@ Les mêmes petits personnages, leur silhouette et leur tenue. Travailler le mouv
 
 À plusieurs, une possession dure de 1 au niveau du joueur en touches. En une touche, choisir directement un renvoi compatible. Dès deux touches, réception puis renvoi, avec zéro à trois gestes sur place entre les deux. Un blocage puis sa libération comptent ensemble. Le niveau 5 permet une passe directe. Le mode solo possède sa propre logique. Laisser le générateur choisir les enchaînements compatibles.
 
+## V8 · Appuis, contacts et lecture du jeu
+
+La V8 inclut la V7, sur la branche `claude/eager-meitner-aiuk3o`. Reprendre cette version directement. La démo privée contient un comparateur et une caméra de gros plan. Ces commandes restent hors de l’accueil.
+
+- Le temps d’attente dépend du lob. Les deux pas de réception gardent leur cadence. Le joueur se charge sur l’appui opposé, cherche le partenaire du regard puis revient au ballon. La pointe reste au sol quand le talon se lève.
+- Le contrôle poitrine se joue plus bas. Sur les jongles du pied, le bassin recule et la hanche s’ouvre pour dégager le tibia. Le ciseau se prépare du côté qui évite de masquer le ballon derrière la tête. La talonnade reste derrière le joueur.
+- L’extérieur, le coup du foulard et le pivot impriment un effet latéral dépendant du pied. La déviation est nulle aux deux extrémités. Aucun changement de cible pendant le vol.
+- Le dégradé de lumière et l’ombre de contact du ballon sont réservés au cercle. Le dessin, les tenues, les 45 choix de gestes et les règles de niveaux restent inchangés.
+
+Pour le dernier contrôle sur téléphone, regarder la volée après poitrine et cuisse, puis le ciseau de trois quarts. Vérifier la lisibilité des passes entre voisins et à travers le cercle et les performances sur un appareil modeste. La vérification locale ne remplace pas ce passage dans l’application Flutter.
+
+## V7 · Rythme des échanges
+
+Suite du [commit V6](https://github.com/samihchaa-wq/Application-football-/commit/1f7e22ca211932eb277d621155e421c0b9217b88) sur la même branche. Le temps de vol entre partenaires dépend de leur écart avant le pas de réception. La balle suit sa parabole sous la même gravité. Une pichenette monte davantage et un extérieur reste un peu plus tendu. Le dégagement au-dessus de la tête et la préparation du receveur priment sur la durée visée. Les hauteurs des contacts, les niveaux et les temps de vol des jongles sur place restent inchangés.
+
+Le pied arme moins loin et accompagne la balle vers le haut. Pour comparer à vitesse réelle, rejouer en duel le ciseau vers la poitrine, puis la remise de volée vers le pied. Dans le cercle, comparer une passe au voisin et une passe au joueur opposé. Sur téléphone, vérifier la hauteur des trajectoires en haut de l’écran.
+
 ## Reprise sur la branche de Claude · V6
 
 Base de travail [11cebe1](https://github.com/samihchaa-wq/Application-football-/commit/11cebe1c044861b9439d5b79e3d0b4d99b479926). Cette version contient déjà les changements de mouvement et de vue locale de la V5. Éviter de réappliquer le commit 08280b2 de la PR 660 ou de remplacer en bloc les scripts par ceux de cette PR. Préserver en particulier les paliers, le dessin de secours, les tenues sans accessoire de niveau et la transition entre l’accueil et la fiche du match.
@@ -54,4 +71,4 @@ git diff -- "$D/scene3d.js"
 diff -u docs/refonte/valides/1-accueil.html /tmp/accueil-petit-filet.html
 ```
 
-Dernier contrôle local réussi, 25 000 séquences, 726 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos restent dans la bibliothèque privée de Samih.
+Dernier contrôle local réussi, 25 000 séquences, 562 passes, 20 390 poses bilatérales à 120 Hz et 700 positions de ballon sur les tours. Les tests ne couvrent pas chaque transition. Utiliser [l’atelier](../../sources/1-accueil/essais/atelier.js) pour examiner les poses. Comparer à cadrage constant en duel et en cercle, à vitesse réelle et au ralenti calé sur le contact. Vérifier les deux jambes, les passes courtes et lointaines, l’absence de retournement, de flottement et de traversée, puis la reprise du geste suivant. Essayer à 30, 60 et 120 images/s et sur téléphone. Préférer un MP4 à 60 images/s pour montrer le rendu à Samih. Les vidéos restent dans la bibliothèque privée de Samih.
