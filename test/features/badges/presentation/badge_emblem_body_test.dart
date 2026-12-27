@@ -1,4 +1,7 @@
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
+import 'package:petit_filet/core/nuit/nuit_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:flutter/material.dart';
@@ -367,5 +370,48 @@ void main() {
 
     expect(find.bySemanticsLabel('LA GLISSADE'), findsOneWidget);
     semantics.dispose();
+  });
+
+  testWidgets('dans le nouveau design, un badge garde son écriture',
+      (tester) async {
+    NouveauDesign.regle(actif: true);
+    addTearDown(() => NouveauDesign.regle(actif: false));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: nuitTheme(const PageTransitionsTheme()),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              BadgeEmblem(
+                emoji: '',
+                size: 84,
+                baremeLabel: '14',
+                descriptor: BadgeDescriptor('JOURS', 'SUR L’APPLI'),
+              ),
+              BadgeEmblem(
+                emoji: '',
+                size: 84,
+                descriptor: BadgeDescriptor('TRIPLÉ'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    for (final mot in ['14', 'JOURS', 'SUR L’APPLI', 'TRIPLÉ']) {
+      final textes = tester.widgetList<RichText>(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText() == mot,
+        ),
+      );
+      expect(textes, isNotEmpty, reason: mot);
+      expect(
+        {for (final t in textes) t.text.style?.fontFamily},
+        {'Roboto'},
+        reason: mot,
+      );
+    }
   });
 }
