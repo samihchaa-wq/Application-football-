@@ -12,6 +12,7 @@ import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
@@ -24,6 +25,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
@@ -593,6 +595,14 @@ void main() {
       await attends(t, 30);
     });
     expect(find.byType(NomPerdu), findsNWidgets(2));
+    // Dix points entre deux bulles, comme sur les autres fiches.
+    if (mesures(t)) {
+      expect(
+        t.getTopLeft(find.byType(CompletedCompositionCard)).dy -
+            t.getBottomLeft(find.byType(MatchDetailHeaderCard)).dy,
+        10,
+      );
+    }
     expect(find.textContaining('Les emplacements grisés'), findsOneWidget);
   });
 

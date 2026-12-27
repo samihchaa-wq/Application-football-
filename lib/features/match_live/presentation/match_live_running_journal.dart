@@ -30,17 +30,23 @@ class _JournalNuit extends StatelessWidget {
     required this.events,
     required this.canEdit,
     required this.onAction,
+    this.feuille = false,
   });
 
   final List<MatchLiveEvent> events;
   final bool canEdit;
   final void Function(_JournalAction, MatchLiveEvent) onAction;
 
+  /// Dans sa feuille : aligné sur le titre, et une correction prend sa place.
+  final bool feuille;
+
   @override
   Widget build(BuildContext context) {
     if (events.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: feuille
+            ? const EdgeInsets.fromLTRB(20, 8, 20, 0)
+            : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Text(
           'Aucun événement pour le moment.',
           style: NuitTexte.texte.enGris,
@@ -74,7 +80,8 @@ class _JournalNuit extends StatelessWidget {
       lignes.add(
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
+          // Dessiné par-dessus : le cadre ne pousse rien.
+          foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: couleur, width: 2),
           ),
@@ -106,11 +113,12 @@ class _JournalNuit extends StatelessWidget {
         : NuitIcone(
             NuitIcones.menu,
             nom: 'Corriger',
-            taille: 24,
+            taille: 22,
+            cote: 44,
             onTap: () => _corrige(context, event, choix),
           );
     if (event.type != MatchLiveEventType.substitution) {
-      return ButLiveNuit(event, menu: menu);
+      return ButLiveNuit(event, menu: menu, feuille: feuille);
     }
     final mark = marks[event];
     final passage = mark == null
@@ -127,18 +135,31 @@ class _JournalNuit extends StatelessWidget {
     // Texte très agrandi : les prénoms prennent toute la largeur, dessous.
     final dessous = boutonsDessous(context);
     final ligne = Row(
-      spacing: 10,
       children: [
-        if (passage != null) passage,
+        if (passage != null) ...[passage, const SizedBox(width: 10)],
         Expanded(child: dessous ? const SizedBox() : echange),
+        const SizedBox(width: 10),
         MinuteNuit(event.minute),
-        if (menu != null) menu,
+        if (menu != null) ...[
+          const SizedBox(width: 4),
+          // Sous ceux des buts : il dépasse un peu du cadre.
+          SizedBox(
+            width: 38,
+            height: 44,
+            child: OverflowBox(
+              alignment: Alignment.centerLeft,
+              minWidth: 44,
+              maxWidth: 44,
+              child: menu,
+            ),
+          ),
+        ],
       ],
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(10, 4, menu == null ? 14 : 2, 4),
+        padding: EdgeInsets.fromLTRB(10, 4, menu == null ? 4 : 0, 4),
         child: dessous
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,10 +175,10 @@ class _JournalNuit extends StatelessWidget {
     MatchLiveEvent event,
     List<(_JournalAction, String)> choix,
   ) async {
-    final action = await nuitFeuille<_JournalAction>(
+    if (feuille) Navigator.pop(context);
+    final action = await nuitFeuilleLongue<_JournalAction>(
       context,
       titre: 'Corriger',
-      texte: liveEventSummary(event),
       contenu: (context) => Column(
         spacing: 8,
         children: [
@@ -165,8 +186,6 @@ class _JournalNuit extends StatelessWidget {
             NuitBouton.noir(mot, onTap: () => Navigator.pop(context, action)),
         ],
       ),
-      bas: (context) =>
-          NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
     );
     if (action != null) onAction(action, event);
   }

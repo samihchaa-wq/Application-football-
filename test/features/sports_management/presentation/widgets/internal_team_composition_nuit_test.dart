@@ -103,7 +103,7 @@ void main() {
     await _ouvre(tester, [_j('Adam', 2), _j('Hugo', 1)]);
     await touche(tester, find.text('Adam'));
     await touche(tester, find.text('Non affecté'));
-    expect(find.text('Non affectés  1'), findsOneWidget);
+    expect(find.text('Non affectés 1'), findsOneWidget);
   });
 
   testWidgets('une équipe sans nom prend la couleur de son maillot',

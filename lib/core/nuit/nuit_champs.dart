@@ -75,6 +75,7 @@ class NuitChamp extends StatelessWidget {
     this.surChange,
     this.surEnvoi,
     this.champKey,
+    this.leger = false,
     super.key,
   });
 
@@ -108,6 +109,9 @@ class NuitChamp extends StatelessWidget {
   /// La clé du champ lui-même, pour les essais.
   final Key? champKey;
 
+  /// Sans cadre, le nom en gris : dans une feuille du match.
+  final bool leger;
+
   /// Sous le champ, aligné sur son nom.
   static Widget _mot(String mot) => Transform.translate(
         offset: const Offset(-NuitMesures.marge, 0),
@@ -120,12 +124,17 @@ class NuitChamp extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(child: Text(nom, style: NuitTexte.texte)),
+          ExcludeSemantics(
+            child: Text(
+              nom,
+              style: leger ? NuitTexte.texte.enGris : NuitTexte.texte,
+            ),
+          ),
           if (aide != null) ...[
             const SizedBox(height: 6),
             Text(aide!, style: NuitTexte.petit.enGris),
           ],
-          const SizedBox(height: 6),
+          SizedBox(height: leger ? 4 : 6),
           Semantics(
             label: nom,
             child: TextFormField(
@@ -160,11 +169,25 @@ class NuitChamp extends StatelessWidget {
                 error: erreur == null ? null : _mot(erreur!),
                 suffixIcon: fin,
                 prefixIcon: debut,
+                contentPadding: leger
+                    ? const EdgeInsets.symmetric(
+                        horizontal: NuitMesures.marge,
+                        vertical: 14.5,
+                      )
+                    : null,
+                enabledBorder: leger ? _nu : null,
+                disabledBorder: leger ? _nu : null,
               ),
             ),
           ),
         ],
       );
+
+  static final _nu = OutlineInputBorder(
+    gapPadding: 0,
+    borderSide: BorderSide.none,
+    borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+  );
 }
 
 /// Un champ qu'on ne tape pas : le toucher ouvre un choix (un jour, une heure,

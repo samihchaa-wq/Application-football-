@@ -89,6 +89,31 @@ class NuitGrille extends StatelessWidget {
   }
 }
 
+/// Des choix par groupe dans une feuille longue, chacun sous son nom.
+class NuitGroupes extends StatelessWidget {
+  const NuitGroupes(this.groupes, {super.key});
+
+  final List<(String, List<Widget>)> groupes;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (nom, choix) in groupes)
+            if (choix.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Text(
+                  nom,
+                  style: NuitTexte.petit.enGris.copyWith(height: 21 / 15),
+                ),
+              ),
+              NuitGrille(choix, dehors: EdgeInsets.zero),
+            ],
+        ],
+      );
+}
+
 /// Un choix à faire : le nom en petit, ce qui est choisi dessous. Le toucher
 /// ouvre une feuille.
 class NuitChoix extends StatelessWidget {

@@ -71,59 +71,63 @@ class EnTeteRenduNuit extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                NuitOnglets<int>(
-                  dedans: true,
-                  nom: 'Compte rendu',
-                  choix: const [(0, 'Effectif'), (1, 'Faits du match')],
-                  valeur: onglet,
-                  onChange: surOnglet,
-                ),
-                if (sansButeur > 0)
-                  Positioned(
-                    right: 6,
-                    top: -5,
-                    child: IgnorePointer(
-                      child: Semantics(
-                        label: sansButeur > 1
-                            ? '$sansButeur buts sans buteur'
-                            : '1 but sans buteur',
-                        excludeSemantics: true,
-                        child: Container(
-                          constraints: const BoxConstraints(
-                            minWidth: 22,
-                            minHeight: 20,
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            color: NuitCouleurs.ambre,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Center(
-                            widthFactor: 1,
-                            heightFactor: 1,
-                            child: Text(
-                              '$sansButeur',
-                              textScaler: TextScaler.noScaling,
-                              style: NuitTexte.petit.enFort.copyWith(
-                                color: NuitCouleurs.sol,
-                                height: 1,
-                              ),
-                            ),
-                          ),
+            child: NuitOnglets<int>.libre(
+              dedans: true,
+              nom: 'Compte rendu',
+              choix: [
+                (0, const Text('Effectif')),
+                (
+                  1,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    spacing: 7,
+                    children: [
+                      const Flexible(
+                        child: Text(
+                          'Faits du match',
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                    ),
+                      if (sansButeur > 0) _attend(),
+                    ],
                   ),
+                ),
               ],
+              valeur: onglet,
+              onChange: surOnglet,
             ),
           ),
         ],
       ),
     );
   }
+
+  /// Combien de buts attendent leur buteur.
+  Widget _attend() => Semantics(
+        label: sansButeur > 1
+            ? '$sansButeur buts sans buteur'
+            : '1 but sans buteur',
+        excludeSemantics: true,
+        child: Container(
+          height: 22,
+          constraints: const BoxConstraints(minWidth: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            color: NuitCouleurs.ambre,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              '$sansButeur',
+              textScaler: TextScaler.noScaling,
+              style: NuitTexte.petit.enFort.copyWith(
+                color: NuitCouleurs.sol,
+              ),
+            ),
+          ),
+        ),
+      );
 
   String _nom(bool nous) => nous ? ClubIdentity.name : adversaire;
 
@@ -269,9 +273,9 @@ class ValiderNuit extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
-          spacing: 10,
+          spacing: 8,
           children: [
-            Icon(icone, size: 23, color: couleur),
+            Icon(icone, size: 21, color: couleur),
             Expanded(
               child: Text(
                 texte,
@@ -379,7 +383,6 @@ class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
           : 'Valider le compte rendu\u00A0?',
       contenu: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
         children: [
           if (boutonsDessous(context))
             // Texte très agrandi : l'un sous l'autre, aucun nom coupé.
@@ -405,6 +408,7 @@ class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
                 ),
               ],
             ),
+          const SizedBox(height: 12),
           Text(
             '${AppFormats.counted(widget.titulaires, 'titulaire')} · '
             '${AppFormats.counted(widget.remplacants, 'remplaçant')}.',
@@ -412,17 +416,18 @@ class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
           ),
           if (manque)
             Container(
+              margin: const EdgeInsets.only(top: 10),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: NuitTeinte.or.fond,
                 borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
               ),
               child: Row(
-                spacing: 10,
+                spacing: 8,
                 children: [
                   const Icon(
                     NuitIcones.alerte,
-                    size: 23,
+                    size: 21,
                     color: NuitCouleurs.ambre,
                   ),
                   Expanded(
@@ -437,6 +442,7 @@ class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
                 ],
               ),
             ),
+          const SizedBox(height: 8),
           Text(
             'Les buts, passes décisives, présences et clean sheets sont '
             'recalculés à partir de ce compte rendu.',
@@ -455,6 +461,7 @@ class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
               : widget.correction
                   ? 'Corriger'
                   : 'Valider',
+          marge: 8,
           occupe: _occupe,
           onTap: _valide,
         ),
@@ -478,6 +485,7 @@ Future<Set<String>?> quelsButsNuit(
         titre: combien == 1
             ? 'Quel but veux-tu supprimer\u00A0?'
             : 'Quels $combien buts veux-tu supprimer\u00A0?',
+        ecart: 10,
         contenu: Column(
           children: [
             for (final but in buts)

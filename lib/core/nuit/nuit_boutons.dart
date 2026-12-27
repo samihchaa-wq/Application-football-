@@ -82,6 +82,7 @@ class NuitBouton extends StatelessWidget {
     this.large = true,
     this.haut = 50,
     this.marge = 14,
+    this.fin,
     this.lecture,
     super.key,
   }) : rouge = true;
@@ -94,6 +95,7 @@ class NuitBouton extends StatelessWidget {
     this.large = true,
     this.haut = 50,
     this.marge = 14,
+    this.fin,
     this.lecture,
     super.key,
   }) : rouge = false;
@@ -112,8 +114,9 @@ class NuitBouton extends StatelessWidget {
   /// Sa hauteur, tant que son texte tient sur une ligne.
   final double haut;
 
-  /// De chaque côté du texte.
+  /// De chaque côté du texte, sauf si [fin] en veut une autre à droite.
   final double marge;
+  final double? fin;
 
   /// Ce que dit le lecteur d'écran, si le texte ne suffit pas.
   final String? lecture;
@@ -134,7 +137,7 @@ class NuitBouton extends StatelessWidget {
             child: Container(
               width: large ? double.infinity : null,
               constraints: BoxConstraints(minHeight: haut),
-              padding: EdgeInsets.symmetric(horizontal: marge, vertical: 6),
+              padding: EdgeInsets.fromLTRB(marge, 6, fin ?? marge, 6),
               decoration: BoxDecoration(
                 color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,
                 borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
@@ -146,7 +149,11 @@ class NuitBouton extends StatelessWidget {
                   if (occupe)
                     const NuitAttend()
                   else if (icone != null)
-                    Icon(icone, size: 24, color: NuitCouleurs.encre),
+                    Icon(
+                      icone,
+                      size: 24,
+                      color: rouge ? Colors.white : NuitCouleurs.encre,
+                    ),
                   if (occupe || icone != null) const SizedBox(width: 9),
                   Flexible(
                     child: Text(
@@ -208,6 +215,7 @@ class NuitIcone extends StatelessWidget {
     required this.onTap,
     this.nombre = 0,
     this.taille = 27,
+    this.cote = 46,
     this.couleur = NuitCouleurs.encre,
     super.key,
   });
@@ -217,6 +225,9 @@ class NuitIcone extends StatelessWidget {
   final VoidCallback? onTap;
   final int nombre;
   final double taille;
+
+  /// Le carré qui se touche, autour du dessin.
+  final double cote;
   final Color couleur;
 
   @override
@@ -231,9 +242,8 @@ class NuitIcone extends StatelessWidget {
           child: NuitAppui(
             onTap: onTap,
             echelle: .9,
-            child: SizedBox(
-              width: 46,
-              height: 46,
+            child: SizedBox.square(
+              dimension: cote,
               child: ExcludeSemantics(
                 child: Stack(
                   alignment: Alignment.center,

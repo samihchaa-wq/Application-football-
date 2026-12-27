@@ -370,7 +370,7 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
     String autre,
   ) async {
     final pris = _maillot(3 - equipe);
-    final choisi = await nuitFeuille<JerseyOption>(
+    final choisi = await nuitFeuilleLongue<JerseyOption>(
       context,
       titre: 'Choisir le maillot',
       contenu: (context) => Column(
@@ -382,6 +382,9 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
               nom: k.label,
               taille: 44,
               haut: 66,
+              ecart: 14,
+              dedans: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              debut: true,
               choisi: k.slot == _maillot(equipe),
               dit: k.slot == pris ? 'Porté par $autre · échanger' : null,
               onTap: () => Navigator.pop(context, k.slot),
@@ -552,6 +555,9 @@ class _BoutonMaillot extends StatelessWidget {
     this.kit,
     this.taille = 36,
     this.haut = 58,
+    this.ecart = 9,
+    this.dedans = const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    this.debut = false,
     this.dit,
     this.choisi = false,
   });
@@ -560,6 +566,11 @@ class _BoutonMaillot extends StatelessWidget {
   final ClubKit? kit;
   final double taille;
   final double haut;
+  final double ecart;
+  final EdgeInsets dedans;
+
+  /// Tout à gauche ; sinon au milieu.
+  final bool debut;
   final String? dit;
   final bool choisi;
   final VoidCallback onTap;
@@ -575,19 +586,15 @@ class _BoutonMaillot extends StatelessWidget {
           child: ExcludeSemantics(
             child: Container(
               constraints: BoxConstraints(minHeight: haut),
-              padding: EdgeInsets.symmetric(
-                horizontal: taille > 40 && kit != null ? 14 : 10,
-                vertical: 5,
-              ),
+              padding: dedans,
               decoration: BoxDecoration(
                 color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
                 borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
               ),
               child: Row(
-                mainAxisAlignment: haut > 60
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
-                spacing: haut > 60 ? 14 : 9,
+                mainAxisAlignment:
+                    debut ? MainAxisAlignment.start : MainAxisAlignment.center,
+                spacing: ecart,
                 children: [
                   if (kit != null)
                     SizedBox(width: taille, child: KitJersey(kit: kit!)),
@@ -603,9 +610,10 @@ class _BoutonMaillot extends StatelessWidget {
                         if (dit != null)
                           Text(
                             dit!,
-                            style: choisi
-                                ? NuitTexte.petit
-                                : NuitTexte.petit.enGris,
+                            style: (choisi
+                                    ? NuitTexte.petit
+                                    : NuitTexte.petit.enGris)
+                                .copyWith(height: 18 / 15),
                           ),
                       ],
                     ),
@@ -743,7 +751,7 @@ class _LibresNuit extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TitreBulleNuit('Non affectés  $nombre'),
+                  TitreBulleNuit('Non affectés', nombre),
                   for (final (titre, joueurs) in groupes)
                     if (joueurs.isNotEmpty) ...[
                       Padding(
@@ -760,6 +768,7 @@ class _LibresNuit extends StatelessWidget {
                           colonnes: 2,
                           min: 140,
                           ecart: 8,
+                          interligne: 2,
                           cases: [
                             for (final j in joueurs)
                               _ligne(j, 'libre', choix, choisi, surJoueur),
@@ -871,6 +880,8 @@ class _EquipePapier extends StatelessWidget {
                     nom: 'Changer le maillot',
                     kit: kit,
                     taille: 41,
+                    dedans: const EdgeInsets.fromLTRB(11, 5, 10, 5),
+                    debut: true,
                     onTap: surMaillot,
                   ),
                 ),

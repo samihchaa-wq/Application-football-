@@ -683,12 +683,13 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       guests: report.addableGuests,
     );
     final choice = NouveauDesign.actif
-        ? await nuitFeuille<_AddPlayerChoice>(
+        ? await nuitFeuilleLongue<_AddPlayerChoice>(
             context,
             titre: 'Ajouter un joueur',
+            texte: sheet.vide
+                ? 'Tout le monde fait déjà partie du compte rendu.'
+                : null,
             contenu: (_) => sheet,
-            bas: (context) =>
-                NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
           )
         : await showModalBottomSheet<_AddPlayerChoice>(
             context: context,
@@ -972,6 +973,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
                   'plus être modifié.',
               icone: NuitIcones.cadenas,
               or: false,
+              marge: 9,
             ),
           TraceNuit(
             PieceNuit.bloc,
@@ -1311,14 +1313,14 @@ class _AddPlayerSheet extends StatelessWidget {
   final List<MatchReportAddablePlayer> roster;
   final List<MatchReportAddablePlayer> guests;
 
+  bool get vide => removed.isEmpty && roster.isEmpty && guests.isEmpty;
+
   @override
   Widget build(BuildContext context) {
     if (NouveauDesign.actif) {
-      Widget joueur(String nom, _AddPlayerChoice choix) => NuitBouton.noir(
-            nom,
-            onTap: () => Navigator.of(context).pop(choix),
-          );
-      final groupes = [
+      Widget joueur(String nom, _AddPlayerChoice choix) =>
+          NuitChoixLong(nom, onTap: () => Navigator.pop(context, choix));
+      return NuitGroupes([
         (
           'Retirés du compte rendu',
           [
@@ -1349,25 +1351,7 @@ class _AddPlayerSheet extends StatelessWidget {
               ),
           ],
         ),
-      ];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (titre, joueurs) in groupes)
-            if (joueurs.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(titre, style: NuitTexte.petit.enGris),
-              ),
-              NuitGrille(joueurs, dehors: const EdgeInsets.only(bottom: 14)),
-            ],
-          if (removed.isEmpty && roster.isEmpty && guests.isEmpty)
-            Text(
-              'Tout le monde fait déjà partie du compte rendu.',
-              style: NuitTexte.texte.enGris,
-            ),
-        ],
-      );
+      ]);
     }
     return SafeArea(
       child: ListView(

@@ -971,11 +971,13 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     List<MatchCompositionEntry> scorerCandidates,
   ) {
     if (NouveauDesign.actif) {
-      return nuitFeuille<void>(
+      return nuitFeuilleLongue<void>(
         context,
         titre: 'Journal du match',
+        bords: true,
         contenu: (_) => Consumer(
           builder: (_, ref, __) => _JournalNuit(
+            feuille: true,
             events: ref
                     .watch(matchLiveStateProvider(matchId))
                     .valueOrNull
@@ -991,8 +993,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
             ),
           ),
         ),
-        bas: (context) =>
-            NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
       );
     }
     return showModalBottomSheet<void>(
@@ -1304,7 +1304,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
           '${AppFormats.ordinalFeminine(minute)} minute\u00A0?',
       icon: Icons.emoji_events_outlined,
       extraChoiceLabel: 'Aucune passe décisive',
-      extraChoiceIcon: Icons.block_outlined,
+      extraChoiceIcon: NouveauDesign.actif ? null : Icons.block_outlined,
     );
     if (choice == null) return (answered: false, participantId: null);
     if (choice == kMatchLiveExtraChoiceId) {
@@ -1327,7 +1327,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
       builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text(title),
-        content: Text(liveEventSummary(event)),
+        content: NouveauDesign.actif ? null : Text(liveEventSummary(event)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -1434,12 +1434,12 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     MatchLiveStateController controller,
   ) async {
     final restart = NouveauDesign.actif
-        ? await nuitFeuille<bool>(
+        ? await nuitFeuilleLongue<bool>(
             context,
             titre: 'Plus',
             contenu: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
+              spacing: 8,
               children: [
                 NuitBouton.noir(
                   'Remise à 0',
@@ -1451,8 +1451,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
                 ),
               ],
             ),
-            bas: (context) =>
-                NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
           )
         : await showModalBottomSheet<bool>(
             context: context,

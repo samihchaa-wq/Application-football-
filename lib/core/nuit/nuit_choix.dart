@@ -170,34 +170,145 @@ class NuitTuile extends StatelessWidget {
       selected: choisi,
       child: Opacity(
         opacity: onTap == null ? .42 : 1,
-        child: Material(
-          color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
-          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              alignment: Alignment.center,
-              child: child ??
-                  ((texte ?? '').contains(' ')
-                      ? Text(
-                          texte!,
-                          textAlign: TextAlign.center,
-                          style: style,
-                        )
-                      // Un mot seul rétrécit au lieu de se couper en deux.
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(texte ?? '', style: style),
-                        )),
+        child: NuitAppui(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
+              borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
             ),
+            child: child ?? _Nom(texte ?? '', style),
           ),
         ),
       ),
     );
   }
+}
+
+/// Un mot seul rétrécit au lieu de se couper en deux, sauf à son trait d'union.
+class _Nom extends StatelessWidget {
+  const _Nom(this.nom, this.style, {this.debut = false});
+
+  final String nom;
+  final TextStyle style;
+  final bool debut;
+
+  @override
+  Widget build(BuildContext context) => nom.contains(RegExp('[ -]'))
+      ? Text(
+          nom,
+          textAlign: debut ? TextAlign.start : TextAlign.center,
+          style: style,
+        )
+      : FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(nom, style: style),
+        );
+}
+
+/// Un choix d'une feuille longue : un joueur, un système, ou une réponse sur
+/// toute la largeur avec son dessin et une précision dessous.
+class NuitChoixLong extends StatelessWidget {
+  const NuitChoixLong(
+    this.nom, {
+    required this.onTap,
+    this.choisi = false,
+    this.icone,
+    this.dit,
+    this.debut = false,
+    super.key,
+  });
+
+  final String nom;
+  final VoidCallback onTap;
+  final bool choisi;
+  final IconData? icone;
+  final String? dit;
+
+  /// Rangé au début de la ligne, pas au milieu.
+  final bool debut;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = debut || dit != null;
+    final texte = _Nom(
+      nom,
+      NuitTexte.texte.copyWith(height: 19 / 18),
+      debut: large,
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      selected: choisi,
+      child: NuitAppui(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 50),
+          padding: large
+              ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          decoration: BoxDecoration(
+            color: choisi ? NuitCouleurs.rouge : NuitCouleurs.sol,
+            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+          ),
+          child: Row(
+            mainAxisAlignment:
+                debut ? MainAxisAlignment.start : MainAxisAlignment.center,
+            spacing: large ? 12 : 8,
+            children: [
+              if (icone != null) Icon(icone, size: 24),
+              Flexible(
+                child: dit == null
+                    ? texte
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          texte,
+                          Text(
+                            dit!,
+                            style: NuitTexte.petit.copyWith(
+                              height: 18 / 15,
+                              color: choisi
+                                  ? const Color(0xFFFFE1E5)
+                                  : NuitCouleurs.gris,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ce qui est déjà choisi : sa liste s'ouvre dessus, au milieu si elle peut.
+class NuitEnVue extends StatefulWidget {
+  const NuitEnVue({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<NuitEnVue> createState() => _NuitEnVueState();
+}
+
+class _NuitEnVueState extends State<NuitEnVue> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Scrollable.ensureVisible(context, alignment: .5);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Une case à cocher (ou ronde, s'il n'y a qu'une réponse) : toute la ligne se

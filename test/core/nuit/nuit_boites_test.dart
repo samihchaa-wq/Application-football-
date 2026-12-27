@@ -111,4 +111,106 @@ void main() {
     await t.pump();
     expect(find.text('Le contenu'), findsNothing);
   });
+
+  // Les mesures sont celles de la maquette du Live.
+  testWidgets('une feuille longue : titre et croix restent, la liste défile',
+      (t) async {
+    await ouvre(t);
+    nuitFeuilleLongue<void>(
+      ici,
+      titre: 'Journal',
+      contenu: (_) => Column(
+        children: [
+          for (var i = 0; i < 40; i++) SizedBox(height: 50, child: Text('n$i')),
+        ],
+      ),
+    );
+    await t.pumpAndSettle();
+    final titre = t.getTopLeft(find.text('Journal'));
+    expect(titre, const Offset(20, 44 + 20));
+    final croix = t.getRect(find.byIcon(NuitIcones.close));
+    expect(croix.size, const Size(24, 24));
+    expect(croix.topLeft, const Offset(390 - 46, 44 + 22));
+    // Quatorze points sous le titre, vingt de chaque côté.
+    expect(t.getRect(find.byType(Column).last).top, titre.dy + 28 + 14);
+
+    await t.drag(find.text('n3'), const Offset(0, -300));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('Journal')), titre);
+    expect(find.text('n0').hitTestable(), findsNothing);
+    // Tout en bas, il reste vingt-deux points sous la dernière ligne.
+    await t.drag(find.text('n10'), const Offset(0, -4000));
+    await t.pumpAndSettle();
+    expect(t.getRect(find.byType(Column).last).bottom, 845 - 22);
+
+    await t.tap(find.byTooltip('Fermer'));
+    await t.pumpAndSettle();
+    expect(find.text('Journal'), findsNothing);
+  });
+
+  testWidgets('une feuille longue courte prend juste sa place', (t) async {
+    await ouvre(t);
+    nuitFeuilleLongue<void>(
+      ici,
+      titre: 'Plus',
+      annule: 'Annuler',
+      contenu: (_) => const SizedBox(height: 50, child: Text('Remise à 0')),
+    );
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('Plus')).dy, 845 - 22 - 50 - 14 - 28);
+    // Un mot à la place de la croix.
+    expect(find.byIcon(NuitIcones.close), findsNothing);
+    await t.tap(find.text('Annuler'));
+    await t.pumpAndSettle();
+    expect(find.text('Plus'), findsNothing);
+  });
+
+  testWidgets('une feuille longue s’ouvre sur ce qui est déjà choisi',
+      (t) async {
+    await ouvre(t);
+    nuitFeuilleLongue<void>(
+      ici,
+      titre: 'Système',
+      contenu: (_) => Column(
+        children: [
+          for (var i = 0; i < 40; i++)
+            if (i == 25)
+              NuitEnVue(
+                child: NuitChoixLong('n$i', choisi: true, onTap: () {}),
+              )
+            else
+              NuitChoixLong('n$i', onTap: () {}),
+        ],
+      ),
+    );
+    await t.pumpAndSettle();
+    // Au milieu de ce qui défile, sous le titre.
+    expect(
+      t.getCenter(find.text('n25')).dy,
+      moreOrLessEquals((44 + 60 + 845) / 2, epsilon: 1),
+    );
+    expect(find.text('n0').hitTestable(), findsNothing);
+  });
+
+  testWidgets('un prénom composé se coupe à son trait, les autres rétrécissent',
+      (t) async {
+    await ouvre(t);
+    nuitFeuilleLongue<void>(
+      ici,
+      titre: 'Qui ?',
+      contenu: (_) => Row(
+        children: [
+          for (final nom in ['Pierre-Emmanuel', 'Maximilienne'])
+            SizedBox(width: 90, child: NuitChoixLong(nom, onTap: () {})),
+        ],
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(t.getSize(find.text('Pierre-Emmanuel')).height, greaterThan(30));
+    expect(t.getSize(find.text('Maximilienne')).height, lessThan(25));
+    expect(
+      t.getRect(find.byType(FittedBox)).width,
+      lessThanOrEqualTo(90 - 12),
+    );
+  });
 }

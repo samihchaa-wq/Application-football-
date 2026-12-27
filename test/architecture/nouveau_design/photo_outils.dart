@@ -197,6 +197,36 @@ Widget appli(
   );
 }
 
+/// Le texte n'est pas agrandi : les mesures de la maquette se vérifient.
+bool mesures(WidgetTester t) =>
+    MediaQuery.textScalerOf(t.element(find.byType(Navigator).first))
+        .scale(10) ==
+    10;
+
+/// La croix d'une feuille longue.
+final croix = find.byTooltip('Fermer');
+
+/// La question au milieu de l'écran : la hauteur de la maquette.
+void question(WidgetTester t, double haut) {
+  if (!mesures(t)) return;
+  final boite = find.descendant(
+    of: find.byType(Dialog),
+    matching: find.byType(Material),
+  );
+  expect(t.getSize(boite.first).height, haut);
+}
+
+/// La dernière feuille ouverte : sa croix (ou « Annuler ») en haut, aucun bouton
+/// « Fermer » en bas, et la hauteur de la maquette.
+void feuille(WidgetTester t, double haut, {bool annule = false}) {
+  expect(croix, annule ? findsNothing : findsWidgets);
+  expect(find.text('Annuler'), annule ? findsOneWidget : findsNothing);
+  expect(find.text('Fermer'), findsNothing);
+  if (mesures(t)) {
+    expect(t.getSize(find.byType(BottomSheet).last).height, haut);
+  }
+}
+
 /// Laisse le temps aux données, aux images et aux animations d'arriver.
 Future<void> attends(WidgetTester t, [int dixiemes = 14]) async {
   await t.pump(const Duration(milliseconds: 100));

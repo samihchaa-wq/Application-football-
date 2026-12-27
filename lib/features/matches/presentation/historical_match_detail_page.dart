@@ -264,7 +264,7 @@ class _HistoricalMatchDetailBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 16),
+        SizedBox(height: NouveauDesign.actif ? NuitMesures.espace : 16),
         CompletedCompositionCard(
           composition: composition,
           fallbackPlayers: fallbackPlayers,

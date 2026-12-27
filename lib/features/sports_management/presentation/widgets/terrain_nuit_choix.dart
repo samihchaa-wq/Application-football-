@@ -633,11 +633,21 @@ class ChoixBasNuit extends StatelessWidget {
     final place = choix.place;
     final joueur = choix.joueur;
     final nom = joueur?.displayName.trim();
-    final fermer = NuitIcone(
-      NuitIcones.close,
-      nom: 'Fermer',
-      onTap: choix.annule,
-      taille: 24,
+    // La croix dépasse de quatre points à droite.
+    final fermer = SizedBox(
+      width: 40,
+      height: 44,
+      child: OverflowBox(
+        maxWidth: 44,
+        alignment: Alignment.centerLeft,
+        child: NuitIcone(
+          NuitIcones.close,
+          nom: 'Fermer',
+          onTap: choix.annule,
+          taille: 24,
+          cote: 44,
+        ),
+      ),
     );
     if (place == null) {
       return _tete(
@@ -652,8 +662,10 @@ class ChoixBasNuit extends StatelessWidget {
     final dessous = boutonsDessous(context);
     final retire = joueur == null
         ? null
-        : NuitBoutonLigne(
+        : NuitBouton.noir(
             equipe.retirer ? 'Retirer' : 'Sur le banc',
+            haut: 44,
+            large: dessous,
             onTap: () => choix.auBanc(equipe, joueur),
           );
     Widget contenu = Column(
@@ -687,30 +699,36 @@ class ChoixBasNuit extends StatelessWidget {
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(context).height * .33,
             ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.only(top: 8),
-              child: GrilleNuit(
-                min: 68,
-                cases: [
-                  for (final e in equipe.banc)
-                    Builder(
-                      key: ValueKey('choix-${e.participantId}'),
-                      builder: (context) => JoueurBancNuit(
-                        entree: e,
-                        fois: equipe.fois[e.participantId] ?? 0,
-                        dernier: equipe.derniers.contains(e.participantId),
-                        onTap: () {
-                          final b = context.findRenderObject()! as RenderBox;
-                          choix._vols.depart = (
-                            e.participantId,
-                            b.localToGlobal(Offset(b.size.width / 2 - 22, 5)) &
-                                const Size.square(44),
-                          );
-                          choix.toucheRemplacant(equipe, e, suite: true);
-                        },
+            child: NuitDeborde(
+              cote: 6,
+              haut: 0,
+              bas: 4,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 8),
+                child: GrilleNuit(
+                  min: 68,
+                  cases: [
+                    for (final e in equipe.banc)
+                      Builder(
+                        key: ValueKey('choix-${e.participantId}'),
+                        builder: (context) => JoueurBancNuit(
+                          entree: e,
+                          fois: equipe.fois[e.participantId] ?? 0,
+                          dernier: equipe.derniers.contains(e.participantId),
+                          onTap: () {
+                            final b = context.findRenderObject()! as RenderBox;
+                            choix._vols.depart = (
+                              e.participantId,
+                              b.localToGlobal(
+                                      Offset(b.size.width / 2 - 22, 4)) &
+                                  const Size.square(44),
+                            );
+                            choix.toucheRemplacant(equipe, e, suite: true);
+                          },
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           )

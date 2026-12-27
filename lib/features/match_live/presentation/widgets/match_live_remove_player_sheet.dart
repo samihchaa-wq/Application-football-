@@ -114,46 +114,21 @@ Future<MatchCompositionEntry?> _choisisNuit(
   List<MatchCompositionEntry> joueurs,
   String? note,
 ) =>
-    nuitFeuille<MatchCompositionEntry>(
+    nuitFeuilleLongue<MatchCompositionEntry>(
       context,
       titre: 'Retirer un joueur',
-      texte: note,
+      texte: joueurs.isEmpty ? 'Aucun joueur à retirer.' : note,
       contenu: (context) {
-        if (joueurs.isEmpty) {
-          return Text('Aucun joueur à retirer.', style: NuitTexte.texte);
-        }
-        List<Widget> groupe(String titre, bool terrain) {
-          final ici = [
-            for (final e in joueurs)
-              if ((e.zone == MatchCompositionZone.field) == terrain) e,
-          ];
-          return [
-            if (ici.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(titre, style: NuitTexte.petit.enGris),
-              ),
-              NuitGrille(
-                [
-                  for (final e in ici)
-                    NuitBouton.noir(
-                      e.displayName,
-                      onTap: () => Navigator.pop(context, e),
-                    ),
-                ],
-                dehors: const EdgeInsets.only(bottom: 14),
-              ),
-            ],
-          ];
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [...groupe('Terrain', true), ...groupe('Banc', false)],
-        );
+        List<Widget> ici(bool terrain) => [
+              for (final e in joueurs)
+                if ((e.zone == MatchCompositionZone.field) == terrain)
+                  NuitChoixLong(
+                    e.displayName,
+                    onTap: () => Navigator.pop(context, e),
+                  ),
+            ];
+        return NuitGroupes([('Terrain', ici(true)), ('Banc', ici(false))]);
       },
-      bas: (context) =>
-          NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
     );
 
 /// Composition où [removed] passe hors de la feuille de match.

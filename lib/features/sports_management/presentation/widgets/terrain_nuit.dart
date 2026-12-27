@@ -757,7 +757,7 @@ class BancNuit extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TitreBulleNuit('$titre ${equipe.banc.length}'),
+            TitreBulleNuit(titre, equipe.banc.length, ecart: 2),
             if (equipe.banc.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(0, 14, 0, 16),
@@ -773,6 +773,7 @@ class BancNuit extends StatelessWidget {
                 child: GrilleNuit(
                   colonnes: 4,
                   min: 68,
+                  ecart: 2,
                   cases: [for (final e in equipe.banc) _case(e)],
                 ),
               ),
@@ -833,11 +834,16 @@ class BancNuit extends StatelessWidget {
   }
 }
 
-/// Le titre d'une bulle de joueurs, à la taille du texte.
+/// Le titre d'une bulle de joueurs, à la taille du texte, puis combien ils
+/// sont.
 class TitreBulleNuit extends StatelessWidget {
-  const TitreBulleNuit(this.texte, {super.key});
+  const TitreBulleNuit(this.texte, this.nombre, {this.ecart = 4, super.key});
 
   final String texte;
+  final int nombre;
+
+  /// Entre les deux, en plus d'une espace.
+  final double ecart;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -848,7 +854,16 @@ class TitreBulleNuit extends StatelessWidget {
         ),
         child: Semantics(
           header: true,
-          child: Text(texte, style: NuitTexte.texte.copyWith(height: 22 / 18)),
+          child: Text.rich(
+            TextSpan(
+              text: texte,
+              children: [
+                TextSpan(text: ' ', style: TextStyle(letterSpacing: ecart)),
+                TextSpan(text: '$nombre'),
+              ],
+            ),
+            style: NuitTexte.texte.enDemi.copyWith(height: 22 / 18),
+          ),
         ),
       );
 }
@@ -882,11 +897,15 @@ class GrilleNuit extends StatelessWidget {
     required this.min,
     this.colonnes,
     this.ecart = 0,
+    this.interligne = 4,
     super.key,
   });
 
   /// Entre deux colonnes.
   final double ecart;
+
+  /// Entre deux rangées.
+  final double interligne;
 
   final List<Widget> cases;
   final double min;
@@ -903,7 +922,7 @@ class GrilleNuit extends StatelessWidget {
           );
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 4,
+            spacing: interligne,
             children: [
               for (var i = 0; i < cases.length; i += n)
                 Row(
@@ -943,7 +962,8 @@ class JoueurBancNuit extends StatelessWidget {
   final bool dernier;
   final bool choisi;
 
-  /// Sous le terrain : le prénom à la taille du texte.
+  /// Sous le terrain : le prénom à la taille du texte. Sinon, dans le choix
+  /// du bas, où tout est plus serré.
   final bool grand;
   final VoidCallback? onTap;
 
@@ -955,10 +975,13 @@ class JoueurBancNuit extends StatelessWidget {
         context,
         const Duration(milliseconds: 150),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 5),
+      constraints: BoxConstraints(minHeight: grand ? 0 : 76),
+      padding: grand
+          ? const EdgeInsets.fromLTRB(2, 8, 2, 5)
+          : const EdgeInsets.symmetric(horizontal: 1, vertical: 4),
       decoration: BoxDecoration(
         color: choisi ? NuitCouleurs.rouge : NuitCouleurs.rouge.withAlpha(0),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(grand ? 18 : 16),
       ),
       child: Column(
         spacing: grand ? 4 : 3,
@@ -974,8 +997,8 @@ class JoueurBancNuit extends StatelessWidget {
               ),
               if (fois > 0)
                 Positioned(
-                  top: -3,
-                  left: 36,
+                  top: grand ? -6 : -3,
+                  left: grand ? 36 : 33,
                   child: _Fois(fois, dernier: dernier),
                 ),
             ],
@@ -1105,7 +1128,7 @@ class _Fois extends StatelessWidget {
           heightFactor: 1,
           child: Text(
             '$nombre',
-            style: NuitTexte.petit.enDemi.copyWith(
+            style: NuitTexte.petit.enFort.enChiffres.copyWith(
               height: 1,
               color: dernier ? NuitCouleurs.sol : Colors.white,
             ),

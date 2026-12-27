@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
@@ -156,44 +156,10 @@ class HautPrepareNuit extends StatelessWidget {
   }
 
   Future<void> _ouvre(BuildContext context) async {
-    final choisi = await nuitFeuille<String>(
-      context,
-      titre: 'Dispositif',
-      contenu: (context) {
-        final media = MediaQuery.of(context);
-        final n =
-            media.textScaler.scale(1) > 1.35 && media.size.width < 340 ? 1 : 2;
-        return Column(
-          spacing: 8,
-          children: [
-            for (var i = 0; i < footballFormations.length; i += n)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    for (var k = i; k < i + n; k++)
-                      Expanded(
-                        child: k < footballFormations.length
-                            ? _code(context, footballFormations[k].code)
-                            : const SizedBox.shrink(),
-                      ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
+    final choisi =
+        await choisisSystemeNuit(context, titre: 'Dispositif', code: code);
     if (choisi != null) surDispositif?.call(choisi);
   }
-
-  Widget _code(BuildContext context, String c) => Semantics(
-        selected: c == code,
-        child: c == code
-            ? NuitBouton.rouge(c, onTap: () => Navigator.pop(context, c))
-            : NuitBouton.noir(c, onTap: () => Navigator.pop(context, c)),
-      );
 }
 
 /// Une phrase seule, dans sa bulle.
@@ -329,7 +295,6 @@ class VerrouNuit extends StatelessWidget {
     final phrase = Row(
       spacing: 10,
       children: [
-        const SizedBox(width: 0),
         const Icon(NuitIcones.verrou, size: 24, color: NuitCouleurs.ambre),
         Expanded(
           child: Text(
@@ -342,15 +307,19 @@ class VerrouNuit extends StatelessWidget {
     final live = NuitBouton.rouge(
       'Ouvrir le Live',
       onTap: surLive,
+      marge: 18,
       large: compoDessous(context),
     );
-    return compoDessous(context)
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 10,
-            children: [phrase, live],
-          )
-        : Row(spacing: 10, children: [Expanded(child: phrase), live]);
+    return Padding(
+      padding: const EdgeInsets.only(left: 4),
+      child: compoDessous(context)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [phrase, live],
+            )
+          : Row(spacing: 10, children: [Expanded(child: phrase), live]),
+    );
   }
 }
 

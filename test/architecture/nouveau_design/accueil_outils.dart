@@ -39,6 +39,7 @@ import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repo
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
+import 'package:petit_filet/features/sports_management/domain/player_position_profiles.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
@@ -209,7 +210,8 @@ GoRouter pageDuMatch(String id, String section) => GoRouter(
 /// places. [guide] : le club est tout neuf, et son administrateur regarde.
 /// [absence] : le joueur s'est déclaré indisponible. [pronos] : là où le prono
 /// se lit et s'enregistre. [details] : ce qu'on sait de l'adversaire.
-/// [effectif] : qui joue, vu par un responsable si [admin]. [temps] : la
+/// [effectif] : qui joue, vu par un responsable si [admin]. [compo] : qui est
+/// placé, ou [entreNous]. [postes] : où chacun a déjà joué. [temps] : la
 /// météo du match. [coupe] : pas de réseau, les infos du match et la réponse ne
 /// se lisent pas.
 List<Override> reglagesAccueil(
@@ -228,6 +230,9 @@ List<Override> reglagesAccueil(
   PredictionsRepository? pronos,
   MatchDetailsData? details,
   UnEffectif? effectif,
+  UneCompo? compo,
+  UneCompoEntreNous? entreNous,
+  Map<String, String> postes = const {},
   bool admin = false,
   MatchWeather? temps,
   bool Function()? coupe,
@@ -240,10 +245,20 @@ List<Override> reglagesAccueil(
         .overrideWithValue(admin || guide != null || abonnement != null),
     if (effectif != null) ...[
       sportWaitlistRepositoryProvider.overrideWithValue(effectif),
-      matchCompositionRepositoryProvider.overrideWithValue(UneCompo()),
+      matchCompositionRepositoryProvider.overrideWithValue(compo ?? UneCompo()),
       internalMatchCompositionRepositoryProvider
-          .overrideWithValue(UneCompoEntreNous()),
-      playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+          .overrideWithValue(entreNous ?? UneCompoEntreNous()),
+      playerPositionArchiveProvider.overrideWith(
+        (ref) async => {
+          for (final MapEntry(key: nom, value: poste) in postes.entries)
+            'sp-$nom': PlayerPositionProfile(
+              displayName: nom,
+              appearances: 9,
+              totalWeight: 9,
+              samples: [PlayerPositionSample(poste, 9)],
+            ),
+        },
+      ),
       sportMatchFinalizationRepositoryProvider
           .overrideWithValue(UnRenduVide(effectif)),
     ],
@@ -332,7 +347,9 @@ List<Override> reglagesAccueil(
       (ref, id) =>
           details == null ? Future.error('sans fiche') : Future.value(details),
     ),
-    publishedMatchCompositionProvider.overrideWith((ref, id) async => null),
+    publishedMatchCompositionProvider.overrideWith(
+      (ref, id) async => compo?.fetchPublishedComposition(id),
+    ),
     matchGoalActionsProvider.overrideWith((ref, id) async => const []),
     matchCoreProvider.overrideWith(
       (ref, id) async => MatchCore(

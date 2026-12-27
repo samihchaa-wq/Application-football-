@@ -146,7 +146,7 @@ class UneCompo implements MatchCompositionRepository {
 
   @override
   Future<MatchComposition?> fetchPublishedComposition(String matchId) async =>
-      null;
+      (composition?.isPublished ?? false) ? composition : null;
 
   @override
   Future<Set<String>> fetchGoalkeeperSeasonPlayerIds(List<String> _) async =>

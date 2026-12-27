@@ -27,7 +27,7 @@ Future<String?> pickMatchLiveScorer(
   IconData icon = Icons.sports_soccer_outlined,
   Widget? playerLeading,
   String? extraChoiceLabel,
-  IconData extraChoiceIcon = Icons.help_outlined,
+  IconData? extraChoiceIcon = Icons.help_outlined,
   String? clearChoiceLabel,
   IconData clearChoiceIcon = Icons.undo_outlined,
 
@@ -39,53 +39,32 @@ Future<String?> pickMatchLiveScorer(
   final sorted = [...candidates]
     ..sort((a, b) => compareNames(a.displayName, b.displayName));
   if (NouveauDesign.actif) {
-    return nuitFeuille<String>(
+    return nuitFeuilleLongue<String>(
       context,
       titre: title,
+      annule: 'Annuler',
       contenu: (context) {
-        Widget tuile(String id, String nom, {IconData? icone, String? dit}) =>
-            NuitTuile(
+        Widget choix(String id, String nom, {IconData? icone, String? dit}) =>
+            NuitChoixLong(
+              nom,
+              icone: icone,
+              dit: dit,
               choisi: id == selected,
               onTap: () => Navigator.pop(context, id),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 9,
-                children: [
-                  if (icone != null) Icon(icone, size: 24),
-                  Flexible(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          nom,
-                          textAlign: TextAlign.center,
-                          style: NuitTexte.texte.copyWith(height: 19 / 18),
-                        ),
-                        if (dit != null)
-                          Text(
-                            dit,
-                            textAlign: TextAlign.center,
-                            style: NuitTexte.petit.enGris,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
             );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
             if (extraChoiceLabel != null)
-              tuile(
+              choix(
                 kMatchLiveExtraChoiceId,
                 extraChoiceLabel,
                 icone: _iconeNuit(extraChoiceIcon),
                 dit: extraChoiceDetail,
               ),
             if (clearChoiceLabel != null)
-              tuile(
+              choix(
                 kMatchLiveClearChoiceId,
                 clearChoiceLabel,
                 icone: _iconeNuit(clearChoiceIcon),
@@ -93,7 +72,7 @@ Future<String?> pickMatchLiveScorer(
             NuitGrille(
               [
                 for (final entry in sorted)
-                  tuile(entry.participantId, entry.displayName),
+                  choix(entry.participantId, entry.displayName),
               ],
               colonnes: 3,
               dehors: EdgeInsets.zero,
@@ -101,8 +80,6 @@ Future<String?> pickMatchLiveScorer(
           ],
         );
       },
-      bas: (context) =>
-          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
     );
   }
   return showModalBottomSheet<String>(
@@ -176,7 +153,7 @@ Future<String?> pickMatchLiveScorer(
   );
 }
 
-IconData? _iconeNuit(IconData icone) => switch (icone) {
+IconData? _iconeNuit(IconData? icone) => switch (icone) {
       Icons.shield_moon_outlined => NuitIcones.bouclier,
       Icons.block_outlined => NuitIcones.interdit,
       Icons.help_outlined => NuitIcones.aide,

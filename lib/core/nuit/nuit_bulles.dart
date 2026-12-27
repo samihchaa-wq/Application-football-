@@ -233,23 +233,46 @@ class NuitLignesFeuille extends StatelessWidget {
   final List<Widget> lignes;
 
   @override
-  Widget build(BuildContext context) => _Deborde(child: NuitLignes(lignes));
+  Widget build(BuildContext context) => NuitDeborde(child: NuitLignes(lignes));
 }
 
-/// Déborde un peu de sa place : ses lignes ont déjà leurs propres marges.
-class _Deborde extends SingleChildRenderObjectWidget {
-  const _Deborde({required super.child});
+/// Déborde un peu de sa place : ce qu'il montre a déjà ses propres marges.
+class NuitDeborde extends SingleChildRenderObjectWidget {
+  const NuitDeborde({
+    required super.child,
+    this.cote = NuitMesures.marge,
+    this.haut = 4,
+    this.bas = 8,
+    super.key,
+  });
+
+  final double cote;
+  final double haut;
+  final double bas;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenduDeborde();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenduDeborde(cote, haut, bas);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenduDeborde).regle(cote, haut, bas);
 }
 
 class _RenduDeborde extends RenderShiftedBox {
-  _RenduDeborde() : super(null);
+  _RenduDeborde(this._cote, this._haut, this._bas) : super(null);
 
-  static const _cote = NuitMesures.marge;
-  static const _haut = 4.0;
-  static const _bas = 8.0;
+  double _cote;
+  double _haut;
+  double _bas;
+
+  void regle(double cote, double haut, double bas) {
+    if ((cote, haut, bas) == (_cote, _haut, _bas)) return;
+    _cote = cote;
+    _haut = haut;
+    _bas = bas;
+    markNeedsLayout();
+  }
 
   @override
   void performLayout() {
@@ -258,11 +281,11 @@ class _RenduDeborde extends RenderShiftedBox {
       BoxConstraints.tightFor(width: l + 2 * _cote),
       parentUsesSize: true,
     );
-    (child!.parentData! as BoxParentData).offset = const Offset(-_cote, -_haut);
+    (child!.parentData! as BoxParentData).offset = Offset(-_cote, -_haut);
     size = constraints.constrain(Size(l, _reste(child!.size.height)));
   }
 
-  static double _reste(double hauteur) => math.max(0, hauteur - _haut - _bas);
+  double _reste(double hauteur) => math.max(0, hauteur - _haut - _bas);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -395,6 +418,7 @@ class NuitAvis extends StatelessWidget {
     this.bouton,
     this.dessous,
     this.or = true,
+    this.marge = 10,
     this.dehors = const EdgeInsets.fromLTRB(
       NuitMesures.espace,
       0,
@@ -408,6 +432,9 @@ class NuitAvis extends StatelessWidget {
   final String texte;
   final IconData icone;
 
+  /// Au-dessus, à droite et dessous ; un peu moins sur les pages d'un match.
+  final double marge;
+
   /// À droite du texte.
   final Widget? bouton;
 
@@ -420,7 +447,7 @@ class NuitAvis extends StatelessWidget {
   Widget build(BuildContext context) => NuitBulle(
         teinte: or ? NuitTeinte.or : NuitTeinte.ardoise,
         dehors: dehors,
-        interieur: EdgeInsets.fromLTRB(14, 10, bouton == null ? 14 : 10, 10),
+        interieur: EdgeInsets.fromLTRB(14, marge, marge, marge),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -442,7 +469,7 @@ class NuitAvis extends StatelessWidget {
                       Text(
                         texte,
                         style: titre == null
-                            ? NuitTexte.texte
+                            ? NuitTexte.texte.copyWith(height: 20 / 18)
                             : NuitTexte.petit.enGris,
                       ),
                     ],
@@ -467,6 +494,9 @@ enum NuitTon {
 
   /// Un titre à la taille de la phrase, claire, juste dessous.
   petit,
+
+  /// Pas de titre : une phrase claire, puis une grise.
+  phrase,
 }
 
 /// Rien à montrer, une panne : une phrase, ce qu'on peut faire, un bouton.
@@ -478,17 +508,22 @@ class NuitSeule extends StatelessWidget {
     this.bouton,
     this.ton = NuitTon.gris,
     this.ecart = 14,
+    this.dessin,
     super.key,
   });
 
   const NuitSeule.attend({this.titre = 'Un instant…', super.key})
       : icone = null,
+        dessin = null,
         texte = null,
         bouton = null,
         ton = NuitTon.gris,
         ecart = 14;
 
   final IconData? icone;
+
+  /// À la place de l'icône.
+  final Widget? dessin;
   final String titre;
   final String? texte;
   final Widget? bouton;
@@ -504,16 +539,20 @@ class NuitSeule extends StatelessWidget {
           interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
           child: Column(
             children: [
-              if (icone == null)
+              if (dessin != null)
+                dessin!
+              else if (icone == null)
                 const NuitAttend(taille: 30)
               else
                 Icon(icone, size: 30),
               const SizedBox(height: 8),
               Text(
                 titre,
-                style: ton == NuitTon.petit
-                    ? NuitTexte.texte.enDemi
-                    : NuitTexte.grand,
+                style: switch (ton) {
+                  NuitTon.gris || NuitTon.clair => NuitTexte.grand,
+                  NuitTon.petit => NuitTexte.texte.enDemi,
+                  NuitTon.phrase => NuitTexte.texte,
+                },
                 textAlign: TextAlign.center,
               ),
               if (texte != null) ...[
@@ -521,7 +560,7 @@ class NuitSeule extends StatelessWidget {
                 NuitEquilibre(
                   child: Text(
                     texte!,
-                    style: ton == NuitTon.gris
+                    style: ton == NuitTon.gris || ton == NuitTon.phrase
                         ? NuitTexte.texte.enGris
                         : NuitTexte.texte,
                     textAlign: TextAlign.center,

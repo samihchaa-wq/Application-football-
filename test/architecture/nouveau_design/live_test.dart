@@ -16,6 +16,7 @@ import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.d
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 
 import 'photo_outils.dart';
 
@@ -263,10 +264,6 @@ void main() {
   Finder banc(String id) => find.byKey(ValueKey('banc-$id'));
 
   // Les mesures de la maquette ne valent qu'à la taille normale du texte.
-  bool mesures(WidgetTester t) =>
-      MediaQuery.textScalerOf(t.element(find.byType(MatchLiveTab))).scale(10) ==
-      10;
-
   photographie('avant le match, le coach place ses joueurs', (t) async {
     await ouvre(
       t,
@@ -287,8 +284,9 @@ void main() {
       expect(t.getTopLeft(find.text('0 titulaire sur 11')).dx, 24);
     }
     await touche(t, find.text('Retirer'));
+    feuille(t, 575);
     await photo(t, 'live-retirer');
-    await touche(t, find.text('Fermer'));
+    await touche(t, croix);
 
     final depot = _Depot('not_started');
     await ouvre(t, depot);
@@ -297,6 +295,7 @@ void main() {
     expect(find.text('Démarrer le match').hitTestable(), findsOneWidget);
 
     await touche(t, find.bySemanticsLabel('Système : $_systeme'));
+    feuille(t, 830);
     await photo(t, 'live-systeme');
     await t.tap(find.text('4-3-3 offensif').hitTestable().first,
         warnIfMissed: false);
@@ -308,16 +307,36 @@ void main() {
     expect(depot.recu.where((r) => r != 'updateFormation'), isNotEmpty);
 
     await touche(t, find.text('Ajouter'));
-    expect(find.text('Ajouter au banc'), findsOneWidget);
+    feuille(t, 399);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(PlayerAvatar),
+      ),
+      findsNothing,
+    );
     await photo(t, 'live-ajouter');
+    // Personne de choisi : un mot le dit, au-dessus du bouton.
+    await touche(t, find.text('Ajouter au banc'));
+    final mot = find.text('Sélectionne au moins un joueur de l’effectif.');
+    expect(mot, findsOneWidget);
+    expect(
+      t.getRect(mot).bottom,
+      lessThan(
+        t.getRect(find.widgetWithText(NuitBouton, 'Ajouter au banc')).top,
+      ),
+    );
+    await t.pump(const Duration(seconds: 7));
+    await attends(t);
     await touche(t, find.text('Quentin'));
     await photo(t, 'live-ajouter-un');
     await touche(t, find.text('Invité'));
+    feuille(t, 485);
     await photo(t, 'live-ajouter-invite');
-    await touche(t, find.text('Annuler'));
+    await touche(t, croix);
 
     await touche(t, find.text('Retirer'));
-    await touche(t, find.widgetWithText(NuitBouton, 'Driss'));
+    await touche(t, find.widgetWithText(NuitChoixLong, 'Driss'));
     await photo(t, 'live-retirer-question');
   });
 
@@ -373,23 +392,48 @@ void main() {
 
     // Un but sans buteur.
     await touche(t, find.text('Choisir'));
+    // Ici, un mot à la place de la croix.
+    expect(croix, findsNothing);
+    if (mesures(t)) {
+      expect(t.getSize(find.byType(BottomSheet)).height, 424);
+      expect(
+        t.getCenter(find.text('Annuler')).dy,
+        t.getCenter(find.textContaining('Qui a marqué')).dy,
+      );
+    }
     await photo(t, 'live-buteur');
+    // Dans la foulée, la passe : « Aucune » n'a pas d'icône ici.
+    await touche(t, find.widgetWithText(NuitChoixLong, 'Gaël'));
+    final aucune = find.widgetWithText(NuitChoixLong, 'Aucune passe décisive');
+    await photo(t, 'live-passeur');
+    expect(aucune, findsOneWidget);
+    expect(
+      find.descendant(of: aucune, matching: find.byType(Icon)),
+      findsNothing,
+    );
     await touche(t, find.text('Annuler'));
 
     await touche(t, find.text('Journal'));
+    feuille(t, 380);
     await photo(t, 'live-journal');
     await touche(t, find.byTooltip('Corriger').first);
+    // Elle prend la place du journal.
+    expect(find.text('Journal du match'), findsNothing);
+    feuille(t, 192);
     await photo(t, 'live-corriger');
-    await touche(t, find.text('Fermer').last);
-    await touche(t, find.text('Fermer'));
+    // La question se suffit : pas de phrase en plus.
+    await touche(t, find.text('Retirer').last);
+    await photo(t, 'live-oter-question');
+    question(t, 138);
+    await touche(t, find.text('Annuler'));
+    if (croix.evaluate().isNotEmpty) await touche(t, croix.last);
 
     await touche(t, find.text(_systeme));
     await photo(t, 'live-dispositif');
-    t.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await attends(t);
+    await touche(t, croix);
     await touche(t, find.text('Retirer'));
     await photo(t, 'live-retirer-banc');
-    await touche(t, find.text('Fermer'));
+    await touche(t, croix);
 
     // Un changement se prépare, puis se valide en bas de l'écran.
     depot
@@ -420,6 +464,7 @@ void main() {
     expect(depot.recu, isNotEmpty);
 
     await touche(t, find.text('Plus'));
+    feuille(t, 163);
     await photo(t, 'live-plus');
     await touche(t, find.text('Remise à 0'));
     await photo(t, 'live-plus-question');

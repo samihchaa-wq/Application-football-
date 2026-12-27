@@ -8,7 +8,8 @@ extension on MatchGoalActionsEditor {
       return TraceNuit(
         PieceNuit.bloc,
         child: NuitSeule(
-          icone: NuitIcones.ballon,
+          dessin: const DessinNuit.ballon(hauteur: 30),
+          ton: NuitTon.phrase,
           titre: 'Aucun but sur ce match.',
           texte: editable ? 'Touche + en haut pour en ajouter un.' : null,
         ),
@@ -115,7 +116,7 @@ class _ButNuit extends StatelessWidget with _GoalPickers {
         _case(
           'Buteur',
           _scorerLabel,
-          const DessinNuit.ballon(hauteur: 17),
+          const DessinNuit.ballon(hauteur: 18),
           () => _pickScorer(context),
           manque: goal.hasUnknownScorer,
         ),
@@ -123,7 +124,7 @@ class _ButNuit extends StatelessWidget with _GoalPickers {
           _case(
             'Passe décisive',
             _assistLabel,
-            const DessinNuit.chaussure(hauteur: 15),
+            const DessinNuit.chaussure(hauteur: 18),
             // Sans buteur, il n'y a pas de passe décisive à rattacher.
             goal.scorerParticipantId == null
                 ? null
@@ -218,6 +219,7 @@ class _ButNuit extends StatelessWidget with _GoalPickers {
           nom: nom,
           icone: icone,
           fleche: touche == null ? null : NuitIcones.suiv,
+          tailleFleche: 22,
           child: Text(
             valeur,
             style: NuitTexte.texte.enDemi.copyWith(
@@ -237,46 +239,29 @@ Future<bool?> _choisitOrigine(
   MatchGoalAction goal,
   String opponentName,
 ) =>
-    nuitFeuille<bool>(
+    nuitFeuilleLongue<bool>(
       context,
       titre: 'Origine du but',
-      contenu: (context) {
-        Widget choix(bool csc, IconData icone, String nom, [String? dit]) =>
-            NuitTuile(
-              choisi: goal.isOwnGoal == csc,
-              onTap: () => Navigator.pop(context, csc),
-              child: Row(
-                spacing: 12,
-                children: [
-                  Icon(icone, size: 24),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(nom, style: NuitTexte.texte),
-                        if (dit != null)
-                          Text(dit, style: NuitTexte.petit.enGris),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            choix(false, NuitIcones.drapeau, 'But de $opponentName'),
-            choix(
-              true,
-              NuitIcones.bouclier,
-              'CSC ${ClubIdentity.name}',
-              'Un de nos joueurs a marqué contre son camp.',
-            ),
-          ],
-        );
-      },
-      bas: (context) =>
-          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
+      annule: 'Annuler',
+      contenu: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          NuitChoixLong(
+            'But de $opponentName',
+            icone: NuitIcones.drapeau,
+            debut: true,
+            choisi: !goal.isOwnGoal,
+            onTap: () => Navigator.pop(context, false),
+          ),
+          NuitChoixLong(
+            'CSC ${ClubIdentity.name}',
+            icone: NuitIcones.bouclier,
+            dit: 'Un de nos joueurs a marqué contre son camp.',
+            debut: true,
+            choisi: goal.isOwnGoal,
+            onTap: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
     );

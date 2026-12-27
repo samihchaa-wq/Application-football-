@@ -1169,6 +1169,8 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         'Aperçu',
         icone: NuitIcones.play,
         large: false,
+        marge: 13,
+        fin: 20,
         onTap: field.isEmpty || !ClubRules.enabled(ClubFeature.compositionVideo)
             ? null
             : () => _previewCompositionVideo(

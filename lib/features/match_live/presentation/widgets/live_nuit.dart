@@ -7,6 +7,7 @@ import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_event_summary.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_substitution_line.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_clock.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
@@ -404,6 +405,7 @@ class CaseNuit extends StatelessWidget {
     required this.child,
     this.icone,
     this.fleche,
+    this.tailleFleche = 24,
     this.milieu = false,
     super.key,
   });
@@ -416,14 +418,13 @@ class CaseNuit extends StatelessWidget {
 
   /// Elle ouvre une feuille : la flèche, en bas à droite.
   final IconData? fleche;
+  final double tailleFleche;
   final bool milieu;
 
   @override
   Widget build(BuildContext context) => Container(
         constraints: const BoxConstraints(minHeight: 64),
-        padding: milieu
-            ? const EdgeInsets.fromLTRB(4, 10, 4, 7)
-            : const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: NuitCouleurs.sol,
           borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
@@ -436,7 +437,7 @@ class CaseNuit extends StatelessWidget {
                 crossAxisAlignment: milieu
                     ? CrossAxisAlignment.stretch
                     : CrossAxisAlignment.start,
-                spacing: milieu ? 0 : 8,
+                spacing: 8,
                 children: [
                   Row(
                     spacing: 5,
@@ -463,7 +464,11 @@ class CaseNuit extends StatelessWidget {
               Positioned(
                 right: -3,
                 bottom: -3,
-                child: Icon(fleche, size: 24, color: NuitCouleurs.gris),
+                child: Icon(
+                  fleche,
+                  size: tailleFleche,
+                  color: NuitCouleurs.gris,
+                ),
               ),
           ],
         ),
@@ -992,7 +997,14 @@ class EchangeNuit extends StatelessWidget {
         spacing: grand ? 6 : 3,
         children: [
           Icon(icone, size: grand ? 24 : 20, color: couleur),
-          Flexible(child: Text(nom, style: NuitTexte.texte)),
+          Flexible(
+            child: Text(
+              nom,
+              style: grand
+                  ? NuitTexte.texte
+                  : NuitTexte.texte.copyWith(height: 20 / 18),
+            ),
+          ),
         ],
       );
 }
@@ -1021,10 +1033,18 @@ class SousUnTraitNuit extends StatelessWidget {
 
 /// Un but dans la liste : les nôtres à gauche, les leurs à droite.
 class ButLiveNuit extends StatelessWidget {
-  const ButLiveNuit(this.but, {this.menu, super.key});
+  const ButLiveNuit(
+    this.but, {
+    this.menu,
+    this.feuille = false,
+    super.key,
+  });
 
   final MatchLiveEvent but;
   final Widget? menu;
+
+  /// Dans la feuille du journal, aligné sur son titre.
+  final bool feuille;
 
   @override
   Widget build(BuildContext context) {
@@ -1033,9 +1053,13 @@ class ButLiveNuit extends StatelessWidget {
     final (own, adverse) = (but.scoreOwnAfter, but.scoreAdverseAfter);
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: EdgeInsets.fromLTRB(14, 8, menu == null ? 14 : 4, 8),
+      padding: EdgeInsets.fromLTRB(
+        feuille ? 20 : 14,
+        8,
+        menu == null ? 14 : 4,
+        8,
+      ),
       child: Row(
-        spacing: 10,
         children: [
           Expanded(
             child: Row(
@@ -1063,8 +1087,9 @@ class ButLiveNuit extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(width: 10),
           MinuteNuit(but.minute),
-          if (menu != null) menu!,
+          if (menu != null) ...[const SizedBox(width: 4), menu!],
         ],
       ),
     );
@@ -1090,53 +1115,30 @@ class MinuteNuit extends StatelessWidget {
       );
 }
 
-/// Une liste de boutons noirs, choisis dans une feuille.
-class ChoixSystemeNuit extends StatelessWidget {
-  const ChoixSystemeNuit(this.code, {super.key});
-
-  final String code;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = boutonsDessous(context) ? 1 : 2;
-    return Column(
-      spacing: 8,
-      children: [
-        for (var i = 0; i < footballFormations.length; i += n)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                for (var k = i; k < i + n; k++)
-                  Expanded(
-                    child: k < footballFormations.length
-                        ? NuitTuile(
-                            texte: footballFormations[k].code,
-                            choisi: footballFormations[k].code == code,
-                            onTap: () => Navigator.pop(
-                              context,
-                              footballFormations[k].code,
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// La feuille des systèmes. Rend le code choisi.
 Future<String?> choisisSystemeNuit(
   BuildContext context, {
   required String titre,
   required String code,
 }) =>
-    nuitFeuille<String>(
+    nuitFeuilleLongue<String>(
       context,
       titre: titre,
-      contenu: (_) => ChoixSystemeNuit(code),
+      contenu: (context) => NuitGrille(
+        [
+          for (final f in footballFormations)
+            if (f.code == code)
+              NuitEnVue(
+                child: NuitChoixLong(
+                  f.code,
+                  choisi: true,
+                  onTap: () => Navigator.pop(context, f.code),
+                ),
+              )
+            else
+              NuitChoixLong(f.code,
+                  onTap: () => Navigator.pop(context, f.code)),
+        ],
+        dehors: EdgeInsets.zero,
+      ),
     );
