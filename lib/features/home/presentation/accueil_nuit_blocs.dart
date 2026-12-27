@@ -2,6 +2,9 @@ part of 'accueil_nuit.dart';
 
 final _blanc = NuitTexte.texte.copyWith(color: Colors.white);
 
+/// L'adresse du prochain match, et ce qui la suit.
+final _lieu = _blanc.copyWith(height: 22 / 18);
+
 /// Un écran du match, autour du cercle. Rouge : à faire maintenant.
 class _Bouton {
   const _Bouton(
@@ -58,7 +61,7 @@ class _Terrain extends StatefulWidget {
 
 class _TerrainState extends State<_Terrain> {
   final _pelouse = PelouseControleur();
-  final _lieu = GlobalKey();
+  final _cleAdresse = GlobalKey();
   Rect _zone = Rect.zero;
   double _haut = 0;
 
@@ -80,7 +83,7 @@ class _TerrainState extends State<_Terrain> {
 
   /// L'adresse se touche sur la hauteur d'un doigt, plus que sa ligne.
   bool _surLAdresse(Offset p) {
-    final lieu = _lieu.currentContext?.findRenderObject();
+    final lieu = _cleAdresse.currentContext?.findRenderObject();
     if (lieu is! RenderBox) return false;
     final y = lieu.globalToLocal(p).dy;
     return y > -_doigt && y < lieu.size.height + _doigt;
@@ -99,14 +102,14 @@ class _TerrainState extends State<_Terrain> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (adresse.isNotEmpty) _Adresse(adresse, key: _lieu),
+              if (adresse.isNotEmpty) _Adresse(adresse, key: _cleAdresse),
               if (quand != null)
                 Padding(
                   padding: EdgeInsets.only(left: adresse.isEmpty ? 0 : 26),
                   child: MorceauNuit(
                     PieceNuit.adresse,
                     rang: 1,
-                    child: Text(quand, style: _blanc),
+                    child: Text(quand, style: _lieu),
                   ),
                 ),
             ],
@@ -451,7 +454,7 @@ class _Adresse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = petit ? NuitTexte.petit.enGris : _blanc;
+    final style = petit ? NuitTexte.petit.enGris : _lieu;
     // Celle du prochain match est aussi dans la fenêtre de sa fiche.
     Widget passe(PieceNuit piece, Widget child) =>
         petit ? child : MorceauNuit(piece, child: child);
@@ -478,13 +481,52 @@ class _Adresse extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Expanded(
-                child: passe(PieceNuit.adresse, Text(adresse, style: style)),
+                child: LayoutBuilder(
+                  builder: (context, c) {
+                    final (texte, s) = _tenir(context, c.maxWidth, style);
+                    return passe(
+                      PieceNuit.adresse,
+                      Text(texte, semanticsLabel: adresse, style: s),
+                    );
+                  },
+                ),
               ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Trois lignes au plus : trop longue, elle se resserre un peu, puis finit par
+  /// « … » entre deux mots. La toucher la montre entière.
+  (String, TextStyle) _tenir(BuildContext context, double place, TextStyle s) {
+    // Texte agrandi : toutes ses lignes.
+    if (MediaQuery.textScalerOf(context).scale(1) > 1) return (adresse, s);
+    bool tient(String texte, TextStyle style) {
+      final p = TextPainter(
+        text: TextSpan(text: texte, style: style),
+        textDirection: TextDirection.ltr,
+        maxLines: 3,
+      )..layout(maxWidth: place);
+      final oui = !p.didExceedMaxLines;
+      p.dispose();
+      return oui;
+    }
+
+    if (tient(adresse, s)) return (adresse, s);
+    final serre = s.copyWith(
+      fontSize: 15,
+      height: s.fontSize! * s.height! / 15,
+    );
+    if (tient(adresse, serre)) return (adresse, serre);
+    final mots = adresse.split(' ');
+    var court = adresse;
+    while (mots.length > 1 && !tient(court, serre)) {
+      mots.removeLast();
+      court = '${mots.join(' ').replaceFirst(RegExp(r'[\s,;–-]+$'), '')}…';
+    }
+    return (court, serre);
   }
 }
 
@@ -508,16 +550,30 @@ class _RenderToucheLarge extends RenderProxyBox {
   }
 }
 
-/// Les deux équipes, et ce qui les sépare. En grand sur une ligne si les noms
-/// tiennent, sinon plus petit, sur plusieurs lignes, sans jamais couper un mot.
+/// La largeur d'un texte écrit sur une ligne.
+double _largeur(BuildContext context, String texte, TextStyle style) {
+  final p = TextPainter(
+    text: TextSpan(text: texte, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final l = p.width;
+  p.dispose();
+  return l;
+}
+
+/// Les deux équipes côte à côte, et ce qui les sépare. En grand sur une ligne si
+/// les noms tiennent, sinon à la taille du texte, sur trois lignes au plus, sans
+/// jamais couper un mot.
 class _Equipes extends StatelessWidget {
   const _Equipes({
     required this.aGauche,
     required this.aDroite,
     required this.milieu,
+    required this.largeurMilieu,
     this.grand = false,
     this.ecussonAGauche,
-    this.largeurMilieu = 14,
   });
 
   final String aGauche;
@@ -529,8 +585,6 @@ class _Equipes extends StatelessWidget {
   /// Où est notre club, pour poser son écusson. Null : sans écusson.
   final bool? ecussonAGauche;
 
-  static const _ecart = 10.0;
-
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
         valueListenable: ClubRules.revision,
@@ -538,60 +592,104 @@ class _Equipes extends StatelessWidget {
       );
 
   Widget _pose(BuildContext context, BoxConstraints c) {
-    final echelle = MediaQuery.textScalerOf(context);
-    final style = NuitTexte.texte.enDemi.copyWith(color: Colors.white);
-    double largeur(String t, double taille) =>
-        (TextPainter(
-          text: TextSpan(text: t, style: style.copyWith(fontSize: taille)),
-          textDirection: TextDirection.ltr,
-          textScaler: echelle,
-          maxLines: 1,
-        )..layout())
-            .width +
-        1;
+    final (ecart, ligne) = grand ? (10.0, 1.14) : (12.0, 1.17);
+    final style =
+        NuitTexte.texte.enDemi.copyWith(color: Colors.white, height: ligne);
+    final mesures = <(String, double), double>{};
+    double largeur(String t, double taille) => mesures[(t, taille)] ??=
+        _largeur(context, t, style.copyWith(fontSize: taille)) + 1;
     final ecusson = ecussonAGauche != null && ClubRules.showCrestInFixtures;
     final eg = ecusson && ecussonAGauche! ? 35.0 : 0.0;
     final ed = ecusson && !ecussonAGauche! ? 35.0 : 0.0;
-    final libre = c.maxWidth - 2 * _ecart - echelle.scale(largeurMilieu);
+    final libre = c.maxWidth - 2 * ecart - largeurMilieu;
 
-    double? taille;
-    for (final t in grand ? [24.0, 18.0] : [18.0]) {
-      if (largeur(aGauche, t) + eg + largeur(aDroite, t) + ed <= libre) {
-        taille = t;
-        break;
-      }
+    Widget equipe(String lignes, double taille, {required bool droite}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment:
+              droite ? MainAxisAlignment.end : MainAxisAlignment.start,
+          children: [
+            if (ecusson && ecussonAGauche != droite) ...[
+              ExcludeSemantics(
+                child: Image(
+                  image: ClubIdentity.crestImage,
+                  width: 28,
+                  height: 28,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+              child: Text(
+                lignes,
+                semanticsLabel: droite ? aDroite : aGauche,
+                textAlign: droite ? TextAlign.right : TextAlign.left,
+                style: style.copyWith(fontSize: taille),
+              ),
+            ),
+          ],
+        );
+    // [gauche] : la largeur de la première équipe ; null, chacune la sienne.
+    Widget rangee(double taille, String a, String b, [double? gauche]) {
+      final premiere = equipe(a, taille, droite: false);
+      final seconde = equipe(b, taille, droite: true);
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (gauche == null)
+            premiere
+          else
+            SizedBox(width: gauche, child: premiere),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: ecart),
+            child: DefaultTextStyle.merge(
+              style: style.copyWith(fontSize: taille),
+              child: milieu,
+            ),
+          ),
+          if (gauche == null) seconde else Expanded(child: seconde),
+        ],
+      );
     }
-    final uneLigne = taille != null;
-    var gauche = libre / 2;
-    var tient = uneLigne;
-    if (!uneLigne) {
-      // Le mot le plus long doit tenir ; deux noms longs se partagent la
-      // place selon leur longueur.
-      double mot(String n, double t) => n
-          .split(RegExp(r'\s+'))
-          .map((m) => largeur(m, t))
-          .reduce((a, b) => a > b ? a : b);
-      for (final t in [18.0, 15.0]) {
-        taille = t;
-        final a = largeur(aGauche, t) + eg;
-        final b = largeur(aDroite, t) + ed;
-        final ma = mot(aGauche, t) + eg;
-        final mb = mot(aDroite, t) + ed;
-        gauche = b <= libre / 2
-            ? libre - b
-            : a <= libre / 2
-                ? a
-                : libre * (a / (a + b)).clamp(.36, .64);
-        if (ma + mb <= libre) {
-          gauche = gauche.clamp(ma, libre - mb);
-          tient = true;
-          break;
+
+    // Un nom court garde sa largeur ; deux noms longs se partagent la place
+    // selon leur longueur.
+    double part(double taille) {
+      final a = largeur(aGauche, taille);
+      final b = largeur(aDroite, taille);
+      return b + ed <= libre / 2
+          ? libre - b - ed
+          : a + eg <= libre / 2
+              ? a + eg
+              : eg + (libre - eg - ed) * (a / (a + b)).clamp(.36, .64);
+    }
+
+    for (final (lignes, tailles) in [
+      (1, [if (grand) 24.0, 18.0]),
+      (2, [18.0]),
+      (3, [18.0, 15.0]),
+    ]) {
+      for (final t in tailles) {
+        if (lignes == 1) {
+          final a = largeur(aGauche, t) + eg;
+          final b = largeur(aDroite, t) + ed;
+          if (a + b > libre) continue;
+          final auCentre = a <= libre / 2 && b <= libre / 2;
+          return rangee(t, aGauche, aDroite, auCentre ? libre / 2 : null);
+        }
+        // Ce qui les sépare reste au milieu tant que c'est possible.
+        for (final gauche in [libre / 2, part(t)]) {
+          double l(String texte) => largeur(texte, t);
+          final a = _plie(aGauche, gauche - eg, lignes, l);
+          final b = _plie(aDroite, libre - gauche - ed, lignes, l);
+          if (a != null && b != null) return rangee(t, a, b, gauche);
         }
       }
     }
-    final s = style.copyWith(fontSize: taille, height: 1.14);
-    if (!tient) {
-      // Texte très agrandi : l'une sous l'autre plutôt qu'un mot coupé.
+    // Trois petites lignes ne suffisent pas.
+    if (MediaQuery.textScalerOf(context).scale(1) > 1) {
+      // Texte agrandi : l'une sous l'autre plutôt qu'un nom coupé.
+      final s = style.copyWith(fontSize: 15);
       return Column(
         children: [
           Text(aGauche, textAlign: TextAlign.center, style: s),
@@ -600,71 +698,78 @@ class _Equipes extends StatelessWidget {
         ],
       );
     }
-    Widget equipe(String nom, {required bool droite, required bool notre}) {
-      final lignes = uneLigne
-          ? nom
-          : CalendarTeamName.balancedLines(
-              nom,
-              (l) => largeur(l, taille!),
-              (droite ? libre - gauche - ed : gauche - eg),
-              lineLimit: 5,
-            ).join('\n');
-      final texte = Flexible(
-        child: Text(
-          lignes,
-          textAlign: droite ? TextAlign.right : TextAlign.left,
-          style: s,
-        ),
-      );
-      final blason = ExcludeSemantics(
-        child: Image(
-          image: ClubIdentity.crestImage,
-          width: 28,
-          height: 28,
-          fit: BoxFit.contain,
-        ),
-      );
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment:
-            droite ? MainAxisAlignment.end : MainAxisAlignment.start,
-        children: [
-          if (notre && ecusson && !droite) ...[
-            blason,
-            const SizedBox(width: 7),
-          ],
-          texte,
-          if (notre && ecusson && droite) ...[
-            const SizedBox(width: 7),
-            blason,
-          ],
-        ],
-      );
+    final gauche = part(15);
+    double l(String texte) => largeur(texte, 15);
+    return rangee(
+      15,
+      _abrege(aGauche, gauche - eg, l),
+      _abrege(aDroite, libre - gauche - ed, l),
+      gauche,
+    );
+  }
+
+  /// Une ligne se coupe après une espace ou un trait d'union.
+  static List<String> _morceaux(String nom) => [
+        for (final m in RegExp(r'[\s-]*[^\s-]+[\s-]*').allMatches(nom)) m[0]!,
+      ];
+
+  /// [nom] plié dans [place], en lignes de longueur proche. Null s'il en faut
+  /// plus de [lignes], ou si un mot ne tient pas.
+  static String? _plie(
+    String nom,
+    double place,
+    int lignes,
+    double Function(String) largeur,
+  ) {
+    final morceaux = _morceaux(nom);
+    List<String>? remplit(double place) {
+      final faites = <String>[];
+      var ligne = '';
+      for (final m in morceaux) {
+        if (ligne.isNotEmpty && largeur((ligne + m).trimRight()) > place) {
+          faites.add(ligne.trimRight());
+          ligne = '';
+        }
+        ligne += m;
+      }
+      faites.add(ligne.trimRight());
+      return faites.any((l) => largeur(l) > place) ? null : faites;
     }
 
-    final a = equipe(aGauche, droite: false, notre: ecussonAGauche == true);
-    final b = equipe(aDroite, droite: true, notre: ecussonAGauche == false);
-    final entre = DefaultTextStyle.merge(style: s, child: milieu);
-    // Le milieu est au centre dès que c'est possible.
-    final auCentre = uneLigne &&
-        largeur(aGauche, taille!) + eg <= libre / 2 &&
-        largeur(aDroite, taille) + ed <= libre / 2;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        if (auCentre)
-          Expanded(child: a)
-        else if (uneLigne)
-          a
-        else
-          SizedBox(width: gauche, child: a),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: _ecart),
-          child: entre,
-        ),
-        if (auCentre || !uneLigne) Expanded(child: b) else b,
-      ],
-    );
+    final large = remplit(place);
+    if (large == null || large.length > lignes) return null;
+    // La place la plus étroite qui ne demande pas une ligne de plus.
+    var pli = large;
+    var (petite, grande) = (0.0, place);
+    while (grande - petite > .1) {
+      final essai = (petite + grande) / 2;
+      final l = remplit(essai);
+      if (l == null || l.length > large.length) {
+        petite = essai;
+      } else {
+        grande = essai;
+        pli = l;
+      }
+    }
+    return pli.join('\n');
+  }
+
+  /// En dernier recours, les derniers mots deviennent « … ».
+  static String _abrege(
+    String nom,
+    double place,
+    double Function(String) largeur,
+  ) {
+    final entier = _plie(nom, place, 3, largeur);
+    if (entier != null) return entier;
+    final mots = _morceaux(nom);
+    while (mots.length > 1) {
+      mots.removeLast();
+      final debut = mots.join().replaceFirst(RegExp(r'[\s-]+$'), '');
+      final court = _plie('$debut…', place, 3, largeur);
+      if (court != null) return court;
+    }
+    return nom;
   }
 }
 
@@ -707,12 +812,10 @@ class _Dernier extends ConsumerWidget {
     final adresse = match.address?.trim() ?? '';
     final jour = _jour(match.kickoffAt);
     final autre = match.opponentName ?? 'Adversaire';
+    final styleScore = NuitTexte.grand.enFort.copyWith(color: couleur);
     final texteScore = MorceauNuit(
       PieceNuit.score,
-      child: Text(
-        score,
-        style: NuitTexte.grand.enFort.copyWith(color: couleur),
-      ),
+      child: Text(score, style: styleScore),
     );
 
     // Sa fiche se prépare pendant qu'on regarde l'accueil : au toucher, la bulle
@@ -796,7 +899,7 @@ class _Dernier extends ConsumerWidget {
                         _Equipes(
                           aGauche: match.isHome ? ClubIdentity.name : autre,
                           aDroite: match.isHome ? autre : ClubIdentity.name,
-                          largeurMilieu: 56,
+                          largeurMilieu: _largeur(context, score, styleScore),
                           milieu: texteScore,
                         ),
                       if (adresse.isNotEmpty)
@@ -841,12 +944,7 @@ class _TeteDernier extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, c) {
-        double l(String t) => (TextPainter(
-              text: TextSpan(text: t, style: NuitTexte.petit.enDemi),
-              textDirection: TextDirection.ltr,
-              textScaler: MediaQuery.textScalerOf(context),
-            )..layout())
-                .width;
+        double l(String t) => _largeur(context, t, NuitTexte.petit.enDemi);
         final cote = [l('Dernier match'), l(competition)]
             .reduce((a, b) => a > b ? a : b);
         if (2 * cote + l(date) + 8 <= c.maxWidth) {

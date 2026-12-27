@@ -70,6 +70,7 @@ void main() {
     final quand = t.getRect(find.textContaining('Rendez-vous à'));
     expect(quand.top, adresse.bottom);
     expect(quand.left, adresse.left);
+    if (!_petit(t)) expect(adresse.height, 22);
     await photo(t, 'jour');
   });
 
@@ -95,6 +96,63 @@ void main() {
       await t.pump();
       await t.pump(const Duration(seconds: 1));
       expect(find.text('Adresse du match'), findsOneWidget, reason: lieu);
+    }
+  });
+
+  photographie('Une adresse très longue tient sur trois lignes', (t) async {
+    const longue = 'Complexe sportif intercommunal de la Vallée-du-Lavoir, '
+        'terrain synthétique numéro 2, 1250 avenue de la République, '
+        '99123 Saint-Valbrume-en-Montcornu';
+    const sansFin = '$longue, entrée des visiteurs par le parking du gymnase '
+        'municipal, derrière la piste d’athlétisme';
+    for (final adresse in [longue, sansFin]) {
+      await ouvre(
+        t,
+        ListeDesMatchs([
+          unMatch('m', _heure * 72, 'AS Montcornu', adresse: adresse),
+          unMatch('d', _heure * -96, 'FC Pont-Merlan',
+              nous: 3, eux: 1, adresse: adresse),
+        ]),
+      );
+      if (_petit(t)) continue;
+      final lignes = find.textContaining('Complexe sportif');
+      expect(lignes, findsNWidgets(2));
+      for (var i = 0; i < 2; i++) {
+        final texte = t.widget<Text>(lignes.at(i));
+        expect(t.getSize(lignes.at(i)).height, lessThanOrEqualTo(3 * 22));
+        // Entière, ou coupée entre deux mots.
+        final ecrit = texte.data!;
+        expect(
+          ecrit == adresse ||
+              ecrit.endsWith('…') &&
+                  adresse.startsWith(ecrit.substring(0, ecrit.length - 1)),
+          isTrue,
+          reason: ecrit,
+        );
+        expect(ecrit == longue || adresse == sansFin, isTrue);
+      }
+      await photo(t, adresse == longue ? 'adresse-longue' : 'adresse-sans-fin');
+    }
+  });
+
+  photographie('L’écusson est toujours avant le nom du club', (t) async {
+    ClubIdentity.set(name: 'ES Valbrume', shortName: 'ESV');
+    for (final chezNous in [true, false]) {
+      await ouvre(
+        t,
+        ListeDesMatchs([
+          unMatch('m', _heure * 72, 'US Carvannes', chezNous: chezNous),
+        ]),
+      );
+      final ecusson = t.getRect(
+        find.byWidgetPredicate(
+          (w) => w is Image && w.image == ClubIdentity.crestImage,
+        ),
+      );
+      final nom = t.getRect(_nom('ES Valbrume'));
+      expect(ecusson.right, lessThan(nom.left),
+          reason: 'chez nous : $chezNous');
+      expect(nom.left - ecusson.right, lessThan(12));
     }
   });
 
@@ -126,18 +184,9 @@ void main() {
         ]),
       );
       if (_petit(t)) continue;
-      Finder nom(String n) => find.byWidgetPredicate(
-            (w) =>
-                w is Text &&
-                (w.data ?? '')
-                        .replaceAll('\n', ' ')
-                        .replaceAll('- ', '-')
-                        .trim() ==
-                    n,
-          );
       for (final (bloc, autre) in [(0, eux), (1, avant)]) {
-        final a = t.getRect(nom(nous).at(bloc));
-        final b = t.getRect(nom(autre));
+        final a = t.getRect(_nom(nous).at(bloc));
+        final b = t.getRect(_nom(autre));
         // Sur la même rangée, sur trois lignes au plus.
         expect(a.center.dy, moreOrLessEquals(b.center.dy, epsilon: 1));
         expect(a.right, lessThan(b.left));
@@ -149,6 +198,11 @@ void main() {
     }
   });
 }
+
+/// Le nom d'une équipe, sur une ou plusieurs lignes.
+Finder _nom(String nom) => find.byWidgetPredicate(
+      (w) => w is Text && w.semanticsLabel == nom,
+    );
 
 /// Le petit téléphone au texte agrandi.
 bool _petit(WidgetTester t) => t.view.physicalSize.width < 700;

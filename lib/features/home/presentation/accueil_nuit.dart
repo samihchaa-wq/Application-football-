@@ -14,7 +14,6 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
@@ -349,7 +348,11 @@ class _Prochain extends ConsumerWidget {
                   : ClubIdentity.name,
               grand: true,
               ecussonAGauche: match.isHome,
-              milieu: const Text('–'),
+              milieu: const Text(
+                '–',
+                style: TextStyle(fontWeight: FontWeight.w400),
+              ),
+              largeurMilieu: _largeur(context, '–', NuitTexte.grand),
             ),
       boutons: !ouvert
           ? [info]
