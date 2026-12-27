@@ -580,6 +580,7 @@ class _BancGauche extends StatelessWidget {
                         e,
                         Offset(milieu, 20),
                         40,
+                        tour: equipe._tour(e),
                         banc: true,
                       ),
                       if (passage != null)

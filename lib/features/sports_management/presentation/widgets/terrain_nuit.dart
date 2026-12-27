@@ -89,6 +89,12 @@ class EquipeNuit {
   bool _attend(MatchCompositionEntry? e) =>
       e != null && (live?.attente.contains(e.participantId) ?? false);
 
+  /// Le tour du premier repère d'un joueur : après le vol du score, ballons et
+  /// chaussures tombent l'un après l'autre, le banc d'abord.
+  int _tour(MatchCompositionEntry e) => [...banc, ...onze.values]
+      .takeWhile((j) => j.participantId != e.participantId)
+      .fold(1, (n, j) => n + (j.goals > 0 ? 1 : 0) + (j.assists > 0 ? 1 : 0));
+
   int? placeDe(String id) => onze.entries
       .where((e) => e.value.participantId == id)
       .map((e) => e.key)
@@ -266,6 +272,7 @@ class TerrainNuit extends StatelessWidget {
               equipe.onze[i]!,
               centres[i],
               p,
+              tour: equipe._tour(equipe.onze[i]!),
               aDroite: noms[i]!.aDroite,
             ),
         if (!seuls)

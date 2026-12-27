@@ -122,6 +122,12 @@ class EnvolNuit extends CoteNuit {
     );
   }
 
+  static EnvolNuit? de(BuildContext context) =>
+      switch (PorteeNuit._cote(context)) {
+        final EnvolNuit e => e,
+        _ => null,
+      };
+
   final QuestionNuit _question;
   final _Image _page;
 
@@ -294,8 +300,8 @@ class RestesNuit extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => switch (PorteeNuit._cote(context)) {
-        final EnvolNuit envol => _Restes(envol, child: child),
+  Widget build(BuildContext context) => switch (EnvolNuit.de(context)) {
+        final envol? => _Restes(envol, child: child),
         _ => child,
       };
 }
@@ -489,6 +495,7 @@ class _SceneEnvolState extends State<SceneEnvol>
     if (!e._vise()) {
       // Rien vers quoi voler : la page, simplement.
       e._question._seFerme();
+      e.avance.parent = kAlwaysCompleteAnimation;
       setState(() => _fige = false);
       _range();
       return;

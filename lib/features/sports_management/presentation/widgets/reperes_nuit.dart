@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -25,11 +26,12 @@ abstract final class ReperesNuit {
       ];
 
   /// À poser dans une pile, autour de la photo dont voici le [centre] et la
-  /// [taille].
+  /// [taille]. Après le vol du score, son premier repère tombe à son [tour].
   static List<Widget> autour(
     MatchCompositionEntry e,
     Offset centre,
     double taille, {
+    int tour = 1,
     bool aDroite = false,
     bool banc = false,
   }) {
@@ -37,7 +39,11 @@ abstract final class ReperesNuit {
     final ecart = e.isMotm ? 14.0 : 11.0;
 
     Widget repere(double top, double ecart, int nombre, {required bool but}) {
-      final repere = _Repere(nombre: nombre, but: but, aDroite: aDroite);
+      final repere = _Rebond(
+        nombre: nombre,
+        tour: but || e.goals == 0 ? tour : tour + 1,
+        child: _Repere(nombre: nombre, but: but, aDroite: aDroite),
+      );
       return Positioned(
         key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
         top: top,
@@ -58,20 +64,13 @@ abstract final class ReperesNuit {
     }
 
     return [
-      if (e.goals > 0)
-        repere(
-          haut - (e.isMotm && !banc ? 2 : 5),
-          ecart,
-          e.goals,
-          but: true,
-        ),
-      if (e.assists > 0)
-        repere(
-          haut + taille - (banc ? 19 : 18),
-          banc && e.assists > 1 ? 7 : ecart,
-          e.assists,
-          but: false,
-        ),
+      repere(haut - (e.isMotm && !banc ? 2 : 5), ecart, e.goals, but: true),
+      repere(
+        haut + taille - (banc ? 19 : 18),
+        banc && e.assists > 1 ? 7 : ecart,
+        e.assists,
+        but: false,
+      ),
       if (e.isMotm)
         Positioned(
           key: ValueKey('couronne-${e.participantId}'),
@@ -80,6 +79,156 @@ abstract final class ReperesNuit {
           child: IgnorePointer(child: CouronneNuit(hauteur: taille * .6)),
         ),
     ];
+  }
+}
+
+/// Ce qui tombe à côté d'un joueur et s'y pose, étape par étape comme dans la
+/// maquette : le tout part et finit en douceur.
+class _Chute {
+  _Chute(
+    this._poids, {
+    required List<double> haut,
+    List<double>? large,
+    List<double>? epais,
+    List<double>? penche,
+  })  : _haut = _etapes(_poids, haut),
+        _large = _etapes(_poids, large),
+        _epais = _etapes(_poids, epais),
+        _penche = _etapes(_poids, penche);
+
+  /// La part de chaque étape, sur cent.
+  final List<double> _poids;
+  final Animatable<double>? _haut;
+  final Animatable<double>? _large;
+  final Animatable<double>? _epais;
+  final Animatable<double>? _penche;
+
+  static Animatable<double>? _etapes(List<double> poids, List<double>? v) =>
+      v == null
+          ? null
+          : TweenSequence([
+              for (final (i, p) in poids.indexed)
+                TweenSequenceItem(
+                  tween: Tween(begin: v[i], end: v[i + 1]),
+                  weight: p,
+                ),
+            ]);
+
+  /// Il se voit une fois l'herbe touchée.
+  Widget pose(double avance, Widget child) {
+    final t = Curves.easeInOut.transform(avance);
+    return Opacity(
+      opacity: math.min(1, t * 100 / _poids.first),
+      child: Transform(
+        alignment: Alignment.center,
+        transform: Matrix4.translationValues(0, _haut!.transform(t), 0)
+          ..rotateZ((_penche?.transform(t) ?? 0) * math.pi / 180)
+          ..scaleByDouble(
+            _large?.transform(t) ?? 1,
+            _epais?.transform(t) ?? 1,
+            1,
+            1,
+          ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Un ballon ou une chaussure tombe et rebondit : au but ou à la passe qui
+/// vient de s'ajouter, ou, une fois le score parti, chacun à son [tour]. Ce
+/// qui était là à l'ouverture ne bouge pas.
+class _Rebond extends StatefulWidget {
+  const _Rebond({
+    required this.nombre,
+    required this.tour,
+    required this.child,
+  });
+
+  final int nombre;
+  final int tour;
+  final Widget child;
+
+  @override
+  State<_Rebond> createState() => _RebondState();
+}
+
+class _RebondState extends State<_Rebond> with SingleTickerProviderStateMixin {
+  static const _duree = 900;
+  static final _chute = _Chute(
+    const [30, 20, 20, 14, 16],
+    haut: const [-46, 0, -13, 0, -4, 0],
+    large: const [1.5, 1.15, 1, 1.08, 1, 1],
+    epais: const [1.5, .85, 1, .92, 1, 1],
+  );
+
+  /// Rien tant qu'il n'a jamais bougé.
+  AnimationController? _temps;
+
+  /// Ce qu'il attend, en millisecondes, avant de tomber.
+  int _retard = 0;
+  EnvolNuit? _envol;
+
+  @override
+  void initState() {
+    super.initState();
+    final envol = EnvolNuit.de(context);
+    if (widget.nombre == 0 || envol == null || envol.avance.isCompleted) return;
+    _retard = 160 * widget.tour + 380;
+    _prepare();
+    _envol = envol..avance.addStatusListener(_part);
+    _part(envol.avance.status);
+  }
+
+  void _prepare() => _temps = AnimationController(
+        vsync: this,
+        duration: Duration(milliseconds: _retard + _duree),
+      );
+
+  /// Le score s'envole ; ou il n'aura pas à le faire.
+  void _part(AnimationStatus statut) {
+    if (statut.isDismissed || _temps!.isAnimating) return;
+    _lache();
+    statut.isCompleted ? _temps!.value = 1 : unawaited(_temps!.forward());
+  }
+
+  void _lache() {
+    _envol?.avance.removeStatusListener(_part);
+    _envol = null;
+  }
+
+  @override
+  void didUpdateWidget(_Rebond old) {
+    super.didUpdateWidget(old);
+    if (widget.nombre == old.nombre || widget.nombre == 0) return;
+    if (NuitMouvement.calme(context)) return;
+    _lache();
+    _temps?.dispose();
+    _retard = 0;
+    _prepare();
+    unawaited(_temps!.forward());
+  }
+
+  @override
+  void dispose() {
+    _lache();
+    _temps?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.nombre == 0) return const SizedBox.shrink();
+    final temps = _temps;
+    if (temps == null) return widget.child;
+    return AnimatedBuilder(
+      animation: temps,
+      child: widget.child,
+      builder: (context, child) => _chute.pose(
+        math.max(0, (temps.value * (_retard + _duree) - _retard) / _duree),
+        child!,
+      ),
+    );
   }
 }
 
@@ -142,48 +291,60 @@ class _Repere extends StatelessWidget {
   }
 }
 
-/// La couronne de l'Homme du match. Elle se pose en dernier, une fois la page
-/// ouverte.
-class CouronneNuit extends StatelessWidget {
+/// La couronne de l'Homme du match. Elle tombe une seule fois, à l'ouverture
+/// de la page.
+class CouronneNuit extends StatefulWidget {
   const CouronneNuit({required this.hauteur, super.key});
 
   final double hauteur;
 
-  static final _chute = TweenSequence<double>([
-    TweenSequenceItem(tween: _va(-40, 0), weight: 35),
-    TweenSequenceItem(tween: _va(0, -9), weight: 20),
-    TweenSequenceItem(tween: _va(-9, 0), weight: 23),
-    TweenSequenceItem(tween: ConstantTween(0), weight: 22),
-  ]);
-  static final _penche = TweenSequence<double>([
-    TweenSequenceItem(tween: _va(-14, 5), weight: 35),
-    TweenSequenceItem(tween: _va(5, -3), weight: 20),
-    TweenSequenceItem(tween: _va(-3, 1), weight: 23),
-    TweenSequenceItem(tween: _va(1, 0), weight: 22),
-  ]);
+  @override
+  State<CouronneNuit> createState() => _CouronneNuitState();
+}
 
-  static Animatable<double> _va(double de, double a) =>
-      Tween(begin: de, end: a).chain(CurveTween(curve: Curves.easeInOut));
+class _CouronneNuitState extends State<CouronneNuit>
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  static final _chute = _Chute(
+    const [35, 20, 23, 22],
+    haut: const [-40, 0, -9, 0, 0],
+    penche: const [-14, 5, -3, 1, 0],
+  );
+
+  late final _temps = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 820),
+  );
+
+  /// Plus bas dans la page, le terrain est gardé : elle ne retombe pas quand on
+  /// remonte.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: NuitMouvement.dureeDe(
-          context,
-          const Duration(milliseconds: 820),
-        ),
-        child: DessinNuit.couronne(hauteur: hauteur),
-        builder: (context, t, child) => Opacity(
-          opacity: math.min(1, t / .35),
-          child: Transform.translate(
-            offset: Offset(0, _chute.transform(t)),
-            child: Transform.rotate(
-              angle: _penche.transform(t) * math.pi / 180,
-              child: child,
-            ),
-          ),
-        ),
-      );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (NuitMouvement.calme(context)) {
+      _temps.value = 1;
+    } else if (_temps.isDismissed) {
+      unawaited(_temps.forward());
+    }
+  }
+
+  @override
+  void dispose() {
+    _temps.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return AnimatedBuilder(
+      animation: _temps,
+      child: DessinNuit.couronne(hauteur: widget.hauteur),
+      builder: (context, child) => _chute.pose(_temps.value, child!),
+    );
+  }
 }
 
 /// Une place dont la feuille de match n'a pas gardé le nom.

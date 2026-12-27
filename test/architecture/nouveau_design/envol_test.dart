@@ -21,6 +21,7 @@ import 'package:petit_filet/features/matches/data/match_details_repository.dart'
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
@@ -483,6 +484,52 @@ void main() {
     await t.pump(const Duration(days: 2));
   });
 
+  /// La hauteur d'un ballon ou d'une chaussure, et à quel point on le voit.
+  (double, double) repere(WidgetTester t, String nom) {
+    final cle = find.byKey(ValueKey(nom));
+    final voile = find.descendant(of: cle, matching: find.byType(Opacity));
+    return (
+      t
+          .getCenter(
+            find.descendant(of: cle, matching: find.byType(DessinNuit)),
+          )
+          .dy,
+      voile.evaluate().isEmpty ? 1 : t.widget<Opacity>(voile).opacity,
+    );
+  }
+
+  photographie('Le score parti, ballons et chaussures tombent chacun son tour',
+      (t) async {
+    if (!nouveau) return;
+    final serveur = _Serveur()..ecrit.complete();
+    await ouvre(t, _donnees(serveur));
+    await valide(t);
+    await t.pump(const Duration(milliseconds: 310));
+    await t.pump();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 120));
+    // Le banc, puis le terrain depuis le gardien.
+    const reperes = ['buts-Hugo', 'passes-Tiago', 'buts-Corentin'];
+    await t.pump(const Duration(milliseconds: 530));
+    for (final r in reperes) {
+      expect(repere(t, r).$2, 0, reason: r);
+    }
+    final milieux = <double>[];
+    for (final (i, r) in reperes.indexed) {
+      await t.pump(Duration(milliseconds: i == 0 ? 460 : 160));
+      final (y, vu) = repere(t, r);
+      expect(vu, 1, reason: r);
+      milieux.add(y);
+    }
+    await t.pump(const Duration(milliseconds: 500));
+    for (final (i, r) in reperes.indexed) {
+      final (y, vu) = repere(t, r);
+      expect(vu, 1, reason: r);
+      expect(milieux[i] - y, moreOrLessEquals(-13, epsilon: .1), reason: r);
+    }
+    await t.pump(const Duration(seconds: 7));
+  });
+
   photographie('Validation refusée : la question se ferme, la saisie reste',
       (t) async {
     if (!nouveau) return;
@@ -543,6 +590,9 @@ void main() {
     expect(find.byType(SignesNuit), findsNothing);
     expect(find.text(_oui), findsOneWidget);
     await t.pump(const Duration(seconds: 30));
+    await t.pump();
+    // Pas de vol : les ballons sont déjà là.
+    expect(repere(t, 'buts-Hugo').$2, 1);
     await attends(t, 6);
     expect(place(t, PieceNuit.score).height, greaterThan(40));
   });
