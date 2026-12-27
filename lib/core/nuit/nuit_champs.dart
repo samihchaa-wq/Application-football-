@@ -320,6 +320,16 @@ const _jours = [
 String nuitJourEnMots(DateTime d, {bool annee = false}) =>
     _jourEnMots(d, annee || d.year != ServerClock.now().toClub().year);
 
+/// L'année ne se dit que si elle peut tromper : pas pour janvier prochain, oui
+/// pour il y a deux ans.
+bool nuitAnneeEvidente(DateTime d) {
+  final ici = ServerClock.now().toClub();
+  final dans = DateTime(d.year, d.month, d.day)
+      .difference(DateTime(ici.year, ici.month, ici.day))
+      .inDays;
+  return d.year == ici.year || (dans >= 0 && dans < 240);
+}
+
 /// Le jour d'un match, sans son année s'il est à moins de six mois : en janvier,
 /// celui de décembre se comprend tout seul.
 String nuitJourDeMatch(DateTime d, {DateTime? maintenant}) {
@@ -344,11 +354,17 @@ class NuitMois extends StatefulWidget {
     required this.surChoix,
     required this.surAnnule,
     this.periode,
+    this.anneeSiUtile = false,
     super.key,
   });
 
   final String titre;
-  final DateTime valeur;
+
+  /// Pour un match, l'année de janvier prochain se comprend toute seule.
+  final bool anneeSiUtile;
+
+  /// Rien : aucun jour n'est choisi d'avance.
+  final DateTime? valeur;
   final DateTime premier;
   final DateTime dernier;
   final ValueChanged<DateTime> surChoix;
@@ -364,8 +380,11 @@ class NuitMois extends StatefulWidget {
 class _NuitMoisState extends State<NuitMois> {
   late final _premier = DateUtils.dateOnly(widget.premier);
   late final _dernier = DateUtils.dateOnly(widget.dernier);
-  late DateTime _pris = _borne(DateUtils.dateOnly(widget.valeur));
-  late DateTime _vu = DateTime(_pris.year, _pris.month);
+  late DateTime? _pris =
+      widget.valeur == null ? null : _borne(DateUtils.dateOnly(widget.valeur!));
+  late DateTime _vu = DateUtils.dateOnly(
+    (_pris ?? _borne(ServerClock.now().toClub())).copyWith(day: 1),
+  );
   int _sens = 1;
 
   DateTime _borne(DateTime d) => d.isBefore(_premier)
@@ -454,31 +473,38 @@ class _NuitMoisState extends State<NuitMois> {
         NuitDuo(
           NuitBouton.noir('Annuler', onTap: widget.surAnnule),
           NuitBouton.rouge(
-            'Choisir le ${nuitJourEnMots(_pris)}',
-            onTap: () => widget.surChoix(_pris),
+            _pris == null ? 'Choisis un jour' : 'Choisir le ${_mots(_pris!)}',
+            onTap: _pris == null ? null : () => widget.surChoix(_pris!),
           ),
         ),
       ],
     );
   }
 
+  String _mots(DateTime d) => widget.anneeSiUtile
+      ? _jourEnMots(d, !nuitAnneeEvidente(d))
+      : nuitJourEnMots(d);
+
   Widget _grille() {
     final n = DateUtils.getDaysInMonth(_vu.year, _vu.month);
     final vide = _vu.weekday - 1;
-    final (du, au) = widget.periode?.call(_pris) ?? (_pris, _pris);
+    final pris = _pris;
+    final (du, au) = pris == null
+        ? (null, null)
+        : widget.periode?.call(pris) ?? (pris, pris);
     Widget jour(int i) {
       final j = i - vide + 1;
       if (j < 1 || j > n) return const SizedBox(height: 46);
       final d = DateTime(_vu.year, _vu.month, j);
       final possible = !d.isBefore(_premier) && !d.isAfter(_dernier);
-      final pris = d == _pris;
-      final dans = du != au && !d.isBefore(du) && !d.isAfter(au);
+      final choisi = d == pris;
+      final dans = du != null && du != au && !d.isBefore(du) && !d.isAfter(au!);
       return Semantics(
         container: true,
         button: true,
-        selected: pris,
+        selected: choisi,
         enabled: possible,
-        label: nuitJourEnMots(d),
+        label: _mots(d),
         excludeSemantics: true,
         onTap: possible ? () => setState(() => _pris = d) : null,
         child: GestureDetector(
@@ -504,13 +530,13 @@ class _NuitMoisState extends State<NuitMois> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: pris ? NuitCouleurs.rouge : null,
+                  color: choisi ? NuitCouleurs.rouge : null,
                 ),
                 child: Text(
                   '$j',
                   textScaler: MediaQuery.textScalerOf(context)
                       .clamp(maxScaleFactor: 1.4),
-                  style: pris
+                  style: choisi
                       ? NuitTexte.texte.enDemi.enChiffres
                           .copyWith(color: Colors.white)
                       : possible
@@ -557,7 +583,7 @@ class _NuitMoisState extends State<NuitMois> {
 Future<DateTime?> nuitJour(
   BuildContext context, {
   required String titre,
-  required DateTime valeur,
+  required DateTime? valeur,
   required DateTime premier,
   required DateTime dernier,
 }) =>
@@ -565,6 +591,7 @@ Future<DateTime?> nuitJour(
       context,
       contenu: (context) => NuitMois(
         titre: titre,
+        anneeSiUtile: true,
         valeur: valeur,
         premier: premier,
         dernier: dernier,

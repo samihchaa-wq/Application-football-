@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
-import 'package:petit_filet/core/utils/server_clock.dart';
 
 /// Les morceaux communs aux formulaires de match, aux matchs passés et aux
 /// équipes et stades, dans le nouveau design.
@@ -21,16 +19,11 @@ const _semaine = [
   'dimanche',
 ];
 
-/// « vendredi 25 décembre ». L'année n'est dite que si elle peut tromper :
-/// pas pour janvier prochain, oui pour un match d'il y a deux ans.
+/// « vendredi 25 décembre ».
 String nuitJourSemaine(DateTime d, {bool jourSeul = false}) {
-  final ici = ServerClock.now().toClub();
-  final jour = DateTime(d.year, d.month, d.day);
-  final dans = jour.difference(DateTime(ici.year, ici.month, ici.day)).inDays;
-  final evident = d.year == ici.year || (dans >= 0 && dans < 240);
   return '${jourSeul ? '' : '${_semaine[d.weekday - 1]} '}'
       '${d.day == 1 ? '1er' : d.day}\u00A0${nuitMois[d.month - 1]}'
-      '${evident ? '' : '\u00A0${d.year}'}';
+      '${nuitAnneeEvidente(d) ? '' : '\u00A0${d.year}'}';
 }
 
 String nuitMajuscule(String t) =>
@@ -472,7 +465,8 @@ class NuitRecherche extends StatelessWidget {
             fillColor: dedans ? NuitCouleurs.sol : NuitTeinte.ardoise.fond,
             constraints: const BoxConstraints(minHeight: 50),
             contentPadding: const EdgeInsets.fromLTRB(0, 15, 14, 14),
-            prefixIconConstraints: const BoxConstraints(minWidth: 46),
+            // Flutter ajoute quatre points après l'icône.
+            prefixIconConstraints: const BoxConstraints(minWidth: 42),
             prefixIcon: const Padding(
               padding: EdgeInsets.only(left: 13, right: 5),
               child: Icon(
@@ -534,9 +528,12 @@ class NuitAdresse extends StatelessWidget {
             validator: validateur,
             errorBuilder: (_, mot) => Transform.translate(
               offset: const Offset(-NuitMesures.marge, 0),
-              child: Text(
-                mot,
-                style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  mot,
+                  style: NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                ),
               ),
             ),
             style: NuitTexte.texte,
@@ -690,8 +687,7 @@ class _ListeState<T> extends State<_Liste<T>> {
           dedans: true,
         ),
         const SizedBox(height: 8),
-        for (final (i, c) in vus.indexed) ...[
-          if (i > 0) const Divider(height: 1),
+        for (final (i, c) in vus.indexed)
           MergeSemantics(
             child: Semantics(
               button: true,
@@ -700,6 +696,13 @@ class _ListeState<T> extends State<_Liste<T>> {
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 52),
                   padding: const EdgeInsets.symmetric(vertical: 7),
+                  foregroundDecoration: i == 0
+                      ? null
+                      : const BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: NuitCouleurs.trait),
+                          ),
+                        ),
                   alignment: Alignment.centerLeft,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -714,7 +717,6 @@ class _ListeState<T> extends State<_Liste<T>> {
               ),
             ),
           ),
-        ],
         if (vus.isEmpty && !neuf)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -781,12 +783,13 @@ class _UnChoixState<T> extends State<_UnChoix<T>> {
   }
 
   @override
-  Widget build(BuildContext context) => NuitLignes([
+  Widget build(BuildContext context) => NuitChoixFeuille(mini: 52, [
         for (final (v, nom) in widget.choix)
           NuitCoche(
             texte: nom,
             valeur: v == _v,
             ronde: true,
+            gauche: true,
             onChange: (_) => _choisis(v),
           ),
       ]);

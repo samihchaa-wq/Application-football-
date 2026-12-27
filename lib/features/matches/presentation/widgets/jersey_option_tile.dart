@@ -126,7 +126,7 @@ class _MaillotNuit extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 44,
-                  height: 51,
+                  height: 50.3,
                   child: KitJersey(
                     kit: option.kit,
                     tour: TourMaillot.fin,
@@ -137,7 +137,10 @@ class _MaillotNuit extends StatelessWidget {
                 Text(
                   option.label,
                   textAlign: TextAlign.center,
-                  style: NuitTexte.texte,
+                  style: NuitTexte.texte.copyWith(
+                    height: 20 / 18,
+                    color: choisi ? Colors.white : null,
+                  ),
                 ),
               ],
             ),

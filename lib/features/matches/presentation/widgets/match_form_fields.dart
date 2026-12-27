@@ -326,16 +326,15 @@ class MatchAddressFields extends StatelessWidget {
               ),
             ),
             if (showRemember)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1),
-                child: NuitInterrupteur(
-                  marge: NuitMesures.marge,
-                  texte: isHome
-                      ? 'Garder pour nos matchs à domicile'
-                      : 'Garder cette adresse pour cette équipe',
-                  valeur: remember,
-                  onChange: enabled ? onRememberChanged : null,
-                ),
+              NuitInterrupteur(
+                marge: NuitMesures.marge,
+                serre: true,
+                texte: isHome
+                    ? 'Garder pour nos matchs à domicile'
+                    : 'Garder cette adresse pour cette équipe',
+                valeur: remember,
+                occupe: !enabled,
+                onChange: onRememberChanged,
               ),
           ],
         ),

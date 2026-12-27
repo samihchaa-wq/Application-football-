@@ -240,9 +240,12 @@ class NuitLignesFeuille extends StatelessWidget {
 /// Des cases à cocher dans une feuille, sous le titre ou sa phrase : d'un bord du
 /// texte à l'autre, un trait entre deux.
 class NuitChoixFeuille extends StatelessWidget {
-  const NuitChoixFeuille(this.lignes, {super.key});
+  const NuitChoixFeuille(this.lignes, {this.mini = 50, super.key});
 
   final List<Widget> lignes;
+
+  /// La hauteur d'une ligne au moins, trait compris.
+  final double mini;
 
   @override
   Widget build(BuildContext context) => NuitDeborde(
@@ -250,10 +253,9 @@ class NuitChoixFeuille extends StatelessWidget {
         haut: 6,
         bas: 0,
         child: NuitLignes([
-          // Cinquante points au moins, trait compris.
           for (final (i, l) in lignes.indexed)
             ConstrainedBox(
-              constraints: BoxConstraints(minHeight: i == 0 ? 50 : 49),
+              constraints: BoxConstraints(minHeight: i == 0 ? mini : mini - 1),
               child: l,
             ),
         ]),

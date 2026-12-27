@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
@@ -13,6 +14,7 @@ import 'package:petit_filet/features/matches/presentation/historical_match_detai
 import 'package:petit_filet/features/matches/presentation/history_entry_page.dart';
 import 'package:petit_filet/features/matches/presentation/history_import_page.dart';
 
+import 'accueil_outils.dart' show onEst;
 import 'photo_outils.dart';
 
 const _noms = [
@@ -48,7 +50,13 @@ class _Depot implements HistoryEntryRepository {
         for (final n in _noms)
           HistoryPlayer(playerId: 'p-$n', name: n, displayName: n),
       ],
-      opponents: const ['AS Montcornu', 'FC Pont-Merlan'],
+      opponents: const [
+        'AS Montcornu',
+        'FC Pont-Merlan',
+        'Olympique de Saint-Aubin-les-Tilleuls',
+        'Racing Corvenoire',
+        'US Brèvecombe',
+      ],
     );
   }
 
@@ -76,6 +84,13 @@ class _Depot implements HistoryEntryRepository {
   }
 }
 
+const _lus = [
+  ('AS Montcornu', 2, 1),
+  ('FC Pont-Merlan', 0, 0),
+  ('Olympique de Saint-Aubin-les-Tilleuls', 1, 3),
+  ('Racing Corvenoire', 4, 2),
+];
+
 String _fichier(int n) => jsonEncode({
       'format': 'petit-filet-historique',
       'version': 1,
@@ -85,9 +100,9 @@ String _fichier(int n) => jsonEncode({
             'date': DateTime(2024, 9, 12 + 7 * i)
                 .toIso8601String()
                 .substring(0, 10),
-            'opponent': i.isEven ? 'AS Montcornu' : 'FC Pont-Merlan',
-            'score_for': i % 4,
-            'score_against': 1,
+            'opponent': _lus[i % 4].$1,
+            'score_for': _lus[i % 4].$2,
+            'score_against': _lus[i % 4].$3,
           },
       ],
     });
@@ -101,12 +116,13 @@ void main() {
     double hauteur = 845,
     bool panne = false,
   }) async {
+    onEst(ClubTime.fromWallClock(DateTime(2026, 12, 24, 10)));
     telephone(t, hauteur);
     depot = _Depot()..panne = panne;
     await t.pumpWidget(
       appli(
         page,
-        onglet: 1,
+        onglet: 0,
         reglages: [historyEntryRepositoryProvider.overrideWithValue(depot)],
       ),
     );
@@ -144,8 +160,16 @@ void main() {
     expect(depot.envoye, isEmpty);
     await touche(t, find.text('Date'));
     expect(find.text('Quand s’est joué ce match\u00A0?'), findsOneWidget);
+    // Aucun jour choisi d'avance.
+    expect(find.text('Choisis un jour'), findsOneWidget);
+    await t.tap(find.text('Choisis un jour'));
+    await attends(t);
+    expect(find.text('Quand s’est joué ce match\u00A0?'), findsOneWidget);
+    await t.tap(find.text('23'));
+    await attends(t);
     await t.tap(find.text('Choisir le 23 décembre'));
     await attends(t);
+    expect(find.text('Mercredi 23\u00A0décembre'), findsOneWidget);
 
     // Les buteurs n'apparaissent qu'avec un but marqué.
     expect(find.textContaining('Buteurs'), findsNothing);
@@ -215,6 +239,52 @@ void main() {
     expect(find.textContaining('mêmes joueurs'), findsOneWidget);
     expect(find.text('Joueurs présents, 3'), findsOneWidget);
     await photo(t, 'passe-suivant');
+  });
+
+  photographie('présents, buteurs, homme du match, composition', (t) async {
+    if (!nouveau) return;
+    await ouvre(t, const HistoryEntryPage(), hauteur: 2400);
+    await touche(t, find.text('Adversaire').first);
+    await t.tap(find.text('AS Montcornu'));
+    await attends(t);
+    await touche(t, find.text('Date'));
+    await photo(t, 'passe-jour');
+    for (var i = 0; i < 19; i++) {
+      await t.tap(find.bySemanticsLabel('Mois d’avant'));
+      await attends(t);
+    }
+    await t.tap(find.text('18').last);
+    await attends(t);
+    await t.tap(find.textContaining('Choisir le 18'));
+    await attends(t);
+    expect(find.text('Dimanche 18\u00A0mai\u00A02025'), findsOneWidget);
+    await touche(t, find.text('Extérieur'));
+    for (final (i, n) in [(0, 3), (1, 1)]) {
+      for (var k = 0; k < n; k++) {
+        await touche(t, find.bySemanticsLabel(RegExp('^Plus, Buts')).at(i));
+      }
+    }
+    for (final n in _noms) {
+      if (['Driss', 'Samba', 'Théo'].contains(n)) continue;
+      await touche(t, find.byKey(ValueKey('history-present-p-$n')));
+    }
+    for (final n in ['Karim', 'Karim', 'Rayan']) {
+      await touche(t, find.byKey(ValueKey('history-goals-plus-p-$n')));
+    }
+    expect(find.text('Buteurs, 3 sur 3'), findsOneWidget);
+    await touche(t, find.byKey(const ValueKey('history-motm-p-Karim')));
+    await photo(t, 'passe-rempli');
+    await touche(t, find.text('Composition, facultatif'));
+    await touche(t, find.text('Dispositif'));
+    await t.tap(find.text('4-3-3 défensif').last);
+    await attends(t);
+    for (final (poste, n) in [('Gardien', 'Yanis'), ('Buteur', 'Karim')]) {
+      await touche(t, find.text(poste));
+      if (n == 'Yanis') await photo(t, 'passe-poste');
+      await t.tap(find.text(n).last);
+      await attends(t);
+    }
+    await photo(t, 'passe-compo-remplie');
   });
 
   photographie('match passé : tout l’écran, puis sans réseau', (t) async {

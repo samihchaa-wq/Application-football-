@@ -232,6 +232,7 @@ class _OpponentStadiumLibraryPageState
             const NuitSeule.attend()
           else if (_error != null)
             NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.sansReseau,
               titre: 'Chargement impossible',
               texte: _error,
@@ -239,6 +240,7 @@ class _OpponentStadiumLibraryPageState
             )
           else if (_items.isEmpty)
             const NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.stade,
               titre: 'Aucune équipe enregistrée',
               texte: 'Chaque adversaire d’un match créé arrive aussi ici.',

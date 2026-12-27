@@ -160,6 +160,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
       firstDate: DateTime(1950),
       lastDate: last,
       title: 'Date du match',
+      choisi: _draft.date != null,
     );
     if (picked != null) _update((d) => d.copyWith(date: picked));
   }
@@ -413,6 +414,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
           : !pret
               ? [
                   NuitSeule(
+                    ton: NuitTon.clair,
                     icone: NuitIcones.sansReseau,
                     titre: 'Chargement impossible',
                     texte: humanizeError(_loadError),
@@ -478,7 +480,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
                     nom: 'Date',
                     valeur: date == null
                         ? null
-                        : nuitMajuscule(nuitJourEnMots(date, annee: true)),
+                        : nuitMajuscule(nuitJourSemaine(date)),
                     icone: NuitIcones.calendarMonth,
                     erreur: fauteAdversaire ? null : _manque,
                     onTap: () async {

@@ -176,6 +176,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
             const NuitSeule.attend()
           else if (_error != null)
             NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.sansReseau,
               titre: 'Chargement impossible',
               texte: _error,
@@ -183,6 +184,7 @@ class _ClubVenuesPageState extends ConsumerState<ClubVenuesPage> {
             )
           else if (_venues.isEmpty)
             const NuitSeule(
+              ton: NuitTon.clair,
               icone: NuitIcones.stade,
               titre: 'Aucun stade enregistré',
               texte: 'Ajoute les stades où vous jouez souvent.',

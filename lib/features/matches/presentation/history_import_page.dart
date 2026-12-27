@@ -181,6 +181,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
           : _entry == null
               ? [
                   NuitSeule(
+                    ton: NuitTon.clair,
                     icone: NuitIcones.sansReseau,
                     titre: 'Chargement impossible',
                     texte: _error,
@@ -234,7 +235,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
                               child: Text(
                                 _error!,
                                 style: NuitTexte.petit
-                                    .copyWith(color: NuitCouleurs.perdu),
+                                    .copyWith(color: NuitCouleurs.non),
                               ),
                             ),
                           ),

@@ -257,7 +257,7 @@ class _AncienJoueurState extends State<_AncienJoueur> {
             header: true,
             child: Text('Ancien joueur', style: NuitTexte.grand),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             'Un joueur qui n’est plus dans l’effectif.',
             style: NuitTexte.texte.enGris,
@@ -275,7 +275,7 @@ class _AncienJoueurState extends State<_AncienJoueur> {
             },
             surEnvoi: (_) => _ajoute(),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           NuitDuo(
             NuitBouton.noir(
               'Annuler',

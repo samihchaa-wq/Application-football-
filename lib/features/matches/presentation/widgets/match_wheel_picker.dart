@@ -23,6 +23,7 @@ class MatchWheelPicker {
     required DateTime firstDate,
     required DateTime lastDate,
     String title = 'Date',
+    bool choisi = true,
   }) {
     final initial = DateUtils.dateOnly(
       _clampDate(initialDate, firstDate, lastDate),
@@ -37,7 +38,7 @@ class MatchWheelPicker {
           'Date du match' => 'Quand s’est joué ce match\u00A0?',
           _ => title,
         },
-        valeur: initial,
+        valeur: choisi ? initial : null,
         premier: minimum,
         dernier: maximum,
       );

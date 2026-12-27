@@ -122,10 +122,13 @@ void main() {
     // « Enregistrer » arrive quand on change une information, et repart.
     await t.pumpWidget(const SizedBox());
     await prend('profil-ok', 'karim@exemple.fr', null, '06 00 00 00 00');
+    await t.ensureVisible(find.text('E-mail'));
+    await attends(t);
     await t.tap(find.text('E-mail'));
     await attends(t);
     await photo(t, 'profil-mail-ok');
     feuilleBoutons(t, 362);
+    await t.ensureVisible(find.text('Annuler'));
     await t.tap(find.text('Annuler'));
     await attends(t);
     final surnom = find.descendant(

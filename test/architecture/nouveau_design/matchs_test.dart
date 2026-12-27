@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
@@ -17,11 +18,13 @@ import 'package:petit_filet/features/matches/data/scheduled_match_creation_repos
 import 'package:petit_filet/features/matches/domain/club_event.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
+import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/match_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 
+import 'accueil_outils.dart' show onEst;
 import 'photo_outils.dart';
 
 class _Depot implements MatchesRepository {
@@ -31,7 +34,17 @@ class _Depot implements MatchesRepository {
 
   @override
   Future<List<ClubVenue>> fetchClubVenues() async => const [
+        ClubVenue(
+          id: 's0',
+          name: 'Stade des Tilleuls',
+          address: '4 rue du Lavoir',
+        ),
         ClubVenue(id: 's1', name: 'Stade annexe', address: '6 rue du Lavoir'),
+        ClubVenue(
+          id: 's2',
+          name: 'Gymnase du Parc',
+          address: '2 allée du Parc',
+        ),
       ];
 
   @override
@@ -73,7 +86,14 @@ class _Matchs extends MatchesController {
           'name': 'AS Montcornu',
           'address': '3 avenue des Platanes'
         },
-        {'id': 'o2', 'name': 'FC Pont-Merlan', 'address': ''},
+        {'id': 'o2', 'name': 'FC Pont-Merlan', 'address': '12 route du Moulin'},
+        {
+          'id': 'o3',
+          'name': 'Olympique de Saint-Aubin-les-Tilleuls',
+          'address': '12 chemin des Peupliers'
+        },
+        {'id': 'o4', 'name': 'Racing Corvenoire', 'address': '8 rue du Port'},
+        {'id': 'o5', 'name': 'US Brèvecombe', 'address': ''},
       ],
       selectedSeasonId: 's1',
     );
@@ -234,16 +254,17 @@ class _Session extends AuthController {
   }
 }
 
-DateTime _dans(int jours, int heure) {
-  final d = ClubTime.now().add(Duration(days: jours));
-  return ClubTime.wallClock(d.year, d.month, d.day, heure);
-}
+/// Le jour de la maquette.
+final _auj = ClubTime.fromWallClock(DateTime(2026, 12, 24, 10));
+
+DateTime _le(int annee, int mois, int jour, int heure, [int minute = 0]) =>
+    ClubTime.fromWallClock(DateTime(annee, mois, jour, heure, minute));
 
 MatchModel _match(String id, int journee) => MatchModel(
       id: id,
       seasonId: 's1',
       opponentId: 'o1',
-      kickoffAt: _dans(16, 10),
+      kickoffAt: _le(2027, 1, 10, 10),
       isHome: true,
       plannedDurationMinutes: 90,
       status: 'a_venir',
@@ -271,6 +292,23 @@ void main() {
     Widget page, {
     double hauteur = 845,
   }) async {
+    onEst(_auj);
+    ClubKits.setFromJson([
+      for (final (slot, nom, corps, col) in [
+        (JerseyOption.france, 'Domicile', 0xFFD62828, 0xFFFFFFFF),
+        (JerseyOption.orange, 'Extérieur', 0xFF101418, 0xFFD62828),
+      ])
+        ClubKit(
+          slot: slot,
+          label: nom,
+          body: Color(corps),
+          trim: Color(col),
+          goalkeeperBody: const Color(0xFF168A52),
+          goalkeeperTrim: const Color(0xFFFFFFFF),
+          enabled: true,
+        ).toJson(),
+    ]);
+    addTearDown(ClubKits.reset);
     telephone(t, hauteur);
     creation = _Creation();
     modif = _Modif();
@@ -293,6 +331,33 @@ void main() {
         ],
       ),
     );
+    await attends(t);
+  }
+
+  /// Le jour et l'heure, choisis comme avec le doigt.
+  Future<void> quand(WidgetTester t, int mois, int jour, int crans) async {
+    await t.ensureVisible(find.text('Date'));
+    await attends(t);
+    await t.tap(find.text('Date'));
+    await attends(t);
+    for (var i = 0; i < mois; i++) {
+      await t.tap(find.bySemanticsLabel('Mois d’après'));
+      await attends(t);
+    }
+    await t.tap(find.text('$jour').last);
+    await attends(t);
+    // Sans l'année : l'an prochain se comprend tout seul.
+    await t.tap(find.textContaining(RegExp('^Choisir le $jour \\D+\$')));
+    await attends(t);
+    if (crans == 0) return;
+    await t.tap(find.text('Heure'));
+    await attends(t);
+    await t.drag(
+      find.byType(ListWheelScrollView).first,
+      Offset(0, 46.0 * crans),
+    );
+    await attends(t);
+    await t.tap(find.textContaining('Choisir '));
     await attends(t);
   }
 
@@ -340,6 +405,7 @@ void main() {
     await touche(t, find.bySemanticsLabel('Plus, Journée de championnat'));
     await touche(t, find.bySemanticsLabel('Moins, Joueurs convoqués'));
     await touche(t, find.byKey(const Key('match-form-other-venue')));
+    await photo(t, 'autre-stade');
     await t.tap(find.text('Stade annexe'));
     await attends(t);
     await t.tap(find.text('Ajouter le match'));
@@ -374,6 +440,7 @@ void main() {
     expect(find.text('Rendez-vous à 18h30.'), findsOneWidget);
 
     await touche(t, find.text('Choisir').first);
+    await photo(t, 'rendez-vous');
     await t.drag(
       find.byType(ListWheelScrollView).first,
       const Offset(0, -92),
@@ -389,21 +456,41 @@ void main() {
     await touche(t, find.text('Date'));
     expect(find.text('Quel jour\u00A0?'), findsOneWidget);
     await photo(t, 'jour');
+    await t.tap(find.text('Annuler'));
+    await attends(t);
+    await touche(t, find.text('Choisir').last);
+    await photo(t, 'convoc-jour');
   });
 
   photographie('un match entre nous, un événement', (t) async {
     await ouvre(t, const CalendarEntryFormPage(), hauteur: 1500);
     if (!nouveau) return;
     await photo(t, 'nouveau-long');
+    await touche(t, find.text('Adversaire'));
+    await t.tap(find.text('AS Montcornu').last);
+    await attends(t);
+    await quand(t, 2, 21, 11);
+    expect(find.text('Dimanche 21\u00A0février'), findsOneWidget);
+    expect(find.text('Rendez-vous à 09h30.'), findsOneWidget);
+    await photo(t, 'nouveau-rempli');
+    await t.pumpWidget(const SizedBox());
+
+    await ouvre(t, const CalendarEntryFormPage(), hauteur: 1500);
     await touche(t, find.text('Match entre nous'));
     expect(find.text('Adversaire'), findsNothing);
     expect(find.text('Joueurs convoqués'), findsNothing);
+    await quand(t, 1, 20, 1);
     await photo(t, 'entre-nous');
+    await t.pumpWidget(const SizedBox());
+
+    await ouvre(t, const CalendarEntryFormPage(), hauteur: 1500);
     await touche(t, find.text('Événement').first);
+    await quand(t, 1, 30, 2);
+    await photo(t, 'evenement');
     await t.tap(find.text('Ajouter l’événement'));
     await attends(t);
     expect(find.text('Écris le nom de l’événement.'), findsOneWidget);
-    await photo(t, 'evenement');
+    await photo(t, 'evenement-oubli');
   });
 
   photographie('modifier un match', (t) async {
@@ -443,7 +530,7 @@ void main() {
           id: 'e1',
           seasonId: 's1',
           title: 'Repas du club',
-          startsAt: _dans(29, 19),
+          startsAt: _le(2027, 1, 23, 19, 30),
           location: 'Salle des fêtes, place du Marché',
           createdBy: 'p',
         ),
@@ -464,7 +551,7 @@ void main() {
           id: 'e1',
           seasonId: 's1',
           title: 'Repas du club',
-          startsAt: _dans(29, 19),
+          startsAt: _le(2027, 1, 23, 19, 30),
           location: 'Salle des fêtes, place du Marché',
           createdBy: 'p',
         ),
@@ -474,6 +561,7 @@ void main() {
     if (!nouveau) return;
     await touche(t, find.text('Supprimer l’événement'));
     expect(evenements.appels, isEmpty);
+    await photo(t, 'evenement-supprime');
     await t.tap(find.text('Supprimer l’événement').last);
     await attends(t);
     expect(evenements.appels, ['supprime e1']);
