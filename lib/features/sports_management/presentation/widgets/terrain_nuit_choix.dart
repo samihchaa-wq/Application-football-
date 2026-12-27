@@ -294,9 +294,10 @@ class _Vols extends ChangeNotifier {
     final photo = PhotoNuit(entree: entree, taille: taille, gardien: gardien);
     final rang = c.widget.rang;
     final seul = c.widget.seul;
+    final petit = c.widget.petit;
     final nom = DecoratedBox(
       decoration: BoxDecoration(
-        color: rang ? NuitCouleurs.sol : NomSurPelouse.fond,
+        color: rang ? NuitCouleurs.sol : NomSurPelouse.fond(petit),
         borderRadius: BorderRadius.circular(rang ? 13 : 9),
       ),
       child: Padding(
@@ -304,7 +305,7 @@ class _Vols extends ChangeNotifier {
         child: Text(
           entree.displayName.trim(),
           softWrap: false,
-          style: rang ? NuitTexte.texte : NomSurPelouse.style(19),
+          style: rang ? NuitTexte.texte : NomSurPelouse.style(19, petit),
         ),
       ),
     );
@@ -394,11 +395,15 @@ class _CaseVolante extends StatefulWidget {
     required this.child,
     this.rang = false,
     this.seul = false,
+    this.petit = false,
     super.key,
   });
 
   /// Le prénom, sans photo.
   final bool seul;
+
+  /// Il vit sur le petit terrain du Live.
+  final bool petit;
 
   /// Une ligne : le prénom est à droite de la photo.
   final bool rang;
@@ -518,10 +523,14 @@ class _Deplacable extends StatelessWidget {
     required this.taille,
     required this.child,
     this.seul = false,
+    this.petit = false,
   });
 
   /// Le prénom, sans photo.
   final bool seul;
+
+  /// Il vit sur le petit terrain du Live.
+  final bool petit;
 
   /// Rien : il ne bouge pas.
   final MatchCompositionEntry? entree;
@@ -557,7 +566,7 @@ class _Deplacable extends StatelessWidget {
             child: Text(
               e.displayName.trim(),
               softWrap: false,
-              style: NomSurPelouse.style(19),
+              style: NomSurPelouse.style(19, petit),
             ),
           ),
         ),

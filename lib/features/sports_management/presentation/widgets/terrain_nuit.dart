@@ -107,7 +107,7 @@ class TerrainNuit extends StatelessWidget {
     required this.equipe,
     this.choix,
     this.terrainKey,
-    this.bord,
+    this.petit = false,
     super.key,
   });
 
@@ -117,16 +117,19 @@ class TerrainNuit extends StatelessWidget {
   final ChoixNuit? choix;
   final Key? terrainKey;
 
-  /// Ce que les prénoms laissent libre au bord. Sans lui, ils s'arrêtent à la
-  /// ligne de touche.
-  final double? bord;
+  /// Le terrain du Live et du match terminé, à côté du banc : les prénoms,
+  /// plus gras et sur du noir, vont presque jusqu'au bord, et les lignes sont
+  /// plus épaisses. Celui de la composition prend toute la largeur : tout y est
+  /// plus léger, et rien ne touche la ligne de touche.
+  final bool petit;
 
   /// Largeur sur hauteur.
   static const forme = .68;
 
-  /// Les joueurs de côté s'écartent de la ligne de touche, tous dans les mêmes
-  /// proportions.
-  static Offset surPelouse(Offset p) => Offset(.5 + (p.dx - .5) * .9, p.dy);
+  /// En pleine largeur, les joueurs de côté s'écartent de la ligne de touche,
+  /// tous dans les mêmes proportions.
+  static Offset surPelouse(Offset p, {bool petit = false}) =>
+      petit ? p : Offset(.5 + (p.dx - .5) * .9, p.dy);
 
   /// La taille d'une photo : petite, c'est la pelouse autour qui fait
   /// respirer.
@@ -146,23 +149,25 @@ class TerrainNuit extends StatelessWidget {
     EquipeNuit equipe,
     Size t,
     TextScaler echelle, {
-    double? bord,
+    bool petit = false,
   }) {
     final noms = {
       for (final MapEntry(key: i, value: e) in equipe.onze.entries)
         if (!e.isVacant)
           i: _nomDe(
             e,
-            surPelouse(equipe.places[i].position).scale(t.width, t.height),
+            surPelouse(equipe.places[i].position, petit: petit)
+                .scale(t.width, t.height),
             echelle,
             equipe.live,
+            petit,
           ),
     };
     rangeNoms(
       noms.values.toList(),
       t,
       rayon: photo(t.width) / 2,
-      marge: bord ?? (t.width * .0488).round() + 1,
+      marge: petit ? 5 : (t.width * .0488).round() + 1,
       seuls: equipe.live?.seuls ?? false,
     );
     return noms;
@@ -188,7 +193,9 @@ class TerrainNuit extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  const RepaintBoundary(child: PelouseNuit()),
+                  RepaintBoundary(
+                    child: PelouseNuit(trait: petit ? .5 : .34),
+                  ),
                   LayoutBuilder(
                     builder: (context, c) => choix == null
                         ? _joueurs(context, c.biggest)
@@ -214,7 +221,7 @@ class TerrainNuit extends StatelessWidget {
     final un = choix != null && choix.actif;
     final centres = [
       for (final s in equipe.places)
-        surPelouse(s.position).scale(t.width, t.height),
+        surPelouse(s.position, petit: petit).scale(t.width, t.height),
     ];
     final echelle = MediaQuery.textScalerOf(context);
     // Celui qui est touché passe devant.
@@ -224,7 +231,7 @@ class TerrainNuit extends StatelessWidget {
       for (final i in ordre)
         if (!equipe.onze[i]!.isVacant) i,
     ];
-    final noms = TerrainNuit.noms(equipe, t, echelle, bord: bord);
+    final noms = TerrainNuit.noms(equipe, t, echelle, petit: petit);
     final large = math.max(t.width * .175, 44.0);
     final duree = NuitMouvement.dureeDe(context, _Vols.duree);
     return Stack(
@@ -301,6 +308,7 @@ class TerrainNuit extends StatelessWidget {
                     equipe.onze[i]!.displayName.trim(),
                     deux: noms[i]!.surDeuxLignes,
                     choisi: touche == i,
+                    petit: petit,
                     minutes: live?.minutes[equipe.onze[i]!.participantId],
                     couleur: live?.couleurs[equipe.onze[i]!.participantId],
                   ),
@@ -384,10 +392,12 @@ class TerrainNuit extends StatelessWidget {
       entree: e,
       lieu: 'terrain',
       taille: p,
+      petit: petit,
       child: _Deplacable(
         entree: equipe.modifiable && !equipe._attend(e) ? e : null,
         choix: choix,
         taille: p,
+        petit: petit,
         child: Semantics(
           container: true,
           button: _toucher(i) != null,
@@ -413,23 +423,24 @@ class TerrainNuit extends StatelessWidget {
     );
   }
 
-  static final _taillesDeNom = <(String, double, bool), (Size, Size?)>{};
+  static final _taillesDeNom = <(String, double, bool, bool), (Size, Size?)>{};
 
   static NomTerrain _nomDe(
     MatchCompositionEntry e,
     Offset centre,
-    TextScaler echelle, [
+    TextScaler echelle,
     ReperesLive? live,
-  ]) {
+    bool petit,
+  ) {
     final nom = e.displayName.trim();
     final seuls = live?.seuls ?? false;
     final minutes = live?.minutes[e.participantId];
     final fin = minutes == null ? '' : '\u00A0$minutes';
-    final (un, deux) =
-        _taillesDeNom.putIfAbsent(('$nom$fin', echelle.scale(15), seuls), () {
+    final (un, deux) = _taillesDeNom
+        .putIfAbsent(('$nom$fin', echelle.scale(15), seuls, petit), () {
       Size mesure(String t, double haut, [double max = double.infinity]) {
         final p = TextPainter(
-          text: TextSpan(text: t, style: NomSurPelouse.style(haut)),
+          text: TextSpan(text: t, style: NomSurPelouse.style(haut, petit)),
           textDirection: TextDirection.ltr,
           textAlign: TextAlign.center,
           textScaler: echelle,
@@ -480,6 +491,7 @@ class NomSurPelouse extends StatelessWidget {
     this.minutes,
     this.couleur,
     this.seul = false,
+    this.petit = false,
     super.key,
   });
 
@@ -494,10 +506,15 @@ class NomSurPelouse extends StatelessWidget {
   /// Sans photo : le nom prend un peu plus de place.
   final bool seul;
 
-  static const fond = Color(0xD6091810);
+  /// Sur le petit terrain du Live et du match terminé.
+  final bool petit;
 
-  static TextStyle style(double haut) =>
-      NuitTexte.petit.copyWith(height: haut / 15);
+  static Color fond(bool petit) =>
+      petit ? NuitCouleurs.sol : const Color(0xD6091810);
+
+  static TextStyle style(double haut, bool petit) =>
+      (petit ? NuitTexte.petit.enDemi : NuitTexte.petit)
+          .copyWith(height: haut / 15);
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
@@ -507,7 +524,7 @@ class NomSurPelouse extends StatelessWidget {
         ),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: choisi ? NuitCouleurs.rouge : fond,
+          color: choisi ? NuitCouleurs.rouge : fond(petit),
           borderRadius: BorderRadius.circular(9),
         ),
         child: ExcludeSemantics(
@@ -520,6 +537,7 @@ class NomSurPelouse extends StatelessWidget {
                     text: '\u00A0$minutes',
                     style: TextStyle(
                       color: choisi ? null : NuitCouleurs.gris,
+                      fontWeight: NuitTexte.petit.fontWeight,
                     ),
                   ),
               ],
@@ -529,6 +547,7 @@ class NomSurPelouse extends StatelessWidget {
             overflow: TextOverflow.visible,
             style: style(
               seul ? (deux ? 17 : 24) : (deux ? 16 : 19),
+              petit,
             ).copyWith(color: choisi ? null : couleur),
           ),
         ),

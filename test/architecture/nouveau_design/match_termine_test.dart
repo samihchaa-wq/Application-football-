@@ -1,6 +1,8 @@
 // La page d'un match terminé et le vote de l'Homme du match, avec les données
 // des maquettes (docs/refonte/valides/4-compte-rendu.html et
 // docs/refonte/ecrans/pronos-vote).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +34,7 @@ import 'package:petit_filet/features/sports_management/domain/match_goal_action.
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 
 import 'accueil_outils.dart';
 import 'photo_outils.dart';
@@ -359,6 +362,51 @@ void main() {
         ),
       );
     }
+    // Le petit terrain, à côté du banc : lignes plus épaisses et prénoms plus
+    // gras, sur du noir. Celui de la composition est plus léger.
+    expect(
+      t.widget<PelouseNuit>(find.byType(PelouseNuit).first).trait,
+      .5,
+    );
+    final prenom = find.descendant(
+      of: find.byKey(const ValueKey('nom-Corentin')),
+      matching: find.byType(Text),
+    );
+    expect(t.widget<Text>(prenom).style!.fontWeight, FontWeight.w500);
+    expect(
+      t
+          .widget<AnimatedContainer>(
+            find
+                .ancestor(of: prenom, matching: find.byType(AnimatedContainer))
+                .first,
+          )
+          .decoration,
+      isA<BoxDecoration>().having((d) => d.color, 'fond', NuitCouleurs.sol),
+    );
+    // Les joueurs de côté y sont à leur place exacte ; sur celui de la
+    // composition, ils s'écartent un peu de la ligne de touche.
+    final pelouse = t.getRect(find.byType(PelouseNuit).first);
+    final ailier = formationForCode('4-2-1-3')
+        .slots
+        .reduce((a, b) => b.position.dx < a.position.dx ? b : a);
+    final milieux = [
+      for (final e in find
+          .byWidgetPredicate(
+            (w) =>
+                w is AnimatedPositioned &&
+                '${w.key}'.contains('joueur-') &&
+                w.width != null,
+          )
+          .evaluate())
+        t.getCenter(find.byWidget(e.widget)).dx,
+    ];
+    expect(
+      milieux.reduce(math.min),
+      moreOrLessEquals(
+        pelouse.left + ailier.position.dx * pelouse.width,
+        epsilon: .6,
+      ),
+    );
     await ouvre(t, aVote: true);
     expect(find.text('Vote enregistré'), findsOneWidget);
     await photos(t, 'vote', (h) => ouvre(t, aVote: true, hauteur: h));

@@ -108,11 +108,13 @@ extension on TerrainNuit {
           lieu: 'terrain',
           taille: 24,
           seul: true,
+          petit: petit,
           child: _Deplacable(
             entree: equipe.modifiable && !equipe._attend(e) ? e : null,
             choix: choix,
             taille: 24,
             seul: true,
+            petit: petit,
             child: Semantics(
               container: true,
               button: _toucher(i) != null,
@@ -139,6 +141,7 @@ extension on TerrainNuit {
                           deux: n.surDeuxLignes,
                           choisi: choisi,
                           seul: true,
+                          petit: petit,
                           minutes: equipe.live?.minutes[e.participantId],
                           couleur: equipe.live?.couleurs[e.participantId],
                         ),
@@ -259,12 +262,9 @@ class JeuNuit extends StatelessWidget {
 
   static const _ecart = 8.0;
 
-  /// Ce terrain est petit : les prénoms vont presque jusqu'au bord.
-  static const bord = 5.0;
-
   @override
   Widget build(BuildContext context) {
-    final terrain = TerrainNuit(equipe: equipe, choix: choix, bord: bord);
+    final terrain = TerrainNuit(equipe: equipe, choix: choix, petit: true);
     if (boutonsDessous(context)) {
       // Texte très agrandi : le banc passe sous le terrain.
       return Padding(
@@ -473,7 +473,7 @@ class _BancGauche extends StatelessWidget {
                     child: Text(
                       'Banc ${equipe.banc.length}',
                       textAlign: TextAlign.center,
-                      style: NuitTexte.texte,
+                      style: NuitTexte.texte.enDemi,
                     ),
                   ),
                 ),
@@ -618,11 +618,13 @@ class _BancGauche extends StatelessWidget {
       lieu: 'banc',
       taille: seul ? 24 : 40,
       seul: seul,
+      petit: true,
       child: _Deplacable(
         entree: equipe.modifiable && !attend ? e : null,
         choix: choix,
         taille: seul ? 24 : 40,
         seul: seul,
+        petit: true,
         child: Semantics(
           container: true,
           button: touche != null,

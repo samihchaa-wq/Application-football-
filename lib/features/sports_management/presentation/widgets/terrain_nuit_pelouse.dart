@@ -3,13 +3,16 @@ part of 'terrain_nuit.dart';
 /// La pelouse vue de dessus : onze bandes tondues, un grain d'herbe, et les
 /// lignes d'un vrai terrain.
 class PelouseNuit extends StatelessWidget {
-  const PelouseNuit({super.key});
+  const PelouseNuit({this.trait = .34, super.key});
+
+  /// La largeur d'une ligne, en mètres.
+  final double trait;
 
   @override
-  Widget build(BuildContext context) => const CustomPaint(
-        painter: _Bandes(),
-        foregroundPainter: LignesNuit(),
-        child: DecoratedBox(
+  Widget build(BuildContext context) => CustomPaint(
+        painter: const _Bandes(),
+        foregroundPainter: LignesNuit(trait: trait),
+        child: const DecoratedBox(
           decoration: BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/composition/herbe_nuit.webp'),
@@ -49,7 +52,7 @@ class _Bandes extends CustomPainter {
 /// Le terrain, en mètres : 105 sur 68, avec les vraies surfaces, le rond de
 /// 9 m 15 et ses arcs.
 class LignesNuit extends CustomPainter {
-  const LignesNuit({this.trait = .34});
+  const LignesNuit({required this.trait});
 
   /// La largeur d'une ligne, en mètres.
   final double trait;

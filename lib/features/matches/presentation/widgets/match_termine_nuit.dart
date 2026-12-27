@@ -38,7 +38,7 @@ class CompoTermineeNuit extends StatelessWidget {
           child: banc.isEmpty
               ? Padding(
                   padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-                  child: TerrainNuit(equipe: equipe, bord: JeuNuit.bord),
+                  child: TerrainNuit(equipe: equipe, petit: true),
                 )
               : JeuNuit(
                   equipe: equipe,
