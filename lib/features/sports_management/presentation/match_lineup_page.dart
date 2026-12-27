@@ -238,13 +238,16 @@ class MatchLineupPage extends ConsumerWidget {
           enfants: [
             // Trop tôt : il n'y a qu'Info, donc aucun onglet.
             if (sections.length > 1)
-              MorceauNuit(
+              TraceNuit(
                 PieceNuit.onglets,
-                child: NuitOnglets<String>(
-                  nom: 'Le match',
-                  choix: sections,
-                  valeur: resolvedSection,
-                  onChange: select,
+                child: MorceauNuit(
+                  PieceNuit.onglets,
+                  child: NuitOnglets<String>(
+                    nom: 'Le match',
+                    choix: sections,
+                    valeur: resolvedSection,
+                    onChange: select,
+                  ),
                 ),
               ),
             GlisseOnglet(

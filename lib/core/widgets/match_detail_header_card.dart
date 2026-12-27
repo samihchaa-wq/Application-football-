@@ -246,87 +246,90 @@ class _FenetreNuit extends StatelessWidget {
     final type = card.typeLabel?.trim() ?? '';
     // En arrivant de l'accueil, c'est le passage qui peint les fonds.
     final enRoute = PorteeNuit.enRouteDe(context);
-    return MorceauNuit(
+    return TraceNuit(
       PieceNuit.fenetre,
-      couleur: fond,
-      child: Material(
-        color: enRoute ? Colors.transparent : fond,
-        borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-        clipBehavior: enRoute ? Clip.none : Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MorceauNuit(
-              PieceNuit.bandeau,
-              couleur: bandeau,
-              child: Container(
-                color: enRoute ? Colors.transparent : bandeau,
-                padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: MotsNuit(
-                            {0: semaine, 1: nuitJourEnMots(jour)},
-                            child: Text(
-                              '$semaine ${nuitJourEnMots(jour, annee: true)}',
-                              style: NuitTexte.grand.enFort,
+      child: MorceauNuit(
+        PieceNuit.fenetre,
+        couleur: fond,
+        child: Material(
+          color: enRoute ? Colors.transparent : fond,
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+          clipBehavior: enRoute ? Clip.none : Clip.antiAlias,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MorceauNuit(
+                PieceNuit.bandeau,
+                couleur: bandeau,
+                child: Container(
+                  color: enRoute ? Colors.transparent : bandeau,
+                  padding: const EdgeInsets.fromLTRB(14, 7, 14, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: MotsNuit(
+                              {0: semaine, 1: nuitJourEnMots(jour)},
+                              child: Text(
+                                '$semaine ${nuitJourEnMots(jour, annee: true)}',
+                                style: NuitTexte.grand.enFort,
+                              ),
+                            ),
+                          ),
+                          if (card.showTime) ...[
+                            const SizedBox(width: 12),
+                            MotsNuit(
+                              {2: heure},
+                              child: Text(heure, style: NuitTexte.grand.enFort),
+                            ),
+                          ],
+                        ],
+                      ),
+                      // Un match entre nous l'annonce déjà au centre.
+                      if (!entreNous && type.isNotEmpty)
+                        MorceauNuit(
+                          PieceNuit.type,
+                          child: Text(
+                            type,
+                            style: NuitTexte.petit.copyWith(
+                              color: const Color(0xFFDBE4F5),
+                              height: 18 / 15,
                             ),
                           ),
                         ),
-                        if (card.showTime) ...[
-                          const SizedBox(width: 12),
-                          MotsNuit(
-                            {2: heure},
-                            child: Text(heure, style: NuitTexte.grand.enFort),
-                          ),
-                        ],
-                      ],
-                    ),
-                    // Un match entre nous l'annonce déjà au centre.
-                    if (!entreNous && type.isNotEmpty)
-                      MorceauNuit(
-                        PieceNuit.type,
-                        child: Text(
-                          type,
-                          style: NuitTexte.petit.copyWith(
-                            color: const Color(0xFFDBE4F5),
-                            height: 18 / 15,
-                          ),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            MorceauNuit(
-              PieceNuit.equipes,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 62),
-                alignment: Alignment.center,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: entreNous
-                    ? Text(
-                        'Match entre nous',
-                        textAlign: TextAlign.center,
-                        style: NuitTexte.texte.enDemi,
-                      )
-                    : _qui(context, score),
+              MorceauNuit(
+                PieceNuit.equipes,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 62),
+                  alignment: Alignment.center,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: entreNous
+                      ? Text(
+                          'Match entre nous',
+                          textAlign: TextAlign.center,
+                          style: NuitTexte.texte.enDemi,
+                        )
+                      : _qui(context, score),
+                ),
               ),
-            ),
-            if (vote != null) _vote(),
-            if (adresse.isNotEmpty)
-              _Ou(
-                adresse: adresse,
-                fond: pied,
-                onTap: () => _adresseNuit(context, adresse),
-              ),
-          ],
+              if (vote != null) MorceauNuit(PieceNuit.vote, child: _vote()),
+              if (adresse.isNotEmpty)
+                _Ou(
+                  adresse: adresse,
+                  fond: pied,
+                  onTap: () => _adresseNuit(context, adresse),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -350,9 +353,16 @@ class _FenetreNuit extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 7,
           children: [
-            Text('${card.homeScore}', style: style),
-            Text('–', style: NuitTexte.grand.enFort.copyWith(color: couleur)),
-            Text('${card.awayScore}', style: style),
+            for (final (rang, (signe, style)) in [
+              ('${card.homeScore}', style),
+              ('–', NuitTexte.grand.enFort.copyWith(color: couleur)),
+              ('${card.awayScore}', style),
+            ].indexed)
+              MorceauNuit(
+                PieceNuit.score,
+                rang: rang,
+                child: Text(signe, style: style),
+              ),
           ],
         ),
       );

@@ -633,15 +633,18 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         enfants: [
           // Trop tôt : il n'y a qu'Info, donc aucun onglet.
           if (steps.length > 1)
-            MorceauNuit(
+            TraceNuit(
               PieceNuit.onglets,
-              child: NuitOnglets<_AdminStep>(
-                nom: 'Le match',
-                choix: steps,
-                valeur: step,
-                onChange: (value) {
-                  if (!_busy) _selectStep(value);
-                },
+              child: MorceauNuit(
+                PieceNuit.onglets,
+                child: NuitOnglets<_AdminStep>(
+                  nom: 'Le match',
+                  choix: steps,
+                  valeur: step,
+                  onChange: (value) {
+                    if (!_busy) _selectStep(value);
+                  },
+                ),
               ),
             ),
           if (_error != null)

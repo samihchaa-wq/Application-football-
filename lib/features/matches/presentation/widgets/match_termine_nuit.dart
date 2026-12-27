@@ -33,31 +33,42 @@ class CompoTermineeNuit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (banc.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-            child: TerrainNuit(equipe: equipe),
-          )
-        else
-          JeuNuit(
-            equipe: equipe,
-            dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
-          ),
-        LegendeNuit(
-          buts: tous.any((e) => e.goals > 0),
-          passes: tous.any((e) => e.assists > 0),
-          couronne: tous.any((e) => e.isMotm),
+        MorceauNuit(
+          PieceNuit.jeu,
+          child: banc.isEmpty
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: NuitMesures.espace),
+                  child: TerrainNuit(equipe: equipe),
+                )
+              : JeuNuit(
+                  equipe: equipe,
+                  dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
+                ),
         ),
-        if (onze.any((e) => e.isVacant))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, NuitMesures.espace),
-            child: Text(
-              'Les emplacements grisés sont des postes dont la feuille '
-              'de match n’a pas gardé le nom du joueur.',
-              textAlign: TextAlign.center,
-              style: NuitTexte.petit.enGris,
-            ),
+        MorceauNuit(
+          PieceNuit.bloc,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              LegendeNuit(
+                buts: tous.any((e) => e.goals > 0),
+                passes: tous.any((e) => e.assists > 0),
+                couronne: tous.any((e) => e.isMotm),
+              ),
+              if (onze.any((e) => e.isVacant))
+                Padding(
+                  padding:
+                      const EdgeInsets.fromLTRB(4, 2, 4, NuitMesures.espace),
+                  child: Text(
+                    'Les emplacements grisés sont des postes dont la feuille '
+                    'de match n’a pas gardé le nom du joueur.',
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.petit.enGris,
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }

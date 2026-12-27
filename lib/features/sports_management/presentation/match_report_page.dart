@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
@@ -16,7 +18,9 @@ import 'package:petit_filet/features/match_live/presentation/widgets/match_live_
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_match_finalization_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
@@ -113,10 +117,14 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   int _scoreOwn = 0;
   int _scoreAdverse = 0;
   int _localKeySeed = 0;
-  final _scoreRendu = GlobalKey();
 
   bool _loading = true;
   bool _saving = false;
+
+  /// Nouveau design : la question restée ouverte pendant l'écriture. C'est elle
+  /// qui montre le travail en cours, la page dessous ne change pas.
+  QuestionNuit? _question;
+  bool get _occupe => _saving && _question == null;
 
   /// `true` dès que la saisie diffère de l'état enregistré : quitter l'écran
   /// demande alors confirmation au lieu de tout perdre en silence.
@@ -488,8 +496,18 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
 
     final unattributed = _goals.where((goal) => goal.hasUnknownScorer).length;
     final hasWarning = unattributed > 0;
+    // Première validation depuis la fiche du match : le score de la question
+    // s'envolera vers le match terminé.
+    final question = NouveauDesign.actif &&
+            widget.embedded &&
+            widget.onPublished == null &&
+            !report.isCorrection &&
+            !NuitMouvement.calme(context) &&
+            GoRouter.maybeOf(context) != null
+        ? QuestionNuit()
+        : null;
     final confirmed = NouveauDesign.actif
-        ? await _confirmeNuit(report, lineup, unattributed)
+        ? await _confirmeNuit(report, lineup, unattributed, question)
         : await showDialog<bool>(
             context: context,
             builder: (dialogContext) => PfDialogue(
@@ -551,7 +569,9 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     setState(() {
       _saving = true;
       _submitError = null;
+      _question = question;
     });
+    var envole = false;
     try {
       final saved = await ref.read(matchSportReportRepositoryProvider).submit(
             matchId: widget.matchId,
@@ -568,27 +588,25 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       setState(() => _adopt(saved));
       ref.invalidate(matchDetailsProvider(widget.matchId));
       ref.invalidate(publishedSportMatchResultProvider(widget.matchId));
-      _showMessage(
-        saved.finalization.version <= 1
-            ? 'Compte rendu validé et statistiques synchronisées.'
-            : 'Correction enregistrée · version ${saved.finalization.version}.',
-      );
+      final premiere = saved.finalization.version <= 1;
+      final message = NouveauDesign.actif
+          ? '${premiere ? 'Compte rendu validé' : 'Correction enregistrée'}. '
+              'Les statistiques sont à jour.'
+          : premiere
+              ? 'Compte rendu validé et statistiques synchronisées.'
+              : 'Correction enregistrée · version '
+                  '${saved.finalization.version}.';
+      if (question != null && premiere) {
+        envole = true;
+        _envole(question, message);
+        return;
+      }
+      _showMessage(message);
       widget.onPublished?.call();
       // Première validation : on revient à la fiche du match, où le résultat
       // est visible (sinon on restait sur le formulaire sans savoir où aller).
-      if (widget.onPublished == null && saved.finalization.version <= 1) {
-        final router = GoRouter.maybeOf(context);
-        if (NouveauDesign.actif && router != null) {
-          final chezNous = report.finalization.isHome;
-          envoleScoreNuit(
-            context,
-            source: _scoreRendu,
-            cible: FicheNuit.fenetreDe(context),
-            gauche: chezNous ? _scoreOwn : _scoreAdverse,
-            droite: chezNous ? _scoreAdverse : _scoreOwn,
-          );
-        }
-        router?.go('/matches/${widget.matchId}');
+      if (widget.onPublished == null && premiere) {
+        GoRouter.maybeOf(context)?.go('/matches/${widget.matchId}');
       }
     } on WriteOutcomeUnknown catch (error, stackTrace) {
       // Renvoyer le compte rendu serait enregistré comme une correction, avec
@@ -618,8 +636,39 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         _showMessage(message);
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (!envole) question?.ferme?.call();
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _question = null;
+        });
+      }
     }
+  }
+
+  /// Le match terminé prend la place de la saisie, sous la question : son score
+  /// y volera dès que la page sera prête. D'où on venait reste dessous.
+  void _envole(QuestionNuit question, String message) {
+    final matchId = widget.matchId;
+    ref
+      ..invalidate(publishedMatchCompositionProvider(matchId))
+      ..invalidate(matchGoalActionsProvider(matchId))
+      ..invalidate(sportMotmVoteProvider(matchId));
+    final messages = ScaffoldMessenger.of(context);
+    final ferme = question.ferme;
+    question.ferme = () {
+      ferme?.call();
+      messages.showSnackBar(SnackBar(content: Text(message)));
+    };
+    final envol = EnvolNuit.depuis(context, question);
+    final router = GoRouter.of(context);
+    final fiche = '/matches/$matchId';
+    if (Navigator.of(context).canPop()) {
+      unawaited(router.replace<void>(fiche, extra: envol));
+    } else {
+      router.go(fiche, extra: envol);
+    }
+    if (envol == null) question.ferme!();
   }
 
   Future<void> _addPlayer() async {
@@ -904,11 +953,11 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     MatchSportReport report,
     MatchComposition lineup,
   ) {
-    final libre = _editable && !_saving;
+    final libre = _editable && !_occupe;
     return BasNuit(
       bas: ValiderNuit(
         correction: report.isCorrection,
-        occupe: _saving,
+        occupe: _occupe,
         refus: _submitError,
         pasJoue: _notPlayedYet,
         onTap: _editable && !_notPlayedYet ? _submit : null,
@@ -924,23 +973,25 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
               icone: NuitIcones.cadenas,
               or: false,
             ),
-          EnTeteRenduNuit(
-            key: _scoreRendu,
-            titre: widget.embedded,
-            conseil: widget.embedded && _editable && !report.isCorrection,
-            adversaire: report.opponentName,
-            chezNous: report.finalization.isHome,
-            scoreNous: _scoreOwn,
-            scoreEux: _scoreAdverse,
-            change: libre
-                ? ({required nous, required score}) =>
-                    _changeScore(own: nous, next: score)
-                : null,
-            onglet: _tabs.index,
-            surOnglet: (i) => setState(() => _tabs.index = i),
-            sansButeur: _editable
-                ? _goals.where((goal) => goal.hasUnknownScorer).length
-                : 0,
+          TraceNuit(
+            PieceNuit.bloc,
+            child: EnTeteRenduNuit(
+              titre: widget.embedded,
+              conseil: widget.embedded && _editable && !report.isCorrection,
+              adversaire: report.opponentName,
+              chezNous: report.finalization.isHome,
+              scoreNous: _scoreOwn,
+              scoreEux: _scoreAdverse,
+              change: libre
+                  ? ({required nous, required score}) =>
+                      _changeScore(own: nous, next: score)
+                  : null,
+              onglet: _tabs.index,
+              surOnglet: (i) => setState(() => _tabs.index = i),
+              sansButeur: _editable
+                  ? _goals.where((goal) => goal.hasUnknownScorer).length
+                  : 0,
+            ),
           ),
           GlisseOnglet(
             onglet: _tabs.index,
@@ -954,57 +1005,63 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   }
 
   Widget _effectifNuit(BuildContext context, MatchComposition lineup) {
-    final libre = _editable && !_saving;
+    final libre = _editable && !_occupe;
     final formation = formationForCode(lineup.formationCode);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ReglagesRenduNuit(
-          code: formation.code,
-          modifiable: _editable,
-          surDispositif: libre
-              ? () async {
-                  final code = await choisisSystemeNuit(
-                    context,
-                    titre: 'Dispositif',
-                    code: formation.code,
-                  );
-                  if (code == null || code == formation.code || !mounted) {
-                    return;
+        TraceNuit(
+          PieceNuit.bloc,
+          child: ReglagesRenduNuit(
+            code: formation.code,
+            modifiable: _editable,
+            surDispositif: libre
+                ? () async {
+                    final code = await choisisSystemeNuit(
+                      context,
+                      titre: 'Dispositif',
+                      code: formation.code,
+                    );
+                    if (code == null || code == formation.code || !mounted) {
+                      return;
+                    }
+                    _choix.bouge(() => _changeFormation(code));
                   }
-                  _choix.bouge(() => _changeFormation(code));
-                }
-              : null,
-          surAjout: libre ? _addPlayer : null,
-          surRetrait: libre && _squad.isNotEmpty
-              ? () async {
-                  final entry = await showMatchLiveRemovePlayerPicker(
-                    context,
-                    candidates: _squad,
-                    message: 'Ce joueur ne fera plus partie du compte rendu. '
-                        'Un but ou une passe qui lui était attribué redevient '
-                        '«\u00A0non attribué\u00A0»\u00A0: le but reste '
-                        'compté au score.',
-                  );
-                  if (entry == null || !mounted) return;
-                  _choix.bouge(() => _removeFromSquad(entry));
-                }
-              : null,
+                : null,
+            surAjout: libre ? _addPlayer : null,
+            surRetrait: libre && _squad.isNotEmpty
+                ? () async {
+                    final entry = await showMatchLiveRemovePlayerPicker(
+                      context,
+                      candidates: _squad,
+                      message: 'Ce joueur ne fera plus partie du compte rendu. '
+                          'Un but ou une passe qui lui était attribué redevient '
+                          '«\u00A0non attribué\u00A0»\u00A0: le but reste '
+                          'compté au score.',
+                    );
+                    if (entry == null || !mounted) return;
+                    _choix.bouge(() => _removeFromSquad(entry));
+                  }
+                : null,
+          ),
         ),
         MatchCompositionKitScope(
           matchId: widget.matchId,
-          child: JeuNuit(
-            choix: _choix,
-            equipe: EquipeNuit(
-              places: formation.slots,
-              onze: formationEntriesBySlot(
-                formation.slots,
-                lineup.entriesFor(MatchCompositionZone.field),
+          child: TraceNuit(
+            PieceNuit.jeu,
+            child: JeuNuit(
+              choix: _choix,
+              equipe: EquipeNuit(
+                places: formation.slots,
+                onze: formationEntriesBySlot(
+                  formation.slots,
+                  lineup.entriesFor(MatchCompositionZone.field),
+                ),
+                banc: lineup.entriesFor(MatchCompositionZone.bench),
+                live: const ReperesLive(),
+                surPlace: libre ? _dropOnSlot : null,
+                surBanc: libre ? _moveToBench : null,
               ),
-              banc: lineup.entriesFor(MatchCompositionZone.bench),
-              live: const ReperesLive(),
-              surPlace: libre ? _dropOnSlot : null,
-              surBanc: libre ? _moveToBench : null,
             ),
           ),
         ),
@@ -1012,25 +1069,37 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     );
   }
 
-  /// Rien si on ferme la question. « Compléter » va au but sans buteur.
+  /// Rien si on ferme la question. « Compléter » va au but sans buteur. Avec
+  /// [question], « Valider » répond sans la fermer.
   Future<bool?> _confirmeNuit(
     MatchSportReport report,
     MatchComposition lineup,
     int sansButeur,
+    QuestionNuit? question,
   ) async {
-    final oui = await showDialog<bool>(
-      context: context,
-      builder: (context) => ConfirmeRenduNuit(
-        correction: report.isCorrection,
-        adversaire: _opponentName,
-        chezNous: report.finalization.isHome,
-        scoreNous: _scoreOwn,
-        scoreEux: _scoreAdverse,
-        titulaires: lineup.entriesFor(MatchCompositionZone.field).length,
-        remplacants: lineup.entriesFor(MatchCompositionZone.bench).length,
-        sansButeur: sansButeur,
-      ),
+    final reponse = Completer<bool?>();
+    void repond(bool? oui) {
+      if (!reponse.isCompleted) reponse.complete(oui);
+    }
+
+    unawaited(
+      showDialog<bool>(
+        context: context,
+        builder: (context) => ConfirmeRenduNuit(
+          correction: report.isCorrection,
+          adversaire: _opponentName,
+          chezNous: report.finalization.isHome,
+          scoreNous: _scoreOwn,
+          scoreEux: _scoreAdverse,
+          titulaires: lineup.entriesFor(MatchCompositionZone.field).length,
+          remplacants: lineup.entriesFor(MatchCompositionZone.bench).length,
+          sansButeur: sansButeur,
+          question: question,
+          surOui: () => repond(true),
+        ),
+      ).then(repond),
     );
+    final oui = await reponse.future;
     if (oui == false && sansButeur > 0 && mounted) {
       setState(() => _tabs.index = 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1081,7 +1150,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       goalActions: _goals,
       squad: _squad,
       opponentName: report.opponentName,
-      editable: _editable && !_saving,
+      editable: _editable && !_occupe,
       onChanged: _updateGoal,
       onReorder: _reorderGoals,
       incompleteKey: _aCompleter,

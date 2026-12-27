@@ -5,10 +5,13 @@ part of 'match_goal_actions_editor.dart';
 extension on MatchGoalActionsEditor {
   Widget _nuit() {
     if (goalActions.isEmpty) {
-      return NuitSeule(
-        icone: NuitIcones.ballon,
-        titre: 'Aucun but sur ce match.',
-        texte: editable ? 'Touche + en haut pour en ajouter un.' : null,
+      return TraceNuit(
+        PieceNuit.bloc,
+        child: NuitSeule(
+          icone: NuitIcones.ballon,
+          titre: 'Aucun but sur ce match.',
+          texte: editable ? 'Touche + en haut pour en ajouter un.' : null,
+        ),
       );
     }
     final deplace = editable && goalActions.length > 1;
@@ -48,14 +51,17 @@ extension on MatchGoalActionsEditor {
           key: ValueKey(goal.localKey),
           index: index,
           enabled: deplace,
-          child: _ButNuit(
-            key: index == incomplet ? incompleteKey : null,
-            goal: goal,
-            dragIndex: deplace ? index : null,
-            squad: squad,
-            opponentName: opponentName,
-            editable: editable,
-            onChanged: onChanged,
+          child: TraceNuit(
+            PieceNuit.bloc,
+            child: _ButNuit(
+              key: index == incomplet ? incompleteKey : null,
+              goal: goal,
+              dragIndex: deplace ? index : null,
+              squad: squad,
+              opponentName: opponentName,
+              editable: editable,
+              onChanged: onChanged,
+            ),
           ),
         );
       },

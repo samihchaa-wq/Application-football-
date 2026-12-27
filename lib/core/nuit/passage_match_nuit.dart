@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -5,7 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
+
+part 'envol_score_nuit.dart';
 
 /// Le passage de l'accueil à la fiche du match, et retour. La fenêtre du match
 /// a la place de la bulle verte : seul le bas de la bulle remonte. La date
@@ -42,6 +46,13 @@ enum PieceNuit {
   barre,
   fonduBarre,
   contenuBarre,
+
+  // Le compte rendu validé : ce qui change de place, arrive ou s'en va.
+  score,
+  vote,
+  jeu,
+  bloc,
+  page,
 }
 
 /// Un mot peint dans l'herbe : le milieu de ses capitales, depuis le coin de la
@@ -81,6 +92,7 @@ class AspectNuit {
     this.opacite = 1,
     this.ecart = Offset.zero,
     this.echelle = 1,
+    this.coupe = 0,
   });
 
   static const repos = AspectNuit();
@@ -92,6 +104,9 @@ class AspectNuit {
   /// Autour de son milieu.
   final double echelle;
 
+  /// Ce qui manque encore en bas d'une bulle.
+  final double coupe;
+
   Matrix4 autour(Offset milieu) =>
       Matrix4.translationValues(ecart.dx + milieu.dx, ecart.dy + milieu.dy, 0)
         ..scaleByDouble(echelle, echelle, 1, 1)
@@ -102,13 +117,14 @@ class AspectNuit {
       other is AspectNuit &&
       other.opacite == opacite &&
       other.ecart == ecart &&
-      other.echelle == echelle;
+      other.echelle == echelle &&
+      other.coupe == coupe;
 
   @override
-  int get hashCode => Object.hash(opacite, ecart, echelle);
+  int get hashCode => Object.hash(opacite, ecart, echelle, coupe);
 
   @override
-  String toString() => 'AspectNuit($opacite, $ecart, ×$echelle)';
+  String toString() => 'AspectNuit($opacite, $ecart, ×$echelle, -$coupe)';
 }
 
 /// Un des deux écrans du passage, et ses morceaux.
@@ -372,6 +388,7 @@ class RenderMorceauNuit extends RenderProxyBox {
     return switch (_cote) {
       DepartNuit(:final _arrivee?) => _surAccueil(_arrivee),
       final ArriveeNuit a => _surFiche(a),
+      final EnvolNuit e => e._aspect(_piece),
       _ => AspectNuit.repos,
     };
   }
@@ -464,12 +481,26 @@ class RenderMorceauNuit extends RenderProxyBox {
       if (a.opacite > 0) super.paint(context, offset);
       return;
     }
+    void coupe(PaintingContext context, Offset offset) => context.pushClipRRect(
+          true,
+          offset,
+          Offset.zero & size,
+          RRect.fromLTRBR(
+            0,
+            0,
+            size.width,
+            size.height - a.coupe,
+            const Radius.circular(NuitMesures.rayonBulle),
+          ),
+          _peint,
+        );
+
     void glisse(PaintingContext context, Offset offset) {
       _glisse.layer = context.pushTransform(
         true,
         offset,
         a.autour(size.center(Offset.zero)),
-        _peint,
+        a.coupe > 0 ? coupe : _peint,
         oldLayer: _glisse.layer,
       );
     }
@@ -615,7 +646,9 @@ class RenderMotsNuit extends RenderMorceauNuit {
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (!_cote.avance.isAnimating) return super.paint(context, offset);
+    if (_cote is! ArriveeNuit || !_cote.avance.isAnimating) {
+      return super.paint(context, offset);
+    }
     for (final (rang, boite) in _mots) {
       final a = _aspect(rang, boite);
       if (a.opacite <= 0) continue;
@@ -815,9 +848,9 @@ class RenderPapierNuit extends RenderProxyBox {
 }
 
 /// La page de la fiche du match [matchId] : avec le passage si l'accueil l'a
-/// ouverte ([GoRouterState.extra] est son [DepartNuit]), sinon la page
-/// ordinaire. [retourNet] : le navigateur a déjà montré la page d'avant, rien
-/// ne se rejoue.
+/// ouverte ([GoRouterState.extra] est son [DepartNuit]), d'un coup si le score
+/// d'un compte rendu y vole ([envolDe]), sinon la page ordinaire. [retourNet] :
+/// le navigateur a déjà montré la page d'avant, rien ne se rejoue.
 Page<void> pageFicheMatch(
   GoRouterState state, {
   required String matchId,
@@ -833,6 +866,7 @@ Page<void> pageFicheMatch(
       },
       restorationId: state.pageKey.value,
       depart: switch (state.extra) { final DepartNuit d => d, _ => null },
+      envole: envolDe(state) != null,
       matchId: matchId,
       retourNet: retourNet,
       child: child,
@@ -841,6 +875,7 @@ Page<void> pageFicheMatch(
 class _PageFiche extends MaterialPage<void> {
   const _PageFiche({
     required this.depart,
+    required this.envole,
     required this.matchId,
     required this.retourNet,
     required super.child,
@@ -851,6 +886,7 @@ class _PageFiche extends MaterialPage<void> {
   });
 
   final DepartNuit? depart;
+  final bool envole;
   final String matchId;
   final bool Function()? retourNet;
 
@@ -866,9 +902,13 @@ class _RouteFiche extends PageRoute<void>
   // rend pas.
   _RouteFiche(_PageFiche page)
       : _arrivee = page.depart == null ? null : ArriveeNuit._(page.depart!),
+        _envole = page.envole,
         super(settings: page);
 
   final ArriveeNuit? _arrivee;
+
+  /// Elle montre d'abord l'image de la page qu'elle remplace.
+  final bool _envole;
   _Retour? _retour;
 
   /// Derrière un autre onglet : la refermer ne se voit pas.
@@ -880,9 +920,11 @@ class _RouteFiche extends PageRoute<void>
   bool get maintainState => true;
 
   @override
-  Duration get transitionDuration => _arrivee == null
-      ? super.transitionDuration
-      : const Duration(milliseconds: 560);
+  Duration get transitionDuration => _envole
+      ? Duration.zero
+      : _arrivee == null
+          ? super.transitionDuration
+          : const Duration(milliseconds: 560);
 
   @override
   Duration get reverseTransitionDuration => switch (_retour) {

@@ -63,7 +63,10 @@ class _FicheNuitState extends State<FicheNuit> {
   }
 
   @override
-  Widget build(BuildContext context) => NuitCadreMatch(child: _page(context));
+  Widget build(BuildContext context) => TraceNuit(
+        PieceNuit.page,
+        child: NuitCadreMatch(child: _page(context)),
+      );
 
   Widget _page(BuildContext context) => NuitPage(
         titre: widget.titre,
@@ -74,48 +77,54 @@ class _FicheNuitState extends State<FicheNuit> {
           if (!fait && context.mounted) context.go('/matches');
         },
         surTire: widget.surTire,
-        corps: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: _bas,
-                builder: (context, bas, _) => ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // En arrivant de l'accueil, la suite vient d'en dessous.
-                  clipBehavior:
-                      PorteeNuit.enRouteDe(context) ? Clip.none : Clip.hardEdge,
-                  padding: EdgeInsets.only(
-                    bottom: widget.bas == null && bas == null
-                        ? MediaQuery.paddingOf(context).bottom
-                        : 0,
+        corps: RestesNuit(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ValueListenableBuilder(
+                  valueListenable: _bas,
+                  builder: (context, bas, _) => ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    // En arrivant de l'accueil, la suite vient d'en dessous.
+                    clipBehavior: PorteeNuit.enRouteDe(context)
+                        ? Clip.none
+                        : Clip.hardEdge,
+                    padding: EdgeInsets.only(
+                      bottom: widget.bas == null && bas == null
+                          ? MediaQuery.paddingOf(context).bottom
+                          : 0,
+                    ),
+                    children: [
+                      if (widget.fenetre != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NuitMesures.espace,
+                          ),
+                          child: KeyedSubtree(
+                            key: _fenetre,
+                            child: widget.fenetre!,
+                          ),
+                        ),
+                      ...widget.enfants,
+                    ],
                   ),
-                  children: [
-                    if (widget.fenetre != null)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: NuitMesures.espace,
-                        ),
-                        child: KeyedSubtree(
-                          key: _fenetre,
-                          child: widget.fenetre!,
-                        ),
-                      ),
-                    ...widget.enfants,
-                  ],
                 ),
               ),
-            ),
-            if (widget.bas != null) widget.bas!,
-            ValueListenableBuilder(
-              valueListenable: _bas,
-              builder: (context, bas, _) => BarreNuit(
-                child: bas == null
-                    ? null
-                    : MorceauNuit(PieceNuit.contenuBarre, child: bas.$2),
+              if (widget.bas != null) widget.bas!,
+              TraceNuit(
+                PieceNuit.barre,
+                child: ValueListenableBuilder(
+                  valueListenable: _bas,
+                  builder: (context, bas, _) => BarreNuit(
+                    child: bas == null
+                        ? null
+                        : MorceauNuit(PieceNuit.contenuBarre, child: bas.$2),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 }

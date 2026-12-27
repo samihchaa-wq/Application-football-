@@ -9,6 +9,7 @@ import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
@@ -97,9 +98,11 @@ String liveRedirectLocation(String matchId) => Uri(
       queryParameters: const {'section': 'live'},
     ).toString();
 
+/// [matchId] : la fiche de ce match, où peut arriver un score en vol.
 Page<void> _browserSafeMatchPage({
   required GoRouterState state,
   required Widget child,
+  String? matchId,
 }) {
   // Flutter issue #114324: iOS WebKit can briefly redraw the route that is
   // being left after the native browser history swipe has already revealed
@@ -110,7 +113,9 @@ Page<void> _browserSafeMatchPage({
   )) {
     return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
-  return MaterialPage<void>(key: state.pageKey, child: child);
+  return matchId == null
+      ? MaterialPage<void>(key: state.pageKey, child: child)
+      : pageFicheMatch(state, matchId: matchId, child: child);
 }
 
 /// Un écran neuf par match. Une notification touchée alors qu'un autre match
@@ -228,13 +233,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/matches/:matchId',
-                pageBuilder: (context, state) => _browserSafeMatchPage(
-                  state: state,
-                  child: MatchDetailsPage(
-                    key: _matchKey(state),
-                    matchId: state.pathParameters['matchId'] ?? '',
-                  ),
-                ),
+                pageBuilder: (context, state) {
+                  final matchId = state.pathParameters['matchId'] ?? '';
+                  return _browserSafeMatchPage(
+                    state: state,
+                    matchId: matchId,
+                    child: MatchDetailsPage(
+                      key: _matchKey(state),
+                      matchId: matchId,
+                      envol: envolDe(state),
+                    ),
+                  );
+                },
               ),
               GoRoute(
                 path: '/matches/history/:matchId',

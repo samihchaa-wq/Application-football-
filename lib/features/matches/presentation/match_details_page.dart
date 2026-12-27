@@ -69,19 +69,27 @@ class MatchDetailsPage extends ConsumerWidget {
     super.key,
     required this.matchId,
     this.openMotmVote = false,
+    this.envol,
   });
 
   final String matchId;
+
+  /// Le compte rendu vient d'être validé : son score s'envole jusqu'ici.
+  final EnvolNuit? envol;
 
   /// Ouvre la feuille de vote Homme du match dès l'affichage (lien d'une
   /// notification vers `/matches/<id>/vote`).
   final bool openMotmVote;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _OpenMotmVoteOnce(
+  Widget build(BuildContext context, WidgetRef ref) => _AccueilleLeScore(
         matchId: matchId,
-        enabled: openMotmVote,
-        child: _buildPage(context, ref),
+        envol: envol,
+        child: _OpenMotmVoteOnce(
+          matchId: matchId,
+          enabled: openMotmVote,
+          child: _buildPage(context, ref),
+        ),
       );
 
   Widget _buildPage(BuildContext context, WidgetRef ref) {
@@ -246,7 +254,13 @@ class MatchDetailsPage extends ConsumerWidget {
               // D'un seul bloc : rien ne se recharge quand on remonte.
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: termine(details, ecart: 0),
+                children: [
+                  for (final (i, bloc) in termine(details, ecart: 0).indexed)
+                    // Le banc et le terrain ont leur propre trajet.
+                    i == 0
+                        ? bloc
+                        : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
+                ],
               )
             else if (sportsEnabled)
               _UpcomingModules(
@@ -382,6 +396,57 @@ class MatchDetailsPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Le compte rendu vient d'être validé : la saisie reste en image devant la page
+/// jusqu'à ce que tout ce qu'elle montre soit lu, puis le score arrive.
+class _AccueilleLeScore extends ConsumerStatefulWidget {
+  const _AccueilleLeScore({
+    required this.matchId,
+    required this.envol,
+    required this.child,
+  });
+
+  final String matchId;
+  final EnvolNuit? envol;
+  final Widget child;
+
+  @override
+  ConsumerState<_AccueilleLeScore> createState() => _AccueilleLeScoreState();
+}
+
+class _AccueilleLeScoreState extends ConsumerState<_AccueilleLeScore> {
+  /// Une fois suffit : le direct peut tout faire relire entre-temps.
+  final _lus = <Object>{};
+
+  bool _lu(ProviderListenable<AsyncValue<Object?>> donnee) =>
+      _lus.contains(donnee) ||
+      (!ref.watch(donnee).isLoading && _lus.add(donnee));
+
+  bool _toutLu() {
+    final matchId = widget.matchId;
+    final sport = ref.watch(sportsManagementEnabledProvider);
+    final vote = ref.watch(
+          clubModuleEnabledProvider(ClubModule.manOfTheMatch),
+        ) ||
+        ref.watch(isAdminViewProvider);
+    // Tout se lit en même temps, pas l'un après l'autre.
+    return [
+      _lu(matchDetailsProvider(matchId)),
+      if (sport) ...[
+        _lu(publishedMatchCompositionProvider(matchId)),
+        _lu(matchGoalActionsProvider(matchId)),
+        if (vote) _lu(sportMotmVoteProvider(matchId)),
+      ],
+    ].every((lu) => lu);
+  }
+
+  @override
+  Widget build(BuildContext context) => SceneEnvol(
+        envol: widget.envol,
+        pret: widget.envol != null && _toutLu(),
+        child: widget.child,
+      );
 }
 
 /// Ouvre une seule fois la feuille de vote à l'affichage de la fiche.

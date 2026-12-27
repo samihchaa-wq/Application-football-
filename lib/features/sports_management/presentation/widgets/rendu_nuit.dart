@@ -285,7 +285,7 @@ class ValiderNuit extends StatelessWidget {
 }
 
 /// Ce qu'on s'apprête à valider. Vrai : valider ; faux : annuler ou compléter.
-class ConfirmeRenduNuit extends StatelessWidget {
+class ConfirmeRenduNuit extends StatefulWidget {
   const ConfirmeRenduNuit({
     required this.correction,
     required this.adversaire,
@@ -295,6 +295,8 @@ class ConfirmeRenduNuit extends StatelessWidget {
     required this.titulaires,
     required this.remplacants,
     required this.sansButeur,
+    this.question,
+    this.surOui,
     super.key,
   });
 
@@ -307,22 +309,72 @@ class ConfirmeRenduNuit extends StatelessWidget {
   final int remplacants;
   final int sansButeur;
 
+  /// Celle dont le score s'envolera. « Valider » appelle alors [surOui] et
+  /// laisse la question ouverte pendant l'écriture : [QuestionNuit.ferme] la
+  /// refermera.
+  final QuestionNuit? question;
+  final VoidCallback? surOui;
+
+  @override
+  State<ConfirmeRenduNuit> createState() => _ConfirmeRenduNuitState();
+}
+
+class _ConfirmeRenduNuitState extends State<ConfirmeRenduNuit> {
+  /// Le compte rendu s'écrit : on ne peut plus renoncer.
+  bool _occupe = false;
+
+  void _valide() {
+    final question = widget.question;
+    if (question == null) return Navigator.pop(context, true);
+    setState(() => _occupe = true);
+    question.ferme = _ferme;
+    widget.surOui!();
+  }
+
+  void _ferme() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context)!;
+    route.isCurrent
+        ? Navigator.pop(context)
+        : Navigator.of(context).removeRoute(route);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final question = widget.question;
+    final boite = PopScope(canPop: !_occupe, child: _boite(context));
+    return question == null ? boite : PorteeNuit(cote: question, child: boite);
+  }
+
+  Widget _boite(BuildContext context) {
     final cotes = [
-      (ClubIdentity.name, scoreNous),
-      (adversaire, scoreEux),
+      (ClubIdentity.name, widget.scoreNous),
+      (widget.adversaire, widget.scoreEux),
     ];
     final (gauche, droite) =
-        chezNous ? (cotes[0], cotes[1]) : (cotes[1], cotes[0]);
+        widget.chezNous ? (cotes[0], cotes[1]) : (cotes[1], cotes[0]);
+    final sansButeur = widget.sansButeur;
     final manque = sansButeur > 0;
     final equipe = NuitTexte.texte.copyWith(height: 20 / 18);
-    final score = Text(
-      '${gauche.$2}\u00A0–\u00A0${droite.$2}',
-      style: NuitTexte.grand,
+    final score = Semantics(
+      label: '${gauche.$2} – ${droite.$2}',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 7,
+        children: [
+          for (final (rang, signe)
+              in ['${gauche.$2}', '–', '${droite.$2}'].indexed)
+            MorceauNuit(
+              PieceNuit.score,
+              rang: rang,
+              child: Text(signe, style: NuitTexte.grand.enFort),
+            ),
+        ],
+      ),
     );
     return NuitBoite(
-      titre: correction
+      titre: widget.correction
           ? 'Corriger le compte rendu\u00A0?'
           : 'Valider le compte rendu\u00A0?',
       contenu: Column(
@@ -354,8 +406,8 @@ class ConfirmeRenduNuit extends StatelessWidget {
               ],
             ),
           Text(
-            '${AppFormats.counted(titulaires, 'titulaire')} · '
-            '${AppFormats.counted(remplacants, 'remplaçant')}.',
+            '${AppFormats.counted(widget.titulaires, 'titulaire')} · '
+            '${AppFormats.counted(widget.remplacants, 'remplaçant')}.',
             style: NuitTexte.texte.enGris,
           ),
           if (manque)
@@ -395,15 +447,16 @@ class ConfirmeRenduNuit extends StatelessWidget {
       bas: NuitDuo(
         NuitBouton.noir(
           manque ? 'Compléter' : 'Annuler',
-          onTap: () => Navigator.pop(context, false),
+          onTap: _occupe ? null : () => Navigator.pop(context, false),
         ),
         NuitBouton.rouge(
           manque
               ? 'Valider quand même'
-              : correction
+              : widget.correction
                   ? 'Corriger'
                   : 'Valider',
-          onTap: () => Navigator.pop(context, true),
+          occupe: _occupe,
+          onTap: _valide,
         ),
       ),
     );
@@ -455,82 +508,4 @@ Future<Set<String>?> quelsButsNuit(
       ),
     ),
   );
-}
-
-/// Première validation uniquement. L'animation ne retarde ni le retour à
-/// la fiche ni le chargement du résultat. Aucune seconde écriture.
-void envoleScoreNuit(
-  BuildContext context, {
-  required GlobalKey source,
-  required Rect? cible,
-  required int gauche,
-  required int droite,
-}) {
-  if (NuitMouvement.calme(context)) return;
-  final zone = source.currentContext?.findRenderObject();
-  final overlay = Overlay.maybeOf(context, rootOverlay: true);
-  if (overlay == null ||
-      zone is! RenderBox ||
-      !zone.attached ||
-      !zone.hasSize) {
-    return;
-  }
-  final ecran = MediaQuery.of(context);
-  final centre = ecran.size.width / 2;
-  final haut =
-      (ecran.padding.top + 106).clamp(0.0, ecran.size.height).toDouble();
-  final depart = zone.localToGlobal(zone.size.center(Offset.zero));
-  if (!depart.isFinite) return;
-  final de = depart.dy.clamp(haut, ecran.size.height + 80).toDouble();
-  final vers = cible == null || cible.center.dy < ecran.padding.top
-      ? haut
-      : cible.center.dy;
-  late final OverlayEntry entree;
-  entree = OverlayEntry(
-    builder: (context) => Positioned.fill(
-      child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 760),
-            onEnd: () {
-              entree.remove();
-              entree.dispose();
-            },
-            builder: (context, t, enfant) {
-              final a = NuitMouvement.doux.transform(t);
-              final y = de + (vers - de) * a;
-              return Transform.translate(
-                offset: Offset(
-                  (depart.dx - centre) * (1 - a),
-                  y - ecran.size.height / 2,
-                ),
-                child: Center(
-                  child: Opacity(
-                    opacity: 1 - const Interval(.67, 1).transform(t),
-                    child: Transform.scale(
-                      scale: 1.12 - .27 * a,
-                      child: enfant,
-                    ),
-                  ),
-                ),
-              );
-            },
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: NuitTeinte.marine.fond,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                child: Text('$gauche – $droite', style: NuitTexte.score),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-  overlay.insert(entree);
 }
