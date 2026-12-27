@@ -1,5 +1,6 @@
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'dart:convert';
@@ -118,7 +119,7 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
             switch (ref.watch(clubSubscriptionProvider).valueOrNull) {
           null => false,
           final a => a.state == ClubSubscriptionState.active
-              ? a.renewalDueBy(DateTime.now())
+              ? a.renewalDueBy(ServerClock.now())
               : a.state != ClubSubscriptionState.canceled,
         };
         void accepter() {
@@ -154,17 +155,17 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                   style: NuitTexte.texte.enGris,
                 ),
               ),
-              const Divider(height: 1),
               lire,
-              if (!accepte) ...[
-                const Divider(height: 1),
+              if (!accepte)
                 Padding(
                   padding: NuitBulle.dans,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const SizedBox(height: 8),
                       NuitCoche(
                         key: const Key('club-contract-agree'),
+                        gauche: true,
                         texte: 'J’agis au nom du club et j’accepte pour lui '
                             'les conditions d’abonnement et l’accord sur les '
                             'données.',
@@ -185,7 +186,7 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                                 .copyWith(color: NuitCouleurs.non),
                           ),
                         ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       if (aPayer)
                         NuitBouton.noir(
                           'Accepter',
@@ -203,7 +204,6 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
                     ],
                   ),
                 ),
-              ],
             ],
           ),
         );
@@ -224,7 +224,6 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
               occupe: _busy,
               onTap: _export,
             ),
-            const Divider(height: 1),
             Padding(
               padding: NuitBulle.dans,
               child: Column(

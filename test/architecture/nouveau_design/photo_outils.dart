@@ -3,7 +3,9 @@
 // quelque chose déborde ou se casse.
 //
 // Avec SORTIE=<dossier>, il enregistre aussi les photos, à comparer aux
-// maquettes de docs/refonte. NOUVEAU=0 : l'ancien dessin.
+// maquettes de docs/refonte. NOUVEAU=0 : l'ancien dessin. RELEVE=1 : à la place
+// des photos, la liste des textes, icônes, fonds et traits, à comparer à celle
+// de la maquette (docs/refonte/outils/releve.js).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -20,6 +22,8 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+
+import 'releve_outils.dart';
 
 const _cle = Key('photo');
 
@@ -213,6 +217,20 @@ Future<void> photo(WidgetTester t, String nom) async {
   expect(t.takeException(), isNull, reason: nom);
   final sortie = _sortie;
   if (sortie == null) return;
+  if (_env['RELEVE'] != null) {
+    // Toute la page d'un coup, aussi haute que le relevé de la maquette.
+    final avant = t.view.physicalSize;
+    t.view.physicalSize = Size(avant.width, 3000 * 2);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    Directory(sortie).createSync(recursive: true);
+    File('$sortie/$nom.json').writeAsStringSync(releve(find.byKey(_cle)));
+    t.view.physicalSize = avant;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    t.takeException();
+    return;
+  }
   final b = t.renderObject<RenderRepaintBoundary>(find.byKey(_cle));
   await t.runAsync(() async {
     final image = await b.toImage(pixelRatio: 2);

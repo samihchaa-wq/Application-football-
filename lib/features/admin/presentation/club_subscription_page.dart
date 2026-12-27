@@ -72,10 +72,12 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
         centre: true,
         enfants: [
           NuitSeule(
-            icone: NuitIcones.sansReseau,
+            icone: NuitIcones.erreur,
+            ton: NuitTon.petit,
+            ecart: 34,
             titre: 'Impossible de charger l’abonnement',
             texte: 'Vérifie ta connexion, puis réessaie.',
-            bouton: NuitBouton.noir(
+            bouton: NuitBouton.rouge(
               'Réessayer',
               occupe: abonnement.isLoading,
               onTap: _reload,
@@ -98,29 +100,51 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
           NuitBulle(
             key: const Key('club-payment-return'),
             teinte: paye ? NuitTeinte.vert : NuitTeinte.ardoise,
-            interieur: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             child: Semantics(
               liveRegion: true,
-              child: Row(
+              child: Stack(
                 children: [
-                  Icon(paye ? NuitIcones.valide : NuitIcones.info, size: 26),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      !paye
-                          ? 'Paiement annulé\u00A0: rien n’a été débité.'
-                          : upToDate
-                              ? 'Merci\u00A0! Ton paiement est reçu.'
-                              : 'Merci\u00A0! Paiement reçu. L’abonnement se '
-                                  'met à jour dans quelques instants.',
-                      style: NuitTexte.texte,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      12,
+                      paye && !upToDate ? 66 : 14,
+                      12,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          paye ? NuitIcones.valide : NuitIcones.info,
+                          size: 26,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            !paye
+                                ? 'Paiement annulé\u00A0: rien n’a été débité.'
+                                : upToDate
+                                    ? 'Merci\u00A0! Ton paiement est reçu.'
+                                    : 'Merci\u00A0! Paiement reçu. '
+                                        'L’abonnement se met à jour dans '
+                                        'quelques instants.',
+                            style: NuitTexte.texte,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (paye && !upToDate)
-                    NuitIcone(
-                      NuitIcones.recharger,
-                      nom: 'Actualiser',
-                      onTap: _reload,
+                    Positioned(
+                      top: 0,
+                      right: 8,
+                      bottom: 0,
+                      child: Center(
+                        child: NuitIcone(
+                          NuitIcones.recharger,
+                          nom: 'Actualiser',
+                          onTap: _reload,
+                        ),
+                      ),
                     ),
                 ],
               ),

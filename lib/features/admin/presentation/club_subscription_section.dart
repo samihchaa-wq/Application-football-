@@ -1,6 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_bubble.dart';
@@ -121,15 +122,13 @@ class ClubStorageCard extends ConsumerWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ClipRRect(
+                  LinearProgressIndicator(
+                    key: const Key('club-storage-usage'),
+                    value: value.ratio,
+                    minHeight: 8,
+                    color: plein ? NuitCouleurs.ambre : NuitCouleurs.encre,
+                    backgroundColor: NuitCouleurs.sol,
                     borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      key: const Key('club-storage-usage'),
-                      value: value.ratio,
-                      minHeight: 8,
-                      color: plein ? NuitCouleurs.ambre : NuitCouleurs.encre,
-                      backgroundColor: NuitCouleurs.sol,
-                    ),
                   ),
                   const SizedBox(height: 9),
                   Text(
@@ -203,9 +202,9 @@ class _SubscriptionCard extends StatelessWidget {
         _ => true,
       };
 
-  bool get _renewalDue => subscription.renewalDueBy(DateTime.now());
+  bool get _renewalDue => subscription.renewalDueBy(ServerClock.now());
 
-  bool get _expired => subscription.expiredBy(DateTime.now());
+  bool get _expired => subscription.expiredBy(ServerClock.now());
 
   /// Rappel de la suspension automatique, seulement quand elle approche.
   String? get _suspensionWarning {
@@ -221,7 +220,7 @@ class _SubscriptionCard extends StatelessWidget {
 
   /// Ce qui va se passer, dans l'ordre. Une date passée n'y est plus.
   List<(DateTime, String)> get _suite {
-    final maintenant = DateTime.now();
+    final maintenant = ServerClock.now();
     final essai = subscription.trialEndsAt;
     final enEssai = subscription.state == ClubSubscriptionState.trial ||
         subscription.state == ClubSubscriptionState.trialEnding;
@@ -324,17 +323,17 @@ class _SubscriptionCard extends StatelessWidget {
                   Text(dit, style: NuitTexte.texte.enGris),
                 ],
                 const SizedBox(height: 12),
-                Text.rich(
-                  TextSpan(
+                MergeSemantics(
+                  child: Row(
+                    key: const Key('club-subscription-total'),
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      TextSpan(text: prix, style: NuitTexte.grand.enGris),
-                      TextSpan(
-                        text: '  par an',
-                        style: NuitTexte.texte.enGris,
-                      ),
+                      Text(prix, style: NuitTexte.grand.enFort.enGris),
+                      const SizedBox(width: 8),
+                      Text('par an', style: NuitTexte.texte.enGris),
                     ],
                   ),
-                  key: const Key('club-subscription-total'),
                 ),
                 Text(
                   'Le même prix, quel que soit le nombre de joueurs.',
@@ -360,9 +359,7 @@ class _SubscriptionCard extends StatelessWidget {
               ],
             ),
           ),
-          if (payer ||
-              subscription.state == ClubSubscriptionState.canceled) ...[
-            const Divider(height: 1),
+          if (payer || subscription.state == ClubSubscriptionState.canceled)
             NuitLigne(
               key: const Key('support-contact-button'),
               icone: NuitIcones.mail,
@@ -372,7 +369,6 @@ class _SubscriptionCard extends StatelessWidget {
                 SupportContact.mailtoUri('Abonnement Petit Filet'),
               ),
             ),
-          ],
         ],
       ),
     );

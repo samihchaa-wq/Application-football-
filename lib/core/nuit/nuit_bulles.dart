@@ -302,6 +302,7 @@ class NuitLigne extends StatelessWidget {
     this.iconeFin = NuitIcones.suiv,
     this.occupe = false,
     this.couleurEtat = NuitCouleurs.gris,
+    this.etatFort = false,
     super.key,
   });
 
@@ -313,6 +314,9 @@ class NuitLigne extends StatelessWidget {
   final String? dit;
   final String? etat;
   final Color couleurEtat;
+
+  /// Un prix, un total : en gras.
+  final bool etatFort;
 
   /// À la fin de la ligne, à la place du chevron.
   final Widget? apres;
@@ -356,7 +360,8 @@ class NuitLigne extends StatelessWidget {
               child: Text(
                 etat!,
                 textAlign: TextAlign.right,
-                style: NuitTexte.texte.copyWith(color: couleurEtat),
+                style: (etatFort ? NuitTexte.texte.enFort : NuitTexte.texte)
+                    .copyWith(color: couleurEtat),
               ),
             ),
           ],
@@ -365,8 +370,11 @@ class NuitLigne extends StatelessWidget {
             const SizedBox(width: 12),
             if (occupe)
               const NuitAttend()
+            // Le chevron est discret ; une autre icône dit ce qui se passe.
+            else if (iconeFin == NuitIcones.suiv)
+              Icon(iconeFin, size: 22, color: NuitCouleurs.gris)
             else
-              Icon(iconeFin, size: 22, color: NuitCouleurs.gris),
+              Icon(iconeFin, size: 24, color: NuitCouleurs.encre),
           ],
         ],
       ),
@@ -455,6 +463,18 @@ class NuitAvis extends StatelessWidget {
       );
 }
 
+/// Comment la maquette d'un écran écrit sa bulle seule.
+enum NuitTon {
+  /// Un grand titre, puis une phrase grise.
+  gris,
+
+  /// Un grand titre, puis une phrase claire.
+  clair,
+
+  /// Un titre à la taille de la phrase, claire, juste dessous.
+  petit,
+}
+
 /// Rien à montrer, une panne : une phrase, ce qu'on peut faire, un bouton.
 class NuitSeule extends StatelessWidget {
   const NuitSeule({
@@ -462,18 +482,26 @@ class NuitSeule extends StatelessWidget {
     this.icone,
     this.texte,
     this.bouton,
+    this.ton = NuitTon.gris,
+    this.ecart = 14,
     super.key,
   });
 
   const NuitSeule.attend({this.titre = 'Un instant…', super.key})
       : icone = null,
         texte = null,
-        bouton = null;
+        bouton = null,
+        ton = NuitTon.gris,
+        ecart = 14;
 
   final IconData? icone;
   final String titre;
   final String? texte;
   final Widget? bouton;
+  final NuitTon ton;
+
+  /// Entre la phrase et le bouton.
+  final double ecart;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -487,19 +515,27 @@ class NuitSeule extends StatelessWidget {
               else
                 Icon(icone, size: 30),
               const SizedBox(height: 8),
-              Text(titre, style: NuitTexte.grand, textAlign: TextAlign.center),
+              Text(
+                titre,
+                style: ton == NuitTon.petit
+                    ? NuitTexte.texte.enDemi
+                    : NuitTexte.grand,
+                textAlign: TextAlign.center,
+              ),
               if (texte != null) ...[
-                const SizedBox(height: 6),
+                if (ton != NuitTon.petit) const SizedBox(height: 6),
                 NuitEquilibre(
                   child: Text(
                     texte!,
-                    style: NuitTexte.texte.enGris,
+                    style: ton == NuitTon.gris
+                        ? NuitTexte.texte.enGris
+                        : NuitTexte.texte,
                     textAlign: TextAlign.center,
                   ),
                 ),
               ],
               if (bouton != null) ...[
-                const SizedBox(height: 14),
+                SizedBox(height: ecart),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minWidth: 200),
                   child: IntrinsicWidth(child: bouton),

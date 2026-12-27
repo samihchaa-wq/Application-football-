@@ -149,6 +149,7 @@ class ClubInvoicesList extends ConsumerWidget {
           dit: dit,
           etat: formatEuros(prix),
           couleurEtat: NuitCouleurs.encre,
+          etatFort: true,
           iconeFin: NuitIcones.telecharger,
           onTap: onTap,
         );

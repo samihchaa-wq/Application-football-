@@ -205,6 +205,7 @@ class NuitCoche extends StatelessWidget {
     this.dit,
     this.marge = 0,
     this.avant,
+    this.gauche = false,
     super.key,
   });
 
@@ -216,10 +217,34 @@ class NuitCoche extends StatelessWidget {
 
   /// Une photo, avant le texte.
   final Widget? avant;
+
+  /// La case avant la phrase, au lieu d'après.
+  final bool gauche;
   final String? dit;
   final bool valeur;
   final bool ronde;
   final ValueChanged<bool>? onChange;
+
+  Widget _case(BuildContext context) => Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: valeur ? NuitCouleurs.rouge : null,
+          border:
+              valeur ? null : Border.all(color: NuitCouleurs.bord, width: 2),
+          borderRadius: BorderRadius.circular(ronde ? 13 : 8),
+        ),
+        child: AnimatedScale(
+          scale: valeur ? 1 : 0,
+          duration: NuitMouvement.dureeDe(context),
+          curve: NuitMouvement.ressort,
+          child: const Icon(
+            NuitIcones.check,
+            size: 20,
+            color: Colors.white,
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -245,29 +270,15 @@ class NuitCoche extends StatelessWidget {
                         avant!,
                         const SizedBox(width: 12),
                       ],
+                      if (gauche) ...[
+                        _case(context),
+                        const SizedBox(width: 12)
+                      ],
                       Expanded(child: _Mots(texte, dit)),
-                      const SizedBox(width: 12),
-                      Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: valeur ? NuitCouleurs.rouge : null,
-                          border: valeur
-                              ? null
-                              : Border.all(color: NuitCouleurs.bord, width: 2),
-                          borderRadius: BorderRadius.circular(ronde ? 13 : 8),
-                        ),
-                        child: AnimatedScale(
-                          scale: valeur ? 1 : 0,
-                          duration: NuitMouvement.dureeDe(context),
-                          curve: NuitMouvement.ressort,
-                          child: const Icon(
-                            NuitIcones.check,
-                            size: 20,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
+                      if (!gauche) ...[
+                        const SizedBox(width: 12),
+                        _case(context)
+                      ],
                     ],
                   ),
                 ),
