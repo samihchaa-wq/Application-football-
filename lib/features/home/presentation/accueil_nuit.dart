@@ -404,7 +404,8 @@ class _Prochain extends ConsumerWidget {
       etat: etat,
       dit: _dit(etat, tableau),
       titre: enCours ? 'En direct' : 'Prochain match',
-      droite: match.calendarTypeLabel,
+      // « Match entre nous » est déjà écrit à la place des équipes.
+      droite: match.isInternal ? '' : match.calendarTypeLabel,
       direct: enCours,
       surTouche: enCours && !direct
           ? compo.surTouche

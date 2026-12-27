@@ -287,6 +287,28 @@ void main() {
     expect(t.element(find.byType(Pelouse)), same(pelouse));
   });
 
+  photographie('« Match entre nous » n’est écrit qu’une fois', (t) async {
+    await ouvre(
+      t,
+      ListeDesMatchs([unMatch('m', _heure * 48, '', type: 'entre_nous')]),
+    );
+    expect(find.text('Match entre nous'), findsOneWidget);
+    await photo(t, 'entre-nous-accueil');
+  });
+
+  photographie('Dernier match sans score : on dit pourquoi', (t) async {
+    await ouvre(
+      t,
+      ListeDesMatchs([
+        unMatch('m', _heure * 48, 'AS Montcornu'),
+        unMatch('d', _heure * -48, 'FC Pont-Merlan'),
+      ]),
+    );
+    expect(find.text('Dernier match'), findsOneWidget);
+    expect(find.text('Résultat en attente'), findsOneWidget);
+    await photo(t, 'score-attendu');
+  });
+
   photographie('« Rendez-vous » est juste sous l’adresse', (t) async {
     await ouvre(
       t,

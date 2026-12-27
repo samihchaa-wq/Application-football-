@@ -915,13 +915,20 @@ class _Dernier extends ConsumerWidget {
                           style: NuitTexte.texte.enDemi,
                         ),
                         if (connu) Center(child: texteScore),
-                      ] else
+                      ] else ...[
                         _Equipes(
                           aGauche: match.isHome ? ClubIdentity.name : autre,
                           aDroite: match.isHome ? autre : ClubIdentity.name,
                           largeurMilieu: _largeur(context, score, styleScore),
                           milieu: texteScore,
                         ),
+                        if (!connu)
+                          Text(
+                            'Résultat en attente',
+                            textAlign: TextAlign.center,
+                            style: NuitTexte.petit.enGris,
+                          ),
+                      ],
                       if (adresse.isNotEmpty)
                         _ToucheLarge(child: _Adresse(adresse, petit: true)),
                       NuitHauteur(
