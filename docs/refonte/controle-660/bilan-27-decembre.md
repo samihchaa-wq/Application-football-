@@ -10,6 +10,9 @@ La fusion attend le « oui » de Samih. Elle publie l'appli et applique six chan
 - **112 points du lot 1** relus un par un : [bilan](../audit/lot-1-bilan.md).
 - **Accueil et ses 22 moments**, dans un vrai navigateur, terrain 3D compris.
 - **Brésilienne V9** : les cinq essais du jonglage et celui du passage vers le match. Elle contient les V5 à V8 ; ne pas les réappliquer.
+- **Toutes les pages ouvertes** dans un vrai navigateur, comme joueur puis comme coach, sur un club d'essai local : aucune erreur.
+- **Ancien design comparé à la version en ligne**, page par page : deux différences seulement, le texte de confidentialité et « Maillot 1 ».
+- **Tous les essais, relancés sur la version livrée** : 2 905 pour l'appli, 3 914 pour la base (base neuve, avec les six changements), 288 pour les fonctions serveur.
 
 ## Ce qui a été corrigé depuis la revue du matin
 
