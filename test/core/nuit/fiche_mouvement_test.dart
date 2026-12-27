@@ -18,7 +18,7 @@ void main() {
       await t.pumpWidget(MaterialApp(
         home: Scaffold(body: match ? NuitCadreMatch(child: bloc) : bloc),
       ));
-      expect(t.getSize(find.byType(NuitBouton)).height, match ? 48 : 50);
+      expect(t.getSize(find.byType(NuitBouton)).height, 50);
       final titre = t.widget<Text>(find.text('Journal'));
       expect(titre.style?.fontSize, match ? 15 : 18);
       await t.tap(find.text('Journal'));

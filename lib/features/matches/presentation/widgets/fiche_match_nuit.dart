@@ -318,10 +318,50 @@ class VoirListeNuit extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => NuitBulle(
-        child: NuitLignes([
-          NuitLigne(nom: 'Voir la liste d’attente', onTap: onTap),
-        ]),
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          NuitMesures.espace,
+          0,
+          NuitMesures.espace,
+          NuitMesures.espace,
+        ),
+        child: MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: NuitAppui(
+              onTap: onTap,
+              echelle: 1,
+              rayon: 24,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: NuitTeinte.ardoise.fond,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 6, 9, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Voir la liste d’attente',
+                            style: NuitTexte.texte,
+                          ),
+                        ),
+                        const Icon(
+                          NuitIcones.suiv,
+                          size: 22,
+                          color: NuitCouleurs.gris,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       );
 }
 
@@ -350,6 +390,11 @@ class MaReponseNuit extends ConsumerWidget {
       return null;
     }
     final reponse = ref.watch(myMatchAvailabilityProvider(matchId));
+    // Rien ne se lit : l'onglet le dit déjà, avec son bouton « Réessayer ».
+    if (reponse.hasError &&
+        ref.watch(matchDetailedInfoProvider(matchId)).hasError) {
+      return null;
+    }
     final mienne = reponse.valueOrNull;
     final indisponible = mienne != null && mienne.isUnavailablePeriod;
     final ouverture = mienne?.opensAt.toUtc() ??

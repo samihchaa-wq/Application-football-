@@ -9,6 +9,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/match_encounter_route.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/weather/presentation/match_weather_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -182,7 +183,9 @@ extension on MatchInfoTab {
               ),
               NuitBouton.rouge(
                 'Réessayer',
-                onTap: () => ref.invalidate(matchDetailedInfoProvider(matchId)),
+                onTap: () => ref
+                  ..invalidate(matchDetailedInfoProvider(matchId))
+                  ..invalidate(myMatchAvailabilityProvider(matchId)),
               ),
             ],
           ),
@@ -369,13 +372,18 @@ class _RencontreNuit extends StatelessWidget {
                   Text(
                     nuitJourEnMots(date.toClub(), annee: true),
                     textAlign: TextAlign.center,
-                    style: NuitTexte.petit,
+                    style: NuitTexte.petit.copyWith(height: 18 / 15),
                   ),
                 Text(
                   rencontre.scoreLabel.replaceAll('–', ' – '),
-                  style: NuitTexte.grand.enFort.copyWith(color: couleur),
+                  style: NuitTexte.grand.enFort
+                      .copyWith(color: couleur, height: 29 / 24),
                 ),
-                Text(mot, style: NuitTexte.petit.copyWith(color: couleur)),
+                Text(
+                  mot,
+                  style:
+                      NuitTexte.petit.copyWith(color: couleur, height: 18 / 15),
+                ),
               ],
             ),
           ),

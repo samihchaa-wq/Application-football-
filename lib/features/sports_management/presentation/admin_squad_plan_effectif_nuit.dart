@@ -93,6 +93,9 @@ extension on _EffectifAvatarColumn {
   }
 }
 
+/// La hauteur des quatre commandes en haut de l'effectif.
+const _hautCommande = 48.0;
+
 extension on _AdminSquadPlanPageState {
   /// L'onglet Effectif du nouveau design : le panneau, puis les groupes.
   Widget _effectifNuit(
@@ -105,6 +108,7 @@ extension on _AdminSquadPlanPageState {
         : _reminders!.noResponseCount;
     final invite = NuitBouton.noir(
       'Ajouter un invité',
+      haut: _hautCommande,
       onTap: _locked ? null : _addGuest,
     );
     final tous = aRelancer == 0
@@ -133,12 +137,14 @@ extension on _AdminSquadPlanPageState {
                     _limiteNuit(),
                     NuitBouton.noir(
                       'Liste d’attente',
+                      haut: _hautCommande,
                       onTap: () => context.push('/admin/waitlist'),
                     ),
+                    ecart: 8,
                   ),
                   const SizedBox(height: 8),
                 ],
-                if (tous == null) invite else NuitDuo(invite, tous),
+                if (tous == null) invite else NuitDuo(invite, tous, ecart: 8),
                 if (_locked)
                   const AvertiNuit(
                     'Effectif verrouillé au coup d’envoi.',
@@ -164,7 +170,7 @@ extension on _AdminSquadPlanPageState {
   Widget _limiteNuit() => Opacity(
         opacity: _locked ? .45 : 1,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 50),
+          constraints: const BoxConstraints(minHeight: _hautCommande),
           padding: const EdgeInsets.fromLTRB(14, 6, 7, 6),
           decoration: BoxDecoration(
             color: NuitCouleurs.sol,
@@ -240,7 +246,7 @@ class _RelancerTous extends StatelessWidget {
         child: NuitAppui(
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 50),
+            constraints: const BoxConstraints(minHeight: _hautCommande),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: NuitCouleurs.rouge,

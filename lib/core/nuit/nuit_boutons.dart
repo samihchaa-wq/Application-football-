@@ -80,6 +80,7 @@ class NuitBouton extends StatelessWidget {
     this.icone,
     this.occupe = false,
     this.large = true,
+    this.haut = 50,
     this.lecture,
     super.key,
   }) : rouge = true;
@@ -90,6 +91,7 @@ class NuitBouton extends StatelessWidget {
     this.icone,
     this.occupe = false,
     this.large = true,
+    this.haut = 50,
     this.lecture,
     super.key,
   }) : rouge = false;
@@ -104,6 +106,9 @@ class NuitBouton extends StatelessWidget {
 
   /// Prend toute la largeur ; sinon, celle de son texte.
   final bool large;
+
+  /// Sa hauteur, tant que son texte tient sur une ligne.
+  final double haut;
 
   /// Ce que dit le lecteur d'écran, si le texte ne suffit pas.
   final String? lecture;
@@ -123,9 +128,7 @@ class NuitBouton extends StatelessWidget {
           child: ExcludeSemantics(
             child: Container(
               width: large ? double.infinity : null,
-              constraints: BoxConstraints(
-                minHeight: NuitCadreMatch.present(context) ? 48 : 50,
-              ),
+              constraints: BoxConstraints(minHeight: haut),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
               decoration: BoxDecoration(
                 color: rouge ? NuitCouleurs.rouge : NuitCouleurs.sol,
@@ -161,10 +164,11 @@ class NuitBouton extends StatelessWidget {
 
 /// Deux boutons côte à côte : noir à gauche pour renoncer, rouge à droite.
 class NuitDuo extends StatelessWidget {
-  const NuitDuo(this.gauche, this.droite, {super.key});
+  const NuitDuo(this.gauche, this.droite, {this.ecart = 10, super.key});
 
   final Widget gauche;
   final Widget droite;
+  final double ecart;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +179,7 @@ class NuitDuo extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
-        children: [gauche, const SizedBox(height: 10), droite],
+        children: [gauche, SizedBox(height: ecart), droite],
       );
     }
     return IntrinsicHeight(
@@ -183,7 +187,7 @@ class NuitDuo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: gauche),
-          const SizedBox(width: 10),
+          SizedBox(width: ecart),
           Expanded(child: droite),
         ],
       ),

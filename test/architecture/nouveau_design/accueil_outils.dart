@@ -1,8 +1,11 @@
 // L'accueil d'un faux club, avec les gens et les matchs des maquettes. Le
 // terrain est le dessin simple : celui en 3D n'existe que dans un navigateur.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:petit_filet/app/shell/app_shell.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
@@ -23,16 +26,26 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
+import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
+import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
+import 'package:petit_filet/features/sports_management/data/player_identity_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_match_finalization_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
+import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
+import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
+import 'package:petit_filet/features/weather/data/match_weather_repository.dart';
+import 'package:petit_filet/features/weather/domain/match_weather.dart';
+
+import 'effectif_outils.dart';
 
 const tilleuls = 'Stade des Tilleuls, 4 rue du Lavoir';
 const moulin = 'Stade Émile-Roux, 12 route du Moulin';
@@ -44,7 +57,8 @@ void onEst(DateTime quand) {
   addTearDown(ServerClock.reset);
 }
 
-/// Un match à [dans] d'ici. [scoreDirect] : celui du direct, sans compte rendu.
+/// Un match à [dans] d'ici, ou à [quand] pile. [scoreDirect] : celui du
+/// direct, sans compte rendu.
 MatchModel unMatch(
   String id,
   Duration dans,
@@ -58,19 +72,21 @@ MatchModel unMatch(
   (int, int)? scoreDirect,
   DateTime? rdv,
   String? maillot,
+  String type = 'championnat',
+  DateTime? quand,
 }) =>
     MatchModel(
       id: id,
       seasonId: 's',
       opponentId: 'o',
-      kickoffAt: ServerClock.now().add(dans),
+      kickoffAt: quand ?? ServerClock.now().add(dans),
       isHome: chezNous,
       plannedDurationMinutes: 90,
       status: nous == null ? 'a_venir' : 'termine',
       ownScore: nous,
       opponentScore: eux,
       opponentName: autre,
-      matchType: 'championnat',
+      matchType: type,
       championshipRound: journee,
       address: adresse,
       meetingAt: rdv,
@@ -161,9 +177,41 @@ class _Auth extends StateNotifier<AuthState> implements AuthController {
   dynamic noSuchMethod(Invocation i) => null;
 }
 
+/// La page du match [id], ouverte sur l'onglet [section], avec la barre du bas.
+GoRouter pageDuMatch(String id, String section) => GoRouter(
+      initialLocation: '/matches/$id/lineup?section=$section',
+      routes: [
+        ShellRoute(
+          builder: (_, state, child) => Scaffold(
+            body: SafeArea(child: child),
+            bottomNavigationBar:
+                ShellBottomNav(selectedIndex: 1, onSelect: (_) {}),
+          ),
+          routes: [
+            GoRoute(
+              path: '/matches',
+              builder: (_, __) => const SizedBox(),
+              routes: [
+                GoRoute(
+                  path: ':matchId/lineup',
+                  builder: (_, state) => MatchLineupPage(
+                    matchId: state.pathParameters['matchId']!,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+
 /// Les données de l'accueil et de la fiche d'un match. [presents] sur [places]
 /// places. [guide] : le club est tout neuf, et son administrateur regarde.
-/// [absence] : le joueur s'est déclaré indisponible.
+/// [absence] : le joueur s'est déclaré indisponible. [pronos] : là où le prono
+/// se lit et s'enregistre. [details] : ce qu'on sait de l'adversaire.
+/// [effectif] : qui joue, vu par un responsable si [admin]. [temps] : la
+/// météo du match. [coupe] : pas de réseau, les infos du match et la réponse ne
+/// se lisent pas.
 List<Override> reglagesAccueil(
   ListeDesMatchs liste, {
   ValueListenable<MatchLiveStateBundle>? direct,
@@ -177,12 +225,28 @@ List<Override> reglagesAccueil(
   (DateTime, DateTime)? absence,
   List<MatchEncounter> rencontres = const [],
   bool meteo = true,
+  PredictionsRepository? pronos,
+  MatchDetailsData? details,
+  UnEffectif? effectif,
+  bool admin = false,
+  MatchWeather? temps,
+  bool Function()? coupe,
 }) {
   final enDirect = direct ?? ValueNotifier(unDirect('not_started'));
   MatchModel de(String id) => liste.state.matches.firstWhere((m) => m.id == id);
   return [
     authControllerProvider.overrideWith((ref) => _Auth()),
-    isAdminViewProvider.overrideWithValue(guide != null || abonnement != null),
+    isAdminViewProvider
+        .overrideWithValue(admin || guide != null || abonnement != null),
+    if (effectif != null) ...[
+      sportWaitlistRepositoryProvider.overrideWithValue(effectif),
+      matchCompositionRepositoryProvider.overrideWithValue(UneCompo()),
+      internalMatchCompositionRepositoryProvider
+          .overrideWithValue(UneCompoEntreNous()),
+      playerPositionArchiveProvider.overrideWith((ref) async => const {}),
+      sportMatchFinalizationRepositoryProvider
+          .overrideWithValue(UnRenduVide(effectif)),
+    ],
     clubSubscriptionProvider.overrideWith((ref) async => abonnement),
     clubStartGuideHiddenProvider.overrideWith((ref) async => guide == null),
     if (guide != null)
@@ -212,8 +276,9 @@ List<Override> reglagesAccueil(
     ),
     matchLiveStateProvider.overrideWith(() => _Direct(enDirect)),
     matchLiveRepositoryProvider.overrideWithValue(_LectureDuDirect(enDirect)),
-    myMatchAvailabilityProvider.overrideWith(
-      (ref, id) async => MatchAvailability(
+    myMatchAvailabilityProvider.overrideWith((ref, id) async {
+      if (coupe?.call() ?? false) throw 'pas de réseau';
+      return MatchAvailability(
         matchId: id,
         participantId: 'moi',
         seasonPlayerId: 'sp',
@@ -230,34 +295,43 @@ List<Override> reglagesAccueil(
         compositionState: 'draft',
         unavailabilityStartsOn: absence?.$1,
         unavailabilityEndsOn: absence?.$2,
-      ),
-    ),
+      );
+    }),
     matchAvailabilityBoardProvider.overrideWith(
       (ref, id) async => MatchAvailabilityBoard.fromRpc({
         'match_id': id,
         'kickoff_at': de(id).kickoffAt.toIso8601String(),
         'availability_opens_at':
             ServerClock.now().add(ouvreDans).toIso8601String(),
-        'squad_size_limit': places,
+        'squad_size_limit': effectif?.limite ?? places,
         'convocation_state': 'published',
-        'players': [
-          for (var i = 0; i < presents; i++)
-            {
-              'participant_id': i == 0 && repond ? 'moi' : 'p$i',
-              'first_name': 'Joueur $i',
-              'last_name': 'X',
-              'status': 'available',
-              'convocation_status': 'convoked',
-            },
-        ],
+        'players': effectif?.joueurs ??
+            [
+              for (var i = 0; i < presents; i++)
+                {
+                  'participant_id': i == 0 && repond ? 'moi' : 'p$i',
+                  'first_name': 'Joueur $i',
+                  'last_name': 'X',
+                  'status': 'available',
+                  'convocation_status': 'convoked',
+                },
+            ],
       }),
     ),
+    if (temps != null)
+      matchWeatherProvider.overrideWith((ref, id) => Stream.value(temps)),
     avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
     matchKitSnapshotProvider.overrideWith((ref, id) async => null),
-    inlineMatchPredictionProvider.overrideWith((ref, id) async => null),
+    if (pronos != null)
+      predictionsRepositoryProvider.overrideWithValue(pronos)
+    else
+      inlineMatchPredictionProvider.overrideWith((ref, id) async => null),
     sportMotmVoteProvider
         .overrideWith((ref, id) async => id == vote?.matchId ? vote : null),
-    matchDetailsProvider.overrideWith((ref, id) => Future.error('sans fiche')),
+    matchDetailsProvider.overrideWith(
+      (ref, id) =>
+          details == null ? Future.error('sans fiche') : Future.value(details),
+    ),
     publishedMatchCompositionProvider.overrideWith((ref, id) async => null),
     matchGoalActionsProvider.overrideWith((ref, id) async => const []),
     matchCoreProvider.overrideWith(
@@ -276,6 +350,7 @@ List<Override> reglagesAccueil(
       ),
     ),
     matchDetailedInfoProvider.overrideWith((ref, id) async {
+      if (coupe?.call() ?? false) throw 'pas de réseau';
       final info = await ref.watch(matchInfoProvider(id).future);
       return MatchInfo(
         kickoffAt: info.kickoffAt,

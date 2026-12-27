@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/weather/data/match_weather_repository.dart';
 import 'package:petit_filet/features/weather/domain/match_weather.dart';
 import 'package:flutter/material.dart';
@@ -19,14 +20,14 @@ class MatchWeatherCard extends ConsumerWidget {
   final DateTime kickoffAt;
   final int plannedDurationMinutes;
 
-  /// Injection uniquement utile aux tests : en production l'heure du terminal
-  /// sert seulement à décider si la carte J-6 doit être visible. Le serveur
-  /// reste la source de vérité pour les appels météo et leur cadence.
+  /// Injection uniquement utile aux tests : en production l'heure du club sert
+  /// seulement à décider si la carte J-6 doit être visible. Le serveur reste la
+  /// source de vérité pour les appels météo et leur cadence.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final current = now ?? DateTime.now();
+    final current = now ?? ServerClock.now();
     final opensAt = matchFeaturesOpenAt(kickoffAt);
     if (current.isBefore(opensAt) || !current.isBefore(kickoffAt)) {
       return const SizedBox.shrink();

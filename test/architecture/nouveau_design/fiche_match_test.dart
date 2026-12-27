@@ -2,15 +2,13 @@
 // (docs/refonte/valides/2-fiche-match.html).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:petit_filet/app/shell/app_shell.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
-import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
+import 'package:petit_filet/features/weather/domain/match_weather.dart';
 
 import 'accueil_outils.dart';
 import 'photo_outils.dart';
@@ -53,10 +51,15 @@ void main() {
     DateTime? quand,
     String autre = 'AS Montcornu',
     String adresse = tilleuls,
-    int journee = 12,
+    int? journee = 12,
     bool repond = false,
     (DateTime, DateTime)? absence,
     List<MatchEncounter>? rencontres,
+    String type = 'championnat',
+    bool chezNous = true,
+    bool Function()? coupe,
+    MatchWeather? temps,
+    DateTime? ouverture,
   }) async {
     final match = quand ?? _le(2027, 1, 10, 10);
     onEst(jour ?? _le(2027, 1, 5, 12));
@@ -72,13 +75,22 @@ void main() {
               autre,
               journee: journee,
               adresse: adresse,
-              rdv: match.subtract(const Duration(minutes: 45)),
-              maillot: JerseyOption.france.id,
+              quand: match,
+              chezNous: chezNous,
+              type: type,
+              rdv: ouverture == null
+                  ? match.subtract(const Duration(minutes: 45))
+                  : null,
+              maillot: ouverture == null ? JerseyOption.france.id : null,
             ),
           ]),
           repond: repond,
           absence: absence,
-          meteo: false,
+          meteo: temps != null,
+          temps: temps,
+          ouvreDans: ouverture?.difference(ServerClock.now()) ??
+              const Duration(days: -1),
+          coupe: coupe,
           rencontres: rencontres ??
               [
                 _contre(3, 1, _le(2026, 9, 20)),
@@ -86,32 +98,7 @@ void main() {
                 _contre(0, 0, _le(2025, 10, 5)),
               ],
         ),
-        routeur: GoRouter(
-          initialLocation: '/matches/m12/lineup?section=info',
-          routes: [
-            ShellRoute(
-              builder: (_, state, child) => Scaffold(
-                body: SafeArea(child: child),
-                bottomNavigationBar:
-                    ShellBottomNav(selectedIndex: 1, onSelect: (_) {}),
-              ),
-              routes: [
-                GoRoute(
-                  path: '/matches',
-                  builder: (_, __) => const SizedBox(),
-                  routes: [
-                    GoRoute(
-                      path: ':matchId/lineup',
-                      builder: (_, state) => MatchLineupPage(
-                        matchId: state.pathParameters['matchId']!,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
+        routeur: pageDuMatch('m12', 'info'),
       ),
     );
     await attends(t);
@@ -124,6 +111,77 @@ void main() {
       expect(find.text('Dernières rencontres'), findsOneWidget);
       await photo(t, repond ? 'fiche-info' : 'fiche-pas');
     }
+  });
+
+  photographie('Avec la météo', (t) async {
+    final match = _le(2027, 1, 10, 10);
+    await ouvre(
+      t,
+      repond: true,
+      temps: MatchWeather(
+        matchId: 'm12',
+        forecastFor: match,
+        latitude: 0,
+        longitude: 0,
+        geocodedAddress: tilleuls,
+        hourlyForecast: const [],
+        fetchedAt: match,
+        weatherCode: 2,
+        temperature: 8,
+        apparentTemperature: 6,
+        precipitationProbability: 20,
+        windSpeed: 14,
+        humidity: 71,
+        windGusts: 31,
+      ),
+    );
+    expect(find.text('Météo au coup d’envoi'), findsOneWidget);
+    await photo(t, 'fiche-meteo');
+  });
+
+  photographie('Match amical, encore loin', (t) async {
+    await ouvre(
+      t,
+      quand: _le(2027, 2, 7, 15),
+      autre: 'US Carvannes',
+      adresse: moulin,
+      journee: null,
+      type: 'amical',
+      chezNous: false,
+      rencontres: const [],
+      ouverture: _le(2027, 2, 1, 12),
+    );
+    // Il n'y a qu'Info : aucun onglet.
+    expect(find.text('Effectif'), findsNothing);
+    expect(find.text('Ouverture le 1er février à 12h00'), findsOneWidget);
+    await photo(t, 'fiche-loin');
+  });
+
+  photographie('Match entre nous, puis pas de réseau', (t) async {
+    await ouvre(
+      t,
+      repond: true,
+      type: 'entre_nous',
+      journee: null,
+      rencontres: const [],
+    );
+    expect(find.text('Match entre nous'), findsOneWidget);
+    expect(find.text('Prono'), findsNothing);
+    expect(find.textContaining('rencontre'), findsNothing);
+    await photo(t, 'fiche-entre');
+
+    await t.pumpWidget(const SizedBox());
+    var coupe = true;
+    await ouvre(t, repond: true, coupe: () => coupe);
+    expect(find.text('Infos du match indisponibles.'), findsOneWidget);
+    expect(find.text('Présent'), findsNothing);
+    await photo(t, 'fiche-reseau');
+    // Un seul bouton, et il relit tout.
+    coupe = false;
+    await t.tap(find.text('Réessayer'));
+    await attends(t);
+    expect(find.text('Dernières rencontres'), findsOneWidget);
+    expect(find.text('Présent'), findsOneWidget);
   });
 
   photographie('Tu es indisponible', (t) async {

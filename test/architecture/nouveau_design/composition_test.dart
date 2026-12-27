@@ -14,15 +14,13 @@ import 'package:petit_filet/features/sports_management/data/internal_match_compo
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/player_identity_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
-import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/internal_match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
-import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
 
 import 'accueil_outils.dart';
+import 'effectif_outils.dart';
 import 'photo_outils.dart';
 
 ClubKit _kit(
@@ -37,122 +35,7 @@ ClubKit _kit(
       enabled: true,
     );
 
-/// Les convoqués, dans l'ordre du banc.
-MatchConvocations _convoques(List<String> noms, String gardien) =>
-    MatchConvocations(
-      matchId: 'm',
-      opponentName: '',
-      kickoffAt: _match,
-      seasonId: 's',
-      squadSizeLimit: 16,
-      publishedSquadSizeLimit: 16,
-      convocationState: 'published',
-      convocationVersion: 1,
-      hasUnpublishedChanges: false,
-      lateWithdrawalCutoffAt: null,
-      availableCount: noms.length,
-      convokedCount: noms.length,
-      notConvokedCount: 0,
-      players: [
-        for (final n in noms)
-          ConvocationPlayer(
-            participantId: n,
-            seasonPlayerId: 'sp-$n',
-            firstName: n,
-            lastName: '',
-            serverName: n,
-            availabilityStatus: 'available',
-            convocationStatus: ConvocationStatus.convoked,
-            publishedConvocationStatus: ConvocationStatus.convoked,
-            manualOverride: false,
-            waitlistPosition: null,
-            recommendedNotConvoked: false,
-            turnShouldConsume: false,
-            turnState: WaitlistTurnState.waived,
-            promotedAfterWithdrawalAt: null,
-            isGoalkeeper: n == gardien,
-          ),
-      ],
-    );
-
 final _match = ClubTime.fromWallClock(DateTime(2027, 1, 3, 10));
-
-class _Effectif implements SportWaitlistRepository {
-  _Effectif(this.convocations);
-
-  final MatchConvocations convocations;
-
-  @override
-  Future<List<AdminSportMatch>> fetchUpcomingMatches() async => [
-        AdminSportMatch(id: 'm', opponentName: '', kickoffAt: _match),
-      ];
-
-  @override
-  Future<MatchConvocations> fetchMatchConvocations(String matchId) async =>
-      convocations;
-
-  @override
-  Future<AvailabilityReminderSummary> fetchReminderSummary(String _) async =>
-      const AvailabilityReminderSummary(
-        matchId: 'm',
-        availabilityState: 'open',
-        noResponseCount: 0,
-        openSentCount: 1,
-        j3SentCount: 0,
-        j1SentCount: 0,
-        canRemind: true,
-        players: [],
-      );
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
-
-class _Compos implements MatchCompositionRepository {
-  _Compos(this.composition, this.banc);
-
-  final MatchComposition? composition;
-  final FinishedBenchHistory banc;
-
-  @override
-  Future<MatchComposition?> fetchAdminComposition(String matchId) async =>
-      composition;
-
-  @override
-  Future<MatchComposition?> fetchPublishedComposition(String matchId) async =>
-      null;
-
-  @override
-  Future<Set<String>> fetchGoalkeeperSeasonPlayerIds(List<String> _) async =>
-      const {};
-
-  @override
-  Future<Map<String, String>> fetchCanonicalPlayerIds(List<String> _) async =>
-      const {};
-
-  @override
-  Future<FinishedBenchHistory> fetchFinishedBenchHistory(String _) async =>
-      banc;
-
-  @override
-  Future<List<PlayedPosition>> fetchPlayerPositionHistory(DateTime _) async =>
-      const [];
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
-
-class _EntreNous implements InternalMatchCompositionRepository {
-  _EntreNous(this.composition);
-
-  final InternalMatchComposition? composition;
-
-  @override
-  Future<InternalMatchComposition?> fetch(String matchId) async => composition;
-
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
-}
 
 /// « GB:Yanis|DG:Maximilien… », puis le banc.
 MatchComposition _compo(String dispositif, String onze, List<String> banc) {
@@ -238,16 +121,18 @@ void main() {
         ),
         onglet: 1,
         reglages: [
-          sportWaitlistRepositoryProvider
-              .overrideWithValue(_Effectif(_convoques(joueurs, 'Yanis'))),
+          sportWaitlistRepositoryProvider.overrideWithValue(
+            UnEffectif(convoques: joueurs, gardien: 'Yanis', limite: 16)
+              ..quand = _match,
+          ),
           matchCompositionRepositoryProvider.overrideWithValue(
-            _Compos(
+            UneCompo(
               compo,
               FinishedBenchHistory(counts: fois, benchedLastTime: derniers),
             ),
           ),
           internalMatchCompositionRepositoryProvider
-              .overrideWithValue(_EntreNous(entreNous)),
+              .overrideWithValue(UneCompoEntreNous(entreNous)),
           playerPositionArchiveProvider.overrideWith((ref) async => const {}),
           matchKitSnapshotProvider.overrideWith((ref, id) async => null),
           upcomingMatchFixtureProvider.overrideWith(
