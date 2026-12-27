@@ -108,6 +108,15 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   proportionnellement**. Pas de deux colonnes.
 - Ne pas retirer de fonction sans accord ; l'ancienne interface d'admin
   d'AS Grinta est la référence.
+- **Nouveau design** (27/12) : chaque écran exactement comme sa maquette
+  (`docs/refonte`), avec toutes les fonctions, sauf les réglages que Samih a
+  retirés. Un seul rendu final, la PR #660.
+- **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
+  gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
+- **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi
+  (`docs/refonte/ETAT.md`), sans bandeau ni chaussure de couleur (27/12).
+- **Badges « jours sur l'appli »** : les quatre se font avec le nouveau
+  design, pas plus tard (27/12).
 
 ## Données et sécurité
 - Aucune écriture sur la base, les secrets ou les comptes d'AS Grinta

@@ -20,7 +20,7 @@
 
 - Jonglage : sa règle du 24 décembre n'est plus suivie. Cuisse et tête dès le premier niveau, nuque et tour du monde à 20 jours au lieu de 100.
 - Bandeau et chaussure turquoise, ajoutés sur soi et sur le plus haut niveau. Aucune trace de demande ; la phrase « Le dessin du joueur est inchangé » plus bas est fausse.
-- Séries en cours (victoires, invincibilité) : elles disparaissent, la maquette ne les montre pas.
+- Séries en cours (victoires, invincibilité) : absentes de la maquette. **Tranché le 27/12 : gardées**, dans Stats › Équipe, bulle « Séries ».
 - Les quatre badges « jours sur l'appli ».
 
 **Vérifié en plus** : remplacement avec 14 remplaçants à 320 points et texte à 160 %, jusqu'à « Changement en attente ». **Pas vérifié** : vrai téléphone, et les 127 situations sans vue directe.

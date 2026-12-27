@@ -6,6 +6,9 @@ import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
@@ -17,6 +20,37 @@ class _Compte extends Fake implements AuthRepository {
   @override
   bool get hasSession => false;
 }
+
+/// Le calendrier : vide tant que la page ne l'a pas demandé.
+class _Matchs extends StateNotifier<MatchesState> implements MatchesController {
+  _Matchs(this._joues) : super(const MatchesState());
+  final List<MatchModel> _joues;
+  @override
+  Future<void> load({
+    String? seasonId,
+    bool allSeasons = false,
+    bool forceRefresh = false,
+  }) async =>
+      state = MatchesState(matches: _joues, includesAllSeasons: allSeasons);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Des matchs joués, un par semaine, le dernier en premier.
+List<MatchModel> _joues(String resultats) => [
+      for (final (i, r) in resultats.split('').indexed)
+        MatchModel(
+          id: '$i',
+          seasonId: 's',
+          opponentId: 'o',
+          kickoffAt: DateTime(2026, 12, 20).subtract(Duration(days: 7 * i)),
+          isHome: true,
+          plannedDurationMinutes: 90,
+          status: 'termine',
+          ownScore: r == 'V' ? 2 : 1,
+          opponentScore: r == 'D' ? 2 : 1,
+        ),
+    ];
 
 PlayerStatistics _joueur(String nom, int matchs, int buts) => PlayerStatistics(
       period: StatisticsPeriod.current,
@@ -71,6 +105,8 @@ void main() {
     Object? panne,
     Size taille = const Size(390, 844),
     double texte = 1,
+    String resultats = 'VVVND',
+    List<HistoricalMatchResult> archives = const [],
   }) async {
     await tester.binding.setSurfaceSize(taille);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -82,6 +118,10 @@ void main() {
           clubModulesProvider
               .overrideWith((ref) async => const ClubModules.allEnabled()),
           openSeasonIdProvider.overrideWith((ref) async => null),
+          matchesControllerProvider
+              .overrideWith((ref) => _Matchs(_joues(resultats))),
+          allHistoricalMatchesProvider
+              .overrideWith((ref) => Stream.value(archives)),
           statisticsBadgeEmblemsProvider.overrideWith((ref) async => const {}),
           teamStatisticsPeriodProvider
               .overrideWith((ref, periode) async => _equipe),
@@ -162,6 +202,70 @@ void main() {
     );
     expect(find.text('défaite d’affilée'), findsOneWidget);
     expect(find.text('Aucune série'), findsNWidgets(2));
+  });
+
+  for (final (resultats, dit) in const [
+    ('VVV', 'En ce moment\u00A0: 3 victoires d’affilée'),
+    (
+      'VVNVND',
+      'En ce moment\u00A0: 2 victoires d’affilée\net 5 matchs sans défaite',
+    ),
+    ('NVD', 'En ce moment\u00A0: 2 matchs sans défaite'),
+    ('VD', 'En ce moment\u00A0: 1 victoire d’affilée'),
+    ('DVVV', 'Pas de série en cours'),
+    ('', 'Pas de série en cours'),
+  ]) {
+    testWidgets('l’équipe : la série du moment ($resultats)', (tester) async {
+      await ouvre(
+        tester,
+        partie: 'team',
+        taille: const Size(390, 1600),
+        resultats: resultats,
+      );
+      expect(find.text(dit), findsOneWidget);
+      // Avant les records, qui restent les mêmes.
+      expect(
+        tester.getCenter(find.text(dit)).dy,
+        lessThan(tester.getCenter(find.text('victoires d’affilée')).dy),
+      );
+    });
+  }
+
+  testWidgets('l’équipe : la série du moment compte les matchs d’avant l’appli',
+      (tester) async {
+    await ouvre(
+      tester,
+      partie: 'team',
+      taille: const Size(390, 1600),
+      resultats: 'V',
+      archives: [
+        for (var i = 1; i <= 2; i++)
+          HistoricalMatchResult(
+            id: 'a$i',
+            date: DateTime(2026, 10, i),
+            opponentName: 'Adverse',
+            ownScore: 3,
+            opponentScore: 0,
+            isHome: true,
+          ),
+      ],
+    );
+    expect(
+      find.text('En ce moment\u00A0: 3 victoires d’affilée'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('l’équipe : pas de série du moment dans les saisons passées',
+      (tester) async {
+    await ouvre(tester, partie: 'team', taille: const Size(390, 1600));
+    expect(find.textContaining('En ce moment'), findsOneWidget);
+    for (final autre in ['Précédente', 'Toutes']) {
+      await tester.tap(find.text(autre));
+      await tester.pumpAndSettle();
+      expect(find.text('Séries'), findsOneWidget);
+      expect(find.textContaining('En ce moment'), findsNothing);
+    }
   });
 
   for (final (taille, texte) in const [

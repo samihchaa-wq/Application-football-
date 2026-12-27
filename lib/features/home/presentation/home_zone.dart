@@ -8,6 +8,7 @@ import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
@@ -67,6 +68,22 @@ String _result(MatchModel m) => m.ownScore! > m.opponentScore!
     : m.ownScore! == m.opponentScore!
         ? 'N'
         : 'D';
+
+/// Un match d'avant l'appli, comme les autres.
+MatchModel matchFromHistory(HistoricalMatchResult match) => MatchModel(
+      id: match.id,
+      seasonId: '',
+      opponentId: '',
+      kickoffAt: match.date,
+      isHome: match.isHome,
+      plannedDurationMinutes: 90,
+      status: 'archive',
+      ownScore: match.ownScore,
+      opponentScore: match.opponentScore,
+      opponentName: match.opponentName,
+      matchType: match.matchType ?? '',
+      address: match.address,
+    );
 
 /// Séries en cours de l'équipe, d'après ses matchs joués (hors matchs entre
 /// nous), du plus récent au plus ancien.

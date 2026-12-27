@@ -87,7 +87,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final history = [
       for (final m
           in historyState.valueOrNull ?? const <HistoricalMatchResult>[])
-        _fromHistory(m),
+        matchFromHistory(m),
     ]..sort((a, b) => b.kickoffAt.compareTo(a.kickoffAt));
     final lastIsHistory = history.isNotEmpty &&
         (past.isEmpty || history.first.kickoffAt.isAfter(past.first.kickoffAt));
@@ -339,21 +339,6 @@ Color _border(MatchModel m) =>
     CalendarCardPalette.matchBorder(m.matchType, unknownAsFinished: true);
 
 /// Un match passé ajouté par le club, sous la même forme que les autres.
-MatchModel _fromHistory(HistoricalMatchResult match) => MatchModel(
-      id: match.id,
-      seasonId: '',
-      opponentId: '',
-      kickoffAt: match.date,
-      isHome: match.isHome,
-      plannedDurationMinutes: 90,
-      status: 'archive',
-      ownScore: match.ownScore,
-      opponentScore: match.opponentScore,
-      opponentName: match.opponentName,
-      matchType: match.matchType ?? '',
-      address: match.address,
-    );
-
 class _LastMatchBubble extends ConsumerWidget {
   const _LastMatchBubble({required this.match, required this.isHistory});
   final MatchModel match;

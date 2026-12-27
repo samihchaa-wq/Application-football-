@@ -394,6 +394,7 @@ class _EquipeNuit extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       child: Column(
         children: [
+          if (derniers) _SerieDuMoment(m),
           _deux(
             serie(s.bestWinStreak, 'victoires d’affilée', NuitCouleurs.gagne),
             serie(
@@ -426,6 +427,61 @@ class _EquipeNuit extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Où en est l'équipe : ses victoires d'affilée, et ses matchs sans défaite
+/// quand il y en a plus. Même calcul que l'Accueil d'avant : tous les matchs
+/// joués, ceux d'avant l'appli compris, sans les matchs entre nous.
+class _SerieDuMoment extends ConsumerStatefulWidget {
+  const _SerieDuMoment(this.m);
+
+  final CalendarMesuresNuit m;
+
+  @override
+  ConsumerState<_SerieDuMoment> createState() => _SerieDuMomentState();
+}
+
+class _SerieDuMomentState extends ConsumerState<_SerieDuMoment> {
+  @override
+  void initState() {
+    super.initState();
+    // Les Statistiques s'ouvrent aussi sans être passé par l'Accueil.
+    Future.microtask(() {
+      if (!mounted) return;
+      final deja = ref.read(matchesControllerProvider);
+      if (deja.includesAllSeasons && deja.matches.isNotEmpty) return;
+      ref.read(matchesControllerProvider.notifier).load(allSeasons: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final joues = ref.watch(matchesControllerProvider);
+    final archives = ref.watch(allHistoricalMatchesProvider).valueOrNull;
+    // Tant qu'il manque des matchs, rien : jamais une série trop courte.
+    if (!joues.includesAllSeasons || archives == null) {
+      return const SizedBox.shrink();
+    }
+    final (:wins, :unbeaten) = teamStreaks([
+      ...joues.matches,
+      for (final a in archives) matchFromHistory(a),
+    ]);
+    final dit = [
+      if (wins > 0) '$wins victoire${wins > 1 ? 's' : ''} d’affilée',
+      if (unbeaten > wins)
+        '$unbeaten match${unbeaten > 1 ? 's' : ''} sans défaite',
+    ].join('\net ');
+    final phrase =
+        dit.isEmpty ? 'Pas de série en cours' : 'En ce moment\u00A0: $dit';
+    final style = NuitTexte.texte.enDemi;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+      child: SizedBox(
+        width: widget.m.equilibre(phrase, style, widget.m.largeur - 28),
+        child: Text(phrase, textAlign: TextAlign.center, style: style),
+      ),
+    );
+  }
 }
 
 /// « du 13 septembre au 11 octobre 2026 », « le 22 novembre 2026 ».
