@@ -108,6 +108,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedChanges,
+      confirm: confirmDiscardEdits,
       saving: ref.watch(authControllerProvider).isBusy,
       child: NouveauDesign.actif ? _nuit() : _buildPage(context),
     );

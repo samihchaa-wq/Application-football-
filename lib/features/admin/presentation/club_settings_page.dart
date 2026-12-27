@@ -1272,6 +1272,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedChanges,
+      confirm: confirmDiscardEdits,
       child: NouveauDesign.actif
           ? _nuit()
           : Scaffold(

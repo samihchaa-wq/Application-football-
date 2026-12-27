@@ -9,6 +9,7 @@ import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 
+import 'accueil_outils.dart' show onEst;
 import 'photo_outils.dart';
 
 const _regles = <ClubRule>[
@@ -87,13 +88,50 @@ const _regles = <ClubRule>[
 ];
 
 class _Club implements ClubRepository {
+  _Club({this.ballon = true});
+  final bool ballon;
   @override
-  Future<List<ClubRule>> fetchRules() async => _regles;
+  Future<List<ClubRule>> fetchRules() async => [
+        for (final r in _regles)
+          if (r.key == 'year_ceremony_enabled' && !ballon)
+            ClubRule(
+              key: r.key,
+              label: r.label,
+              description: r.description,
+              unit: r.unit,
+              group: r.group,
+              defaultValue: r.defaultValue,
+              min: r.min,
+              max: r.max,
+              value: 0,
+            )
+          else
+            r,
+      ];
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+const _joueurs = [
+  'Adam Keller',
+  'Driss Amrani',
+  'Hugo Lefort',
+  'Karim Benali',
+  'Lucas Perrin',
+  'Maximilien de la Roche-Vauvert',
+  'Théo Marchand',
+  'Yanis Costa',
+];
+
+const _nomines = {
+  'g': ['Hugo Lefort', 'Karim Benali', 'Yanis Costa'],
+  'e': ['Adam Keller', 'Driss Amrani'],
+  'm': ['Hugo Lefort', 'Karim Benali', 'Théo Marchand', 'Lucas Perrin'],
+};
+
 class _Ceremonie implements CeremonyRepository {
+  _Ceremonie({this.clos = false});
+  final bool clos;
   @override
   Future<List<CeremonyCategorySetup>> adminSetup() async => [
         for (final (k, n, d) in const [
@@ -114,21 +152,20 @@ class _Ceremonie implements CeremonyRepository {
   Future<CeremonyNominees> adminNominees(String c) async => CeremonyNominees(
         custom: true,
         players: [
-          for (final (i, n) in const [
-            'Adam Keller',
-            'Driss Amrani',
-            'Hugo Lefort',
-            'Karim Benali',
-            'Lucas Perrin',
-            'Maximilien de la Roche-Vauvert',
-            'Théo Marchand',
-            'Yanis Costa',
-          ].indexed)
-            CeremonyPlayerChoice(id: '$i', name: n, nominated: i.isEven),
+          for (final n in _joueurs)
+            CeremonyPlayerChoice(
+              id: n,
+              name: n,
+              nominated: _nomines[c]!.contains(n),
+            ),
         ],
       );
   @override
-  Future<CeremonyState> fetchState() async => const CeremonyState.off();
+  Future<CeremonyState> fetchState() async => clos
+      ? const CeremonyState(enabled: true, year: 2026, phase: 'closed')
+      : const CeremonyState.off();
+  @override
+  Future<int> adminCategoryVoteCount(String c) async => 14;
   @override
   Future<Map<String, CeremonyBadge>> adminBadges() async => const {};
   @override
@@ -136,54 +173,113 @@ class _Ceremonie implements CeremonyRepository {
 }
 
 void main() {
-  photographie('saison', (t) async {
-    for (final (nom, ouverte) in [('saison', true), ('saison-aucune', false)]) {
-      telephone(t, ouverte ? 1700 : 852);
-      await t.pumpWidget(const SizedBox());
-      await t.pumpWidget(
-        appli(
-          const AdminSeasonPage(),
-          onglet: 0,
-          reglages: [
-            clubRepositoryProvider.overrideWithValue(_Club()),
-            ceremonyRepositoryProvider.overrideWithValue(_Ceremonie()),
-            seasonArchiveBlockerProvider('s').overrideWith((ref) async => null),
-            adminDashboardProvider.overrideWith(
-              (ref) async => AdminDashboardData(
-                profiles: const [],
-                seasons: [
-                  AdminSeasonItem(
-                    id: 's',
-                    name: '2026-2027',
-                    status: ouverte ? 'open' : 'archived',
-                  ),
-                ],
-                openSeasonId: ouverte ? 's' : null,
-              ),
+  Future<void> ouvre(
+    WidgetTester t, {
+    double haut = 1700,
+    bool ouverte = true,
+    bool ballon = true,
+    bool clos = false,
+    String? bloque,
+  }) async {
+    telephone(t, haut);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(
+      appli(
+        const AdminSeasonPage(),
+        onglet: 0,
+        reglages: [
+          clubRepositoryProvider.overrideWithValue(_Club(ballon: ballon)),
+          ceremonyRepositoryProvider.overrideWithValue(_Ceremonie(clos: clos)),
+          seasonArchiveBlockerProvider('s').overrideWith((ref) async => bloque),
+          adminDashboardProvider.overrideWith(
+            (ref) async => AdminDashboardData(
+              profiles: const [],
+              seasons: [
+                AdminSeasonItem(
+                  id: 's',
+                  name: '2026-2027',
+                  status: ouverte ? 'open' : 'archived',
+                ),
+              ],
+              openSeasonId: ouverte ? 's' : null,
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+    await attends(t);
+  }
+
+  Future<void> touche(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f);
+    await attends(t, 3);
+    await t.tap(f);
+    await attends(t);
+  }
+
+  photographie('saison', (t) async {
+    onEst(DateTime(2026, 12, 28, 12));
+    await ouvre(t);
+    await photo(t, 'saison');
+    await touche(t, find.text('Joueur de l’année'));
+    await photo(t, 'saison-categorie');
+    if (nouveau) {
+      await touche(t, find.text('Supprimer cette catégorie'));
+      await photo(t, 'saison-supprime');
+      question(t, 190);
+      await touche(t, find.text('Annuler'));
+      await t.tap(find.byTooltip('Retour').last);
       await attends(t);
-      await photo(t, nom);
-      if (ouverte) {
-        await t.ensureVisible(find.text('Joueur de l’année'));
-        await attends(t);
-        await t.tap(find.text('Joueur de l’année'));
-        await attends(t);
-        await photo(t, 'saison-categorie');
-        if (nouveau) {
-          await t.tap(find.byTooltip('Retour').last);
-          await attends(t);
-          await t.ensureVisible(find.text('Statistiques affichées'));
-          await attends(t);
-          await t.tap(find.text('Statistiques affichées'));
-          await attends(t);
-          await photo(t, 'saison-stats');
-        }
-      }
+      await touche(t, find.text('Statistiques affichées'));
+      await photo(t, 'saison-stats');
+      await t.tap(find.byTooltip('Retour').last);
+      await attends(t);
+      await touche(t, find.text('Finir la saison'));
+      await photo(t, 'saison-finir');
+      question(t, 209);
+      // Le rouge de la maquette, écrit en blanc.
+      final mot = find.text('Finir la saison').last;
+      expect(
+        DefaultTextStyle.of(t.element(mot)).style.color,
+        const Color(0xFFFFFFFF),
+      );
+      await touche(t, find.text('Annuler'));
+      await touche(t, find.text('Clôturer le vote maintenant'));
+      await photo(t, 'saison-clot');
+      question(t, 188);
+      await touche(t, find.text('Annuler'));
+      await touche(t, find.text('Changer l’ordre'));
+      await photo(t, 'saison-ordre');
+    }
+    await ouvre(t, haut: 852, ouverte: false, ballon: false);
+    await photo(t, 'saison-aucune');
+    if (nouveau) {
+      await touche(t, find.text('Créer une saison'));
+      await photo(t, 'saison-nouvelle');
+      feuilleBoutons(t, 233);
     }
   });
+
+  photographie('saison, le reste', (t) async {
+    if (!nouveau) return;
+    onEst(DateTime(2027, 6, 21, 12));
+    await ouvre(t);
+    await photo(t, 'saison-bientot-finie');
+    onEst(DateTime(2026, 12, 28, 12));
+    await ouvre(
+      t,
+      bloque: 'Impossible pour l’instant : 2 matchs ne sont pas terminés.',
+    );
+    await photo(t, 'saison-bloquee');
+    await ouvre(t, ballon: false);
+    expect(find.text('Durée du vote'), findsNothing);
+    await photo(t, 'saison-sans-ballon');
+    await ouvre(t, clos: true);
+    await touche(t, find.text('Joueur de l’année'));
+    await photo(t, 'saison-vote-termine');
+    expect(find.text('Adam Keller'), findsNothing);
+  });
+
   // Le badge du vainqueur, dessiné par l'appli : la maquette le reprend tel quel.
   photographie('embleme', (t) async {
     telephone(t, 900);

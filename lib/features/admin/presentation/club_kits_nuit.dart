@@ -633,6 +633,7 @@ class _PageMaillotState extends State<_PageMaillot> {
     return UnsavedChangesGuard(
       saving: _occupe,
       hasChanges: () => _change,
+      confirm: confirmDiscardEdits,
       child: NuitPage(
         titre: widget.neuf ? 'Nouveau maillot' : widget.depart.label,
         // L'aperçu reste en haut : on voit le résultat à chaque couleur.

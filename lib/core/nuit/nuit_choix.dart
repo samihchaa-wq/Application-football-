@@ -323,6 +323,7 @@ class NuitCoche extends StatelessWidget {
     this.marge = 0,
     this.avant,
     this.gauche = false,
+    this.dedans,
     super.key,
   });
 
@@ -337,6 +338,9 @@ class NuitCoche extends StatelessWidget {
 
   /// La case avant la phrase, au lieu d'après.
   final bool gauche;
+
+  /// Au-dessus et au-dessous, quand la ligne est dans `NuitChoixFeuille`.
+  final double? dedans;
   final String? dit;
   final bool valeur;
   final bool ronde;
@@ -358,7 +362,7 @@ class NuitCoche extends StatelessWidget {
           child: const Icon(
             NuitIcones.check,
             size: 20,
-            color: Colors.white,
+            color: NuitCouleurs.encre,
           ),
         ),
       );
@@ -375,13 +379,23 @@ class NuitCoche extends StatelessWidget {
               opacity: onChange == null ? .42 : 1,
               child: ConstrainedBox(
                 // Dans une liste, la ligne respire un peu plus.
-                constraints: BoxConstraints(minHeight: marge > 0 ? 58 : 50),
+                constraints: BoxConstraints(
+                  minHeight: dedans != null
+                      ? 0
+                      : marge > 0
+                          ? 58
+                          : 50,
+                ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    vertical: marge > 0 ? 7 : 6,
+                    vertical: dedans ?? (marge > 0 ? 7 : 6),
                     horizontal: marge,
                   ),
                   child: Row(
+                    // Une phrase sous le nom : la case reste en face du nom.
+                    crossAxisAlignment: dedans != null && gauche
+                        ? CrossAxisAlignment.start
+                        : CrossAxisAlignment.center,
                     children: [
                       if (avant != null) ...[
                         avant!,
@@ -391,7 +405,9 @@ class NuitCoche extends StatelessWidget {
                         _case(context),
                         const SizedBox(width: 12)
                       ],
-                      Expanded(child: _Mots(texte, dit)),
+                      Expanded(
+                        child: _Mots(texte, dit, ecart: dedans == null ? 0 : 2),
+                      ),
                       if (!gauche) ...[
                         const SizedBox(width: 12),
                         _case(context)
@@ -457,7 +473,8 @@ class NuitInterrupteur extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Expanded(child: _Mots(texte, dit, aide, eteint)),
+                  Expanded(
+                      child: _Mots(texte, dit, aide: aide, eteint: eteint)),
                   const SizedBox(width: 12),
                   Opacity(
                     opacity: occupe
@@ -502,12 +519,19 @@ class NuitInterrupteur extends StatelessWidget {
 }
 
 class _Mots extends StatelessWidget {
-  const _Mots(this.texte, this.dit, [this.aide, this.eteint = false]);
+  const _Mots(
+    this.texte,
+    this.dit, {
+    this.aide,
+    this.eteint = false,
+    this.ecart = 0,
+  });
 
   final String texte;
   final String? dit;
   final Widget? aide;
   final bool eteint;
+  final double ecart;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -518,7 +542,10 @@ class _Mots extends StatelessWidget {
             texte,
             style: eteint ? NuitTexte.texte.enGris : NuitTexte.texte,
           ),
-          if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
+          if (dit != null) ...[
+            SizedBox(height: ecart),
+            Text(dit!, style: NuitTexte.petit.enGris),
+          ],
           if (aide != null) aide!,
         ],
       );
@@ -658,7 +685,7 @@ class _NuitPasState extends State<NuitPas> {
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: _Mots(widget.nom, widget.dit(_v), null),
+                child: _Mots(widget.nom, widget.dit(_v)),
               ),
             ),
             const SizedBox(width: 12),

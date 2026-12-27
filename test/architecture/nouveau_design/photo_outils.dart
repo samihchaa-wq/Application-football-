@@ -227,6 +227,13 @@ void feuille(WidgetTester t, double haut, {bool annule = false}) {
   }
 }
 
+/// La feuille des écrans secondaires : ses boutons sont en bas.
+void feuilleBoutons(WidgetTester t, double haut) {
+  if (mesures(t)) {
+    expect(t.getSize(find.byType(BottomSheet).last).height, haut);
+  }
+}
+
 /// Laisse le temps aux données, aux images et aux animations d'arriver.
 Future<void> attends(WidgetTester t, [int dixiemes = 14]) async {
   await t.pump(const Duration(milliseconds: 100));

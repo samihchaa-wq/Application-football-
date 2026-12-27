@@ -159,9 +159,11 @@ class NuitBouton extends StatelessWidget {
                     child: Text(
                       texte,
                       textAlign: TextAlign.center,
-                      style: rouge
-                          ? NuitTexte.texte.enFort.copyWith(color: Colors.white)
-                          : NuitTexte.texte,
+                      style: (rouge
+                              ? NuitTexte.texte.enFort
+                                  .copyWith(color: Colors.white)
+                              : NuitTexte.texte)
+                          .copyWith(height: 20 / 18),
                     ),
                   ),
                 ],

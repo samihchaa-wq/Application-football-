@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/admin/presentation/club_settings_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/players/data/roster_repository.dart';
 
 import 'photo_outils.dart';
 
@@ -309,7 +310,7 @@ const _regles = <ClubRule>[
       group: 'Mode live',
       defaultValue: 1,
       min: 0,
-      max: 1,
+      max: 3,
       value: 1),
   ClubRule(
       key: 'notify_live_kickoff',
@@ -786,8 +787,19 @@ const _regles = <ClubRule>[
 ];
 
 class _Club implements ClubRepository {
-  _Club(this.fin);
+  _Club(this.fin, {this.coupe = false});
   final DateTime fin;
+
+  /// Le club qui a tout éteint.
+  final bool coupe;
+  late List<ClubRule> regles = [
+    for (final r in _regles)
+      coupe &&
+              const {'waitlist_priority_enabled', 'composition_video'}
+                  .contains(r.key)
+          ? _avec(r, 0)
+          : r,
+  ];
   @override
   Future<Club> fetchMyClub() async => Club(
       id: 'c',
@@ -796,9 +808,13 @@ class _Club implements ClubRepository {
       inviteCode: 'ABCDEFGH',
       inviteCodeExpiresAt: fin);
   @override
-  Future<ClubModules> fetchModules() async => const ClubModules.allEnabled();
+  Future<ClubModules> fetchModules() async =>
+      coupe ? const ClubModules.allDisabled() : const ClubModules.allEnabled();
   @override
-  Future<List<ClubRule>> fetchRules() async => _regles;
+  Future<List<ClubRule>> fetchRules() async => regles;
+  @override
+  Future<List<ClubRule>> setRule(String key, int? value) async =>
+      regles = [for (final r in regles) r.key == key ? _avec(r, value!) : r];
   @override
   Future<String?> fetchHomeAddress() async =>
       'Stade des Tilleuls, 4 rue du Lavoir';
@@ -813,19 +829,57 @@ class _Club implements ClubRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+ClubRule _avec(ClubRule r, int valeur) => ClubRule(
+      key: r.key,
+      label: r.label,
+      description: r.description,
+      unit: r.unit,
+      group: r.group,
+      defaultValue: r.defaultValue,
+      min: r.min,
+      max: r.max,
+      value: valeur,
+    );
+
+class _Membres implements RosterRepository {
+  @override
+  Future<List<LinkableProfile>> fetchLinkableProfiles() async => [
+        for (final n in const [
+          'Baptiste Lorrain',
+          'Corentin Faure',
+          'Karim Benali',
+          'Margaux Petit',
+          'Rayan Amar',
+        ])
+          LinkableProfile(
+            id: n,
+            firstName: '',
+            lastName: '',
+            surnom: n,
+            username: n,
+          ),
+      ];
+  @override
+  Future<Set<String>> fetchLivePilotMembers() async => {'Karim Benali'};
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 void main() {
   photographie('reglages', (t) async {
     Future<void> prend(String nom, String? ouvert, double h,
-        {bool expire = false}) async {
+        {bool expire = false, bool coupe = false}) async {
       telephone(t, h);
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(appli(
           ClubSettingsPage(key: ValueKey(nom), openSection: ouvert),
           onglet: 0,
           reglages: <Override>[
-            clubRepositoryProvider.overrideWithValue(_Club(expire
-                ? DateTime(2026, 11, 2, 12)
-                : DateTime(2099, 1, 23, 12))),
+            rosterRepositoryProvider.overrideWithValue(_Membres()),
+            clubRepositoryProvider.overrideWithValue(_Club(
+              expire ? DateTime(2026, 11, 2, 12) : DateTime(2027, 1, 23, 12),
+              coupe: coupe,
+            )),
           ]));
       await attends(t);
       await photo(t, nom);
@@ -873,5 +927,82 @@ void main() {
     await prend('reglages-coordonnees', 'contact', 1300);
     await prend('reglages-invitation', 'members', 1900);
     await prend('invitation-perimee', 'members', 1100, expire: true);
+  });
+
+  photographie('réglages, une partie après l’autre', (t) async {
+    if (!nouveau) return;
+    Future<void> prend({bool coupe = false}) async {
+      telephone(t);
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(appli(
+        const ClubSettingsPage(),
+        onglet: 0,
+        reglages: <Override>[
+          rosterRepositoryProvider.overrideWithValue(_Membres()),
+          clubRepositoryProvider.overrideWithValue(
+            _Club(DateTime(2027, 1, 23, 12), coupe: coupe),
+          ),
+        ],
+      ));
+      await attends(t);
+    }
+
+    Future<void> va(String titre) async {
+      await t.scrollUntilVisible(
+        find.text(titre),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(t.element(find.text(titre)));
+      await t.pump();
+    }
+
+    Future<void> touche(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pump();
+      await t.tap(f);
+      await attends(t);
+    }
+
+    await prend();
+    await va('Convocations');
+    await photo(t, 'reglages-convocations');
+    await touche(find.text('Liste d’attente'));
+    await photo(t, 'reglages-attente');
+    feuilleBoutons(t, 361);
+    await touche(find.text('Fermer'));
+
+    await prend();
+    await va('Matchs');
+    await photo(t, 'reglages-matchs');
+    await touche(find.text('Qui pilote le live'));
+    await photo(t, 'reglages-pilote');
+    feuilleBoutons(t, 348);
+    await touche(find.text('Coach et personnes choisies'));
+    await photo(t, 'reglages-personnes');
+    feuilleBoutons(t, 431);
+    await touche(find.text('Annuler'));
+    expect(find.text('Personnes choisies'), findsOneWidget);
+    expect(find.text('Karim Benali'), findsOneWidget);
+
+    await prend();
+    await va('Jeux et récompenses');
+    await photo(t, 'reglages-jeux');
+
+    // Un club qui coupe tout : ce qui dépendait d'un réglage disparaît.
+    await prend(coupe: true);
+    await va('Matchs');
+    await photo(t, 'reglages-minimum');
+    for (final parti in [
+      'Qui pilote le live',
+      'Durée du vote',
+      'Catalogue des badges',
+    ]) {
+      expect(find.text(parti, skipOffstage: false), findsNothing);
+    }
+    await prend();
+    await touche(find.text('Adresse du terrain'));
+    await photo(t, 'reglages-terrain');
+    feuilleBoutons(t, 262);
   });
 }

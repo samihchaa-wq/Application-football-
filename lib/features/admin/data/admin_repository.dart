@@ -75,13 +75,14 @@ class AdminSeasonItem {
   }
 }
 
-/// Phrase de fin de saison montrée à l'admin, et si elle demande d'agir
+/// Phrase de fin de saison montrée à l'admin ([court] : nouveau design), et si elle demande d'agir
 /// bientôt. La saison se finit toute seule le 1er juillet ; l'admin peut la
 /// finir avant.
 ({String text, bool urgent})? seasonEndNotice(
   AdminSeasonItem season,
-  DateTime now,
-) {
+  DateTime now, {
+  bool court = false,
+}) {
   final end = season.endsOn;
   if (end == null) return null;
   const months = [
@@ -102,6 +103,22 @@ class AdminSeasonItem {
       '${AppFormats.dayOfMonth(end.day)} ${months[end.month - 1]} ${end.year}';
   final today = DateTime(now.year, now.month, now.day);
   final days = end.difference(today).inDays;
+  if (court) {
+    return (
+      text: switch (days) {
+        < 0 => 'La saison est finie depuis le $endText. Elle se ferme toute '
+            'seule. Un match joué sans résultat est attendu 14 jours, puis '
+            'annulé.',
+        0 => 'Dernier jour de la saison aujourd’hui, le $endText. Elle se '
+            'termine toute seule demain.',
+        <= 14 => 'Fin de saison dans ${AppFormats.counted(days, 'jour')}, le '
+            '$endText. Elle se termine toute seule le lendemain.',
+        _ => 'Fin prévue le $endText. Elle se termine toute seule le '
+            'lendemain.',
+      },
+      urgent: days <= 14,
+    );
+  }
   if (days < 0) {
     return (
       text: 'La saison est finie depuis le $endText. Elle va être terminée '

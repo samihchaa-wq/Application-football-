@@ -41,6 +41,17 @@ class PfDialogue extends StatelessWidget {
   final String? semanticLabel;
   final BoxConstraints? constraints;
 
+  /// Sur deux lignes, les mots d'un bouton restent au milieu et se rapprochent.
+  static ButtonStyle? _serre(ButtonStyle? style) => style?.copyWith(
+        foregroundBuilder: (_, __, mot) => DefaultTextStyle.merge(
+          textAlign: TextAlign.center,
+          child: mot ?? const SizedBox(),
+        ),
+        textStyle: WidgetStateProperty.resolveWith(
+          (etats) => style.textStyle?.resolve(etats)?.copyWith(height: 20 / 18),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     if (!NouveauDesign.actif) {
@@ -99,7 +110,10 @@ class PfDialogue extends StatelessWidget {
                 Theme(
                   data: theme.copyWith(
                     textButtonTheme: TextButtonThemeData(
-                      style: theme.outlinedButtonTheme.style,
+                      style: _serre(theme.outlinedButtonTheme.style),
+                    ),
+                    filledButtonTheme: FilledButtonThemeData(
+                      style: _serre(theme.filledButtonTheme.style),
                     ),
                   ),
                   child: actions!.length == 2

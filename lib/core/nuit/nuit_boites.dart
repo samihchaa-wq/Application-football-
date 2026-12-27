@@ -56,7 +56,7 @@ class NuitBoite extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 480),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: _Corps(
+            child: NuitCorps(
               titre: titre,
               texte: texte,
               contenu: contenu,
@@ -69,14 +69,16 @@ class NuitBoite extends StatelessWidget {
       );
 }
 
-class _Corps extends StatelessWidget {
-  const _Corps({
+/// Le titre, sa phrase, le contenu et les boutons du bas.
+class NuitCorps extends StatelessWidget {
+  const NuitCorps({
     required this.titre,
     this.texte,
     this.contenu,
     this.bas,
     this.ecart = 14,
     this.auMilieu = false,
+    super.key,
   });
 
   final String titre;
@@ -121,7 +123,7 @@ Future<T?> nuitFeuille<T>(
 }) =>
     nuitFeuilleLibre<T>(
       context,
-      contenu: (context) => _Corps(
+      contenu: (context) => NuitCorps(
         titre: titre,
         texte: texte,
         contenu: Builder(builder: contenu),

@@ -381,6 +381,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
         context,
         title: 'Quitter sans envoyer\u00A0?',
         message: 'Le message que tu as écrit sera perdu.',
+        reste: NouveauDesign.actif ? 'Rester' : 'Continuer la saisie',
       ),
       child: NouveauDesign.actif
           ? NuitPage(

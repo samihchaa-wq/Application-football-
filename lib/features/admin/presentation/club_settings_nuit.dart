@@ -284,14 +284,15 @@ extension _ReglagesNuit on _ClubSettingsPageState {
       context,
       titre: titre,
       contenu: (context) => StatefulBuilder(
-        builder: (context, redessine) => NuitLignesFeuille([
+        builder: (context, redessine) => NuitChoixFeuille([
           for (final (valeur, nom, dit) in choix)
             NuitCoche(
               key: ValueKey('club-rule-${r.key}-$valeur'),
               texte: nom,
               dit: dit,
               ronde: true,
-              marge: NuitMesures.marge,
+              gauche: true,
+              dedans: 11,
               valeur: pris == valeur,
               onChange: (_) async {
                 redessine(() => pris = valeur);
@@ -373,7 +374,7 @@ extension _ReglagesNuit on _ClubSettingsPageState {
             key: const Key('club-settings-invite-validity'),
             style: perime
                 ? NuitTexte.texte.copyWith(color: NuitCouleurs.perdu)
-                : NuitTexte.texte,
+                : NuitTexte.texte.enGris,
           ),
           const SizedBox(height: 14),
           if (perime)
@@ -458,18 +459,19 @@ extension _ReglagesNuit on _ClubSettingsPageState {
     }
     if (!mounted) return;
     final noms = linkableNames(gens);
+    _redessine(() => _nomsPilotes = _phrase(noms, choisis));
     final oui = await nuitFeuille<bool>(
       context,
       titre: 'Qui peut piloter le live\u00A0?',
       texte: 'En plus du coach.',
       contenu: (context) => StatefulBuilder(
-        builder: (context, redessine) => NuitLignesFeuille([
+        builder: (context, redessine) => NuitChoixFeuille([
           for (final p in gens)
             NuitCoche(
               key: ValueKey('live-pilot-${p.id}'),
               avant: PhotoMembre(profil: p.id, nom: noms[p.id]!),
               texte: noms[p.id]!,
-              marge: NuitMesures.marge,
+              dedans: 5,
               valeur: choisis.contains(p.id),
               onChange: (v) => redessine(
                 () => v ? choisis.add(p.id) : choisis.remove(p.id),
@@ -574,6 +576,7 @@ class _PageCoordonneesState extends State<_PageCoordonnees> {
   Widget build(BuildContext context) => UnsavedChangesGuard(
         saving: _occupe,
         hasChanges: widget.change,
+        confirm: confirmDiscardEdits,
         child: NuitPage(
           titre: 'Coordonnées du club',
           enfants: [
@@ -584,7 +587,7 @@ class _PageCoordonneesState extends State<_PageCoordonnees> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final (i, (c, nom)) in widget.champs.indexed) ...[
-                    if (i > 0) const SizedBox(height: 12),
+                    if (i > 0) const SizedBox(height: 26),
                     NuitChamp(
                       champKey: _cles[i],
                       nom: nom,

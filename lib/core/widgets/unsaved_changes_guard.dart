@@ -1,6 +1,7 @@
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 
 /// Demande « Quitter sans enregistrer ? ». Vrai si la personne veut quitter.
@@ -8,6 +9,7 @@ Future<bool> confirmDiscardChanges(
   BuildContext context, {
   String title = 'Quitter sans enregistrer\u00A0?',
   String message = 'Ce que tu as saisi sera perdu.',
+  String reste = 'Continuer la saisie',
 }) async {
   final leave = await showDialog<bool>(
     context: context,
@@ -18,7 +20,7 @@ Future<bool> confirmDiscardChanges(
       actions: [
         TextButton(
           onPressed: () => closeWindow(dialogContext, false),
-          child: const Text('Continuer la saisie'),
+          child: Text(reste),
         ),
         FilledButton(
           onPressed: () => closeWindow(dialogContext, true),
@@ -29,6 +31,16 @@ Future<bool> confirmDiscardChanges(
   );
   return leave ?? false;
 }
+
+/// La même, quand on modifie ce qui existe déjà : le nouveau design parle alors
+/// de changements.
+Future<bool> confirmDiscardEdits(BuildContext context) => NouveauDesign.actif
+    ? confirmDiscardChanges(
+        context,
+        message: 'Tes changements seront perdus.',
+        reste: 'Rester',
+      )
+    : confirmDiscardChanges(context);
 
 final _guards = <_UnsavedChangesGuardState>{};
 

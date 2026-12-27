@@ -568,10 +568,9 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                           onTap: () => _ouvre(c),
                         ),
                   ]),
-                  const Divider(height: 1),
                 ],
                 Padding(
-                  padding: const EdgeInsets.all(10),
+                  padding: NuitBulle.dans,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -618,8 +617,10 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
         scrollable: true,
         title: Text('Supprimer «\u00A0$label\u00A0» ?'),
         content: Text(
-          '$lost Les nominés de la catégorie seront aussi '
-          'supprimés. Cette action est définitive.',
+          NouveauDesign.actif
+              ? '$lost Ses nominés seront aussi supprimés. C’est définitif.'
+              : '$lost Les nominés de la catégorie seront aussi '
+                  'supprimés. Cette action est définitive.',
         ),
         actions: [
           TextButton(
@@ -906,7 +907,7 @@ class _LigneOrdre extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(nom, style: NuitTexte.texte.enGris),
+                  Text(nom, style: NuitTexte.texte),
                   if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
                 ],
               ),
@@ -1069,6 +1070,7 @@ class _PageCategorieState extends State<_PageCategorie> {
     return UnsavedChangesGuard(
       saving: _occupe,
       hasChanges: () => _change,
+      confirm: confirmDiscardEdits,
       child: NuitPage(
         titre: category?.label ?? 'Nouvelle catégorie',
         enfants: [
@@ -1118,7 +1120,6 @@ class _PageCategorieState extends State<_PageCategorie> {
                       style: NuitTexte.texte.enGris,
                     ),
                   ),
-                  const Divider(height: 1),
                 ],
                 if (_panne)
                   Padding(
@@ -1151,7 +1152,11 @@ class _PageCategorieState extends State<_PageCategorie> {
                     for (final p in joueurs)
                       if (_clos)
                         NuitLigne(
-                          avant: PhotoMembre(profil: p.id, nom: p.name),
+                          avant: PhotoMembre(
+                            profil: p.id,
+                            nom: p.name,
+                            taille: 44,
+                          ),
                           nom: p.name,
                         )
                       else
@@ -1179,7 +1184,7 @@ class _PageCategorieState extends State<_PageCategorie> {
           if (category != null) ...[
             NuitBulle(
               titre: 'Badge du vainqueur',
-              interieur: NuitBulle.dans,
+              interieur: const EdgeInsets.all(NuitMesures.marge),
               child: Row(
                 children: [
                   BadgeEmblem(
@@ -1202,7 +1207,7 @@ class _PageCategorieState extends State<_PageCategorie> {
                         Text(
                           'Il reprend le nom et la description de la '
                           'catégorie.',
-                          style: NuitTexte.texte.enGris,
+                          style: NuitTexte.texte,
                         ),
                         const SizedBox(height: 12),
                         NuitBouton.noir(

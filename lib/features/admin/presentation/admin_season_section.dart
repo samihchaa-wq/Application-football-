@@ -75,13 +75,21 @@ class _SeasonCard extends ConsumerWidget {
           openSeason,
           'archived',
           title: 'Finir la saison\u00A0?',
-          message: 'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
-              'immédiatement et le classement final figé. '
-              'C’est définitif. Tu pourras ensuite créer une '
-              'nouvelle saison.',
+          message: NouveauDesign.actif
+              ? 'La saison ${openSeason.name} sera archivée tout de suite et '
+                  'le classement final figé. C’est définitif. Tu pourras '
+                  'ensuite créer une nouvelle saison.'
+              : 'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
+                  'immédiatement et le classement final figé. '
+                  'C’est définitif. Tu pourras ensuite créer une '
+                  'nouvelle saison.',
         );
     if (NouveauDesign.actif) {
-      final avis = seasonEndNotice(openSeason, DateTime.now());
+      final avis = seasonEndNotice(
+        openSeason,
+        ServerClock.now().toClub(),
+        court: true,
+      );
       return NuitBulle(
         titre: 'Saison en cours',
         teinte: avis?.urgent ?? false ? NuitTeinte.or : NuitTeinte.ardoise,
@@ -96,10 +104,7 @@ class _SeasonCard extends ConsumerWidget {
             if (avis != null) ...[
               const SizedBox(height: 4),
               Text(
-                avis.text.replaceFirst(
-                  'le jour suivant si tu ne la finis pas avant',
-                  'le lendemain',
-                ),
+                avis.text,
                 style: NuitTexte.texte.enGris,
               ),
             ],
@@ -113,7 +118,7 @@ class _SeasonCard extends ConsumerWidget {
               Text(
                 blocker,
                 key: const ValueKey('season-archive-blocker'),
-                style: NuitTexte.texte.enGris,
+                style: NuitTexte.texte,
               ),
             ],
           ],
@@ -137,7 +142,7 @@ class _SeasonCard extends ConsumerWidget {
                     color: AppTheme.success,
                   ),
             ),
-            if (seasonEndNotice(openSeason, DateTime.now())
+            if (seasonEndNotice(openSeason, ServerClock.now().toClub())
                 case final notice?) ...[
               const SizedBox(height: 8),
               Text(
@@ -220,12 +225,19 @@ class _SeasonCard extends ConsumerWidget {
   }
 
   Future<void> _createSeason(BuildContext context, WidgetRef ref) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => _NewSeasonDialog(
-        initialName: suggestedNewSeasonName(dashboard.seasons, DateTime.now()),
-      ),
+    final propose = suggestedNewSeasonName(
+      dashboard.seasons,
+      ServerClock.now().toClub(),
     );
+    final name = NouveauDesign.actif
+        ? await nuitFeuilleLibre<String>(
+            context,
+            contenu: (_) => _NouvelleSaisonNuit(propose),
+          )
+        : await showDialog<String>(
+            context: context,
+            builder: (_) => _NewSeasonDialog(initialName: propose),
+          );
     if (name == null || name.trim().isEmpty) return;
     try {
       await ref.read(adminRepositoryProvider).createSeason(name);
@@ -251,6 +263,53 @@ class _SeasonCard extends ConsumerWidget {
   }
 }
 
+/// La même, dans le nouveau design : une feuille.
+class _NouvelleSaisonNuit extends StatefulWidget {
+  const _NouvelleSaisonNuit(this.propose);
+
+  final String propose;
+
+  @override
+  State<_NouvelleSaisonNuit> createState() => _NouvelleSaisonNuitState();
+}
+
+class _NouvelleSaisonNuitState extends State<_NouvelleSaisonNuit> {
+  late final _nom = TextEditingController(text: widget.propose);
+  bool _vide = false;
+
+  @override
+  void dispose() {
+    _nom.dispose();
+    super.dispose();
+  }
+
+  void _cree() {
+    if (_nom.text.trim().isEmpty) {
+      setState(() => _vide = true);
+    } else {
+      Navigator.pop(context, _nom.text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => NuitCorps(
+        titre: 'Nouvelle saison',
+        contenu: NuitChamp(
+          nom: 'Nom de la saison',
+          controleur: _nom,
+          erreur: _vide ? 'Donne un nom à la saison.' : null,
+          surChange: (_) {
+            if (_vide) setState(() => _vide = false);
+          },
+          surEnvoi: (_) => _cree(),
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
+          NuitBouton.rouge('Créer la saison', onTap: _cree),
+        ),
+      );
+}
+
 /// Fenêtre « Nouvelle saison ». Elle possède son champ de saisie : le libérer
 /// depuis l'écran appelant, dès la fermeture, le détruisait pendant que la
 /// fenêtre finissait de s'effacer.
@@ -266,7 +325,6 @@ class _NewSeasonDialog extends StatefulWidget {
 class _NewSeasonDialogState extends State<_NewSeasonDialog> {
   late final TextEditingController _controller =
       TextEditingController(text: widget.initialName);
-  bool _vide = false;
 
   @override
   void dispose() {
@@ -279,33 +337,18 @@ class _NewSeasonDialogState extends State<_NewSeasonDialog> {
     return PfDialogue(
       scrollable: true,
       title: const Text('Nouvelle saison'),
-      content: NouveauDesign.actif
-          ? NuitChamp(
-              nom: 'Nom de la saison',
-              controleur: _controller,
-              erreur: _vide ? 'Donne un nom à la saison.' : null,
-              surChange: (_) {
-                if (_vide) setState(() => _vide = false);
-              },
-            )
-          : TextField(
-              controller: _controller,
-              decoration: const InputDecoration(labelText: 'Nom de la saison'),
-            ),
+      content: TextField(
+        controller: _controller,
+        decoration: const InputDecoration(labelText: 'Nom de la saison'),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
         FilledButton(
-          onPressed: () {
-            if (NouveauDesign.actif && _controller.text.trim().isEmpty) {
-              setState(() => _vide = true);
-            } else {
-              Navigator.pop(context, _controller.text);
-            }
-          },
-          child: Text(NouveauDesign.actif ? 'Créer la saison' : 'Créer'),
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: const Text('Créer'),
         ),
       ],
     );

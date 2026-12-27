@@ -255,6 +255,13 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
           _nameController.text.trim().isNotEmpty ||
           _descController.text.trim().isNotEmpty,
       saving: _creating,
+      confirm: (context) => NouveauDesign.actif
+          ? confirmDiscardChanges(
+              context,
+              title: 'Quitter sans créer le badge\u00A0?',
+              reste: 'Rester',
+            )
+          : confirmDiscardChanges(context),
       child: NouveauDesign.actif
           ? _BadgesNuit(
               badges: badgesAsync,

@@ -188,6 +188,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
       saving: _saving,
       hasChanges: () =>
           _snapshot() != _savedKits || (NouveauDesign.actif && _identiteChange),
+      confirm: confirmDiscardEdits,
       child: NouveauDesign.actif ? _nuit() : _page(context),
     );
   }
