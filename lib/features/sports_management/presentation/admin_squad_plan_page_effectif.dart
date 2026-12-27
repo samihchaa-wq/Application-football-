@@ -547,10 +547,35 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   Future<void> _addGuest() async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy || _locked) return;
+    final input = NouveauDesign.actif
+        ? await showDialog<_GuestInput>(
+            context: context,
+            builder: (_) => const _InviteNuit(),
+          )
+        : await _demandeInvite();
+    if (input == null || !mounted) return;
+    _updateState(() => _busy = true);
+    try {
+      await ref.read(guestPlayersRepositoryProvider).createAndAddGuest(
+            matchId: matchId,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            isGoalkeeper: input.goalkeeper,
+            reason: 'Ajout depuis Effectif',
+          );
+      await _loadWorkspace(matchId);
+    } catch (error) {
+      if (mounted) _showMessage(humanizeError(error));
+    } finally {
+      if (mounted) _updateState(() => _busy = false);
+    }
+  }
+
+  Future<_GuestInput?> _demandeInvite() {
     final firstName = TextEditingController();
     final lastName = TextEditingController();
     var goalkeeper = false;
-    final input = await showDialog<_GuestInput>(
+    return showDialog<_GuestInput>(
       context: context,
       builder: (dialogContext) => DisposeWith(
         onDispose: () {
@@ -606,22 +631,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         ),
       ),
     );
-    if (input == null) return;
-    _updateState(() => _busy = true);
-    try {
-      await ref.read(guestPlayersRepositoryProvider).createAndAddGuest(
-            matchId: matchId,
-            firstName: input.firstName,
-            lastName: input.lastName,
-            isGoalkeeper: input.goalkeeper,
-            reason: 'Ajout depuis Effectif',
-          );
-      await _loadWorkspace(matchId);
-    } catch (error) {
-      if (mounted) _showMessage(humanizeError(error));
-    } finally {
-      if (mounted) _updateState(() => _busy = false);
-    }
   }
 
   Future<void> _removeGuestFromMatch(ConvocationPlayer player) async {

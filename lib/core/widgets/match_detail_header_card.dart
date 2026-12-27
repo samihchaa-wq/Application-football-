@@ -3,16 +3,12 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/theme/pf_card_border.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Libellé court du type de match, identique à celui des cartes du
 /// calendrier : « Amical », « Championnat · J22 », « Match entre nous ».
@@ -330,7 +326,7 @@ class _FenetreNuit extends StatelessWidget {
                 _Ou(
                   adresse: adresse,
                   fond: pied,
-                  onTap: () => _adresseNuit(context, adresse),
+                  onTap: () => showMatchAddressSheet(context, adresse),
                 ),
             ],
           ),
@@ -581,70 +577,4 @@ class _Ou extends StatelessWidget {
           ),
         ),
       );
-}
-
-Future<void> _adresseNuit(BuildContext context, String adresse) async {
-  final geste = await nuitFeuille<String>(
-    context,
-    titre: 'Adresse du match',
-    texte: adresse,
-    contenu: (context) => Column(
-      spacing: 10,
-      children: [
-        NuitBouton.rouge(
-          'Choisir le GPS',
-          icone: NuitIcones.itineraire,
-          onTap: () => Navigator.pop(context, 'gps'),
-        ),
-        NuitBouton.noir(
-          'Copier l’adresse',
-          onTap: () => Navigator.pop(context, 'copie'),
-        ),
-        NuitBouton.noir(
-          'Partager',
-          icone: NuitIcones.partager,
-          onTap: () => Navigator.pop(context, 'partage'),
-        ),
-      ],
-    ),
-  );
-  if (geste == null || !context.mounted) return;
-  switch (geste) {
-    case 'copie':
-      await copyLinkOrShow(
-        context,
-        link: adresse,
-        title: 'Adresse',
-        copiedMessage: 'Adresse copiée.',
-      );
-    case 'partage':
-      await Share.share(adresse);
-    default:
-      final appli = await nuitFeuille<MatchGpsApp>(
-        context,
-        titre: 'Choisir le GPS',
-        contenu: (context) => NuitLignesFeuille([
-          for (final a in matchGpsAppsForPlatform(defaultTargetPlatform))
-            NuitLigne(
-              nom: switch (a) {
-                MatchGpsApp.plans => 'Plans',
-                MatchGpsApp.googleMaps => 'Google Maps',
-                MatchGpsApp.waze => 'Waze',
-              },
-              onTap: () => Navigator.pop(context, a),
-            ),
-        ]),
-      );
-      if (appli == null || !context.mounted) return;
-      final ok = await launchUrl(
-        matchGpsUri(appli, adresse),
-        mode: kIsWeb
-            ? LaunchMode.platformDefault
-            : LaunchMode.externalApplication,
-        webOnlyWindowName: kIsWeb ? '_self' : null,
-      );
-      if (!ok && context.mounted) {
-        nuitMot(context, 'Impossible d’ouvrir la carte.');
-      }
-  }
 }

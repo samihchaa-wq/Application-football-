@@ -287,3 +287,67 @@ class _RelancerTous extends StatelessWidget {
         ),
       );
 }
+
+/// « Ajouter un invité » : son prénom, son nom, et s'il garde les buts.
+class _InviteNuit extends StatefulWidget {
+  const _InviteNuit();
+
+  @override
+  State<_InviteNuit> createState() => _InviteNuitState();
+}
+
+class _InviteNuitState extends State<_InviteNuit> {
+  final _prenom = TextEditingController();
+  final _nom = TextEditingController();
+  final _ici = FocusNode();
+  bool _gardien = false;
+
+  @override
+  void dispose() {
+    _prenom.dispose();
+    _nom.dispose();
+    _ici.dispose();
+    super.dispose();
+  }
+
+  void _ajoute() {
+    final prenom = _prenom.text.trim();
+    if (prenom.isEmpty) return _ici.requestFocus();
+    Navigator.pop(context, _GuestInput(prenom, _nom.text.trim(), _gardien));
+  }
+
+  @override
+  Widget build(BuildContext context) => NuitBoite(
+        titre: 'Ajouter un invité',
+        contenu: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NuitChamp(
+              nom: 'Prénom *',
+              leger: true,
+              controleur: _prenom,
+              focus: _ici,
+              autofocus: true,
+              majuscules: TextCapitalization.words,
+            ),
+            const SizedBox(height: 14),
+            NuitChamp(
+              nom: 'Nom facultatif',
+              leger: true,
+              controleur: _nom,
+              majuscules: TextCapitalization.words,
+            ),
+            const SizedBox(height: 8),
+            NuitInterrupteur(
+              texte: 'Gardien',
+              valeur: _gardien,
+              onChange: (v) => setState(() => _gardien = v),
+            ),
+          ],
+        ),
+        bas: NuitDuo(
+          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
+          NuitBouton.rouge('Ajouter', onTap: _ajoute),
+        ),
+      );
+}

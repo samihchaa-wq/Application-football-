@@ -123,6 +123,20 @@ void main() {
     await photo(t, 'fiche-resp');
   });
 
+  photographie('Ajouter un invité', (t) async {
+    await ouvre(t, _habituel());
+    await t.ensureVisible(find.text('Ajouter un invité'));
+    await t.tap(find.text('Ajouter un invité'));
+    await t.pumpAndSettle();
+    question(t, 374);
+    // Sans prénom, la question reste ouverte.
+    await t.ensureVisible(find.text('Ajouter'));
+    await t.tap(find.text('Ajouter'));
+    await t.pumpAndSettle();
+    expect(find.text('Prénom *'), findsOneWidget);
+    await photo(t, 'fiche-invite');
+  });
+
   photographie('Vu par un joueur', (t) async {
     await ouvre(t, _habituel(), admin: false);
     expect(find.text('Relancer tous'), findsNothing);

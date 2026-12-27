@@ -1,5 +1,6 @@
 // La fiche d'un match à venir, onglet Info, avec les données de la maquette
 // (docs/refonte/valides/2-fiche-match.html).
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
@@ -110,6 +111,26 @@ void main() {
       expect(find.text('09h15'), findsOneWidget);
       expect(find.text('Dernières rencontres'), findsOneWidget);
       await photo(t, repond ? 'fiche-info' : 'fiche-pas');
+    }
+  });
+
+  photographie('L’adresse, puis le choix du GPS', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await ouvre(t, repond: true);
+      await t.tap(find.text(tilleuls));
+      await t.pumpAndSettle();
+      feuilleBoutons(t, 289);
+      await photo(t, 'fiche-adresse');
+      await t.tap(find.text('Choisir le GPS'));
+      await t.pumpAndSettle();
+      // Le choix remplace l'adresse : une seule feuille à la fois.
+      expect(find.text('Adresse du match'), findsNothing);
+      expect(find.text('Plans'), findsOneWidget);
+      feuilleBoutons(t, 232);
+      await photo(t, 'fiche-gps');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
     }
   });
 
