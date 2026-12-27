@@ -28,6 +28,7 @@ class IncidentErrorView extends StatelessWidget {
                 icone: NuitIcones.erreur,
                 titre: title,
                 texte: message,
+                ecart: 6,
                 bouton: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

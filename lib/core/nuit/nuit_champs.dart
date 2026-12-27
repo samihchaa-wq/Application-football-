@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:petit_filet/core/nuit/nuit_boites.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
+import 'package:petit_filet/core/nuit/nuit_bulles.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -392,52 +393,62 @@ class _NuitMoisState extends State<NuitMois> {
           child: Text(widget.titre, style: NuitTexte.grand),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            NuitIcone(
-              NuitIcones.prec,
-              nom: 'Mois d’avant',
-              onTap: avant ? () => _change(-1) : null,
-            ),
-            Expanded(
-              child: Semantics(
-                liveRegion: true,
-                child: Text(
-                  nom[0].toUpperCase() + nom.substring(1),
-                  textAlign: TextAlign.center,
-                  style: NuitTexte.texte.enDemi,
+        NuitDeborde(
+          cote: 8,
+          haut: 0,
+          bas: 0,
+          child: Row(
+            children: [
+              NuitIcone(
+                NuitIcones.prec,
+                nom: 'Mois d’avant',
+                onTap: avant ? () => _change(-1) : null,
+              ),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    nom[0].toUpperCase() + nom.substring(1),
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.texte.enDemi,
+                  ),
                 ),
               ),
-            ),
-            NuitIcone(
-              NuitIcones.suiv,
-              nom: 'Mois d’après',
-              onTap: apres ? () => _change(1) : null,
-            ),
-          ],
+              NuitIcone(
+                NuitIcones.suiv,
+                nom: 'Mois d’après',
+                onTap: apres ? () => _change(1) : null,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
-        AnimatedSwitcher(
-          duration: NuitMouvement.dureeDe(
-            context,
-            const Duration(milliseconds: 300),
-          ),
-          switchInCurve: NuitMouvement.doux,
-          switchOutCurve: const Threshold(1),
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: SlideTransition(
-              position: Tween(
-                begin: child.key == ValueKey(_vu)
-                    ? Offset(.07 * _sens, 0)
-                    : Offset.zero,
-                end: Offset.zero,
-              ).animate(a),
-              child: child,
+        NuitDeborde(
+          cote: 7,
+          haut: 0,
+          bas: 0,
+          child: AnimatedSwitcher(
+            duration: NuitMouvement.dureeDe(
+              context,
+              const Duration(milliseconds: 300),
             ),
+            switchInCurve: NuitMouvement.doux,
+            switchOutCurve: const Threshold(1),
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(
+                  begin: child.key == ValueKey(_vu)
+                      ? Offset(.07 * _sens, 0)
+                      : Offset.zero,
+                  end: Offset.zero,
+                ).animate(a),
+                child: child,
+              ),
+            ),
+            layoutBuilder: (actuel, _) => actuel ?? const SizedBox.shrink(),
+            child: KeyedSubtree(key: ValueKey(_vu), child: _grille()),
           ),
-          layoutBuilder: (actuel, _) => actuel ?? const SizedBox.shrink(),
-          child: KeyedSubtree(key: ValueKey(_vu), child: _grille()),
         ),
         const SizedBox(height: 20),
         NuitDuo(
@@ -500,10 +511,11 @@ class _NuitMoisState extends State<NuitMois> {
                   textScaler: MediaQuery.textScalerOf(context)
                       .clamp(maxScaleFactor: 1.4),
                   style: pris
-                      ? NuitTexte.texte.enDemi.copyWith(color: Colors.white)
+                      ? NuitTexte.texte.enDemi.enChiffres
+                          .copyWith(color: Colors.white)
                       : possible
-                          ? NuitTexte.texte
-                          : NuitTexte.texte
+                          ? NuitTexte.texte.enChiffres
+                          : NuitTexte.texte.enChiffres
                               .copyWith(color: const Color(0xFF8B96A3)),
                 ),
               ),
@@ -630,8 +642,8 @@ class _NuitMotDePasseState extends State<NuitMotDePasse> {
           onPressed: () => setState(() => _cache = !_cache),
           icon: Icon(
             _cache ? NuitIcones.oeil : NuitIcones.oeilNon,
-            size: 23,
-            color: NuitCouleurs.gris,
+            size: 24,
+            color: NuitCouleurs.encre,
           ),
         ),
       );

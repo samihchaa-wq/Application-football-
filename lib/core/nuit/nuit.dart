@@ -7,6 +7,7 @@ export 'nuit_boutons.dart';
 export 'nuit_bulles.dart';
 export 'nuit_champs.dart';
 export 'nuit_choix.dart';
+export 'nuit_equilibre.dart';
 export 'nuit_icones.dart';
 export 'nuit_menu.dart';
 export 'nuit_messages.dart';

@@ -578,7 +578,7 @@ class NuitSeule extends StatelessWidget {
                 const NuitAttend(taille: 30)
               else
                 Icon(icone, size: 30),
-              const SizedBox(height: 8),
+              SizedBox(height: dessin == null && icone == null ? 10 : 8),
               Text(
                 titre,
                 style: switch (ton) {

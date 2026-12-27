@@ -46,6 +46,9 @@ void main() {
       'Connexion impossible. Vérifie ton identifiant et ton mot de passe.',
     ));
     await attends(t);
+    await t.enterText(find.byType(TextField).first, 'karim.benali');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await attends(t);
     await photo(t, 'connexion-erreur');
 
     await t.pumpWidget(_page());
@@ -53,5 +56,6 @@ void main() {
     await t.tap(find.textContaining('Mot de passe oublié'));
     await attends(t);
     await photo(t, 'mot-de-passe-oublie');
+    question(t, 325);
   });
 }

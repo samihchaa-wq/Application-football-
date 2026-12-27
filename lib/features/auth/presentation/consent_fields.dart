@@ -161,7 +161,6 @@ class ConsentFields extends StatelessWidget {
                 AgeConfirmation.parentalConsent,
               ),
               if (manqueAge != null) AuthFaute(manqueAge!),
-              const SizedBox(height: 4),
               Text(
                 'L’appli est interdite aux moins de 13 ans.',
                 style: NuitTexte.texte.enGris,
@@ -183,6 +182,7 @@ class ConsentFields extends StatelessWidget {
                 onChange: enabled ? onTermsChanged : null,
               ),
               if (manqueAccord != null) AuthFaute(manqueAccord!),
+              const SizedBox(height: 2),
               lire('Lire les conditions', 'cgu'),
               lire('Lire la politique de confidentialité', 'confidentialite'),
             ],
@@ -204,6 +204,7 @@ class ConsentFields extends StatelessWidget {
                   onChange: enabled ? onClubContractChanged : null,
                 ),
                 if (manqueContrat != null) AuthFaute(manqueContrat!),
+                const SizedBox(height: 2),
                 lire('Lire les conditions d’abonnement', 'cgv'),
                 lire('Lire l’accord sur les données', 'donnees-club'),
               ],

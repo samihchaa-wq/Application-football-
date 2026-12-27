@@ -53,6 +53,8 @@ class _ConnectionLostBannerState extends State<ConnectionLostBanner> {
             bouton: NuitBouton.noir(
               _checking ? 'Essai…' : 'Réessayer',
               large: false,
+              haut: 46,
+              marge: 17,
               occupe: _checking,
               onTap: _retry,
             ),

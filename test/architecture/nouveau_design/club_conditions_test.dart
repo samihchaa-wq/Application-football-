@@ -72,11 +72,19 @@ void main() {
     await t.tap(find.text('Supprimer mon compte'));
     await attends(t);
     await photo(t, 'supprimer');
+    question(t, 348);
   });
 
   photographie('textes', (t) async {
     telephone(t, 1700);
-    for (final s in ['cgu', 'confidentialite', 'donnees-club', 'rien']) {
+    for (final s in [
+      'cgu',
+      'confidentialite',
+      'cgv',
+      'donnees-club',
+      'mentions',
+      'rien',
+    ]) {
       if (s == 'rien') telephone(t);
       await t.pumpWidget(appli(LegalDocumentPage(slug: s), reglages: _r()));
       await attends(t);

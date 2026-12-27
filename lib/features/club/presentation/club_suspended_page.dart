@@ -53,21 +53,23 @@ class ClubSuspendedPage extends ConsumerWidget {
             ),
           ),
           NuitBulle(
-            interieur: const EdgeInsets.all(16),
+            interieur: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
             child: Column(
               children: [
-                Text(
-                  !unpaid
-                      ? 'Écris-nous pour en savoir plus.'
-                      : isAdmin
-                          ? 'Tu préfères un virement ou un chèque ? '
-                              'Écris-nous : l’accès revient dès le paiement '
-                              'noté.'
-                          : 'Administrateur du club : écris-nous pour régler '
-                              'l’abonnement, l’accès revient dès le paiement '
-                              'noté.',
-                  textAlign: TextAlign.center,
-                  style: NuitTexte.texte.enGris,
+                NuitEquilibre(
+                  child: Text(
+                    sansCoupe(!unpaid
+                        ? 'Écris-nous pour en savoir plus.'
+                        : isAdmin
+                            ? 'Tu préfères un virement ou un chèque ? '
+                                'Écris-nous : l’accès revient dès le paiement '
+                                'noté.'
+                            : 'Administrateur du club : écris-nous pour régler '
+                                'l’abonnement, l’accès revient dès le paiement '
+                                'noté.'),
+                    textAlign: TextAlign.center,
+                    style: NuitTexte.texte.enGris,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 SupportContact(

@@ -135,7 +135,10 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
                   style: NuitTexte.texte.enGris,
                 ),
                 const SizedBox(height: 10),
-                SelectableText(widget.username, style: NuitTexte.grand),
+                SelectableText(
+                  widget.username,
+                  style: NuitTexte.grand.copyWith(height: 30 / 24),
+                ),
                 const SizedBox(height: 12),
                 NuitBouton.noir(
                   'Copier mon identifiant',
@@ -157,7 +160,7 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
               or: false,
               icone: NuitIcones.groupe,
               texte: 'Tu es l’administrateur de l’équipe ${widget.teamName}. '
-                  'Connecte-toi, puis ouvre Paramètres, Effectif, Lien '
+                  '${sansCoupe('Connecte-toi')}, puis ouvre Paramètres, Effectif, Lien '
                   'd’inscription pour inviter tes joueurs.',
             )
           else
@@ -167,13 +170,15 @@ class _RegistrationSuccessDialogState extends State<RegistrationSuccessDialog> {
                   'jusqu’à sa validation par un admin.',
             ),
           if (widget.emailConfirmationSent)
-            const NuitAvis(
+            NuitAvis(
               or: false,
               icone: NuitIcones.mail,
-              texte: 'Un e-mail vient d’être envoyé à ton adresse\u00A0: '
-                  'ouvre-le. S’il te donne un identifiant différent de '
-                  'celui-ci, c’est que cette adresse avait déjà un '
-                  'compte\u00A0: connecte-toi avec cet autre identifiant.',
+              texte: sansCoupe(
+                'Un e-mail vient d’être envoyé à ton adresse\u00A0: '
+                'ouvre-le. S’il te donne un identifiant différent de '
+                'celui-ci, c’est que cette adresse avait déjà un '
+                'compte\u00A0: connecte-toi avec cet autre identifiant.',
+              ),
             ),
         ],
       );

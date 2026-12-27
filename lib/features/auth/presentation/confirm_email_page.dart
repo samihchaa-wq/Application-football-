@@ -113,7 +113,8 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
               _ConfirmState.failed => NuitIcones.erreur,
             },
             titre: title,
-            texte: message,
+            texte: sansCoupe(message),
+            ton: NuitTon.clair,
             bouton: attend
                 ? null
                 : _state == _ConfirmState.failed

@@ -95,6 +95,13 @@ class _NuitIndisponibilites extends ConsumerWidget {
   final bool club;
   final Widget? onglets;
 
+  /// La plus proche d'abord ; parmi les terminées, la dernière d'abord.
+  static List<PlayerUnavailability> _range(Iterable<PlayerUnavailability> l) =>
+      l.toList()
+        ..sort((a, b) => a.isPast
+            ? b.startsOn.compareTo(a.startsOn)
+            : a.startsOn.compareTo(b.startsOn));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final source =
@@ -153,7 +160,7 @@ class _NuitIndisponibilites extends ConsumerWidget {
                       (PlayerUnavailability p) => p.isPast
                     ),
                   ])
-                    if (periodes.where(garde).toList() case final l
+                    if (_range(periodes.where(garde)) case final l
                         when l.isNotEmpty)
                       NuitBulle(
                         titre: titre,
@@ -195,7 +202,10 @@ class _NuitPeriode extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(club ? nom : periode, style: NuitTexte.texte.enDemi),
-        if (club) Text(periode, style: NuitTexte.texte.enGris),
+        if (club) ...[
+          const SizedBox(height: 2),
+          Text(periode, style: NuitTexte.texte.enGris),
+        ],
         if (p.reason case final raison?) ...[
           const SizedBox(height: 2),
           Text(raison, style: NuitTexte.texte.enGris),
@@ -227,11 +237,14 @@ class _NuitPeriode extends ConsumerWidget {
           ? Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PlayerAvatar(
-                  photoUrl: p.photoUrl,
-                  name: nom,
-                  lastName: p.lastName,
-                  size: 40,
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: PlayerAvatar(
+                    photoUrl: p.photoUrl,
+                    name: nom,
+                    lastName: p.lastName,
+                    size: 32,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: mots),

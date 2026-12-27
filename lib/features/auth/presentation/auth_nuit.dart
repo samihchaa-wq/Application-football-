@@ -113,7 +113,7 @@ class AuthEtapes extends StatelessWidget {
                 style: NuitTexte.petit.enGris,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Row(
               children: [
                 for (var i = 1; i <= total; i++) ...[

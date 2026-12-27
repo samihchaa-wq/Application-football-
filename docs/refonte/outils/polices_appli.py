@@ -86,9 +86,17 @@ def petites_lettres(f, grasse, taille=.66):
                 table.cmap[code] = nom
 
 
+def trait_insecable(f):
+    """« e-mail », « ouvre-le » : le trait d'union qui ne se coupe pas a le dessin de l'autre."""
+    for table in f['cmap'].tables:
+        if table.isUnicode():
+            table.cmap[0x2011] = table.cmap[0x2D]
+
+
 for nom, w in [('Regular', 400), ('Medium', 500), ('SemiBold', 600)]:
     f = sofia(w)
     petites_lettres(f, sofia(w * 1.5))
+    trait_insecable(f)
     f.flavor = None
     f['OS/2'].usWeightClass = w
     f.save(f'assets/fonts/SofiaSansCondensed-{nom}.ttf')

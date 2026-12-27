@@ -1,3 +1,5 @@
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
@@ -53,7 +55,7 @@ class _UnavailabilityFormSheetState
   bool? _choisit;
 
   static DateTime get _today {
-    final now = DateTime.now();
+    final now = ServerClock.now().toClub();
     return DateTime(now.year, now.month, now.day);
   }
 
@@ -179,7 +181,7 @@ class _UnavailabilityFormSheetState
           ),
           const SizedBox(height: 16),
           NuitDuo(date('Du', _startsOn, true), date('Au', _endsOn, false)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 13),
           NuitChamp(
             nom: 'Raison (facultatif)',
             controleur: _reason,

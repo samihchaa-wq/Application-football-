@@ -79,6 +79,7 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
       return NuitBoite(
         titre: widget.title,
         texte: widget.message,
+        ecart: 16,
         contenu: NuitChamp(
           nom: 'Code à 6 chiffres',
           controleur: _controller,

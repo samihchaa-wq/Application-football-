@@ -14,6 +14,7 @@ import 'package:petit_filet/features/unavailability/data/player_unavailability_r
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
 import 'package:petit_filet/features/unavailability/presentation/unavailability_page.dart';
 
+import 'accueil_outils.dart' show onEst;
 import 'photo_outils.dart';
 
 class _Depot implements PlayerUnavailabilityRepository {
@@ -65,6 +66,7 @@ Widget _seule(Widget page) => Navigator(
 void main() {
   photographie('indisponibilites', (t) async {
     telephone(t);
+    onEst(DateTime.utc(2026, 12, 24, 12));
     Future<void> pose(_Depot d,
         {bool admin = false, bool coupe = false}) async {
       const page = UnavailabilityPage();
@@ -94,17 +96,42 @@ void main() {
     await t.tap(find.text('Déclarer une indisponibilité'));
     await attends(t);
     await photo(t, 'indispo-form');
-    await t.tap((nouveau
-            ? find.byIcon(NuitIcones.calendarMonth)
-            : find.byIcon(Icons.calendar_today_outlined))
-        .at(nouveau ? 1 : 0));
-    await attends(t);
+    if (nouveau) {
+      Future<void> choisit(int champ, int jour, {int mois = 0}) async {
+        // Le premier est dans la barre du bas de l'appli.
+        await t.tap(find.byIcon(NuitIcones.calendarMonth).at(champ + 1));
+        await attends(t);
+        for (var i = 0; i < mois; i++) {
+          await t.tap(find.byTooltip('Mois d’après'));
+          await attends(t);
+        }
+        await t.tap(find.text('$jour'));
+        await attends(t);
+      }
+
+      feuilleBoutons(t, 423);
+      await choisit(0, 13, mois: 2);
+      await t.tap(find.text('Choisir le 13 février 2027'));
+      await attends(t);
+      await choisit(1, 20);
+      feuilleBoutons(t, 408);
+    } else {
+      await t.tap(find.byIcon(Icons.calendar_today_outlined).first);
+      await attends(t);
+    }
     await photo(t, 'indispo-date');
     await pose(_Depot(panne: true));
     await photo(t, 'indispo-panne');
     await pose(_Depot(moi: _moi, club: _club), admin: true);
     await t.tap(find.text('Équipe'));
     await attends(t);
+    // Qui est absent depuis le plus longtemps se lit en premier.
+    if (nouveau) {
+      expect(
+        t.getTopLeft(find.text('Maximilien de la Roche-Vauvert')).dy,
+        lessThan(t.getTopLeft(find.text('Karim Benali')).dy),
+      );
+    }
     await photo(t, 'indispo-equipe');
     await pose(_Depot(moi: _moi, club: const []), admin: true);
     await t.tap(find.text('Équipe'));
@@ -116,9 +143,16 @@ void main() {
 
   photographie('erreurs', (t) async {
     telephone(t);
-    await t.pumpWidget(appli(_seule(const NotFoundPage())));
-    await attends(t);
-    await photo(t, 'introuvable');
+    for (final dedans in [true, false]) {
+      await t.pumpWidget(appli(_seule(NotFoundPage(signedIn: dedans))));
+      await attends(t);
+      // Sans compte, le calendrier est fermé : le bouton mène ailleurs.
+      expect(
+        find.text(dedans ? 'Retour au calendrier' : 'Retour à l’accueil'),
+        findsOneWidget,
+      );
+      await photo(t, dedans ? 'introuvable' : 'introuvable-dehors');
+    }
     for (final (nom, admin, impaye) in [
       ('suspendu-joueur', false, true),
       ('suspendu-admin', true, true),

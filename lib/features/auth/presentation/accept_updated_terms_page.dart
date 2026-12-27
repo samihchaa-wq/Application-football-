@@ -226,14 +226,14 @@ class _AcceptUpdatedTermsPageState
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  premiere
+                  sansCoupe(premiere
                       ? 'Pour utiliser l’application, lis les conditions '
                           'd’utilisation et la politique de confidentialité, '
                           'puis accepte-les.'
                       : 'Les conditions d’utilisation ou la politique de '
                           'confidentialité ont été mises à jour. Pour '
                           'continuer à utiliser l’application, lis-les et '
-                          'accepte la nouvelle version.',
+                          'accepte la nouvelle version.'),
                   style: NuitTexte.texte.enGris,
                 ),
                 const SizedBox(height: 8),

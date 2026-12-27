@@ -18,6 +18,8 @@ extension _ProfilNuit on _ProfilePageState {
             bouton: NuitBouton.noir(
               'Voir',
               large: false,
+              haut: 46,
+              marge: 17,
               onTap: () => _editEmail(context, p),
             ),
           ),

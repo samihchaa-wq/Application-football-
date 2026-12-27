@@ -49,7 +49,7 @@ extension _ConnexionNuit on _AuthSignInPageState {
               Align(
                 alignment: Alignment.centerRight,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  padding: const EdgeInsets.only(top: 4, bottom: 6),
                   child: AuthLien(
                     'Mot de passe oublié\u00A0?',
                     onTap: auth.isLoading ? null : _forgotPassword,
@@ -80,8 +80,12 @@ extension _OubliNuit on _ForgotPasswordDialogState {
       ? NuitBoite(
           titre: 'Mot de passe oublié',
           texte: 'Si cette adresse est confirmée sur un compte, un lien vient '
-              'd’être envoyé. Il est valable une heure.\n\n'
-              'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
+              'd’être envoyé. Il est valable une heure.',
+          ecart: 16,
+          contenu: Text(
+            'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
+            style: NuitTexte.texte,
+          ),
           bas: NuitBouton.rouge(
             'Compris',
             onTap: () => Navigator.pop(context),
@@ -89,9 +93,10 @@ extension _OubliNuit on _ForgotPasswordDialogState {
         )
       : NuitBoite(
           titre: 'Mot de passe oublié',
-          texte: 'Saisis l’adresse e-mail confirmée sur ton compte\u00A0: tu '
-              'recevras un lien. Sans adresse confirmée, demande à un '
-              'administrateur de réinitialiser ton mot de passe.',
+          texte: '${sansCoupe('Saisis l’adresse e-mail')} confirmée sur ton '
+              'compte\u00A0: tu recevras un lien. Sans adresse confirmée, '
+              'demande à un administrateur de réinitialiser ton mot de passe.',
+          ecart: 16,
           contenu: NuitChamp(
             nom: 'Adresse e-mail',
             controleur: _controller,

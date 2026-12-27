@@ -7,6 +7,7 @@ import 'package:petit_filet/features/auth/presentation/accept_updated_terms_page
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/choose_club_page.dart';
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/legal/data/offer_terms_provider.dart';
 import 'package:petit_filet/features/legal/domain/offer_terms.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
@@ -33,12 +34,65 @@ class _Etat extends AuthController {
       (firstName: 'Karim', lastName: 'Benali');
 }
 
+/// Le club refuse le code.
+class _Clubs implements ClubRepository {
+  @override
+  dynamic noSuchMethod(Invocation i) => i.memberName == #claimClub
+      ? Future<Never>.error(StateError('Code d’invitation inconnu.'))
+      : super.noSuchMethod(i);
+}
+
 final _r = <Override>[
   authControllerProvider.overrideWith((ref) => _Etat()),
   offerTermsProvider.overrideWith((ref) async => const OfferTerms()),
 ];
 
 void main() {
+  photographie('parcours', (t) async {
+    telephone(t, 1300);
+    Future<void> ouvre({String? code}) async {
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(appli(
+        ChooseClubPage(initialInviteCode: code),
+        reglages: [..._r, clubRepositoryProvider.overrideWithValue(_Clubs())],
+      ));
+      await attends(t);
+    }
+
+    Future<void> suite(String nom) async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.tap(find.text('Continuer'));
+      await attends(t);
+      await photo(t, nom);
+    }
+
+    await ouvre();
+    await photo(t, 'choix');
+    await t.tap(find.text('Créer un club'));
+    await attends(t);
+    await photo(t, 'choix-creer');
+    await t.enterText(find.byKey(const Key('choose-club-name')),
+        'Étoile Sportive de Valbrume-Tilleuls');
+    await suite('choix-creer-toi');
+    await suite('choix-fin-club');
+
+    await ouvre(code: 'ABCDEFGH');
+    // Le lien du club a rempli le code : plus besoin de dire où le trouver.
+    expect(find.textContaining('te le donne'), findsNothing);
+    await photo(t, 'choix-lien');
+    await suite('choix-toi');
+    await suite('choix-fin');
+    await t.tap(find.byKey(const Key('register-age-15-or-more')));
+    await t.tap(find.byKey(const Key('register-accept-terms')));
+    await attends(t);
+    await photo(t, 'choix-refuse');
+    await t.tap(find.text('Rejoindre le club'));
+    await attends(t);
+    // Code refusé : on revient là où il se corrige, le reste est gardé.
+    expect(find.text('Étape 1 sur 3'), findsOneWidget);
+    expect(find.text('Code d’invitation inconnu.'), findsOneWidget);
+    await photo(t, 'choix-refuse-dit');
+  });
   photographie('choix', (t) async {
     telephone(t);
     await t.pumpWidget(appli(const ChooseClubPage(), reglages: _r));

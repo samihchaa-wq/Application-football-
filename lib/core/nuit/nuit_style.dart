@@ -163,3 +163,10 @@ class _Ressort extends Curve {
   @override
   double transformInternal(double t) => _simulation.x(t * .5);
 }
+
+/// « e-mail », « ouvre-le », « écris-nous » : le mot ne se coupe pas au trait
+/// d'union.
+String sansCoupe(String texte) => texte.replaceAll(_liaison, '\u2011');
+
+final _liaison = RegExp(r'(?<=\be)-(?=mail)|-(?=(?:les?|toi|nous|en)\b)',
+    caseSensitive: false);

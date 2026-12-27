@@ -96,6 +96,7 @@ class LegalDocumentPage extends ConsumerWidget {
         enfants: [
           NuitSeule(
             icone: NuitIcones.document,
+            ton: NuitTon.phrase,
             titre: 'Ce document n’existe pas.',
             bouton: NuitBouton.noir('Revenir', onTap: revient),
           ),
@@ -112,14 +113,18 @@ class LegalDocumentPage extends ConsumerWidget {
           NuitBulle(
             titre: section.title,
             interieur: NuitBulle.dans,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, texte) in section.paragraphs.indexed) ...[
-                  if (i > 0) SizedBox(height: texte.startsWith('• ') ? 8 : 10),
-                  _Paragraphe(offre.apply(texte)),
+            // On peut le copier.
+            child: SelectionArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, texte) in section.paragraphs.indexed) ...[
+                    if (i > 0)
+                      SizedBox(height: texte.startsWith('• ') ? 8 : 10),
+                    _Paragraphe(sansCoupe(offre.apply(texte))),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         Padding(
@@ -147,7 +152,7 @@ class LegalDocumentPage extends ConsumerWidget {
   }
 }
 
-/// Un paragraphe qu'on peut copier. « • » en fait un point d'une liste.
+/// « • » en fait un point d'une liste.
 class _Paragraphe extends StatelessWidget {
   const _Paragraphe(this.texte);
 
@@ -156,12 +161,12 @@ class _Paragraphe extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = NuitTexte.texte.copyWith(height: 24 / 18);
-    if (!texte.startsWith('• ')) return SelectableText(texte, style: style);
+    if (!texte.startsWith('• ')) return Text(texte, style: style);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(width: 18, child: Text('•', style: style.enGris)),
-        Expanded(child: SelectableText(texte.substring(2), style: style)),
+        Expanded(child: Text(texte.substring(2), style: style)),
       ],
     );
   }

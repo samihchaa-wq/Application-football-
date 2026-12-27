@@ -79,6 +79,7 @@ void main() {
     await t.tap(find.text('Envoyer le lien'));
     await attends(t);
     await photo(t, 'mot-de-passe-envoye');
+    question(t, 225);
 
     for (final (nom, reponse) in <(String, Future<bool> Function())>[
       ('email-en-cours', () => Completer<bool>().future),
@@ -87,7 +88,11 @@ void main() {
       ('email-panne', () async => throw Exception('réseau')),
     ]) {
       await prend(nom, const ConfirmEmailPage(token: 'x'), [
-        ..._r(),
+        // Le lien périmé s'ouvre chez une personne déjà connectée.
+        ..._r(AuthState(
+          isLoading: false,
+          isAuthenticated: nom == 'email-invalide',
+        )),
         accountEmailRepositoryProvider.overrideWithValue(_Courrier(reponse)),
       ]);
     }

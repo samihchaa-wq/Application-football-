@@ -165,6 +165,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             'effacés. Dans l’historique des matchs déjà joués, ton nom est '
             'remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
             'statistiques restent. Cette action est définitive.',
+        ecart: 16,
         contenu: NuitChamp(
           champKey: const Key('delete-account-confirmation'),
           nom: 'Écris $deleteAccountConfirmationWord',
@@ -178,7 +179,7 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
             onTap: () => Navigator.pop(context, false),
           ),
           NuitBouton.rouge(
-            'Supprimer',
+            'Supprimer mon compte',
             key: const Key('delete-account-confirm'),
             onTap: canDelete ? () => Navigator.pop(context, true) : null,
           ),

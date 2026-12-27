@@ -299,7 +299,7 @@ class _ForcedPasswordChangePageState
           onTap: _submit,
         ),
         enfants: [
-          if (erreur.isNotEmpty) NuitAvis(texte: erreur),
+          if (erreur.isNotEmpty) NuitAvis(texte: sansCoupe(erreur)),
           NuitBulle(
             interieur: NuitBulle.dans,
             child: Column(

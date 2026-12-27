@@ -32,6 +32,7 @@ class SupportContact extends StatelessWidget {
           AppConfig.supportEmail,
           key: const Key('support-contact-email'),
           textAlign: center ? TextAlign.center : TextAlign.start,
+          style: NouveauDesign.actif && center ? NuitTexte.texte.enGris : null,
         ),
         if (NouveauDesign.actif)
           Padding(

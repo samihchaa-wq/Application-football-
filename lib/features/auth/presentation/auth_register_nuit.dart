@@ -183,7 +183,7 @@ extension _InscriptionNuit on _AuthRegisterPageState {
                   _fautes = const {};
                 }),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: _cree ? 14 : 16),
               if (_cree) ...[
                 Text(
                   'Tu deviens l’administrateur du club et tu invites tes '

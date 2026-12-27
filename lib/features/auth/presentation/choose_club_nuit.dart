@@ -130,7 +130,7 @@ extension _ChoixNuit on _ChooseClubPageState {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Rejoins ton club ou crée-le. Un compte = un seul club\u00A0: '
+                '${sansCoupe('Rejoins ton club ou crée-le.')} Un compte = un seul club\u00A0: '
                 'pour jouer dans un autre club, crée un second compte.',
                 style: NuitTexte.texte.enGris,
               ),
