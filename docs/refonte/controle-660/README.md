@@ -1,6 +1,6 @@
 # Petit Filet · Dernier contrôle de la refonte #660
 
-**27 décembre 2026 · [Lire la dernière revue de la PR #660](revue-27-decembre.md) avant toute fusion.** Sept points ouverts, dont les anciens réglages encore actifs. La revue ci-dessous est antérieure.
+**27 décembre 2026 · le [bilan du 27 décembre](bilan-27-decembre.md) remplace les priorités et les tableaux ci-dessous**, écrits le 26 et gardés pour mémoire.
 
 **État du 26 décembre 2026. Brouillon, sans publication.** Les quatre lots sont intégrés dans [#660](https://github.com/samihchaa-wq/Application-football-/pull/660), branche `codex/integration-refonte-a-b-c-d`. La #659 y est déjà incluse. Ne pas fusionner séparément les maquettes ou les PR temporaires. La version applicative examinée est `efa452e9b5bd76e2bb9f29526e3e8a26cb76830e`, comparée à `main` sur `4ae202843d225e6e8ae13a37a3a6127e929aa342`. Relever les deux versions actuelles avant de conclure.
 
@@ -61,32 +61,4 @@ done
 
 ## Couverture de la comparaison
 
-| Rubrique | Maquettes | Rapprochées | Avec ancien écran | À produire |
-|---|---:|---:|---:|---:|
-| [Accueil](situations.md#1-revue) | 22 | 1 | 1 | 21 |
-| [Fiche du match](situations.md#2-revue) | 14 | 9 | 9 | 5 |
-| [Live](situations.md#3-revue) | 13 | 12 | 11 | 1 |
-| [Compte rendu](situations.md#4-revue) | 14 | 9 | 6 | 5 |
-| [Composition](situations.md#5-revue) | 14 | 12 | 11 | 2 |
-| [Abonnement](situations.md#abonnement-revue) | 14 | 3 | 3 | 11 |
-| [Création et attribution des badges](situations.md#badges-admin-revue) | 6 | 5 | 5 | 1 |
-| [Calendrier](situations.md#calendrier-revue) | 11 | 6 | 6 | 5 |
-| [Club et conditions](situations.md#club-conditions-revue) | 16 | 10 | 7 | 6 |
-| [Connexion et inscription](situations.md#connexion-revue) | 23 | 21 | 17 | 2 |
-| [Effectif et invitations](situations.md#effectif-revue) | 16 | 11 | 11 | 5 |
-| [Espace gestionnaire](situations.md#gestionnaire-revue) | 15 | 9 | 9 | 6 |
-| [Identité et maillots](situations.md#identite-maillots-revue) | 6 | 2 | 2 | 4 |
-| [Indisponibilités et erreurs](situations.md#indisponibilites-erreurs-revue) | 14 | 13 | 13 | 1 |
-| [Fiche joueur et armoire](situations.md#joueur-badges-revue) | 10 | 6 | 6 | 4 |
-| [Licences et dépenses](situations.md#licences-revue) | 7 | 2 | 2 | 5 |
-| [Création et modification des matchs](situations.md#matchs-revue) | 15 | 15 | 9 | 0 |
-| [Envoi de notifications](situations.md#notifier-revue) | 4 | 2 | 2 | 2 |
-| [Paramètres et notifications](situations.md#parametres-notifications-revue) | 9 | 8 | 8 | 1 |
-| [Profil et avatar](situations.md#profil-revue) | 12 | 4 | 3 | 8 |
-| [Pronostics et votes](situations.md#pronos-vote-revue) | 15 | 9 | 8 | 6 |
-| [Bilan et Ballon d’or](situations.md#recap-revue) | 41 | 27 | 27 | 14 |
-| [Réglages du club](situations.md#reglages-club-revue) | 8 | 4 | 3 | 4 |
-| [Préférences de notification](situations.md#reglages-notifications-revue) | 7 | 4 | 4 | 3 |
-| [Saison](situations.md#saison-revue) | 7 | 3 | 3 | 4 |
-| [Statistiques](situations.md#statistiques-revue) | 6 | 5 | 5 | 1 |
-| **Total** | **339** | **212** | **191** | **127** |
+Les 339 situations des 26 rubriques ont été comparées en mesures : voir le [registre](situations.md).

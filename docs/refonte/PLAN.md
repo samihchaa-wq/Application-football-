@@ -37,7 +37,7 @@ Tout ce qui arrive sur `main` est en ligne tout seul, sans validation (20 à 30 
 - **Poids** : deux designs côte à côte alourdissent l'appli, et la publication se bloque au-delà d'une limite. Mesurer dès l'étape 1 ; charger le nouveau design à part si besoin. La 3D des avatars (environ 550 Ko avant compression) ne se charge que sur l'accueil et Profil.
 - **Avatars 3D** : dessinés avec un autre outil que l'appli. À essayer tôt sur un vrai iPhone, dès l'étape 1, avant de bâtir l'accueil dessus. Secours prévu : l'avatar en image fixe.
 - **Réglages supprimés** : regardé le 24 décembre 2026, aucun club n'a choisi une valeur contraire à la règle fixe. À revérifier avant l'étape 8.
-- **Jours d'ouverture** : l'appli les compte déjà ; il faut la laisser lire le total de chaque joueur, et l'écrire dans les textes légaux. Vérifier si ce changement redemande l'accord des membres.
+- **Jours d'ouverture** : l'appli les compte déjà ; il faut la laisser lire le total de chaque joueur, et l'écrire dans les textes légaux. Vérifié : oui, tout changement de fond du texte redemande l'accord de chaque membre. À faire juste avant d'allumer un vrai club.
 - **Correctifs pendant le chantier** : un défaut trouvé dans l'ancien design se corrige dans les deux.
 
 ## Défauts d'aujourd'hui que le nouveau design répare

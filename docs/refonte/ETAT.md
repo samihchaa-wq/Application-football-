@@ -53,7 +53,7 @@ Le premier Claude n'a plus de jetons. **Celui qui lit ceci reprend tout**, `socl
 
 **4. La page vitrine (1), tout à la fin**, quand la personne le dira.
 
-**5. Avant le code** : le plan est écrit (`PLAN.md`), en attente de l'accord de la personne. Penser à une phrase dans les textes légaux sur les jours d'ouverture (déjà comptés par l'appli).
+**5. Le code est écrit** (27 décembre 2026) : [bilan](controle-660/bilan-27-decembre.md). Penser à une phrase dans les textes légaux sur les jours d'ouverture (déjà comptés par l'appli).
 
 ## Les écrans
 

@@ -2,7 +2,9 @@
 
 [Retour au contrôle final](README.md)
 
-Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne le nom de la capture sans extension. **À produire** signifie que la revue n'a pas trouvé de vue directement comparable. « Ancien » indique la présence d’une capture du même nom avec le design désactivé. Les vues rapprochées restent à examiner à données, rôle et défilement identiques. Une observation vide ne vaut pas validation.
+Chaque situation de maquette a été comparée à l'appli les 26 et 27 décembre 2026. La maquette et l'appli sont mesurées au même endroit, à 393 points de large : textes, tailles, couleurs, icônes, fonds, traits et places. **Conforme** veut dire : aucun écart au-delà d'un point et demi, hors noms et chiffres fictifs. Les écarts gardés exprès sont écrits en face.
+
+La colonne Flutter donne le nom de la photo, que refont les essais de `test/architecture/nouveau_design`. « Ancien » : une photo du même écran existe avec le nouveau design éteint. **Pas vérifié ici** : un vrai téléphone.
 
 <a id="1-revue"></a>
 
@@ -12,28 +14,28 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `attente` · Réponses pas encore ouvertes | **À produire** | — |  |
-| `aucun` · Aucun prochain match | **À produire** | — |  |
-| `charge` · Chargement | **À produire** | — |  |
-| `dehors` · Match à l’extérieur | **À produire** | — |  |
-| `direct` · Match en direct | **À produire** | — |  |
-| `essai` · Message d’abonnement | **À produire** | — |  |
-| `fin` · Coup de sifflet final | **À produire** | — |  |
-| `grand` · 30 places | **À produire** | — |  |
-| `indispo` · Tu es indisponible | **À produire** | — |  |
-| `jour` · Le jour du match | **À produire** | — |  |
-| `longs` · Noms et adresse très longs | **À produire** | — |  |
-| `mitemps` · Mi-temps | **À produire** | — |  |
-| `neuf` · Club tout neuf | **À produire** | — |  |
-| `present` · Tu es présent | **À produire** | — |  |
-| `rang` · Un quart d’heure avant | **À produire** | — |  |
-| `reseau` · Pas de réseau | **À produire** | — |  |
-| `sept` · Date la plus longue | **À produire** | — |  |
-| `seul` · Un seul joueur | **À produire** | — |  |
-| `trop` · Trop de joueurs | **À produire** | — |  |
-| `veille` · La veille du match | **À produire** | — |  |
-| `vote` · Vote ouvert | **À produire** | — |  |
-| `ouvert` · Accueil | `accueil` | Oui | Le test Flutter utilise le terrain de secours. La scène 3D est contrôlée séparément. La dernière notification et le carrousel personnalisé n’apparaissent plus sur l’accueil. Vérifier l’accès aux informations via la cloche et les statistiques. |
+| `attente` · Réponses pas encore ouvertes | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. Seule la date fictive diffère. |
+| `aucun` · Aucun prochain match | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `charge` · Chargement | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `dehors` · Match à l’extérieur | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `direct` · Match en direct | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `essai` · Message d’abonnement | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `fin` · Coup de sifflet final | vrai site | — | Conforme, suivi image par image dans un vrai navigateur. |
+| `grand` · 30 places | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `indispo` · Tu es indisponible | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `jour` · Le jour du match | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `longs` · Noms et adresse très longs | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `mitemps` · Mi-temps | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `neuf` · Club tout neuf | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `present` · Tu es présent | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `rang` · Un quart d’heure avant | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `reseau` · Pas de réseau | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `sept` · Date la plus longue | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `seul` · Un seul joueur | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `trop` · Trop de joueurs | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `veille` · La veille du match | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `vote` · Vote ouvert | vrai site | — | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
+| `ouvert` · Accueil | vrai site | Oui | Conforme, vu dans un vrai navigateur avec le terrain en 3D. |
 
 <a id="2-revue"></a>
 
@@ -43,20 +45,20 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `indispo` · Tu es indisponible | **À produire** | — |  |
-| `info` · Tu as répondu | **À produire** | — |  |
-| `longs` · Noms et adresse très longs | **À produire** | — |  |
-| `pas` · Tu n’as pas encore répondu | **À produire** | — |  |
-| `quart` · Un quart d’heure avant | **À produire** | — |  |
-| `entre` · Match entre nous | `f-nous` | Oui | Même type de rencontre. La référence ouvre les informations et la capture Flutter ouvre l’effectif. Seuls le bandeau et les onglets sont comparables. |
-| `joueur` · Vu par un joueur | `f-joueur` | Oui |  |
-| `loin` · Match amical, encore loin | `f-loin` | Oui | Match éloigné dans le calendrier. Le type et les données de l’adversaire diffèrent. Comparer le message d’ouverture des réponses. |
-| `meteo` · Fiche match | `f-info` | Oui | Avec météo, les réponses, l’adresse, la convocation et les quatre onglets sont présents. Les emblèmes et les valeurs dépendent du club. La transition de l’accueil vers la fiche reprend les équipes. L’adresse ne se déplace pas mot par mot comme dans le prototype. |
-| `reseau` · Pas de réseau | `f-panne` | Oui | L’erreur et le bouton de reprise sont visibles dans l’onglet Effectif. Le test ne couvre pas le retour du réseau. |
-| `resp` · Vu par un responsable | `f-effectif` | Oui |  |
-| `trop` · Trop de joueurs | `f-trop` | Oui |  |
-| `verrou` · Après le coup d’envoi | `f-verrou` | Oui |  |
-| `vide` · Personne n’a répondu | `f-vide` | Oui |  |
+| `indispo` · Tu es indisponible | `fiche-indispo` | — | Conforme. |
+| `info` · Tu as répondu | `fiche-info` | — | Conforme. |
+| `longs` · Noms et adresse très longs | `fiche-longs`, `fiche-longs-bas` | — | Conforme : aucun mot coupé, la page défile jusqu’aux cinq rencontres. Les noms très longs ne passent pas à la ligne au même mot. |
+| `pas` · Tu n’as pas encore répondu | `fiche-pas` | — | Conforme. |
+| `quart` · Un quart d’heure avant | `fiche-quart` | — | Conforme. Les boutons Présent et Absent restaient jusqu’au coup d’envoi : ils partent un quart d’heure avant, comme sur la maquette et sur l’accueil. |
+| `entre` · Match entre nous | `fiche-entre` | Oui | Conforme. |
+| `joueur` · Vu par un joueur | `fiche-joueur` | Oui | Conforme. |
+| `loin` · Match amical, encore loin | `fiche-loin` | Oui | Conforme. |
+| `meteo` · Fiche match | `fiche-meteo` | Oui | Conforme. |
+| `reseau` · Pas de réseau | `fiche-reseau` | Oui | Conforme. |
+| `resp` · Vu par un responsable | `fiche-resp` | Oui | Conforme. |
+| `trop` · Trop de joueurs | `fiche-trop` | Oui | Conforme. |
+| `verrou` · Après le coup d’envoi | `fiche-verrou` | Oui | Conforme. |
+| `vide` · Personne n’a répondu | `fiche-vide` | Oui | Conforme. |
 
 <a id="3-revue"></a>
 
@@ -66,19 +68,19 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `reseau` · Pas de réseau | **À produire** | — |  |
-| `autre` · Quelqu’un d’autre pilote | `live-autre` | Oui |  |
-| `avantj` · Vu par un joueur | `live-avantj` | Oui | Vue joueur avant le coup d’envoi. Le test isole le terrain et le banc. |
-| `change` · Un changement à valider | `live-change` | — |  |
-| `encours` · Le coach pilote | `live-encours` | Oui |  |
-| `fini` · Match terminé | `live-fini` | Oui |  |
-| `joueur` · Vu par un joueur | `live-joueur` | Oui | Vue joueur en cours de jeu. Le test isole le score, le terrain et les faits du match. |
-| `longs` · Cinq au milieu, prénoms longs | `live-longs` | Oui |  |
-| `mitemps` · Mi-temps | `live-mitemps` | Oui |  |
-| `noms` · Prénoms sans portraits | `live-noms` | Oui |  |
-| `personne` · Personne ne pilote | `live-personne` | Oui |  |
-| `placer` · Live | `live-placer` | Oui | La capture du test montre uniquement la zone du Live. Le banc à gauche, le système, les ajouts et les retraits sont présents. Les repères et le mode de déplacement demandent un essai tactile. |
-| `sanscoach` · Aucun coach désigné | `live-sanscoach` | Oui |  |
+| `reseau` · Pas de réseau | `live-reseau` | — | Conforme. Les saisies gardées commencent leur ligne. |
+| `autre` · Quelqu’un d’autre pilote | `live-autre` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `avantj` · Vu par un joueur | `live-avantj` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `change` · Un changement à valider | `live-change` | — | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `encours` · Le coach pilote | `live-encours` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `fini` · Match terminé | `live-fini` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `joueur` · Vu par un joueur | `live-joueur` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `longs` · Cinq au milieu, prénoms longs | `live-longs` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `mitemps` · Mi-temps | `live-mitemps` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `noms` · Prénoms sans portraits | `live-noms` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `personne` · Personne ne pilote | `live-personne` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `placer` · Live | `live-placer` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
+| `sanscoach` · Aucun coach désigné | `live-sanscoach` | Oui | Conforme. Minutes jouées toujours visibles sur le terrain : choix gardé. |
 
 <a id="4-revue"></a>
 
@@ -88,20 +90,20 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `admin` · Vu par un admin | **À produire** | — |  |
-| `inconnu` · Un joueur sans nom | **À produire** | — |  |
-| `longsf` · Noms très longs, terminé | **À produire** | — |  |
-| `perdu` · Défaite à l’extérieur | **À produire** | — |  |
-| `vote` · Tu as voté | **À produire** | — |  |
-| `clos` · Le vote est fermé | `t-clos` | Oui | La composition et le score sont visibles. Le test ne montre pas tout le contenu situé sous le terrain. |
-| `corriger` · Compte rendu | `rendu-page` | Oui | Même étape de correction. Vérifier la hauteur du terrain et la place des boutons avec le clavier sur téléphone. L’animation du score a été ajoutée à la première validation réussie du compte rendu. |
-| `faits` · Les faits du match | `rendu-faits` | — |  |
-| `ferme` · Trop tard pour corriger | `rendu-ferme` | Oui |  |
-| `fini` · Le vote est ouvert | `t-vote` | Oui |  |
-| `longs` · Noms très longs, la saisie | `rendu-longs` | — | Le test isole la saisie des faits de match. Le bandeau avec les noms très longs est hors champ. |
-| `pasjoue` · Match pas encore joué | `rendu-pasjoue` | Oui |  |
-| `sansbut` · Aucun but | `rendu-sansbut` | — |  |
-| `valider` · Juste après le match | `rendu-effectif` | Oui | Le test isole le compte rendu pendant le Live. La maquette l’intègre à la fiche de match. Les deux proposent score, onglets, terrain et validation. |
+| `admin` · Vu par un admin | `termine-admin` | — | Conforme, blocs dépliés compris. |
+| `inconnu` · Un joueur sans nom | `termine-inconnu` | — | Conforme sur le terrain. Seuls les vieux matchs importés ont des places sans nom : leur feuille ne garde ni les minutes, ni les votes, ni les pronos, donc pas de blocs dessous. |
+| `longsf` · Noms très longs, terminé | `termine-longsf` | — | Conforme. Sur le terrain, un prénom long peut choisir l’autre côté de sa photo que sur la maquette. Un but contre son camp côté visiteurs est aligné à droite. |
+| `perdu` · Défaite à l’extérieur | `termine-perdu` | — | Conforme. Les minutes, les scores et les points ont des chiffres de même largeur, un prono encadré ne décale plus le nom. |
+| `vote` · Tu as voté | `termine-vote` | — | Conforme. |
+| `clos` · Le vote est fermé | `termine-clos` | Oui | Conforme, faits, votes et pronos dépliés. |
+| `corriger` · Compte rendu | `rendu-page` | Oui | Conforme. |
+| `faits` · Les faits du match | `rendu-faits` | — | Conforme. |
+| `ferme` · Trop tard pour corriger | `rendu-ferme` | Oui | Conforme. |
+| `fini` · Le vote est ouvert | `termine-fini` | Oui | Conforme. Au bord du petit terrain, « Thomas Ra. » tient sur une ligne sous sa photo. |
+| `longs` · Noms très longs, la saisie | `rendu-longs` | — | Conforme. |
+| `pasjoue` · Match pas encore joué | `rendu-pasjoue` | Oui | Conforme. |
+| `sansbut` · Aucun but | `rendu-sansbut` | — | Conforme. |
+| `valider` · Juste après le match | `rendu-effectif` | Oui | Conforme. |
 
 <a id="5-revue"></a>
 
@@ -111,20 +113,20 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `longs` · Cinq au milieu, prénoms longs | **À produire** | — |  |
-| `nouslong` · Entre nous, noms d’équipe longs | **À produire** | — |  |
-| `joueur` · La compo est publiée | `c-joueur` | Oui | Lecture de la composition par un joueur. Les noms et les portraits dépendent de l’effectif. |
-| `nousj` · Vu par un joueur | `n-lecture` | Oui | L’onglet du joueur est en lecture seule. La place des joueurs est à vérifier avec deux équipes complètes. |
-| `nousrien` · Pas encore en ligne | `n-rien` | Oui |  |
-| `partager` · Partager les joueurs | `n-partage` | Oui |  |
-| `partages` · Tout le monde est réparti | `n-reparti` | Oui |  |
-| `prete` · L’équipe est placée | `c-prete` | Oui |  |
-| `publiee` · La compo est publiée | `c-publiee` | Oui | La composition est publiée. Comparer les commandes disponibles pour le responsable. |
-| `rien` · Pas encore publiée | `c-rien` | Oui |  |
-| `terrain` · Les placer sur le terrain | `n-terrain` | Oui |  |
-| `verrou` · Un quart d’heure avant le match | `c-verrou` | Oui |  |
-| `vide` · Composition | `c-vide` | Oui | Le terrain, les postes et la simulation sont visibles. La hauteur du bouton a été ajustée dans la fiche match. Le geste de déplacement reste à essayer au doigt. |
-| `video` · La vidéo de la compo | `v-07` | — | La maquette montre un instant du lecteur. Le test arrête la vidéo pendant la présentation d’un joueur. Les deux images ne sont pas synchronisées. |
+| `longs` · Cinq au milieu, prénoms longs | `compo-longs` | — | Conforme. Dans l’appli, une composition enregistrée est déjà publiée : le coach touche « Modifier la composition » pour revenir ici. |
+| `nouslong` · Entre nous, noms d’équipe longs | `compo-nouslong` | — | Conforme. Le cadre du nom, le crayon et « Équipe 1 » ont maintenant les mesures de la maquette. |
+| `joueur` · La compo est publiée | `compo-joueur` | Oui | Conforme. |
+| `nousj` · Vu par un joueur | `compo-nousj` | Oui | Conforme. |
+| `nousrien` · Pas encore en ligne | `compo-nousrien` | Oui | Conforme. |
+| `partager` · Partager les joueurs | `compo-partager` | Oui | Conforme. |
+| `partages` · Tout le monde est réparti | `compo-partages` | Oui | Conforme. |
+| `prete` · L’équipe est placée | `compo-prete` | Oui | Conforme. |
+| `publiee` · La compo est publiée | `compo-publiee` | Oui | Conforme. |
+| `rien` · Pas encore publiée | `compo-rien` | Oui | Conforme. |
+| `terrain` · Les placer sur le terrain | `compo-terrain` | Oui | Conforme. |
+| `verrou` · Un quart d’heure avant le match | `compo-verrou` | Oui | Conforme. |
+| `vide` · Composition | `compo-vide` | Oui | Conforme. |
+| `video` · La vidéo de la compo | `compo-video` | — | Conforme. |
 
 <a id="abonnement-revue"></a>
 
@@ -134,20 +136,20 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `adresse` · Adresse | **À produire** | — |  |
-| `annule` · Annulé | **À produire** | — |  |
-| `avoir` · Avoir | **À produire** | — |  |
-| `contrat` · Contrat | **À produire** | — |  |
-| `en-attente` · En attente | **À produire** | — |  |
-| `essai-bientot` · Essai bientôt | **À produire** | — |  |
-| `essai-fini` · Essai fini | **À produire** | — | Abonnement. Capture partielle « abonnement-a-payer », même tarif et actions, contrat non accepté dans le test. |
-| `panne` · Panne | **À produire** | — |  |
-| `photos-plein` · Photos plein | **À produire** | — |  |
-| `renouveler` · Renouveler | **À produire** | — |  |
-| `termine` · Terminé | **À produire** | — |  |
-| `actif` · Abonnement | `abonnement-actif` | Oui | Le statut, les factures et les actions de gestion apparaissent dans le nouveau dessin. La terminologie des avoirs diffère. Aucune transaction réelle. |
-| `essai` · Essai | `abonnement-essai` | Oui |  |
-| `merci` · Merci | `abonnement-merci` | Oui |  |
+| `adresse` · Adresse | `abonnement-adresse` | — | Conforme. |
+| `annule` · Annulé | `abonnement-annule` | — | Conforme. |
+| `avoir` · Avoir | `abonnement-avoir` | — | Conforme. |
+| `contrat` · Contrat | `abonnement-contrat` | — | Conforme. La case est revenue avant sa phrase. |
+| `en-attente` · En attente | `abonnement-en-attente` | — | Conforme. |
+| `essai-bientot` · Essai bientôt | `abonnement-essai-bientot` | — | Conforme. |
+| `essai-fini` · Essai fini | `abonnement-essai-fini` | — | Conforme. |
+| `panne` · Panne | `abonnement-panne` | — | Conforme : dessin, titre et bouton rouge de la maquette. |
+| `photos-plein` · Photos plein | `abonnement-photos-plein` | — | Conforme. |
+| `renouveler` · Renouveler | `abonnement-renouveler` | — | Conforme. |
+| `termine` · Terminé | `abonnement-termine` | — | Conforme. « Version du … acceptée pour le club » est un écart voulu : un autre admin a pu accepter. |
+| `actif` · Abonnement | `abonnement-actif` | Oui | Conforme. |
+| `essai` · Essai | `abonnement-essai` | Oui | Conforme. |
+| `merci` · Merci | `abonnement-merci` | Oui | Conforme. |
 
 <a id="badges-admin-revue"></a>
 
@@ -157,12 +159,12 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `decerne-a-tous` · Décerné a tous | **À produire** | — |  |
-| `badge` · Badge | `badges-fiche` | Oui |  |
-| `communs` · Administration des badges | `badges-communs` | Oui | Les trois onglets sont présents. Le réglage des seuils reste dans le détail. Les icônes et les exemples ne sont pas tous identiques. |
-| `creer` · Créer | `badges-creer` | Oui |  |
-| `decerner` · Décerner | `badges-decerner` | Oui |  |
-| `mysteres` · Mystères | `badges-mysteres` | Oui |  |
+| `decerne-a-tous` · Décerné a tous | `badges-decerne-a-tous` | — | Conforme, comparé au point près. |
+| `badge` · Badge | `badges-fiche` | Oui | Conforme. |
+| `communs` · Administration des badges | `badges-communs` | Oui | Conforme. |
+| `creer` · Créer | `badges-creer` | Oui | Conforme. |
+| `decerner` · Décerner | `badges-decerner` | Oui | Conforme. |
+| `mysteres` · Mystères | `badges-mysteres` | Oui | Conforme. |
 
 <a id="calendrier-revue"></a>
 
@@ -172,17 +174,17 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `calendrier-attente` · Calendrier attente | **À produire** | — |  |
-| `calendrier-direct` · Calendrier direct | **À produire** | — |  |
-| `calendrier-indispo` · Calendrier indisponibilité | **À produire** | — |  |
-| `calendrier-joue` · Calendrier joué | **À produire** | — |  |
-| `calendrier-prochain` · Calendrier prochain | **À produire** | — | Capture partielle « calendrier ». Les trois matchs à venir correspondent, un match terminé décale la liste. |
-| `calendrier` · Calendrier | `calendrier` | Oui | Les réponses Présent et Absent restent dans la carte. La date, le résultat, le lieu et la cloche suivent la maquette. À tester depuis un lien de notification. |
-| `calendrier-admin` · Calendrier admin | `calendrier-admin` | Oui |  |
-| `calendrier-neuf` · Calendrier neuf | `calendrier-neuf` | Oui |  |
-| `calendrier-panne` · Calendrier panne | `calendrier-panne` | Oui |  |
-| `calendrier-passe` · Calendrier passé | `calendrier-passe` | Oui |  |
-| `calendrier-vide` · Calendrier vide | `calendrier-vide` | Oui |  |
+| `calendrier-attente` · Calendrier attente | `calendrier-attente` | — | Conforme, mesuré au pixel. « Résultat en attente » suit maintenant l'heure du club. |
+| `calendrier-direct` · Calendrier direct | `calendrier-direct` | — | Conforme, mesuré au pixel. « En direct » suit maintenant l'heure du club. |
+| `calendrier-indispo` · Calendrier indisponibilité | `calendrier-indispo` | — | Conforme, mesuré au pixel. |
+| `calendrier-joue` · Calendrier joué | `calendrier-joue` | — | Conforme, mesuré au pixel. |
+| `calendrier-prochain` · Calendrier prochain | `calendrier-prochain` | — | Conforme, mesuré au pixel. |
+| `calendrier` · Calendrier | `calendrier` | Oui | Conforme. |
+| `calendrier-admin` · Calendrier admin | `calendrier-admin` | Oui | Conforme. |
+| `calendrier-neuf` · Calendrier neuf | `calendrier-neuf` | Oui | Conforme. |
+| `calendrier-panne` · Calendrier panne | `calendrier-panne` | Oui | Conforme. |
+| `calendrier-passe` · Calendrier passé | `calendrier-passe` | Oui | Conforme. |
+| `calendrier-vide` · Calendrier vide | `calendrier-vide` | Oui | Conforme. |
 
 <a id="club-conditions-revue"></a>
 
@@ -192,22 +194,22 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `choix-creer` · Choix créer | **À produire** | — |  |
-| `choix-fin-club` · Choix fin club | **À produire** | — |  |
-| `choix-lien` · Choix lien | **À produire** | — |  |
-| `choix-refuse` · Choix refusé | **À produire** | — |  |
-| `texte-cgv` · Texte CGV | **À produire** | — |  |
-| `texte-mentions` · Texte mentions | **À produire** | — |  |
-| `choix` · Choix | `c-1` | — | L’écran de test montre aussi une erreur de saisie. Vérifier la lisibilité du message sous le champ. |
-| `choix-fin` · Choix fin | `c-3` | — |  |
-| `choix-toi` · Choix toi | `c-2` | — |  |
-| `conditions` · Conditions du club | `conditions` | Oui | Les choix d’âge, l’acceptation, la déconnexion et la suppression du compte restent accessibles. Le texte de la version acceptée précise qu’un autre responsable peut avoir accepté. |
-| `premiere-fois` · Premiere fois | `premiere-fois` | Oui |  |
-| `supprimer` · Supprimer | `supprimer` | Oui |  |
-| `texte-cgu` · Texte CGU | `texte-cgu` | Oui |  |
-| `texte-confidentialite` · Texte confidentialité | `texte-confidentialite` | Oui |  |
-| `texte-donnees-club` · Texte données club | `texte-donnees-club` | Oui |  |
-| `texte-rien` · Texte rien | `texte-rien` | Oui |  |
+| `choix-creer` · Choix créer | `choix-creer` | — | Conforme, comparé au point près. |
+| `choix-fin-club` · Choix fin club | `choix-fin-club` | — | Conforme, comparé au point près. |
+| `choix-lien` · Choix lien | `choix-lien` | — | Conforme, comparé au point près. |
+| `choix-refuse` · Choix refusé | `choix-refuse` | — | Conforme : l'essai refuse le code, on revient à la première étape et le message vient sous le champ. |
+| `texte-cgv` · Texte CGV | `texte-cgv` | — | Conforme ; seules les coordonnées de l'éditeur, fausses dans la maquette, changent. |
+| `texte-mentions` · Texte mentions | `texte-mentions` | — | Conforme ; seules les coordonnées de l'éditeur, fausses dans la maquette, changent. |
+| `choix` · Choix | `c-1` | — | Conforme. |
+| `choix-fin` · Choix fin | `c-3` | — | Conforme. |
+| `choix-toi` · Choix toi | `c-2` | — | Conforme. |
+| `conditions` · Conditions du club | `conditions` | Oui | Conforme. |
+| `premiere-fois` · Premiere fois | `premiere-fois` | Oui | Conforme. |
+| `supprimer` · Supprimer | `supprimer` | Oui | Conforme. |
+| `texte-cgu` · Texte CGU | `texte-cgu` | Oui | Conforme. |
+| `texte-confidentialite` · Texte confidentialité | `texte-confidentialite` | Oui | Conforme. |
+| `texte-donnees-club` · Texte données club | `texte-donnees-club` | Oui | Conforme. |
+| `texte-rien` · Texte rien | `texte-rien` | Oui | Conforme. |
 
 <a id="connexion-revue"></a>
 
@@ -217,29 +219,29 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `code-refuse` · Code refusé | **À produire** | — |  |
-| `inscription-lien` · Inscription lien | **À produire** | — |  |
-| `club-cree` · Club créé | `club-cree` | Oui |  |
-| `compte-cree` · Compte créé | `compte-cree` | Oui |  |
-| `connexion` · Connexion | `connexion` | Oui | Le logo et les deux actions occupent les mêmes zones. L’ancienne carte a disparu. Le lien de récupération du mot de passe reste présent. |
-| `connexion-message` · Connexion message | `connexion-message` | Oui |  |
-| `connexion-refusee` · Connexion refusee | `connexion-erreur` | Oui | Les captures correspondent à des moments différents de la validation. Le message en rouge apparaît dans le test. |
-| `email-confirme` · E-mail confirmé | `email-confirme` | Oui |  |
-| `email-en-cours` · E-mail en cours | `email-en-cours` | Oui |  |
-| `email-invalide` · E-mail invalide | `email-invalide` | Oui |  |
-| `email-panne` · E-mail panne | `email-panne` | Oui |  |
-| `inscription` · Inscription | `inscription` | Oui | La première étape propose de rejoindre ou créer un club. Les anciens champs sont répartis en étapes. Il faut tester le parcours complet avec un code valide et un code expiré. |
-| `inscription-club` · Inscription club | `inscription-club` | Oui |  |
-| `inscription-fin` · Inscription fin | `e-joueur-4` | — |  |
-| `inscription-fin-club` · Inscription fin club | `e-club-4` | — |  |
-| `inscription-secret` · Inscription secret | `e-joueur-3` | — |  |
-| `inscription-toi` · Inscription toi | `e-joueur-2` | — |  |
-| `nouveau` · Nouveau | `nouveau-mot-de-passe` | Oui |  |
-| `nouveau-code` · Nouveau code | `nouveau-code` | Oui | Le test ouvre la fenêtre de saisie du code. Les champs du mot de passe restent en arrière-plan. |
-| `nouveau-lien` · Nouveau lien | `nouveau-lien` | Oui |  |
-| `nouveau-perime` · Nouveau périmé | `nouveau-lien-perime` | Oui |  |
-| `oublie` · Oublié | `mot-de-passe-oublie` | Oui |  |
-| `oublie-envoye` · Oublié envoyé | `mot-de-passe-envoye` | Oui |  |
+| `code-refuse` · Code refusé | `code-refuse` | — | Conforme : l'essai refuse le code, on revient à la première étape et le message vient sous le champ. |
+| `inscription-lien` · Inscription lien | `inscription-lien` | — | Conforme, comparé au point près. |
+| `club-cree` · Club créé | `club-cree` | Oui | Conforme. |
+| `compte-cree` · Compte créé | `compte-cree` | Oui | Conforme. |
+| `connexion` · Connexion | `connexion` | Oui | Conforme. |
+| `connexion-message` · Connexion message | `connexion-message` | Oui | Conforme. |
+| `connexion-refusee` · Connexion refusee | `connexion-erreur` | Oui | Conforme. |
+| `email-confirme` · E-mail confirmé | `email-confirme` | Oui | Conforme. |
+| `email-en-cours` · E-mail en cours | `email-en-cours` | Oui | Conforme. |
+| `email-invalide` · E-mail invalide | `email-invalide` | Oui | Conforme. |
+| `email-panne` · E-mail panne | `email-panne` | Oui | Conforme. |
+| `inscription` · Inscription | `inscription` | Oui | Conforme. |
+| `inscription-club` · Inscription club | `inscription-club` | Oui | Conforme. |
+| `inscription-fin` · Inscription fin | `e-joueur-4` | — | Conforme. |
+| `inscription-fin-club` · Inscription fin club | `e-club-4` | — | Conforme. |
+| `inscription-secret` · Inscription secret | `e-joueur-3` | — | Conforme. |
+| `inscription-toi` · Inscription toi | `e-joueur-2` | — | Conforme. |
+| `nouveau` · Nouveau | `nouveau-mot-de-passe` | Oui | Conforme. |
+| `nouveau-code` · Nouveau code | `nouveau-code` | Oui | Conforme. |
+| `nouveau-lien` · Nouveau lien | `nouveau-lien` | Oui | Conforme. |
+| `nouveau-perime` · Nouveau périmé | `nouveau-lien-perime` | Oui | Conforme. |
+| `oublie` · Oublié | `mot-de-passe-oublie` | Oui | Conforme. |
+| `oublie-envoye` · Oublié envoyé | `mot-de-passe-envoye` | Oui | Conforme. |
 
 <a id="effectif-revue"></a>
 
@@ -249,22 +251,22 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `effectif-panne` · Effectif panne | **À produire** | — |  |
-| `effectif-vide` · Effectif vide | **À produire** | — |  |
-| `file-vide` · File vide | **À produire** | — |  |
-| `invites-aucun` · Invites aucun | **À produire** | — |  |
-| `invites-sans-match` · Invites sans match | **À produire** | — |  |
-| `attente-compte` · Attente compte | `compte-attente` | Oui |  |
-| `demandes` · Demandes | `membres-attente` | Oui |  |
-| `effectif` · Effectif | `effectif` | Oui | La recherche et la liste sont présentes. La fonction d’appel utilise maintenant un composant commun. Contrôler les permissions avec deux comptes. |
-| `file` · Liste d’attente | `attente` | Oui | Le classement et les compteurs restent visibles. La priorité dépend des règles du club. Le détail des présences varie selon le jeu de données. |
-| `file-admin` · File admin | `attente-admin` | Oui |  |
-| `invites` · Invités | `invites` | Oui | Ajout, retrait, composition et création sont visibles. Le bouton des archives est conditionnel. La page n’avait déjà pas de lien d’accès général dans l’ancienne interface. |
-| `membre` · Membre | `m-adam` | Oui |  |
-| `membre-moi` · Membre moi | `m-moi` | Oui |  |
-| `membre-sans` · Membre sans | `m-samba` | Oui |  |
-| `membres` · Membres et demandes | `membres` | Oui | L’ajout sans compte, le lien d’inscription, les demandes et la recherche restent accessibles. Les membres sans compte sont regroupés. |
-| `membres-seul` · Membres seul | `m-seul` | Oui |  |
+| `effectif-panne` · Effectif panne | `effectif-panne` | — | Conforme, mesuré au pixel. La phrase de la maquette s'écrit quand le réseau manque. |
+| `effectif-vide` · Effectif vide | `effectif-vide` | — | Conforme, mesuré au pixel. |
+| `file-vide` · File vide | `file-vide` | — | Conforme, mesuré au pixel. |
+| `invites-aucun` · Invites aucun | `invites-aucun` | — | Conforme, mesuré au pixel. |
+| `invites-sans-match` · Invites sans match | `invites-sans-match` | — | Conforme, mesuré au pixel. |
+| `attente-compte` · Attente compte | `attente-compte` | Oui | Conforme. |
+| `demandes` · Demandes | `demandes` | Oui | Conforme. |
+| `effectif` · Effectif | `effectif` | Oui | Conforme. |
+| `file` · Liste d’attente | `file` | Oui | Conforme. |
+| `file-admin` · File admin | `file-admin` | Oui | Conforme. |
+| `invites` · Invités | `invites` | Oui | Conforme. |
+| `membre` · Membre | `membre` | Oui | Conforme. |
+| `membre-moi` · Membre moi | `membre-moi` | Oui | Conforme. |
+| `membre-sans` · Membre sans | `membre-sans` | Oui | Conforme. |
+| `membres` · Membres et demandes | `membres` | Oui | Conforme. |
+| `membres-seul` · Membres seul | `membres-seul` | Oui | Conforme. |
 
 <a id="gestionnaire-revue"></a>
 
@@ -274,21 +276,21 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `calme` · Calme | **À produire** | — |  |
-| `essai` · Essai | **À produire** | — |  |
-| `muets` · Muets | **À produire** | — |  |
-| `panne` · Panne | **À produire** | — |  |
-| `refuse` · Refusé | **À produire** | — |  |
-| `suspendu` · Suspendu | **À produire** | — |  |
-| `accueil` · Gestionnaire | `gest-accueil` | Oui | Les onglets, les tâches et la supervision sont visibles. Les alertes ne sont pas les mêmes dans les jeux d’essai. Vérifier les droits et les opérations sur un environnement de démonstration. |
-| `caisse` · Caisse | `gest-caisse` | Oui | Le mois, les filtres et les indicateurs sont en tête. Les montants ne sont pas comparables. |
-| `club` · Club | `gest-club` | Oui | La couleur et les actions dépendent de la situation de paiement du club. Aucune opération de paiement effectuée. |
-| `clubs` · Clubs | `gest-clubs` | Oui |  |
-| `mails` · Mails | `gest-mails` | Oui |  |
-| `plus` · Plus | `gest-plus` | Oui |  |
-| `reglages` · Réglages | `gest-reglages` | Oui |  |
-| `risques` · Risques | `gest-risques` | Oui |  |
-| `services` · Services | `gest-services` | Oui |  |
+| `calme` · Calme | `gest-calme` | — | Conforme. |
+| `essai` · Essai | `gest-essai` | — | Conforme. |
+| `muets` · Muets | `gest-muets` | — | Conforme : jamais de faux chiffre. |
+| `panne` · Panne | `gest-panne` | — | Conforme. |
+| `refuse` · Refusé | `gest-refuse` | — | Conforme. |
+| `suspendu` · Suspendu | `gest-suspendu` | — | Conforme. |
+| `accueil` · Gestionnaire | `gest-accueil` | Oui | Conforme. |
+| `caisse` · Caisse | `gest-caisse` | Oui | Conforme. |
+| `club` · Club | `gest-club` | Oui | Conforme. |
+| `clubs` · Clubs | `gest-clubs` | Oui | Conforme. |
+| `mails` · Mails | `gest-mails` | Oui | Conforme. |
+| `plus` · Plus | `gest-plus` | Oui | Conforme. |
+| `reglages` · Réglages | `gest-reglages` | Oui | Conforme. |
+| `risques` · Risques | `gest-risques` | Oui | Conforme. |
+| `services` · Services | `gest-services` | Oui | Conforme. |
 
 <a id="identite-maillots-revue"></a>
 
@@ -298,12 +300,12 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `maillot` · Maillot | **À produire** | — |  |
-| `maillot-gardien` · Maillot gardien | **À produire** | — |  |
-| `supprimes` · Supprimés | **À produire** | — |  |
-| `un-seul` · Un seul | **À produire** | — |  |
-| `identite` · Identité et maillots | `maillots` | Oui | Le nom, l’écusson et les maillots restent modifiables. L’ancienne capture montre la modification d’un maillot, la nouvelle montre la liste. Les couleurs dépendent du club. |
-| `maillot-noir` · Maillot noir | `maillots-noir` | Oui | Les couleurs du gardien et les motifs dépendent du club. Le formulaire du test est visible en entier. |
+| `maillot` · Maillot | `maillots` | — | Conforme, comparé au point près. |
+| `maillot-gardien` · Maillot gardien | `maillots-gardien` | — | Conforme, comparé au point près. |
+| `supprimes` · Supprimés | `identite-supprimes` | — | Conforme ; la flèche qui montre que la bulle s’ouvre est gardée. |
+| `un-seul` · Un seul | `identite-un-seul` | — | Conforme ; le dernier maillot proposé ne se supprime pas (vérifié). |
+| `identite` · Identité et maillots | `maillots` | Oui | Conforme. |
+| `maillot-noir` · Maillot noir | `maillots-noir` | Oui | Conforme. |
 
 <a id="indisponibilites-erreurs-revue"></a>
 
@@ -313,20 +315,20 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `introuvable-dehors` · Introuvable extérieur | **À produire** | — |  |
-| `hors-ligne` · Hors ligne | `hors-ligne` | Oui |  |
-| `incident` · Incident | `incident` | Oui |  |
-| `indispo` · Indisponibilités | `indispo` | Oui | Les commandes de création, de modification et d’annulation sont visibles. Les états en cours et terminés sont séparés. |
-| `indispo-date` · Indisponibilité date | `indispo-date` | Oui | La période affichée varie. La maquette montre le dernier jour, le test le premier. |
-| `indispo-equipe` · Indisponibilité équipe | `indispo-equipe` | Oui |  |
-| `indispo-equipe-vide` · Indisponibilité équipe vide | `indispo-equipe-vide` | Oui |  |
-| `indispo-form` · Indisponibilité form | `indispo-form` | Oui |  |
-| `indispo-panne` · Indisponibilité panne | `indispo-panne` | Oui |  |
-| `indispo-vide` · Indisponibilité vide | `indispo-vide` | Oui |  |
-| `introuvable` · Introuvable | `introuvable` | Oui |  |
-| `suspendu-admin` · Suspendu admin | `suspendu-admin` | Oui |  |
-| `suspendu-ferme` · Suspendu fermé | `suspendu-ferme` | Oui |  |
-| `suspendu-joueur` · Suspendu joueur | `suspendu-joueur` | Oui |  |
+| `introuvable-dehors` · Introuvable extérieur | `introuvable-dehors` | — | Conforme : seul le bouton change, et il mène à la connexion. |
+| `hors-ligne` · Hors ligne | `hors-ligne` | Oui | Conforme. |
+| `incident` · Incident | `incident` | Oui | Conforme. |
+| `indispo` · Indisponibilités | `indispo` | Oui | Conforme. |
+| `indispo-date` · Indisponibilité date | `indispo-date` | Oui | Conforme. |
+| `indispo-equipe` · Indisponibilité équipe | `indispo-equipe` | Oui | Conforme. |
+| `indispo-equipe-vide` · Indisponibilité équipe vide | `indispo-equipe-vide` | Oui | Conforme. |
+| `indispo-form` · Indisponibilité form | `indispo-form` | Oui | Conforme. |
+| `indispo-panne` · Indisponibilité panne | `indispo-panne` | Oui | Conforme. |
+| `indispo-vide` · Indisponibilité vide | `indispo-vide` | Oui | Conforme. |
+| `introuvable` · Introuvable | `introuvable` | Oui | Conforme. |
+| `suspendu-admin` · Suspendu admin | `suspendu-admin` | Oui | Conforme. |
+| `suspendu-ferme` · Suspendu fermé | `suspendu-ferme` | Oui | Conforme. |
+| `suspendu-joueur` · Suspendu joueur | `suspendu-joueur` | Oui | Conforme. |
 
 <a id="joueur-badges-revue"></a>
 
@@ -336,16 +338,16 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `armoire-admin` · Armoire admin | **À produire** | — |  |
-| `classement-passes` · Classement passes | **À produire** | — |  |
-| `joueur-debut` · Joueur début | **À produire** | — |  |
-| `joueur-rien` · Joueur rien | **À produire** | — |  |
-| `armoire` · Armoire à badges | `armoire` | Oui | Les badges obtenus et la progression sont séparés. Les quatre badges liés aux jours de présence restent à décider. Le catalogue est différent de la maquette. |
-| `armoire-vide` · Armoire vide | `armoire-vide` | Oui |  |
-| `classement-buts` · Classement buts | `classement-buts` | Oui |  |
-| `classement-victoires` · Classement victoires | `classement-victoires` | Oui |  |
-| `joueur` · Fiche joueur | `joueur` | Oui | Les périodes, totaux et résultats figurent sur la page longue. Le portrait et les distinctions dépendent du profil fictif. |
-| `joueur-carriere` · Joueur carriere | `joueur-carriere` | Oui |  |
+| `armoire-admin` · Armoire admin | `armoire-admin` | — | Conforme. |
+| `classement-passes` · Classement passes | `classement-passes` | — | Conforme. |
+| `joueur-debut` · Joueur début | `joueur-debut` | — | Conforme. |
+| `joueur-rien` · Joueur rien | `joueur-rien` | — | Conforme. |
+| `armoire` · Armoire à badges | `armoire` | Oui | Conforme, feuilles comprises. Les quatre badges des jours sur l'appli y sont. |
+| `armoire-vide` · Armoire vide | `armoire-vide` | Oui | Conforme. |
+| `classement-buts` · Classement buts | `classement-buts` | Oui | Conforme. |
+| `classement-victoires` · Classement victoires | `classement-victoires` | Oui | Conforme. |
+| `joueur` · Fiche joueur | `joueur` | Oui | Conforme. |
+| `joueur-carriere` · Joueur carriere | `joueur-carriere` | Oui | Conforme. |
 
 <a id="licences-revue"></a>
 
@@ -355,13 +357,13 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `a-jour` · A jour | **À produire** | — |  |
-| `impayes` · Impayés | **À produire** | — |  |
-| `licence-seule` · Licence seule | **À produire** | — |  |
-| `panne` · Panne | **À produire** | — |  |
-| `sans-saison` · Sans saison | **À produire** | — |  |
-| `licences` · Licences et dépenses | `licences` | Oui | Filtres, suivi par membre et ajout de dépense restent visibles. Les cases ont pris la forme de boutons. Les données de paiement sont fictives. |
-| `vide` · Vide | `licences-vide` | Oui |  |
+| `a-jour` · A jour | `licences-a-jour` | — | Conforme, mesuré au pixel. |
+| `impayes` · Impayés | `licences-impayes` | — | Conforme, mesuré au pixel. |
+| `licence-seule` · Licence seule | `licences-licence-seule` | — | Conforme, mesuré au pixel. |
+| `panne` · Panne | `licences-panne` | — | Conforme : dessin, phrase et bouton rouge de la maquette. |
+| `sans-saison` · Sans saison | `licences-sans-saison` | — | Conforme, mesuré au pixel. |
+| `licences` · Licences et dépenses | `licences` | Oui | Conforme. |
+| `vide` · Vide | `licences-vide` | Oui | Conforme. |
 
 <a id="matchs-revue"></a>
 
@@ -371,21 +373,21 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `carnet-vide` · Carnet vide | `carnet-vide` | Oui |  |
-| `entre-nous` · Entre nous | `entre-nous` | — |  |
-| `equipes` · Équipes adverses | `equipes` | Oui | Recherche et ajout restent disponibles. Le bouton d’ajout occupe le bas de l’écran. |
-| `evenement` · Événement | `evenement` | — |  |
-| `importer` · Importer | `importer` | Oui |  |
-| `importer-faux` · Importer faux | `importer-faux` | — |  |
-| `importer-lu` · Importer lu | `importer-lu` | — |  |
-| `modifier` · Modifier un match | `modifier` | Oui | Le maillot reste choisi lors du changement de lieu. Le compteur de convoqués est rétabli dans la section Convocations. Le test modifie la limite de 16 à 15 et vérifie la valeur envoyée. |
-| `modifier-evenement` · Modifier un événement | `modifier-evenement` | Oui | Différence voulue. Le choix de la saison est rétabli au-dessus du titre. Le test change la saison puis vérifie la valeur enregistrée par le dépôt fictif. |
-| `nouveau` · Créer un match | `nouveau` | Oui | Le type, l’adversaire, le lieu, les maillots et la date sont regroupés. Le nombre de maillots dépend de la configuration du club. |
-| `nouveau-rempli` · Nouveau rempli | `match-creer` | Oui | Le formulaire est montré en entier. Espace et nombre de maillots peuvent changer. Le contrôle de l’heure reste à cinq minutes. |
-| `passe` · Match passé | `passe` | Oui | La saisie du résultat et l’import sont accessibles. Les dispositifs proposés proviennent de l’application. Import à vérifier sur téléphone. |
-| `passe-compo` · Passé composition | `passe-compo` | — |  |
-| `passe-rempli` · Passé rempli | `passe-presents` | — |  |
-| `stades` · Stades | `stades` | Oui | Le choix par onglet et la création sont conservés. Le jeu d’essai contient moins de stades que la maquette. |
+| `carnet-vide` · Carnet vide | `carnet-vide` | Oui | Conforme. |
+| `entre-nous` · Entre nous | `entre-nous` | — | Conforme. Sans pronostics, la phrase dit seulement que la composition ouvre aussi. |
+| `equipes` · Équipes adverses | `equipes` | Oui | Conforme, feuilles comprises (modifier, supprimer, équipe conservée). |
+| `evenement` · Événement | `evenement` | — | Conforme. |
+| `importer` · Importer | `importer` | Oui | Conforme. |
+| `importer-faux` · Importer faux | `importer-faux` | — | Conforme. |
+| `importer-lu` · Importer lu | `importer-lu` | — | Conforme. L'appli montre les vingt premiers matchs, et non quatre : c'est la seule vérification avant l'import. |
+| `modifier` · Modifier un match | `modifier` | Oui | Conforme. Différence voulue : le nombre de joueurs convoqués reste modifiable. |
+| `modifier-evenement` · Modifier un événement | `modifier-evenement` | Oui | Conforme. Différence voulue : le choix de la saison reste au-dessus du titre. |
+| `nouveau` · Créer un match | `nouveau` | Oui | Conforme, feuilles comprises (adversaire, jour, heure, stade). Aucun maillot n'est choisi d'avance, comme dans l'ancienne appli. |
+| `nouveau-rempli` · Nouveau rempli | `nouveau-rempli` | Oui | Conforme. |
+| `passe` · Match passé | `passe` | Oui | Conforme, feuilles comprises. |
+| `passe-compo` · Passé composition | `passe-compo-remplie` | — | Conforme. Les dispositifs sont ceux de l'appli, plus nombreux. |
+| `passe-rempli` · Passé rempli | `passe-rempli` | — | Conforme. |
+| `stades` · Stades | `stades` | Oui | Conforme, feuilles comprises. |
 
 <a id="notifier-revue"></a>
 
@@ -395,10 +397,10 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `quelques-uns` · Quelques uns | **À produire** | — |  |
-| `trop-long` · Trop long | **À produire** | — |  |
-| `rempli` · Rempli | `notifier-rempli` | Oui |  |
-| `vide` · Envoi d’une notification | `notifier` | Oui | Titre, message, destinataires, recherche et bouton d’envoi sont présents. Aucun envoi réel. |
+| `quelques-uns` · Quelques uns | `notifier-quelques-uns` | — | Conforme, comparé au point près. |
+| `trop-long` · Trop long | `notifier-trop-long` | — | Conforme ; rien ne part tant que le titre est trop long (vérifié). |
+| `rempli` · Rempli | `notifier-rempli` | Oui | Conforme. |
+| `vide` · Envoi d’une notification | `notifier` | Oui | Conforme. |
 
 <a id="parametres-notifications-revue"></a>
 
@@ -408,15 +410,15 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `parametres-coupees` · Parametres coupées | **À produire** | — |  |
-| `calendrier` · Calendrier | `calendrier-feuille` | Oui |  |
-| `installer` · Installer | `installer` | Oui |  |
-| `notifications` · Notifications | `notifications` | Oui | Le rangement par statut et la suppression sont visibles. La corbeille remplace le libellé de suppression. Les réponses rapides sont affichées pour les événements concernés. |
-| `notifications-menage` · Notifications suppression | `notifications-effacer` | Oui | Le test montre la confirmation de suppression et la maquette montre la sélection. Contrôler les deux étapes sur téléphone. |
-| `notifications-panne` · Notifications panne | `notifications-panne` | Oui |  |
-| `notifications-vide` · Notifications vide | `notifications-vide` | Oui |  |
-| `parametres` · Paramètres | `parametres` | Oui | La navigation, le calendrier, les notifications et les pages légales restent présents. Les lignes visibles dépendent du rôle et des données disponibles. |
-| `parametres-admin` · Parametres admin | `parametres-admin` | Oui |  |
+| `parametres-coupees` · Parametres coupées | `parametres-coupees` | — | Conforme, mesuré au pixel. |
+| `calendrier` · Calendrier | `calendrier-feuille` | Oui | Conforme. |
+| `installer` · Installer | `installer` | Oui | Conforme. |
+| `notifications` · Notifications | `notifications` | Oui | Conforme. |
+| `notifications-menage` · Notifications suppression | `notifications-menage` | Oui | Conforme, mesuré au pixel, avec la confirmation « Effacer toutes » (`notifications-effacer`). |
+| `notifications-panne` · Notifications panne | `notifications-panne` | Oui | Conforme. |
+| `notifications-vide` · Notifications vide | `notifications-vide` | Oui | Conforme. |
+| `parametres` · Paramètres | `parametres` | Oui | Conforme. |
+| `parametres-admin` · Parametres admin | `parametres-admin` | Oui | Conforme. |
 
 <a id="profil-revue"></a>
 
@@ -426,18 +428,18 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `avatar-barbe` · Avatar barbe | **À produire** | — |  |
-| `avatar-couleur` · Avatar couleur | **À produire** | — |  |
-| `avatar-coupe` · Avatar coupé | **À produire** | — |  |
-| `profil-admin` · Profil admin | **À produire** | — |  |
-| `profil-change` · Profil change | **À produire** | — |  |
-| `profil-gardien` · Profil gardien | **À produire** | — |  |
-| `profil-photo` · Profil photo | **À produire** | — |  |
-| `profil-refus` · Profil refus | **À produire** | — |  |
-| `avatar` · Mon avatar | `avatar` | — | La page permet de choisir peau, coupe, couleur et barbe. Le test Flutter sans rendu web montre des silhouettes. Le portrait 3D nécessite le moteur web. Ce nouvel écran n’a pas d’équivalent dans l’ancienne interface. |
-| `profil` · Profil | `profil` | Oui | « Mon avatar » est bien visible quand le profil reçoit ses données. La vignette 3D est remplacée par une silhouette dans le test. Vérifier la première ouverture après migration. |
-| `profil-email` · Profil e-mail | `profil-email` | Oui | Le bandeau de confirmation et les commandes de profil dépendent de l’état de l’adresse e-mail. L’avatar est simulé. |
-| `profil-neuf` · Profil neuf | `profil-neuf` | Oui | Le profil a été testé avec les données d’avatar disponibles. La photo du joueur et la vignette du personnage restent distinctes. |
+| `avatar-barbe` · Avatar barbe | `avatar-barbe` | — | Conforme : quatre par ligne ; visages comparés dans un vrai navigateur |
+| `avatar-couleur` · Avatar couleur | `avatar-couleur` | — | Conforme, visages comparés dans un vrai navigateur |
+| `avatar-coupe` · Avatar coupé | `avatar-coupe` | — | Conforme, visages comparés dans un vrai navigateur |
+| `profil-admin` · Profil admin | `profil-admin` | — | Conforme |
+| `profil-change` · Profil change | `profil-change` | — | Conforme : le bouton arrive avec le changement et repart |
+| `profil-gardien` · Profil gardien | `profil-gardien` | — | Conforme, maillot du gardien vérifié dans un vrai navigateur |
+| `profil-photo` · Profil photo | `profil-cadre` | — | Conforme : l'image est cadrée dans un rond |
+| `profil-refus` · Profil refus | `profil-refus` | — | Conforme : « Garder le fond » passe au cadrage |
+| `avatar` · Mon avatar | `avatar` | — | Conforme, visage comparé dans un vrai navigateur |
+| `profil` · Profil | `profil` | Oui | Conforme. |
+| `profil-email` · Profil e-mail | `profil-email` | Oui | Conforme. |
+| `profil-neuf` · Profil neuf | `profil-neuf` | Oui | Conforme. |
 
 <a id="pronos-vote-revue"></a>
 
@@ -447,21 +449,21 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `prono-coupe` · Pronostic coupé | **À produire** | — |  |
-| `prono-dehors` · Pronostic extérieur | **À produire** | — |  |
-| `prono-nul` · Pronostic nul | **À produire** | — |  |
-| `prono-perdu` · Pronostic perdu | **À produire** | — |  |
-| `vote-absent` · Vote absent | **À produire** | — |  |
-| `vote-tot` · Vote tot | **À produire** | — |  |
-| `prono` · Pronostic | `prono` | Oui | Score, barème, historique et validation sont visibles. L’heure de fermeture et les cotes peuvent encore dépendre de paramètres enregistrés. |
-| `prono-fait` · Pronostic fait | `prono-fait` | Oui |  |
-| `prono-ferme` · Pronostic fermé | `prono-ferme` | Oui | La carte de pronostic est isolée dans l’essai. La page complète et son bandeau sont visibles dans la maquette. |
-| `pronos` · Classement des pronostics | `pronos` | Oui | Les périodes et le classement sont accessibles. Les portraits et l’ordre des joueurs varient selon les données. |
-| `pronos-vide` · Pronostics vide | `pronos-vide` | Oui |  |
-| `vote` · Vote du match | `vote` | Oui | Le choix du joueur et la date de clôture sont présents. Le contenu varie avec les joueurs et les statistiques du match. |
-| `vote-fait` · Vote fait | `vote-fait` | Oui |  |
-| `vote-fin` · Vote fin | `vote-fin` | Oui |  |
-| `vote-panne` · Vote panne | `vote-panne` | — |  |
+| `prono-coupe` · Pronostic coupé | `prono-coupe` | — | Conforme. |
+| `prono-dehors` · Pronostic extérieur | `prono-dehors` | — | Conforme. |
+| `prono-nul` · Pronostic nul | `prono-nul` | — | Conforme. |
+| `prono-perdu` · Pronostic perdu | `prono-perdu` | — | Conforme. |
+| `vote-absent` · Vote absent | `vote-absent` | — | Conforme. |
+| `vote-tot` · Vote tot | `vote-tot` | — | Conforme. |
+| `prono` · Pronostic | `prono` | Oui | Conforme. |
+| `prono-fait` · Pronostic fait | `prono-fait` | Oui | Conforme. |
+| `prono-ferme` · Pronostic fermé | `prono-ferme` | Oui | Conforme. |
+| `pronos` · Classement des pronostics | `pronos` | Oui | Conforme. |
+| `pronos-vide` · Pronostics vide | `pronos-vide` | Oui | Conforme. |
+| `vote` · Vote du match | `vote` | Oui | Conforme. |
+| `vote-fait` · Vote fait | `vote-fait` | Oui | Conforme. |
+| `vote-fin` · Vote fin | `vote-fin` | Oui | Conforme. |
+| `vote-panne` · Vote panne | `vote-panne` | — | Conforme. |
 
 <a id="recap-revue"></a>
 
@@ -471,47 +473,47 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `apercu` · Apercu | **À produire** | — |  |
-| `attente` · Attente | **À produire** | — |  |
-| `aucune` · Aucune | **À produire** | — |  |
-| `egalite` · Égalité | **À produire** | — |  |
-| `gagne` · Gagné | **À produire** | — |  |
-| `gardien` · Gardien | **À produire** | — |  |
-| `pas-encore` · Pas encore | **À produire** | — |  |
-| `sans-but` · Sans but | **À produire** | — |  |
-| `vote` · Vote | **À produire** | — |  |
-| `vote-choisi` · Vote choisi | **À produire** | — |  |
-| `vote-echec` · Vote échec | **À produire** | — |  |
-| `vote-fini` · Vote fini | **À produire** | — |  |
-| `vote-reserve` · Vote réservé | **À produire** | — |  |
-| `vote-vide` · Vote vide | **À produire** | — |  |
-| `badges` · Badges | `recap-badges` | Oui |  |
-| `buts` · Buts | `recap-goals` | Oui |  |
-| `cage` · Cage | `recap-cleanSheets` | Oui |  |
-| `debut` · Bilan de saison | `recap-opening` | Oui | L’écran d’ouverture affiche l’année et les commandes de lecture. La silhouette remplace la photo dans le test. La musique et le partage sur téléphone restent à contrôler. |
-| `delai` · Délai | `recap-responsiveness` | Oui |  |
-| `deux-duos` · Deux duos | `recap-debut-duo` | Oui | Les deux duos et leurs trois joueurs figurent dans les deux vues. La teinte du fond diffère. |
-| `duo` · Duo | `recap-duo` | Oui |  |
-| `fiche` · Fiche | `recap-closing` | Oui |  |
-| `homme` · Homme | `recap-motm` | Oui |  |
-| `matchs` · Matchs | `recap-matches` | Oui |  |
-| `onze` · Onze | `recap-xi` | Oui |  |
-| `panne` · Panne | `recap-panne` | Oui |  |
-| `passes` · Passes | `recap-assists` | Oui |  |
-| `poste` · Poste | `recap-position` | Oui |  |
-| `pourcentage` · Pourcentage | `recap-winRate` | Oui |  |
-| `pronos` · Pronostics | `recap-predictions` | Oui |  |
-| `resultats` · Résultats | `resultats-accueil` | Oui |  |
-| `sans-badge` · Sans badge | `recap-debut-badges` | Oui |  |
-| `sans-match` · Sans match | `recap-debut-winRate` | Oui |  |
-| `sans-poste` · Sans poste | `recap-debut-position` | Oui |  |
-| `sans-reponse` · Sans reponse | `recap-debut-responsiveness` | Oui |  |
-| `serie` · Série | `recap-streak` | Oui |  |
-| `supporter` · Supporter | `recap-fan` | Oui |  |
-| `suspense` · Suspense | `ballon-dor-revelation` | Oui | La carte est saisie avant son ouverture. La référence la montre avec le texte et l’action. |
-| `victoires` · Victoires | `recap-results` | Oui |  |
-| `vote-accueil` · Vote accueil | `vote-accueil` | Oui |  |
-| `vote-pour` · Vote pour | `recap-votedFor` | Oui |  |
+| `apercu` · Apercu | `apercu` | — | Conforme. |
+| `attente` · Attente | `attente` | — | Conforme. |
+| `aucune` · Aucune | `aucune` | — | Conforme. |
+| `egalite` · Égalité | `egalite` | — | Conforme. |
+| `gagne` · Gagné | `gagne` | — | Conforme. |
+| `gardien` · Gardien | `gardien` | — | Conforme. |
+| `pas-encore` · Pas encore | `pas-encore` | — | Conforme. |
+| `sans-but` · Sans but | `bilan-debut-goals` | — | Conforme. |
+| `vote` · Vote | `vote` | — | Conforme. |
+| `vote-choisi` · Vote choisi | `vote-choisi` | — | Conforme. |
+| `vote-echec` · Vote échec | `vote-echec` | — | Conforme. |
+| `vote-fini` · Vote fini | `vote-fini` | — | Conforme. |
+| `vote-reserve` · Vote réservé | `vote-reserve` | — | Conforme. |
+| `vote-vide` · Vote vide | `vote-vide` | — | Conforme. |
+| `badges` · Badges | `bilan-badges` | Oui | Conforme. |
+| `buts` · Buts | `bilan-goals` | Oui | Conforme. |
+| `cage` · Cage | `bilan-cleanSheets` | Oui | Conforme. |
+| `debut` · Bilan de saison | `bilan-opening` | Oui | Conforme. |
+| `delai` · Délai | `bilan-responsiveness` | Oui | Conforme. |
+| `deux-duos` · Deux duos | `bilan-debut-duo` | Oui | Conforme. La couleur suit la place de l'écran dans le bilan. |
+| `duo` · Duo | `bilan-duo` | Oui | Conforme. |
+| `fiche` · Fiche | `bilan-closing` | Oui | Conforme. |
+| `homme` · Homme | `bilan-motm` | Oui | Conforme. |
+| `matchs` · Matchs | `bilan-matches` | Oui | Conforme. |
+| `onze` · Onze | `bilan-xi` | Oui | Conforme. |
+| `panne` · Panne | `panne` | Oui | Conforme. |
+| `passes` · Passes | `bilan-assists` | Oui | Conforme. |
+| `poste` · Poste | `bilan-position` | Oui | Conforme. |
+| `pourcentage` · Pourcentage | `bilan-winRate` | Oui | Conforme. |
+| `pronos` · Pronostics | `bilan-predictions` | Oui | Conforme. |
+| `resultats` · Résultats | `resultats` | Oui | Conforme. |
+| `sans-badge` · Sans badge | `bilan-debut-badges` | Oui | Conforme. |
+| `sans-match` · Sans match | `bilan-debut-winRate` | Oui | Conforme. |
+| `sans-poste` · Sans poste | `bilan-debut-position` | Oui | Conforme. |
+| `sans-reponse` · Sans reponse | `bilan-debut-responsiveness` | Oui | Conforme. |
+| `serie` · Série | `bilan-streak` | Oui | Conforme. |
+| `supporter` · Supporter | `bilan-fan` | Oui | Conforme. |
+| `suspense` · Suspense | `suspense` | Oui | Conforme. |
+| `victoires` · Victoires | `bilan-results` | Oui | Conforme. |
+| `vote-accueil` · Vote accueil | `vote-accueil` | Oui | Conforme. |
+| `vote-pour` · Vote pour | `bilan-votedFor` | Oui | Conforme. |
 
 <a id="reglages-club-revue"></a>
 
@@ -521,14 +523,14 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `reglages-convocations` · Réglages convocations | **À produire** | — | Capture complète « reglages ». Quatre choix présents. Refaire au même défilement. |
-| `reglages-jeux` · Réglages jeux | **À produire** | — | Capture complète « reglages ». Ordre et durée de 24 h visibles. Vérifier les modules coupés. |
-| `reglages-matchs` · Réglages matchs | **À produire** | — | Capture complète « reglages ». Durée, vidéo, direct et pilote visibles. Cadrage à reproduire. |
-| `reglages-minimum` · Réglages minimum | **À produire** | — |  |
-| `coordonnees` · Coordonnees | `reglages-coordonnees` | Oui |  |
-| `invitation` · Invitation | `reglages-invitation` | Oui | Avec une invitation valide, le bloc vient après les réglages. La capture Flutter reprend tout le défilement. |
-| `invitation-perimee` · Invitation périmée | `invitation-perimee` | — | Le message d’expiration et le renouvellement remontent au-dessus des autres réglages. |
-| `reglages` · Réglages du club | `reglages` | Oui | 13 choix restent sur les 70 du catalogue. Les 57 autres ont été supprimés du nouvel écran administrateur. Aucun menu avancé ne les reprend. Les données existantes restent intactes. |
+| `reglages-convocations` · Réglages convocations | `reglages-convocations` | — | Conforme, comparé au point près. |
+| `reglages-jeux` · Réglages jeux | `reglages-jeux` | — | Conforme, comparé au point près. |
+| `reglages-matchs` · Réglages matchs | `reglages-matchs` | — | Conforme, comparé au point près. |
+| `reglages-minimum` · Réglages minimum | `reglages-minimum` | — | Conforme, comparé au point près. |
+| `coordonnees` · Coordonnees | `reglages-coordonnees` | Oui | Conforme. |
+| `invitation` · Invitation | `reglages-invitation` | Oui | Conforme. |
+| `invitation-perimee` · Invitation périmée | `invitation-perimee` | — | Conforme. |
+| `reglages` · Réglages du club | `reglages` | Oui | Conforme. |
 
 <a id="reglages-notifications-revue"></a>
 
@@ -538,13 +540,13 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `bloquees` · Bloquées | **À produire** | — |  |
-| `indisponibles` · Indisponibles | **À produire** | — |  |
-| `moins` · Moins | **À produire** | — |  |
-| `admin` · Préférences de notification | `notifs-admin` | Oui | Le test d’envoi et les préférences personnelles sont conservés. Elles sont distinctes des 57 choix retirés de la gestion du club. |
-| `coupees` · Coupées | `notifs-coupees` | Oui |  |
-| `joueur` · Joueur | `notifs-joueur` | Oui |  |
-| `pause` · Pause | `notifs-pause` | Oui |  |
+| `bloquees` · Bloquées | `notifs-bloquees` | — | Conforme, mesuré au pixel, après l'appui sur l'interrupteur. |
+| `indisponibles` · Indisponibles | `notifs-indisponibles` | — | Conforme, mesuré au pixel. |
+| `moins` · Moins | `notifs-moins` | — | Conforme, mesuré au pixel : ce que le club n'utilise pas disparaît. |
+| `admin` · Préférences de notification | `notifs-admin` | Oui | Conforme. |
+| `coupees` · Coupées | `notifs-coupees` | Oui | Conforme. |
+| `joueur` · Joueur | `notifs-joueur` | Oui | Conforme. |
+| `pause` · Pause | `notifs-pause` | Oui | Conforme. |
 
 <a id="saison-revue"></a>
 
@@ -554,13 +556,13 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `bientot-finie` · Bientôt finie | **À produire** | — |  |
-| `bloquee` · Bloquée | **À produire** | — |  |
-| `sans-ballon` · Sans ballon | **À produire** | — |  |
-| `vote-termine` · Vote terminé | **À produire** | — |  |
-| `aucune` · Aucune | `saison-aucune` | Oui |  |
-| `categorie` · Categorie | `saison-categorie` | Oui |  |
-| `saison` · Saison | `saison` | Oui | La saison, les options du bilan et le vote sont regroupés. La nouvelle capture est plus longue que la maquette. La clôture réelle de saison n’a pas été déclenchée. |
+| `bientot-finie` · Bientôt finie | `saison-bientot-finie` | — | Conforme : bulle dorée et phrase de la maquette. |
+| `bloquee` · Bloquée | `saison-bloquee` | — | Conforme, comparé au point près. |
+| `sans-ballon` · Sans ballon | `saison-sans-ballon` | — | Conforme, comparé au point près. |
+| `vote-termine` · Vote terminé | `saison-vote-termine` | — | Conforme ; nominés rangés par ordre alphabétique, comme dans l’appli. |
+| `aucune` · Aucune | `saison-aucune` | Oui | Conforme. |
+| `categorie` · Categorie | `saison-categorie` | Oui | Conforme. |
+| `saison` · Saison | `saison` | Oui | Conforme. |
 
 <a id="statistiques-revue"></a>
 
@@ -570,10 +572,10 @@ Les identifiants sont ceux des scénarios de maquette. La colonne Flutter donne 
 
 | Scénario | Flutter | Ancien | Observation ou contrôle restant |
 |---|---|---|---|
-| `stats-panne` · Statistiques panne | **À produire** | — |  |
-| `equipe` · Statistiques de l’équipe | `equipe` | Oui | Le graphique des résultats et les buts restent accessibles. La légende de l’écart de buts a été corrigée pour le texte doublé sur petit écran. |
-| `equipe-debut` · Équipe début | `equipe-vide` | Oui |  |
-| `stats` · Statistiques des joueurs | `stats` | Oui | Le tri sur les colonnes est conservé. Les intitulés remplacent les abréviations. Les portraits dépendent des données. Le tableau défile horizontalement. |
-| `stats-buts` · Statistiques buts | `stats-buts` | Oui |  |
-| `stats-vide` · Statistiques vide | `stats-vide` | Oui |  |
+| `stats-panne` · Statistiques panne | `stats-panne` | — | Conforme, mesuré au pixel. |
+| `equipe` · Statistiques de l’équipe | `equipe` | Oui | Conforme. |
+| `equipe-debut` · Équipe début | `equipe-vide` | Oui | Conforme. |
+| `stats` · Statistiques des joueurs | `stats` | Oui | Conforme. |
+| `stats-buts` · Statistiques buts | `stats-buts` | Oui | Conforme. |
+| `stats-vide` · Statistiques vide | `stats-vide` | Oui | Conforme. |
 

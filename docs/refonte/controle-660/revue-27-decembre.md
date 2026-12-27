@@ -1,5 +1,7 @@
 # Revue du 27 décembre 2026 · Petit Filet #660
 
+> Revue du matin. **La suite, avec ce qui a été corrigé : [bilan du 27 décembre](bilan-27-decembre.md).**
+
 **Fusion déconseillée.** Les quatre lots et la Brésilienne V4 sont intégrés dans la branche de la [PR #660](https://github.com/samihchaa-wq/Application-football-/pull/660). Aucun des sept constats ci-dessous n’a été corrigé dans cette revue. Ne pas fusionner sans validation explicite de Samih. La fusion publie et déclenche les migrations.
 
 Version applicative contrôlée `489cdbe2f09a469fb5de4fbbf1e3eaa003b10162`, base `4ae202843d225e6e8ae13a37a3a6127e929aa342`. Relever les versions au moment de la reprise. Le présent ajout ne modifie que la documentation.

@@ -1,31 +1,13 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-**Reprise Claude Code · PR #660** — [Transmission générale](refonte/transmission/README.md) et [Brésilienne V4, catalogue et tests](refonte/transmission/bresilienne/README.md).
+## Refonte finie dans le code, en attente d'essai et d'accord (27 décembre 2026)
 
-**27 décembre 2026 · [Lire la dernière revue de la PR #660](refonte/controle-660/revue-27-decembre.md) avant toute fusion.** Sept points ouverts, dont les anciens réglages encore actifs. La revue ci-dessous est antérieure.
+**À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
-## Contre-vérification de la PR #660 (27 décembre 2026, branche claude/eager-meitner-aiuk3o)
-
-**Demande de Samih** : vérifier scrupuleusement le travail de l'autre IA. Rien n'a été corrigé, la PR n'a pas été touchée, la production a seulement été lue.
-
-**Rejoué sur `fc74dde0`, vert** : 2 549 tests, analyse, format, appli web 1 531 713 octets compressés sur 1 700 000, preuves du jonglage, 9 contrôles GitHub. Rien de privé dans les ajouts. Maquette d'accueil : seuls les scripts du jonglage ont changé.
-
-**Les points 1 à 6 de la revue du 27 décembre ne touchent personne aujourd'hui** : aucun club en ligne n'a de valeur différente du départ pour les 57 choix supprimés. À relire juste avant d'allumer le nouveau dessin.
-
-**À corriger** :
-
-1. Terrain 3D de l'accueil détruit puis refait à chaque aller-retour vers un match (environ 4 secondes au retour), alors que le lot C dit l'inverse. Cause : `PassageMatchNuit` a un `placeholderBuilder`, et l'enfant du `Hero` n'a pas de `GlobalKey`. Essayé en local : une `GlobalKey` gardée par `_TerrainState` et posée avec un `KeyedSubtree` autour du terrain suffit (1 création, 0 destruction sur deux allers-retours, contre 5 et 4). Le test actuel ne le voit pas.
-2. Appareil sans 3D : cheveux et visages abîmés. Cause : le dessin de secours peint des boules entières l'une sur l'autre. La calotte de cheveux (`cale`) et le crâne ont presque la même taille ; de face, le crâne la recouvre.
-3. Les deux passages animés sont plus simples que les maquettes. Accueil vers match : la pelouse devrait rester visible et la date, l'heure et l'adresse se déplacer. Compte rendu : le score devrait partir de la question, prendre la place de « VS » et devenir vert, puis le terrain remonter et les ballons tomber.
-
-**À trancher par Samih** :
-
-- Jonglage : sa règle du 24 décembre n'est plus suivie. Cuisse et tête dès le premier niveau, nuque et tour du monde à 20 jours au lieu de 100.
-- Bandeau et chaussure turquoise, ajoutés sur soi et sur le plus haut niveau. Aucune trace de demande ; la phrase « Le dessin du joueur est inchangé » plus bas est fausse.
-- Séries en cours (victoires, invincibilité) : absentes de la maquette. **Tranché le 27/12 : gardées**, dans Stats › Équipe, bulle « Séries ».
-- Les quatre badges « jours sur l'appli ».
-
-**Vérifié en plus** : remplacement avec 14 remplaçants à 320 points et texte à 160 %, jusqu'à « Changement en attente ». **Pas vérifié** : vrai téléphone, et les 127 situations sans vue directe.
+- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9. Tout est dans la PR #660, en brouillon.
+- **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique.
+- **Questions posées, sans réponse** : 1. prévenir par une notification quand un de ces quatre badges tombe (proposé : oui) ; 2. maillot « Domicile » choisi d'avance à la création d'un match, comme sur la maquette (proposé : non, le coach choisit).
+- **Reste** : essai sur un vrai téléphone, « oui » de Samih pour fusionner, puis club de démonstration. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 

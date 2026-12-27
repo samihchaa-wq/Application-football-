@@ -109,6 +109,16 @@ Interdit : dégradés de décoration, ombres portées grises, majuscules espacé
 
 9. **Après son oui** : mets `ETAT.md` à jour, valide et pousse sur la branche de ta session. Pas de pull request, sauf si elle en demande une. Si elle veut un changement, corrige et remontre.
 
+10. **Comparer l'appli à la maquette, en mesures** (textes, tailles, couleurs, icônes, fonds, places) :
+
+   ```bash
+   node docs/refonte/outils/releve.js /tmp/m connexion connexion oublie
+   RELEVE=1 SORTIE=/tmp/a LARGEUR=393 TEXTE=1 NOUVEAU=1 flutter test --no-pub test/architecture/nouveau_design/connexion_test.dart
+   python3 docs/refonte/outils/ecarts.py /tmp/m/connexion /tmp/a connexion oublie=mot-de-passe-oublie
+   ```
+
+   Zéro ligne : pareil. Les noms et les chiffres inventés comptent comme des écarts : lire la liste.
+
 ## 5. Les écrans, et leur code dans l'appli
 
 Tous ceux du tableau sont validés. Il sert maintenant à retrouver, pour chaque maquette, le code de l'écran et ses fausses données.
