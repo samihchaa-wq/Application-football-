@@ -3,7 +3,6 @@ part of 'auth_register_page.dart';
 enum _Champ {
   code,
   club,
-  court,
   prenom,
   nom,
   email,
@@ -48,9 +47,6 @@ extension _InscriptionNuit on _AuthRegisterPageState {
           f[_Champ.club] = club.isEmpty
               ? 'Écris le nom du club.'
               : 'Le nom du club doit compter entre 2 et 80 caractères.';
-        }
-        if (_clubShortNameController.text.trim().length > 12) {
-          f[_Champ.court] = 'Le nom court ne doit pas dépasser 12 caractères.';
         }
       case 1:
         if (!inviteCodePattern
@@ -196,19 +192,9 @@ extension _InscriptionNuit on _AuthRegisterPageState {
                   nom: 'Nom du club',
                   controleur: _clubNameController,
                   majuscules: TextCapitalization.words,
-                  action: TextInputAction.next,
+                  action: TextInputAction.done,
                   erreur: _fautes[_Champ.club],
                   surChange: (_) => _corrige(_Champ.club),
-                ),
-                const SizedBox(height: 14),
-                NuitChamp(
-                  champKey: const Key('register-club-short-name'),
-                  nom: 'Nom court (facultatif)',
-                  controleur: _clubShortNameController,
-                  majuscules: TextCapitalization.characters,
-                  action: TextInputAction.done,
-                  erreur: _fautes[_Champ.court],
-                  surChange: (_) => _corrige(_Champ.court),
                   surEnvoi: (_) => _continue(),
                 ),
               ] else

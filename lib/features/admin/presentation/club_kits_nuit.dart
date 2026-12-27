@@ -3,10 +3,7 @@ part of 'club_kits_page.dart';
 /// Identité du club et maillots, nouveau design : le nom, l'écusson et la
 /// liste des maillots sur une page ; un maillot à la fois sur la sienne.
 extension _IdentiteNuit on _ClubKitsPageState {
-  bool get _identiteChange =>
-      _club != null &&
-      (_nom.text.trim() != _club!.name ||
-          _court.text.trim() != _club!.shortName);
+  bool get _identiteChange => _club != null && _nom.text.trim() != _club!.name;
 
   Future<void> _lisClub() async {
     try {
@@ -15,7 +12,6 @@ extension _IdentiteNuit on _ClubKitsPageState {
       _redessine(() {
         _club = club;
         _nom.text = club.name;
-        _court.text = club.shortName;
         _panne = false;
       });
     } catch (_) {
@@ -25,20 +21,20 @@ extension _IdentiteNuit on _ClubKitsPageState {
 
   Future<void> _enregistreIdentite() async {
     final nom = _nom.text.trim();
-    final court = _court.text.trim();
     _redessine(() {
       _fauteNom = nom.length < 2 || nom.length > 80
           ? 'Entre 2 et 80 caractères.'
           : null;
-      _fauteCourt = court.length < 2 || court.length > 12
-          ? 'Entre 2 et 12 caractères.'
-          : null;
     });
-    if (_fauteNom != null || _fauteCourt != null) return;
+    if (_fauteNom != null) return;
     _redessine(() => _saving = true);
     try {
       final depot = ref.read(clubRepositoryProvider);
-      final club = await depot.updateIdentity(name: nom, shortName: court);
+      // Le nouveau design n'affiche pas le nom court : le club garde le sien.
+      final club = await depot.updateIdentity(
+        name: nom,
+        shortName: _club!.shortName,
+      );
       if (!mounted) return;
       refreshClubConfiguration(ref.invalidate);
       ClubIdentity.set(name: club.name, shortName: club.shortName);
@@ -54,7 +50,6 @@ extension _IdentiteNuit on _ClubKitsPageState {
           logoPath: logo,
         );
         _nom.text = club.name;
-        _court.text = club.shortName;
       });
       _showMessage('Nom du club enregistré.');
     } catch (_) {
@@ -64,7 +59,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
     }
   }
 
-  /// L'écusson change tout de suite, sans toucher aux noms en cours de saisie.
+  /// L'écusson change tout de suite, sans toucher au nom en cours de saisie.
   Future<void> _changeLogo(
     Future<Club> Function(ClubRepository depot) envoi, {
     required String fait,
@@ -201,17 +196,6 @@ extension _IdentiteNuit on _ClubKitsPageState {
                       remplissage: const [AutofillHints.organizationName],
                       erreur: _fauteNom,
                       surChange: (_) => _redessine(() => _fauteNom = null),
-                    ),
-                    const SizedBox(height: 26),
-                    NuitChamp(
-                      champKey: const Key('club-settings-short-name'),
-                      nom: 'Nom court',
-                      controleur: _court,
-                      actif: !_saving,
-                      majuscules: TextCapitalization.characters,
-                      aide: '2 à 12 lettres, là où la place manque.',
-                      erreur: _fauteCourt,
-                      surChange: (_) => _redessine(() => _fauteCourt = null),
                     ),
                   ],
                 ),

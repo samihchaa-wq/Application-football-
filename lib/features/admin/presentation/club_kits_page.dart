@@ -60,9 +60,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   // Nouveau design : l'identité du club est sur la même page.
   Club? _club;
   final _nom = TextEditingController();
-  final _court = TextEditingController();
   String? _fauteNom;
-  String? _fauteCourt;
   bool _panne = false;
   bool _envoieLogo = false;
 
@@ -89,7 +87,6 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
       controller.dispose();
     }
     _nom.dispose();
-    _court.dispose();
     super.dispose();
   }
 

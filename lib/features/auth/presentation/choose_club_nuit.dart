@@ -1,6 +1,6 @@
 part of 'choose_club_page.dart';
 
-enum _Champ { code, club, court, prenom, nom, age, cgu, contrat }
+enum _Champ { code, club, prenom, nom, age, cgu, contrat }
 
 /// Les mêmes étapes que l'inscription, sans l'e-mail ni le mot de passe.
 extension _ChoixNuit on _ChooseClubPageState {
@@ -28,9 +28,6 @@ extension _ChoixNuit on _ChooseClubPageState {
           f[_Champ.club] = club.isEmpty
               ? 'Écris le nom du club.'
               : 'Le nom du club doit compter entre 2 et 80 caractères.';
-        }
-        if (_clubShortNameController.text.trim().length > 12) {
-          f[_Champ.court] = 'Le nom court ne doit pas dépasser 12 caractères.';
         }
       case 1:
         if (!inviteCodePattern
@@ -149,27 +146,18 @@ extension _ChoixNuit on _ChooseClubPageState {
                 }),
               ),
               const SizedBox(height: 16),
-              if (_cree) ...[
+              if (_cree)
                 NuitChamp(
                   champKey: const Key('choose-club-name'),
                   nom: 'Nom du club',
                   controleur: _clubNameController,
                   majuscules: TextCapitalization.words,
-                  action: TextInputAction.next,
+                  action: TextInputAction.done,
                   erreur: _fautes[_Champ.club],
                   surChange: (_) => _corrige(_Champ.club),
-                ),
-                const SizedBox(height: 14),
-                NuitChamp(
-                  nom: 'Nom court (facultatif)',
-                  controleur: _clubShortNameController,
-                  majuscules: TextCapitalization.characters,
-                  action: TextInputAction.done,
-                  erreur: _fautes[_Champ.court],
-                  surChange: (_) => _corrige(_Champ.court),
                   surEnvoi: (_) => _continue(),
-                ),
-              ] else
+                )
+              else
                 NuitChamp(
                   champKey: const Key('choose-club-code'),
                   nom: 'Code d’invitation du club',
