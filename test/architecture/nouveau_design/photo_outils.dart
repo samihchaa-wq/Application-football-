@@ -7,6 +7,7 @@
 // des photos, la liste des textes, icônes, fonds et traits, à comparer à celle
 // de la maquette (docs/refonte/outils/releve.js).
 import 'dart:io';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -22,6 +23,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 
 import 'releve_outils.dart';
 
@@ -248,11 +250,42 @@ Future<void> attends(WidgetTester t, [int dixiemes = 14]) async {
   }
 }
 
+/// Aucun texte sous 12 points une fois dessiné, même rétréci pour tenir. Seule
+/// exception : la légende dans l'image d'un badge, que l'écran redit à côté.
+void _lisible(WidgetTester t, String nom) {
+  for (final e in find.byType(RichText).evaluate()) {
+    final o = e.renderObject! as RenderParagraph;
+    if (o.text.toPlainText().trim().isEmpty ||
+        e.findAncestorWidgetOfExactType<BadgeEmblem>() != null) {
+      continue;
+    }
+    final taille = _plusPetit(o.text, 14);
+    if (taille.isInfinite) continue;
+    expect(
+      o.textScaler.scale(taille) * o.getTransformTo(null).getMaxScaleOnAxis(),
+      greaterThanOrEqualTo(12),
+      reason: '$nom : « ${o.text.toPlainText()} » est trop petit',
+    );
+  }
+}
+
+/// La plus petite taille d'un texte ; un morceau sans taille à lui prend celle
+/// du morceau qui le contient.
+double _plusPetit(InlineSpan s, double dessus) {
+  if (s is! TextSpan) return double.infinity;
+  final ici = s.style?.fontSize ?? dessus;
+  return [
+    if ((s.text ?? '').trim().isNotEmpty) ici,
+    for (final e in s.children ?? const <InlineSpan>[]) _plusPetit(e, ici),
+  ].fold(double.infinity, min);
+}
+
 /// Rien ne déborde. Avec SORTIE, enregistre [nom].png, deux fois plus fin que
 /// l'écran.
 Future<void> photo(WidgetTester t, String nom) async {
   await t.pump();
   expect(t.takeException(), isNull, reason: nom);
+  _lisible(t, nom);
   final sortie = _sortie;
   if (sortie == null) return;
   if (_env['RELEVE'] != null) {
