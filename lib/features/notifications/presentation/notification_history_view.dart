@@ -251,7 +251,11 @@ class _NotificationHistoryViewState
               entry: e,
               menage: _menage,
               onDelete: () => _delete(e),
-              onTap: notificationRoute(e.url) == null ? null : () => _open(e),
+              // Un mot du club ne mène nulle part : pas de flèche.
+              onTap: const {null, '', '.'}.contains(e.url?.trim()) ||
+                      notificationRoute(e.url) == null
+                  ? null
+                  : () => _open(e),
             ),
         ]),
       );
@@ -387,12 +391,35 @@ class _NuitMessage extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onTap;
 
-  /// Le serveur écrit « du 10/01 » : ici, « du 10 janvier ».
-  String get _corps => entry.body.replaceAllMapped(
-        RegExp(r'\bdu (\d{2})/(0[1-9]|1[0-2])(?![/\d])'),
-        (m) => 'du ${AppFormats.dayOfMonth(int.parse(m[1]!))} '
-            '${nuitMois[int.parse(m[2]!) - 1]}',
-      );
+  /// Le serveur écrit « du 10/01 » : ici, « du 10 janvier ». Dans ses messages
+  /// (pas dans ceux du responsable), le score est en gras et ne se coupe pas en
+  /// deux.
+  TextSpan get _corps {
+    var texte = entry.body.replaceAllMapped(
+      RegExp(r'\bdu (\d{2})/(0[1-9]|1[0-2])(?![/\d])'),
+      (m) => 'du ${AppFormats.dayOfMonth(int.parse(m[1]!))}\u00A0'
+          '${nuitMois[int.parse(m[2]!) - 1]}',
+    );
+    final gris = NuitTexte.texte.enGris;
+    if (entry.kind == 'custom') return TextSpan(text: texte, style: gris);
+    texte = texte.replaceFirst(
+      RegExp(r'(?<=[^\s.!?…])\n(?=Pense )'),
+      '.\n',
+    );
+    final score = RegExp(r'(?<= )(\d{1,2}) - (\d{1,2})(?= )').firstMatch(texte);
+    if (score == null) return TextSpan(text: texte, style: gris);
+    return TextSpan(
+      style: gris,
+      children: [
+        TextSpan(text: texte.substring(0, score.start)),
+        TextSpan(
+          text: '${score[1]}\u00A0–\u00A0${score[2]}',
+          style: NuitTexte.texte.enFort,
+        ),
+        TextSpan(text: texte.substring(score.end)),
+      ],
+    );
+  }
 
   static IconData _icone(String genre) => switch (genre) {
         _ when genre.startsWith('availability') => NuitIcones.calendarMonth,
@@ -423,7 +450,7 @@ class _NuitMessage extends StatelessWidget {
         '${AppFormats.time(d)}';
     final ligne = Padding(
       padding:
-          EdgeInsets.fromLTRB(14, 10, menage || onTap != null ? 9 : 14, 10),
+          EdgeInsets.fromLTRB(14, 11, menage || onTap != null ? 9 : 14, 11),
       child: Stack(
         children: [
           // L'icône reste en face du titre, la flèche au milieu.
@@ -437,9 +464,11 @@ class _NuitMessage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(entry.title, style: NuitTexte.texte.enDemi),
-                    if (entry.body.isNotEmpty)
-                      Text(_corps, style: NuitTexte.texte.enGris),
-                    const SizedBox(height: 2),
+                    if (entry.body.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text.rich(_corps),
+                    ],
+                    const SizedBox(height: 4),
                     Text(
                       quand[0].toUpperCase() + quand.substring(1),
                       style: NuitTexte.petit.enGris,
@@ -480,7 +509,7 @@ class _NuitMessage extends StatelessWidget {
             child: MatchAvailabilitySelector(
               matchId: entry.matchId!,
               topSpacing: 0,
-              bottomSpacing: 12,
+              bottomSpacing: 14,
             ),
           ),
       ],

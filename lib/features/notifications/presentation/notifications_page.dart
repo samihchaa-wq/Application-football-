@@ -149,13 +149,12 @@ class _OptionalNotificationsCard extends ConsumerWidget {
                 case _DeviceReception.switchedOff ||
                     _DeviceReception.unavailable) ...[
               Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
                 child: Text(
                   'Coupées sur cet appareil. Tes choix sont gardés.',
                   style: NuitTexte.texte.enGris,
                 ),
               ),
-              const Divider(height: 1),
             ],
             preferencesAsync.when(
               skipLoadingOnRefresh: true,
@@ -374,7 +373,8 @@ class _BellToggleTileState extends ConsumerState<_BellToggleTile> {
         dit: widget.pourAdmins ? 'Seulement pour les admins' : null,
         marge: NuitMesures.marge,
         valeur: active,
-        onChange: onChanged == null || _busy ? null : (_) => _toggle(),
+        occupe: _busy,
+        onChange: onChanged == null ? null : (_) => _toggle(),
       );
     }
     return Padding(
@@ -487,10 +487,12 @@ class _NotificationActionsRow extends ConsumerWidget {
                 nom: 'Envoyer une notification',
                 onTap: () => context.push('/admin/notification'),
               ),
-              const Divider(height: 1),
             ],
             const Padding(
-              padding: NuitBulle.dans,
+              padding: EdgeInsets.symmetric(
+                horizontal: NuitMesures.marge,
+                vertical: 10,
+              ),
               child: _TestPushButton(),
             ),
           ],
@@ -670,7 +672,7 @@ class _AdminResumeNotificationsCardState
               key: const Key('notifications-paused-consequence'),
               style: NuitTexte.texte.enGris,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             NuitBouton.rouge(
               'Réactiver les notifications du club',
               occupe: _busy,
@@ -799,9 +801,8 @@ class _EssentialNotificationsCardState
                               'l’historique.',
                   marge: NuitMesures.marge,
                   valeur: subscribed,
-                  onChange: supported && !_busy && !statusAsync.isLoading
-                      ? (_) => _toggle(subscribed)
-                      : null,
+                  occupe: _busy || statusAsync.isLoading,
+                  onChange: supported ? (_) => _toggle(subscribed) : null,
                 ),
                 if (_faute != null)
                   Semantics(
@@ -811,7 +812,7 @@ class _EssentialNotificationsCardState
                       child: Text(
                         _faute!,
                         style:
-                            NuitTexte.petit.copyWith(color: NuitCouleurs.non),
+                            NuitTexte.petit.copyWith(color: NuitCouleurs.perdu),
                       ),
                     ),
                   ),

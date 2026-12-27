@@ -259,9 +259,8 @@ extension _ReglagesNuit on _ClubSettingsPageState {
         dit: dit,
         marge: NuitMesures.marge,
         valeur: r.value == 1,
-        onChange: _pendingRules.contains(r.key)
-            ? null
-            : (v) => _setRule(r, v ? 1 : 0),
+        occupe: _pendingRules.contains(r.key),
+        onChange: (v) => _setRule(r, v ? 1 : 0),
       );
 
   Widget _module(ClubModule m, String nom, String dit) => NuitInterrupteur(
@@ -270,7 +269,8 @@ extension _ReglagesNuit on _ClubSettingsPageState {
         dit: dit,
         marge: NuitMesures.marge,
         valeur: _modules.isEnabled(m),
-        onChange: _pendingModules.contains(m) ? null : (v) => _setModule(m, v),
+        occupe: _pendingModules.contains(m),
+        onChange: (v) => _setModule(m, v),
       );
 
   Future<void> _choisis(

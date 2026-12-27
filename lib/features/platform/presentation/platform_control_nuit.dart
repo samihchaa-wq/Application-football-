@@ -491,6 +491,7 @@ extension _Nuit on _PlatformControlPageState {
             nom: _nomTri(t),
             chevron: t == _sort,
             iconeFin: NuitIcones.check,
+            finClaire: true,
             onTap: () => Navigator.pop(context, t),
           ),
       ]),

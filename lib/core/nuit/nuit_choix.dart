@@ -304,6 +304,7 @@ class NuitInterrupteur extends StatelessWidget {
     this.dit,
     this.marge = 0,
     this.serre = false,
+    this.occupe = false,
     this.aide,
     super.key,
   });
@@ -316,6 +317,9 @@ class NuitInterrupteur extends StatelessWidget {
 
   /// Seul sous autre chose, pas dans une liste de réglages : un peu plus bas.
   final bool serre;
+
+  /// Le changement s'enregistre : on ne touche plus, sans que la ligne s'éteigne.
+  final bool occupe;
   final String? dit;
 
   /// Une aide faite ailleurs, sous le texte.
@@ -325,54 +329,34 @@ class NuitInterrupteur extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duree = NuitMouvement.dureeDe(context);
     final haute = marge > 0 && !serre;
+    final eteint = onChange == null;
     return MergeSemantics(
       child: Semantics(
         toggled: valeur,
-        enabled: onChange != null,
+        enabled: !eteint && !occupe,
         child: InkWell(
-          onTap: onChange == null ? null : () => onChange!(!valeur),
-          child: Opacity(
-            opacity: onChange == null ? .42 : 1,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: haute ? 58 : 50),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  vertical: haute ? 9 : 6,
-                  horizontal: marge,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: _Mots(texte, dit, aide)),
-                    const SizedBox(width: 12),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 48,
-                      height: 28,
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: valeur ? NuitCouleurs.rouge : NuitCouleurs.sol,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: AnimatedAlign(
-                        duration: duree,
-                        curve: NuitMouvement.ressort,
-                        alignment: valeur
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          width: 20,
-                          height: 20,
-                          decoration: BoxDecoration(
-                            color: valeur ? Colors.white : NuitCouleurs.gris,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+          onTap: eteint || occupe ? null : () => onChange!(!valeur),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: haute ? 58 : 50),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: haute ? 9 : 6,
+                horizontal: marge,
+              ),
+              child: Row(
+                children: [
+                  Expanded(child: _Mots(texte, dit, aide, eteint)),
+                  const SizedBox(width: 12),
+                  Opacity(
+                    opacity: occupe
+                        ? .55
+                        : eteint
+                            ? .4
+                            : 1,
+                    child: _curseur(context),
+                  ),
+                ],
               ),
             ),
           ),
@@ -380,21 +364,49 @@ class NuitInterrupteur extends StatelessWidget {
       ),
     );
   }
+
+  Widget _curseur(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 48,
+        height: 28,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: valeur ? NuitCouleurs.rouge : NuitCouleurs.sol,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: AnimatedAlign(
+          duration: NuitMouvement.dureeDe(context),
+          curve: NuitMouvement.ressort,
+          alignment: valeur ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: valeur ? Colors.white : NuitCouleurs.gris,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
 }
 
 class _Mots extends StatelessWidget {
-  const _Mots(this.texte, this.dit, [this.aide]);
+  const _Mots(this.texte, this.dit, [this.aide, this.eteint = false]);
 
   final String texte;
   final String? dit;
   final Widget? aide;
+  final bool eteint;
 
   @override
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(texte, style: NuitTexte.texte),
+          Text(
+            texte,
+            style: eteint ? NuitTexte.texte.enGris : NuitTexte.texte,
+          ),
           if (dit != null) Text(dit!, style: NuitTexte.petit.enGris),
           if (aide != null) aide!,
         ],

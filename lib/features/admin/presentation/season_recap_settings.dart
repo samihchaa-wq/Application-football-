@@ -174,9 +174,8 @@ class _SeasonRecapSettingsCardState
                             'l’année.',
                         marge: NuitMesures.marge,
                         valeur: openNow.value == 1,
-                        onChange: _pending.contains(openNow.key)
-                            ? null
-                            : (v) => _set(openNow, v ? 1 : 0),
+                        occupe: _pending.contains(openNow.key),
+                        onChange: (v) => _set(openNow, v ? 1 : 0),
                       ),
                     if (music != null)
                       NuitInterrupteur(
@@ -185,9 +184,8 @@ class _SeasonRecapSettingsCardState
                         dit: 'Chaque joueur peut toujours couper le son.',
                         marge: NuitMesures.marge,
                         valeur: music.value == 1,
-                        onChange: _pending.contains(music.key)
-                            ? null
-                            : (v) => _set(music, v ? 1 : 0),
+                        occupe: _pending.contains(music.key),
+                        onChange: (v) => _set(music, v ? 1 : 0),
                       ),
                     if (stats != null)
                       NuitLigne(

@@ -11,6 +11,8 @@ import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -207,7 +209,7 @@ class _NuitParametres extends ConsumerWidget {
   /// La période en cours ou la prochaine, sans ouvrir la page.
   String? _absence(WidgetRef ref) {
     if (!sports) return null;
-    final aujourdhui = DateUtils.dateOnly(DateTime.now());
+    final aujourdhui = DateUtils.dateOnly(ServerClock.now().toClub());
     final periodes =
         ref.watch(myUnavailabilitiesProvider).valueOrNull?.where((p) {
               return !p.endsOn.isBefore(aujourdhui);

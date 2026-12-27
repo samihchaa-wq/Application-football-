@@ -28,7 +28,7 @@ class _FeuilleBadgeNuit extends StatelessWidget {
               namesRoute: true,
               child: Text(badgeCompteNuit(badge), style: NuitTexte.grand),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             NuitLignesFeuille([for (final p in paliers) _palier(p)]),
           ],
           if (feuille.showHolders) ...[

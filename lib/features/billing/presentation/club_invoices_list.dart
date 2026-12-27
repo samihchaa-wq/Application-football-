@@ -151,6 +151,7 @@ class ClubInvoicesList extends ConsumerWidget {
           couleurEtat: NuitCouleurs.encre,
           etatFort: true,
           iconeFin: NuitIcones.telecharger,
+          finClaire: true,
           onTap: onTap,
         );
     final factures = invoices.valueOrNull ?? const <Invoice>[];

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
@@ -231,55 +233,44 @@ class NuitLignesFeuille extends StatelessWidget {
   final List<Widget> lignes;
 
   @override
-  Widget build(BuildContext context) => _Deborde(
-        marge: NuitMesures.marge,
-        child: NuitLignes(lignes),
-      );
+  Widget build(BuildContext context) => _Deborde(child: NuitLignes(lignes));
 }
 
-/// Déborde de [marge] de chaque côté de sa place.
+/// Déborde un peu de sa place : ses lignes ont déjà leurs propres marges.
 class _Deborde extends SingleChildRenderObjectWidget {
-  const _Deborde({required this.marge, required super.child});
-
-  final double marge;
+  const _Deborde({required super.child});
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenduDeborde(marge);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenduDeborde renderObject) {
-    renderObject.marge = marge;
-  }
+  RenderObject createRenderObject(BuildContext context) => _RenduDeborde();
 }
 
 class _RenduDeborde extends RenderShiftedBox {
-  _RenduDeborde(this._marge) : super(null);
+  _RenduDeborde() : super(null);
 
-  double _marge;
-  set marge(double v) {
-    if (v == _marge) return;
-    _marge = v;
-    markNeedsLayout();
-  }
+  static const _cote = NuitMesures.marge;
+  static const _haut = 4.0;
+  static const _bas = 8.0;
 
   @override
   void performLayout() {
     final l = constraints.maxWidth;
     child!.layout(
-      BoxConstraints.tightFor(width: l + 2 * _marge),
+      BoxConstraints.tightFor(width: l + 2 * _cote),
       parentUsesSize: true,
     );
-    (child!.parentData! as BoxParentData).offset = Offset(-_marge, 0);
-    size = constraints.constrain(Size(l, child!.size.height));
+    (child!.parentData! as BoxParentData).offset = const Offset(-_cote, -_haut);
+    size = constraints.constrain(Size(l, _reste(child!.size.height)));
   }
+
+  static double _reste(double hauteur) => math.max(0, hauteur - _haut - _bas);
 
   @override
   double computeMinIntrinsicHeight(double width) =>
-      child!.getMinIntrinsicHeight(width + 2 * _marge);
+      _reste(child!.getMinIntrinsicHeight(width + 2 * _cote));
 
   @override
   double computeMaxIntrinsicHeight(double width) =>
-      child!.getMaxIntrinsicHeight(width + 2 * _marge);
+      _reste(child!.getMaxIntrinsicHeight(width + 2 * _cote));
 
   // Le doigt compte aussi dans la partie qui déborde.
   @override
@@ -300,6 +291,7 @@ class NuitLigne extends StatelessWidget {
     this.onTap,
     this.chevron,
     this.iconeFin = NuitIcones.suiv,
+    this.finClaire = false,
     this.occupe = false,
     this.couleurEtat = NuitCouleurs.gris,
     this.etatFort = false,
@@ -325,6 +317,9 @@ class NuitLigne extends StatelessWidget {
   /// Par défaut : une ligne qui se touche en porte un.
   final bool? chevron;
   final IconData iconeFin;
+
+  /// [iconeFin] est plus grande et claire, au lieu d'être discrète.
+  final bool finClaire;
   final bool occupe;
 
   @override
@@ -370,11 +365,10 @@ class NuitLigne extends StatelessWidget {
             const SizedBox(width: 12),
             if (occupe)
               const NuitAttend()
-            // Le chevron est discret ; une autre icône dit ce qui se passe.
-            else if (iconeFin == NuitIcones.suiv)
-              Icon(iconeFin, size: 22, color: NuitCouleurs.gris)
+            else if (finClaire)
+              Icon(iconeFin, size: 24, color: NuitCouleurs.encre)
             else
-              Icon(iconeFin, size: 24, color: NuitCouleurs.encre),
+              Icon(iconeFin, size: 22, color: NuitCouleurs.gris),
           ],
         ],
       ),

@@ -439,7 +439,7 @@ class _VoteNuit extends StatelessWidget {
       if (l.isEmpty) return [_mot('Personne n’a voté.')];
       var rang = 0;
       return [
-        const SizedBox(height: 10),
+        const SizedBox(height: 14),
         NuitLignesFeuille([
           for (final (i, c) in l.indexed)
             _ligne(
@@ -493,7 +493,7 @@ class _VoteNuit extends StatelessWidget {
         const SizedBox(height: 8),
         Text(ferme, style: NuitTexte.texte.enGris),
       ],
-      const SizedBox(height: 11),
+      const SizedBox(height: 14),
       NuitLignesFeuille([
         for (final c in l)
           _ligne(c, apres: _faits(c), onTap: () => surChoix(c)),

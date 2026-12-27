@@ -497,7 +497,8 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
                     'catégorie.',
                 marge: NuitMesures.marge,
                 valeur: ouvert,
-                onChange: _busy ? null : (v) => _toggle(actif, v),
+                occupe: _busy,
+                onChange: (v) => _toggle(actif, v),
               ),
             if (ouvert && jours != null)
               NuitPas(

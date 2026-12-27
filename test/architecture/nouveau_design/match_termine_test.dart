@@ -282,8 +282,9 @@ void main() {
   }
 
   photographie('Le vote est ouvert, puis tu as voté', (t) async {
-    await photos(t, 'fini', (h) => ouvre(t, hauteur: h));
+    await ouvre(t);
     expect(find.text('Voter pour l’Homme du match'), findsOneWidget);
+    await photos(t, 'fini', (h) => ouvre(t, hauteur: h));
     // Au bord du petit terrain, un prénom composé reste sur une ligne, sous
     // sa photo.
     final nom = find.byKey(const ValueKey('nom-Thomas Ra.'));
@@ -296,8 +297,9 @@ void main() {
         ),
       );
     }
-    await photos(t, 'vote', (h) => ouvre(t, aVote: true, hauteur: h));
+    await ouvre(t, aVote: true);
     expect(find.text('Vote enregistré'), findsOneWidget);
+    await photos(t, 'vote', (h) => ouvre(t, aVote: true, hauteur: h));
     expect(find.text('Modifier les statistiques'), findsNothing);
   });
 

@@ -364,7 +364,7 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
               ],
             ),
           ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         if (installe) ...[
           NuitBouton.rouge(
             'Installer maintenant',
