@@ -23,6 +23,7 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/features/admin/presentation/expired_invite_notice.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -495,7 +496,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
       if (!mounted) return;
       // La nouvelle date de fin est celle que la base vient d'enregistrer ;
       // si on ne peut pas la relire, on affiche la durée annoncée (30 jours).
-      DateTime expiresAt = DateTime.now().add(inviteCodeValidity);
+      DateTime expiresAt = ServerClock.now().add(inviteCodeValidity);
       try {
         final fresh = await ref.read(clubRepositoryProvider).fetchMyClub();
         expiresAt = fresh.inviteCodeExpiresAt ?? expiresAt;
@@ -1679,7 +1680,7 @@ class InviteCodeValidity extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final end = expiresAt;
-    final expired = end != null && !end.isAfter(now ?? DateTime.now());
+    final expired = end != null && !end.isAfter(now ?? ServerClock.now());
     final String text;
     if (end == null) {
       text = 'Ce code n’a pas de date de fin.';

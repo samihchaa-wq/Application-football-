@@ -4,6 +4,7 @@ import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -496,5 +497,5 @@ final seasonArchiveBlockerProvider =
     FutureProvider.autoDispose.family<String?, String>((ref, seasonId) async {
   final rows =
       await ref.watch(adminRepositoryProvider).fetchSeasonMatchStates(seasonId);
-  return seasonArchiveBlocker(rows, DateTime.now());
+  return seasonArchiveBlocker(rows, ServerClock.now());
 });

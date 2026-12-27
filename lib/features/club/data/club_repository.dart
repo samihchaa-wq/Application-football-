@@ -7,6 +7,7 @@ import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/domain/feature_flags.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,7 +80,7 @@ class Club {
   /// plus à personne de s'inscrire.
   bool inviteCodeIsExpired([DateTime? now]) {
     final end = inviteCodeExpiresAt;
-    return end != null && !end.isAfter(now ?? DateTime.now());
+    return end != null && !end.isAfter(now ?? ServerClock.now());
   }
 }
 

@@ -6,6 +6,8 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/wrapped_music.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
@@ -42,7 +44,7 @@ class SeasonWrappedPage extends ConsumerWidget {
     if (preview) {
       final seasonName =
           ref.watch(seasonWrappedStateProvider).valueOrNull?.seasonName ??
-              currentSeasonName(DateTime.now());
+              currentSeasonName(ServerClock.now().toClub());
       return Scaffold(
         backgroundColor: AppTheme.background,
         body: _WrappedStory(

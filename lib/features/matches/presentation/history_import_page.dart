@@ -6,6 +6,8 @@ import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
+import 'package:petit_filet/core/utils/club_time.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/history_entry_repository.dart';
 import 'package:petit_filet/features/matches/domain/history_import_batch.dart';
@@ -70,7 +72,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       if (selected == null || !mounted) return;
       final parsed = HistoryImportBatch.parse(
         selected.content,
-        DateTime.now(),
+        ServerClock.now().toClub(),
       );
       setState(() {
         _batch = parsed;
