@@ -1,5 +1,7 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
+**Reprise Claude Code · PR #660** — [Transmission générale](refonte/transmission/README.md) et [Brésilienne V4, catalogue et tests](refonte/transmission/bresilienne/README.md).
+
 **27 décembre 2026 · [Lire la dernière revue de la PR #660](refonte/controle-660/revue-27-decembre.md) avant toute fusion.** Sept points ouverts, dont les anciens réglages encore actifs. La revue ci-dessous est antérieure.
 
 ## Contre-vérification de la PR #660 (27 décembre 2026, branche claude/eager-meitner-aiuk3o)
