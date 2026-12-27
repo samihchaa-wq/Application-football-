@@ -1,5 +1,6 @@
-// La page d'un match terminé, avec les données de la maquette
-// (docs/refonte/valides/4-compte-rendu.html).
+// La page d'un match terminé et le vote de l'Homme du match, avec les données
+// des maquettes (docs/refonte/valides/4-compte-rendu.html et
+// docs/refonte/ecrans/pronos-vote).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -28,6 +30,7 @@ import 'package:petit_filet/features/sports_management/domain/football_formation
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
 import 'accueil_outils.dart';
@@ -66,6 +69,45 @@ final _buts = [
   _but(31, de: 'Gaël'),
   _but(74, de: 'Rayan', passe: 'Corentin'),
 ];
+
+const _voix = [
+  ('Corentin', 6),
+  ('Gaël', 4),
+  ('Tiago', 2),
+  ('Yanis', 2),
+  ('Rayan', 1),
+];
+
+/// Ceux pour qui on peut voter : nom, buts, passes.
+const _candidats = [
+  ('Corentin', 1, 1),
+  ('Gaël', 1, 0),
+  ('Tiago', 0, 1),
+  ('Yanis', 0, 0),
+  ('Rayan', 1, 0),
+  ('Hugo', 0, 0),
+  ('Aurélien', 0, 0),
+  ('Nassim', 0, 0),
+  ('Margaux', 0, 0),
+  ('Samba', 0, 0),
+  ('Pierre-Emmanuel', 0, 0),
+  ('Thomas Ra.', 0, 0),
+  ('Thomas Pe.', 0, 0),
+];
+
+class _Urne implements SportMotmVoteRepository {
+  final voix = <String>[];
+
+  @override
+  Future<void> castVote({
+    required String matchId,
+    required String candidateParticipantId,
+  }) async =>
+      voix.add(candidateParticipantId);
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
 
 class _Auth extends StateNotifier<AuthState> implements AuthController {
   _Auth()
@@ -122,6 +164,9 @@ void main() {
     List<(String, int, int, int)> pronos = _pronos,
     bool aVote = false,
     List<(String, int)>? voix,
+    String? vote,
+    bool present = true,
+    _Urne? urne,
     bool admin = false,
     double hauteur = 845,
   }) async {
@@ -229,13 +274,19 @@ void main() {
                 ),
             ],
           ),
-          sportMotmVoteProvider.overrideWith(
-            (ref, id) async => SportMotmVote.fromJson({
+          if (urne != null)
+            sportMotmVoteRepositoryProvider.overrideWithValue(urne),
+          sportMotmVoteProvider.overrideWith((ref, id) async {
+            if (vote == 'panne') throw 'panne';
+            return SportMotmVote.fromJson({
               'match_id': id,
-              'state': voix == null ? 'open' : 'closed',
+              'state': vote ?? (voix == null ? 'open' : 'closed'),
+              'closes_at': quand
+                  .add(const Duration(hours: 24, minutes: 45))
+                  .toIso8601String(),
               'can_vote': voix == null,
               'has_voted': aVote,
-              'is_eligible_voter': true,
+              'is_eligible_voter': present,
               'candidates': [
                 for (final (nom, n) in voix ?? const <(String, int)>[])
                   {
@@ -245,9 +296,20 @@ void main() {
                     'is_winner': nom == voix!.first.$1,
                     'is_goalkeeper': nom == 'Yanis',
                   },
+                if (voix == null)
+                  for (final (nom, b, p) in _candidats)
+                    {
+                      'participant_id': nom,
+                      'display_name': nom,
+                      'is_guest': nom == 'Thomas Pe.',
+                      'is_goalkeeper': nom == 'Yanis',
+                      'can_choose': true,
+                      'goals': b,
+                      'assists': p,
+                    },
               ],
-            }),
-          ),
+            });
+          }),
         ],
       ),
     );
@@ -309,16 +371,63 @@ void main() {
       'clos',
       (h) => ouvre(
         t,
-        voix: const [
-          ('Corentin', 6),
-          ('Gaël', 4),
-          ('Tiago', 2),
-          ('Yanis', 2),
-          ('Rayan', 1),
-        ],
+        voix: _voix,
         hauteur: h,
       ),
     );
+  });
+
+  // Sans bouton sur la page, la feuille s'ouvre depuis une notification.
+  photographie('La feuille du vote, à chaque moment', (t) async {
+    for (final (nom, mot, ouvrePage) in [
+      ('fait', 'Vote enregistré', () => ouvre(t, aVote: true)),
+      ('fin', '6\u00A0voix', () => ouvre(t, voix: _voix)),
+      (
+        'absent',
+        'Seuls les présents votent. Toi, tu regardes.',
+        () => ouvre(t, present: false),
+      ),
+      (
+        'tot',
+        'Le vote s’ouvre après la validation du compte rendu.',
+        () => ouvre(t, vote: 'scheduled', present: false),
+      ),
+      (
+        'panne',
+        'Vote indisponible pour le moment.',
+        () => ouvre(t, vote: 'panne'),
+      ),
+    ]) {
+      await t.pumpWidget(const SizedBox());
+      await ouvrePage();
+      showMotmVoteSheet(t.element(find.byType(MatchDetailsPage)), _id);
+      await attends(t);
+      expect(find.text(mot), findsWidgets, reason: nom);
+      await photo(t, 'vote-$nom');
+    }
+  });
+
+  photographie('Voter', (t) async {
+    final urne = _Urne();
+    await ouvre(t, urne: urne);
+    await t.tap(find.text('Voter pour l’Homme du match'));
+    await attends(t);
+    await photo(t, 'vote');
+    await t.ensureVisible(find.text('Yanis').last);
+    await t.tap(find.text('Yanis').last);
+    await attends(t);
+    await photo(t, 'vote-question');
+    expect(urne.voix, isEmpty);
+    await t.tap(find.text('Annuler'));
+    await attends(t);
+    await t.ensureVisible(find.text('Corentin').last);
+    await t.tap(find.text('Corentin').last);
+    await attends(t);
+    await t.tap(find.text('Voter'));
+    await attends(t);
+    expect(urne.voix, ['Corentin']);
+    expect(find.text('Homme du match'), findsNothing);
+    expect(find.text('Vote enregistré.'), findsOneWidget);
   });
 
   photographie('Vu par un admin', (t) async {

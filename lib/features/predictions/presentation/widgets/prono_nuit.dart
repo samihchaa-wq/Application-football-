@@ -129,8 +129,11 @@ class PronoNuit extends StatelessWidget {
           // Club sans cotes : chaque résultat vaut 1, inutile de l'afficher.
           if (!ClubRules.oddsDisabled) _points(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-            child: _pied(),
+            padding: EdgeInsets.fromLTRB(10, 12, 10, raison == null ? 8 : 10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 50),
+              child: _pied(),
+            ),
           ),
           if (raison == null)
             Padding(
@@ -218,10 +221,8 @@ class PronoNuit extends StatelessWidget {
                         child: NuitRoule(
                           texte: '${e.buts}',
                           nombre: e.buts,
-                          style: NuitTexte.score.copyWith(
-                            fontWeight: NuitTexte.texte.enDemi.fontWeight,
-                            height: 52 / 44,
-                          ),
+                          style: NuitTexte.score.enChiffres
+                              .copyWith(height: 52 / 44),
                         ),
                       ),
                     ),
@@ -292,24 +293,21 @@ class PronoNuit extends StatelessWidget {
         onTap: surEnregistre,
       );
     }
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 50),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (raison == null) ...[
-            const Icon(NuitIcones.check, size: 23, color: NuitCouleurs.gagne),
-            const SizedBox(width: 8),
-          ],
-          Flexible(
-            child: Text(
-              ligne,
-              textAlign: TextAlign.center,
-              style: NuitTexte.texte,
-            ),
-          ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (raison == null) ...[
+          const Icon(NuitIcones.check, size: 23, color: NuitCouleurs.gagne),
+          const SizedBox(width: 8),
         ],
-      ),
+        Flexible(
+          child: Text(
+            ligne,
+            textAlign: TextAlign.center,
+            style: NuitTexte.texte,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -333,36 +331,44 @@ class _Issue extends StatelessWidget {
   final Color tour;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        container: true,
-        selected: ici,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          constraints: const BoxConstraints(minHeight: 62),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-          decoration: BoxDecoration(
-            color: ici ? fond : NuitCouleurs.sol,
-            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-          ),
-          foregroundDecoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-            border: ici
-                ? Border.all(color: tour, width: 3)
-                : Border.all(color: Colors.transparent, width: 3),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(nom, textAlign: TextAlign.center, style: NuitTexte.petit),
-              Text(
-                '${AppFormats.odds(cote)} points',
-                textAlign: TextAlign.center,
-                style: NuitTexte.texte.enDemi.copyWith(height: 22 / 18),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final couleur = ici ? Colors.white : NuitCouleurs.encre;
+    return Semantics(
+      container: true,
+      selected: ici,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        constraints: const BoxConstraints(minHeight: 62),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        decoration: BoxDecoration(
+          color: ici ? fond : NuitCouleurs.sol,
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
         ),
-      );
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+          border: ici
+              ? Border.all(color: tour, width: 3)
+              : Border.all(color: Colors.transparent, width: 3),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              nom,
+              textAlign: TextAlign.center,
+              style: NuitTexte.petit.copyWith(color: couleur),
+            ),
+            Text(
+              '${AppFormats.odds(cote)} points',
+              textAlign: TextAlign.center,
+              style: NuitTexte.texte.enDemi
+                  .copyWith(color: couleur, height: 22 / 18),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Les derniers matchs contre cette équipe : une case par match.

@@ -476,11 +476,15 @@ class _VoteNuit extends StatelessWidget {
             const Icon(NuitIcones.check, size: 24, color: NuitCouleurs.gagne),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Vote enregistré', style: NuitTexte.texte.enDemi),
+              child: Text(
+                'Vote enregistré',
+                style: NuitTexte.texte.enDemi.copyWith(color: Colors.white),
+              ),
             ),
           ],
         ),
         if (ferme != null) Text(ferme, style: NuitTexte.texte.enGris),
+        const SizedBox(height: 4),
       ];
     }
     if (!v.isEligibleVoter) {
@@ -544,8 +548,7 @@ class _VoteNuit extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: EdgeInsets.fromLTRB(14, 6, onTap == null ? 14 : 9, 6),
                 child: LayoutBuilder(
                   builder: (context, place) => Row(
                     children: [
