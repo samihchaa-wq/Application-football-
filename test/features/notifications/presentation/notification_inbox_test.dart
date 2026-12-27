@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
@@ -272,6 +273,19 @@ void main() {
       await pumpBell(tester, 12);
       expect(find.text('9+'), findsOneWidget);
       expect(find.text('12'), findsNothing);
+    });
+
+    testWidgets('au-delà de 9, 9+ aussi avec le nouveau design',
+        (tester) async {
+      NouveauDesign.regle(actif: true);
+      addTearDown(() => NouveauDesign.regle(actif: false));
+      await pumpBell(tester, 9);
+      expect(find.text('9'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await pumpBell(tester, 12);
+      expect(find.text('9+'), findsOneWidget);
+      expect(find.text('12'), findsNothing);
+      expect(find.bySemanticsLabel('Notifications, 12'), findsOneWidget);
     });
 
     testWidgets('ouvre l’écran des notifications', (tester) async {

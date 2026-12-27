@@ -260,7 +260,7 @@ class _Nombre extends StatelessWidget {
           ],
         ),
         child: Text(
-          nombre > 99 ? '99+' : '$nombre',
+          nombre > 9 ? '9+' : '$nombre',
           textScaler: TextScaler.noScaling,
           style: NuitTexte.petit.enFort
               .copyWith(color: Colors.white, height: 18 / 15),
