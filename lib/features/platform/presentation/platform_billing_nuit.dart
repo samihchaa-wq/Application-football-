@@ -1,11 +1,5 @@
 part of 'platform_billing_panel.dart';
 
-/// Une fenêtre de saisie : une feuille dans le nouveau design.
-Future<T?> gestFenetre<T>(BuildContext context, WidgetBuilder contenu) =>
-    NouveauDesign.actif
-        ? nuitFeuilleLibre<T>(context, contenu: contenu)
-        : showDialog<T>(context: context, builder: contenu);
-
 String gestDans(int jours) => jours < 0
     ? 'dépassé'
     : jours == 0

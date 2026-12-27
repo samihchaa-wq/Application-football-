@@ -509,9 +509,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _editEmail(BuildContext context, AuthProfile? profile) async {
-    final envoye = await showDialog<bool>(
-      context: context,
-      builder: (_) => ContactEmailDialog(
+    final envoye = await nuitFenetre<bool>(
+      context,
+      (_) => ContactEmailDialog(
         confirmedEmail: profile?.contactEmail,
         pendingEmail: profile?.pendingContactEmail,
       ),
@@ -527,9 +527,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 
   Future<void> _changePassword(BuildContext context) async {
-    final changed = await showDialog<bool>(
-      context: context,
-      builder: (_) => const ChangePasswordDialog(),
+    final changed = await nuitFenetre<bool>(
+      context,
+      (_) => const ChangePasswordDialog(),
     );
     // Sans ce retour, un changement réussi ne se distinguait pas d'un refus.
     if (changed != true || !context.mounted) return;
@@ -602,7 +602,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
                 ? _confirmation
                 : _current;
     void efface(String _) => setState(() => _error = null);
-    return NuitBoite(
+    return NuitCorps(
       titre: 'Changer le mot de passe',
       contenu: AutofillGroup(
         child: Column(
@@ -805,7 +805,7 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
     super.dispose();
   }
 
-  Widget _nuit(String? confirme) => NuitBoite(
+  Widget _nuit(String? confirme) => NuitCorps(
         titre: 'Adresse e-mail',
         texte: confirme != null
             ? 'Adresse confirmée. Si tu la remplaces, elle reste active '
@@ -833,8 +833,7 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                 surChange: (_) => setState(() => _error = null),
                 surEnvoi: _needsPassword ? null : (_) => _send(),
               ),
-              if (_needsPassword) ...[
-                const SizedBox(height: 14),
+              if (_needsPassword)
                 NuitMotDePasse(
                   champKey: const Key('contact-email-password'),
                   nom: 'Mot de passe actuel',
@@ -845,7 +844,6 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
                   surChange: (_) => setState(() => _passwordError = null),
                   surEnvoi: (_) => _send(),
                 ),
-              ],
             ],
           ),
         ),

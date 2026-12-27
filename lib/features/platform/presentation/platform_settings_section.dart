@@ -116,7 +116,7 @@ Future<void> _editOffer(
   PlatformBillingSettings value,
 ) async {
   final container = ProviderScope.containerOf(context, listen: false);
-  final saved = await gestFenetre<bool>(
+  final saved = await nuitFenetre<bool>(
     context,
     (_) => _OfferDialog(
       initial: value,

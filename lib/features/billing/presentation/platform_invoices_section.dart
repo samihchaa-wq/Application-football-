@@ -117,7 +117,7 @@ class PlatformSellerCard extends ConsumerWidget {
     InvoiceSettings value,
   ) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await gestFenetre<bool>(
+    final saved = await nuitFenetre<bool>(
       context,
       (_) => _SellerDialog(
         initial: value,
@@ -371,7 +371,7 @@ class _PendingTile extends ConsumerWidget {
 
   Future<void> _buyer(BuildContext context, WidgetRef ref) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await gestFenetre<bool>(
+    final saved = await nuitFenetre<bool>(
       context,
       (_) => _BuyerDialog(
         invoice: invoice,

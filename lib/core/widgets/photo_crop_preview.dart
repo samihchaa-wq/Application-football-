@@ -47,23 +47,27 @@ Future<Uint8List?> cropProfilePhoto(
   /// avec son fond. Le mode change alors, et l'écran appelant l'apprend ici.
   ValueChanged<PlayerPhotoMode>? surMode,
 }) {
-  return showDialog<Uint8List?>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _PhotoCropDialog(
-      bytes: bytes,
-      title: title,
-      instructions: instructions,
-      confirmLabel: confirmLabel,
-      previewColor: previewColor,
-      previewBorderColor: previewBorderColor,
-      kit: kit,
-      isGoalkeeper: isGoalkeeper,
-      mode: mode,
-      requireTransparent: requireTransparent,
-      surMode: surMode,
-    ),
-  );
+  Widget cadre(BuildContext _) => _PhotoCropDialog(
+        bytes: bytes,
+        title: title,
+        instructions: instructions,
+        confirmLabel: confirmLabel,
+        previewColor: previewColor,
+        previewBorderColor: previewBorderColor,
+        kit: kit,
+        isGoalkeeper: isGoalkeeper,
+        mode: mode,
+        requireTransparent: requireTransparent,
+        surMode: surMode,
+      );
+  return NouveauDesign.actif
+      // Glisser déplace l'image, pas la feuille.
+      ? nuitFeuilleLibre(context, contenu: cadre, glisse: false)
+      : showDialog<Uint8List?>(
+          context: context,
+          barrierDismissible: false,
+          builder: cadre,
+        );
 }
 
 class _PhotoCropDialog extends StatefulWidget {
@@ -373,7 +377,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
   Widget _nuit() {
     void ferme() => Navigator.pop(context, null);
     if (_refus) {
-      return NuitBoite(
+      return NuitCorps(
         titre: 'Cette image a un fond',
         texte: widget.surMode == null
             ? 'Choisis une image déjà sans fond.'
@@ -388,15 +392,16 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
       );
     }
     if (_imageError != null) {
-      return NuitBoite(
+      return NuitCorps(
         titre: 'Image illisible',
         texte: 'Choisis-en une autre.',
         bas: NuitBouton.noir('Fermer', onTap: ferme),
       );
     }
     final rond = _mode == PlayerPhotoMode.other;
-    return NuitBoite(
+    return NuitCorps(
       titre: 'Cadrer ton image',
+      ecart: 16,
       texte: rond
           ? 'Elle sera affichée avec son fond, dans un rond.'
           : 'Place ton visage au-dessus du maillot.',
@@ -410,7 +415,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: SizedBox.square(
-              dimension: 220,
+              dimension: 200,
               child: FittedBox(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(rond ? _cropSize : 16),
@@ -427,7 +432,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
           Text(
             'Déplace l’image, et pince pour zoomer.',
             textAlign: TextAlign.center,
-            style: NuitTexte.petit.enGris,
+            style: NuitTexte.petit.enGris.copyWith(height: 21 / 15),
           ),
         ],
       ),
@@ -444,7 +449,9 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
+    if (NouveauDesign.actif) {
+      return PopScope(canPop: !_busy, child: _nuit());
+    }
     final screen = MediaQuery.sizeOf(context);
     // Fenêtre compacte, sans panneaux d'explications ni aperçu secondaire.
     final dialogWidth = math.min(screen.width - 32, 520.0);

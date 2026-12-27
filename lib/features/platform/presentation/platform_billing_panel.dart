@@ -224,7 +224,7 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _recordPayment(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await gestFenetre<RecordedPayment>(
+    final result = await nuitFenetre<RecordedPayment>(
         context,
         (_) => _RecordPaymentDialog(
               team: team,
@@ -245,7 +245,7 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _grant(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await gestFenetre<GrantedPeriod>(
+    final result = await nuitFenetre<GrantedPeriod>(
         context,
         (_) => _GrantDialog(
               team: team,
@@ -265,7 +265,7 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _terms(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await gestFenetre<bool>(
+    final saved = await nuitFenetre<bool>(
         context,
         (_) => _TermsDialog(
               team: team,
@@ -280,7 +280,7 @@ class _SubscriptionCard extends ConsumerWidget {
   Future<void> _billingDetails(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final saved = await gestFenetre<bool>(
+    final saved = await nuitFenetre<bool>(
         context,
         (_) => _BillingDetailsDialog(
               team: team,
@@ -569,7 +569,7 @@ class _HistoryCard extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final result = await gestFenetre<RecordedRefund>(
+    final result = await nuitFenetre<RecordedRefund>(
         context,
         (_) => _RefundDialog(
               team: team,

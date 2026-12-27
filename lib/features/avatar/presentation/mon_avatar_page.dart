@@ -69,47 +69,41 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
       child: NuitPage(
         titre: 'Mon avatar',
         surRetour: _quitte,
-        fixe: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            NuitMesures.espace,
-            0,
-            NuitMesures.espace,
-            NuitMesures.espace,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                image: true,
-                label: 'Ton avatar',
-                child: Container(
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: NuitTeinte.ardoise.fond,
-                    borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-                  ),
-                  child: VisageAvatar(
-                    avatar: _choisi,
-                    hauteur: bas ? 176 : 240,
-                    gardien: widget.gardien,
-                  ),
+        fixe: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              image: true,
+              label: 'Ton avatar',
+              child: Container(
+                margin: const EdgeInsets.symmetric(
+                  horizontal: NuitMesures.espace,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: NuitTeinte.ardoise.fond,
+                  borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+                ),
+                child: VisageAvatar(
+                  avatar: _choisi,
+                  hauteur: bas ? 176 : 240,
+                  gardien: widget.gardien,
                 ),
               ),
-              const SizedBox(height: NuitMesures.espace),
-              NuitOnglets<_Partie>(
-                nom: 'Ce que tu changes',
-                valeur: _partie,
-                dedans: true,
-                onChange: (p) => setState(() => _partie = p),
-                choix: const [
-                  (_Partie.peau, 'Peau'),
-                  (_Partie.coupe, 'Coupe'),
-                  (_Partie.couleur, 'Couleur'),
-                  (_Partie.barbe, 'Barbe'),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: NuitMesures.espace),
+            NuitOnglets<_Partie>(
+              nom: 'Ce que tu changes',
+              valeur: _partie,
+              onChange: (p) => setState(() => _partie = p),
+              choix: const [
+                (_Partie.peau, 'Peau'),
+                (_Partie.coupe, 'Coupe'),
+                (_Partie.couleur, 'Couleur'),
+                (_Partie.barbe, 'Barbe'),
+              ],
+            ),
+          ],
         ),
         enfants: [_grille()],
         bas: NuitBouton.rouge(
@@ -148,9 +142,7 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
         final large = c.maxWidth - 2 * NuitMesures.espace;
         // Une case garde la place de son mot, même en grand texte.
         final mini = 78 * MediaQuery.textScalerOf(context).scale(1);
-        final n = ((large + ecart) / (mini + ecart))
-            .floor()
-            .clamp(2, _partie == _Partie.barbe ? 3 : 4);
+        final n = ((large + ecart) / (mini + ecart)).floor().clamp(2, 4);
         final l = (large - ecart * (n - 1)) / n;
         return Padding(
           padding: const EdgeInsets.fromLTRB(

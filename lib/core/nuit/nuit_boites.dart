@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
@@ -131,10 +132,12 @@ Future<T?> nuitFeuille<T>(
       ),
     );
 
-/// La même feuille, dont on écrit tout le contenu.
+/// La même feuille, dont on écrit tout le contenu. [glisse] : la tirer vers le
+/// bas la ferme.
 Future<T?> nuitFeuilleLibre<T>(
   BuildContext context, {
   required WidgetBuilder contenu,
+  bool glisse = true,
 }) =>
     _monte<T>(
       context,
@@ -142,7 +145,14 @@ Future<T?> nuitFeuilleLibre<T>(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
         child: Builder(builder: contenu),
       ),
+      glisse: glisse,
     );
+
+/// La même fenêtre dans les deux designs : une feuille dans le nouveau.
+Future<T?> nuitFenetre<T>(BuildContext context, WidgetBuilder contenu) =>
+    NouveauDesign.actif
+        ? nuitFeuilleLibre<T>(context, contenu: contenu)
+        : showDialog<T>(context: context, builder: contenu);
 
 /// Une feuille du match, souvent longue : le titre et sa croix restent en haut,
 /// le reste défile dessous. [annule] : un mot à la place de la croix. [bords] :
@@ -233,9 +243,14 @@ Future<T?> nuitFeuilleLongue<T>(
       ),
     );
 
-Future<T?> _monte<T>(BuildContext context, WidgetBuilder feuille) =>
+Future<T?> _monte<T>(
+  BuildContext context,
+  WidgetBuilder feuille, {
+  bool glisse = true,
+}) =>
     showModalBottomSheet<T>(
       context: context,
+      enableDrag: glisse,
       useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,

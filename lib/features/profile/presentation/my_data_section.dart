@@ -56,9 +56,9 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
   }
 
   Future<void> _delete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => const DeleteAccountDialog(),
+    final confirmed = await nuitFenetre<bool>(
+      context,
+      (_) => const DeleteAccountDialog(feuille: true),
     );
     if (confirmed != true || !mounted) return;
 
@@ -139,7 +139,10 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
 /// Confirmation de la suppression : il faut recopier un mot, pour éviter une
 /// suppression par erreur.
 class DeleteAccountDialog extends StatefulWidget {
-  const DeleteAccountDialog({super.key});
+  const DeleteAccountDialog({this.feuille = false, super.key});
+
+  /// Nouveau design : une feuille du Profil, au lieu d'une question.
+  final bool feuille;
 
   @override
   State<DeleteAccountDialog> createState() => _DeleteAccountDialogState();
@@ -147,6 +150,7 @@ class DeleteAccountDialog extends StatefulWidget {
 
 class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   final _controller = TextEditingController();
+  bool _faute = false;
 
   @override
   void dispose() {
@@ -159,32 +163,46 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
     final canDelete =
         _controller.text.trim().toUpperCase() == deleteAccountConfirmationWord;
     if (NouveauDesign.actif) {
-      return NuitBoite(
-        titre: 'Supprimer ton compte\u00A0?',
-        texte: 'Ton compte, ta photo, tes pronostics et tes préférences seront '
-            'effacés. Dans l’historique des matchs déjà joués, ton nom est '
-            'remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
-            'statistiques restent. Cette action est définitive.',
-        ecart: 16,
-        contenu: NuitChamp(
-          champKey: const Key('delete-account-confirmation'),
-          nom: 'Écris $deleteAccountConfirmationWord',
-          controleur: _controller,
-          majuscules: TextCapitalization.characters,
-          surChange: (_) => setState(() {}),
+      const titre = 'Supprimer ton compte\u00A0?';
+      const texte = 'Ton compte, ta photo, tes pronostics et tes préférences '
+          'seront effacés. Dans l’historique des matchs déjà joués, ton nom '
+          'est remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
+          'statistiques restent. Cette action est définitive.';
+      final champ = NuitChamp(
+        champKey: const Key('delete-account-confirmation'),
+        nom: 'Écris $deleteAccountConfirmationWord',
+        controleur: _controller,
+        majuscules: TextCapitalization.characters,
+        erreur: _faute
+            ? 'Écris $deleteAccountConfirmationWord en majuscules.'
+            : null,
+        surChange: (_) => setState(() => _faute = false),
+      );
+      void efface() => Navigator.pop(context, true);
+      final bas = NuitDuo(
+        NuitBouton.noir(
+          'Annuler',
+          onTap: () => Navigator.pop(context, false),
         ),
-        bas: NuitDuo(
-          NuitBouton.noir(
-            'Annuler',
-            onTap: () => Navigator.pop(context, false),
-          ),
-          NuitBouton.rouge(
-            'Supprimer mon compte',
-            key: const Key('delete-account-confirm'),
-            onTap: canDelete ? () => Navigator.pop(context, true) : null,
-          ),
+        NuitBouton.rouge(
+          widget.feuille ? 'Supprimer' : 'Supprimer mon compte',
+          key: const Key('delete-account-confirm'),
+          onTap: canDelete
+              ? efface
+              : widget.feuille
+                  ? () => setState(() => _faute = true)
+                  : null,
         ),
       );
+      return widget.feuille
+          ? NuitCorps(titre: titre, texte: texte, contenu: champ, bas: bas)
+          : NuitBoite(
+              titre: titre,
+              texte: texte,
+              ecart: 16,
+              contenu: champ,
+              bas: bas,
+            );
     }
     return PfDialogue(
       scrollable: true,

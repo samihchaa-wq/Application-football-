@@ -79,10 +79,22 @@ extension _ProfilNuit on _ProfilePageState {
             titre: 'Mon avatar',
             child: NuitLignes([
               NuitLigne(
-                avant: VisageAvatar(
-                  avatar: avatar,
-                  hauteur: 52,
-                  gardien: p?.isGoalkeeper == true,
+                // Le visage a déjà de l'air autour de lui.
+                avant: SizedBox(
+                  width: 50,
+                  height: 52,
+                  child: OverflowBox(
+                    maxWidth: 56,
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 2),
+                      child: VisageAvatar(
+                        avatar: avatar,
+                        hauteur: 52,
+                        gardien: p?.isGoalkeeper == true,
+                      ),
+                    ),
+                  ),
                 ),
                 nom: 'Personnaliser mon avatar',
                 dit: 'Il jongle sur l’accueil.',
@@ -112,7 +124,7 @@ extension _ProfilNuit on _ProfilePageState {
                 erreur: _firstNameError,
                 surChange: (_) => _redessine(() => _firstNameError = null),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 26),
               NuitChamp(
                 nom: 'Nom',
                 controleur: _lastNameController,
@@ -122,7 +134,7 @@ extension _ProfilNuit on _ProfilePageState {
                 erreur: _lastNameError,
                 surChange: (_) => _redessine(() => _lastNameError = null),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 26),
               NuitChamp(
                 nom: 'Surnom (optionnel)',
                 controleur: _surnomController,
@@ -132,7 +144,7 @@ extension _ProfilNuit on _ProfilePageState {
                 erreur: _surnomError,
                 surChange: (_) => _redessine(() => _surnomError = null),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 26),
               NuitChamp(
                 champKey: const Key('profile-phone'),
                 nom: 'Téléphone (optionnel)',
