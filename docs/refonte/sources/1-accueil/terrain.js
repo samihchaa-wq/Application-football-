@@ -52,9 +52,9 @@ const TOUCHES=PF.touches={
  pied,droit:{...pied,cote:1},gauche:{...pied,cote:-1},
  cuisse:contact(.255,.115,.695,.30,{pr:1}),tete:contact(.285,0,1.395,.34),
  interieur:contact(.39,.06,.37),exterieur:contact(.36,.34,.41),
- poitrine:contact(.28,0,1.01),epaule:contact(.041,.218,1.068,.34),
+ poitrine:contact(.268,0,.853),epaule:contact(.041,.218,1.052,.34),
  croise:contact(.38,-.12,.42),suspension:contact(.42,.12,.72,.4,{saut:.18}),
- opposee:contact(.071,.219,1.06,.38),amortiNuque:nuque(.35),
+ opposee:contact(.071,.219,1.05,.38),amortiNuque:nuque(.35),
  pose:contact(.47,.10,.46,.30,{tient:.85,pr:1}),
  poseInterne:contact(.38,.08,.39,.32,{tient:.75}),
  poseExterne:contact(.32,.33,.41,.32,{tient:.75}),
@@ -244,6 +244,12 @@ PF.terrain={
   else if(n==='opposee')g=-j.cote;
   else if(!g)g=G.pr===1?(Math.cos(face)>0?1:-1):n==='epaule'?j.ep=-(j.ep||1):j.cote;
   if(!g)g=1;
+  // En trois quarts, choisir le côté du ciseau dès le contrôle,
+  // avant de calculer le lob. Éviter la superposition avec la tête.
+  if(meme&&n==='ciseau'){
+   const projection=cote=>Math.abs(G.u*Math.cos(face)-G.v*cote*Math.sin(face));
+   if(projection(g)<.28&&projection(-g)>.35)g=-g;
+  }
   // Les deux coordonnées de réception sont figées ici. Le joueur
   // ajuste son appui, le ballon ne poursuit jamais une cible mobile.
   const base=j.p&&j.arr&&!j.ox&&!j.oy?c.xy(j.p):[j.x,j.y];
@@ -263,19 +269,25 @@ PF.terrain={
   const renvoi=!!j.suite&&!j.suite.length&&!j.serie;
   const arriere=depart&&!meme&&TOUCHES[precedent?.n]?.arriere;
   if(depart&&!meme){
-   // La portée, les hauteurs et le temps de préparation du receveur
-   // déterminent la vitesse de départ, et non une durée tirée au sort.
-   const haut=Math.max(z1,b.z)/s;
-   const lob=arriere?Math.max(0,2.04-haut):0;
-   const rapide=['volee','pivot','ciseau','bicyclette','exterieur'].includes(precedent?.n);
-   const dosage=rapide?.65:precedent?.n==='pichenette'?1.39:1;
-   const marge=Math.max(lob,G.nuque?.68:0,(.119+.059*portee+.009*portee*portee)*dosage);
-   const h=(haut+marge)*s;
-   const duree=Math.sqrt(2*(h-b.z)/p)+Math.sqrt(2*(h-z1)/p);
-   T=Math.max(duree,.32+Math.abs(orientation)*.152,G.av+.132,portee/(rapide?9.6:8.5));
+   // Mesurer l'écart entre partenaires avant le pas de réception.
+   // Un voisin reçoit une remise souple, un joueur de l'autre côté
+   // une cloche plus ample. La gravité et les jongles restent inchangés.
+   const distance=hyp(j.x-depart.x,j.y-depart.y)/s;
+   const geste=precedent?.n;
+   const acrobatie=['ciseau','bicyclette','scorpion','pivot','talonSaute'].includes(geste);
+   const variation=geste==='pichenette'?.085:geste==='exterieur'?-.052:0;
+   const rythme=acrobatie?clamp(.755+.062*distance,.80,1.20):
+    clamp(.605+.133*distance+variation,.62,1.48);
+   // Le ballon doit encore franchir la tête sur une talonnade et
+   // arriver en descente, même si les deux contacts sont très décalés.
+   const haut=Math.max(z1,b.z);
+   const sommet=Math.max(haut+s*(G.nuque?.68:.16),arriere?2.04*s:0);
+   const degagement=Math.sqrt(2*(sommet-b.z)/p)+Math.sqrt(2*(sommet-z1)/p);
+   T=Math.max(rythme,degagement,.32+Math.abs(orientation)*.152,G.av+.132);
   }
-  const vitesse=portee/T,force=cible?clamp(hyp(cible.x-x,cible.y-y)/s/5.6,.18,1):.34;
+  const vitesse=portee/T;
   const axe=meme?0:Math.sin(ang(entree-face));
+  const force=cible?clamp(hyp(cible.x-x,cible.y-y)/s/8.4,.15,.73):.34;
   const e=b.e={n,g,debut:c.t,tc:c.t+T,tf:c.t+T+(G.tient||0),recoit:!meme,renvoi,force,axe,ecart,entree:vitesse};
   // Prévenir le buste dès l'armé du contrôle précédant le lob.
   e.lob=G.z<.8&&!G.tient&&!G.tour&&!!TOUCHES[j.suite?.[0]]?.arriere;
@@ -286,7 +298,11 @@ PF.terrain={
   const ajuste=meme&&!G.arriere&&!G.nuque&&!TOUCHES[precedent?.n]?.tour&&
     !TOUCHES[precedent?.n]?.nuque&&precedent?.n!=='front'&&
     Math.max(b.z,z1)>.61*s?Math.min(.164,T*T*.57)*s:0;
-  j.appel={ajuste,entree:entre,g,t:c.t,duree:T,x0:j.x,y0:j.y,x,y,d0:j.d,v0:clamp(j.vd||0,-2.8,2.8),orientation};
+  // Le temps de lecture varie avec le lob. Les deux pas gardent
+  // leur cadence, et le pied porteur est posé avant les derniers 25 %.
+  const cadence=entre?Math.min(T,.685+.087*marge):T;
+  const attente=.73*(T-cadence);
+  j.appel={ajuste,entree:entre,g,t:c.t,duree:T,cadence,attente,x0:j.x,y0:j.y,x,y,d0:j.d,v0:clamp(j.vd||0,-2.8,2.8),orientation};
   if(depart&&precedent){
    // L'impulsion est le changement de vitesse normale au contact.
    const avant=b.m==='tenu'?0:(b.vz||0)-(b.g||0)*(b.T||0);
@@ -311,11 +327,16 @@ PF.terrain={
     q.reaction={t:c.t+.132+.095*i,cote:Math.cos(q.d)*Y-Math.sin(q.d)*X>0?1:-1,grand:i===0};
    }
   }
-  const spin=meme?(g*(G.tour?4.7:2.5)):(3.1+vitesse*.92);
+  // L'effet dépend du pied qui a frappé. La composante latérale
+  // est nulle au départ et à l'arrivée, sur l'axe perpendiculaire au vol.
+  const coupe=precedent?.n==='exterieur'?1:precedent?.n==='interieur'?-.68:
+   precedent?.n==='foulard'?-.83:precedent?.n==='pivot'?.66:0;
+  const effet=depart&&!meme&&!arriere?coupe*(precedent?.g||1)*Math.min(.185,.044*portee):0;
+  const spin=meme?(g*(G.tour?4.7:2.5)):(2.15+vitesse*.86);
   Object.assign(b,{m:'air',x0:b.x,y0:b.y,z0:b.z,p0:b.p||0,x1,y1,p1:(y1-y)/PLAT,
    z1,T,t:0,g:p,vz:(z1-b.z)/T+p*T/2,vers:j,chez:null,meme,
-   da:spin,dir:Math.atan2(dy,dx),sortie:null,degage:0,
-   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*(G.arriere?.45:.32):0,cap:face,e})},
+   da:spin,effet,dir:Math.atan2(dy,dx),sortie:null,degage:0,
+   courbe:meme&&(G.arriere||G.nuque||n==='foulard')?g*(G.arriere?.45:.32):0,cap:effet?Math.atan2(dy/PLAT,dx):face,e})},
  pose(x,y){Object.assign(this.b,{m:'va',px:x,py:y,vers:null,chez:null})},
  suivant(j,face=j.d){
   const c=this,P=c.prets(),o=P.filter(q=>q!==j&&(P.length<4||!c.b.hist.includes(q)));
@@ -416,6 +437,7 @@ PF.terrain={
  // Pieds en coordonnées de terrain. Un pied en charge garde son point
  // fixe pendant que la hanche le dépasse. L'autre rejoint sa nouvelle
  // empreinte en arc. Mise à jour à l'horloge physique, jamais au dessin.
+ phasePas(plan){return (this.t-plan.t-plan.attente)/plan.cadence},
  appuis(j,dt,plan,retour){
   const c=this,t=c.t,s=c.Tj*j.gr;
   if(!j.arr||!j.p||j.sort||j.role!=='rond'||j.ox||j.oy||PF.still||
@@ -426,7 +448,7 @@ PF.terrain={
   const libre=g=>sol(g,j.x,j.y,a,.156,g*.076);
   const P=j.pieds||(j.pieds={p:[libre(-1),libre(1)],poids:0});
   P.poids=Math.min(1,P.poids+dt*6);
-  const temps=plan?(t-plan.t)/plan.duree:0;
+  const temps=plan?c.phasePas(plan):0;
   let flex=0,bras=0,charge=0;
   for(let i=0;i<2;i++){
    const p=P.p[i],g=i?1:-1;
@@ -436,8 +458,8 @@ PF.terrain={
     // avant l'armé. Le buste ralentit après la pose du pied.
     const premier=g===plan.g,d=plan.d0+plan.orientation;
     but=sol(g,plan.x,plan.y,d,premier?.14:.127,premier?-.132:.043);
-    debut=plan.t+plan.duree*(premier?.006:.30);
-    fin=plan.t+plan.duree*(premier?.34:.648);
+    debut=plan.t+plan.attente+plan.cadence*(premier?.006:.30);
+    fin=plan.t+plan.attente+plan.cadence*(premier?.34:.648);
     hausse=premier?.107:.092;
    }else if(retour){
     // Le pied de frappe amortit l'élan. Revenir au cercle en deux pas.
@@ -475,7 +497,11 @@ PF.terrain={
    p.f=clamp(X*C+Z*S,-.265,.265);
    p.yaw=clamp(ang(p.d-a),-.42,.42);
   }
-  P.flex=flex;P.bras=bras;P.charge=charge;
+  // Abaisser le centre de gravité et charger l'appui opposé juste
+  // avant le départ. Ce transfert précède le lever du pied libre.
+  const lecture=plan?.entree?PF.smooth(.01,.16,t-plan.t)*
+   PF.smooth(-.32,-.055,temps)*(1-PF.smooth(-.055,.15,temps)):0;
+  P.flex=flex+.049*lecture;P.bras=bras;P.charge=charge-(plan?.g||0)*.05*lecture;
   P.elan=plan?.entree?Math.sin(PI*clamp(temps/.73))**2:0;
   P.frein=plan?.entree?Math.sin(PI*clamp((temps-.435)/.38))**2:0;
  },
@@ -517,7 +543,7 @@ PF.terrain={
    const dx=tx-j.x,dy=ty-j.y,l=hyp(dx,dy),sp=vm*Math.min(1,l/3.7),k=Math.min(1,dt*9);
    j.vx+=((l?dx/l:0)*sp-j.vx)*k;j.vy+=((l?dy/l:0)*sp-j.vy)*k;j.x+=j.vx*dt;j.y+=j.vy*dt;
    if(place){
-    const phase=(t-plan.t)/plan.duree;
+    const phase=c.phasePas(plan);
     const u=plan.entree?.36*PF.smooth(.02,.4,phase)+.64*PF.smooth(.26,.732,phase):PF.smooth(0,.73,phase);
     const recul=plan.ajuste*Math.sin(PI*clamp(phase))**2;
     j.x=lerp(plan.x0,plan.x,u)-Math.cos(j.ver)*recul;
@@ -567,7 +593,7 @@ PF.terrain={
    b.z=Math.max(0,b.z0+b.vz*b.t-b.g*b.t*b.t/2);b.a+=b.da*dt;
    // Pour un contrôle vers le dos, la balle contourne l'épaule.
    // Le déplacement transversal est nul aux deux contacts.
-   const effet=b.courbe||b.degage*.24;
+   const effet=b.courbe||b.degage*.24||b.effet;
    if(effet){
     const r=4*f*(1-f)*effet*c.Tj;
     b.x-=Math.sin(b.cap)*r;b.y+=Math.cos(b.cap)*r*PLAT;b.p+=Math.cos(b.cap)*r;

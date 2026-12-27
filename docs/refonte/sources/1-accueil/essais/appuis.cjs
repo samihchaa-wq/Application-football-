@@ -31,7 +31,12 @@ function jouer(hz,n){
   assert(b.z>=0&&Math.sin(c.moi.d)>0);
   if(j&&j.appel?.entree){
    const a=j.appel,u=(c.t-a.t)/a.duree;
-   if(!a.vu){a.vu=true;appels++}
+   if(!a.vu){
+    a.vu=true;appels++;
+    assert(a.cadence>0&&a.cadence<=.772+1e-8);
+    assert(a.attente>=0&&Math.abs(a.attente+.73*a.cadence-.73*a.duree)<1e-8);
+    if(a.duree>1)assert(a.attente>.16);
+   }
    if(u>.75&&u<.98){
     assert(Math.hypot(j.x-a.x,j.y-a.y)<1e-6);
     const pied=j.pieds.p[a.g>0?0:1];

@@ -95,3 +95,74 @@ function trajectoire(x,y){
 const court=trajectoire(2,0),long=trajectoire(6,0),cote=trajectoire(1,1.5);
 assert(court.T<long.T&&court.v<long.v);
 assert(Math.abs(long.d)<.1&&cote.d>1);
+
+// Renvois en cloche. La durée dépend des partenaires, la gravité reste
+// la même. En présence d'un obstacle, le dégagement est prioritaire.
+function echange(distance,depart,arrivee,local=false){
+ const acteur={...j[0],x:0,y:0,d:0,ge:[],suite:[]};
+ const q={...j[1],x:distance,y:0,d:Math.PI,suite:['pied'],ge:[]};
+ const a=PF.touches[depart],b=c.b={x:a.u,y:a.v*.5,z:a.z,a:0,vu:1,m:'air',
+  chez:acteur,e:{n:depart,g:1,tc:0,tf:0},hist:[]};
+ c.j=[acteur,q];c.Tj=1;c.t=0;
+ c.lance(local?acteur:q,.55,arrivee,local?1:0);
+ assert.equal(b.g,10.4);
+ const sommet=b.z0+b.vz**2/(2*b.g);
+ assert(b.vz>0&&b.vz-b.g*b.T<0);
+ assert(Math.abs(b.z0+b.vz*b.T-.5*b.g*b.T**2-b.z1)<1e-8);
+ return {T:b.T,sommet};
+}
+const proche=echange(1.6,'pied','pied'),milieu=echange(3.2,'pied','pied'),loin=echange(6,'pied','pied');
+assert(proche.T>=.6&&proche.T<=.9);
+assert(milieu.T>=.9&&milieu.T<=1.3);
+assert(loin.T>=1.2&&loin.T<=1.6);
+assert(proche.sommet<milieu.sommet&&milieu.sommet<loin.sommet);
+assert(echange(2.5,'volee','pied').T>=.9);
+assert(echange(1.6,'talon','pied').sommet>=2.04-1e-8);
+assert.equal(echange(0,'tour','pied',true).T,.55);
+for(const geste of ['bicyclette','scorpion','ciseau','pivot','talonSaute']){
+ for(const distance of [1.6,3.2,6]){
+  const vol=echange(distance,geste,'poitrine');
+  assert(vol.T>=.8&&vol.T<=1.2,geste);
+ }
+}
+console.log('Passes courtes, moyennes et longues, dégagement du talon et rythme des tours vérifiés');
+
+// L'effet s'inverse avec le pied. Il est perpendiculaire au trajet
+// dans le plan du terrain et disparaît au point de réception prévu.
+function deviation(g,n){
+ const a=PF.touches[n],acteur={...j[0],x:0,y:0,d:0,ge:[],suite:[]};
+ const q={...j[1],x:4,y:1.04,d:Math.PI,suite:['pied'],ge:[]};
+ const b=c.b={x:a.u,y:a.v*g*.5,z:a.z,a:0,vu:1,m:'air',
+  chez:acteur,e:{n,g,tc:0,tf:0},hist:[]};
+ c.j=[acteur,q];c.Tj=1;c.t=0;
+ c.lance(q,1,'pied');
+ const {x0,y0,x1,y1,T,effet}=b;
+ const dx=x1-x0,dy=2*(y1-y0);
+ const touche=c.touche;
+ let arrive=0;
+ c.touche=qui=>{assert.equal(qui,q);arrive++};
+ try{
+  for(const u of [.25,.5,.75,1]){
+   c.t+=T/4;c.volBallon(T/4);
+   const x=b.x-PF.lerp(x0,x1,u),y=2*(b.y-PF.lerp(y0,y1,u));
+   assert(Math.abs(x*dx+y*dy)<1e-8);
+   assert(Math.abs(Math.hypot(x,y)-4*u*(1-u)*Math.abs(effet))<1e-8);
+  }
+  assert.equal(arrive,1);assert.equal(b.z,b.z1);
+ }finally{c.touche=touche}
+ return effet;
+}
+assert(deviation(1,'exterieur')>0&&deviation(-1,'exterieur')<0);
+assert(deviation(1,'foulard')<0&&deviation(-1,'pivot')<0);
+assert.equal(deviation(1,'pied'),0);
+console.log('Effet des deux pieds, montée et retour au point visé vérifiés');
+
+// De trois quarts, des deux côtés, le pied du ciseau doit rester
+// lisible en dehors de la silhouette de la tête.
+for(const d of [-.57,.57,Math.PI-.57,Math.PI+.57]){
+ const a={...j[1],x:0,y:0,d,ver:d,ge:[],suite:['pied'],serie:0};
+ c.j=[a];c.t=0;
+ const b=c.b={x:.4,y:.03,z:.45,m:'air',chez:a,e:{n:'pied',g:1},hist:[]};
+ c.lance(a,.65,'ciseau',1,Math.sign(Math.cos(d)*Math.sin(d)));
+ assert(Math.abs(b.x1)>.35);
+}
