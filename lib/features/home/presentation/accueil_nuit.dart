@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/app/router/fiche_match_differee.dart';
@@ -357,28 +358,9 @@ class _Prochain extends ConsumerWidget {
               if (effectifActif) ...[effectif, compo],
               if (direct) live else if (pronoOuvert) prono,
             ],
+      adresse: adresse,
+      quand: quand,
       bas: [
-        if (adresse.isNotEmpty || quand != null)
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (adresse.isNotEmpty) _Adresse(adresse),
-                if (quand != null)
-                  Padding(
-                    padding: EdgeInsets.only(left: adresse.isEmpty ? 0 : 26),
-                    child: MorceauNuit(
-                      PieceNuit.adresse,
-                      rang: 1,
-                      child: Text(quand, style: _blanc),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         if (enAttente)
           const _Creux(
             icone: NuitIcones.hourglass,

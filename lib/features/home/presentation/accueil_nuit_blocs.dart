@@ -31,6 +31,8 @@ class _Terrain extends StatefulWidget {
     this.direct = false,
     this.equipes,
     this.boutons = const [],
+    this.adresse = '',
+    this.quand,
     this.bas = const [],
     this.surTouche,
   });
@@ -43,6 +45,10 @@ class _Terrain extends StatefulWidget {
   final bool direct;
   final Widget? equipes;
   final List<_Bouton> boutons;
+
+  /// Où, et l'heure du rendez-vous juste dessous.
+  final String adresse;
+  final String? quand;
   final List<Widget> bas;
   final VoidCallback? surTouche;
 
@@ -52,6 +58,7 @@ class _Terrain extends StatefulWidget {
 
 class _TerrainState extends State<_Terrain> {
   final _pelouse = PelouseControleur();
+  final _lieu = GlobalKey();
   Rect _zone = Rect.zero;
   double _haut = 0;
 
@@ -71,8 +78,42 @@ class _TerrainState extends State<_Terrain> {
       ..fige = _pelouse.fige;
   }
 
+  /// L'adresse se touche sur la hauteur d'un doigt, plus que sa ligne.
+  bool _surLAdresse(Offset p) {
+    final lieu = _lieu.currentContext?.findRenderObject();
+    if (lieu is! RenderBox) return false;
+    final y = lieu.globalToLocal(p).dy;
+    return y > -_doigt && y < lieu.size.height + _doigt;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final adresse = widget.adresse;
+    final quand = widget.quand;
+    final bas = [
+      if (adresse.isNotEmpty || quand != null)
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 36),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (adresse.isNotEmpty) _Adresse(adresse, key: _lieu),
+              if (quand != null)
+                Padding(
+                  padding: EdgeInsets.only(left: adresse.isEmpty ? 0 : 26),
+                  child: MorceauNuit(
+                    PieceNuit.adresse,
+                    rang: 1,
+                    child: Text(quand, style: _blanc),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ...widget.bas,
+    ];
     final bloc = Etire(
       etire: 2,
       minEtire: 150,
@@ -152,7 +193,7 @@ class _TerrainState extends State<_Terrain> {
           ),
         ),
         NuitHauteur(
-          child: widget.bas.isEmpty
+          child: bas.isEmpty
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -164,7 +205,7 @@ class _TerrainState extends State<_Terrain> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
-                    children: widget.bas,
+                    children: bas,
                   ),
                 ),
         ),
@@ -198,7 +239,9 @@ class _TerrainState extends State<_Terrain> {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapUp: (d) {
-                  if (!_pelouse.touche(d.localPosition)) {
+                  if (_surLAdresse(d.globalPosition)) {
+                    showMatchAddressSheet(context, adresse);
+                  } else if (!_pelouse.touche(d.localPosition)) {
                     widget.surTouche?.call();
                   }
                 },
@@ -397,8 +440,11 @@ class _Creux extends StatelessWidget {
   }
 }
 
+/// Ce qui se touche en plus au-dessus et en dessous d'une ligne fine.
+const _doigt = 12.0;
+
 class _Adresse extends StatelessWidget {
-  const _Adresse(this.adresse, {this.petit = false});
+  const _Adresse(this.adresse, {this.petit = false, super.key});
 
   final String adresse;
   final bool petit;
@@ -416,7 +462,9 @@ class _Adresse extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: () => showMatchAddressSheet(context, adresse),
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: petit ? 5 : 6),
+          padding: petit
+              ? const EdgeInsets.only(top: 4, bottom: 3)
+              : EdgeInsets.zero,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -436,6 +484,26 @@ class _Adresse extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Sa ligne se touche sur la hauteur d'un doigt, sans prendre plus de place.
+class _ToucheLarge extends SingleChildRenderObjectWidget {
+  const _ToucheLarge({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderToucheLarge();
+}
+
+class _RenderToucheLarge extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final y = position.dy;
+    if (y <= -_doigt || y >= size.height + _doigt) return false;
+    return super.hitTest(
+      result,
+      position: Offset(position.dx, y.clamp(0, size.height - 1)),
     );
   }
 }
@@ -712,7 +780,7 @@ class _Dernier extends ConsumerWidget {
                     NuitMesures.marge,
                     9,
                     NuitMesures.marge,
-                    8,
+                    0,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -731,7 +799,8 @@ class _Dernier extends ConsumerWidget {
                           largeurMilieu: 56,
                           milieu: texteScore,
                         ),
-                      if (adresse.isNotEmpty) _Adresse(adresse, petit: true),
+                      if (adresse.isNotEmpty)
+                        _ToucheLarge(child: _Adresse(adresse, petit: true)),
                       if (peutVoter)
                         Padding(
                           padding: const EdgeInsets.only(top: 8, bottom: 6),
@@ -740,6 +809,7 @@ class _Dernier extends ConsumerWidget {
                             onTap: () => showMotmVoteSheet(context, match.id),
                           ),
                         ),
+                      const SizedBox(height: 8),
                     ],
                   ),
                 ),

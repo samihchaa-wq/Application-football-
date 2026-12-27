@@ -73,6 +73,31 @@ void main() {
     await photo(t, 'jour');
   });
 
+  photographie('Une adresse se touche sur la hauteur d’un doigt', (t) async {
+    // Un peu au-dessus et un peu en dessous de sa ligne.
+    for (final (lieu, de) in [
+      (tilleuls, (Rect r) => r.topLeft + const Offset(60, -9)),
+      (tilleuls, (Rect r) => r.bottomLeft + const Offset(60, 9)),
+      (moulin, (Rect r) => r.topLeft + const Offset(60, -9)),
+      (moulin, (Rect r) => r.bottomLeft + const Offset(60, 7)),
+    ]) {
+      await ouvre(
+        t,
+        ListeDesMatchs([
+          unMatch('m', _heure * 2, 'AS Montcornu'),
+          unMatch('d', _heure * -96, 'FC Pont-Merlan',
+              nous: 3, eux: 1, adresse: moulin),
+        ]),
+      );
+      await t.ensureVisible(find.text(lieu));
+      await t.pump();
+      await t.tapAt(de(t.getRect(find.text(lieu))));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('Adresse du match'), findsOneWidget, reason: lieu);
+    }
+  });
+
   photographie('Des noms longs se plient côte à côte, avec l’écusson',
       (t) async {
     for (final (i, (nous, eux, avant)) in const [
