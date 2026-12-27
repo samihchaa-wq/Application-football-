@@ -58,10 +58,13 @@ class _EquipeNuit extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Column(
                 children: [
-                  Text('${s.matchesPlayed}', style: NuitTexte.grand),
+                  Text(
+                    '${s.matchesPlayed}',
+                    style: NuitTexte.grand.enFort.copyWith(color: Colors.white),
+                  ),
                   Text(
                     s.matchesPlayed > 1 ? 'matchs' : 'match',
-                    style: NuitTexte.petit.enGris,
+                    style: NuitTexte.petit.enGris.copyWith(height: 18 / 15),
                   ),
                 ],
               ),
@@ -83,7 +86,7 @@ class _EquipeNuit extends StatelessWidget {
                   const SizedBox(width: 9),
                   Expanded(child: Text(noms[i], style: NuitTexte.texte)),
                   const SizedBox(width: 9),
-                  Text('${nombres[i]}', style: NuitTexte.texte.enDemi),
+                  Text('${nombres[i]}', style: NuitTexte.texte.enFort),
                   const SizedBox(width: 9),
                   SizedBox(
                     width: pc,
@@ -103,10 +106,11 @@ class _EquipeNuit extends StatelessWidget {
         27 +
         pc +
         m.largeurDe('Victoires', NuitTexte.texte) +
-        m.largeurDe('${s.wins}', NuitTexte.texte.enDemi);
+        m.largeurDe('${s.wins}', NuitTexte.texte.enFort);
     final carre = math.min(44.0, m.echelle.scale(30));
     final matchs = derniers ? s.recentResults : const <String>[];
     const phrase = 'Derniers matchs, le plus récent à droite';
+    final dit = NuitTexte.petit.enGris.copyWith(height: 18 / 15);
     final suite = Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -175,7 +179,7 @@ class _EquipeNuit extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: SizedBox(
                             width: m.equilibre(phrase, NuitTexte.petit, reste),
-                            child: Text(phrase, style: NuitTexte.petit.enGris),
+                            child: Text(phrase, style: dit),
                           ),
                         ),
                       ),
@@ -191,7 +195,7 @@ class _EquipeNuit extends StatelessWidget {
                           NuitTexte.petit,
                           m.largeur - 28,
                         ),
-                        child: Text(phrase, style: NuitTexte.petit.enGris),
+                        child: Text(phrase, style: dit),
                       ),
                       const SizedBox(height: 8),
                       suite,
@@ -242,7 +246,7 @@ class _EquipeNuit extends StatelessWidget {
                       : d < 0
                           ? '−${-d}'
                           : '0',
-                  style: NuitTexte.texte.enDemi.copyWith(
+                  style: NuitTexte.texte.enFort.copyWith(
                     color: d > 0
                         ? NuitCouleurs.gagne
                         : d < 0
@@ -273,6 +277,7 @@ class _EquipeNuit extends StatelessWidget {
       ),
     );
     final milieu = barres.indexWhere((b) => b.color == _teamYellow);
+    final dit = NuitTexte.petit.copyWith(height: 21 / 15);
     final place = m.largeur - 20;
     final dessin = SizedBox(
       width: math.max(place, barres.length * colonne),
@@ -326,7 +331,7 @@ class _EquipeNuit extends StatelessWidget {
                     children: [
                       _Point(c),
                       const SizedBox(width: 7),
-                      Flexible(child: Text(t, style: NuitTexte.petit)),
+                      Flexible(child: Text(t, style: dit)),
                     ],
                   ),
               ],
@@ -342,7 +347,7 @@ class _EquipeNuit extends StatelessWidget {
             child: Text(
               'Écart de buts',
               textAlign: TextAlign.center,
-              style: NuitTexte.petit.enGris,
+              style: dit.enGris,
             ),
           ),
         ],
@@ -359,7 +364,7 @@ class _EquipeNuit extends StatelessWidget {
         children: [
           Text(b.count > 0 ? '${b.count}' : '', style: chiffre.enDemi),
           Container(
-            height: 121,
+            height: 120,
             alignment: Alignment.bottomCenter,
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0x59FFFFFF))),
@@ -367,7 +372,7 @@ class _EquipeNuit extends StatelessWidget {
             child: FractionallySizedBox(
               widthFactor: .76,
               child: Container(
-                height: 120 * b.count / plus,
+                height: 119 * b.count / plus,
                 decoration: BoxDecoration(
                   color: couleur,
                   borderRadius:
@@ -534,8 +539,8 @@ class _CarreNuit extends StatelessWidget {
             children: [
               Text(
                 nombre,
-                style:
-                    NuitTexte.grand.copyWith(color: couleur, height: 30 / 24),
+                style: NuitTexte.grand.enFort
+                    .copyWith(color: couleur, height: 30 / 24),
               ),
               _mots(nom, NuitTexte.texte),
               const SizedBox(height: 3),

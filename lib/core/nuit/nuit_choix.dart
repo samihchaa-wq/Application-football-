@@ -56,8 +56,10 @@ class NuitOnglets<T> extends StatelessWidget {
         ];
     final n = choix.length;
     final i = choix.indexWhere((c) => c.$1 == valeur);
+    // Le tour de la pastille est plus fin dans une rangée plus basse.
+    final tour = dedans || hauteur < 50 ? 4.0 : 5.0;
     final h = Container(
-      padding: EdgeInsets.symmetric(horizontal: dedans ? 4 : 5),
+      padding: EdgeInsets.symmetric(horizontal: tour),
       decoration: BoxDecoration(
         color: dedans ? NuitCouleurs.sol : NuitTeinte.ardoise.fond,
         borderRadius: BorderRadius.circular(dedans ? 26 : 25),
@@ -74,7 +76,7 @@ class NuitOnglets<T> extends StatelessWidget {
                   widthFactor: 1 / n,
                   heightFactor: 1,
                   child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: dedans ? 4 : 5),
+                    padding: EdgeInsets.symmetric(vertical: tour),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: NuitCouleurs.rouge,
