@@ -313,10 +313,14 @@ class _FenetreNuit extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   child: entreNous
-                      ? Text(
-                          'Match entre nous',
-                          textAlign: TextAlign.center,
-                          style: NuitTexte.texte.enDemi,
+                      ? MorceauNuit(
+                          PieceNuit.equipe,
+                          rang: 2,
+                          child: Text(
+                            'Match entre nous',
+                            textAlign: TextAlign.center,
+                            style: NuitTexte.texte.enDemi,
+                          ),
                         )
                       : _qui(context, score),
                 ),
@@ -367,21 +371,32 @@ class _FenetreNuit extends StatelessWidget {
         ),
       );
     } else {
-      milieu = Text('VS', style: NuitTexte.petit.enGris);
+      milieu = MorceauNuit(
+        PieceNuit.equipe,
+        rang: 2,
+        child: Text('VS', style: NuitTexte.petit.enGris),
+      );
     }
     // Texte très agrandi : l'un sous l'autre plutôt que des mots coupés.
     final empile = MediaQuery.textScalerOf(context).scale(1) > 1.35 &&
         MediaQuery.sizeOf(context).width < 500;
-    final gauche = _Cote(
-      card.homeName,
-      ecusson: card.ownIsHome,
-      serre: score,
+    final gauche = MorceauNuit(
+      PieceNuit.equipe,
+      child: _Cote(
+        card.homeName,
+        ecusson: card.ownIsHome,
+        serre: score,
+      ),
     );
-    final droite = _Cote(
-      card.awayName,
-      ecusson: !card.ownIsHome,
-      droite: true,
-      serre: score,
+    final droite = MorceauNuit(
+      PieceNuit.equipe,
+      rang: 1,
+      child: _Cote(
+        card.awayName,
+        ecusson: !card.ownIsHome,
+        droite: true,
+        serre: score,
+      ),
     );
     if (empile) {
       return Column(

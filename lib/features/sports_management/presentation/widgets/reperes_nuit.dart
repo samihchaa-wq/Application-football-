@@ -292,7 +292,7 @@ class _Repere extends StatelessWidget {
 }
 
 /// La couronne de l'Homme du match. Elle tombe une seule fois, à l'ouverture
-/// de la page.
+/// de la page, dès que celle-ci est posée.
 class CouronneNuit extends StatefulWidget {
   const CouronneNuit({required this.hauteur, super.key});
 
@@ -325,7 +325,7 @@ class _CouronneNuitState extends State<CouronneNuit>
     super.didChangeDependencies();
     if (NuitMouvement.calme(context)) {
       _temps.value = 1;
-    } else if (_temps.isDismissed) {
+    } else if (_temps.isDismissed && !PorteeNuit.enRouteDe(context)) {
       unawaited(_temps.forward());
     }
   }

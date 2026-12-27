@@ -341,7 +341,7 @@ void main() {
     final de = e.question.place(PieceNuit.score)!.center;
     await e.valide(t);
     await e.decolle(t);
-    final vers = e.envol!.auRepos(PieceNuit.score)!.center;
+    final vers = e.envol!.place(PieceNuit.score)!.center;
     expect(vers.dy, 50 + 65, reason: 'la place finale, pas celle du moment');
 
     for (final ms in [0, 200, 380, 600, 740]) {

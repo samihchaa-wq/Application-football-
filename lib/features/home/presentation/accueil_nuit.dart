@@ -29,12 +29,16 @@ import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
+import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
@@ -77,7 +81,7 @@ class AccueilNuit extends StatefulWidget {
 class _AccueilNuitState extends State<AccueilNuit> {
   Timer? _horloge;
 
-  /// La bulle devient la fiche du match quand on l'ouvre.
+  /// Une bulle devient la fiche de son match quand on l'ouvre.
   final _depart = DepartNuit();
 
   @override
@@ -98,15 +102,16 @@ class _AccueilNuitState extends State<AccueilNuit> {
 
   @override
   Widget build(BuildContext context) {
-    _depart.matchId = widget.prochain?.id;
+    _depart
+      ..matchId = widget.prochain?.id
+      ..dernierId = widget.dernier?.id;
     return PorteeNuit(
       cote: _depart,
       child: NuitPage(
         titre: 'Accueil',
         retour: false,
         actions: pfHomeActions(context),
-        corps:
-            MorceauNuit(PieceNuit.corps, child: LayoutBuilder(builder: _corps)),
+        corps: LayoutBuilder(builder: _corps),
       ),
     );
   }
@@ -118,7 +123,7 @@ class _AccueilNuitState extends State<AccueilNuit> {
         hauteurMin: c.maxHeight,
         etire: 1,
         children: [
-          const MorceauNuit(PieceNuit.reste, child: HomeSubscriptionNotice()),
+          const MorceauNuit(PieceNuit.avis, child: HomeSubscriptionNotice()),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               NuitMesures.espace,
@@ -142,15 +147,12 @@ class _AccueilNuitState extends State<AccueilNuit> {
               padding: const EdgeInsets.symmetric(
                 horizontal: NuitMesures.espace,
               ),
-              child: MorceauNuit(PieceNuit.reste, child: widget.guide!),
+              child: MorceauNuit(PieceNuit.avis, child: widget.guide!),
             ),
           if (widget.dernier != null)
-            MorceauNuit(
-              PieceNuit.reste,
-              child: _Dernier(
-                match: widget.dernier!,
-                passe: widget.dernierEstPasse,
-              ),
+            _Dernier(
+              match: widget.dernier!,
+              passe: widget.dernierEstPasse,
             ),
         ],
       ),

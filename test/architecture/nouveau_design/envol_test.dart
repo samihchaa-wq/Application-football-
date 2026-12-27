@@ -27,7 +27,6 @@ import 'package:petit_filet/features/sports_management/data/match_sport_report_r
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
-import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/match_sport_report.dart';
@@ -39,76 +38,12 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/rend
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import 'match_fini_outils.dart';
 import 'photo_outils.dart';
 
 final _quand = DateTime.now().subtract(const Duration(hours: 4));
 const _adresse = 'Stade des Tilleuls, 4 rue du Lavoir';
-const _onze = 'GB:Yanis|DG:Margaux|DCG:Samba|DCD:Pierre-Emmanuel|DD:Thomas Ra.|'
-    'MDG:Aurélien|MDD:Baptiste|MOC:Tiago|AG:Gaël|BU:Corentin|AD:Rayan';
-const _banc = ['Driss', 'Thomas Pe.', 'Nassim', 'Hugo'];
-
 const _oui = 'Compte rendu validé. Les statistiques sont à jour.';
-
-Map<String, dynamic> _compo({bool finie = false}) {
-  final places = formationForCode('4-2-1-3').slots;
-  Map<String, dynamic> joueur(String nom, String zone, int i, Offset? ou) => {
-        'participant_id': nom,
-        'season_player_id': 'sp-$nom',
-        'display_name': nom,
-        'is_goalkeeper': nom == 'Yanis',
-        'zone': zone,
-        'x': ou?.dx,
-        'y': ou?.dy,
-        'sort_order': i,
-        if (finie) ...{
-          'goals': nom == 'Corentin'
-              ? 2
-              : nom == 'Hugo'
-                  ? 1
-                  : 0,
-          'assists': nom == 'Tiago' ? 1 : 0,
-        } else ...{
-          'availability_status': 'available',
-          'convocation_status': 'convoked',
-          'selection_status': zone == 'field' ? 'starter' : 'substitute',
-        },
-      };
-  return {
-    'match_id': 'm',
-    'formation_code': '4-2-1-3',
-    'status': 'published',
-    'version': 1,
-    'entries': [
-      for (final (i, p) in _onze.split('|').indexed)
-        joueur(
-          p.split(':')[1],
-          'field',
-          i,
-          places.firstWhere((s) => s.label == p.split(':')[0]).position,
-        ),
-      for (final (i, n) in _banc.indexed) joueur(n, 'bench', i, null),
-    ],
-  };
-}
-
-Map<String, dynamic> _but(int minute, {String? de, String? passe}) => {
-      'id': 'b$minute',
-      'minute': minute,
-      'team_side': de == null ? 'opponent' : 'as_grinta',
-      'scorer_participant_id': de,
-      'scorer_name': de,
-      'assist_participant_id': passe,
-      'assist_name': passe,
-      'assist_kind': passe == null ? 'none' : 'player',
-      'source': 'live',
-    };
-
-final _buts = [
-  _but(8, de: 'Corentin', passe: 'Tiago'),
-  _but(19),
-  _but(31, de: 'Corentin'),
-  _but(74, de: 'Hugo'),
-];
 
 MatchSportReport _rendu({int version = 0}) => MatchSportReport.fromRpc({
       'match_id': 'm',
@@ -122,8 +57,8 @@ MatchSportReport _rendu({int version = 0}) => MatchSportReport.fromRpc({
       'is_correction': version > 0,
       'is_editable': true,
       'live_finished': true,
-      'lineup': _compo(),
-      'goal_actions': _buts,
+      'lineup': compoDuMatch('m'),
+      'goal_actions': butsDuMatch,
       'add_player_options': {'roster': <Object>[], 'guests': <Object>[]},
     });
 
@@ -266,11 +201,12 @@ List<Override> _donnees(
       }),
       publishedMatchCompositionProvider.overrideWith((ref, id) async {
         await Future<void>.delayed(const Duration(milliseconds: 150));
-        return MatchComposition.tryFromRpc(_compo(finie: true));
+        return MatchComposition.tryFromRpc(compoDuMatch('m', finie: true));
       }),
       matchGoalActionsProvider.overrideWith(
         (ref, id) async => [
-          for (final (i, b) in _buts.indexed) MatchGoalAction.fromJson(b, i),
+          for (final (i, b) in butsDuMatch.indexed)
+            MatchGoalAction.fromJson(b, i),
         ],
       ),
       sportMotmVoteProvider.overrideWith(

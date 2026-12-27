@@ -10,12 +10,15 @@ import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
 part 'envol_score_nuit.dart';
+part 'montee_match_nuit.dart';
 
 /// Le passage de l'accueil à la fiche du match, et retour. La fenêtre du match
 /// a la place de la bulle verte : seul le bas de la bulle remonte. La date
 /// peinte dans l'herbe monte dans la fenêtre, l'adresse suit le bord, Présent
 /// et Absent descendent sous le pouce. Le reste s'efface avant leur passage, ou
 /// arrive après.
+///
+/// La bulle du dernier match, elle, monte tout entière : voir [MonteeNuit].
 ///
 /// La fiche se dessine par-dessus l'accueil, et chaque morceau cherche sa place
 /// au moment de se peindre. Au repos, tout ceci ne change rien.
@@ -27,8 +30,12 @@ enum PieceNuit {
   bandeau,
   pied,
 
-  // Ce qui s'efface de l'accueil.
+  // Ce qui s'efface de l'accueil : dans la bulle, sous la bulle.
   reste,
+  avis,
+
+  // La bulle du dernier match, qui monte elle aussi devenir une fenêtre.
+  dernier,
 
   // Ce qui voyage de l'un à l'autre.
   epingle,
@@ -40,6 +47,7 @@ enum PieceNuit {
   entete,
   type,
   equipes,
+  equipe,
   fleche,
   onglets,
   panneau,
@@ -134,6 +142,9 @@ sealed class CoteNuit {
   /// Où en est le trajet. Arrêté : chaque chose est à sa place.
   final avance = ProxyAnimation(kAlwaysDismissedAnimation);
 
+  /// On relève une place : même en route, chaque chose est à la sienne.
+  bool _mesure = false;
+
   RenderMorceauNuit? morceau(PieceNuit piece, [int rang = 0]) {
     final m = _morceaux[(piece, rang)];
     return m != null && m.attached && m.hasSize ? m : null;
@@ -151,6 +162,9 @@ class DepartNuit extends CoteNuit {
       };
 
   String? matchId;
+
+  /// Le match de l'autre bulle, le dernier joué.
+  String? dernierId;
 
   /// Les mots de la date, dans l'ordre : le jour, la date, l'heure. Vide si
   /// elle n'est pas peinte dans l'herbe.
@@ -176,9 +190,15 @@ class ArriveeNuit extends CoteNuit {
   List<MotPeint> _mots = const [];
   double _defile = 0;
 
+  Duration get _duree => const Duration(milliseconds: 560);
+
+  /// La bulle qui devient sa fenêtre, et le match que montre cette bulle.
+  PieceNuit get _bulle => PieceNuit.bulle;
+  String? get _match => _depart.matchId;
+
   /// De combien le bas de la bulle est encore sous celui de la fenêtre.
   double get _monte {
-    final bulle = _depart.place(PieceNuit.bulle);
+    final bulle = _depart.place(_bulle);
     final fenetre = place(PieceNuit.fenetre);
     if (bulle == null || fenetre == null) return 0;
     return math.max(0, bulle.bottom - fenetre.bottom) *
@@ -214,6 +234,71 @@ class ArriveeNuit extends CoteNuit {
             morceau(PieceNuit.reponse, rang) != null &&
             _depart.morceau(PieceNuit.reponse, rang) != null,
       );
+
+  /// Le papier de la fenêtre, en route. [bulle] et [fenetre] sont au repos, et
+  /// [canvas] peint sur tout l'écran.
+  void _papier(Canvas canvas, Rect bulle, Rect fenetre) {
+    final g = _Moment.tout.glisse(avance);
+    // La bulle peut passer sous le titre de l'accueil, si on l'a fait défiler.
+    final haut = math.max(
+      bulle.top,
+      _depart.place(PieceNuit.corps)?.top ?? bulle.top,
+    );
+    final papier = RRect.fromLTRBR(
+      lerpDouble(bulle.left, fenetre.left, g)!,
+      lerpDouble(haut, fenetre.top, g)!,
+      lerpDouble(bulle.right, fenetre.right, g)!,
+      fenetre.bottom + _monte,
+      const Radius.circular(NuitMesures.rayonBulle),
+    );
+    final rideau = Rect.fromLTRB(
+      papier.left,
+      papier.bottom - NuitMesures.rayonBulle,
+      papier.right,
+      math.max(bulle.bottom, papier.bottom),
+    );
+    canvas
+      ..save()
+      ..clipRect(rideau)
+      ..drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(rideau.inflate(1))
+          ..addRRect(papier),
+        Paint()..color = NuitCouleurs.sol,
+      )
+      ..restore();
+
+    void bande(Rect r, Color? couleur, _Moment m) {
+      if (couleur == null) return;
+      canvas.drawRect(
+        r,
+        Paint()..color = couleur.withValues(alpha: couleur.a * m.fondu(avance)),
+      );
+    }
+
+    const couvre = _Moment(.03, .4);
+    final bandeau = place(PieceNuit.bandeau)?.bottom ?? papier.top;
+    canvas.clipRRect(papier);
+    bande(
+      Rect.fromLTRB(papier.left, papier.top, papier.right, bandeau),
+      morceau(PieceNuit.bandeau)?.couleur,
+      couvre,
+    );
+    bande(
+      Rect.fromLTRB(papier.left, bandeau, papier.right, papier.bottom),
+      morceau(PieceNuit.fenetre)?.couleur,
+      couvre,
+    );
+    final pied = place(PieceNuit.pied);
+    if (pied != null) {
+      bande(
+        pied.shift(Offset(0, _monte)),
+        morceau(PieceNuit.pied)?.couleur,
+        const _Moment(.12, .5),
+      );
+    }
+  }
 }
 
 /// Dit aux morceaux de quel écran ils sont.
@@ -240,8 +325,8 @@ class PorteeNuit extends InheritedWidget {
   bool updateShouldNotify(PorteeNuit old) => enRoute != old.enRoute;
 }
 
-/// Un morceau d'écran qui voyage, s'efface ou arrive. Aucun n'est dans un autre,
-/// sauf dans un repère. Hors du passage, il ne fait rien.
+/// Un morceau d'écran qui voyage, s'efface ou arrive. Hors du passage, il ne
+/// fait rien.
 class MorceauNuit extends StatelessWidget {
   const MorceauNuit(
     this.piece, {
@@ -356,8 +441,23 @@ class RenderMorceauNuit extends RenderProxyBox {
     super.dispose();
   }
 
-  /// Où il est au repos, sur l'écran.
-  Rect get place => localToGlobal(Offset.zero) & size;
+  /// Où il est au repos, sur l'écran, même pris dans un morceau qui voyage.
+  Rect get place {
+    _cote._mesure = true;
+    try {
+      return localToGlobal(Offset.zero) & size;
+    } finally {
+      _cote._mesure = false;
+    }
+  }
+
+  String? get _mot => _paragraphe?.text.toPlainText();
+
+  /// La taille de ses lettres.
+  double get _taille {
+    final p = _paragraphe!;
+    return p.textScaler.scale(p.text.style!.fontSize!);
+  }
 
   /// Ce qu'il écrit, et la place de chaque ligne.
   (String, List<Rect>)? get _lignes {
@@ -384,9 +484,11 @@ class RenderMorceauNuit extends RenderProxyBox {
   }
 
   AspectNuit get aspect {
-    if (!_cote.avance.isAnimating) return AspectNuit.repos;
+    if (_cote._mesure || !_cote.avance.isAnimating) return AspectNuit.repos;
     return switch (_cote) {
+      DepartNuit(_arrivee: final MonteeNuit m) => m._surAccueil(_piece),
       DepartNuit(:final _arrivee?) => _surAccueil(_arrivee),
+      final MonteeNuit m => m._surFiche(this),
       final ArriveeNuit a => _surFiche(a),
       final EnvolNuit e => e._aspect(_piece),
       _ => AspectNuit.repos,
@@ -394,7 +496,11 @@ class RenderMorceauNuit extends RenderProxyBox {
   }
 
   AspectNuit _surAccueil(ArriveeNuit a) => switch (_piece) {
-        PieceNuit.entete || PieceNuit.reste => AspectNuit(
+        PieceNuit.entete ||
+        PieceNuit.reste ||
+        PieceNuit.avis ||
+        PieceNuit.dernier =>
+          AspectNuit(
             opacite: 1 - const _Moment(0, .27, .66, 1).fondu(a.avance),
           ),
         // C'est celui de la fiche qui voyage.
@@ -620,6 +726,7 @@ class RenderMotsNuit extends RenderMorceauNuit {
   AspectNuit _aspect(int? rang, Rect boite) {
     final a = _cote;
     if (a is! ArriveeNuit || !a.avance.isAnimating) return AspectNuit.repos;
+    if (a is MonteeNuit) return a._surFiche(this);
     if (rang == null) return _surFiche(a);
     final t = a.avance;
     final bulle = a._depart.place(PieceNuit.bulle);
@@ -627,8 +734,6 @@ class RenderMotsNuit extends RenderMorceauNuit {
     if (peint == null || bulle == null) {
       return AspectNuit(opacite: const _Moment(.36, .7, 0, .2).fondu(t));
     }
-    final p = _paragraphe!;
-    final taille = p.textScaler.scale(p.text.style!.fontSize!);
     // Le milieu d'une ligne est un peu sous celui des capitales.
     final dela = bulle.topLeft +
         peint.milieu +
@@ -640,7 +745,7 @@ class RenderMotsNuit extends RenderMorceauNuit {
     final haut = _Moment(.03 + .055 * rang, .86 + .055 * rang).glisse(t);
     return AspectNuit(
       ecart: Offset(dela.dx * (1 - cote), dela.dy * (1 - haut)),
-      echelle: lerpDouble(peint.taille / taille, 1, haut)!,
+      echelle: lerpDouble(peint.taille / _taille, 1, haut)!,
     );
   }
 
@@ -768,81 +873,17 @@ class RenderPapierNuit extends RenderProxyBox {
 
   void _papier(Canvas canvas, Offset offset) {
     final a = _route._arrivee!;
-    final d = a._depart;
-    final t = a.avance;
-    final sol = Paint()..color = NuitCouleurs.sol;
-    final bulle = d.place(PieceNuit.bulle);
+    final bulle = a._depart.place(a._bulle);
     final fenetre = a.place(PieceNuit.fenetre);
     if (bulle == null || fenetre == null) {
-      canvas.drawRect(offset & size, sol);
+      canvas.drawRect(offset & size, Paint()..color = NuitCouleurs.sol);
       return;
     }
     canvas
       ..save()
       ..translate(offset.dx, offset.dy)
       ..transform((Matrix4.inverted(getTransformTo(null))).storage);
-
-    final g = _Moment.tout.glisse(t);
-    final monte = a._monte;
-    // La bulle peut passer sous le titre de l'accueil, si on l'a fait défiler.
-    final haut = math.max(
-      bulle.top,
-      d.place(PieceNuit.corps)?.top ?? bulle.top,
-    );
-    final papier = RRect.fromLTRBR(
-      lerpDouble(bulle.left, fenetre.left, g)!,
-      lerpDouble(haut, fenetre.top, g)!,
-      lerpDouble(bulle.right, fenetre.right, g)!,
-      fenetre.bottom + monte,
-      const Radius.circular(NuitMesures.rayonBulle),
-    );
-    final rideau = Rect.fromLTRB(
-      papier.left,
-      papier.bottom - NuitMesures.rayonBulle,
-      papier.right,
-      math.max(bulle.bottom, papier.bottom),
-    );
-    canvas
-      ..save()
-      ..clipRect(rideau)
-      ..drawPath(
-        Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRect(rideau.inflate(1))
-          ..addRRect(papier),
-        sol,
-      )
-      ..restore();
-
-    void bande(Rect r, Color? couleur, _Moment m) {
-      if (couleur == null) return;
-      canvas.drawRect(
-        r,
-        Paint()..color = couleur.withValues(alpha: couleur.a * m.fondu(t)),
-      );
-    }
-
-    const couvre = _Moment(.03, .4);
-    final bandeau = a.place(PieceNuit.bandeau)?.bottom ?? papier.top;
-    canvas.clipRRect(papier);
-    bande(
-      Rect.fromLTRB(papier.left, papier.top, papier.right, bandeau),
-      a.morceau(PieceNuit.bandeau)?.couleur,
-      couvre,
-    );
-    bande(
-      Rect.fromLTRB(papier.left, bandeau, papier.right, papier.bottom),
-      a.morceau(PieceNuit.fenetre)?.couleur,
-      couvre,
-    );
-    final pied = a.place(PieceNuit.pied);
-    if (pied != null) {
-      bande(
-        pied.shift(Offset(0, monte)),
-        a.morceau(PieceNuit.pied)?.couleur,
-        const _Moment(.12, .5),
-      );
-    }
+    a._papier(canvas, bulle, fenetre);
     canvas.restore();
   }
 }
@@ -850,12 +891,14 @@ class RenderPapierNuit extends RenderProxyBox {
 /// La page de la fiche du match [matchId] : avec le passage si l'accueil l'a
 /// ouverte ([GoRouterState.extra] est son [DepartNuit]), d'un coup si le score
 /// d'un compte rendu y vole ([envolDe]), sinon la page ordinaire. [retourNet] :
-/// le navigateur a déjà montré la page d'avant, rien ne se rejoue.
+/// le navigateur a déjà montré la page d'avant, rien ne se rejoue. [net] : sans
+/// passage, elle s'ouvre et se ferme sans aucun mouvement.
 Page<void> pageFicheMatch(
   GoRouterState state, {
   required String matchId,
   required Widget child,
   bool Function()? retourNet,
+  bool net = false,
 }) =>
     _PageFiche(
       key: state.pageKey,
@@ -869,6 +912,7 @@ Page<void> pageFicheMatch(
       envole: envolDe(state) != null,
       matchId: matchId,
       retourNet: retourNet,
+      net: net,
       child: child,
     );
 
@@ -878,6 +922,7 @@ class _PageFiche extends MaterialPage<void> {
     required this.envole,
     required this.matchId,
     required this.retourNet,
+    required this.net,
     required super.child,
     super.key,
     super.name,
@@ -889,6 +934,7 @@ class _PageFiche extends MaterialPage<void> {
   final bool envole;
   final String matchId;
   final bool Function()? retourNet;
+  final bool net;
 
   @override
   Route<void> createRoute(BuildContext context) => _RouteFiche(this);
@@ -901,7 +947,11 @@ class _RouteFiche extends PageRoute<void>
   // Gardé tel quel : en revenant d'une page plus loin, le navigateur ne le
   // rend pas.
   _RouteFiche(_PageFiche page)
-      : _arrivee = page.depart == null ? null : ArriveeNuit._(page.depart!),
+      : _arrivee = switch (page.depart) {
+          final d? when d.dernierId == page.matchId => MonteeNuit._(d),
+          final d? => ArriveeNuit._(d),
+          _ => null,
+        },
         _envole = page.envole,
         super(settings: page);
 
@@ -922,14 +972,13 @@ class _RouteFiche extends PageRoute<void>
   @override
   Duration get transitionDuration => _envole
       ? Duration.zero
-      : _arrivee == null
-          ? super.transitionDuration
-          : const Duration(milliseconds: 560);
+      : _arrivee?._duree ??
+          (_page.net ? Duration.zero : super.transitionDuration);
 
   @override
   Duration get reverseTransitionDuration => switch (_retour) {
-        null => super.reverseTransitionDuration,
-        _Retour.passage => const Duration(milliseconds: 560),
+        null => _page.net ? Duration.zero : super.reverseTransitionDuration,
+        _Retour.passage => _arrivee!._duree,
         _Retour.fondu => const Duration(milliseconds: 240),
         _Retour.net => Duration.zero,
       };
@@ -960,8 +1009,8 @@ class _RouteFiche extends PageRoute<void>
       _retour = _cachee || (_page.retourNet?.call() ?? false)
           ? _Retour.net
           : a._defile > 24 ||
-                  d.matchId != _page.matchId ||
-                  d.morceau(PieceNuit.bulle) == null ||
+                  a._match != _page.matchId ||
+                  d.morceau(a._bulle) == null ||
                   a.morceau(PieceNuit.fenetre) == null
               ? _Retour.fondu
               : _Retour.passage;
@@ -1039,17 +1088,16 @@ class _RouteFiche extends PageRoute<void>
   ) {
     final a = _arrivee;
     _cachee = !TickerMode.valuesOf(context).enabled;
-    return super.buildTransitions(
-      context,
-      a == null ? animation : kAlwaysCompleteAnimation,
-      secondaryAnimation,
-      a == null
-          ? child
-          : PorteeNuit(
-              cote: a,
-              enRoute: a.avance.isAnimating,
-              child: child,
-            ),
-    );
+    final page = a == null
+        ? child
+        : PorteeNuit(cote: a, enRoute: a.avance.isAnimating, child: child);
+    return _page.net
+        ? page
+        : super.buildTransitions(
+            context,
+            a == null ? animation : kAlwaysCompleteAnimation,
+            secondaryAnimation,
+            page,
+          );
   }
 }

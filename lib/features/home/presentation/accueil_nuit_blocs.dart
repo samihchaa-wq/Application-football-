@@ -639,13 +639,40 @@ class _Dernier extends ConsumerWidget {
     final adresse = match.address?.trim() ?? '';
     final jour = _jour(match.kickoffAt);
     final autre = match.opponentName ?? 'Adversaire';
-    final texteScore = Text(
-      score,
-      style: NuitTexte.grand.enFort.copyWith(color: couleur),
+    final texteScore = MorceauNuit(
+      PieceNuit.score,
+      child: Text(
+        score,
+        style: NuitTexte.grand.enFort.copyWith(color: couleur),
+      ),
     );
-    void ouvre() => context.push(
-          passe ? '/matches/history/${match.id}' : '/matches/${match.id}',
-        );
+
+    // Sa fiche se prépare pendant qu'on regarde l'accueil : au toucher, la bulle
+    // peut monter et devenir sa fenêtre tout de suite.
+    final donnees = <ProviderListenable<AsyncValue<Object?>>>[
+      if (passe)
+        historicalMatchDetailProvider(match.id)
+      else ...[
+        matchDetailsProvider(match.id),
+        if (ref.watch(sportsManagementEnabledProvider)) ...[
+          publishedMatchCompositionProvider(match.id),
+          matchGoalActionsProvider(match.id),
+        ],
+      ],
+    ];
+    for (final d in donnees) {
+      ref.listen(d, (_, __) {});
+    }
+    void ouvre() {
+      final prete = donnees.every((d) => ref.read(d).hasValue);
+      context.push(
+        passe ? '/matches/history/${match.id}' : '/matches/${match.id}',
+        extra: prete && !NuitMouvement.calme(context)
+            ? DepartNuit.de(context)
+            : null,
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         NuitMesures.espace,
@@ -653,68 +680,71 @@ class _Dernier extends ConsumerWidget {
         NuitMesures.espace,
         NuitMesures.espace,
       ),
-      child: Material(
-        color: NuitTeinte.marine.fond,
-        borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: ouvre,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                color: NuitTeinte.marine.bandeau,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: NuitMesures.marge,
-                  vertical: 7,
+      child: MorceauNuit(
+        PieceNuit.dernier,
+        child: Material(
+          color: NuitTeinte.marine.fond,
+          borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: ouvre,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  color: NuitTeinte.marine.bandeau,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: NuitMesures.marge,
+                    vertical: 7,
+                  ),
+                  child: _TeteDernier(
+                    date: jour == 'Aujourd’hui'
+                        ? jour
+                        : '$jour ${nuitJourEnMots(match.kickoffAt.toClub())}',
+                    competition: match.matchType.isEmpty || match.isInternal
+                        ? ''
+                        : match.calendarTypeLabel,
+                  ),
                 ),
-                child: _TeteDernier(
-                  date: jour == 'Aujourd’hui'
-                      ? jour
-                      : '$jour ${nuitJourEnMots(match.kickoffAt.toClub())}',
-                  competition: match.matchType.isEmpty || match.isInternal
-                      ? ''
-                      : match.calendarTypeLabel,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  NuitMesures.marge,
-                  9,
-                  NuitMesures.marge,
-                  8,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (match.isInternal) ...[
-                      Text(
-                        'Match entre nous',
-                        textAlign: TextAlign.center,
-                        style: NuitTexte.texte.enDemi,
-                      ),
-                      if (connu) Center(child: texteScore),
-                    ] else
-                      _Equipes(
-                        aGauche: match.isHome ? ClubIdentity.name : autre,
-                        aDroite: match.isHome ? autre : ClubIdentity.name,
-                        largeurMilieu: 56,
-                        milieu: texteScore,
-                      ),
-                    if (adresse.isNotEmpty) _Adresse(adresse, petit: true),
-                    if (peutVoter)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 6),
-                        child: NuitBouton.rouge(
-                          'Voter pour l’HDM',
-                          onTap: () => showMotmVoteSheet(context, match.id),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NuitMesures.marge,
+                    9,
+                    NuitMesures.marge,
+                    8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (match.isInternal) ...[
+                        Text(
+                          'Match entre nous',
+                          textAlign: TextAlign.center,
+                          style: NuitTexte.texte.enDemi,
                         ),
-                      ),
-                  ],
+                        if (connu) Center(child: texteScore),
+                      ] else
+                        _Equipes(
+                          aGauche: match.isHome ? ClubIdentity.name : autre,
+                          aDroite: match.isHome ? autre : ClubIdentity.name,
+                          largeurMilieu: 56,
+                          milieu: texteScore,
+                        ),
+                      if (adresse.isNotEmpty) _Adresse(adresse, petit: true),
+                      if (peutVoter)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8, bottom: 6),
+                          child: NuitBouton.rouge(
+                            'Voter pour l’HDM',
+                            onTap: () => showMotmVoteSheet(context, match.id),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -21,27 +21,35 @@ import 'package:petit_filet/features/home/presentation/home_last_notification.da
 import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
+import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
+import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
+import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/club_start_guide.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
+import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
 import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/home/presentation/pelouse/pelouse.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_lineup_page.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'match_fini_outils.dart';
 import 'photo_outils.dart';
 
 class _Auth extends StateNotifier<AuthState> implements AuthController {
@@ -96,6 +104,7 @@ class _Compos implements MatchCompositionRepository {
 
 final _la = DateTime.now();
 final _quand = _la.add(const Duration(days: 3));
+final _joue = _la.subtract(const Duration(days: 6));
 const _adresse = 'Stade du Moulin, 12 rue des Peupliers, 00000 Valbrume';
 
 MatchModel _match(String id, DateTime quand, {int? nous, int? eux}) =>
@@ -114,9 +123,11 @@ MatchModel _match(String id, DateTime quand, {int? nous, int? eux}) =>
       address: _adresse,
     );
 
-/// [lent] : la fiche du match n'arrive pas tout de suite.
+/// [lent] : la fiche du match n'arrive pas tout de suite. [passe] : le dernier
+/// match a été ajouté après coup par le club.
 List<Override> _donnees({
   Duration lent = Duration.zero,
+  bool passe = false,
   MatchAvailabilityStatus reponse = MatchAvailabilityStatus.available,
   bool indisponible = false,
   bool responsable = false,
@@ -146,12 +157,65 @@ List<Override> _donnees({
       ),
       matchesControllerProvider.overrideWith(
         (ref) => _Matchs([
-          _match('m1', _la.subtract(const Duration(days: 6)), nous: 2, eux: 1),
+          _match('m1', _joue, nous: 2, eux: 1),
           _match('m2', _quand),
         ]),
       ),
-      allHistoricalMatchesProvider
-          .overrideWith((ref) => Stream.value(const <HistoricalMatchResult>[])),
+      allHistoricalMatchesProvider.overrideWith(
+        (ref) => Stream.value([
+          if (passe)
+            HistoricalMatchResult(
+              id: 'h1',
+              date: _la.subtract(const Duration(days: 2)),
+              hasTime: true,
+              opponentName: 'FC Pont-Merlan',
+              ownScore: 0,
+              opponentScore: 0,
+              isHome: true,
+              address: _adresse,
+              matchType: 'amical',
+            ),
+        ]),
+      ),
+      historicalMatchDetailProvider.overrideWith((ref, id) async => null),
+      matchDetailsProvider.overrideWith((ref, id) async {
+        if (lent > Duration.zero) await Future<void>.delayed(lent);
+        return MatchDetailsData(
+          matchId: id,
+          opponentId: 'o',
+          opponentName: 'Racing Club des Hauts-de-Brume',
+          isInternal: false,
+          kickoffAt: _joue,
+          status: 'termine',
+          resultValidatedAt: _joue.add(const Duration(hours: 3)),
+          location: 'exterieur',
+          address: _adresse,
+          matchType: 'championnat',
+          championshipRound: null,
+          scoreOwn: 2,
+          scoreOpponent: 1,
+          oddsWin: null,
+          oddsDraw: null,
+          oddsLoss: null,
+          predictionParticipantCount: 0,
+          headToHead: const [],
+          predictions: const [],
+        );
+      }),
+      publishedMatchCompositionProvider.overrideWith(
+        (ref, id) async => id == 'm1'
+            ? MatchComposition.tryFromRpc(
+                compoDuMatch(id, finie: true, hdm: 'Tiago'),
+              )
+            : null,
+      ),
+      matchGoalActionsProvider.overrideWith(
+        (ref, id) async => [
+          for (final (i, b) in butsDuMatch.indexed)
+            MatchGoalAction.fromJson(b, i),
+        ],
+      ),
+      sportsManagementRoutingStateProvider.overrideWithValue(true),
       sportsManagementEnabledProvider.overrideWithValue(true),
       onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
       clubEventsProvider.overrideWith((ref) => Stream.value(const [])),
@@ -237,7 +301,8 @@ List<Override> _donnees({
       ),
     ];
 
-GoRouter _routeur() => GoRouter(
+/// [iphone] : Safari, où les pages n'ont pas de glissement.
+GoRouter _routeur({bool iphone = false}) => GoRouter(
       initialLocation: '/accueil',
       routes: [
         StatefulShellRoute.indexedStack(
@@ -261,6 +326,28 @@ GoRouter _routeur() => GoRouter(
                 GoRoute(
                   path: '/matches',
                   builder: (_, __) => const Text('Le calendrier'),
+                ),
+                GoRoute(
+                  path: '/matches/:matchId',
+                  pageBuilder: (_, state) => pageFicheMatch(
+                    state,
+                    matchId: state.pathParameters['matchId']!,
+                    net: iphone,
+                    child: MatchDetailsPage(
+                      matchId: state.pathParameters['matchId']!,
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: '/matches/history/:matchId',
+                  pageBuilder: (_, state) => pageFicheMatch(
+                    state,
+                    matchId: state.pathParameters['matchId']!,
+                    net: iphone,
+                    child: HistoricalMatchDetailPage(
+                      matchId: state.pathParameters['matchId']!,
+                    ),
+                  ),
                 ),
                 GoRoute(
                   path: '/matches/:matchId/lineup',
@@ -288,12 +375,17 @@ Future<DepartNuit> _accueil(
   List<Override> donnees, {
   bool peinte = true,
   double hauteur = 845,
+  bool iphone = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
   ClubIdentity.set(name: 'Étoile Sportive de Valbrume', shortName: 'ESV');
   telephone(t, hauteur);
   await t.pumpWidget(
-    appli(const SizedBox(), reglages: donnees, routeur: _routeur()),
+    appli(
+      const SizedBox(),
+      reglages: donnees,
+      routeur: _routeur(iphone: iphone),
+    ),
   );
   await attends(t, 20);
   expect(FicheMatchDifferee.prete, isTrue,
@@ -332,8 +424,29 @@ Future<void> _part(WidgetTester t) async {
   await t.pump();
 }
 
-ArriveeNuit? _arrivee(WidgetTester t) =>
-    ArriveeNuit.de(t.element(_dans(MatchLineupPage, find.byType(NuitPage))));
+ArriveeNuit? _arrivee(WidgetTester t, [Type page = MatchLineupPage]) =>
+    ArriveeNuit.de(t.element(_dans(page, find.byType(NuitPage))));
+
+/// Ce que contient ce morceau, là où on le voit.
+Finder _morceau(Type page, PieceNuit piece) => find
+    .descendant(
+      of: _dans(
+        page,
+        find.byWidgetPredicate((w) => w is MorceauNuit && w.piece == piece),
+      ),
+      matching: find.byType(Material),
+    )
+    .first;
+
+/// Touche la bulle du dernier match, jusqu'à la première image du trajet.
+Future<void> _toucheLeDernier(WidgetTester t) async {
+  await t.tap(find.text('Dernier match'));
+  await t.pump();
+  await t.pump();
+}
+
+int _allume(WidgetTester t) =>
+    t.widget<ShellBottomNav>(find.byType(ShellBottomNav)).selectedIndex;
 
 /// Où l'on voit [f], trajet compris.
 Matcher _ici(Rect r) => rectMoreOrLessEquals(r, epsilon: .6);
@@ -457,16 +570,14 @@ void main() {
 
   photographie('Le menu allume Calendrier dès que la fiche s’ouvre', (t) async {
     await _accueil(t, _donnees());
-    int allume() =>
-        t.widget<ShellBottomNav>(find.byType(ShellBottomNav)).selectedIndex;
-    expect(allume(), 0);
+    expect(_allume(t), 0);
     await _part(t);
-    expect(allume(), 1);
+    expect(_allume(t), 1);
     await attends(t, 6);
     await t.tap(find.bySemanticsLabel('Retour'));
     await t.pump();
     await t.pump();
-    expect(allume(), 0);
+    expect(_allume(t), 0);
     await attends(t, 6);
   });
 
@@ -485,5 +596,174 @@ void main() {
     await _accueil(t, _donnees());
     await _part(t);
     expect(_arrivee(t), isNull);
+  });
+
+  for (final (nom, passe, page, score) in [
+    ('', false, MatchDetailsPage, '1 – 2'),
+    (' passé', true, HistoricalMatchDetailPage, '0 – 0'),
+  ]) {
+    photographie('La bulle du dernier match$nom monte et devient sa fenêtre',
+        (t) async {
+      if (!nouveau) return;
+      await _accueil(t, _donnees(passe: passe));
+      await t.ensureVisible(find.text(score));
+      await t.pump();
+      final bulle = t.getRect(_morceau(HomePage, PieceNuit.dernier));
+      final depart = t.getCenter(find.text(score));
+      await photo(t, 'montee$nom-accueil');
+
+      await _toucheLeDernier(t);
+      expect(_arrivee(t, page), isA<MonteeNuit>());
+      expect(_allume(t), 1, reason: 'Calendrier');
+      final fenetre = _morceau(page, PieceNuit.fenetre);
+      Offset tiret() => t.getCenter(_dans(page, find.text('–')).first);
+      expect(
+        t.getRect(fenetre).topLeft,
+        offsetMoreOrLessEquals(bulle.topLeft, epsilon: .6),
+      );
+      expect(
+        t.getRect(fenetre).width,
+        moreOrLessEquals(bulle.width, epsilon: .6),
+      );
+      // Le tiret n'est pas tout à fait au milieu : « 1 » est plus étroit.
+      expect(tiret(), offsetMoreOrLessEquals(depart, epsilon: 4));
+      await photo(t, 'montee$nom-000');
+      var avant = 0;
+      for (final ms in [60, 120, 180, 240, 320, 420, 520, 610]) {
+        await t.pump(Duration(milliseconds: ms - avant));
+        avant = ms;
+        await photo(t, 'montee$nom-$ms');
+      }
+      expect(find.text('Dernier match'), findsOneWidget);
+      await attends(t, 20);
+      expect(find.text('Dernier match'), findsNothing);
+      final apres = (t.getRect(fenetre), tiret());
+      await photo(t, 'montee$nom-fiche');
+
+      // Ouverte d'ailleurs, la fiche est exactement la même.
+      final contexte = t.element(find.byType(page));
+      GoRouter.of(contexte).go(passe ? '/matches/history/h1' : '/matches/m1');
+      await attends(t, 8);
+      expect(_arrivee(t, page), isNull);
+      expect(t.getRect(fenetre), _ici(apres.$1));
+      expect(tiret(), offsetMoreOrLessEquals(apres.$2, epsilon: .1));
+      await t.pump(const Duration(days: 2));
+    });
+  }
+
+  photographie('Retour : la fenêtre redescend dans la bulle du dernier match',
+      (t) async {
+    if (!nouveau) return;
+    final depart = await _accueil(t, _donnees());
+    final pelouse = t.element(find.byType(Pelouse));
+    await t.ensureVisible(find.text('1 – 2'));
+    await t.pump();
+    final bulle = t.getRect(_morceau(HomePage, PieceNuit.dernier));
+    await _toucheLeDernier(t);
+    await attends(t, 20);
+
+    await t.tap(find.bySemanticsLabel('Retour'));
+    await t.pump();
+    await t.pump();
+    expect(depart.avance.status, AnimationStatus.reverse);
+    expect(_allume(t), 0, reason: 'Accueil');
+    await photo(t, 'montee-retour-000');
+    var avant = 0;
+    for (final ms in [120, 240, 320, 420, 520, 610]) {
+      await t.pump(Duration(milliseconds: ms - avant));
+      avant = ms;
+      await photo(t, 'montee-retour-$ms');
+    }
+    expect(
+      t.getRect(_morceau(MatchDetailsPage, PieceNuit.fenetre)).topLeft,
+      offsetMoreOrLessEquals(bulle.topLeft, epsilon: 1),
+    );
+    await attends(t, 5);
+    expect(find.byType(MatchDetailsPage), findsNothing);
+    expect(t.element(find.byType(Pelouse)), same(pelouse));
+    expect(t.getRect(_morceau(HomePage, PieceNuit.dernier)), _ici(bulle));
+    await t.pump(const Duration(days: 2));
+  });
+
+  photographie('La couronne attend que la page soit posée pour tomber',
+      (t) async {
+    if (!nouveau) return;
+    await _accueil(t, _donnees(), hauteur: 1400);
+    double vue() => t
+        .widget<Opacity>(
+          find
+              .descendant(
+                of: find.byType(CouronneNuit),
+                matching: find.byType(Opacity),
+              )
+              .first,
+        )
+        .opacity;
+    await _toucheLeDernier(t);
+    for (var i = 0; i < 6; i++) {
+      expect(vue(), 0, reason: '${100 * i} ms');
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    await t.pump(const Duration(milliseconds: 30));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(vue(), 1);
+    await t.pump(const Duration(milliseconds: 500));
+    // Au retour, elle ne repart pas.
+    await t.tap(find.bySemanticsLabel('Retour'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+    expect(vue(), 1);
+    await attends(t, 6);
+    await t.pump(const Duration(days: 2));
+  });
+
+  photographie('Dernier match : sans ses données, il s’ouvre comme les autres',
+      (t) async {
+    if (!nouveau) return;
+    await _accueil(t, _donnees(lent: const Duration(minutes: 1)));
+    await t.ensureVisible(find.text('Dernier match'));
+    await t.pump();
+    await _toucheLeDernier(t);
+    expect(_arrivee(t, MatchDetailsPage), isNull);
+    await t.pump(const Duration(minutes: 1));
+    await t.pump(const Duration(days: 2));
+  });
+
+  photographie('Dernier match : moins d’animations, aucun trajet', (t) async {
+    if (!nouveau) return;
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _accueil(t, _donnees());
+    await t.ensureVisible(find.text('Dernier match'));
+    await t.pump();
+    await _toucheLeDernier(t);
+    expect(_arrivee(t, MatchDetailsPage), isNull);
+    await t.pump(const Duration(days: 2));
+  });
+
+  photographie('iPhone : le dernier match monte, sans autre glissement',
+      (t) async {
+    if (!nouveau) return;
+    await _accueil(t, _donnees(), iphone: true);
+    await t.ensureVisible(find.text('Dernier match'));
+    await t.pump();
+    await _toucheLeDernier(t);
+    expect(_arrivee(t, MatchDetailsPage), isA<MonteeNuit>());
+    await attends(t, 8);
+    // Ouvert d'ailleurs : la page est là, puis partie, d'un coup.
+    final routeur = GoRouter.of(t.element(find.byType(MatchDetailsPage)))
+      ..go('/matches');
+    await attends(t, 8);
+    unawaited(routeur.push('/matches/m1'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Le calendrier'), findsNothing);
+    routeur.pop();
+    await t.pump();
+    await t.pump();
+    expect(find.byType(MatchDetailsPage), findsNothing);
+    await t.pump(const Duration(days: 2));
   });
 }

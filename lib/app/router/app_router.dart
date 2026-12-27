@@ -9,6 +9,7 @@ import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -98,24 +99,33 @@ String liveRedirectLocation(String matchId) => Uri(
       queryParameters: const {'section': 'live'},
     ).toString();
 
-/// [matchId] : la fiche de ce match, où peut arriver un score en vol.
+/// [matchId] : la fiche de ce match, où peut arriver la bulle de l'accueil ou
+/// un score en vol. [browserMoved] : le navigateur vient de changer de page.
 Page<void> _browserSafeMatchPage({
   required GoRouterState state,
   required Widget child,
   String? matchId,
+  bool Function()? browserMoved,
 }) {
   // Flutter issue #114324: iOS WebKit can briefly redraw the route that is
   // being left after the native browser history swipe has already revealed
   // the destination. A real NoTransitionPage avoids that extra PageRoute.
-  if (shouldUseNoTransitionPageForWebKitHistory(
+  final webKit = shouldUseNoTransitionPageForWebKitHistory(
     isWeb: kIsWeb,
     platform: defaultTargetPlatform,
-  )) {
+  );
+  if (webKit && (matchId == null || !NouveauDesign.actif)) {
     return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
   return matchId == null
       ? MaterialPage<void>(key: state.pageKey, child: child)
-      : pageFicheMatch(state, matchId: matchId, child: child);
+      : pageFicheMatch(
+          state,
+          matchId: matchId,
+          net: webKit,
+          retourNet: () => webKit && (browserMoved?.call() ?? false),
+          child: child,
+        );
 }
 
 /// Un écran neuf par match. Une notification touchée alors qu'un autre match
@@ -238,6 +248,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   return _browserSafeMatchPage(
                     state: state,
                     matchId: matchId,
+                    browserMoved: () => backObserver.browserJustMoved,
                     child: MatchDetailsPage(
                       key: _matchKey(state),
                       matchId: matchId,
@@ -250,6 +261,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: '/matches/history/:matchId',
                 pageBuilder: (context, state) => _browserSafeMatchPage(
                   state: state,
+                  matchId: state.pathParameters['matchId'] ?? '',
+                  browserMoved: () => backObserver.browserJustMoved,
                   child: HistoricalMatchDetailPage(
                     key: _matchKey(state),
                     matchId: state.pathParameters['matchId'] ?? '',

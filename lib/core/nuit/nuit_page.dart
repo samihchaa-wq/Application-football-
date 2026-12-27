@@ -115,35 +115,39 @@ class _NuitPageState extends State<NuitPage> {
                 MorceauNuit(PieceNuit.entete, child: _entete()),
                 if (widget.fixe != null) widget.fixe!,
                 Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      NotificationListener<ScrollNotification>(
-                        onNotification: _surDefile,
-                        child: corps,
-                      ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: 16,
-                        child: IgnorePointer(
-                          child: AnimatedOpacity(
-                            opacity: _defile ? 1 : 0,
-                            duration: const Duration(milliseconds: 200),
-                            child: const _Fondu(versLeBas: true),
-                          ),
+                  child: MorceauNuit(
+                    PieceNuit.corps,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        NotificationListener<ScrollNotification>(
+                          onNotification: _surDefile,
+                          child: corps,
                         ),
-                      ),
-                      if (widget.bas != null)
-                        const Positioned(
+                        Positioned(
                           left: 0,
                           right: 0,
-                          bottom: 0,
-                          height: 18,
-                          child: IgnorePointer(child: _Fondu(versLeBas: false)),
+                          top: 0,
+                          height: 16,
+                          child: IgnorePointer(
+                            child: AnimatedOpacity(
+                              opacity: _defile ? 1 : 0,
+                              duration: const Duration(milliseconds: 200),
+                              child: const _Fondu(versLeBas: true),
+                            ),
+                          ),
                         ),
-                    ],
+                        if (widget.bas != null)
+                          const Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: 18,
+                            child:
+                                IgnorePointer(child: _Fondu(versLeBas: false)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 if (widget.bas != null) NuitBas(child: widget.bas!),

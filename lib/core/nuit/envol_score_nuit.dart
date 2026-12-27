@@ -166,21 +166,8 @@ class EnvolNuit extends CoteNuit {
 
   double get _reste => 1 - _course.transform(_part(_vol));
 
-  bool _mesure = false;
-
-  /// Sa place quand tout sera arrivé.
-  Rect? auRepos(PieceNuit piece, [int rang = 0]) {
-    _mesure = true;
-    try {
-      return place(piece, rang);
-    } finally {
-      _mesure = false;
-    }
-  }
-
   AspectNuit _aspect(PieceNuit piece) {
-    if (_mesure) return AspectNuit.repos;
-    final fenetre = auRepos(PieceNuit.fenetre);
+    final fenetre = place(PieceNuit.fenetre);
     // Trop haut dans la page pour avoir encore une place : elle a défilé.
     final avant = _fenetre ?? fenetre?.translate(0, -_defile);
     final plus = fenetre == null || avant == null
@@ -205,7 +192,7 @@ class EnvolNuit extends CoteNuit {
         final v = const Cubic(.2, .7, .2, 1).transform(_part(_duree, 651));
         return AspectNuit(opacite: v, echelle: .94 + .06 * v);
       case PieceNuit.jeu:
-        final ici = auRepos(PieceNuit.jeu);
+        final ici = place(PieceNuit.jeu);
         return _jeu == null || ici == null
             ? arrive()
             : AspectNuit(ecart: Offset(0, (_jeu.top - ici.top) * _reste));
@@ -238,23 +225,16 @@ class EnvolNuit extends CoteNuit {
   /// question n'est plus là pendant le vol.
   List<(Offset, double)>? _departs;
 
-  static double _taille(RenderParagraph p) =>
-      p.textScaler.scale(p.text.style!.fontSize!);
-
   /// La question et la fenêtre montrent le même score : il peut voler.
   bool _vise() {
     final departs = <(Offset, double)>[];
     for (final rang in _signes) {
       final a = _question.morceau(PieceNuit.score, rang);
       final b = morceau(PieceNuit.score, rang);
-      final de = a?._paragraphe;
-      final vers = b?._paragraphe;
-      if (de == null ||
-          vers == null ||
-          de.text.toPlainText() != vers.text.toPlainText()) {
+      if (a == null || b == null || a._mot == null || a._mot != b._mot) {
         return false;
       }
-      departs.add((a!.place.center, _taille(de)));
+      departs.add((a.place.center, a._taille));
     }
     _departs = departs;
     return true;
@@ -267,12 +247,12 @@ class EnvolNuit extends CoteNuit {
     final reste = _reste;
     final signes = <SigneNuit>[];
     for (final (rang, (depart, taille)) in departs.indexed) {
-      final texte = morceau(PieceNuit.score, rang)?._paragraphe;
-      final vers = auRepos(PieceNuit.score, rang);
-      if (texte == null || vers == null) return const [];
+      final signe = morceau(PieceNuit.score, rang);
+      final texte = signe?._paragraphe;
+      if (signe == null || texte == null) return const [];
       signes.add((
-        milieu: Offset.lerp(vers.center, depart, reste)!,
-        echelle: lerpDouble(1, taille / _taille(texte), reste)!,
+        milieu: Offset.lerp(signe.place.center, depart, reste)!,
+        echelle: lerpDouble(1, taille / signe._taille, reste)!,
         couleur: Color.lerp(
           NuitCouleurs.encre,
           texte.text.style!.color,
