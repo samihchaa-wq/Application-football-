@@ -5,6 +5,7 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/guide_accueil_nuit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _hiddenKey = 'pf-club-start-guide-hidden';
@@ -55,10 +56,14 @@ class ClubStartGuide extends ConsumerWidget {
     super.key,
     required this.hasMatches,
     required this.onCreateMatch,
+    this.surAccueil = false,
   });
 
   final bool hasMatches;
   final VoidCallback onCreateMatch;
+
+  /// Le nouveau design en fait une version plus légère sur l'accueil.
+  final bool surAccueil;
 
   Future<void> _hide(WidgetRef ref) async {
     try {
@@ -157,7 +162,15 @@ class ClubStartGuide extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    if (NouveauDesign.actif) return _nuit(context, ref, progress);
+    if (NouveauDesign.actif) {
+      return surAccueil
+          ? GuideAccueilNuit(
+              ou: progress,
+              surCreeMatch: onCreateMatch,
+              surMasque: () => _hide(ref),
+            )
+          : _nuit(context, ref, progress);
+    }
 
     final theme = Theme.of(context);
     return Card(

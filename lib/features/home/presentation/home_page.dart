@@ -121,6 +121,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ? ClubStartGuide(
                 hasMatches: active.isNotEmpty,
                 onCreateMatch: _createFirstMatch,
+                surAccueil: true,
               )
             : null,
         surReessaie: () => ref

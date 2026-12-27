@@ -1,8 +1,13 @@
 // L'accueil, comparé à docs/refonte/sources/1-accueil.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
+import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
+import 'package:petit_filet/features/matches/domain/match_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accueil_outils.dart';
 import 'photo_outils.dart';
@@ -196,6 +201,161 @@ void main() {
       expect(find.textContaining('…'), findsNothing);
       await photo(t, 'longs-$i');
     }
+  });
+
+  /// Un club tout neuf, sur les pages où mènent ses étapes.
+  Future<GoRouter> ouvreNeuf(
+    WidgetTester t,
+    ClubStartProgress ou, {
+    List<MatchModel> matchs = const [],
+    Duration ouvreDans = const Duration(days: 6),
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    telephone(t);
+    final routeur = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: HomePage()),
+        ),
+        for (final page in ['/admin/club', '/admin/season', '/admin'])
+          GoRoute(path: page, builder: (_, __) => Text(page)),
+      ],
+    );
+    await t.pumpWidget(
+      appli(
+        const SizedBox(),
+        routeur: routeur,
+        reglages: reglagesAccueil(
+          ListeDesMatchs(matchs),
+          guide: ou,
+          ouvreDans: ouvreDans,
+        ),
+      ),
+    );
+    await attends(t);
+    return routeur;
+  }
+
+  ClubStartProgress faites(int n) => ClubStartProgress(
+        hasLogo: n > 0,
+        hasOpenSeason: n > 1,
+        hasMatches: n > 2,
+        activeMembers: n > 3 ? 15 : 1,
+      );
+
+  /// Le rond d'une étape : sa couleur, et l'épaisseur de son trait.
+  (Color?, double) rond(WidgetTester t, String etape) {
+    final d = t
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byKey(Key('club-start-step-$etape')),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map((w) => w.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.shape == BoxShape.circle);
+    final trait = d.border?.top;
+    return trait == null ? (d.color, 0) : (trait.color, trait.width);
+  }
+
+  photographie('Un club tout neuf suit ses quatre étapes', (t) async {
+    const etapes = {
+      'identity': 'Logo et couleurs du club',
+      'season': 'Créer la saison',
+      'match': 'Ajouter le prochain match',
+      'players': 'Inviter les joueurs',
+    };
+    for (var n = 0; n < 3; n++) {
+      await ouvreNeuf(t, faites(n));
+      expect(find.text('Aucun match pour le moment.'), findsOneWidget);
+      expect(
+        find.text('Quatre étapes pour lancer ton club, dans cet ordre.'),
+        findsOneWidget,
+      );
+      for (final titre in ['Bien démarrer', '$n/4']) {
+        expect(t.widget<Text>(find.text(titre)).style!.fontSize, 24);
+      }
+      for (final (i, e) in etapes.entries.indexed) {
+        expect(find.text(e.value), findsOneWidget);
+        expect(
+          rond(t, e.key),
+          i < n
+              ? (NuitCouleurs.gagne, 0)
+              : i == n
+                  ? (NuitCouleurs.perdu, 3)
+                  : (NuitCouleurs.bord, 2),
+          reason: '${e.value}, $n faites',
+        );
+      }
+      // Rien d'autre : les précisions sont dans le Calendrier.
+      expect(find.textContaining('Réglages du club'), findsNothing);
+      await photo(t, 'neuf-$n');
+    }
+  });
+
+  photographie('Une étape s’ouvre au toucher, si elle est possible', (t) async {
+    Future<void> touche(String etape) async {
+      final la = find.byKey(Key('club-start-step-$etape'));
+      await t.ensureVisible(la);
+      await t.pump();
+      await t.tap(la);
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    for (final (etape, page) in [
+      ('identity', '/admin/club'),
+      ('season', '/admin/season'),
+      ('players', '/admin'),
+    ]) {
+      await ouvreNeuf(t, faites(0));
+      await touche(etape);
+      expect(find.text(page), findsOneWidget);
+    }
+    // Sans saison ouverte, aucun match ne peut être créé : il le dit.
+    await ouvreNeuf(t, faites(1));
+    expect(find.text('Possible une fois la saison créée.'), findsNothing);
+    await touche('match');
+    expect(find.text('Possible une fois la saison créée.'), findsOneWidget);
+    // Une étape faite ne mène plus nulle part.
+    await touche('identity');
+    expect(find.text('/admin/club'), findsNothing);
+  });
+
+  photographie('Le premier match ajouté, le guide se fait petit', (t) async {
+    final match = unMatch('m', _heure * 24 * 13, 'AS Montcornu', journee: 12);
+    await ouvreNeuf(t, faites(3), matchs: [match]);
+    expect(find.text('Prochain match'), findsOneWidget);
+    for (final titre in ['Bien démarrer', '3/4']) {
+      expect(t.widget<Text>(find.text(titre)).style!.fontSize, 18);
+    }
+    // Il ne reste que ce qui n'est pas fait.
+    expect(find.text('Inviter les joueurs'), findsOneWidget);
+    expect(rond(t, 'players'), (NuitCouleurs.perdu, 3.0));
+    for (final fait in [
+      'Logo et couleurs du club',
+      'Créer la saison',
+      'Ajouter le prochain match',
+      'Quatre étapes pour lancer ton club, dans cet ordre.',
+    ]) {
+      expect(find.text(fait), findsNothing);
+    }
+    if (!_petit(t)) {
+      final reste = t.getRect(find.text('Inviter les joueurs'));
+      final masque = t.getRect(find.text('Masquer le guide'));
+      expect(masque.center.dy, moreOrLessEquals(reste.center.dy, epsilon: 1));
+      expect(masque.left, greaterThan(reste.right));
+    }
+    await photo(t, 'neuf-3');
+
+    await t.ensureVisible(find.text('Masquer le guide'));
+    await t.pump();
+    await t.tap(find.text('Masquer le guide'));
+    await t.pump(const Duration(seconds: 1));
+    final gardees = await SharedPreferences.getInstance();
+    expect(gardees.getBool('pf-club-start-guide-hidden'), isTrue);
   });
 }
 
