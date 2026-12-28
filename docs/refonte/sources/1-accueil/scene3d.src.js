@@ -616,5 +616,5 @@ PF.trois={
   if(!R)try{construire();surveiller()}catch(e){simplifier(/creating webgl/i.test(e.message)?'':e.message)}
   PF.trois.finesse(R.niv||0,c);R.cf=[];R.pd=[];return R.cv},
  /* 0 = tout, 3 = le plus léger : moins de points à l'écran */
- finesse(n,c){if(!R)return;R.niv=n;R.gl.setPixelRatio(Math.min([2.5,2,1.5,1.1][n],devicePixelRatio||1));R.gl.setSize(c.W,c.H,false)},
+ finesse(n,c){if(!R)return;R.niv=n;if(R.G){R.H.allege(n>0);R.G.allege(n>1)}R.gl.setPixelRatio(Math.min([2.5,2,1.5,1.1][n],devicePixelRatio||1));R.gl.setSize(c.W,c.H,false)},
  get niveau(){return R?R.niv||0:0},get secours(){return!!(R&&R.plat)},get R(){return R}};

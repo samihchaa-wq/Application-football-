@@ -15,6 +15,12 @@
 - **Attend Samih** : « Remettre le match », « Reprendre le Live », texte de la question « Mi-temps ». Photos avant / après montrées dans la conversation.
 - **Reste** : la liste « Pas essayé » de la même note.
 
+## Essai « la foule » (28 décembre 2026, branche `claude/great-dirac-uy6i5s`)
+
+- **Résultats** : [la foule, palier par palier](essais/foule-resultats.md). Copie locale seulement.
+- **Corrigé** : réponses en masse d'un gros club et rafale d'annonces (migration `20261228120000`, pas appliquée en ligne) ; direct relu une fois par but au lieu de trois ; fiche d'un joueur de plus de 175 matchs ; historique importé au-delà de 1 000 matchs ; dessin de l'accueil allégé quand l'appareil peine.
+- **Reste** : aucune fusion sans le mot « fusionne ». Juger la fluidité à 30 joueurs sur un vieux téléphone. Formule Supabase vérifiée le 28 décembre : **Pro**. Direct : 10 000 connexions et 2 500 annonces par seconde au plus, avec ou sans plafond de dépenses ; 500 connexions en même temps comprises dans le prix, puis 10 $ par tranche de 1 000.
+
 ## Ordre des étapes, décidé par Samih
 
 1. Essai complet sur « Démo 11 », au téléphone, par Samih. En cours.
