@@ -132,7 +132,8 @@ void main() {
       'après des années d’archives', (tester) async {
     NouveauDesign.regle(actif: true);
     addTearDown(() => NouveauDesign.regle(actif: false));
-    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 3);
+    // Assez de matchs à venir pour que la liste puisse descendre jusque-là.
+    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 8);
 
     expect(tester.takeException(), isNull);
     // L'adversaire est en bas de la carte, quand les noms s'empilent.
