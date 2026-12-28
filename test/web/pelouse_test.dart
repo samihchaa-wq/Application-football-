@@ -27,6 +27,12 @@ void main() {
     expect(r.exitCode, 0, reason: '${r.stderr}');
   });
 
+  test('Le traceur ne repart pas de zéro, et la date peinte redevient nette',
+      () async {
+    final r = await Process.run('node', ['test/web/pelouse_reste.cjs']);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+  });
+
   test('L\'appli dessine les joueurs comme la maquette', () {
     String lis(String f) => File(f).readAsStringSync();
     expect(lis('web/pelouse/scene3d.js'), lis('$_maquette/scene3d.js'));

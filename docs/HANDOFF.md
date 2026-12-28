@@ -33,6 +33,8 @@
   - Match terminé : score à peine plus grand que les noms des équipes. Ballon, crampon et couronne redessinés, plus petits, sans cadre autour, alignés ; leur nombre seulement à partir de deux, en petit en haut à droite, comme une puissance. Le prénom de l'homme du match est doré.
   - « Passes décisives » en toutes lettres partout (stats, fiche joueur, vote).
   - Badges de jours : « Jongle niveau 1 » à « Jongle niveau 4 », avec « Se connecter N jours sur l'appli. Ton avatar passe au niveau N de jongles. » (migration `20261228110000`).
+- **En ligne depuis le 28/12/2026 à 3 h 15 (heure de Paris)** : PR #664, commit `385327a9`, 2 migrations de plus. Tout ce qui est écrit « prêt, pas encore en ligne » au-dessus l'est.
+- **Prêt, pas encore en ligne** : deux défauts de la pelouse de l'accueil vus par Samih sur son téléphone. Le traceur avançait à vue d'œil puis repartait de zéro chaque minute : il avance maintenant à la vraie vitesse, sur les sept jours avant l'ouverture, et ferme le cercle au moment où la convocation part (demande de Samih, 28 décembre). La date restait floue après un ralenti passager : le dessin redevient net dès que le téléphone suit. Essai : `test/web/pelouse_reste.cjs`.
 - **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
 - **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 
