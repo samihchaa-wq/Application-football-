@@ -4,11 +4,8 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/config/app_config.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
-import 'package:petit_filet/features/admin/presentation/club_contract_section.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class ClubSubscriptionSection extends ConsumerWidget {
   const ClubSubscriptionSection({this.paiementRecu = false, super.key});
 
-  /// Nouveau design : la carte vient d'être débitée, l'abonnement n'est pas
+  /// La carte vient d'être débitée, l'abonnement n'est pas
   /// encore à jour. On ne repropose pas de payer.
   final bool paiementRecu;
 
@@ -39,7 +36,7 @@ class ClubSubscriptionSection extends ConsumerWidget {
   }
 }
 
-/// Nouveau design : l'espace photos, à part.
+/// L'espace photos, à part.
 class ClubStorageCard extends ConsumerWidget {
   const ClubStorageCard({super.key});
 
@@ -94,46 +91,6 @@ class _SubscriptionCard extends StatelessWidget {
   final bool paiementRecu;
   final ClubSubscription subscription;
 
-  String get _headline {
-    final days = subscription.trialDaysLeft;
-    return switch (subscription.state) {
-      ClubSubscriptionState.trial ||
-      ClubSubscriptionState.trialEnding =>
-        days <= 1
-            ? 'Essai gratuit : dernier jour'
-            : 'Essai gratuit : encore $days jours',
-      ClubSubscriptionState.toPay => 'Essai gratuit terminé',
-      ClubSubscriptionState.active when _expired => 'Abonnement terminé',
-      ClubSubscriptionState.active => 'Abonnement actif',
-      ClubSubscriptionState.pastDue => 'Paiement en attente',
-      ClubSubscriptionState.canceled => 'Abonnement arrêté',
-    };
-  }
-
-  String? get _advice => switch (subscription.state) {
-        ClubSubscriptionState.trialEnding =>
-          'Pour continuer après l’essai, règle l’abonnement du club.',
-        ClubSubscriptionState.toPay => 'Règle l’abonnement du club.',
-        ClubSubscriptionState.pastDue => 'Un paiement reste à régulariser.',
-        ClubSubscriptionState.active when _expired =>
-          'Règle une nouvelle année pour garder l’accès.',
-        ClubSubscriptionState.active when _renewalDue =>
-          'L’abonnement arrive à échéance : pense à le renouveler.',
-        _ => null,
-      };
-
-  /// Dates et règles de l'essai (alignées sur les CGV, articles 2, 4 et 5).
-  String? get _trialNote {
-    final end = subscription.trialEndsAt;
-    final inTrial = subscription.state == ClubSubscriptionState.trial ||
-        subscription.state == ClubSubscriptionState.trialEnding;
-    if (!inTrial || end == null) return null;
-    return 'L’essai se termine le ${formatDay(end)}. Payé avant cette date, '
-        'l’abonnement dure 12 mois à partir de la fin de l’essai. '
-        'Tu reçois un rappel par e-mail 10 jours avant l’échéance, puis '
-        'l’accès reste ouvert 7 jours de plus avant suspension.';
-  }
-
   /// Paiement proposé pendant l'essai, à l'échéance ou en cas d'impayé ;
   /// pas pour un abonnement déjà payé et loin de son échéance.
   bool get _canPay => switch (subscription.state) {
@@ -145,16 +102,6 @@ class _SubscriptionCard extends StatelessWidget {
   bool get _renewalDue => subscription.renewalDueBy(ServerClock.now());
 
   bool get _expired => subscription.expiredBy(ServerClock.now());
-
-  /// Rappel de la suspension automatique, seulement quand elle approche.
-  String? get _suspensionWarning {
-    final date = subscription.suspensionOn;
-    if (date == null) return null;
-    final attention = subscription.state.needsAttention || _renewalDue;
-    if (!attention) return null;
-    return 'Sans paiement, l’accès du club sera suspendu à partir du '
-        '${formatDay(date)}. Les données sont conservées.';
-  }
 
   static String _jour(DateTime d) => nuitJourEnMots(d.toClub(), annee: true);
 

@@ -223,8 +223,6 @@ class _Plan {
           child: ExcludeSemantics(
             child: PlayerAvatar(
               photoUrl: photo,
-              name: nom,
-              lastName: famille,
               isGoalkeeper: gardien,
               size: _Joueur.dessin,
               fallbackScale: .86,

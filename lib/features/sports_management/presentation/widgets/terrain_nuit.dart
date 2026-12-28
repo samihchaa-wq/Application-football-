@@ -10,7 +10,7 @@ import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/noms_terrain_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
@@ -18,7 +18,7 @@ part 'terrain_nuit_choix.dart';
 part 'terrain_nuit_live.dart';
 part 'terrain_nuit_pelouse.dart';
 
-/// Le terrain du nouveau design : la pelouse en pleine largeur, une photo et
+/// Le terrain : la pelouse en pleine largeur, une photo et
 /// un prénom par joueur, rien d'autre ; les remplaçants dessous ; et ce qu'on
 /// choisit en bas de l'écran, sous le pouce.
 
@@ -613,8 +613,6 @@ class PhotoNuit extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatar = PlayerAvatar(
       photoUrl: entree.photoUrl,
-      name: entree.displayName,
-      lastName: entree.lastInitial,
       isGoalkeeper: gardien,
       size: taille,
       fallbackScale: petite,

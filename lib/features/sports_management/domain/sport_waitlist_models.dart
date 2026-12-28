@@ -299,31 +299,6 @@ class ConvocationPlayer {
   bool get canBeSelected => isConvoked && !isCoach;
 }
 
-/// Libellé du compteur affiché en tête d'une colonne d'effectif.
-///
-/// Le coach n'est pas un joueur de rotation et ne prend la place de personne.
-/// Le fondre dans le total laisserait croire qu'une place de l'effectif est
-/// occupée : « Convoqués (13) » pour douze joueurs et le coach. On le compte
-/// donc à part, « 12 + coach », pour que le nombre de joueurs reste lisible
-/// d'un coup d'œil.
-///
-/// Sans coach dans la colonne, le libellé reste le simple total.
-String effectifCountLabel(List<ConvocationPlayer> players) => effectifCountText(
-      total: players.length,
-      coaches: players.where((player) => player.isCoach).length,
-    );
-
-/// Même libellé que [effectifCountLabel], à partir des seuls nombres : la vue
-/// des joueurs ne manipule pas les mêmes fiches que celle des admins, mais
-/// doit compter exactement de la même façon.
-String effectifCountText({required int total, required int coaches}) {
-  if (coaches == 0) return '$total';
-
-  final others = total - coaches;
-  final coachLabel = coaches == 1 ? 'coach' : '$coaches coachs';
-  return '$others + $coachLabel';
-}
-
 class MatchConvocations {
   const MatchConvocations({
     required this.matchId,

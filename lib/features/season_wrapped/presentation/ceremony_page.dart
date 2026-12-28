@@ -5,15 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/scene_nuit.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/wrapped_motion.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 
 part 'ceremony_nuit.dart';
 
@@ -35,9 +32,7 @@ Widget _trophy(CeremonyBadge badge, int year, double size) => BadgeEmblem(
       size: size,
     );
 
-const Color _kGold = Color(0xFFFFD96A);
 const Color _kInk = Color(0xFF050505);
-const Color _kCream = Color(0xFFF6E7B4);
 
 /// La cérémonie de fin d'année : un autre monde que le récap, noir et or.
 /// Pendant le vote, chacun choisit un joueur par catégorie. À la clôture,
@@ -81,7 +76,7 @@ class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
     );
     return Scaffold(
       backgroundColor: _kInk,
-      // Le nouveau design compte lui-même les bords de l'écran.
+      // L'écran compte lui-même ses bords.
       body: body,
     );
   }
@@ -110,79 +105,6 @@ class _Message extends StatelessWidget {
       );
 }
 
-class _HomeBadge extends StatelessWidget {
-  const _HomeBadge();
-
-  @override
-  Widget build(BuildContext context) => const Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: EdgeInsets.only(left: 6, top: 4),
-          child: PfClubHomeButton(),
-        ),
-      );
-}
-
-class _CloseButton extends StatelessWidget {
-  const _CloseButton();
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topRight,
-        child: IconButton(
-          tooltip: 'Fermer',
-          icon: const Icon(Icons.close_rounded, color: _kCream),
-          onPressed: () => _leave(context),
-        ),
-      );
-}
-
-/// Cadre commun : fond noir, halo or, bouton fermer, contenu centré.
-class _Stage extends StatelessWidget {
-  const _Stage({required this.child, this.progress});
-  final Widget child;
-  final double? progress;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -.6),
-            radius: 1.1,
-            colors: [Color(0xFF2A2108), _kInk],
-          ),
-        ),
-        child: Stack(
-          children: [
-            if (progress != null)
-              Positioned(
-                left: 64,
-                right: 56,
-                top: 22,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 4,
-                    color: _kGold,
-                    backgroundColor: _kGold.withValues(alpha: .18),
-                  ),
-                ),
-              ),
-            const _CloseButton(),
-            const _HomeBadge(),
-            Positioned.fill(
-              top: 52,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                child: child,
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
 class _GoldButton extends StatelessWidget {
   const _GoldButton({required this.label, required this.onPressed});
   final String label;
@@ -192,49 +114,8 @@ class _GoldButton extends StatelessWidget {
   /// rouge, le texte sombre y serait illisible.
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
     return NuitBouton.rouge(_minusculesNuit(label), onTap: onPressed);
   }
-}
-
-class _Portrait extends StatelessWidget {
-  const _Portrait({
-    required this.candidate,
-    required this.size,
-    this.goalkeeper = false,
-    this.ring = false,
-  });
-  final CeremonyCandidate candidate;
-  final double size;
-  final bool goalkeeper;
-  final bool ring;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        padding: EdgeInsets.all(size * .04),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: _kGold.withValues(alpha: .12),
-          border: Border.all(
-            color: ring ? _kGold : _kGold.withValues(alpha: .6),
-            width: ring ? 5 : 1.5,
-          ),
-          boxShadow: ring
-              ? [BoxShadow(color: _kGold.withValues(alpha: .7), blurRadius: 26)]
-              : null,
-        ),
-        child: ClipOval(
-          child: PlayerAvatar(
-            photoUrl: candidate.photo,
-            name: candidate.name,
-            isGoalkeeper: goalkeeper,
-            size: size * .92,
-            fallbackScale: 1,
-          ),
-        ),
-      );
 }
 
 // ───────────────────────── Vote ─────────────────────────
@@ -375,7 +256,6 @@ class _Intro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final closing = closes;
     return _nuit();
   }
 }
@@ -422,48 +302,6 @@ class _VoteStep extends StatelessWidget {
   /// La catégorie en cours, sur combien.
   final int step;
   final int total;
-
-  Widget _tile(CeremonyCandidate c, double width) {
-    final selected = c.id == picked && !c.isMe;
-    final tile = Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: c.isMe ? null : () => onPick(c.id),
-        // Pas de cadre : la sélection se lit sur l'anneau doré de la photo.
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            _Portrait(
-              candidate: c,
-              size: width * .9,
-              goalkeeper: category.isGoalkeeperAward,
-              ring: selected,
-            ),
-            const SizedBox(height: 8),
-            WordSafeText(
-              c.isMe ? '${c.name} (toi)' : c.name,
-              maxLines: 2,
-              minScale: .5,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: WrappedType.label(
-                selected ? _kGold : Colors.white,
-                size: 17,
-              ).copyWith(
-                shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    // Les autres nominés s'atténuent une fois un choix fait.
-    if (c.isMe) return Opacity(opacity: .45, child: tile);
-    if (picked != null && !selected) return Opacity(opacity: .6, child: tile);
-    return tile;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -529,7 +367,6 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
           return const _Message('Résultats indisponibles.');
         }
         final list = data.results;
-        final total = list.length + 1;
         final Widget body;
         if (_step == 0) {
           body = _Intro(

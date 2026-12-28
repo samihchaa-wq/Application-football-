@@ -113,7 +113,7 @@ class _ClassementNuit extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                PhotoMembre(profil: j.profileId, nom: nom, taille: 32),
+                PhotoMembre(profil: j.profileId, taille: 32),
                 const SizedBox(width: 8),
                 Expanded(
                   child: WordSafeText(

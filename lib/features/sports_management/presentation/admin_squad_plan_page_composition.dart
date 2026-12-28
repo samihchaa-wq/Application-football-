@@ -608,98 +608,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
     await _persistComposition();
   }
 
-  Widget _buildPublishedCompositionPreview(
-    List<MatchCompositionEntry> field,
-    List<MatchCompositionEntry> bench,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_locked) ...[
-          Card(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.lock_clock_outlined,
-                        color:
-                            Theme.of(context).colorScheme.onSecondaryContainer,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Composition modifiable depuis le Live, jusqu’au '
-                          'coup d’envoi.',
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () =>
-                        _updateState(() => _step = _AdminStep.live),
-                    child: const Text('Ouvrir le Live'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-            // Les joueurs calés sur leur poste, comme chez les joueurs : la
-            // vidéo s'y pose exactement.
-            child: MatchCompositionKitScope(
-              matchId: _selectedMatchId,
-              child: CompositionPitchWithBench(
-                key: _publishedLanding.area,
-                pitchKey: _publishedLanding.pitch,
-                field: alignFieldToFormation(
-                  _composition?.formationCode,
-                  field,
-                ),
-                bench: bench,
-                maxWidth: 520,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton(
-          onPressed:
-              field.isEmpty || !ClubRules.enabled(ClubFeature.compositionVideo)
-                  ? null
-                  : () => _previewCompositionVideo(
-                        field,
-                        bench,
-                        landing: _publishedLanding,
-                      ),
-          child: const Text('Aperçu de la vidéo'),
-        ),
-        if (!_compositionLocked) ...[
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () =>
-                _updateState(() => _editingPublishedComposition = true),
-            child: const Text('Modifier la composition'),
-          ),
-        ],
-      ],
-    );
-  }
-
   /// Un autre admin que celui qui a publié voit la vidéo comme un joueur :
   /// à chaque ouverture depuis la notification, et à sa première visite de
   /// la compo publiée.
@@ -733,7 +641,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       await _previewCompositionVideo(
         field,
         bench,
-        preview: false,
         landing: _publishedLanding,
       );
     });
@@ -744,12 +651,8 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
   Future<void> _previewCompositionVideo(
     List<MatchCompositionEntry> field,
     List<MatchCompositionEntry> bench, {
-    bool preview = true,
     CompositionLanding? landing,
-    bool returnToPage = false,
   }) async {
-    // Pendant l'appui, avant toute attente : débloque la vidéo du stade.
-    primeStadiumVideo();
     final composition = _composition;
     final matchId = _selectedMatchId;
     if (composition == null || matchId == null) return;
@@ -781,9 +684,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
     if (!mounted) return;
     await showCompositionPresentation(
       context,
-      preview: preview,
       landing: landing,
-      returnToPage: returnToPage,
       data: buildCompositionPresentationData(
         kit: selectedKit,
         formationCode: composition.formationCode,
@@ -962,7 +863,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
             : () => _previewCompositionVideo(
                   field,
                   bench,
-                  returnToPage: true,
                 ),
       ),
       droite: enregistre,

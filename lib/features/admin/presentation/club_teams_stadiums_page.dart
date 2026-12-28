@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_secondary_tabs.dart';
 import 'package:petit_filet/features/admin/presentation/club_venues_page.dart';
 import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart';
 
@@ -42,7 +40,7 @@ class _ClubTeamsStadiumsPageState extends State<ClubTeamsStadiumsPage> {
     return IndexedStack(
       index: _tab.index,
       children: [
-        OpponentStadiumLibraryPage(embedded: true, onglets: onglets),
+        OpponentStadiumLibraryPage(onglets: onglets),
         ClubVenuesPage(embedded: true, onglets: onglets),
       ],
     );

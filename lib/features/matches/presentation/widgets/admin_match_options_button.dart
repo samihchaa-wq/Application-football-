@@ -1,7 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
@@ -11,22 +10,16 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 class AdminMatchOptionsButton extends ConsumerWidget {
   const AdminMatchOptionsButton({
     required this.match,
-    this.icon = Icons.more_vert,
     super.key,
   });
 
   final MatchModel match;
-
-  /// Icône du bouton (trois points par défaut, crayon dans la bulle de la date).
-  final IconData icon;
 
   /// Vrai s'il reste au moins une action possible sur ce match. Sinon le
   /// crayon n'est pas affiché : les cartes ne doivent alors pas lui réserver
@@ -257,72 +250,6 @@ const kStrongDeleteConfirmationWord = 'SUPPRIMER';
 bool motDeSuppressionBon(String mot) =>
     mot.trim().toUpperCase() == kStrongDeleteConfirmationWord;
 
-/// Confirmation forte : « Supprimer » ne s'active qu'une fois le mot
-/// [kStrongDeleteConfirmationWord] tapé (majuscules ou minuscules).
-@visibleForTesting
-class StrongDeleteMatchDialog extends StatefulWidget {
-  const StrongDeleteMatchDialog({required this.warning, super.key});
-
-  final String warning;
-
-  @override
-  State<StrongDeleteMatchDialog> createState() =>
-      _StrongDeleteMatchDialogState();
-}
-
-class _StrongDeleteMatchDialogState extends State<StrongDeleteMatchDialog> {
-  final _controller = TextEditingController();
-
-  bool get _matches => motDeSuppressionBon(_controller.text);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PfDialogue(
-      scrollable: true,
-      title: const Text('Supprimer ce match joué\u00A0?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.warning),
-          const SizedBox(height: 16),
-          const Text('Pour confirmer, tape $kStrongDeleteConfirmationWord.'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.characters,
-            autocorrect: false,
-            enableSuggestions: false,
-            decoration: const InputDecoration(
-              labelText: 'Mot de confirmation',
-              hintText: kStrongDeleteConfirmationWord,
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          style: PfButtonStyles.danger,
-          onPressed: _matches ? () => Navigator.pop(context, true) : null,
-          child: const Text('Supprimer'),
-        ),
-      ],
-    );
-  }
-}
-
 class _OptionNuit extends StatelessWidget {
   const _OptionNuit({
     required this.icone,
@@ -369,7 +296,8 @@ class _OptionNuit extends StatelessWidget {
   }
 }
 
-/// La même confirmation forte que [StrongDeleteMatchDialog].
+/// Confirmation forte : « Supprimer » ne s'active qu'une fois le mot
+/// [kStrongDeleteConfirmationWord] tapé (majuscules ou minuscules).
 class _SuppressionForteNuit extends StatefulWidget {
   const _SuppressionForteNuit();
 
@@ -411,32 +339,4 @@ class _SuppressionForteNuitState extends State<_SuppressionForteNuit> {
           ),
         ],
       );
-}
-
-/// Une ligne de menu : icône + libellé (rouge pour une action destructive).
-class _MenuRow extends StatelessWidget {
-  const _MenuRow(this.icon, this.label, {this.color});
-
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Text(
-            label,
-            softWrap: false,
-            overflow: TextOverflow.fade,
-            style: color == null ? null : TextStyle(color: color),
-          ),
-        ),
-      ],
-    );
-  }
 }

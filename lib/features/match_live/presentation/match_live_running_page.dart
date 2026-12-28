@@ -1,15 +1,11 @@
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
 
 import 'dart:async';
 
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/match_live/domain/next_out_players.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_event.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_formation.dart';
@@ -19,12 +15,8 @@ import 'package:petit_filet/features/match_live/domain/substitution_salvos.dart'
 import 'package:petit_filet/features/match_live/domain/time_on_field.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_report_page.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_event_summary.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_substitution_line.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_add_player_sheet.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/match_live_clock.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_remove_player_sheet.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_scorer_picker_dialog.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/substitution_salvo_frame.dart';
@@ -34,14 +26,12 @@ import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 part 'match_live_running_widgets.dart';
 part 'match_live_running_journal.dart';
@@ -57,16 +47,11 @@ class MatchLiveRunningPage extends ConsumerStatefulWidget {
     required this.matchId,
     required this.bundle,
     required this.canEdit,
-    this.fullScreen = false,
   });
 
   final String matchId;
   final MatchLiveStateBundle bundle;
   final bool canEdit;
-
-  /// Vue pilote : bandeau chrono / score et commandes en deux lignes, terrain
-  /// et banc, puis buts à attribuer et changements en attente.
-  final bool fullScreen;
 
   @override
   ConsumerState<MatchLiveRunningPage> createState() =>
@@ -76,14 +61,13 @@ class MatchLiveRunningPage extends ConsumerStatefulWidget {
 class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   final List<PendingSubstitution> _pending = [];
 
-  /// Nouveau design : ce qui est touché sur le terrain ou le banc.
+  /// Ce qui est touché sur le terrain ou le banc.
   final _choix = ChoixNuit();
   static const _alreadyPending =
       'Ce joueur fait déjà partie des changements en attente.';
-  final GlobalKey _journalKey = GlobalKey();
+
   bool _saving = false;
   bool _savingFormation = false;
-  bool _journalExpanded = ClubRules.enabled(ClubFeature.liveJournalExpanded);
 
   String get matchId => widget.matchId;
   MatchLiveStateBundle get bundle => widget.bundle;
@@ -133,7 +117,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     final field = previewLineup.entriesFor(MatchCompositionZone.field);
     final bench = previewLineup.entriesFor(MatchCompositionZone.bench);
     final scorerCandidates = [...field, ...bench];
-    final pendingOutIds = {for (final pair in _pending) pair.playerOut};
     final controller = ref.read(matchLiveStateProvider(matchId).notifier);
     final setupControlsDisabled =
         _saving || _savingFormation || _pending.isNotEmpty;
@@ -209,7 +192,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
             event,
       ];
 
-  /// Le Live du coach, dans le nouveau design : le score et ses boutons, les
+  /// Le Live du coach : le score et ses boutons, les
   /// buts à attribuer, le banc et le terrain ; les changements en attente
   /// restent en bas de l'écran.
   Widget _nuit(
@@ -459,193 +442,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     }
   }
 
-  /// Vue pilote, posée dans la fiche du match.
-  Widget _buildFullScreen(
-    BuildContext context, {
-    required MatchComposition lineup,
-    required Widget pitchArea,
-    required MatchLiveStateController controller,
-    required List<MatchCompositionEntry> scorerCandidates,
-    required bool setupControlsDisabled,
-  }) {
-    final session = bundle.session;
-    final canGoHalftime = _canGoHalftime;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-          child: _LiveHeaderBar(
-            bundle: bundle,
-            canEdit: canEdit,
-            onlyClockAction: true,
-            onPause: () => controller.setClockState('pause'),
-            onResume: () => controller.setClockState('resume'),
-            onResumeSecondHalf: () =>
-                controller.setClockState('resume_second_half'),
-            onHalftime: () => _confirmHalftime(context, controller),
-            onRestart: () => _confirmRestart(context, controller),
-            onEndMatch: () => _confirmEndMatch(context, controller),
-            showClockAction: false,
-            // Seconde ligne : commandes du match à gauche, consultation à
-            // droite.
-            bottom: Row(
-              children: [
-                if (canEdit) ...[
-                  _MatchModeAction(
-                    icon: Icons.sports_outlined,
-                    label: 'Mi-temps',
-                    onPressed: canGoHalftime
-                        ? () => _confirmHalftime(context, controller)
-                        : null,
-                  ),
-                  _MatchModeAction(
-                    icon: Icons.flag_outlined,
-                    label: 'Fin',
-                    tooltip: 'Fin du match',
-                    danger: true,
-                    onPressed: () => _confirmEndMatch(context, controller),
-                  ),
-                  switch (session.state) {
-                    MatchLiveState.running => _MatchModeAction(
-                        icon: Icons.pause_outlined,
-                        label: 'Pause',
-                        onPressed: ClubRules.enabled(ClubFeature.livePause)
-                            ? () => controller.setClockState('pause')
-                            : null,
-                      ),
-                    MatchLiveState.paused => _MatchModeAction(
-                        icon: Icons.play_arrow_outlined,
-                        label: 'Reprendre',
-                        onPressed: () => controller.setClockState('resume'),
-                      ),
-                    MatchLiveState.halftime => _MatchModeAction(
-                        icon: Icons.play_arrow_outlined,
-                        label: 'Reprise',
-                        tooltip: 'Reprendre la 2ᵉ mi-temps',
-                        onPressed: () =>
-                            controller.setClockState('resume_second_half'),
-                      ),
-                    _ => const _MatchModeAction(
-                        icon: Icons.pause_outlined,
-                        label: 'Pause',
-                        onPressed: null,
-                      ),
-                  },
-                  Container(
-                    width: 1,
-                    height: 36,
-                    margin: const EdgeInsets.symmetric(horizontal: 6),
-                    color: Theme.of(context).dividerColor,
-                  ),
-                ] else
-                  const Spacer(flex: 4),
-                _MatchModeAction(
-                  icon: Icons.receipt_long_outlined,
-                  label: 'Journal',
-                  tooltip: 'Journal du match',
-                  badgeCount: bundle.events.length,
-                  onPressed: () =>
-                      _openJournal(context, controller, scorerCandidates),
-                ),
-                if (canEdit)
-                  _MatchModeAction(
-                    icon: Icons.grid_view_outlined,
-                    // « 4-3-3 offensif » ne tient pas : illisible sur téléphone.
-                    label: formationForCode(lineup.formationCode)
-                        .code
-                        .split(' ')
-                        .first,
-                    tooltip: 'Changer de dispositif',
-                    onPressed: setupControlsDisabled ||
-                            !ClubRules.enabled(ClubFeature.liveFormationChanges)
-                        ? null
-                        : () => _onMatchMenu(
-                              context,
-                              'formation',
-                              lineup,
-                              controller,
-                            ),
-                  ),
-                if (canEdit && ClubRules.enabled(ClubFeature.liveRestart))
-                  _MatchModeAction(
-                    icon: Icons.more_horiz,
-                    label: 'Plus',
-                    onPressed: () => _openMoreActions(context, controller),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        // Juste sous le score : un but sans buteur. Placé sous le terrain,
-        // il sortait de l'écran du téléphone et passait inaperçu.
-        if (canEdit)
-          for (final event in _goalsToAttribute)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-              child: _GoalToAttributeBar(
-                event: event,
-                onChoose: () => _pickGoalScorer(
-                  context,
-                  controller,
-                  event,
-                  scorerCandidates,
-                ),
-              ),
-            ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-          child: pitchArea,
-        ),
-        if (ClubRules.enabled(ClubFeature.liveJournalExpanded))
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: _LiveJournal(
-              events: bundle.events,
-              expanded: _journalExpanded,
-              canEdit: canEdit,
-              onExpandedChanged: (value) =>
-                  setState(() => _journalExpanded = value),
-              onEditScorer: (event) =>
-                  _pickGoalScorer(context, controller, event, scorerCandidates),
-              onEditAssist: (event) =>
-                  _pickGoalAssist(context, controller, event, scorerCandidates),
-              onDelete: (event) =>
-                  _confirmDeleteEvent(context, controller, event),
-            ),
-          ),
-        // Sous le terrain : changements en attente.
-        if (canEdit && _pending.isNotEmpty)
-          Material(
-            color: Colors.transparent,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_pending.isNotEmpty)
-                      _PendingSubstitutions(
-                        pending: _pending,
-                        nameOf: (participantId) =>
-                            _nameOf(lineup, participantId),
-                        busy: _saving,
-                        onRemove: (pair) =>
-                            setState(() => _pending.remove(pair)),
-                        onClear: () => setState(_pending.clear),
-                        onValidate: () => _validatePending(lineup, controller),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   /// Pendant le match, seul un joueur du banc peut quitter la feuille : un
   /// joueur du terrain sort par un remplacement.
   Future<void> _removeBenchPlayer(
@@ -807,13 +603,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _explainHowToSubstitute(BuildContext context) {
-    _showMessage(
-      context,
-      'Glisse ce joueur sur le remplaçant qui entre, à gauche du terrain.',
-    );
   }
 
   Future<void> _changeFormation(
@@ -1027,7 +816,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: PfButtonStyles.danger,
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Retirer'),
           ),
@@ -1167,7 +955,6 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
             child: const Text('Annuler'),
           ),
           FilledButton(
-            style: PfButtonStyles.danger,
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Tout effacer'),
           ),

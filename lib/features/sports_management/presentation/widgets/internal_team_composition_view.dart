@@ -8,12 +8,9 @@ import 'package:petit_filet/features/sports_management/domain/formation_assignme
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
@@ -30,8 +27,6 @@ import 'package:petit_filet/features/sports_management/domain/football_formation
 import 'package:petit_filet/features/sports_management/domain/internal_team_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart'
-    show CompositionPlayerTile, PlayerAvatar, SubstituteHistoryBadge;
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +89,7 @@ class _InternalTeamCompositionViewState
   int _viewMode = 0;
   int _terrainTeam = 1;
 
-  /// Nouveau design : ce qui est touché sur le terrain, et les joueurs qui
+  /// Ce qui est touché sur le terrain, et les joueurs qui
   /// changent d'équipe.
   final _choix = ChoixNuit();
 
@@ -291,8 +286,7 @@ class _InternalTeamCompositionViewState
     if (entries == null) return;
     final placed = [
       for (final entry in entries)
-        if (entry.teamNo == teamNo && entry.isPlaced)
-          _InternalTeamCard._classic(entry),
+        if (entry.teamNo == teamNo && entry.isPlaced) _joueurClassique(entry),
     ];
     for (var index = 0; index < entries.length; index += 1) {
       if (entries[index].teamNo == teamNo &&
@@ -760,7 +754,6 @@ class _InternalTeamCompositionViewState
             ref.watch(matchKitSnapshotProvider(widget.matchId)).valueOrNull;
         final frozenTeam1Kit = widget.editable ? null : kitHistory?.team1Kit;
         final frozenTeam2Kit = widget.editable ? null : kitHistory?.team2Kit;
-        final validation = _validation(entries);
         final notOnlineYet = !widget.editable && !composition.online;
 
         return _contenuNuit(

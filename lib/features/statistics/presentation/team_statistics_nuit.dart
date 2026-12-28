@@ -219,14 +219,14 @@ class _EquipeNuit extends StatelessWidget {
               m,
               '${s.goalsFor}',
               'marqués',
-              '${_TeamGoalsCard._average(s.goalsForPerMatch)} par match',
+              '${_moyenne(s.goalsForPerMatch)} par match',
               NuitCouleurs.gagne,
             ),
             _CarreNuit(
               m,
               '${s.goalsAgainst}',
               'encaissés',
-              '${_TeamGoalsCard._average(s.goalsAgainstPerMatch)} par match',
+              '${_moyenne(s.goalsAgainstPerMatch)} par match',
               NuitCouleurs.perdu,
             ),
           ),
@@ -263,7 +263,7 @@ class _EquipeNuit extends StatelessWidget {
   }
 
   Widget _ecarts(CalendarMesuresNuit m) {
-    final barres = _ScoreMarginCard.bucketsFor(s.scoreMarginDistribution);
+    final barres = _barresPour(s.scoreMarginDistribution);
     final plus = barres.fold<int>(1, (n, b) => math.max(n, b.count));
     final colonne = barres.fold<double>(
       17,

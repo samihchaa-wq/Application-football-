@@ -1,6 +1,6 @@
 part of 'club_settings_page.dart';
 
-/// Réglages du club, nouveau design : les 13 réglages gardés, sur une page.
+/// Réglages du club : les 13 réglages gardés, sur une page.
 /// Le reste est une règle fixe, la même pour tous les clubs (voir
 /// `docs/refonte/ecrans/reglages-club/decisions.md`).
 extension _ReglagesNuit on _ClubSettingsPageState {
@@ -469,7 +469,9 @@ extension _ReglagesNuit on _ClubSettingsPageState {
           for (final p in gens)
             NuitCoche(
               key: ValueKey('live-pilot-${p.id}'),
-              avant: PhotoMembre(profil: p.id, nom: noms[p.id]!),
+              avant: PhotoMembre(
+                profil: p.id,
+              ),
               texte: noms[p.id]!,
               dedans: 5,
               valeur: choisis.contains(p.id),

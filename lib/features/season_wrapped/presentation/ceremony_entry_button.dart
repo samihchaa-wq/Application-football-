@@ -4,9 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/ballon_dor_icon.dart';
 
 /// Entrée vers la cérémonie Ballon d'or, à gauche du bouton du récap. Elle
 /// n'existe que si le club a activé la cérémonie et créé au moins une

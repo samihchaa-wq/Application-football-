@@ -4,7 +4,6 @@ import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 /// Choix du joueur à retirer de la feuille de match, puis confirmation.
 ///
@@ -38,7 +37,6 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
           child: const Text('Annuler'),
         ),
         FilledButton(
-          style: PfButtonStyles.danger,
           onPressed: () => Navigator.pop(dialogContext, true),
           child: const Text('Retirer'),
         ),

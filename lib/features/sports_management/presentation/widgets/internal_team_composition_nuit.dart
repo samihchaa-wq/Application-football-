@@ -1,6 +1,6 @@
 part of 'internal_team_composition_view.dart';
 
-/// Le match entre nous dans le nouveau design : sur papier, on partage les
+/// Le match entre nous : sur papier, on partage les
 /// joueurs en deux équipes ; sur terrain, on les place.
 
 /// Le nom proposé pour une équipe : la couleur de son maillot. Dès que le
@@ -180,12 +180,12 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
     final slots = forme(_terrainTeam)?.slots ?? const <FootballFormationSlot>[];
     final onze = [
       for (final e in ici)
-        if (e.zone == 'field') _InternalTeamCard._classic(e),
+        if (e.zone == 'field') _joueurClassique(e),
     ];
     final reste = [
       for (final zone in const ['bench', 'available'])
         for (final e in ici)
-          if (e.zone == zone) _InternalTeamCard._classic(e),
+          if (e.zone == zone) _joueurClassique(e),
     ];
     final remplacants = ici.length > 11 && onze.length >= 11;
     final equipe = EquipeNuit(
@@ -805,7 +805,7 @@ Widget _ligne(
 ) =>
     LigneJoueurNuit(
       key: ValueKey('ligne-${j.participantId}'),
-      entree: _InternalTeamCard._classic(j),
+      entree: _joueurClassique(j),
       lieu: lieu,
       choix: choix,
       choisi: choisi?.participantId == j.participantId,

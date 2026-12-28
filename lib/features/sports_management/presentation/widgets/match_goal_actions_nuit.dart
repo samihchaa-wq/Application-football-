@@ -1,6 +1,6 @@
 part of 'match_goal_actions_editor.dart';
 
-/// Les buts du compte rendu dans le nouveau design : une bulle par but, son
+/// Les buts du compte rendu : une bulle par but, son
 /// équipe dans le bandeau, puis des cases noires à toucher.
 extension on MatchGoalActionsEditor {
   Widget _nuit() {

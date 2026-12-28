@@ -13,7 +13,6 @@ import 'package:petit_filet/features/sports_management/presentation/match_report
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
@@ -264,7 +263,6 @@ class _CoachLiveViewState extends ConsumerState<_CoachLiveView>
                   matchId: matchId,
                   bundle: bundle,
                   canEdit: true,
-                  fullScreen: true,
                 )
               : MatchLivePreKickoffPage(
                   matchId: matchId,
@@ -646,7 +644,6 @@ class _ConnectionLostNotice extends ConsumerWidget {
     if (lostSince == null && pending == 0 && staleSince == null) {
       return const SizedBox.shrink();
     }
-    final colors = Theme.of(context).colorScheme;
     return StreamBuilder<int>(
       stream: Stream<int>.periodic(const Duration(seconds: 1), (i) => i),
       builder: (context, _) {

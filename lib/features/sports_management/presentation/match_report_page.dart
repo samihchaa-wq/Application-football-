@@ -1,17 +1,12 @@
 import 'dart:async';
 
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/network/confirmed_write.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_remove_player_sheet.dart';
@@ -32,16 +27,13 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/form
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_goal_actions_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/rendu_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart'
     show CancelledMatchBanner;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 /// Écran « Compte rendu » : deux onglets, une seule validation.
 ///
@@ -108,7 +100,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   bool _loading = true;
   bool _saving = false;
 
-  /// Nouveau design : la question restée ouverte pendant l'écriture. C'est elle
+  /// La question restée ouverte pendant l'écriture. C'est elle
   /// qui montre le travail en cours, la page dessous ne change pas.
   QuestionNuit? _question;
   bool get _occupe => _saving && _question == null;
@@ -122,7 +114,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   /// bouton (un simple message en bas d'écran passait inaperçu).
   String? _submitError;
 
-  /// Nouveau design : ce qui est touché sur le terrain ou le banc, et le
+  /// Ce qui est touché sur le terrain ou le banc, et le
   /// premier but sans buteur.
   final _choix = ChoixNuit();
   final _aCompleter = GlobalKey();
@@ -357,7 +349,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     required int count,
   }) {
     final candidates = _goals.where((goal) => goal.teamSide == side).toList();
-    final selected = <String>{};
     return quelsButsNuit(context, candidates, count, _goalLabel);
   }
 
@@ -433,7 +424,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     }
 
     final unattributed = _goals.where((goal) => goal.hasUnknownScorer).length;
-    final hasWarning = unattributed > 0;
     // Première validation depuis la fiche du match : le score de la question
     // s'envolera vers le match terminé.
     final question = widget.embedded &&
@@ -651,8 +641,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     );
   }
 
-  // ------------------------------------------------------ nouveau design
-
   Widget _nuit(
     BuildContext context,
     MatchSportReport report,
@@ -822,35 +810,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     return oui;
   }
 
-  static const _squadPadding = EdgeInsets.fromLTRB(16, 14, 16, 20);
-  static const _goalsPadding = EdgeInsets.fromLTRB(16, 12, 16, 20);
-
-  Widget _squadTab(MatchComposition lineup) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_editable)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: OutlinedButton.icon(
-              onPressed: _saving ? null : _addPlayer,
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              label: const Text('Ajouter un joueur'),
-            ),
-          ),
-        MatchSquadEditor(
-          lineup: lineup,
-          editable: _editable && !_saving,
-          onDroppedOnSlot: _dropOnSlot,
-          onMoveToBench: _moveToBench,
-          onRemoveFromSquad: _removeFromSquad,
-          onFormationChanged: _changeFormation,
-          formationBusy: _saving,
-        ),
-      ],
-    );
-  }
-
   Widget _goalsTab(MatchSportReport report) {
     return MatchGoalActionsEditor(
       goalActions: _goals,
@@ -860,135 +819,6 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       onChanged: _updateGoal,
       onReorder: _reorderGoals,
       incompleteKey: _aCompleter,
-    );
-  }
-}
-
-class _ReadOnlyNotice extends StatelessWidget {
-  const _ReadOnlyNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.lock_outlined, color: colors.onErrorContainer),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'La fenêtre de correction est fermée : ce compte rendu ne peut '
-              'plus être modifié.',
-              style: TextStyle(color: colors.onErrorContainer),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReportScoreHeader extends StatelessWidget {
-  const _ReportScoreHeader({
-    required this.opponentName,
-    required this.ownIsHome,
-    required this.scoreOwn,
-    required this.scoreAdverse,
-    required this.enabled,
-    required this.onOwnChanged,
-    required this.onAdverseChanged,
-  });
-
-  final String opponentName;
-
-  /// Ordre du bandeau du match : l'équipe qui reçoit est écrite en premier.
-  final bool ownIsHome;
-  final int scoreOwn;
-  final int scoreAdverse;
-  final bool enabled;
-  final ValueChanged<int> onOwnChanged;
-  final ValueChanged<int> onAdverseChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-        child: Column(
-          children: [
-            for (final (index, own) in [ownIsHome, !ownIsHome].indexed) ...[
-              if (index > 0) const SizedBox(height: 6),
-              _ScoreLine(
-                name: own ? ClubIdentity.name : opponentName,
-                score: own ? scoreOwn : scoreAdverse,
-                enabled: enabled,
-                onChanged: own ? onOwnChanged : onAdverseChanged,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ScoreLine extends StatelessWidget {
-  const _ScoreLine({
-    required this.name,
-    required this.score,
-    required this.enabled,
-    required this.onChanged,
-  });
-
-  final String name;
-  final int score;
-  final bool enabled;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w400),
-          ),
-        ),
-        // Nommés comme dans le direct : sans infobulle, le lecteur d'écran
-        // annonçait quatre boutons vides.
-        IconButton.filledTonal(
-          tooltip: 'Retirer un but à $name',
-          onPressed: enabled && score > 0 ? () => onChanged(score - 1) : null,
-          icon: const Icon(Icons.remove),
-        ),
-        SizedBox(
-          width: 40,
-          child: Text(
-            '$score',
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w400),
-          ),
-        ),
-        IconButton.filledTonal(
-          tooltip: 'Ajouter un but à $name',
-          onPressed: enabled && score < 30 ? () => onChanged(score + 1) : null,
-          icon: const Icon(Icons.add),
-        ),
-      ],
     );
   }
 }
@@ -1055,25 +885,5 @@ class _AddPlayerSheet extends StatelessWidget {
         ],
       ),
     ]);
-  }
-}
-
-class _SheetSection extends StatelessWidget {
-  const _SheetSection(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 4),
-      child: Text(
-        label.toUpperCase(),
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w400,
-              letterSpacing: .6,
-            ),
-      ),
-    );
   }
 }

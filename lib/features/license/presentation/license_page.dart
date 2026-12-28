@@ -1,12 +1,11 @@
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/license/data/license_repository.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
@@ -303,8 +302,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                         children: [
                           PlayerAvatar(
                             photoUrl: p.photoUrl,
-                            name: p.displayName,
-                            lastName: p.lastName,
                             isGoalkeeper: p.isGoalkeeper,
                             size: 44,
                           ),
@@ -386,7 +383,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
         : _onlyUnpaid
             ? players.where((p) => !upToDate(p)).toList()
             : players;
-    final repository = ref.read(licenseRepositoryProvider);
 
     Future<void> relit() async {
       relance();

@@ -1,17 +1,9 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/utils/ranking.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_skeleton.dart';
-import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/badges/presentation/badge_display_scope.dart';
 import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_matches_view.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
@@ -86,7 +78,6 @@ class RankingsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _GeneralRankingsSection(
-      badgeSize: statisticsBadgeSize,
       period: period,
     );
   }

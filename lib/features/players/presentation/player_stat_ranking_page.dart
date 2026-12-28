@@ -3,17 +3,8 @@ import 'dart:math' as math;
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/players/presentation/photo_membre.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_secondary_tabs.dart';
-import 'package:petit_filet/core/widgets/pf_skeleton.dart';
-import 'package:petit_filet/core/widgets/sticky_header_table.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/features/badges/presentation/badge_display_scope.dart';
-import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
@@ -24,9 +15,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'player_stat_ranking_nuit.dart';
-
-/// Même largeur de colonne que le tableau des Statistiques.
-const _columnWidth = 64.0;
 
 /// Hauteur approximative d'une ligne, pour amener d'un coup la liste près du
 /// joueur mis en évidence avant de le centrer précisément.
@@ -144,14 +132,12 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
       error: (error, _) => _Message(
         title: 'Classement indisponible',
         message: humanizeError(error),
-        onRefresh: _refresh,
       ),
       data: (data) {
         if (data.players.isEmpty) {
           return _Message(
             title: 'Pas encore de statistiques',
             message: 'Les stats apparaîtront après le premier match validé.',
-            onRefresh: _refresh,
           );
         }
         if (stat == PlayerStat.assists && !statisticsShowsAssistsColumn(data)) {
@@ -159,7 +145,6 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
             title: 'Pas de passes décisives',
             message: 'Les passes décisives n’étaient pas encore suivies '
                 'sur cette période.',
-            onRefresh: _refresh,
           );
         }
 
@@ -193,147 +178,14 @@ const _unknownStat = _Message(
   message: 'Ce lien ne désigne aucune statistique.',
 );
 
-class _HeaderCell extends StatelessWidget {
-  const _HeaderCell(this.label, {this.active = false});
-
-  final String label;
-
-  /// La statistique du classement, en couleur comme une colonne triée dans
-  /// le tableau des Statistiques.
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = pfTableHeaderTextStyle(
-      context,
-      color: active ? AppTheme.primaryBright : null,
-    );
-    return Expanded(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Center(
-          child: Text(label, textAlign: TextAlign.center, style: style),
-        ),
-      ),
-    );
-  }
-}
-
-StickyTableRow _unrankedSeparator(BuildContext context, int minMatches) {
-  return StickyTableRow(
-    pinned: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 10, 4, 10),
-      child: Text(
-        'Moins de $minMatches matchs',
-        style: pfTableHeaderTextStyle(context, color: AppTheme.textFaint),
-      ),
-    ),
-    scrollable: const SizedBox.shrink(),
-  );
-}
-
-StickyTableRow _row(
-  BuildContext context, {
-  required PlayerStatRankingEntry entry,
-  required PlayerStat stat,
-  required bool showsMatches,
-  required GlobalKey? highlightKey,
-}) {
-  final player = entry.player;
-  final valueStyle = pfTableCellTextStyle(context);
-
-  Widget value(String text) => Expanded(
-        child: Text(text, textAlign: TextAlign.center, style: valueStyle),
-      );
-
-  Widget pinned = PlayerCardLink(
-    playerKey: (
-      profileId: player.profileId,
-      fullName: player.fullName,
-      isGoalkeeper: player.isGoalkeeper,
-    ),
-    child: Padding(
-      padding: pfTablePinnedRowPadding,
-      child: Row(
-        children: [
-          if (entry.rank case final rank?)
-            PfTableRankCell(rank: rank)
-          else
-            const _UnrankedCell(),
-          Expanded(
-            child: NameWithBadges(
-              profileId: player.profileId,
-              name: player.playerName,
-              badgeSize: statisticsBadgeSize,
-              alignBadgesEnd: true,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget scrollable = Padding(
-    padding: pfTableScrollableRowPadding,
-    child: Row(
-      children: [
-        value(stat.display(player)),
-        if (showsMatches) value(PlayerStat.matches.display(player)),
-      ],
-    ),
-  );
-
-  // Même mise en évidence que la ligne de l'utilisateur dans Statistiques.
-  if (highlightKey != null) {
-    final accent = Theme.of(context).colorScheme.secondary;
-    pinned = DecoratedBox(
-      key: highlightKey,
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: .14),
-        border: Border(left: BorderSide(color: accent, width: 4)),
-      ),
-      child: pinned,
-    );
-    scrollable = DecoratedBox(
-      decoration: BoxDecoration(color: accent.withValues(alpha: .14)),
-      child: scrollable,
-    );
-  }
-
-  return StickyTableRow(pinned: pinned, scrollable: scrollable);
-}
-
-/// Place du rang pour un joueur non classé : un tiret, aligné comme les
-/// rangs au-dessus.
-class _UnrankedCell extends StatelessWidget {
-  const _UnrankedCell();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: pfTableRankGap),
-      child: SizedBox(
-        width: pfTableRankWidth,
-        child: Text(
-          '–',
-          textAlign: TextAlign.end,
-          style: pfTableRankTextStyle(context),
-        ),
-      ),
-    );
-  }
-}
-
 class _Message extends StatelessWidget {
   const _Message({
     required this.title,
     required this.message,
-    this.onRefresh,
   });
 
   final String title;
   final String message;
-  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {

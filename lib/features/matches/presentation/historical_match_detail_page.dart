@@ -1,12 +1,10 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
-import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/history_entry_repository.dart';
@@ -15,7 +13,6 @@ import 'package:petit_filet/features/matches/presentation/widgets/completed_matc
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 /// Fiche en lecture seule d'un match de l'historique importé : même gabarit
 /// modulaire qu'un match courant terminé. Une section n'apparaît que lorsque
@@ -33,11 +30,10 @@ class HistoricalMatchDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailAsync = ref.watch(historicalMatchDetailProvider(matchId));
-    final loadedDetail = detailAsync.valueOrNull;
     return _nuit(ref, detailAsync);
   }
 
-  /// La même fiche dans le cadre du nouveau design. La fenêtre du match et le
+  /// La même fiche dans le cadre. La fenêtre du match et le
   /// terrain sont ceux de toutes les fiches : ils suivent d'eux-mêmes.
   Widget _nuit(
     WidgetRef ref,
@@ -133,14 +129,6 @@ class _HistoricalMatchHeaderSection extends ConsumerWidget {
             texte: 'Il n’est plus dans les archives.',
           );
         }
-        if (found == null) {
-          return const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('Match introuvable dans les archives.'),
-            ),
-          );
-        }
         return _historicalHeader(found);
       },
     );
@@ -162,7 +150,6 @@ class _HistoricalMatchHeaderSection extends ConsumerWidget {
           unknownTypeAsFinished: true,
           typeLabel: match.calendarTypeLabel,
           address: match.address,
-          compact: true,
         ),
         if (!match.hasKnownVenue)
           Padding(

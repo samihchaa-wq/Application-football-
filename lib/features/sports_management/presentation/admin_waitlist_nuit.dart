@@ -114,8 +114,7 @@ class _LigneAttenteNuit extends StatelessWidget {
           const SizedBox(width: 8),
           ExcludeSemantics(
             child: joueur == null
-                ? PlayerAvatar(
-                    photoUrl: null, name: nom, size: 38, fallbackScale: 1)
+                ? PlayerAvatar(photoUrl: null, size: 38, fallbackScale: 1)
                 : photoEffectif(joueur!, taille: 38),
           ),
           const SizedBox(width: 8),

@@ -1,9 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/match_fixture.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
@@ -31,7 +28,7 @@ class MatchInfoTab extends ConsumerWidget {
   }
 }
 
-/// L'onglet Info du nouveau design : une bulle par sujet.
+/// L'onglet Info : une bulle par sujet.
 extension on MatchInfoTab {
   Widget _nuit(
     BuildContext context,
@@ -114,7 +111,7 @@ extension on MatchInfoTab {
                         ),
                       ),
               ),
-            // Mêmes conditions que l'ancien dessin : une adresse connue, et
+            // Une adresse connue, et
             // la météo voulue par le club.
             if (info.kickoffAt != null &&
                 info.address != null &&
@@ -264,106 +261,3 @@ class _RencontreNuit extends StatelessWidget {
 
 /// Nombre de dernières rencontres affichées sur une ligne.
 const _encounterSlots = 5;
-
-/// Petite carte « libellé + valeur » (rendez-vous, maillot).
-class _InfoTile extends StatelessWidget {
-  const _InfoTile({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15.5,
-                color: Theme.of(context).textTheme.bodyMedium?.color,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.microGap),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EncounterChip extends StatelessWidget {
-  const _EncounterChip({required this.encounter});
-
-  final MatchEncounter encounter;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = MatchFixture.resultColor(
-      encounter.ownScore,
-      encounter.opponentScore,
-    );
-    final route = matchEncounterRoute(
-      encounterId: encounter.id,
-      isHistorical: encounter.isHistorical,
-    );
-    final dateLabel =
-        encounter.date == null ? null : AppFormats.date(encounter.date!);
-    final chip = Container(
-      constraints: const BoxConstraints(minHeight: 62),
-      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: .7), width: 1.2),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dateLabel != null) ...[
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                dateLabel,
-                maxLines: 1,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
-            const SizedBox(height: 3),
-          ],
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              encounter.scoreLabel,
-              maxLines: 1,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w400,
-                fontSize: 20,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (route == null) return chip;
-    return Semantics(
-      button: true,
-      label: 'Ouvrir ce match',
-      child: InkWell(
-        onTap: () => context.push(route),
-        borderRadius: BorderRadius.circular(8),
-        child: chip,
-      ),
-    );
-  }
-}

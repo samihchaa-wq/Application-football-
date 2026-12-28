@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/presentation/club_rules_sync.dart';
 import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
@@ -147,7 +145,7 @@ class _SeasonRecapSettingsCardState
   }
 }
 
-/// Nouveau design : les statistiques du récap, sur leur page.
+/// Les statistiques du récap, sur leur page.
 class _StatsDuRecap extends StatefulWidget {
   const _StatsDuRecap({required this.masque, required this.enregistre});
 

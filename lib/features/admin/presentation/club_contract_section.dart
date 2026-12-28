@@ -1,8 +1,6 @@
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -22,7 +20,7 @@ enum ClubContractPart { tout, contrat, donnees }
 class ClubContractSection extends ConsumerStatefulWidget {
   const ClubContractSection({this.partie = ClubContractPart.tout, super.key});
 
-  /// Nouveau design : le contrat et les données du club sont deux bulles.
+  /// Le contrat et les données du club sont deux bulles.
   final ClubContractPart partie;
 
   @override

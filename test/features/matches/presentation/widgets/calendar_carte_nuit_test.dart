@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
+import 'package:petit_filet/features/matches/domain/calendar_ligne.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 
 import '../../../../core/nuit/gestes_nuit.dart';
@@ -28,9 +28,7 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: CalendarCarteNuit(
-              ligne: CalendarCompactRow(
-                surface: Colors.black,
-                border: Colors.white,
+              ligne: CalendarLigne(
                 when: DateTime.utc(2027, 1, 10, 9),
                 title: '$chez - $loin',
                 homeName: chez,
@@ -97,5 +95,34 @@ void main() {
     await t.tap(find.text(adresse));
     await t.pumpAndSettle();
     expect(find.text('Adresse du match'), findsOneWidget);
+  });
+
+  test('chaque sorte de rendez-vous a sa couleur, avant et après le match', () {
+    for (final archive in [false, true]) {
+      CalendarGenreNuit genre(String type) =>
+          CalendarGenreNuit.duMatch(type, archive: archive);
+      expect(genre('championnat'), CalendarGenreNuit.championnat);
+      expect(genre('amical'), CalendarGenreNuit.amical);
+      expect(genre('entre_nous'), CalendarGenreNuit.entreNous);
+    }
+    expect(
+      CalendarGenreNuit.duMatch('autre', archive: true),
+      CalendarGenreNuit.inconnu,
+    );
+    expect(
+      CalendarGenreNuit.duMatch('amical', annule: true),
+      CalendarGenreNuit.annule,
+    );
+    final fonds = {for (final g in CalendarGenreNuit.values) g.fond};
+    expect(fonds, hasLength(CalendarGenreNuit.values.length));
+  });
+
+  test('le texte blanc se lit sur chaque couleur (4,5:1 au moins)', () {
+    double contraste(Color fond) => 1.05 / (fond.computeLuminance() + .05);
+    for (final g in CalendarGenreNuit.values) {
+      for (final fond in [g.fond, g.bandeau, g.pied]) {
+        expect(contraste(fond), greaterThanOrEqualTo(4.5), reason: g.name);
+      }
+    }
   });
 }

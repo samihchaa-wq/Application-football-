@@ -108,7 +108,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     super.deactivate();
   }
 
-  /// Nouveau design : le joueur ou la place touchée sur le terrain.
+  /// Le joueur ou la place touchée sur le terrain.
   final _choix = ChoixNuit();
 
   @override
@@ -352,9 +352,6 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         (!await confirmLeaving(context, Navigator.of(context)) || !mounted)) {
       return;
     }
-    // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
-    // sur iPhone.
-    if (next == _AdminStep.composition) primeStadiumVideo();
     setState(() => _step = next);
     if (next != _AdminStep.effectif && next != _AdminStep.composition) return;
     final matchId = _selectedMatchId;
@@ -508,7 +505,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   Widget _buildBody() {
     Widget withBackArrow(Widget child) =>
         FicheNuit(surTire: _refreshMatches, enfants: [child]);
-    // Nouveau design : le match demandé s'affiche dès l'ouverture, sans
+    // Le match demandé s'affiche dès l'ouverture, sans
     // attendre la liste des matchs.
     final dejaLa = _selectedMatchId != null && _matches.isEmpty;
     if (_loading && !dejaLa) {

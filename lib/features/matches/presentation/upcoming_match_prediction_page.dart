@@ -1,6 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

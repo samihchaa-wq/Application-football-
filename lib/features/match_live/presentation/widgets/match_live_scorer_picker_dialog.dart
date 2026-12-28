@@ -31,7 +31,7 @@ Future<String?> pickMatchLiveScorer(
   String? clearChoiceLabel,
   IconData clearChoiceIcon = Icons.undo_outlined,
 
-  /// Nouveau design : une précision sous le choix supplémentaire, et ce qui est
+  /// Une précision sous le choix supplémentaire, et ce qui est
   /// choisi pour l'instant.
   String? extraChoiceDetail,
   String? selected,

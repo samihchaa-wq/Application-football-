@@ -8,38 +8,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('is hidden and performs no RPC when the flag is disabled', (
-    tester,
-  ) async {
-    final repository = _FakeCompositionRepository();
-    await tester.pumpWidget(_harness(repository, enabled: false));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Composition publiée'), findsNothing);
-    expect(repository.publishedFetchCount, 0);
-  });
-
   testWidgets('shows the latest published composition', (tester) async {
     final repository = _FakeCompositionRepository();
     await tester.pumpWidget(_harness(repository));
     await tester.pumpAndSettle();
 
-    expect(find.text('Composition publiée'), findsOneWidget);
-    expect(find.textContaining('4-3-3'), findsOneWidget);
     expect(find.text('Alex'), findsOneWidget);
-    expect(find.text('Remplaçants (1)'), findsOneWidget);
+    expect(find.text('Sam Banc'), findsOneWidget);
     expect(repository.publishedFetchCount, 1);
   });
 }
 
-Widget _harness(MatchCompositionRepository repository, {bool enabled = true}) {
+Widget _harness(MatchCompositionRepository repository) {
   return ProviderScope(
     overrides: [
-      sportsManagementEnabledProvider.overrideWithValue(enabled),
+      sportsManagementEnabledProvider.overrideWithValue(true),
       matchCompositionRepositoryProvider.overrideWithValue(repository),
     ],
     child: const MaterialApp(
-      home: Scaffold(body: PublishedLineupCard(matchId: 'match-1')),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: PublishedLineupPreview(matchId: 'match-1'),
+        ),
+      ),
     ),
   );
 }

@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 

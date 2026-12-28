@@ -1,11 +1,8 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
-import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -33,7 +30,6 @@ class HistoryImportPage extends ConsumerStatefulWidget {
 class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   HistoryEntryContext? _entry;
   HistoryImportBatch? _batch;
-  String? _fileName;
   String? _error;
   bool _loading = true;
   bool _importing = false;
@@ -76,7 +72,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       );
       setState(() {
         _batch = parsed;
-        _fileName = selected.name;
         _error = null;
         _result = null;
       });
@@ -84,7 +79,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       if (!mounted) return;
       setState(() {
         _batch = null;
-        _fileName = null;
         _error = error is FormatException
             ? 'Ce fichier n’a pas la bonne forme. Redemande-le à ton IA avec '
                 'le message copié.'
@@ -115,7 +109,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
             '${result.skipped} déjà '
             '${AppFormats.plural(result.skipped, 'présent')}.';
         _batch = null;
-        _fileName = null;
         _error = null;
       });
       nuitMot(context, _result!);

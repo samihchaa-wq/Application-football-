@@ -62,11 +62,6 @@ class HistoricalMatchResult {
     final round = championshipRound;
     return round == null ? 'Championnat' : 'Championnat · J$round';
   }
-
-  String get seasonName {
-    final startYear = date.month >= DateTime.july ? date.year : date.year - 1;
-    return '$startYear-${startYear + 1}';
-  }
 }
 
 class CalendarHistoryRepository {

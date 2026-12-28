@@ -2,19 +2,14 @@ import 'package:petit_filet/features/badges/presentation/badge_text_editor.dart'
 import 'package:petit_filet/features/badges/presentation/badge_threshold_editor.dart';
 import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/utils/name_compare.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/equal_height_column.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
-import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_image_editor.dart';
 import 'package:flutter/material.dart';
@@ -36,9 +31,6 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
   final _descController = TextEditingController();
   Uint8List? _badgeImageBytes;
   bool _creating = false;
-
-  /// Sous-onglet des badges mystères : Manuel (faux) ou Automatique (vrai).
-  bool _mysteryAutomatic = false;
 
   @override
   void dispose() {
@@ -104,146 +96,6 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
     }
   }
 
-  Widget _buildBadgeList(
-    BuildContext context,
-    AsyncValue<List<BadgeDef>> badgesAsync, {
-    required bool mystery,
-  }) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
-      children: [
-        if (mystery) ...[
-          _MysteryModeBar(
-            automatic: _mysteryAutomatic,
-            onChanged: (automatic) =>
-                setState(() => _mysteryAutomatic = automatic),
-          ),
-          const SizedBox(height: 10),
-        ],
-        badgesAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: PfProgressIndicator()),
-          ),
-          error: (e, _) => Text(humanizeError(e)),
-          data: (badges) {
-            final filtered = badges.where((badge) {
-              if (mystery != badge.isMystery) return false;
-              return !mystery ||
-                  badge.awardedAutomatically == _mysteryAutomatic;
-            }).toList();
-            if (mystery) {
-              filtered.sort((a, b) => compareBadgeNames(a.name, b.name));
-            }
-
-            if (filtered.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text('Aucun badge.'),
-              );
-            }
-
-            return EqualHeightColumn(
-              spacing: 8,
-              children: [
-                for (final badge in filtered) _buildBadgeCard(context, badge),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBadgeCard(BuildContext context, BadgeDef badge) {
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => showBadgeDetailSheet(
-          context,
-          badge,
-          onAward: () {
-            Navigator.of(context).pop();
-            showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              showDragHandle: true,
-              builder: (_) => _AwardSheet(badge: badge),
-            );
-          },
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              ExcludeSemantics(
-                child: BadgeEmblem(
-                  emoji: badge.emoji,
-                  imageUrl: badge.imageUrl,
-                  color: badge.color,
-                  baremeLabel: baremeLabelFor(
-                    badge.metric,
-                    badge.threshold,
-                  ),
-                  descriptor: badgeDescriptorFor(
-                    code: badge.code,
-                    metric: badge.metric,
-                    category: badge.category,
-                    name: badge.name,
-                  ),
-                  showStar: badge.hasStar,
-                  size: 81,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      badge.name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (badge.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(badge.description),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  BadgeImageEditorButton(
-                    badge: badge,
-                    compact: true,
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Libellé lu par le lecteur d'écran plus explicite que le mot affiché.
-  Widget _tabLabel(String label, String spoken) {
-    return Semantics(
-      label: spoken,
-      excludeSemantics: true,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(label, textAlign: TextAlign.center),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final badgesAsync = ref.watch(badgeCatalogProvider);
@@ -269,181 +121,6 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
         surImage: _editNewBadgeImage,
         surCree: _createBadge,
         relit: () => ref.invalidate(badgeCatalogProvider),
-      ),
-    );
-  }
-}
-
-/// Bande coupée en deux sous les onglets, visible dans « Mystères » :
-/// Manuel à gauche, Automatique à droite.
-class _MysteryModeBar extends StatelessWidget {
-  const _MysteryModeBar({required this.automatic, required this.onChanged});
-
-  final bool automatic;
-  final ValueChanged<bool> onChanged;
-
-  Widget _half(BuildContext context, String label, bool value) {
-    final selected = automatic == value;
-    return Expanded(
-      // Un nœud d'accessibilité par moitié : les deux libellés étaient
-      // fusionnés en un seul (« Manuel Automatique ») sans dire lequel
-      // était choisi.
-      child: Semantics(
-        container: true,
-        button: true,
-        selected: selected,
-        inMutuallyExclusiveGroup: true,
-        child: Material(
-          // Même apparence que les autres onglets sélectionnés de l'appli.
-          color: selected ? AppTheme.selectedSurface : Colors.transparent,
-          child: InkWell(
-            onTap: selected ? null : () => onChanged(value),
-            child: Container(
-              height: 40,
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                semanticsLabel: 'Badges mystères : $label',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: selected
-                          ? AppTheme.primaryBright
-                          : AppTheme.textSecondary,
-                    ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final border = Theme.of(context).colorScheme.outlineVariant;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: border),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          _half(context, 'Manuel', false),
-          Container(width: 1, height: 40, color: border),
-          _half(context, 'Automatique', true),
-        ],
-      ),
-    );
-  }
-}
-
-class _CreateBadgeCard extends StatelessWidget {
-  const _CreateBadgeCard({
-    required this.nameController,
-    required this.descController,
-    required this.imageBytes,
-    required this.creating,
-    required this.onEditImage,
-    required this.onCreate,
-  });
-
-  final TextEditingController nameController;
-  final TextEditingController descController;
-  final Uint8List? imageBytes;
-  final bool creating;
-  final VoidCallback onEditImage;
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasImage = imageBytes?.isNotEmpty == true;
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Illustration',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 10),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: nameController,
-                    builder: (context, _) => BadgeEmblem(
-                      emoji: '🏅',
-                      imageBytes: imageBytes,
-                      color: kCustomBadgeColorHex,
-                      descriptor: BadgeDescriptor(
-                        nameController.text.trim().isEmpty
-                            ? 'NOM DU BADGE'
-                            : nameController.text.trim().toUpperCase(),
-                      ),
-                      size: 92,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      onPressed: creating ? null : onEditImage,
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('Choisir et recadrer'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Information',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: nameController,
-              enabled: !creating,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nom du badge',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descController,
-              enabled: !creating,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: creating || !hasImage ? null : onCreate,
-                icon: creating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: PfProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add),
-                label: const Text('Créer le badge'),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

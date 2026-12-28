@@ -1,11 +1,8 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_history_view.dart';
 import 'package:petit_filet/features/preferences/data/preferences_repository.dart';
 import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
@@ -102,10 +99,6 @@ class _OptionalNotificationsCard extends ConsumerWidget {
         ref.watch(clubModuleEnabledProvider(ClubModule.badges));
     // Un appareil qui ne sait pas recevoir est déjà signalé par l'encadré du
     // haut : seules les cloches passent en gris ici.
-    final deviceNote =
-        ref.watch(_deviceReceptionProvider) == _DeviceReception.switchedOff
-            ? 'Coupées sur cet appareil'
-            : null;
 
     const marge = EdgeInsets.fromLTRB(14, 14, 14, 16);
     return NuitBulle(
@@ -448,12 +441,6 @@ final setNotificationsPausedProvider =
           );
         });
 
-/// Ce que la pause fait perdre aux membres, affiché tant qu'elle dure.
-const _pausedConsequence =
-    'Pendant la pause, rien n’est envoyé et rien n’est rangé dans '
-    'l’historique des membres : ils ne retrouveront pas ces messages '
-    'après la réactivation.';
-
 class _AdminResumeNotificationsCard extends ConsumerStatefulWidget {
   const _AdminResumeNotificationsCard();
 
@@ -533,7 +520,7 @@ class _EssentialNotificationsCardState
     extends ConsumerState<_EssentialNotificationsCard> {
   bool _busy = false;
 
-  /// Nouveau design : pourquoi l'activation n'a pas marché, sous
+  /// Pourquoi l'activation n'a pas marché, sous
   /// l'interrupteur.
   String? _faute;
 

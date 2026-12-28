@@ -55,7 +55,6 @@ extension _PageNuit on _StatsHubPageState {
                     _StatsSection.players => _PlayersPanel(
                         key: ValueKey(_resetGeneration),
                         period: _period,
-                        short: false,
                       ),
                     _StatsSection.team => SliverToBoxAdapter(
                         child: TeamStatisticsPanel(period: _period),
@@ -263,7 +262,7 @@ class _TableauNuitState extends State<_TableauNuit> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                PhotoMembre(profil: j.profileId, nom: nom, taille: 36),
+                PhotoMembre(profil: j.profileId, taille: 36),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

@@ -134,7 +134,7 @@ class BadgeEmblem extends StatelessWidget {
     final starry = isBallonDorBadgeColor(color);
     final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
         (sourceUrl != null && sourceUrl.isNotEmpty);
-    // Le nouveau design change l'écriture des écrans, pas celle des badges.
+    // L'écriture des écrans n'est pas celle des badges.
     final body = DefaultTextStyle.merge(
       style: TextStyle(fontFamily: 'Roboto'),
       child: BadgeEmblemBody(

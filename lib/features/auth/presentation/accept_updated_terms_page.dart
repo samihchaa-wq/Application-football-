@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/consent_fields.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -28,7 +27,7 @@ class _AcceptUpdatedTermsPageState
   bool _busy = false;
   bool _ageInitialized = false;
 
-  /// Touché trop tôt : ce qui manque s'écrit dessous (nouveau design).
+  /// Touché trop tôt : ce qui manque s'écrit dessous.
   bool _manque = false;
 
   @override
@@ -98,8 +97,6 @@ class _AcceptUpdatedTermsPageState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final canAccept = !_busy && _age != null && _accepted;
     // Première connexion : aucune version n'a encore été acceptée.
     final firstTime =
         ref.watch(authControllerProvider).profile?.termsVersion == null;

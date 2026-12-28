@@ -11,7 +11,7 @@ import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Le récap de l'année et la cérémonie du Ballon d'or, nouveau design.
+/// Le récap de l'année et la cérémonie du Ballon d'or.
 class _Votes implements CeremonyRepository {
   final recus = <String, String>{};
   bool panne = false;

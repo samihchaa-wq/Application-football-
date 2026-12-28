@@ -1,10 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -27,9 +23,8 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
   late final _usernameController =
       TextEditingController(text: widget.initialIdentifier);
   final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
 
-  /// Ce qui manque, sous chaque champ (nouveau design).
+  /// Ce qui manque, sous chaque champ.
   bool _manque = false;
 
   void _redessine(VoidCallback f) => setState(f);
@@ -62,28 +57,8 @@ class _AuthSignInPageState extends ConsumerState<AuthSignInPage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-    final error = authState.error;
     return _nuit(authState);
   }
-}
-
-/// Titre du bandeau d'erreur de connexion.
-@visibleForTesting
-String signInErrorTitle(String error) => error == 'Ce compte n’est pas actif.'
-    ? 'Accès refusé'
-    : 'Connexion impossible';
-
-/// Texte du bandeau, sans répéter son titre : « Connexion impossible » en
-/// titre suivi de « Connexion impossible. Vérifie ton identifiant… » disait
-/// deux fois la même chose.
-@visibleForTesting
-String signInErrorDetail(String error) {
-  final title = signInErrorTitle(error);
-  final repeated = '$title. ';
-  if (error.startsWith(repeated) && error.length > repeated.length) {
-    return error.substring(repeated.length);
-  }
-  return error;
 }
 
 /// Mot de passe oublié : un lien est envoyé à l'adresse e-mail confirmée du

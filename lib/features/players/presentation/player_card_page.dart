@@ -5,41 +5,25 @@ import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_secondary_tabs.dart';
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
-import 'package:petit_filet/core/widgets/pf_skeleton.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
 import 'package:petit_filet/features/badges/presentation/badge_detail_sheet.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
-import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/data/player_stat_ranking.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 part 'player_card_stats.dart';
-part 'player_card_matches.dart';
 part 'player_card_nuit.dart';
-
-const _display = 'Oswald';
 
 /// Fiche joueur, ouverte en touchant un nom dans le module Statistiques.
 ///
@@ -195,15 +179,6 @@ class _Hero extends ConsumerWidget {
   final String? profileId;
   final bool isGoalkeeper;
 
-  /// Le maillot remplit la largeur du bas du portrait, contrairement à
-  /// une photo détourée brute : ne pas décaler le prénom en analysant
-  /// l'ancien fond transparent à droite du cou. Seules les initiales
-  /// de repli, affichées en plus petit, demandent un petit ajustement.
-  double _photoClearRight() {
-    final url = photoUrl?.trim();
-    return url == null || url.isEmpty ? (1 - _heroInitialsScale) / 2 : 0.0;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nickname = this.nickname;
@@ -224,26 +199,6 @@ class _Hero extends ConsumerWidget {
     );
   }
 }
-
-/// Photo du joueur dans l'en-tête ; le badge arboré prend la même hauteur.
-const _heroPhotoSize = 96.0;
-
-/// Taille des initiales d'un joueur sans photo, par rapport à [_heroPhotoSize].
-const _heroInitialsScale = .84;
-
-/// Or, argent et bronze pour les trois premiers du club sur une statistique.
-const _gold = Color(0xFFB8860B);
-// Plus sombre que le blanc des autres rangs, pour que les deux ne se
-// confondent pas.
-const _silver = Color(0xFF7D8896);
-const _bronze = Color(0xFFA9652A);
-
-Color _medalColor(int? rank) => switch (rank) {
-      1 => _gold,
-      2 => _silver,
-      3 => _bronze,
-      _ => AppTheme.textPrimary,
-    };
 
 /// Matchs joués exigés pour figurer au classement des moyennes (% de
 /// victoires, buts par match) : sans ce seuil, un joueur venu une seule fois
@@ -278,9 +233,6 @@ class _BadgeSection extends ConsumerWidget {
 
   final String profileId;
 
-  static const _columns = 4;
-  static const _gap = 10.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badges = ref.watch(playerCardBadgesProvider(profileId));
@@ -314,98 +266,6 @@ void _openBadge(BuildContext context, ArmoireBadge badge) =>
       showLadder: false,
       showHolders: true,
     );
-
-class _BadgeTile extends StatelessWidget {
-  const _BadgeTile({required this.badge, required this.size});
-
-  final ArmoireBadge badge;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final def = badge.def;
-    return PfTapTarget(
-      semanticLabel: def.name,
-      onTap: () => _openBadge(context, badge),
-      child: Column(
-        children: [
-          BadgeEmblem(
-            emoji: def.emoji,
-            imageUrl: def.imageUrl,
-            color: def.color,
-            baremeLabel: baremeLabelFor(def.metric, badge.displayValue),
-            descriptor: badgeDescriptorFor(
-              code: def.code,
-              metric: def.metric,
-              category: def.category,
-              name: def.name,
-              year: badge.wonYear,
-            ),
-            showStar: def.hasStar,
-            starCount: badge.stars,
-            size: size,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            def.name,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.15,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-final _cardDecoration = BoxDecoration(
-  color: AppTheme.surface,
-  borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-  border: Border.all(color: AppTheme.outline.withValues(alpha: .4)),
-);
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text.toUpperCase(),
-      style: const TextStyle(
-        fontFamily: _display,
-        fontSize: 15,
-        letterSpacing: 1,
-        color: AppTheme.textSecondary,
-      ),
-    );
-  }
-}
-
-class _InlineNote extends StatelessWidget {
-  const _InlineNote(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration,
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(color: AppTheme.textFaint),
-      ),
-    );
-  }
-}
 
 class _Message extends StatelessWidget {
   const _Message({required this.title, required this.message});

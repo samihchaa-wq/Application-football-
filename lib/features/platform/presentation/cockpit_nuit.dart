@@ -1,6 +1,6 @@
 part of 'cockpit_views.dart';
 
-// Le poste de contrôle, nouveau design. Les états viennent des mêmes règles
+// Le poste de contrôle. Les états viennent des mêmes règles
 // que l'ancien ; un état se lit au dessin, pas seulement à la couleur.
 
 class GestEtat extends StatelessWidget {

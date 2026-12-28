@@ -12,13 +12,11 @@ import 'package:petit_filet/features/sports_management/data/match_availability_r
 import 'package:petit_filet/features/sports_management/domain/match_availability.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 class MatchAvailabilitySelector extends ConsumerStatefulWidget {
   const MatchAvailabilitySelector({
@@ -152,7 +150,6 @@ class _MatchAvailabilitySelectorState
             _AvailabilityPanel(
               availability: value,
               saving: _saving,
-              compact: widget.compact,
               embeddedOnDark: widget.embeddedOnDark,
               onAvailable: () =>
                   _selectStatus(value, MatchAvailabilityStatus.available),
@@ -163,9 +160,6 @@ class _MatchAvailabilitySelectorState
                 '/matches/${widget.matchId}/lineup?section=effectif',
               ),
               onOpenComposition: () {
-                // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
-                // débloque sur iPhone.
-                primeStadiumVideo();
                 context.push(
                   '/matches/${widget.matchId}/lineup?section=composition',
                 );
@@ -335,7 +329,6 @@ class _AvailabilityPanel extends StatelessWidget {
     required this.availability,
     required this.saving,
     required this.embeddedOnDark,
-    this.compact = false,
     required this.onAvailable,
     required this.onAbsent,
     this.showManageShortcut = false,
@@ -346,7 +339,7 @@ class _AvailabilityPanel extends StatelessWidget {
   final MatchAvailability availability;
   final bool saving;
   final bool embeddedOnDark;
-  final bool compact;
+
   final VoidCallback onAvailable;
   final VoidCallback onAbsent;
   final bool showManageShortcut;
@@ -355,12 +348,10 @@ class _AvailabilityPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final selectedAvailable =
         availability.status == MatchAvailabilityStatus.available;
     final selectedAbsent =
         availability.status == MatchAvailabilityStatus.absent;
-    const secondary = AppTheme.textSecondary;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -416,132 +407,6 @@ class _AvailabilityPanel extends StatelessWidget {
   }
 }
 
-/// Un des deux choix Présent / Absent, comme sur l'ancienne version de
-/// l'appli : fond translucide + icône + texte blanc quand il n'est pas choisi
-/// (le fond noir des boutons à contour jurait sur la carte colorée), aplat
-/// vert ou rouge profond, texte blanc, quand il l'est.
-///
-/// Le thème peint un dégradé rouge sur tous les boutons pleins, qui écrasait
-/// le vert de « Présent » : [PfButtonStyles.solid] le remplace par un aplat.
-class _AvailabilityChoice extends StatelessWidget {
-  const _AvailabilityChoice({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.solid,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-
-  /// Couleur de l'icône quand le bouton n'est pas choisi.
-  final Color color;
-
-  /// Aplat quand le bouton est choisi.
-  final Color solid;
-  final bool selected;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    if (selected) {
-      return FilledButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon),
-        label: Text(label),
-        style: PfButtonStyles.solid(solid, foreground: Colors.white),
-      );
-    }
-    return OutlinedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(label),
-      style: OutlinedButton.styleFrom(
-        backgroundColor: Colors.white.withValues(alpha: .08),
-        foregroundColor: AppTheme.textPrimary,
-        iconColor: color,
-        side: BorderSide(color: Colors.white.withValues(alpha: .22)),
-      ),
-    );
-  }
-}
-
-/// Bouton « Présent » ou « Absent » de la ligne serrée du calendrier. Même logique que
-/// [_AvailabilityChoice] : translucide quand il n'est pas choisi, aplat vert
-/// ou rouge profond quand il l'est.
-class _CompactAvailabilityChoice extends StatelessWidget {
-  const _CompactAvailabilityChoice({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.solid,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color color;
-  final Color solid;
-  final bool selected;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      enabled: onPressed != null,
-      child: SizedBox(
-        height: 40,
-        child: Material(
-          color: selected ? solid : Colors.white.withValues(alpha: .08),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: BorderSide(
-              color: selected ? solid : Colors.white.withValues(alpha: .22),
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 20,
-                        color: selected ? Colors.white : color,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w400,
-                            ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Rappel affiché à la place des boutons quand le match tombe dans une période
 /// d'indisponibilité déclarée par le joueur.
 class _DeclaredUnavailabilityCard extends StatelessWidget {
@@ -552,12 +417,11 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
 
   final MatchAvailability availability;
 
-  /// Nouveau design : sans son propre fond.
+  /// Sans son propre fond.
   final bool nue;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final starts = availability.unavailabilityStartsOn;
     final ends = availability.unavailabilityEndsOn;
     final period = starts == null || ends == null

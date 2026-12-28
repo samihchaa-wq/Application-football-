@@ -15,8 +15,6 @@ class _EffectifAvatarColumn extends StatelessWidget {
     this.draggable = false,
     this.onAccept,
     this.onRemoveGuest,
-    this.onShowInfo,
-    this.onRelanceAll,
     this.onRelance,
     this.countCoachApart = true,
   });
@@ -30,8 +28,7 @@ class _EffectifAvatarColumn extends StatelessWidget {
   final bool draggable;
   final ValueChanged<ConvocationPlayer>? onAccept;
   final ValueChanged<ConvocationPlayer>? onRemoveGuest;
-  final ValueChanged<ConvocationPlayer>? onShowInfo;
-  final VoidCallback? onRelanceAll;
+
   final ValueChanged<ConvocationPlayer>? onRelance;
 
   /// « 12 + coach » n'a de sens que là où les places comptent (convoqués).
@@ -66,7 +63,6 @@ class _EffectifAvatarColumn extends StatelessWidget {
             _EffectifTapSelection.clear();
           },
           builder: (context, candidates, rejected) {
-            final highlightedTarget = candidates.isNotEmpty || canTapTarget;
             // Le groupe où le joueur est déjà n'est pas une destination.
             final ailleurs = !players.any(
               (p) => p.participantId == selectedPlayer?.participantId,
@@ -112,103 +108,6 @@ class _EffectifAvatarColumn extends StatelessWidget {
   }
 }
 
-class _EffectifAvatarGrid extends StatelessWidget {
-  const _EffectifAvatarGrid({
-    required this.players,
-    required this.color,
-    required this.locked,
-    required this.draggable,
-    this.onRemoveGuest,
-    this.onShowInfo,
-    this.onRelance,
-  });
-
-  final List<ConvocationPlayer> players;
-  final Color color;
-  final bool locked;
-  final bool draggable;
-  final ValueChanged<ConvocationPlayer>? onRemoveGuest;
-  final ValueChanged<ConvocationPlayer>? onShowInfo;
-  final ValueChanged<ConvocationPlayer>? onRelance;
-
-  Color _playerColor(ConvocationPlayer player) =>
-      switch (player.availabilityStatus) {
-        'available' => _effectifConvokedColor,
-        'absent' => _effectifAbsentColor,
-        'no_response' => _effectifNoResponseColor,
-        _ => color,
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    return EffectifAvatarGrid(
-      children: [
-        for (final player in players)
-          _playerCell(context, player, _playerColor(player)),
-      ],
-    );
-  }
-
-  Widget _playerCell(
-    BuildContext context,
-    ConvocationPlayer player,
-    Color playerColor,
-  ) {
-    final owner = context.findAncestorStateOfType<_AdminSquadPlanPageState>();
-    return ValueListenableBuilder<ConvocationPlayer?>(
-      valueListenable: _EffectifTapSelection.selectedPlayer,
-      builder: (context, _, __) {
-        final selectedPlayer = owner == null
-            ? null
-            : _EffectifTapSelection.selectedFor(
-                owner: owner,
-                matchId: owner._selectedMatchId,
-              );
-        final selected = selectedPlayer?.participantId == player.participantId;
-        final onTap = player.isGuest
-            ? (onRemoveGuest == null ? null : () => onRemoveGuest!(player))
-            : locked || owner == null
-                ? null
-                : () => _EffectifTapSelection.toggle(
-                      owner: owner,
-                      matchId: owner._selectedMatchId,
-                      player: player,
-                    );
-
-        final reminder = owner?._reminders?.playerFor(player.seasonPlayerId);
-        final tile = _EffectifAvatarPlayerTile(
-          key: ValueKey('effectif-player-${player.participantId}'),
-          player: player,
-          photoUrl: player.photoUrl,
-          color: playerColor,
-          selected: selected,
-          onTap: onTap,
-          onRelance: (player.isGuest || onRelance == null)
-              ? null
-              : () => onRelance!(player),
-          manualReminderCount: reminder?.manualReminderCount ?? 0,
-        );
-
-        Widget content = Semantics(
-          // Pas « bouton » si la case en contient un autre (« Relancer ») :
-          // un lecteur d'écran ne lit pas un bouton dans un bouton.
-          button: onTap != null && (player.isGuest || onRelance == null),
-          hint:
-              onShowInfo == null ? null : 'Touche pour sélectionner le joueur',
-          child: tile,
-        );
-
-        // Le coach ne se déplace pas d'une colonne à l'autre : il n'y a
-        // aucune décision d'effectif à prendre pour lui, sa réponse décide.
-        if (draggable && !player.isGuest && !player.isCoach) {
-          content = _deplacable(context, player, tile: tile, child: content);
-        }
-        return content;
-      },
-    );
-  }
-}
-
 Widget _deplacable(
   BuildContext context,
   ConvocationPlayer player, {
@@ -228,82 +127,4 @@ Widget _deplacable(
     onDraggableCanceled: (_, __) => autoScroll.stop(),
     child: child,
   );
-}
-
-class _EffectifAvatarPlayerTile extends StatelessWidget {
-  const _EffectifAvatarPlayerTile({
-    super.key,
-    required this.player,
-    required this.photoUrl,
-    required this.color,
-    required this.selected,
-    this.onTap,
-    this.onRelance,
-    this.manualReminderCount = 0,
-  });
-
-  final ConvocationPlayer player;
-  final String? photoUrl;
-  final Color color;
-  final bool selected;
-  final VoidCallback? onTap;
-  final VoidCallback? onRelance;
-
-  /// Nombre de relances faites par un admin pour ce match, affiché en petit
-  /// sur la cloche. Rien n'est affiché tant qu'il vaut zéro.
-  final int manualReminderCount;
-
-  @override
-  Widget build(BuildContext context) {
-    return EffectifPlayerTile(
-      photoUrl: photoUrl,
-      name: player.shortName,
-      lastName: player.lastName,
-      isGoalkeeper: player.isGoalkeeper,
-      isCoach: player.isCoach,
-      color: color,
-      selected: selected,
-      selectionColor: AppTheme.accent,
-      onTap: onTap,
-      trailing: player.isGuest && onTap != null
-          ? Padding(
-              padding: const EdgeInsets.only(left: 2),
-              child: Icon(Icons.close, size: 13, color: color),
-            )
-          : onRelance != null
-              ? Tooltip(
-                  message: manualReminderCount > 0
-                      ? 'Relancer ${player.displayName} '
-                          '(déjà $manualReminderCount fois)'
-                      : 'Relancer ${player.displayName}',
-                  child: InkResponse(
-                    onTap: onRelance,
-                    radius: 15,
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      // Le nombre de relances, lisible, à droite de la cloche.
-                      // Rien tant que le joueur n'a pas été relancé.
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.notifications_active_outlined,
-                            size: 14,
-                            color: color,
-                          ),
-                          if (manualReminderCount > 0) ...[
-                            const SizedBox(width: 2),
-                            Text(
-                              '$manualReminderCount',
-                              style: TextStyle(fontSize: 13, color: color),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                )
-              : null,
-    );
-  }
 }

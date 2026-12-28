@@ -4,7 +4,7 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/widgets/kit_pattern_paint.dart';
 import 'package:flutter/material.dart';
 
-/// Le tour du maillot, dans le nouveau design.
+/// Le tour du maillot.
 enum TourMaillot {
   /// Fiche du match : sombre et épais, avec une ombre sur le côté.
   epais,
@@ -74,7 +74,6 @@ class _KitJerseyPainter extends CustomPainter {
   /// illustrations).
   final Rect cadre;
 
-  /// Vide : l'ancien design.
   final TourMaillot? tour;
 
   final Color body;

@@ -94,12 +94,6 @@ enum InvoiceBlocker {
         'club_deleted' => clubDeleted,
         _ => null,
       };
-
-  String get label => switch (this) {
-        seller => 'En attente de tes coordonnées (dont le SIRET)',
-        buyerAddress => 'En attente de l’adresse du club',
-        clubDeleted => 'Club supprimé : facture à écarter',
-      };
 }
 
 /// Coordonnées du vendeur imprimées sur la facture.

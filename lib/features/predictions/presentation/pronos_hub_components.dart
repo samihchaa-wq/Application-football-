@@ -2,21 +2,14 @@ part of 'pronos_hub_page.dart';
 
 enum _LbCol { name, pronos, first, second, points }
 
-const _leaderboardValueFlex = 10;
-const _leaderboardPointsFlex = 12;
-
 class _LeaderboardCard extends ConsumerStatefulWidget {
   const _LeaderboardCard({
     required this.entries,
-    this.onRefresh,
-    this.badgeSize,
     this.previousSeason = false,
   });
 
   final bool previousSeason;
   final List<LeaderboardEntry> entries;
-  final Future<void> Function()? onRefresh;
-  final double? badgeSize;
 
   /// Score affiché : les points de pronostic de match, affichés sur une base 100 (8,04 → 804).
   double points(LeaderboardEntry entry) => entry.matchPoints;
@@ -121,125 +114,6 @@ class _LeaderboardCardState extends ConsumerState<_LeaderboardCard> {
             },
           ),
       ],
-    );
-  }
-}
-
-StickyTableRow _leaderboardRow(
-  BuildContext context, {
-  required int rank,
-  required String name,
-  required String? profileId,
-  required String pronosValue,
-  required String firstValue,
-  required String secondValue,
-  required String points,
-  required bool isCurrentUser,
-  double? badgeSize,
-}) {
-  final valueStyle = pfTableCellTextStyle(context);
-
-  Widget pinned = Padding(
-    padding: pfTablePinnedRowPadding,
-    child: Row(
-      children: [
-        PfTableRankCell(rank: rank, color: AppTheme.textSecondary),
-        Expanded(
-          child: NameWithBadges(
-            profileId: profileId,
-            name: name,
-            badgeSize: badgeSize,
-            alignBadgesEnd: true,
-          ),
-        ),
-      ],
-    ),
-  );
-  // Le classement ne connaît que le compte : la fiche retrouve le joueur
-  // d'effectif qui y est rattaché.
-  if (profileId != null) {
-    pinned = PlayerCardLink(
-      playerKey: (profileId: profileId, fullName: '', isGoalkeeper: false),
-      child: pinned,
-    );
-  }
-
-  Widget scrollable = Padding(
-    padding: pfTableScrollableRowPadding,
-    child: Row(
-      children: [
-        Expanded(
-          flex: _leaderboardValueFlex,
-          child: Text(
-            pronosValue,
-            textAlign: TextAlign.center,
-            style: valueStyle,
-          ),
-        ),
-        Expanded(
-          flex: _leaderboardValueFlex,
-          child: Text(
-            firstValue,
-            textAlign: TextAlign.center,
-            style: valueStyle,
-          ),
-        ),
-        Expanded(
-          flex: _leaderboardValueFlex,
-          child: Text(
-            secondValue,
-            textAlign: TextAlign.center,
-            style: valueStyle,
-          ),
-        ),
-        Expanded(
-          flex: _leaderboardPointsFlex,
-          child: Text(points, textAlign: TextAlign.center, style: valueStyle),
-        ),
-      ],
-    ),
-  );
-
-  if (isCurrentUser) {
-    final accent = Theme.of(context).colorScheme.secondary;
-    pinned = DecoratedBox(
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: .14),
-        border: Border(left: BorderSide(color: accent, width: 4)),
-      ),
-      child: pinned,
-    );
-    scrollable = DecoratedBox(
-      decoration: BoxDecoration(color: accent.withValues(alpha: .14)),
-      child: scrollable,
-    );
-  }
-
-  return StickyTableRow(pinned: pinned, scrollable: scrollable);
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({
-    required this.title,
-    this.message,
-  });
-
-  final String title;
-  final String? message;
-
-  @override
-  Widget build(BuildContext context) {
-    // Défile si le texte agrandi dépasse un petit écran.
-    return Card(
-      child: Center(
-        child: SingleChildScrollView(
-          child: PfEmptyState(
-            icon: Icons.scoreboard_outlined,
-            title: title,
-            message: message,
-          ),
-        ),
-      ),
     );
   }
 }

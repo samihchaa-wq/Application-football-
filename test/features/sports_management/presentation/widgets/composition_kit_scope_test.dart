@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,7 +29,7 @@ void main() {
           home: Scaffold(
               body: MatchCompositionKitScope(
         matchId: 'ancien-match',
-        child: PlayerAvatar(photoUrl: null, name: 'Alex', size: 58),
+        child: PlayerAvatar(photoUrl: null, size: 58),
       ))),
     ));
     expect(find.byKey(const ValueKey('composition-kit-field')), findsNothing);
@@ -63,10 +63,9 @@ void main() {
             kit: kit,
             child: const Column(
               children: [
-                PlayerAvatar(photoUrl: null, name: 'Alex', size: 58),
+                PlayerAvatar(photoUrl: null, size: 58),
                 PlayerAvatar(
                   photoUrl: null,
-                  name: 'Camille',
                   isGoalkeeper: true,
                   size: 58,
                 ),
@@ -103,7 +102,6 @@ void main() {
                 kit: home,
                 child: const PlayerAvatar(
                   photoUrl: null,
-                  name: 'Alex',
                   size: 58,
                 ),
               ),
@@ -111,7 +109,6 @@ void main() {
                 kit: away,
                 child: const PlayerAvatar(
                   photoUrl: null,
-                  name: 'Camille',
                   size: 58,
                 ),
               ),
@@ -132,7 +129,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: PlayerAvatar(photoUrl: null, name: 'Alex', size: 58),
+          body: PlayerAvatar(photoUrl: null, size: 58),
         ),
       ),
     );

@@ -117,8 +117,11 @@ Future<void> _montrer(
 Future<void> _chargerPolices() async {
   for (final (famille, fichiers) in [
     (
-      'Oswald',
-      ['Oswald-Light', 'Oswald-Regular', 'Oswald-Medium', 'Oswald-Bold']
+      'SofiaSansCondensed',
+      [
+        for (final e in ['Regular', 'Medium', 'SemiBold'])
+          'SofiaSansCondensed-$e',
+      ]
     ),
     ('Roboto', ['Roboto-Regular']),
   ]) {

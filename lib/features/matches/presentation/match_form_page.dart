@@ -1,8 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
-import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
@@ -13,8 +11,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -29,13 +25,10 @@ import 'package:petit_filet/features/matches/domain/match_meeting.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
@@ -376,7 +369,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _suggestOdds();
   }
 
-  /// Le même formulaire, les mêmes réglages, dans le nouveau design.
+  /// Le même formulaire, les mêmes réglages.
   Widget _nuit({
     required bool sportsEnabled,
     required List<Map<String, dynamic>> opponents,
@@ -514,84 +507,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         ],
       ),
     );
-  }
-
-  Future<void> _createOpponent() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: controller.dispose,
-        child: PfDialogue(
-          scrollable: true,
-          title: const Text('Nouvel adversaire'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Nom'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Créer'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    final trimmedName = name.trim();
-    final alreadyExists = ref
-        .read(matchesControllerProvider)
-        .opponents
-        .any((opponent) => opponent['name']?.toString() == trimmedName);
-    if (alreadyExists) {
-      final createAnyway = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => PfDialogue(
-              scrollable: true,
-              title: const Text('Adversaire déjà existant'),
-              content: Text(
-                'Une équipe nommée «\u00A0$trimmedName\u00A0» existe déjà. '
-                'Tu peux quand même créer un nouvel adversaire avec exactement le même nom.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Annuler'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Créer quand même'),
-                ),
-              ],
-            ),
-          ) ??
-          false;
-      if (!createAnyway || !mounted) return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    final created = await ref
-        .read(matchesControllerProvider.notifier)
-        .createOpponent(trimmedName);
-    if (!mounted) return;
-    final error = created.error;
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-    final id = created.id;
-    if (id == null) return;
-    setState(() {
-      _isInternal = false;
-      if (_matchType == 'entre_nous') _matchType = 'championnat';
-      _opponentId = id;
-    });
-    await _suggestOdds();
   }
 
   Future<void> _pickDate() async {
@@ -882,12 +797,4 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  String _formatDate(DateTime value) =>
-      '${value.day.toString().padLeft(2, '0')}/'
-      '${value.month.toString().padLeft(2, '0')}/${value.year}';
-
-  String _formatTime(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}:'
-      '${value.minute.toString().padLeft(2, '0')}';
 }

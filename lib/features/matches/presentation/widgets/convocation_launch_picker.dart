@@ -1,9 +1,7 @@
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
@@ -140,68 +138,5 @@ class ConvocationLaunchPicker extends StatelessWidget {
 
     onCustomAtChanged(picked);
     onModeChanged(ConvocationLaunchMode.custom);
-  }
-
-  String _formatDate(DateTime value) =>
-      '${value.day.toString().padLeft(2, '0')}/'
-      '${value.month.toString().padLeft(2, '0')}/${value.year}';
-
-  String _formatTime(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}:'
-      '${value.minute.toString().padLeft(2, '0')}';
-
-  String _formatDateTime(DateTime value) =>
-      '${_formatDate(value)} à ${_formatTime(value)}';
-}
-
-class _ChoiceButton extends StatelessWidget {
-  const _ChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
-    this.semanticLabel,
-  });
-
-  final String? semanticLabel;
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        selected: selected,
-        inMutuallyExclusiveGroup: true,
-        child: _button(context),
-      ),
-    );
-  }
-
-  Widget _button(BuildContext context) {
-    final style = ButtonStyle(
-      padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      ),
-      textStyle: WidgetStateProperty.all(
-        const TextStyle(fontWeight: FontWeight.w400, fontSize: 13),
-      ),
-    );
-    if (selected) {
-      // Texte blanc par défaut du bouton : l'orange sur fond rouge était
-      // quasi illisible (contraste inférieur à 3:1).
-      return FilledButton(
-        style: style,
-        onPressed: enabled ? onPressed : null,
-        child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: enabled ? onPressed : null,
-      child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
-    );
   }
 }

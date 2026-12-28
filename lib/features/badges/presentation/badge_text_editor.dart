@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -72,7 +71,7 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
     return !_saving && name.isNotEmpty && changed;
   }
 
-  /// Nouveau design : rien de changé, la feuille se ferme.
+  /// Rien de changé, la feuille se ferme.
   void _valide() {
     if (_name.text.trim().isEmpty) return;
     _canSave ? _save() : Navigator.of(context).pop();

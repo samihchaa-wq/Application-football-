@@ -12,7 +12,7 @@ import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 
-/// Les Statistiques du nouveau design : tri, rangs, panne, page Équipe.
+/// Les Statistiques : tri, rangs, panne, page Équipe.
 class _Compte extends Fake implements AuthRepository {
   @override
   Stream<Never> get authStateChanges => const Stream.empty();

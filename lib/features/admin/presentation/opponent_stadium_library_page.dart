@@ -1,29 +1,20 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
-import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 class OpponentStadiumLibraryPage extends ConsumerStatefulWidget {
   const OpponentStadiumLibraryPage({
     super.key,
-    this.embedded = false,
     this.onglets,
   });
 
-  /// Dans l'écran « Équipes et stades » : pas de barre de titre propre.
-  final bool embedded;
-
-  /// Nouveau design : les onglets de cet écran, en haut de la page.
+  /// Les onglets de cet écran, en haut de la page.
   final Widget? onglets;
 
   @override
@@ -357,7 +348,7 @@ class _OpponentStadiumDraft {
     required this.address,
   }) : supprime = false;
 
-  /// Nouveau design : supprimer est dans la feuille.
+  /// Supprimer est dans la feuille.
   const _OpponentStadiumDraft.supprime()
       : name = '',
         stadiumName = null,

@@ -1,6 +1,6 @@
 part of 'season_wrapped_share_sheet.dart';
 
-/// La fiche de l'année, nouveau design : la même à l'écran et dans l'image
+/// La fiche de l'année : la même à l'écran et dans l'image
 /// partagée. Toutes les lignes ont la même taille.
 class FicheAnneeNuit extends StatelessWidget {
   const FicheAnneeNuit({

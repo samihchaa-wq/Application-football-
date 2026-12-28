@@ -125,13 +125,10 @@ void main() {
     expect(billing.payments.single.refundableCents, 5000);
     expect(billing.payments.single.refundableByCard, isTrue);
     expect(billing.refunds.single.creditNoteNumber, 'AV-2026-0001');
-    expect(billing.grants.single.durationLabel, '15 j');
     expect(billing.grants.single.trialExtension, isTrue);
   });
 
-  test('durées et montants lisibles', () {
-    expect(formatGrantDuration(3, 0), '3 mois');
-    expect(formatGrantDuration(1, 15), '1 mois et 15 j');
+  test('montants lisibles', () {
     expect(centsToInput(7900), '79');
     expect(centsToInput(7505), '75,05');
   });

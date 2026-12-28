@@ -21,7 +21,7 @@ class ConsentFields extends StatelessWidget {
     this.manqueContrat,
   });
 
-  /// Sous chaque choix, ce qui manque (nouveau design).
+  /// Sous chaque choix, ce qui manque.
   final String? manqueAge;
   final String? manqueAccord;
   final String? manqueContrat;

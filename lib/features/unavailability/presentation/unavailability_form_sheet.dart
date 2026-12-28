@@ -1,13 +1,11 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const _reasonMaxLength = 200;
@@ -42,7 +40,7 @@ class _UnavailabilityFormSheetState
   bool _saving = false;
   String? _error;
 
-  /// Nouveau design : la date à choisir, le mois prend la place du formulaire
+  /// La date à choisir, le mois prend la place du formulaire
   /// (vrai : premier jour, faux : dernier).
   bool? _choisit;
 
@@ -55,30 +53,6 @@ class _UnavailabilityFormSheetState
   void dispose() {
     _reason.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate({required bool isStart}) async {
-    final initial = isStart ? _startsOn : _endsOn;
-    final first = isStart ? _today : _startsOn;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: _today.add(const Duration(days: 366)),
-      helpText: isStart ? 'Premier jour d’absence' : 'Dernier jour d’absence',
-      cancelText: 'Annuler',
-      confirmText: 'Choisir',
-    );
-    if (picked == null) return;
-    setState(() {
-      if (isStart) {
-        _startsOn = picked;
-        if (_endsOn.isBefore(_startsOn)) _endsOn = _startsOn;
-      } else {
-        _endsOn = picked;
-      }
-      _error = null;
-    });
   }
 
   Future<void> _save() async {
@@ -218,34 +192,7 @@ class _UnavailabilityFormSheetState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isEditing = widget.existing != null;
     return _nuit(isEditing);
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final DateTime value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-        ),
-        child: Text(formatUnavailabilityDay(value)),
-      ),
-    );
   }
 }

@@ -1,31 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-
-/// Le motif de fond d'un écran. Il occupe la surface que le contenu laisse
-/// libre : c'est lui qui empêche les écrans de paraître vides.
-enum WrappedMotif {
-  /// Bandes obliques, comme un maillot.
-  stripes,
-
-  /// Trame de points, comme une impression de presse.
-  halftone,
-
-  /// Rayons partant d'un coin : le motif le plus festif.
-  rays,
-
-  /// Quadrillage de terrain.
-  grid,
-
-  /// Halo de couleur en haut à droite et arcs de terrain en bas : le fond
-  /// unique du récap.
-  glow,
-
-  /// De grands disques translucides : les écrans en couleurs vives.
-  blobs,
-}
 
 /// L'habillage d'un écran : fond, couleur des chiffres, motif.
 ///
@@ -34,348 +9,24 @@ enum WrappedMotif {
 /// marque les moments forts.
 class WrappedSkin {
   const WrappedSkin({
-    required this.background,
-    required this.figure,
     required this.text,
-    required this.muted,
-    required this.badge,
-    required this.badgeText,
-    required this.motif,
-    required this.motifColor,
   });
 
-  final List<Color> background;
-  final Color figure;
   final Color text;
-  final Color muted;
-  final Color badge;
-  final Color badgeText;
-  final WrappedMotif motif;
-  final Color motifColor;
-
-  static const WrappedSkin night = WrappedSkin(
-    background: [Color(0xFF0B1118), Color(0xFF141C27)],
-    figure: AppTheme.defaultAccent,
-    text: AppTheme.textPrimary,
-    muted: Color(0xFF93A0AF),
-    badge: AppTheme.defaultAccent,
-    badgeText: AppTheme.background,
-    motif: WrappedMotif.glow,
-    motifColor: AppTheme.defaultAccent,
-  );
 
   static const WrappedSkin royal = WrappedSkin(
-    background: [AppTheme.surfaceHero, Color(0xFF24191F)],
-    figure: AppTheme.textPrimary,
     text: AppTheme.textPrimary,
-    muted: Color(0xFFC6CDD5),
-    badge: AppTheme.defaultAccent,
-    badgeText: AppTheme.background,
-    motif: WrappedMotif.stripes,
-    motifColor: Color(0x1AFFFFFF),
   );
 
   /// L'inversion : fond rouge clair, encre anthracite. Réservée aux écrans qu'on
   /// veut faire claquer.
   static const WrappedSkin flash = WrappedSkin(
-    background: [AppTheme.defaultAccent, Color(0xFFFFA3AD)],
-    figure: AppTheme.background,
     text: AppTheme.background,
-    muted: Color(0xCC101418),
-    badge: AppTheme.background,
-    badgeText: AppTheme.defaultAccent,
-    motif: WrappedMotif.rays,
-    motifColor: Color(0x0F101418),
   );
 
   static WrappedSkin get deep => WrappedSkin(
-        background: [Color(0xFF101418), Color(0xFF252D35)],
-        figure: AppTheme.reward,
         text: AppTheme.textPrimary,
-        muted: AppTheme.textFaint,
-        badge: AppTheme.reward,
-        badgeText: AppTheme.background,
-        motif: WrappedMotif.grid,
-        motifColor: Color(0x1AFFD84A),
       );
-
-  static WrappedSkin _vivid(
-    List<Color> background, {
-    Color text = const Color(0xFFFFFFFF),
-    Color? badgeText,
-  }) =>
-      WrappedSkin(
-        background: background,
-        figure: text,
-        text: text,
-        muted: text.withValues(alpha: .78),
-        badge: text,
-        badgeText: badgeText ?? background.first,
-        motif: WrappedMotif.blobs,
-        motifColor: text,
-      );
-
-  /// Violet et magenta : l'ouverture et la clôture.
-  static final WrappedSkin violet =
-      _vivid(const [Color(0xFF4B1FA8), Color(0xFFC11C9A)]);
-
-  /// Bleu électrique.
-  static final WrappedSkin bleu =
-      _vivid(const [Color(0xFF0A33E8), Color(0xFF0089D0)]);
-
-  /// Orange et rouge feu.
-  static final WrappedSkin feu =
-      _vivid(const [Color(0xFFFF5A1F), Color(0xFFD90429)]);
-
-  /// Vert pelouse.
-  static final WrappedSkin pelouse =
-      _vivid(const [Color(0xFF0A5C45), Color(0xFF12A05B)]);
-
-  /// Rose et indigo.
-  static final WrappedSkin rose =
-      _vivid(const [Color(0xFFFF2E93), Color(0xFF6B2BF2)]);
-
-  /// Or : seul écran à l'encre sombre.
-  static final WrappedSkin or = _vivid(
-    const [Color(0xFFFFC21A), Color(0xFFFF7A00)],
-    text: const Color(0xFF26160A),
-    badgeText: const Color(0xFFFFC21A),
-  );
-
-  /// Les couleurs tournent d'un écran à l'autre : elles sont fortes, mais la
-  /// même police, la même grille et les mêmes formes les tiennent ensemble.
-  static List<WrappedSkin> get palette => [bleu, feu, pelouse, rose, or];
-
-  /// L'habillage du n-ième écran : violet au début et à la fin, les couleurs
-  /// vives entre les deux.
-  static WrappedSkin forSlide(int index, int count) {
-    if (index == 0 || index == count - 1) return violet;
-    final colours = palette;
-    return colours[(index - 1) % colours.length];
-  }
-}
-
-/// Typographie du bilan : une seule condensée, déclinée.
-abstract final class WrappedType {
-  static const String display = 'Oswald';
-
-  /// La graisse la plus fine de la police. Les versions plus grasses tassaient
-  /// les lettres d'une police déjà condensée : sur le téléphone, une phrase
-  /// entière finissait en bloc noir.
-  static const FontWeight _fine = FontWeight.w300;
-
-  /// Un cran au-dessus, pour ce qui doit tenir tête au fond : les chiffres
-  /// géants et les pastilles de classement.
-  static const FontWeight _pleine = FontWeight.w400;
-
-  static TextStyle label(Color color, {double size = 13}) => TextStyle(
-        fontFamily: display,
-        fontSize: size,
-        height: 1.2,
-        letterSpacing: 2.2,
-        fontWeight: _fine,
-        color: color,
-      );
-
-  /// Le titre en haut d'un écran : il annonce ce qu'on regarde, il se lit de
-  /// loin et pas à la loupe.
-  static TextStyle heading(Color color, {double size = 28}) => TextStyle(
-        fontFamily: display,
-        fontSize: size,
-        height: 1.1,
-        letterSpacing: 1.2,
-        fontWeight: _fine,
-        color: color,
-      );
-
-  static TextStyle title(Color color, {double size = 40}) => TextStyle(
-        fontFamily: display,
-        fontSize: size,
-        height: 1,
-        letterSpacing: -.2,
-        fontWeight: _pleine,
-        color: color,
-      );
-
-  static TextStyle figure(Color color, {double size = 180}) => TextStyle(
-        fontFamily: display,
-        fontSize: size,
-        height: .82,
-        letterSpacing: -4,
-        fontWeight: _pleine,
-        color: color,
-      );
-
-  static TextStyle body(Color color, {double size = 15}) => TextStyle(
-        fontFamily: display,
-        fontSize: size,
-        height: 1.35,
-        fontWeight: _fine,
-        color: color,
-      );
-}
-
-/// Le fond d'un écran : dégradé et motif.
-class WrappedBackdrop extends StatelessWidget {
-  const WrappedBackdrop({super.key, required this.skin, required this.child});
-
-  final WrappedSkin skin;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: skin.background,
-        ),
-      ),
-      child: CustomPaint(
-        painter: _MotifPainter(motif: skin.motif, color: skin.motifColor),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Un voile en bas de page : sans lui, la légende se confond avec
-            // le motif du fond.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 240,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        skin.background.last.withValues(alpha: 0),
-                        skin.background.last.withValues(alpha: .25),
-                        skin.background.last.withValues(alpha: .40),
-                      ],
-                      stops: const [0, .55, 1],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MotifPainter extends CustomPainter {
-  const _MotifPainter({required this.motif, required this.color});
-
-  final WrappedMotif motif;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    switch (motif) {
-      case WrappedMotif.stripes:
-        final paint = Paint()
-          ..color = color
-          ..strokeWidth = 26;
-        for (var x = -size.height; x < size.width; x += 74) {
-          canvas.drawLine(
-            Offset(x, size.height),
-            Offset(x + size.height, 0),
-            paint,
-          );
-        }
-      case WrappedMotif.blobs:
-        final fill = Paint()..color = color.withValues(alpha: .13);
-        canvas.drawCircle(
-          Offset(size.width * .95, size.height * .12),
-          size.width * .75,
-          fill,
-        );
-        canvas.drawCircle(
-          Offset(size.width * .05, size.height * .92),
-          size.width * .85,
-          fill..color = color.withValues(alpha: .09),
-        );
-        canvas.drawCircle(
-          Offset(size.width * .78, size.height * .62),
-          size.width * .38,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = color.withValues(alpha: .20),
-        );
-      case WrappedMotif.glow:
-        // Un halo qui part du coin haut droit, jamais plus vif que le texte.
-        final center = Offset(size.width * 1.0, size.height * .08);
-        final halo = Paint()
-          ..shader = RadialGradient(
-            colors: [color.withValues(alpha: .30), color.withValues(alpha: 0)],
-          ).createShader(
-            Rect.fromCircle(center: center, radius: size.width * 1.1),
-          );
-        canvas.drawRect(Offset.zero & size, halo);
-        // Les arcs d'un rond central de terrain, en bas à gauche.
-        final line = Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: .06);
-        final origin = Offset(size.width * .1, size.height * 1.02);
-        for (var r = 90.0; r < size.width * 1.2; r += 70) {
-          canvas.drawCircle(origin, r, line);
-        }
-      case WrappedMotif.halftone:
-        final paint = Paint()..color = color;
-        const step = 26.0;
-        for (var y = step; y < size.height; y += step) {
-          for (var x = step; x < size.width; x += step) {
-            // Les points grossissent vers le bas : la trame respire.
-            final scale = .6 + (y / size.height) * 1.6;
-            canvas.drawCircle(Offset(x, y), scale, paint);
-          }
-        }
-      case WrappedMotif.rays:
-        final paint = Paint()..color = color;
-        final origin = Offset(size.width * .5, size.height * 1.05);
-        const count = 18;
-        for (var i = 0; i < count; i += 1) {
-          final start = math.pi + (i * math.pi / count);
-          final end = start + math.pi / (count * 2.2);
-          final path = Path()
-            ..moveTo(origin.dx, origin.dy)
-            ..lineTo(
-              origin.dx + math.cos(start) * size.height * 2,
-              origin.dy + math.sin(start) * size.height * 2,
-            )
-            ..lineTo(
-              origin.dx + math.cos(end) * size.height * 2,
-              origin.dy + math.sin(end) * size.height * 2,
-            )
-            ..close();
-          canvas.drawPath(path, paint);
-        }
-      case WrappedMotif.grid:
-        final paint = Paint()
-          ..color = color
-          ..strokeWidth = 1
-          ..style = PaintingStyle.stroke;
-        const step = 44.0;
-        for (var x = 0.0; x < size.width; x += step) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-        }
-        for (var y = 0.0; y < size.height; y += step) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-        }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MotifPainter oldDelegate) =>
-      oldDelegate.motif != motif || oldDelegate.color != color;
 }
 
 /// Nombre de joueurs classés : permet d'écrire « 8e sur 19 » plutôt que « 8E »
@@ -397,8 +48,6 @@ class WrappedRankBadge extends StatelessWidget {
   const WrappedRankBadge({
     super.key,
     required this.rank,
-    required this.skin,
-    this.size = 24,
     this.outOf,
   });
 
@@ -406,8 +55,6 @@ class WrappedRankBadge extends StatelessWidget {
 
   /// Taille du classement (sinon celle de l'effectif).
   final int? outOf;
-  final WrappedSkin skin;
-  final double size;
 
   @override
   Widget build(BuildContext context) {

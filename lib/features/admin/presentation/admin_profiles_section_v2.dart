@@ -5,87 +5,15 @@ final _adminHistoricalPlayersProvider =
   return ref.watch(adminRepositoryProvider).fetchHistoricalPlayers();
 });
 
-// Les trois actions « Modifier » ont un contraste lisible sur le fond nuit.
-class _MemberEditButton extends StatelessWidget {
-  const _MemberEditButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton(
-      style: FilledButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: AppTheme.onPrimaryButton,
-        disabledBackgroundColor:
-            Theme.of(context).colorScheme.surfaceContainerHighest,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        minimumSize: const Size(0, 38),
-        visualDensity: VisualDensity.compact,
-      ),
-      onPressed: onPressed,
-      child: const Text('Modifier'),
-    );
-  }
-}
-
-class _MemberDetailRow extends StatelessWidget {
-  const _MemberDetailRow({required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(width: 112, child: Text(label)),
-          const SizedBox(width: 6),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
-
-class _MemberValue extends StatelessWidget {
-  const _MemberValue(this.value);
-
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: scheme.outlineVariant),
-        color: scheme.surfaceContainerHighest.withValues(alpha: .46),
-      ),
-      child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis),
-    );
-  }
-}
-
 class _ProfileCard extends ConsumerStatefulWidget {
   const _ProfileCard({
     required this.profile,
-    required this.name,
     this.effectif,
     this.rosterPlayer,
     super.key,
   });
 
   final AdminProfileItem profile;
-
-  /// Nom affiché dans la liste : complet pour deux homonymes.
-  final String name;
 
   /// Null tant que l'effectif charge, ou s'il n'y a pas de saison ouverte.
   final _EffectifContext? effectif;
@@ -350,7 +278,7 @@ class _ProfileCardState extends ConsumerState<_ProfileCard> {
         () => repository.deleteAccount(profile.id),
         success: 'Compte supprimé.',
       );
-      // Avec le nouveau design, le membre a sa page : elle n'a plus d'objet.
+      // Le membre a sa page : elle n'a plus d'objet.
       if (fait && context.mounted) {
         Navigator.of(context).pop();
       }

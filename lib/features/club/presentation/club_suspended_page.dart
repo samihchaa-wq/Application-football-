@@ -1,6 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/support_contact.dart';
 import 'package:petit_filet/features/admin/presentation/card_payment_button.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -16,7 +14,6 @@ class ClubSuspendedPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final isAdmin = ref.watch(isRealAdminProvider);
     // Accès fermé par l'éditeur pour une autre raison : ne pas proposer de
     // payer, cela ne rouvrirait pas le club.

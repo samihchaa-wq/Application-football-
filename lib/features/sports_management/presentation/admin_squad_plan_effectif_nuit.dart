@@ -97,7 +97,7 @@ extension on _EffectifAvatarColumn {
 const _hautCommande = 48.0;
 
 extension on _AdminSquadPlanPageState {
-  /// L'onglet Effectif du nouveau design : le panneau, puis les groupes.
+  /// L'onglet Effectif : le panneau, puis les groupes.
   Widget _effectifNuit(
     List<Widget> groupes, {
     required int limite,

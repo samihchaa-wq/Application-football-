@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -23,8 +22,7 @@ class BadgeThresholdEditorButton extends StatelessWidget {
 
   final BadgeDef badge;
 
-  /// Ce que le badge compte, et les nombres permis entre ses voisins
-  /// (nouveau design : l'ancien écran laisse le serveur refuser).
+  /// Ce que le badge compte, et les nombres permis entre ses voisins.
   final String compte;
   final int min;
   final int max;

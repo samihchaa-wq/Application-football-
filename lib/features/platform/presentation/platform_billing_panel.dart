@@ -3,10 +3,8 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_widgets.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
@@ -19,54 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 part 'platform_billing_nuit.dart';
-
-/// Abonnement d'un club dans le Gestionnaire : état, actions (paiement,
-/// période offerte, remboursement, tarif, accès), contacts et historique.
-class PlatformBillingPanel extends ConsumerWidget {
-  const PlatformBillingPanel({super.key, required this.team});
-
-  final PlatformTeam team;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final billing = ref.watch(platformBillingProvider(team.id));
-    return billing.when(
-      loading: () => const Card(
-        key: Key('platform-billing-panel'),
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: LinearProgressIndicator(),
-        ),
-      ),
-      error: (_, __) => Card(
-        key: const Key('platform-billing-panel'),
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          leading: const Icon(Icons.cloud_off_outlined),
-          title: const Text('Paiements indisponibles'),
-          subtitle: const Text('Réessaie dans un instant.'),
-          trailing: IconButton(
-            tooltip: 'Réessayer',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => ref.invalidate(platformBillingProvider(team.id)),
-          ),
-        ),
-      ),
-      data: (value) => Column(
-        key: const Key('platform-billing-panel'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SubscriptionCard(team: team, billing: value),
-          const SizedBox(height: 16),
-          _ContactsCard(billing: value),
-          const SizedBox(height: 16),
-          _HistoryCard(team: team, billing: value),
-        ],
-      ),
-    );
-  }
-}
 
 /// Prend le conteneur, à lire avant l'attente : la fiche du club est retirée
 /// quand le gestionnaire change de fenêtre (copier la référence d'un
@@ -83,143 +33,15 @@ void _toast(ScaffoldMessengerState messenger, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-String get _qui => 'Le club';
-
-Widget _cardTitle(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w400),
-      ),
-    );
-
 // ---------------------------------------------------------------------------
 // Abonnement et actions
 // ---------------------------------------------------------------------------
 
-class _SubscriptionCard extends ConsumerWidget {
-  const _SubscriptionCard({required this.team, required this.billing});
+class _ActesAbonnement {
+  const _ActesAbonnement({required this.team, required this.billing});
 
   final PlatformTeam team;
   final PlatformBilling billing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final autoSuspended = billing.autoSuspendedAt != null;
-    final suspended = team.status == 'suspended';
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _cardTitle('Abonnement'),
-            ListTile(
-              leading: Icon(
-                billing.isTrial
-                    ? Icons.card_giftcard_outlined
-                    : Icons.verified_outlined,
-              ),
-              title: Text(
-                billing.isTrial
-                    ? 'Essai jusqu’au ${platformDay(billing.trialEndsAt)}'
-                    : billing.currentPeriodEnd == null
-                        ? 'Abonnement sans échéance'
-                        : 'Payé jusqu’au ${platformDay(billing.currentPeriodEnd)}',
-              ),
-              subtitle: Text(
-                'Tarif du club : ${formatEuros(billing.basePriceCents ?? 0)} par an',
-              ),
-            ),
-            if (autoSuspended && suspended)
-              ListTile(
-                leading: const Icon(Icons.pause_circle_outlined,
-                    color: AppTheme.warning),
-                title: const Text('Suspendue automatiquement pour impayé'),
-                subtitle: Text(
-                  'Depuis le ${platformDay(billing.autoSuspendedAt)}. '
-                  'Un paiement ou une période offerte rouvre l’accès aussitôt.',
-                ),
-              )
-            else if (suspended)
-              const ListTile(
-                leading: Icon(Icons.pause_circle_outlined),
-                title: Text('Suspendue à la main'),
-                subtitle: Text(
-                  'Un paiement prolonge l’abonnement mais ne rouvre pas '
-                  'l’accès : utilise «\u00A0Rouvrir l’accès\u00A0».',
-                ),
-              )
-            else if (billing.suspensionOn != null)
-              ListTile(
-                leading: const Icon(Icons.event_outlined),
-                title: Text(
-                  'Suspension prévue le ${platformDay(billing.suspensionOn)}',
-                ),
-                subtitle: const Text(
-                  'Si aucun paiement n’est noté d’ici là. Les administrateurs '
-                  'du club sont prévenus par e-mail 10 jours avant.',
-                ),
-              ),
-            if (billing.notes != null)
-              ListTile(
-                leading: const Icon(Icons.sticky_note_2_outlined),
-                title: const Text('Note interne'),
-                subtitle: Text(billing.notes!),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton.icon(
-                    key: const Key('platform-record-payment'),
-                    onPressed: () => _recordPayment(context, ref),
-                    icon: const Icon(Icons.payments_outlined),
-                    label: const Text('Noter un paiement reçu'),
-                  ),
-                  FilledButton.tonalIcon(
-                    key: const Key('platform-grant-period'),
-                    onPressed: () => _grant(context, ref),
-                    icon: const Icon(Icons.card_giftcard_outlined),
-                    label: Text(
-                      billing.isTrial
-                          ? 'Prolonger l’essai'
-                          : 'Offrir une période',
-                    ),
-                  ),
-                  OutlinedButton(
-                    key: const Key('platform-club-terms'),
-                    onPressed: () => _terms(context, ref),
-                    child: const Text('Tarif et note'),
-                  ),
-                  OutlinedButton(
-                    key: const Key('platform-billing-details'),
-                    onPressed: () => _billingDetails(context, ref),
-                    child: const Text('Adresse de facturation'),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('platform-club-access'),
-                    onPressed: () => _toggleAccess(context, suspended),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: suspended ? null : AppTheme.error,
-                    ),
-                    icon: Icon(suspended
-                        ? Icons.play_circle_outlined
-                        : Icons.pause_circle_outlined),
-                    label: Text(
-                        suspended ? 'Rouvrir l’accès' : 'Suspendre l’accès'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Future<void> _recordPayment(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -238,7 +60,7 @@ class _SubscriptionCard extends ConsumerWidget {
       messenger,
       'Paiement noté. Abonnement payé jusqu’au '
       '${platformDay(result.periodEnd)}.'
-      '${result.reopened ? ' $_qui a retrouvé l’accès.' : ''}',
+      '${result.reopened ? ' Le club a retrouvé l’accès.' : ''}',
     );
   }
 
@@ -258,7 +80,7 @@ class _SubscriptionCard extends ConsumerWidget {
       messenger,
       '${result.trialExtension ? 'Essai prolongé' : 'Période offerte'} '
       'jusqu’au ${platformDay(result.periodEnd)}.'
-      '${result.reopened ? ' $_qui a retrouvé l’accès.' : ''}',
+      '${result.reopened ? ' Le club a retrouvé l’accès.' : ''}',
     );
   }
 
@@ -320,91 +142,6 @@ class _SubscriptionCard extends ConsumerWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Contacts
-// ---------------------------------------------------------------------------
-
-class _ContactsCard extends StatelessWidget {
-  const _ContactsCard({required this.billing});
-
-  final PlatformBilling billing;
-
-  @override
-  Widget build(BuildContext context) {
-    final contact = billing.contact;
-    Widget line(IconData icon, String label, String? value, {Uri? link}) =>
-        ListTile(
-          dense: true,
-          leading: Icon(icon),
-          title: Text(label),
-          subtitle: SelectableText(value ?? 'Non renseigné'),
-          trailing: value == null
-              ? null
-              : IconButton(
-                  tooltip: 'Copier',
-                  icon: const Icon(Icons.copy_outlined, size: 18),
-                  onPressed: () => copyLinkOrShow(
-                    context,
-                    link: value,
-                    title: label,
-                    copiedMessage: 'Copié : $value',
-                  ),
-                ),
-          onTap: link == null ? null : () => launchUrl(link),
-        );
-    return Card(
-      key: const Key('platform-club-contacts'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _cardTitle('Contacts'),
-            if (contact.isEmpty)
-              const ListTile(
-                title: Text('Le club n’a pas encore saisi ses coordonnées.'),
-                subtitle: Text('Réglages du club › Coordonnées du club.'),
-              )
-            else ...[
-              line(Icons.person_outlined, 'Personne à contacter', contact.name),
-              line(Icons.mail_outlined, 'E-mail du club', contact.email,
-                  link: contact.email == null
-                      ? null
-                      : Uri(scheme: 'mailto', path: contact.email)),
-              line(Icons.phone_outlined, 'Téléphone', contact.phone,
-                  link: contact.phone == null
-                      ? null
-                      : Uri(scheme: 'tel', path: contact.phone)),
-              line(Icons.markunread_mailbox_outlined, 'Adresse postale',
-                  contact.postalAddress),
-              line(Icons.badge_outlined, 'RNA ou SIRET',
-                  contact.registrationNumber),
-            ],
-            line(
-              Icons.receipt_outlined,
-              'Facturé à',
-              [
-                billing.billingName,
-                billing.billingAddress ?? contact.postalAddress,
-              ].whereType<String>().join(' · ').ifEmpty,
-            ),
-            for (final admin in billing.admins)
-              line(
-                Icons.admin_panel_settings_outlined,
-                'Administrateur : ${admin.name}',
-                admin.email,
-                link: admin.email == null
-                    ? null
-                    : Uri(scheme: 'mailto', path: admin.email),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 extension on String {
   String? get ifEmpty => isEmpty ? null : this;
 }
@@ -413,123 +150,12 @@ extension on String {
 // Historique
 // ---------------------------------------------------------------------------
 
-class _HistoryCard extends ConsumerWidget {
-  const _HistoryCard({required this.team, required this.billing});
+class _ActesPaiement {
+  const _ActesPaiement({
+    required this.team,
+  });
 
   final PlatformTeam team;
-  final PlatformBilling billing;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final refundsByPayment = <String, List<PlatformRefund>>{};
-    for (final refund in billing.refunds) {
-      final id = refund.paymentId;
-      if (id != null) (refundsByPayment[id] ??= []).add(refund);
-    }
-    return Card(
-      key: const Key('platform-club-history'),
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _cardTitle('Paiements'),
-            if (billing.payments.isEmpty)
-              const ListTile(
-                  title: Text('Aucun paiement noté pour cette équipe.'))
-            else
-              for (final payment in billing.payments) ...[
-                _paymentTile(context, ref, payment),
-                for (final refund in refundsByPayment[payment.id] ?? const [])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 40),
-                    child: ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.undo, color: AppTheme.warning),
-                      title: Text(
-                        'Remboursé ${formatEuros(refund.amountCents)} · '
-                        '${refund.methodLabel}',
-                      ),
-                      subtitle: Text(
-                        'Le ${platformDay(refund.refundedOn)}'
-                        '${refund.creditNoteNumber == null ? ' · avoir en attente de la facture' : ' · avoir ${refund.creditNoteNumber}'}'
-                        '${refund.reason == null ? '' : '\n${refund.reason}'}',
-                      ),
-                    ),
-                  ),
-              ],
-            if (billing.grants.isNotEmpty) ...[
-              const Divider(),
-              _cardTitle('Périodes offertes'),
-              for (final grant in billing.grants)
-                ListTile(
-                  leading: const Icon(Icons.card_giftcard_outlined),
-                  title: Text(
-                    '${grant.durationLabel} '
-                    '${grant.trialExtension ? 'd’essai en plus' : 'offerts'}',
-                  ),
-                  subtitle: Text(
-                    'Le ${platformDay(grant.createdAt)}, jusqu’au '
-                    '${platformDay(grant.periodEnd)}\n${grant.reason}',
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _paymentTile(
-    BuildContext context,
-    WidgetRef ref,
-    PlatformPayment payment,
-  ) {
-    final details = [
-      'Reçu le ${platformDay(payment.receivedOn)} · payé jusqu’au '
-          '${platformDay(payment.periodEnd)}',
-      if (payment.reference != null) payment.reference!,
-      if (payment.stripeFeeCents != null)
-        'Frais Stripe ${formatEuros(payment.stripeFeeCents!)} · net '
-            '${formatEuros(payment.amountCents - payment.stripeFeeCents!)}',
-      payment.invoiceNumber == null
-          ? 'Facture en attente'
-          : 'Facture ${payment.invoiceNumber}',
-      if (payment.note != null) payment.note!,
-    ];
-    return ListTile(
-      key: ValueKey('platform-payment-${payment.id}'),
-      leading: Icon(
-        payment.isCard
-            ? Icons.credit_card_outlined
-            : Icons.receipt_long_outlined,
-      ),
-      title: Text(
-        '${formatEuros(payment.amountCents)} · ${payment.methodLabel}',
-      ),
-      subtitle: Text(details.join('\n')),
-      isThreeLine: details.length > 1,
-      trailing: Wrap(
-        spacing: 4,
-        children: [
-          if (payment.receiptUrl != null)
-            IconButton(
-              tooltip: 'Reçu Stripe',
-              icon: const Icon(Icons.receipt_outlined),
-              onPressed: () => launchUrl(Uri.parse(payment.receiptUrl!)),
-            ),
-          if (payment.id != null && payment.refundableCents > 0)
-            IconButton(
-              key: ValueKey('platform-refund-${payment.id}'),
-              tooltip: 'Rembourser',
-              icon: const Icon(Icons.undo),
-              onPressed: () => _refund(context, ref, payment),
-            ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _refund(
     BuildContext context,
@@ -595,48 +221,6 @@ abstract class _ActionDialogState<T extends StatefulWidget> extends State<T> {
       });
     }
   }
-
-  Widget dialog({
-    required String title,
-    required List<Widget> children,
-    required Key saveKey,
-    required String saveLabel,
-    required VoidCallback onSave,
-  }) =>
-      PfDialogue(
-        title: Text(title),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...children,
-                if (error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            key: saveKey,
-            onPressed: saving ? null : onSave,
-            child: Text(saving ? 'Enregistrement…' : saveLabel),
-          ),
-        ],
-      );
 }
 
 class _RecordPaymentDialog extends StatefulWidget {

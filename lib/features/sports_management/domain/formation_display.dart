@@ -34,7 +34,7 @@ const double _rescaledTolerance = .2;
 ///
 /// La liste est rendue telle quelle quand le dispositif est inconnu, qu'un
 /// joueur n'a pas de position, ou que la composition s'éloigne trop de son
-/// dispositif : on préfère l'ancien dessin à un placement inventé.
+/// dispositif : on préfère les coordonnées d'origine à un placement inventé.
 List<MatchCompositionEntry> alignFieldToFormation(
   String? formationCode,
   List<MatchCompositionEntry> field,

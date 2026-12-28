@@ -125,7 +125,6 @@ class _SeasonCard extends ConsumerWidget {
               // Action définitive : bouton rouge, comme les autres
               // suppressions de l'appli.
               FilledButton(
-                style: PfButtonStyles.danger,
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Finir la saison'),
               ),
@@ -182,7 +181,7 @@ class _SeasonCard extends ConsumerWidget {
   }
 }
 
-/// La même, dans le nouveau design : une feuille.
+/// La même : une feuille.
 class _NouvelleSaisonNuit extends StatefulWidget {
   const _NouvelleSaisonNuit(this.propose);
 
@@ -227,49 +226,4 @@ class _NouvelleSaisonNuitState extends State<_NouvelleSaisonNuit> {
           NuitBouton.rouge('Créer la saison', onTap: _cree),
         ),
       );
-}
-
-/// Fenêtre « Nouvelle saison ». Elle possède son champ de saisie : le libérer
-/// depuis l'écran appelant, dès la fermeture, le détruisait pendant que la
-/// fenêtre finissait de s'effacer.
-class _NewSeasonDialog extends StatefulWidget {
-  const _NewSeasonDialog({required this.initialName});
-
-  final String initialName;
-
-  @override
-  State<_NewSeasonDialog> createState() => _NewSeasonDialogState();
-}
-
-class _NewSeasonDialogState extends State<_NewSeasonDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PfDialogue(
-      scrollable: true,
-      title: const Text('Nouvelle saison'),
-      content: TextField(
-        controller: _controller,
-        decoration: const InputDecoration(labelText: 'Nom de la saison'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Créer'),
-        ),
-      ],
-    );
-  }
 }

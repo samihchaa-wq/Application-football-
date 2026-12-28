@@ -2,8 +2,6 @@ import 'package:petit_filet/features/platform/domain/platform_cash.dart'
     show CreditNote;
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/domain/invoice.dart';
 import 'package:petit_filet/features/billing/presentation/invoice_download.dart';

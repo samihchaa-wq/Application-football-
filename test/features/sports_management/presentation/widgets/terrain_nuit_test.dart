@@ -153,6 +153,21 @@ void main() {
     expect(ecran.choix.actif, isFalse);
   });
 
+  for (final (premier, second) in [('Hugo', 'Samba'), ('Samba', 'Hugo')]) {
+    testWidgets('$premier puis $second : le remplaçant prend la place',
+        (tester) async {
+      final ecran = await _ouvre(tester, [
+        _joueur('Hugo', place: gardien),
+        _joueur('Samba'),
+      ]);
+      await touche(tester, find.text(premier).last);
+      await touche(tester, find.text(second).last);
+      expect(ecran.place('Samba'), 'GB');
+      expect(ecran.place('Hugo'), isNull);
+      expect(ecran.choix.actif, isFalse);
+    });
+  }
+
   testWidgets('un joueur du terrain va sur le banc', (tester) async {
     final ecran = await _ouvre(tester, [_joueur('Hugo', place: gardien)]);
     await touche(tester, find.text('Hugo'));

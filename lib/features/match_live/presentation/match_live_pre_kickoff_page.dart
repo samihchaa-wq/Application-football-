@@ -16,13 +16,10 @@ import 'package:petit_filet/features/sports_management/data/match_composition_re
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_squad_editing.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Avant le coup d'envoi suivi : reprend la composition publiée, permet de
@@ -50,7 +47,7 @@ class _MatchLivePreKickoffPageState
     text: '${widget.bundle.session.planPlannedDurationMinutes}',
   );
 
-  /// Nouveau design : ce qui est touché sur le terrain ou le banc.
+  /// Ce qui est touché sur le terrain ou le banc.
   final _choix = ChoixNuit();
   bool _busy = false;
   bool _savingFormation = false;
@@ -152,7 +149,7 @@ class _MatchLivePreKickoffPageState
       (ClubRules.enabled(ClubFeature.liveSubstitutions) ||
           ClubRules.enabled(ClubFeature.liveFormationChanges));
 
-  /// Nouveau design : la durée et le système, le banc et le terrain ; en bas de
+  /// La durée et le système, le banc et le terrain ; en bas de
   /// l'écran, le nombre de titulaires et « Démarrer le match ».
   Widget _nuit(BuildContext context, MatchComposition lineup) {
     final slots = formationForCode(lineup.formationCode).slots;
@@ -425,7 +422,7 @@ class MatchLivePreKickoffSpectatorView extends ConsumerWidget {
 
   final MatchLiveStateBundle bundle;
 
-  /// Nouveau design : les prénoms sans les photos, comme chez le coach.
+  /// Les prénoms sans les photos, comme chez le coach.
   final bool namesOnly;
 
   @override

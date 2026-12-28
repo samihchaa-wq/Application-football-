@@ -9,20 +9,14 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/collapsible_section_card.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
-import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/match_faits_du_match_card.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
@@ -32,10 +26,8 @@ import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repo
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:flutter/material.dart';
@@ -177,7 +169,6 @@ class MatchDetailsPage extends ConsumerWidget {
           if (predictionsEnabled && details.predictions.isNotEmpty) ...[
             SizedBox(height: ecart),
             _PredictionsTable(
-              matchId: matchId,
               predictions: details.predictions,
               actualOwn: details.scoreOwn ?? 0,
               actualOpponent: details.scoreOpponent ?? 0,
@@ -521,7 +512,6 @@ class _CompletedHeader extends StatelessWidget {
         address: details.address,
         motmActionLabel: motmActionLabel,
         onMotmTap: motmActionLabel == null ? null : onMotmTap,
-        compact: true,
       );
 }
 
@@ -544,9 +534,6 @@ class _UpcomingHeader extends StatelessWidget {
         details.championshipRound,
       ),
       address: details.address,
-      // Même taille que sur les pages Effectif et Composition ouvertes
-      // depuis cette fiche : l'encadré ne grossit plus d'une page à l'autre.
-      compact: true,
     );
   }
 }
@@ -580,9 +567,6 @@ class _UpcomingModules extends ConsumerWidget {
       showComposition = published.composition;
     }
     void ouvre(String section) {
-      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
-      // débloque sur iPhone.
-      if (section == 'composition' && !isAdmin) primeStadiumVideo();
       context.push(
         isAdmin
             ? '/matches/$matchId/composition?step=$section'
@@ -654,42 +638,6 @@ class CancelledMatchBanner extends StatelessWidget {
     effectif: board.convocationState == 'published',
     composition: board.compositionPublished,
   );
-}
-
-class _MatchModule extends StatelessWidget {
-  const _MatchModule({
-    required this.title,
-    required this.onTap,
-  });
-
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w400,
-                      ),
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _CompletedFactsSection extends ConsumerWidget {
@@ -859,7 +807,6 @@ class _MotmVotesCard extends ConsumerWidget {
 
 class _PredictionsTable extends StatelessWidget {
   const _PredictionsTable({
-    required this.matchId,
     required this.predictions,
     required this.actualOwn,
     required this.actualOpponent,
@@ -867,7 +814,6 @@ class _PredictionsTable extends StatelessWidget {
     required this.currentProfileId,
   });
 
-  final String matchId;
   final List<MatchPredictionResult> predictions;
   final int actualOwn;
   final int actualOpponent;
@@ -875,16 +821,6 @@ class _PredictionsTable extends StatelessWidget {
   final String? currentProfileId;
 
   int _result(int home, int away) => home == away ? 0 : (home > away ? 1 : -1);
-
-  /// Couleur de l'encadré selon le multiplicateur du barème
-  /// (voir PredictionScoring) : violet ×2, or ×1,5, vert ×1, rien à 0.
-  Color? _colorFor(MatchPredictionResult prediction) =>
-      switch (_rangDe(prediction)) {
-        RangProno.exact => const Color(0xFF9B6CFF),
-        RangProno.proche => AppTheme.reward,
-        RangProno.vainqueur => AppTheme.success,
-        RangProno.rien => null,
-      };
 
   RangProno _rangDe(MatchPredictionResult prediction) {
     if (prediction.points <= 0) return RangProno.rien;
@@ -901,52 +837,6 @@ class _PredictionsTable extends StatelessWidget {
         prediction.scoreOpponent == actualOpponent;
     if (sameGap || oneTeamExact) return RangProno.proche;
     return RangProno.vainqueur;
-  }
-
-  Widget _predictionRow(
-    BuildContext context,
-    MatchPredictionResult prediction,
-  ) {
-    final highlightColor = _colorFor(prediction);
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: highlightColor == null
-            ? null
-            : Border.all(color: highlightColor, width: 1.7),
-        color: highlightColor?.withValues(alpha: .08),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: NameWithBadges(
-              profileId: prediction.profileId,
-              name: prediction.name,
-            ),
-          ),
-          Expanded(
-            child: Text(
-              isHome
-                  ? '${prediction.scoreOwn}–${prediction.scoreOpponent}'
-                  : '${prediction.scoreOpponent}–${prediction.scoreOwn}',
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              AppFormats.points(prediction.points),
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w400),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

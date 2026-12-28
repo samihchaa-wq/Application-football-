@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
@@ -11,13 +10,6 @@ import '../../core/nuit/gestes_nuit.dart';
 /// Vote de la cérémonie sur un très petit téléphone, texte au maximum : le nom
 /// de chaque nominé se lit en entier, sinon deux « Hugo » se confondent.
 void main() {
-  // La vraie police : celle des tests dessine chaque lettre en carré.
-  setUpAll(
-    () => (FontLoader('Oswald')
-          ..addFont(rootBundle.load('assets/fonts/Oswald-Light.ttf')))
-        .load(),
-  );
-
   testWidgets('les noms des nominés se lisent en entier', (tester) async {
     await vraiePolice(tester);
     tester.view.physicalSize = const Size(320, 568);

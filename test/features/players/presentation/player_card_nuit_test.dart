@@ -14,7 +14,7 @@ import 'package:petit_filet/features/players/presentation/player_card_page.dart'
 import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 
-/// La fiche joueur, les classements et l'armoire du nouveau design.
+/// La fiche joueur, les classements et l'armoire.
 const _cle = (profileId: 'p1', fullName: 'Karim Ben', isGoalkeeper: false);
 
 PlayerStatistics _joueur(String nom, int matchs, int buts, {int gagnes = 0}) =>

@@ -5,35 +5,15 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/prono_nuit.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
-import 'package:petit_filet/features/matches/presentation/match_encounter_route.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/match_result_score_chip.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-
-// Couleurs du thème : les verts et rouges foncés d'avant (hérités du thème
-// clair) se lisaient mal sur le fond sombre.
-const Color _pfOddAccent = AppTheme.success;
-const Color _opponentOddAccent = AppTheme.error;
-
-Color predictionOddAccentForSide({
-  required bool isHomeSide,
-  required bool isOwnHome,
-}) {
-  return isHomeSide == isOwnHome ? _pfOddAccent : _opponentOddAccent;
-}
 
 final inlineMatchPredictionProvider = FutureProvider.autoDispose
     .family<MatchPredictionItem?, String>((ref, matchId) {
@@ -59,7 +39,7 @@ class _InlineMatchPredictionCardState
   /// Score choisi ici, pas encore enregistré.
   bool _edited = false;
 
-  /// Un bouton a été touché : le résultat choisi s'allume (nouveau design).
+  /// Un bouton a été touché : le résultat choisi s'allume.
   bool _touched = false;
 
   @override
@@ -74,7 +54,7 @@ class _InlineMatchPredictionCardState
     return _nuit(prediction, details);
   }
 
-  /// La même saisie, dans le nouveau design : le prono d'abord, les
+  /// La même saisie : le prono d'abord, les
   /// dernières rencontres dessous.
   Widget _nuit(
     AsyncValue<MatchPredictionItem?> prediction,
@@ -246,222 +226,3 @@ String _stateLabel({
                 : edited
                     ? 'À enregistrer'
                     : 'À saisir';
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({
-    required this.item,
-    required this.edited,
-    required this.notOpenYet,
-    required this.closed,
-  });
-
-  final MatchPredictionItem item;
-  final bool edited;
-  final bool notOpenYet;
-  final bool closed;
-
-  @override
-  Widget build(BuildContext context) {
-    final saved = item.isFilled && !edited;
-    final label = _stateLabel(
-      item: item,
-      edited: edited,
-      notOpenYet: notOpenYet,
-      closed: closed,
-    );
-    final highlighted = saved && !notOpenYet && !closed;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.compactCardPadding,
-        vertical: AppSpacing.contentGap,
-      ),
-      decoration: BoxDecoration(
-        color: highlighted
-            ? AppTheme.success.withValues(alpha: .12)
-            : AppTheme.surfaceHigh,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(
-          color: highlighted
-              ? AppTheme.success.withValues(alpha: .45)
-              : AppTheme.outline,
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: highlighted ? AppTheme.success : AppTheme.textSecondary,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-    );
-  }
-}
-
-class _HeadToHead extends StatelessWidget {
-  const _HeadToHead({required this.data});
-
-  final MatchDetailsData data;
-
-  @override
-  Widget build(BuildContext context) {
-    const slots = 5;
-    final matches = data.headToHead.take(slots).toList();
-    final chips = <Widget>[];
-    for (final match in matches) {
-      final route = matchEncounterRoute(
-        encounterId: match.id,
-        isHistorical: match.isHistorical,
-      );
-      final dateLabel = AppFormats.date(match.date);
-      if (chips.isNotEmpty) {
-        chips.add(const SizedBox(width: 5));
-      }
-      chips.add(
-        Expanded(
-          child: MatchResultScoreChip(
-            scoreOwn: match.scoreOwn ?? 0,
-            scoreOpponent: match.scoreOpponent ?? 0,
-            ownIsHome: match.ownIsHome,
-            subtitle: dateLabel,
-            semanticLabel: 'Ouvrir ce match',
-            onTap: route == null ? null : () => context.push(route),
-          ),
-        ),
-      );
-    }
-    // Cases vides pour garder la même largeur de score qu'avec cinq
-    // confrontations, même s'il n'y en a qu'une.
-    for (var i = matches.length; i < slots; i++) {
-      chips
-        ..add(const SizedBox(width: 5))
-        ..add(const Expanded(child: SizedBox.shrink()));
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (matches.isEmpty)
-          const Text(
-            'Aucune confrontation précédente.',
-            style: TextStyle(color: AppTheme.textSecondary),
-          )
-        else
-          Row(children: chips),
-      ],
-    );
-  }
-}
-
-class _ScorePicker extends StatelessWidget {
-  const _ScorePicker({
-    required this.label,
-    required this.value,
-    required this.enabled,
-    required this.onMinus,
-    required this.onPlus,
-  });
-
-  final String label;
-  final int value;
-  final bool enabled;
-  final VoidCallback onMinus;
-  final VoidCallback onPlus;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Hauteur de deux lignes réservée : les compteurs restent alignés
-        // même si un seul nom passe à la ligne.
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconButton(
-              tooltip: 'Retirer un but pour $label',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              padding: EdgeInsets.zero,
-              onPressed: enabled && value > 0 ? onMinus : null,
-              icon: const Icon(Icons.remove_circle_outlined),
-            ),
-            Text(
-              '$value',
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w400),
-            ),
-            IconButton(
-              tooltip: 'Ajouter un but pour $label',
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              padding: EdgeInsets.zero,
-              onPressed: enabled && value < 99 ? onPlus : null,
-              icon: const Icon(Icons.add_circle_outlined),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Odd extends StatelessWidget {
-  const _Odd({
-    required this.label,
-    required this.value,
-    required this.selected,
-    required this.accent,
-  });
-
-  final String label;
-  final String value;
-  final bool selected;
-  final Color accent;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.contentGap),
-      decoration: BoxDecoration(
-        color: selected ? accent.withValues(alpha: .16) : null,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: selected ? accent : AppTheme.outline,
-          width: selected ? 2 : 1,
-        ),
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.w400,
-              color: selected ? accent : null,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.w400,
-              color: selected ? accent : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

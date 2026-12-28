@@ -4,12 +4,8 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,7 +30,7 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
   String _search = '';
   bool _sending = false;
 
-  /// Nouveau design : l'erreur s'écrit à l'endroit concerné.
+  /// L'erreur s'écrit à l'endroit concerné.
   bool _verifie = false;
 
   @override
@@ -196,7 +192,6 @@ class _AdminNotificationPageState extends ConsumerState<AdminNotificationPage> {
                 NuitCoche(
                   avant: PhotoMembre(
                     profil: p.id,
-                    nom: p.displayName,
                     taille: 44,
                   ),
                   texte: _nom(p),

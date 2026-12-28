@@ -11,12 +11,11 @@ import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 /// Effectif de la saison. Les membres du club y arrivent d'eux-mêmes quand
 /// leur compte est validé ; on n'ajoute ici à la main que les joueurs qui n'ont
@@ -95,7 +94,6 @@ class _RosterList extends ConsumerWidget {
                 child: PfEmptyState(
                   icon: Icons.groups_outlined,
                   title: 'Effectif vide',
-                  compact: true,
                 ),
               )
             else
@@ -105,8 +103,6 @@ class _RosterList extends ConsumerWidget {
                   child: ListTile(
                     leading: PlayerAvatar(
                       photoUrl: player.photoUrl,
-                      name: player.displayName,
-                      lastName: player.lastName,
                       isGoalkeeper: player.isGoalkeeper,
                       size: 44,
                     ),
@@ -324,8 +320,6 @@ Future<void> _showProfileLinkDialog(
       player.linkedProfileId != null && !currentIsAvailable;
   var selectedProfileId =
       currentIsAvailable ? player.linkedProfileId ?? '' : '';
-  var saving = false;
-  String? error;
   final linkedPlayerByProfileId = <String, String>{
     for (final rosterPlayer in roster)
       if (rosterPlayer.linkedProfileId != null)
@@ -408,7 +402,6 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
               child: const Text('Annuler'),
             ),
             FilledButton(
-              style: PfButtonStyles.danger,
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Supprimer la liaison'),
             ),
@@ -658,72 +651,6 @@ Future<bool> actionJoueur(
   }
 
   return fait;
-}
-
-/// Actions d'administration d'une fiche de l'effectif. Réutilisé par l'onglet
-/// Membres de l'administration.
-class RosterPlayerMenu extends ConsumerWidget {
-  const RosterPlayerMenu({
-    super.key,
-    required this.seasonId,
-    required this.player,
-    required this.roster,
-    this.showTextLabel = false,
-  });
-
-  final String seasonId;
-  final RosterPlayer player;
-  final List<RosterPlayer> roster;
-  final bool showTextLabel;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return PopupMenuButton<String>(
-      // Nom du joueur dans le libellé lu : « Modifier le joueur » seul ne
-      // disait pas lequel.
-      tooltip: 'Modifier ${player.displayName}',
-      child: showTextLabel
-          ? const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Text('Modifier'),
-            )
-          : null,
-      onSelected: (action) => actionJoueur(
-        context,
-        ref,
-        action,
-        seasonId: seasonId,
-        player: player,
-        roster: roster,
-      ),
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'edit', child: Text('Modifier le joueur')),
-        const PopupMenuItem(value: 'photo', child: Text('Changer la photo')),
-        PopupMenuItem(
-          value: 'link',
-          child: Text(
-            player.linkedProfileId == null
-                ? 'Relier à un compte'
-                : 'Modifier la liaison',
-          ),
-        ),
-        if (player.linkedProfileId != null)
-          const PopupMenuItem(
-            value: 'unlink',
-            child: Text('Supprimer la liaison'),
-          ),
-        PopupMenuItem(
-          value: player.isActive ? 'archive' : 'restore',
-          child: Text(
-            player.isActive
-                ? 'Retirer de l’effectif'
-                : 'Remettre dans l’effectif',
-          ),
-        ),
-        const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
-      ],
-    );
-  }
 }
 
 /// Expose les actions d'origine depuis l'Administration reprise de l'application d'origine.

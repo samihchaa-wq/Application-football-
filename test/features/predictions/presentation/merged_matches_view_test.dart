@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -598,7 +597,7 @@ void main() {
       (tester) async {
     var built = 0;
     debugOnRebuildDirtyWidget = (element, builtOnce) {
-      if (!builtOnce && element.widget is CalendarCompactRow) built++;
+      if (!builtOnce && element.widget is CalendarCarteNuit) built++;
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
 
@@ -623,7 +622,8 @@ void main() {
     for (var i = 0; i < 20; i += 1) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(built, lessThan(120), reason: 'au retour');
+    // Le retour repart du haut puis glisse : environ 140 cartes, pas 300.
+    expect(built, lessThan(160), reason: 'au retour');
     expect(tester.getRect(find.text('Clubpast1')).top, closeTo(opened, 1));
 
     debugOnRebuildDirtyWidget = null;

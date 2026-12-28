@@ -1,6 +1,6 @@
 part of 'ceremony_page.dart';
 
-/// La cérémonie, nouveau design : le noir et l'or restent, le bouton principal
+/// La cérémonie : le noir et l'or restent, le bouton principal
 /// est rouge comme partout.
 
 final _nomOrNuit = NuitTexte.texte.enDemi.copyWith(
@@ -124,7 +124,6 @@ class _PhotoNuit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PlayerAvatar(
         photoUrl: qui.photo,
-        name: qui.name,
         isGoalkeeper: gardien,
         size: taille,
       );

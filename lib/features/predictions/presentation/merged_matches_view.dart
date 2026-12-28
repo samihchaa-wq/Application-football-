@@ -6,16 +6,10 @@ import 'dart:async';
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_skeleton.dart';
+import 'package:petit_filet/features/matches/domain/calendar_ligne.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -564,113 +558,9 @@ class _KnownHeightsDelegate extends SliverChildBuilderDelegate {
       heights.fold(0, (total, height) => total + height);
 }
 
-class _SeasonDivider extends StatelessWidget {
-  const _SeasonDivider({required this.seasonName});
-
-  final String seasonName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.microGap,
-        AppSpacing.screenGutter,
-        AppSpacing.contentGap,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Divider(color: AppTheme.outline.withValues(alpha: .45)),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              'Saison $seasonName',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppTheme.textSecondary,
-                    fontWeight: FontWeight.w400,
-                  ),
-            ),
-          ),
-          Expanded(
-            child: Divider(color: AppTheme.outline.withValues(alpha: .45)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FeedSectionHeaderDelegate extends SliverPersistentHeaderDelegate {
-  const _FeedSectionHeaderDelegate({required this.title});
-
-  static const double _height = 38;
-
-  final String title;
-
-  @override
-  double get minExtent => _height;
-
-  @override
-  double get maxExtent => _height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppTheme.background,
-        border: Border(
-          bottom: BorderSide(
-            color: AppTheme.outline.withValues(
-              alpha: overlapsContent ? .5 : .25,
-            ),
-          ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.screenGutter,
-        ),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _FeedSectionHeaderDelegate oldDelegate) =>
-      oldDelegate.title != title;
-}
-
 /// Hauteur approchée d'une carte à venir, pour aller chercher un match plus
 /// loin dans la liste.
 const double _upcomingCardHeight = 160;
-
-/// Ligne d'un rendez-vous passé, la même que celle affichée.
-CalendarCompactRow _pastRow(
-  BuildContext context,
-  _FeedEntry entry,
-  bool isAdmin,
-) =>
-    switch (_buildEntryCard(entry, isAdmin)) {
-      final MatchHistoryCard card => card.row(context),
-      final HistoricalMatchCard card => card.row(context),
-      final CalendarFeedEventCard card => card.row(),
-      final card => throw StateError('Rendez-vous non passé : $card'),
-    };
 
 Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
   switch (entry.kind) {
@@ -684,8 +574,6 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
         match: match,
         isAdmin: isAdmin,
         phase: entry.kind,
-        note: 'En direct',
-        noteColor: AppTheme.error,
         route:
             '/matches/${match.id}/lineup?section=${match.isInternal ? 'composition' : 'live'}',
       );
@@ -700,17 +588,16 @@ Widget _buildEntryCard(_FeedEntry entry, bool isAdmin) {
         match: match,
         isAdmin: isAdmin,
         phase: entry.kind,
-        note: isAdmin ? 'Résultat à saisir' : 'Résultat en attente',
-        noteColor: AppTheme.reward,
         route: '/matches/${match.id}/lineup?section=$section',
       );
     case _FeedKind.pastMatch:
       final match = entry.match!;
       return MatchHistoryCard(
         match: match,
-        adminActions: isAdmin && AdminMatchOptionsButton.hasOptions(match)
-            ? AdminMatchOptionsButton(match: match, icon: Icons.edit_outlined)
-            : null,
+        boutons: [
+          if (isAdmin && AdminMatchOptionsButton.hasOptions(match))
+            _crayon(match),
+        ],
       );
     case _FeedKind.historicalMatch:
       return HistoricalMatchCard(match: entry.historical!);
@@ -724,18 +611,13 @@ class _UpcomingMatchCard extends ConsumerWidget {
   const _UpcomingMatchCard({
     required this.match,
     required this.isAdmin,
-    this.note,
-    this.noteColor,
     this.route,
     this.phase = _FeedKind.upcomingMatch,
   });
 
   final _FeedKind phase;
 
-  /// Mention sous les équipes pour un match en direct ou en attente de
-  /// résultat, et page à ouvrir au toucher (sinon la fiche d'avant-match).
-  final String? note;
-  final Color? noteColor;
+  /// Page à ouvrir au toucher (sinon la fiche d'avant-match).
   final String? route;
 
   final MatchModel match;
@@ -756,22 +638,6 @@ class _UpcomingMatchCard extends ConsumerWidget {
         (availabilityIsOpen
             ? '/matches/${match.id}/lineup?section=info'
             : '/matches/${match.id}/lineup?section=info&infoOnly=true');
-    final cardSurface = match.isCancelled
-        ? CalendarCardPalette.cancelledSurface
-        : CalendarCardPalette.matchSurface(match.matchType);
-    final cardBorder = match.isCancelled
-        ? CalendarCardPalette.cancelledBorder
-        : CalendarCardPalette.matchBorder(match.matchType);
-
-    final adminActions = isAdmin && AdminMatchOptionsButton.hasOptions(match)
-        ? IconTheme(
-            data: IconThemeData(color: cardBorder),
-            child: AdminMatchOptionsButton(
-              match: match,
-              icon: Icons.edit_outlined,
-            ),
-          )
-        : null;
     final canHaveGoalAlerts = ClubRules.liveGoalAlertsAvailable &&
         !match.isInternal &&
         !match.isCancelled &&
@@ -783,32 +649,14 @@ class _UpcomingMatchCard extends ConsumerWidget {
     final showGoalBell = goalAlertStatus?.eligible == true;
     final bell = showGoalBell
         ? SizedBox.square(
-            dimension: CalendarCardActionsOverlay.actionExtent,
+            dimension: 40,
             child: MatchLiveNotificationBell(
               matchId: match.id,
               subscribed: goalAlertStatus!.subscribed,
             ),
           )
         : null;
-    final adminButton = adminActions == null
-        ? null
-        : SizedBox.square(
-            dimension: CalendarCardActionsOverlay.actionExtent,
-            child: adminActions,
-          );
-    // La cloche et le crayon vivent dans la bulle de la date ; Présent /
-    // Absent prennent toute la largeur de la bulle du match.
-    final actionsLine = availabilityIsOpen
-        ? MatchAvailabilitySelector(
-            matchId: match.id,
-            embeddedOnDark: true,
-            compact: true,
-          )
-        : null;
-
-    final ligne = CalendarCompactRow(
-      surface: cardSurface,
-      border: cardBorder,
+    final ligne = CalendarLigne(
       when: match.kickoffAt,
       title: match.isInternal ? 'Match entre nous' : opponent,
       homeName: match.isInternal
@@ -817,30 +665,11 @@ class _UpcomingMatchCard extends ConsumerWidget {
       awayName: match.isInternal
           ? null
           : (match.isHome ? opponent : ClubIdentity.name),
-      center: CalendarCompactRow.fixtureCenter(
-        '—',
-        color: AppTheme.textSecondary,
-      ),
       strikeTitle: match.isCancelled,
-      // Le type du match (Amical, Championnat · J7, Match entre nous) s'affiche
-      // à la place de la mention « Match annulé », suivi du statut s'il y en a.
-      note: _typeNote(
-        // Un match entre nous le dit déjà dans son titre.
-        match.isInternal ? null : match.calendarTypeLabel,
-        match.isCancelled ? 'Annulé' : note,
-      ),
-      noteColor:
-          match.isCancelled ? CalendarCardPalette.cancelledBorder : noteColor,
       address: match.address,
       onAddressTap: match.address?.trim().isNotEmpty == true
           ? () => showMatchAddressSheet(context, match.address!.trim())
           : null,
-      semanticLabel: '${match.calendarTypeLabel}.',
-      dayActions: [
-        if (bell != null) bell,
-        if (adminButton != null) adminButton,
-      ],
-      actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
 
@@ -897,7 +726,8 @@ class _UpcomingMatchCard extends ConsumerWidget {
             allume: goalAlertStatus!.subscribed,
             dessous: bell,
           ),
-        if (adminActions != null) _crayon(match),
+        if (isAdmin && AdminMatchOptionsButton.hasOptions(match))
+          _crayon(match),
       ],
     );
   }
@@ -971,26 +801,7 @@ class _FeedEntry {
 enum _FeedSectionKind { finished, toComplete, upcoming }
 
 class _FeedSection {
-  _FeedSection({
-    required this.kind,
-    required this.seasonName,
-    required this.showPhaseTitle,
-    required this.showSeasonTitle,
-    required this.entries,
-    this.titleVisible = true,
-  });
-
-  final _FeedSectionKind kind;
-  final String seasonName;
-  final bool showPhaseTitle;
-  final bool showSeasonTitle;
-  final List<_FeedEntry> entries;
-
-  /// Faux quand une section du même type a déjà son titre plus haut : le
-  /// calendrier ne répète jamais « Terminés » ou « À venir ».
-  final bool titleVisible;
-
-  String titleFor({required bool isAdmin}) => titleOf(kind, isAdmin: isAdmin);
+  _FeedSection();
 
   static String titleOf(_FeedSectionKind kind, {required bool isAdmin}) {
     switch (kind) {
@@ -1002,37 +813,6 @@ class _FeedSection {
         return 'À venir';
     }
   }
-}
-
-List<_FeedSection> _buildFeedSections(List<_FeedEntry> entries) {
-  final sections = <_FeedSection>[];
-  final titled = <_FeedSectionKind>{};
-
-  for (final entry in entries) {
-    final kind = _feedSectionKind(entry.kind);
-    final seasonName = _seasonNameFor(entry.date);
-    final previous = sections.lastOrNull;
-    if (previous == null ||
-        previous.kind != kind ||
-        previous.seasonName != seasonName) {
-      final showPhaseTitle = previous == null || previous.kind != kind;
-      sections.add(
-        _FeedSection(
-          kind: kind,
-          seasonName: seasonName,
-          showPhaseTitle: showPhaseTitle,
-          titleVisible: !showPhaseTitle || titled.add(kind),
-          showSeasonTitle:
-              previous == null || previous.seasonName != seasonName,
-          entries: [entry],
-        ),
-      );
-      continue;
-    }
-    previous.entries.add(entry);
-  }
-
-  return sections;
 }
 
 String _seasonNameFor(DateTime date) {
@@ -1063,37 +843,4 @@ _FeedSectionKind _feedSectionKind(_FeedKind kind) {
     case _FeedKind.event:
       return _FeedSectionKind.upcoming;
   }
-}
-
-class _MessageCard extends StatelessWidget {
-  const _MessageCard({
-    required this.title,
-    required this.message,
-    this.icon = Icons.sports_soccer_outlined,
-    this.tone = PfEmptyTone.neutral,
-  });
-
-  final String title;
-  final String message;
-  final IconData icon;
-  final PfEmptyTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: PfEmptyState(
-        icon: icon,
-        title: title,
-        message: message,
-        tone: tone,
-        compact: true,
-      ),
-    );
-  }
-}
-
-/// « Amical », ou « Amical · En direct » quand le match a aussi un statut.
-String? _typeNote(String? type, String? status) {
-  if (type == null) return status;
-  return status == null ? type : '$type · $status';
 }

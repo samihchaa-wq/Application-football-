@@ -1,7 +1,7 @@
 import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
 import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

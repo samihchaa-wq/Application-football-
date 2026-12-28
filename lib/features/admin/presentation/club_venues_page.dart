@@ -1,15 +1,10 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
@@ -23,7 +18,7 @@ class ClubVenuesPage extends ConsumerStatefulWidget {
   /// Dans l'écran « Équipes et stades » : pas de barre de titre propre.
   final bool embedded;
 
-  /// Nouveau design : les onglets de cet écran, en haut de la page.
+  /// Les onglets de cet écran, en haut de la page.
   final Widget? onglets;
 
   @override

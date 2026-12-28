@@ -1,7 +1,5 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart'
     show RegisterMode;
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -38,7 +36,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
   bool _submitting = false;
   String? _error;
 
-  /// Nouveau design : l'étape affichée, de 1 à 3, et ce qui manque dessus.
+  /// L'étape affichée, de 1 à 3, et ce qui manque dessus.
   int _etape = 1;
   bool _avance = true;
   Map<_Champ, String> _fautes = const {};

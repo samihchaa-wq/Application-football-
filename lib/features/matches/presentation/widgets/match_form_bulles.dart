@@ -9,7 +9,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 
 /// Les bulles communes à « Nouvel événement » et à « Modifier », dans le
-/// nouveau design : les deux écrans ne peuvent pas diverger.
+/// Les deux écrans ne peuvent pas diverger.
 
 /// « Quitter sans enregistrer ? »
 Future<bool> nuitQuitte(BuildContext context) => nuitQuestion(

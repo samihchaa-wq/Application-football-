@@ -2,9 +2,8 @@ part of 'pronos_hub_page.dart';
 
 /// Classement des pronostics de match : la seule compétition de pronostic.
 class _GeneralRankingsSection extends ConsumerWidget {
-  const _GeneralRankingsSection({this.badgeSize, this.period});
+  const _GeneralRankingsSection({this.period});
 
-  final double? badgeSize;
   final StatisticsPeriod? period;
 
   @override

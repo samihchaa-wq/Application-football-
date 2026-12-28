@@ -5,7 +5,6 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
@@ -21,12 +20,12 @@ class _ForcedPasswordChangePageState
     extends ConsumerState<ForcedPasswordChangePage> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  bool _obscure = true;
+
   bool _isVerifyingRecovery = false;
   bool _recoveryTokenVerified = false;
   String? _recoveryError;
 
-  /// Sous chaque champ, ce qui ne va pas (nouveau design).
+  /// Sous chaque champ, ce qui ne va pas.
   String? _erreurSecret;
   String? _erreurEncore;
 

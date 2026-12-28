@@ -1,7 +1,5 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
-import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
+import 'package:petit_filet/features/matches/domain/calendar_ligne.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_event.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
@@ -41,9 +39,13 @@ class CalendarFeedEventCard extends ConsumerWidget {
     return carte(onEdit: () => _options(context, edit));
   }
 
-  /// La même, dans le nouveau design.
+  /// Le calendrier en lit aussi la hauteur, sans l'afficher.
   CalendarCarteNuit carte({VoidCallback? onEdit}) => CalendarCarteNuit(
-        ligne: row(),
+        ligne: CalendarLigne(
+          when: event.startsAt,
+          title: event.title,
+          address: event.location.trim().isEmpty ? null : event.location.trim(),
+        ),
         genre: CalendarGenreNuit.evenement,
         type: 'Événement',
         boutons: [
@@ -76,32 +78,4 @@ class CalendarFeedEventCard extends ConsumerWidget {
           onTap: () => Navigator.pop(feuille),
         ),
       );
-
-  /// La ligne elle-même : le calendrier en lit la hauteur sans l'afficher.
-  CalendarCompactRow row({VoidCallback? onEdit}) {
-    final editButton = isAdmin
-        ? IconButton(
-            tooltip: 'Modifier l’événement',
-            onPressed: onEdit,
-            color: CalendarCardPalette.eventBorder,
-            icon: const Icon(Icons.edit_outlined),
-          )
-        : null;
-    final location = event.location.trim();
-
-    return CalendarCompactRow(
-      surface: CalendarCardPalette.eventSurface,
-      border: CalendarCardPalette.eventBorder,
-      when: event.startsAt,
-      title: event.title,
-      address: location.isEmpty ? null : location,
-      semanticLabel: 'Événement.',
-      trailing: editButton == null
-          ? null
-          : SizedBox.square(
-              dimension: CalendarCardActionsOverlay.actionExtent,
-              child: editButton,
-            ),
-    );
-  }
 }

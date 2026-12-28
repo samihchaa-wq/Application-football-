@@ -1,7 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/platform/presentation/cockpit_views.dart';
 import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart'
@@ -21,13 +20,9 @@ class PlatformInvoicesSection extends ConsumerWidget {
   const PlatformInvoicesSection({
     super.key,
     this.save = shareFile,
-    this.showSeller = true,
   });
 
   final FileSaver save;
-
-  /// Les coordonnées de l'éditeur sont dans Réglages ; la Caisse les masque.
-  final bool showSeller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +44,6 @@ class PlatformSellerCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(platformInvoiceSettingsProvider);
-    final value = settings.valueOrNull;
     return _nuit(context, ref, settings);
   }
 
@@ -70,116 +64,11 @@ class PlatformSellerCard extends ConsumerWidget {
   }
 }
 
-class _InvoiceList extends ConsumerWidget {
-  const _InvoiceList({required this.invoices, required this.save});
+class _ActesFactures {
+  const _ActesFactures({required this.invoices, required this.save});
 
   final List<Invoice> invoices;
   final FileSaver save;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pending = invoices.where((invoice) => !invoice.isIssued).toList();
-    final issued = invoices.where((invoice) => invoice.isIssued).toList();
-    final issuable = pending.any((invoice) => invoice.blocker == null);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (pending.isNotEmpty)
-          Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      'En attente (${pending.length})',
-                      style: const TextStyle(fontSize: 18),
-                    ),
-                  ),
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: Text(
-                      'Sans numéro tant qu’elles ne sont pas émises. Écarte '
-                      'celles qui ne correspondent pas à un vrai paiement '
-                      '(club de démonstration, test).',
-                    ),
-                  ),
-                  for (final invoice in pending)
-                    _PendingTile(invoice: invoice, save: save),
-                  if (issuable)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FilledButton(
-                          key: const Key('platform-invoices-issue'),
-                          onPressed: () => _issue(context),
-                          child: const Text('Émettre les factures prêtes'),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        if (pending.isNotEmpty) const SizedBox(height: 16),
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      Text('Factures émises (${issued.length})',
-                          style: const TextStyle(fontSize: 18)),
-                      OutlinedButton(
-                        key: const Key('platform-invoices-export'),
-                        onPressed: issued.isEmpty
-                            ? null
-                            : () => _export(context, ref, issued),
-                        child: const Text('Livre des recettes (tableur)'),
-                      ),
-                    ],
-                  ),
-                ),
-                if (issued.isEmpty)
-                  const ListTile(title: Text('Aucune facture émise.'))
-                else
-                  for (final invoice in issued)
-                    ListTile(
-                      leading: const Icon(Icons.receipt_long_outlined),
-                      title: Text(
-                        '${invoice.number} · '
-                        '${formatInvoiceAmount(invoice.amountCents)}',
-                      ),
-                      subtitle: Text(
-                        '${invoice.buyerName ?? ''} · émise le '
-                        '${formatInvoiceDay(invoice.issuedOn)}',
-                      ),
-                      trailing: IconButton(
-                        tooltip: 'Télécharger la facture',
-                        icon: const Icon(Icons.download_outlined),
-                        onPressed: () => _pdf(context, invoice, save),
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 
   Future<void> _issue(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -241,50 +130,12 @@ Future<void> _pdf(BuildContext context, Invoice invoice, FileSaver save) async {
   }
 }
 
-class _PendingTile extends ConsumerWidget {
-  const _PendingTile({required this.invoice, required this.save});
+class _ActesFactureEnAttente {
+  const _ActesFactureEnAttente({
+    required this.invoice,
+  });
 
   final Invoice invoice;
-  final FileSaver save;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ListTile(
-      key: ValueKey('platform-pending-invoice-${invoice.id}'),
-      leading: const Icon(Icons.hourglass_empty_outlined),
-      title: Text(
-        '${invoice.buyerName ?? 'Club'} · '
-        '${formatInvoiceAmount(invoice.amountCents)}',
-      ),
-      subtitle: Text(
-        'Payé le ${formatInvoiceDay(invoice.receivedOn)} · '
-        '${invoice.blocker?.label ?? 'Prête à émettre'}',
-      ),
-      trailing: Wrap(
-        children: [
-          if (invoice.blocker == InvoiceBlocker.buyerAddress &&
-              invoice.clubId != null)
-            IconButton(
-              key: ValueKey('platform-invoice-buyer-${invoice.id}'),
-              tooltip: 'Saisir l’adresse du club',
-              icon: const Icon(Icons.edit_location_alt_outlined),
-              onPressed: () => _buyer(context, ref),
-            ),
-          IconButton(
-            tooltip: 'Aperçu en brouillon',
-            icon: const Icon(Icons.visibility_outlined),
-            onPressed: () => _pdf(context, invoice, save),
-          ),
-          IconButton(
-            key: ValueKey('platform-invoice-discard-${invoice.id}'),
-            tooltip: 'Écarter',
-            icon: const Icon(Icons.delete_outlined),
-            onPressed: () => _discard(context),
-          ),
-        ],
-      ),
-    );
-  }
 
   Future<void> _buyer(BuildContext context, WidgetRef ref) async {
     final container = ProviderScope.containerOf(context, listen: false);

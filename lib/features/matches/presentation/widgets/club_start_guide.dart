@@ -62,7 +62,7 @@ class ClubStartGuide extends ConsumerWidget {
   final bool hasMatches;
   final VoidCallback onCreateMatch;
 
-  /// Le nouveau design en fait une version plus légère sur l'accueil.
+  /// Une version plus légère sur l'accueil.
   final bool surAccueil;
 
   Future<void> _hide(WidgetRef ref) async {
@@ -225,46 +225,6 @@ class _EtapeNuit extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({
-    super.key,
-    required this.done,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final bool done;
-  final bool enabled;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.only(right: 8),
-      dense: true,
-      enabled: enabled && !done,
-      leading: Icon(
-        done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-        color: done ? scheme.primary : scheme.onSurfaceVariant,
-      ),
-      title: Text(
-        title,
-        style: done
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
-      ),
-      subtitle: Text(subtitle),
-      trailing: done ? null : const Icon(Icons.chevron_right_outlined),
-      onTap: done || !enabled ? null : onTap,
     );
   }
 }

@@ -1,13 +1,11 @@
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_composition_video.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,7 +47,7 @@ class _NotificationHistoryViewState
   /// glissement neuf : sa clé change à chaque retour.
   final Map<int, int> _restored = {};
 
-  /// Nouveau design : les corbeilles ne se montrent que pendant le ménage.
+  /// Les corbeilles ne se montrent que pendant le ménage.
   bool _menage = false;
 
   @override
@@ -197,7 +195,6 @@ class _NotificationHistoryViewState
     // Comme depuis le téléphone : la compo ouverte depuis sa notification
     // lance sa vidéo, que l'appui débloque sur iPhone.
     final route = markCompositionRouteFromNotification(raw);
-    if (route != raw) primeStadiumVideo();
     // Le calendrier est la racine de l'application : on y retourne au lieu
     // d'en empiler une seconde copie.
     if (route == '/matches' || route.startsWith('/matches?')) {
@@ -315,7 +312,7 @@ class _NotificationHistoryViewState
   }
 }
 
-/// Un message de la cloche, dans le nouveau design.
+/// Un message de la cloche.
 class _NuitMessage extends StatelessWidget {
   const _NuitMessage({
     required this.entry,
@@ -452,152 +449,6 @@ class _NuitMessage extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({
-    super.key,
-    required this.entry,
-    required this.highlighted,
-    required this.onDismissed,
-    this.onTap,
-  });
-
-  final NotificationHistoryEntry entry;
-  final bool highlighted;
-  final VoidCallback onDismissed;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final radius = BorderRadius.circular(AppTheme.radiusMd);
-
-    return KeyedSubtree(
-      key: key ?? ValueKey<int>(entry.id),
-      child: Material(
-        color: highlighted
-            ? AppTheme.primaryBright.withValues(alpha: .12)
-            : AppTheme.surfaceHigh.withValues(alpha: .46),
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(
-            color: highlighted
-                ? AppTheme.primaryBright.withValues(alpha: .45)
-                : Colors.transparent,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 6, right: 10),
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: highlighted
-                          ? AppTheme.primaryBright
-                          : Colors.transparent,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.title, style: theme.textTheme.titleSmall),
-                      if (entry.body.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          entry.body,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 6),
-                      Text(
-                        AppFormats.dateTime(entry.createdAt),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textFaint,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Suppression par un bouton visible. Le glissement vers la
-                // gauche se déclenchait en faisant défiler la liste avec le
-                // pouce : une ligne restait coincée à moitié sortie.
-                IconButton(
-                  tooltip: 'Supprimer cette notification',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: onDismissed,
-                  icon: Icon(
-                    Icons.delete_outlined,
-                    size: 20,
-                    color: AppTheme.textFaint,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HistoryMessage extends StatelessWidget {
-  const _HistoryMessage({
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.onRetry,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 40, color: AppTheme.textFaint),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          if (onRetry != null) ...[
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Réessayer')),
-          ],
-        ],
-      ),
     );
   }
 }

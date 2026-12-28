@@ -1,6 +1,5 @@
 import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -107,7 +106,6 @@ void main() {
     expect(find.text('Alban'), findsOneWidget);
     expect(find.text('Flo'), findsOneWidget);
     expect(find.text('Milan'), findsOneWidget);
-    expect(find.byType(CompositionPitch), findsNothing);
   });
 
   testWidgets('onPlayerTap : toucher terrain ou banc renvoie le joueur', (

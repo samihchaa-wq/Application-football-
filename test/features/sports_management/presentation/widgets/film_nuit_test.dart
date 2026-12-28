@@ -32,7 +32,7 @@ final _onze = [
   _joueur('Rayan', 'BU', .5, .14),
 ];
 
-/// La vidéo de la compo du nouveau design.
+/// La vidéo de la compo.
 void main() {
   tearDown(() => TerrainNuit.enFilm.value = false);
 

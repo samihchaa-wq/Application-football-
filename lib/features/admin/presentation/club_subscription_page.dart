@@ -4,7 +4,6 @@ import 'package:petit_filet/features/admin/presentation/club_contract_section.da
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'dart:async';
 
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/admin/presentation/club_subscription_section.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/billing/presentation/club_invoices_list.dart';
@@ -162,19 +161,10 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     // L'abonnement déjà à jour, « dans quelques instants » serait faux.
     final upToDate = ref.watch(clubSubscriptionProvider.select(
       (state) => state.valueOrNull?.state == ClubSubscriptionState.active,
     ));
-    final banner = switch (widget.paymentReturn) {
-      PaymentReturn.paid when upToDate => 'Merci ! Ton paiement est reçu.',
-      PaymentReturn.paid =>
-        'Merci ! Paiement reçu par Stripe. L’abonnement se met à jour dans '
-            'quelques instants.',
-      PaymentReturn.canceled => 'Paiement annulé : rien n’a été débité.',
-      PaymentReturn.none => null,
-    };
     return _nuit(upToDate: upToDate);
   }
 }

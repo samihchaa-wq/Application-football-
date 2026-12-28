@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_scorer_picker_dialog.dart';
@@ -30,7 +29,7 @@ class MatchGoalActionsEditor extends StatelessWidget {
     this.incompleteKey,
   });
 
-  /// Nouveau design : posée sur le premier but sans buteur, pour y aller.
+  /// Posée sur le premier but sans buteur, pour y aller.
   final Key? incompleteKey;
 
   final List<MatchGoalAction> goalActions;
@@ -45,135 +44,6 @@ class MatchGoalActionsEditor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _nuit();
-  }
-}
-
-class _GoalActionCard extends StatelessWidget with _GoalPickers {
-  const _GoalActionCard({
-    required this.goal,
-    required this.dragIndex,
-    required this.squad,
-    required this.opponentName,
-    required this.editable,
-    required this.onChanged,
-  });
-
-  @override
-  final MatchGoalAction goal;
-
-  /// Position du but dans la liste quand il peut être déplacé, sinon nul.
-  final int? dragIndex;
-  @override
-  final List<MatchCompositionEntry> squad;
-  @override
-  final String opponentName;
-  final bool editable;
-  @override
-  final void Function(MatchGoalAction updated) onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final incomplete = goal.hasUnknownScorer;
-    final sideColor = goal.isOwnTeam ? AppTheme.primaryBright : AppTheme.error;
-    final borderColor =
-        incomplete ? AppTheme.warning : sideColor.withValues(alpha: .55);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      color: AppTheme.surfaceHigh,
-      shape: AppTheme.cardShape(
-        radius: 14,
-        borderColor: borderColor,
-        borderWidth: incomplete ? 1.5 : 1,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                _MinuteField(
-                  minute: goal.minute,
-                  editable: editable,
-                  onChanged: (minute) => onChanged(goal.withMinute(minute)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    goal.isOwnTeam ? ClubIdentity.name : opponentName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                      color: sideColor,
-                    ),
-                  ),
-                ),
-                if (dragIndex case final int index)
-                  ReorderableDragStartListener(
-                    index: index,
-                    child: Tooltip(
-                      message: 'Déplacer ce but',
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.drag_handle,
-                          size: 22,
-                          color: sideColor,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Icon(Icons.sports_soccer_outlined,
-                      size: 19, color: sideColor),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (goal.isOwnTeam)
-              ..._buildOwnRows(context)
-            else
-              _buildOpponentRow(context),
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _buildOwnRows(BuildContext context) {
-    return [
-      _AttributionTile(
-        icon: const _TileIcon(Icons.sports_soccer_outlined),
-        label: 'Buteur',
-        value: _scorerLabel,
-        muted: goal.hasUnknownScorer,
-        enabled: editable,
-        onTap: () => _pickScorer(context),
-      ),
-      if (goal.canCarryAssist)
-        _AttributionTile(
-          icon: const AssistBootIcon(size: 17),
-          label: 'Passe décisive',
-          value: _assistLabel,
-          muted: goal.assistKind != MatchGoalAssistKind.player,
-          // Sans buteur, il n'y a pas de passe décisive à rattacher.
-          enabled: editable && goal.scorerParticipantId != null,
-          onTap: () => _pickAssist(context),
-        ),
-    ];
-  }
-
-  Widget _buildOpponentRow(BuildContext context) {
-    return _AttributionTile(
-      icon: const _TileIcon(Icons.flag_outlined),
-      label: 'Origine du but',
-      value: _originLabel,
-      muted: false,
-      enabled: editable,
-      onTap: () => _pickOpponentOrigin(context),
-    );
   }
 }
 
@@ -340,98 +210,5 @@ class _MinuteFieldState extends State<_MinuteField> {
         ),
       ),
     );
-  }
-}
-
-class _AttributionTile extends StatelessWidget {
-  const _AttributionTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.muted,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final Widget icon;
-  final String label;
-  final String value;
-  final bool muted;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(10);
-    return Padding(
-      padding: const EdgeInsets.only(top: 5),
-      child: Material(
-        color: enabled
-            ? AppTheme.surface.withValues(alpha: .72)
-            : AppTheme.surface.withValues(alpha: .38),
-        borderRadius: radius,
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: radius,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-            child: Row(
-              children: [
-                icon,
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textFaint,
-                              fontSize: 11,
-                              height: 1.1,
-                            ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ).copyWith(
-                          color:
-                              muted ? AppTheme.warning : AppTheme.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (enabled) ...[
-                  const SizedBox(width: 6),
-                  const Icon(
-                    Icons.chevron_right_outlined,
-                    size: 18,
-                    color: AppTheme.textSecondary,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TileIcon extends StatelessWidget {
-  const _TileIcon(this.icon);
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Icon(icon, size: 17, color: AppTheme.textSecondary);
   }
 }

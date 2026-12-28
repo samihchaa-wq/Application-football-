@@ -138,7 +138,6 @@ class _PushDeviceBannerState extends ConsumerState<PushDeviceBanner> {
                       ? 'Autorise-les dans les réglages de cet appareil.'
                       : 'Active-les pour être prévenu des convocations.',
                   tone: PfStatusTone.warning,
-                  compact: true,
                   action: Wrap(
                     alignment: WrapAlignment.end,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -241,7 +240,6 @@ class _InstallBanner extends StatelessWidget {
             message: 'Sur iPhone, les notifications du club n’arrivent que si '
                 'l’appli est sur l’écran d’accueil.',
             tone: PfStatusTone.info,
-            compact: true,
             action: Wrap(
               alignment: WrapAlignment.end,
               children: [
@@ -369,7 +367,6 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final android = _platform == InstallPlatform.android;
     final canPrompt = android && pushCanPromptInstall();
 
