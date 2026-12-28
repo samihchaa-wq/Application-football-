@@ -10,7 +10,8 @@ void main() {
     expect(
         pageTitleForPath('/legal/mentions'), 'Mentions légales · Petit Filet');
     expect(pageTitleForPath('/legal/confidentialite'),
-        'Confidentialité · Petit Filet');
+        'Politique de confidentialité · Petit Filet');
+    expect(pageTitleForPath('/more'), 'Paramètres · Petit Filet');
   });
 
   test('les pages du club ont un titre', () {

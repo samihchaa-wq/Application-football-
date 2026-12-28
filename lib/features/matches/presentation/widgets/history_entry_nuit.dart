@@ -5,7 +5,7 @@ import 'package:petit_filet/features/matches/presentation/widgets/match_form_nui
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 
-/// Les morceaux propres à « Ajouter un match passé », nouveau design.
+/// Les morceaux propres à « Ajouter des matchs passés », nouveau design.
 
 Widget tetePassee(HistoryPlayer p, double taille) => PlayerAvatar(
       photoUrl: p.photoUrl,
