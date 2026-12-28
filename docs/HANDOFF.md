@@ -1,6 +1,6 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-## Refonte en ligne, allumée pour « Démo 11 » seulement (28 décembre 2026)
+## Refonte en ligne, allumée pour les deux clubs (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
@@ -23,7 +23,8 @@
 - **Allumage, décidé par Samih** : 1. « Démo 11 » seul, après la fusion et avec son accord, pour tout essayer sur téléphone ; 2. puis **AS Grinta et tous les futurs clubs en une seule fois** (valeur de départ de l'interrupteur et écran de connexion compris). Aujourd'hui un nouveau club et un visiteur non connecté ont encore l'ancien design.
 - **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`.
 - **En ligne depuis le 28/12/2026 à 1 h 25 (heure de Paris)**, vérifié : 7 migrations (275 au total, dernière `20261228000000`), 11 fonctions serveur, site `0.3.3+97-5eaaa1f95882`, comptes, matchs et pronostics identiques à avant. Version précédente du site : `4ae20284`.
-- **« Démo 11 » est au nouveau design** depuis le 28 décembre, avec l'accord de Samih (`clubs.nouveau_design`). AS Grinta garde l'ancien.
+- **« Démo 11 » et AS Grinta sont au nouveau design** depuis le 28 décembre, à la demande de Samih (`clubs.nouveau_design`). Le compteur de jours a démarré le même jour : rien à trancher.
+- **Prêt, pas encore en ligne** : les futurs clubs, les visiteurs et les comptes sans club au nouveau design (migration `20261228100000`), et les premiers retours de Samih sur téléphone, contre la maquette : « Nouvel événement » redevient le grand bouton rouge au-dessus du calendrier, plus de « Victoire / Nul / Défaite » sous le score du calendrier (« Annulé » reste), photo et badge dans le classement des pronos.
 - **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
 - **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 
