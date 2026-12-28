@@ -75,12 +75,7 @@ web.HTMLVideoElement? _primed;
 ///
 /// Dans le nouveau design, la vidéo est dessinée : rien à débloquer.
 void primeStadiumVideo() {
-  if (NouveauDesign.actif) return;
-  if (_primed != null) return;
-  final video = _newVideoElement();
-  unawaited(video.play().toDart.then<void>((_) {}, onError: (Object _) {}));
-  video.pause();
-  _primed = video;
+  return;
 }
 
 web.HTMLVideoElement _newVideoElement() {

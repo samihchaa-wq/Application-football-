@@ -123,102 +123,12 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
   Future<void> _createAndAdd() async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy) return;
-    if (NouveauDesign.actif) {
-      final input = await nuitFeuilleLibre<_NewGuestInput>(
-        context,
-        contenu: (_) => const _CreeInviteNuit(),
-      );
-      if (input != null) await _cree(matchId, input);
-      return;
-    }
-    final firstName = TextEditingController();
-    final lastName = TextEditingController();
-    var isGoalkeeper = false;
-    String? firstNameError;
-    final input = await showDialog<_NewGuestInput>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: () {
-          firstName.dispose();
-          lastName.dispose();
-        },
-        child: StatefulBuilder(
-          builder: (context, setDialogState) => PfDialogue(
-            title: const Text('Créer un invité'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: firstName,
-                    autofocus: true,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: 'Prénom *',
-                      border: const OutlineInputBorder(),
-                      errorText: firstNameError,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: lastName,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom facultatif',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: isGoalkeeper,
-                    title: const Text('Gardien'),
-                    subtitle: const Text(
-                      'Pris en compte dans l’avertissement de composition.',
-                    ),
-                    onChanged: (value) {
-                      setDialogState(() => isGoalkeeper = value);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final first = firstName.text.trim();
-                  // Une sortie silencieuse laissait l'admin cliquer sans
-                  // comprendre ; le dialogue équivalent de l'effectif affiche
-                  // déjà ce message.
-                  if (first.isEmpty) {
-                    setDialogState(
-                      () => firstNameError = 'Le prénom est obligatoire.',
-                    );
-                    return;
-                  }
-                  Navigator.pop(
-                    dialogContext,
-                    _NewGuestInput(
-                      firstName: first,
-                      lastName: lastName.text.trim(),
-                      isGoalkeeper: isGoalkeeper,
-                    ),
-                  );
-                },
-                child: const Text('Créer et ajouter'),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final input = await nuitFeuilleLibre<_NewGuestInput>(
+      context,
+      contenu: (_) => const _CreeInviteNuit(),
     );
-    if (input == null) return;
-    await _cree(matchId, input);
+    if (input != null) await _cree(matchId, input);
+    return;
   }
 
   Future<void> _cree(String matchId, _NewGuestInput input) async {
@@ -239,12 +149,10 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
         _catalog = catalog;
       });
       _showMessage(
-        NouveauDesign.actif
-            ? '${[
-                input.firstName,
-                if (input.lastName.isNotEmpty) input.lastName,
-              ].join(' ')} ajouté au match.'
-            : '${input.firstName} (Invité) ajouté au match.',
+        '${[
+          input.firstName,
+          if (input.lastName.isNotEmpty) input.lastName,
+        ].join(' ')} ajouté au match.',
       );
     } catch (error) {
       if (mounted) _showMessage(humanizeError(error));
@@ -256,37 +164,13 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
   Future<void> _remove(MatchGuestParticipant guest) async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy) return;
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: 'Retirer cet invité du match\u00A0?',
-            texte: '${guest.displayName} quitte la composition en cours. '
-                'Celles déjà publiées ne changent pas.',
-            oui: 'Retirer du match',
-          )
-        : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text('Retirer cet invité du match\u00A0?'),
-                content: Text(
-                  '${guest.displayName} sera retiré du brouillon courant. Les anciennes '
-                  'publications restent intactes.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Retirer'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final confirmed = await nuitQuestion(
+      context,
+      titre: 'Retirer cet invité du match\u00A0?',
+      texte: '${guest.displayName} quitte la composition en cours. '
+          'Celles déjà publiées ne changent pas.',
+      oui: 'Retirer du match',
+    );
     if (!confirmed) return;
 
     setState(() => _busy = true);
@@ -613,20 +497,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Invités'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser',
-            onPressed: _loading || _busy ? null : _loadMatches,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _buildBody(),
-    );
+    return _nuit();
   }
 
   Widget _buildBody() {

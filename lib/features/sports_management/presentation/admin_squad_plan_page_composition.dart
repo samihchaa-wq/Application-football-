@@ -369,7 +369,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       final confirmed = await _confirmAction(
         title: 'Simuler une composition',
         content: Text(
-          '${NouveauDesign.actif && composition.fieldCount == 1 ? 'Le joueur '
+          '${composition.fieldCount == 1 ? 'Le joueur '
               'déjà placé sur le terrain sera repositionné' : 'Les '
               '${composition.fieldCount} joueurs déjà placés sur le terrain '
               'seront repositionnés'}. Le dispositif '
@@ -419,7 +419,6 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
       _compositionDirty = true;
     }
 
-    if (!NouveauDesign.actif) return _updateState(place);
     // D'abord tout le terrain à l'écran, ensuite chacun rejoint sa place,
     // l'un après l'autre.
     _choix.annule();
@@ -818,222 +817,9 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
         !_postMatch &&
         !_editingPublishedComposition) {
       _scheduleCompositionVideoAutoplay(field, bench);
-      return NouveauDesign.actif
-          ? _publieeNuit(field, bench)
-          : _buildPublishedCompositionPreview(field, bench);
+      return _publieeNuit(field, bench);
     }
-    if (NouveauDesign.actif) return _prepareNuit(composition, field, bench);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Depuis T-15 cet écran est en lecture seule côté serveur. Sans ce
-        // panneau, l'admin restait devant une composition figée sans savoir
-        // que tout reste corrigeable dans le Live.
-        if (_locked && !_postMatch) ...[
-          Card(
-            color: Theme.of(context).colorScheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.lock_clock_outlined,
-                        color:
-                            Theme.of(context).colorScheme.onSecondaryContainer,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Composition modifiable depuis le Live, jusqu’au '
-                          'coup d’envoi.',
-                          style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSecondaryContainer,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: () =>
-                        _updateState(() => _step = _AdminStep.live),
-                    child: const Text('Ouvrir le Live'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-        ],
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_postMatch)
-                  _FormationDropdown(
-                    value: formationForCode(composition.formationCode).code,
-                    onChanged: _compositionLocked ? null : _applyFormation,
-                  )
-                else
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _FormationDropdown(
-                          value:
-                              formationForCode(composition.formationCode).code,
-                          onChanged:
-                              _compositionLocked ? null : _applyFormation,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: SizedBox(
-                          height: 56,
-                          child: OutlinedButton(
-                            // Reste appuyable quand la compo est verrouillée :
-                            // l'appui explique pourquoi rien ne se passe.
-                            onPressed: _busy ||
-                                    !ClubRules.enabled(
-                                      ClubFeature.compositionSimulation,
-                                    )
-                                ? null
-                                : _simulateComposition,
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                            ),
-                            child: const Text(
-                              'Simuler une composition',
-                              maxLines: 2,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Center(
-          child: MatchCompositionKitScope(
-            matchId: _selectedMatchId,
-            child: FormationPitchEditor(
-              slots: formationForCode(composition.formationCode).slots,
-              entries: field,
-              editable: !_compositionLocked,
-              onDroppedOnSlot: _dropOnSlot,
-              onRemoveFromField: _moveToBench,
-              finishedBenchCounts: _postMatch ? const {} : _finishedBenchCounts,
-              benchedLastTime: _postMatch ? const {} : _benchedLastTime,
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        DragTarget<MatchCompositionEntry>(
-          onWillAcceptWithDetails: (details) => !_compositionLocked,
-          onAcceptWithDetails: (details) => _moveToBench(details.data),
-          builder: (context, candidates, rejected) => Card(
-            color: candidates.isNotEmpty
-                ? Theme.of(context).colorScheme.primaryContainer
-                : null,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Remplaçants (${bench.length})',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
-                  const SizedBox(height: 8),
-                  if (bench.isEmpty)
-                    const Text('Aucun remplaçant.')
-                  else
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 14,
-                      children: [
-                        for (final entry in bench)
-                          _BenchBox(
-                            entry: entry,
-                            draggable: !_compositionLocked,
-                            finishedBenchCount: _postMatch
-                                ? 0
-                                : _finishedBenchCounts[entry.participantId] ??
-                                    0,
-                            benchedLastTime: !_postMatch &&
-                                _benchedLastTime.contains(entry.participantId),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            // Phase de test : l'admin regarde la vidéo de la composition à
-            // l'écran, sans rien enregistrer ni prévenir personne.
-            if (!_postMatch) ...[
-              OutlinedButton(
-                onPressed: field.isEmpty ||
-                        !ClubRules.enabled(ClubFeature.compositionVideo)
-                    ? null
-                    : () => _previewCompositionVideo(
-                          field,
-                          bench,
-                          returnToPage: true,
-                        ),
-                child: const Text('Aperçu'),
-              ),
-              const SizedBox(width: 12),
-            ],
-            Expanded(
-              child: FilledButton(
-                onPressed: _compositionLocked || !_compositionDirty
-                    ? null
-                    : _persistComposition,
-                child: const Text('Enregistrer'),
-              ),
-            ),
-          ],
-        ),
-        if (!_postMatch && !_compositionLocked)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'Enregistrer publie la composition : les joueurs convoqués '
-              'peuvent la voir.',
-              textAlign: TextAlign.center,
-            ),
-          ),
-        if (_locked && !_postMatch)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text(
-              'Composition verrouillée ici : les corrections passent par le '
-              'Live.',
-            ),
-          ),
-      ],
-    );
+    return _prepareNuit(composition, field, bench);
   }
 
   /// Le bas de l'écran quand la composition ne se modifie plus que dans le

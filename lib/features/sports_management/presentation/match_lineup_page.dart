@@ -169,7 +169,7 @@ class MatchLineupPage extends ConsumerWidget {
       final adresse = '/matches/$matchId/lineup?section=$next';
       // Nouveau design : la page d'où l'on vient reste dessous, « Retour » y
       // ramène depuis n'importe quel onglet.
-      if (NouveauDesign.actif && Navigator.of(context).canPop()) {
+      if (Navigator.of(context).canPop()) {
         context.replace(
           adresse,
           extra: GoRouterState.of(context).extra,
@@ -186,7 +186,7 @@ class MatchLineupPage extends ConsumerWidget {
           matchId: matchId,
           showAfterComposition: true,
         ),
-      if (showEffectif && NouveauDesign.actif) ...[
+      if (showEffectif) ...[
         if (!isInternal)
           MorceauNuit(
             PieceNuit.panneau,
@@ -224,89 +224,46 @@ class MatchLineupPage extends ConsumerWidget {
       if (showPrediction) InlineMatchPredictionCard(matchId: matchId),
     ];
 
-    if (NouveauDesign.actif) {
-      return NotificationSeenMarker(
-        matchId: matchId,
-        kinds: notificationKindsForMatchSection(resolvedSection),
-        child: FicheNuit(
-          surTire: refresh,
-          fenetre: UpcomingMatchFixtureHeader(
-            matchId: matchId,
-            bottomSpacing: NuitMesures.espace,
-          ),
-          bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
-          enfants: [
-            // Trop tôt : il n'y a qu'Info, donc aucun onglet.
-            if (sections.length > 1)
-              TraceNuit(
-                PieceNuit.onglets,
-                child: MorceauNuit(
-                  PieceNuit.onglets,
-                  child: NuitOnglets<String>(
-                    nom: 'Le match',
-                    choix: sections,
-                    valeur: resolvedSection,
-                    onChange: select,
-                  ),
-                ),
-              ),
-            GlisseOnglet(
-              onglet: sections.indexWhere((s) => s.$1 == resolvedSection),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Info et Effectif font arriver leurs bulles une à une.
-                  if (showInfo || showEffectif)
-                    ...panels
-                  else
-                    for (final p in panels)
-                      MorceauNuit(PieceNuit.panneau, child: p),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return NotificationSeenMarker(
       matchId: matchId,
       kinds: notificationKindsForMatchSection(resolvedSection),
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: RefreshIndicator(
-            onRefresh: refresh,
-            child: MatchSheetListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenGutter,
-                AppSpacing.sectionGap,
-                AppSpacing.screenGutter,
-                40,
+      child: FicheNuit(
+        surTire: refresh,
+        fenetre: UpcomingMatchFixtureHeader(
+          matchId: matchId,
+          bottomSpacing: NuitMesures.espace,
+        ),
+        bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
+        enfants: [
+          // Trop tôt : il n'y a qu'Info, donc aucun onglet.
+          if (sections.length > 1)
+            TraceNuit(
+              PieceNuit.onglets,
+              child: MorceauNuit(
+                PieceNuit.onglets,
+                child: NuitOnglets<String>(
+                  nom: 'Le match',
+                  choix: sections,
+                  valeur: resolvedSection,
+                  onChange: select,
+                ),
               ),
+            ),
+          GlisseOnglet(
+            onglet: sections.indexWhere((s) => s.$1 == resolvedSection),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MatchSheetTopRow(
-                  header: UpcomingMatchFixtureHeader(
-                    matchId: matchId,
-                    bottomSpacing: 0,
-                  ),
-                ),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final (value, label) in sections)
-                      ButtonSegment(value: value, label: Text(label)),
-                  ],
-                  selected: {resolvedSection},
-                  onSelectionChanged: (selection) => select(selection.first),
-                ),
-                const SizedBox(height: AppSpacing.sectionGap),
-                ...panels,
+                // Info et Effectif font arriver leurs bulles une à une.
+                if (showInfo || showEffectif)
+                  ...panels
+                else
+                  for (final p in panels)
+                    MorceauNuit(PieceNuit.panneau, child: p),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -330,42 +287,14 @@ class _MatchInfoOnlyPage extends ConsumerWidget {
       ]);
     }
 
-    if (NouveauDesign.actif) {
-      return FicheNuit(
-        surTire: refresh,
-        fenetre: UpcomingMatchFixtureHeader(
-          matchId: matchId,
-          bottomSpacing: NuitMesures.espace,
-        ),
-        bas: MaReponseNuit(matchId: matchId),
-        enfants: [MatchInfoTab(matchId: matchId)],
-      );
-    }
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: refresh,
-          child: MatchSheetListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenGutter,
-              AppSpacing.sectionGap,
-              AppSpacing.screenGutter,
-              40,
-            ),
-            children: [
-              MatchSheetTopRow(
-                header: UpcomingMatchFixtureHeader(
-                  matchId: matchId,
-                  bottomSpacing: 0,
-                ),
-              ),
-              MatchInfoTab(matchId: matchId),
-            ],
-          ),
-        ),
+    return FicheNuit(
+      surTire: refresh,
+      fenetre: UpcomingMatchFixtureHeader(
+        matchId: matchId,
+        bottomSpacing: NuitMesures.espace,
       ),
+      bas: MaReponseNuit(matchId: matchId),
+      enfants: [MatchInfoTab(matchId: matchId)],
     );
   }
 }
@@ -436,7 +365,7 @@ class PublishedLineupPreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lineup = ref.watch(publishedMatchCompositionProvider(matchId));
-    if (NouveauDesign.actif && !fallbackToEffectif) return _nuit(ref, lineup);
+    if (!fallbackToEffectif) return _nuit(ref, lineup);
     return Padding(
       padding: EdgeInsets.only(top: topSpacing, bottom: bottomSpacing),
       child: lineup.when(

@@ -181,256 +181,18 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
               key: "$value'",
           };
 
-    if (NouveauDesign.actif) {
-      return _nuit(
-        context,
-        lineup: lineup,
-        field: field,
-        bench: bench,
-        controller: controller,
-        scorerCandidates: scorerCandidates,
-        setupControlsDisabled: setupControlsDisabled,
-        nameColors: nameColors,
-        benchLabels: benchLabels,
-        benchColors: benchColors,
-        nameSuffixes: nameSuffixes,
-      );
-    }
-
-    final pitchArea = MatchCompositionKitScope(
-      matchId: matchId,
-      // Plafond de largeur : sur ordinateur, un terrain étiré sur toute la
-      // fenêtre dépasse l'écran en hauteur et disperse les joueurs.
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final metrics = benchAndPitchMetrics(constraints.maxWidth);
-              return IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _BenchColumn(
-                      bench: bench,
-                      bundle: bundle,
-                      canEdit: canEdit &&
-                          ClubRules.enabled(ClubFeature.liveSubstitutions),
-                      metrics: metrics,
-                      pendingOutIds: pendingOutIds,
-                      onFieldPlayerDropped: (playerOut, playerIn) =>
-                          _stage(playerIn: playerIn, playerOut: playerOut),
-                      footer: widget.fullScreen && canEdit
-                          ? Column(
-                              children: [
-                                _BenchAction(
-                                  icon: Icons.person_add_alt_1_outlined,
-                                  label: 'Ajouter',
-                                  tooltip: 'Ajouter un joueur',
-                                  onPressed: setupControlsDisabled ||
-                                          !ClubRules.enabled(
-                                            ClubFeature.liveAddPlayers,
-                                          )
-                                      ? null
-                                      : () => showMatchLiveAddPlayerSheet(
-                                            context,
-                                            ref,
-                                            matchId: matchId,
-                                          ),
-                                ),
-                                _BenchAction(
-                                  icon: Icons.person_remove_outlined,
-                                  label: 'Retirer',
-                                  tooltip: 'Retirer un joueur du banc',
-                                  onPressed: setupControlsDisabled ||
-                                          !ClubRules.enabled(
-                                            ClubFeature.liveRemovePlayers,
-                                          ) ||
-                                          lineup
-                                              .entriesFor(
-                                                MatchCompositionZone.bench,
-                                              )
-                                              .isEmpty
-                                      ? null
-                                      : () => _removeBenchPlayer(
-                                          lineup, controller),
-                                ),
-                              ],
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: _benchGap),
-                    Expanded(
-                      child: FormationPitchEditor(
-                        slots: formationForCode(lineup.formationCode).slots,
-                        entries: field,
-                        editable: canEdit &&
-                            (ClubRules.enabled(ClubFeature.liveSubstitutions) ||
-                                ClubRules.enabled(
-                                  ClubFeature.liveFormationChanges,
-                                )),
-                        finishedBenchCounts:
-                            ClubRules.enabled(ClubFeature.liveShowBenchCounts)
-                                ? bundle.substituteCounts
-                                : const {},
-                        benchLabels: benchLabels,
-                        benchColors: benchColors,
-                        namesOnly: ClubRules.enabled(ClubFeature.liveNamesOnly),
-                        nameSuffixes: nameSuffixes,
-                        nameColors: nameColors,
-                        markerMetrics: metrics,
-                        onDroppedOnSlot: (moving, slot) => _handlePitchDrop(
-                          context,
-                          controller,
-                          lineup,
-                          moving,
-                          slot,
-                        ),
-                        onRemoveFromField: (entry) =>
-                            _explainHowToSubstitute(context),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-
-    if (widget.fullScreen) {
-      return _buildFullScreen(
-        context,
-        lineup: lineup,
-        pitchArea: pitchArea,
-        controller: controller,
-        scorerCandidates: scorerCandidates,
-        setupControlsDisabled: setupControlsDisabled,
-      );
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.liveScreenGutter,
-        AppSpacing.sectionGap,
-        AppSpacing.liveScreenGutter,
-        32,
-      ),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        if (canEdit) ...[
-          Row(
-            key: const ValueKey('live-running-controls'),
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  key: ValueKey('live-formation-${lineup.formationCode}'),
-                  initialValue: formationForCode(lineup.formationCode).code,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Dispositif',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 16,
-                    ),
-                  ),
-                  items: [
-                    for (final formation in footballFormations)
-                      DropdownMenuItem(
-                        value: formation.code,
-                        child: Text(formation.code),
-                      ),
-                  ],
-                  onChanged: setupControlsDisabled ||
-                          !ClubRules.enabled(ClubFeature.liveFormationChanges)
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            _changeFormation(lineup, value, controller);
-                          }
-                        },
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 56,
-                  child: OutlinedButton(
-                    onPressed: setupControlsDisabled ||
-                            !ClubRules.enabled(ClubFeature.liveAddPlayers)
-                        ? null
-                        : () => showMatchLiveAddPlayerSheet(
-                              context,
-                              ref,
-                              matchId: matchId,
-                            ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('Ajouter un joueur'),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-        ],
-        _LiveHeaderBar(
-          bundle: bundle,
-          canEdit: canEdit,
-          onPause: () => controller.setClockState('pause'),
-          onResume: () => controller.setClockState('resume'),
-          onResumeSecondHalf: () =>
-              controller.setClockState('resume_second_half'),
-          onHalftime: () => _confirmHalftime(context, controller),
-          onRestart: () => _confirmRestart(context, controller),
-          onEndMatch: () => _confirmEndMatch(context, controller),
-        ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        pitchArea,
-        // Remplacements en préparation : sous le terrain, pour qu'il ne
-        // descende pas à chaque joueur sélectionné.
-        if (canEdit && _pending.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          _PendingSubstitutions(
-            pending: _pending,
-            nameOf: (participantId) => _nameOf(lineup, participantId),
-            busy: _saving,
-            onRemove: (pair) => setState(() => _pending.remove(pair)),
-            onClear: () => setState(_pending.clear),
-            onValidate: () => _validatePending(lineup, controller),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'Valide ou annule les remplacements en attente avant de '
-              'changer de dispositif ou d’ajouter un joueur.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-        ],
-        const SizedBox(height: AppSpacing.sectionGap),
-        _LiveJournal(
-          key: _journalKey,
-          events: bundle.events,
-          expanded: _journalExpanded,
-          canEdit: canEdit,
-          onExpandedChanged: (value) =>
-              setState(() => _journalExpanded = value),
-          onEditScorer: (event) =>
-              _pickGoalScorer(context, controller, event, scorerCandidates),
-          onEditAssist: (event) =>
-              _pickGoalAssist(context, controller, event, scorerCandidates),
-          onDelete: (event) => _confirmDeleteEvent(context, controller, event),
-        ),
-      ],
+    return _nuit(
+      context,
+      lineup: lineup,
+      field: field,
+      bench: bench,
+      controller: controller,
+      scorerCandidates: scorerCandidates,
+      setupControlsDisabled: setupControlsDisabled,
+      nameColors: nameColors,
+      benchLabels: benchLabels,
+      benchColors: benchColors,
+      nameSuffixes: nameSuffixes,
     );
   }
 
@@ -925,32 +687,11 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
         await _confirmHalftime(context, controller);
       case 'formation':
         final current = formationForCode(lineup.formationCode).code;
-        final code = NouveauDesign.actif
-            ? await choisisSystemeNuit(
-                context,
-                titre: 'Dispositif',
-                code: current,
-              )
-            : await showDialog<String>(
-                context: context,
-                builder: (dialogContext) => SimpleDialog(
-                  title: const Text('Dispositif'),
-                  children: [
-                    for (final formation in footballFormations)
-                      SimpleDialogOption(
-                        onPressed: () =>
-                            Navigator.pop(dialogContext, formation.code),
-                        child: Row(
-                          children: [
-                            Expanded(child: Text(formation.code)),
-                            if (formation.code == current)
-                              const Icon(Icons.check_outlined, size: 20),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              );
+        final code = await choisisSystemeNuit(
+          context,
+          titre: 'Dispositif',
+          code: current,
+        );
         if (code != null && mounted) {
           await _changeFormation(lineup, code, controller);
         }
@@ -970,72 +711,24 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     MatchLiveStateController controller,
     List<MatchCompositionEntry> scorerCandidates,
   ) {
-    if (NouveauDesign.actif) {
-      return nuitFeuilleLongue<void>(
-        context,
-        titre: 'Journal du match',
-        bords: true,
-        contenu: (_) => Consumer(
-          builder: (_, ref, __) => _JournalNuit(
-            feuille: true,
-            events: ref
-                    .watch(matchLiveStateProvider(matchId))
-                    .valueOrNull
-                    ?.events ??
-                bundle.events,
-            canEdit: canEdit,
-            onAction: (action, event) => _onJournalAction(
-              context,
-              controller,
-              scorerCandidates,
-              action,
-              event,
-            ),
+    return nuitFeuilleLongue<void>(
+      context,
+      titre: 'Journal du match',
+      bords: true,
+      contenu: (_) => Consumer(
+        builder: (_, ref, __) => _JournalNuit(
+          feuille: true,
+          events:
+              ref.watch(matchLiveStateProvider(matchId)).valueOrNull?.events ??
+                  bundle.events,
+          canEdit: canEdit,
+          onAction: (action, event) => _onJournalAction(
+            context,
+            controller,
+            scorerCandidates,
+            action,
+            event,
           ),
-        ),
-      );
-    }
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: .6,
-        minChildSize: .3,
-        maxChildSize: .92,
-        builder: (_, scrollController) => Consumer(
-          builder: (_, ref, __) {
-            final events = ref
-                    .watch(matchLiveStateProvider(matchId))
-                    .valueOrNull
-                    ?.events ??
-                bundle.events;
-            return SingleChildScrollView(
-              controller: scrollController,
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
-              child: _LiveJournal(
-                events: events,
-                expanded: true,
-                canEdit: canEdit,
-                onExpandedChanged: (_) {},
-                onEditScorer: (event) => _pickGoalScorer(
-                  context,
-                  controller,
-                  event,
-                  scorerCandidates,
-                ),
-                onEditAssist: (event) => _pickGoalAssist(
-                  context,
-                  controller,
-                  event,
-                  scorerCandidates,
-                ),
-                onDelete: (event) =>
-                    _confirmDeleteEvent(context, controller, event),
-              ),
-            );
-          },
         ),
       ),
     );
@@ -1304,7 +997,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
           '${AppFormats.ordinalFeminine(minute)} minute\u00A0?',
       icon: Icons.emoji_events_outlined,
       extraChoiceLabel: 'Aucune passe décisive',
-      extraChoiceIcon: NouveauDesign.actif ? null : Icons.block_outlined,
+      extraChoiceIcon: null,
     );
     if (choice == null) return (answered: false, participantId: null);
     if (choice == kMatchLiveExtraChoiceId) {
@@ -1327,7 +1020,7 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
       builder: (dialogContext) => PfDialogue(
         scrollable: true,
         title: Text(title),
-        content: NouveauDesign.actif ? null : Text(liveEventSummary(event)),
+        content: null,
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -1433,36 +1126,24 @@ class _MatchLiveRunningPageState extends ConsumerState<MatchLiveRunningPage> {
     BuildContext context,
     MatchLiveStateController controller,
   ) async {
-    final restart = NouveauDesign.actif
-        ? await nuitFeuilleLongue<bool>(
-            context,
-            titre: 'Plus',
-            contenu: (context) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                NuitBouton.noir(
-                  'Remise à 0',
-                  onTap: () => Navigator.pop(context, true),
-                ),
-                Text(
-                  'Efface le chrono, les buts et les changements.',
-                  style: NuitTexte.texte.enGris,
-                ),
-              ],
-            ),
-          )
-        : await showModalBottomSheet<bool>(
-            context: context,
-            builder: (sheetContext) => SafeArea(
-              child: ListTile(
-                title: const Text('Remise à 0'),
-                subtitle:
-                    const Text('Efface le chrono, les buts et les changements'),
-                onTap: () => Navigator.of(sheetContext).pop(true),
-              ),
-            ),
-          );
+    final restart = await nuitFeuilleLongue<bool>(
+      context,
+      titre: 'Plus',
+      contenu: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          NuitBouton.noir(
+            'Remise à 0',
+            onTap: () => Navigator.pop(context, true),
+          ),
+          Text(
+            'Efface le chrono, les buts et les changements.',
+            style: NuitTexte.texte.enGris,
+          ),
+        ],
+      ),
+    );
     if (restart != true || !context.mounted) return;
     await _confirmRestart(context, controller);
   }

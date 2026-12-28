@@ -60,26 +60,13 @@ class MatchReportPage extends ConsumerWidget {
     final cancelled =
         ref.watch(matchDetailsProvider(matchId)).valueOrNull?.isCancelled ??
             false;
-    if (NouveauDesign.actif) {
-      return FicheNuit(
-        titre: 'Compte rendu',
-        enfants: [
-          cancelled
-              ? const CancelledMatchBanner()
-              : MatchReportView(matchId: matchId),
-        ],
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Compte rendu'),
-      ),
-      body: cancelled
-          ? ListView(
-              padding: const EdgeInsets.all(16),
-              children: const [CancelledMatchBanner()],
-            )
-          : MatchReportView(matchId: matchId),
+    return FicheNuit(
+      titre: 'Compte rendu',
+      enfants: [
+        cancelled
+            ? const CancelledMatchBanner()
+            : MatchReportView(matchId: matchId),
+      ],
     );
   }
 }
@@ -346,7 +333,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         SnackBar(
           duration: const Duration(seconds: 5),
           // Sinon, avec son bouton, il reste et cache « Valider ».
-          persist: NouveauDesign.actif ? false : null,
+          persist: false,
           content: Text(
             removed.length == 1 ? 'But supprimé.' : 'Buts supprimés.',
           ),
@@ -371,56 +358,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
   }) {
     final candidates = _goals.where((goal) => goal.teamSide == side).toList();
     final selected = <String>{};
-    if (NouveauDesign.actif) {
-      return quelsButsNuit(context, candidates, count, _goalLabel);
-    }
-    return showDialog<Set<String>>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => PfDialogue(
-          title: Text(
-            count == 1
-                ? 'Quel but veux-tu supprimer\u00A0?'
-                : 'Quels $count buts veux-tu supprimer\u00A0?',
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final goal in candidates)
-                  CheckboxListTile(
-                    dense: true,
-                    value: selected.contains(goal.localKey),
-                    onChanged: (checked) => setDialogState(() {
-                      if (checked == true) {
-                        if (selected.length < count) {
-                          selected.add(goal.localKey);
-                        }
-                      } else {
-                        selected.remove(goal.localKey);
-                      }
-                    }),
-                    title: Text(_goalLabel(goal)),
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              style: PfButtonStyles.danger,
-              onPressed: selected.length == count
-                  ? () => Navigator.pop(dialogContext, {...selected})
-                  : null,
-              child: const Text('Supprimer'),
-            ),
-          ],
-        ),
-      ),
-    );
+    return quelsButsNuit(context, candidates, count, _goalLabel);
   }
 
   String _goalLabel(MatchGoalAction goal) {
@@ -498,72 +436,15 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     final hasWarning = unattributed > 0;
     // Première validation depuis la fiche du match : le score de la question
     // s'envolera vers le match terminé.
-    final question = NouveauDesign.actif &&
-            widget.embedded &&
+    final question = widget.embedded &&
             widget.onPublished == null &&
             !report.isCorrection &&
             !NuitMouvement.calme(context) &&
             GoRouter.maybeOf(context) != null
         ? QuestionNuit()
         : null;
-    final confirmed = NouveauDesign.actif
-        ? await _confirmeNuit(report, lineup, unattributed, question)
-        : await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => PfDialogue(
-              title: Text(
-                report.isCorrection
-                    ? 'Corriger le compte rendu\u00A0?'
-                    : 'Valider le compte rendu\u00A0?',
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${report.finalization.isHome ? '${ClubIdentity.name} $_scoreOwn – $_scoreAdverse $_opponentName' : '$_opponentName $_scoreAdverse – $_scoreOwn ${ClubIdentity.name}'} · '
-                      '${AppFormats.counted(lineup.entriesFor(MatchCompositionZone.field).length, 'titulaire')} · '
-                      '${AppFormats.counted(lineup.entriesFor(MatchCompositionZone.bench).length, 'remplaçant')}.',
-                    ),
-                    if (unattributed > 0) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        key: const ValueKey('report-unattributed-warning'),
-                        style: TextStyle(
-                          color: Theme.of(dialogContext).colorScheme.error,
-                        ),
-                        unattributed == 1
-                            ? 'Un but reste sans buteur attribué.'
-                            : '$unattributed buts restent sans buteur attribué.',
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Les buts, passes décisives, présences et clean sheets '
-                      'sont recalculés à partir de ce compte rendu.',
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: Text(hasWarning ? 'Corriger' : 'Annuler'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(
-                    hasWarning
-                        ? 'Valider quand même'
-                        : report.isCorrection
-                            ? 'Corriger'
-                            : 'Valider',
-                  ),
-                ),
-              ],
-            ),
-          );
+    final confirmed =
+        await _confirmeNuit(report, lineup, unattributed, question);
     if (confirmed != true) return;
 
     setState(() {
@@ -589,13 +470,9 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       ref.invalidate(matchDetailsProvider(widget.matchId));
       ref.invalidate(publishedSportMatchResultProvider(widget.matchId));
       final premiere = saved.finalization.version <= 1;
-      final message = NouveauDesign.actif
-          ? '${premiere ? 'Compte rendu validé' : 'Correction enregistrée'}. '
-              'Les statistiques sont à jour.'
-          : premiere
-              ? 'Compte rendu validé et statistiques synchronisées.'
-              : 'Correction enregistrée · version '
-                  '${saved.finalization.version}.';
+      final message =
+          '${premiere ? 'Compte rendu validé' : 'Correction enregistrée'}. '
+          'Les statistiques sont à jour.';
       if (question != null && premiere) {
         envole = true;
         _envole(question, message);
@@ -682,22 +559,13 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
       roster: report.addableRoster,
       guests: report.addableGuests,
     );
-    final choice = NouveauDesign.actif
-        ? await nuitFeuilleLongue<_AddPlayerChoice>(
-            context,
-            titre: 'Ajouter un joueur',
-            texte: sheet.vide
-                ? 'Tout le monde fait déjà partie du compte rendu.'
-                : null,
-            contenu: (_) => sheet,
-          )
-        : await showModalBottomSheet<_AddPlayerChoice>(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            showDragHandle: true,
-            builder: (_) => sheet,
-          );
+    final choice = await nuitFeuilleLongue<_AddPlayerChoice>(
+      context,
+      titre: 'Ajouter un joueur',
+      texte:
+          sheet.vide ? 'Tout le monde fait déjà partie du compte rendu.' : null,
+      contenu: (_) => sheet,
+    );
     if (choice == null || !mounted) return;
 
     if (choice.participantId != null) {
@@ -758,29 +626,12 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
     });
 
     if (_loading) {
-      return NouveauDesign.actif
-          ? const NuitSeule.attend()
-          : const Center(child: PfProgressIndicator());
+      return const NuitSeule.attend();
     }
     if (_error != null && _report == null) {
-      if (NouveauDesign.actif) {
-        return NuitSeule(
-          titre: _error!,
-          bouton: NuitBouton.rouge('Réessayer', large: false, onTap: _load),
-        );
-      }
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _load, child: const Text('Réessayer')),
-            ],
-          ),
-        ),
+      return NuitSeule(
+        titre: _error!,
+        bouton: NuitBouton.rouge('Réessayer', large: false, onTap: _load),
       );
     }
     final report = _report;
@@ -796,154 +647,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
         message: 'Le compte rendu n’est pas encore validé\u00A0: ce que tu as '
             'saisi sera perdu.',
       ),
-      child: NouveauDesign.actif
-          ? _nuit(context, report, lineup)
-          : Column(
-              mainAxisSize:
-                  widget.embedded ? MainAxisSize.min : MainAxisSize.max,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!report.isEditable) const _ReadOnlyNotice(),
-                // Juste après « Fin du match », la page change sans prévenir et le
-                // bouton de validation est tout en bas : on dit où l'on est et quoi
-                // faire.
-                if (widget.embedded && _editable && !report.isCorrection)
-                  const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: PfStatusBanner(
-                      key: ValueKey('match-report-next-step'),
-                      title: 'Compte rendu du match',
-                      message:
-                          'Vérifie le score, l’effectif et les buteurs, puis '
-                          'touche «\u00A0Valider le compte rendu\u00A0» en bas de page.',
-                      tone: PfStatusTone.info,
-                      compact: true,
-                    ),
-                  ),
-                _ReportScoreHeader(
-                  opponentName: report.opponentName,
-                  ownIsHome: report.finalization.isHome,
-                  scoreOwn: _scoreOwn,
-                  scoreAdverse: _scoreAdverse,
-                  enabled: _editable && !_saving,
-                  onOwnChanged: (value) => _changeScore(own: true, next: value),
-                  onAdverseChanged: (value) =>
-                      _changeScore(own: false, next: value),
-                ),
-                TabBar(
-                  controller: _tabs,
-                  indicatorColor: AppTheme.primaryBright,
-                  labelColor: AppTheme.primaryBright,
-                  unselectedLabelColor: AppTheme.textSecondary,
-                  dividerColor: AppTheme.outline.withValues(alpha: .45),
-                  labelStyle: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  unselectedLabelStyle: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  tabs: [
-                    // Petit écran ou texte agrandi : l'intitulé rétrécit au lieu
-                    // d'être coupé au bord de l'onglet.
-                    for (final label in const ['Effectif', 'Faits du match'])
-                      Tab(
-                        height: 42,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(label),
-                        ),
-                      ),
-                  ],
-                ),
-                if (widget.embedded)
-                  // Imbriquer une zone de défilement dans celle de la page couperait
-                  // la liste en deux et rendrait le bouton du bas inatteignable :
-                  // l'onglet actif s'affiche donc entier, et c'est la page qui défile.
-                  AnimatedBuilder(
-                    animation: _tabs,
-                    builder: (context, _) => Padding(
-                      padding: _tabs.index == 0 ? _squadPadding : _goalsPadding,
-                      child: _tabs.index == 0
-                          ? _squadTab(lineup)
-                          : _goalsTab(report),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: TabBarView(
-                      controller: _tabs,
-                      children: [
-                        // Les deux onglets gardent leur état : passer de l'un à
-                        // l'autre ne perd aucune modification.
-                        SingleChildScrollView(
-                          padding: _squadPadding,
-                          child: _squadTab(lineup),
-                        ),
-                        SingleChildScrollView(
-                          padding: _goalsPadding,
-                          child: _goalsTab(report),
-                        ),
-                      ],
-                    ),
-                  ),
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_submitError != null) ...[
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              'Validation refusée : $_submitError',
-                              key: const ValueKey('match-report-submit-error'),
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        if (_notPlayedYet) ...[
-                          Text(
-                            'Le match n’a pas encore eu lieu : démarre-le puis '
-                            'termine-le dans le Live pour valider le compte rendu.',
-                            key: const ValueKey('match-report-not-played-yet'),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        FilledButton.icon(
-                          onPressed: _editable && !_saving && !_notPlayedYet
-                              ? _submit
-                              : null,
-                          icon: _saving
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: PfProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.verified_outlined),
-                          // Une fois validé, le bouton enregistre une correction (journal
-                          // et nouveau calcul des statistiques) : l'ancien libellé laissait
-                          // croire que la validation n'avait pas été prise en compte.
-                          label: Text(
-                            report.isCorrection
-                                ? 'Corriger le compte rendu'
-                                : 'Valider le compte rendu',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+      child: _nuit(context, report, lineup),
     );
   }
 
@@ -1317,104 +1021,40 @@ class _AddPlayerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      Widget joueur(String nom, _AddPlayerChoice choix) =>
-          NuitChoixLong(nom, onTap: () => Navigator.pop(context, choix));
-      return NuitGroupes([
-        (
-          'Retirés du compte rendu',
-          [
-            for (final e in removed)
-              joueur(
-                e.displayName,
-                _AddPlayerChoice(participantId: e.participantId),
-              ),
-          ],
-        ),
-        (
-          'Effectif de la saison',
-          [
-            for (final p in roster)
-              joueur(
-                p.displayName,
-                _AddPlayerChoice(seasonPlayerId: p.seasonPlayerId),
-              ),
-          ],
-        ),
-        (
-          'Invités',
-          [
-            for (final p in guests)
-              joueur(
-                p.displayName,
-                _AddPlayerChoice(guestPlayerId: p.guestPlayerId),
-              ),
-          ],
-        ),
-      ]);
-    }
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        children: [
-          Text(
-            'Ajouter un joueur',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          if (removed.isNotEmpty) ...[
-            const _SheetSection('Retirés du compte rendu'),
-            for (final entry in removed)
-              ListTile(
-                leading: Icon(
-                  entry.isGoalkeeper
-                      ? Icons.sports_handball_outlined
-                      : Icons.person_outlined,
-                ),
-                title: Text(entry.displayName),
-                onTap: () => Navigator.of(context).pop(
-                  _AddPlayerChoice(participantId: entry.participantId),
-                ),
-              ),
-          ],
-          if (roster.isNotEmpty) ...[
-            const _SheetSection('Effectif de la saison'),
-            for (final player in roster)
-              ListTile(
-                leading: Icon(
-                  player.isGoalkeeper
-                      ? Icons.sports_handball_outlined
-                      : Icons.person_outlined,
-                ),
-                title: Text(player.displayName),
-                onTap: () => Navigator.of(context).pop(
-                  _AddPlayerChoice(seasonPlayerId: player.seasonPlayerId),
-                ),
-              ),
-          ],
-          if (guests.isNotEmpty) ...[
-            const _SheetSection('Invités'),
-            for (final player in guests)
-              ListTile(
-                leading: const Icon(Icons.person_outlined),
-                title: Text(player.displayName),
-                onTap: () => Navigator.of(context).pop(
-                  _AddPlayerChoice(guestPlayerId: player.guestPlayerId),
-                ),
-              ),
-          ],
-          if (removed.isEmpty && roster.isEmpty && guests.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'Tout le monde fait déjà partie du compte rendu.',
-                textAlign: TextAlign.center,
-              ),
+    Widget joueur(String nom, _AddPlayerChoice choix) =>
+        NuitChoixLong(nom, onTap: () => Navigator.pop(context, choix));
+    return NuitGroupes([
+      (
+        'Retirés du compte rendu',
+        [
+          for (final e in removed)
+            joueur(
+              e.displayName,
+              _AddPlayerChoice(participantId: e.participantId),
             ),
         ],
       ),
-    );
+      (
+        'Effectif de la saison',
+        [
+          for (final p in roster)
+            joueur(
+              p.displayName,
+              _AddPlayerChoice(seasonPlayerId: p.seasonPlayerId),
+            ),
+        ],
+      ),
+      (
+        'Invités',
+        [
+          for (final p in guests)
+            joueur(
+              p.displayName,
+              _AddPlayerChoice(guestPlayerId: p.guestPlayerId),
+            ),
+        ],
+      ),
+    ]);
   }
 }
 

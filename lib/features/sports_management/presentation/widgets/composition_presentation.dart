@@ -188,37 +188,10 @@ Future<void> showCompositionPresentation(
   if (!ClubRules.enabled(ClubFeature.compositionVideo)) {
     return Future<void>.value();
   }
-  if (NouveauDesign.actif) {
-    return montreFilmNuit(
-      context,
-      data: data,
-      landing: landing != null && landing.isOnScreen ? landing : null,
-    );
-  }
-  primeStadiumVideo();
-  // La page d'arrivée doit être affichée pour qu'on s'y pose. Sans terrain où
-  // se poser, [returnToPage] rend quand même la page : la vidéo s'efface
-  // au-dessus d'elle. Sinon, la vidéo garde son propre écran de fin.
-  final landsOnPage = landing != null && landing.isOnScreen;
-  final onPage = landsOnPage || returnToPage;
-  return Navigator.of(context, rootNavigator: true).push<void>(
-    PageRouteBuilder<void>(
-      // Posée sur la vraie page : celle-ci reste dessinée dessous.
-      opaque: !onPage,
-      transitionDuration: const Duration(milliseconds: 250),
-      reverseTransitionDuration: const Duration(milliseconds: 200),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return CompositionPresentationPage(
-          data: data,
-          background: debugPresentationBackground ?? background,
-          preview: preview,
-          landing: landsOnPage ? landing : null,
-          endsOnPage: onPage,
-        );
-      },
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
-    ),
+  return montreFilmNuit(
+    context,
+    data: data,
+    landing: landing != null && landing.isOnScreen ? landing : null,
   );
 }
 

@@ -71,55 +71,14 @@ class _EffectifAvatarColumn extends StatelessWidget {
             final ailleurs = !players.any(
               (p) => p.participantId == selectedPlayer?.participantId,
             );
-            if (NouveauDesign.actif) {
-              return _touchable(
-                actif: canTapTarget && ailleurs,
-                owner: owner,
-                matchId: matchId,
-                child: _groupeNuit(
-                  context,
-                  ici: candidates.isNotEmpty || (canTapTarget && ailleurs),
-                ),
-              );
-            }
-            final section = EffectifSectionFrame(
-              title: title,
-              countLabel: countCoachApart
-                  ? effectifCountLabel(players)
-                  : '${players.length}',
-              // La couleur, le titre et le nombre suffisent : l'icône ajoutait
-              // un troisième code pour la même information.
-              color: color,
-              highlighted: highlightedTarget,
-              trailing: onRelanceAll != null && players.isNotEmpty
-                  ? TextButton(
-                      onPressed: locked ? null : onRelanceAll,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: const Size(0, 34),
-                      ),
-                      child: const Text('Relancer tous'),
-                    )
-                  : null,
-              child: players.isEmpty
-                  ? const EffectifEmptyLabel()
-                  : _EffectifAvatarGrid(
-                      players: players,
-                      color: color,
-                      locked: locked,
-                      draggable: !locked && draggable,
-                      onRemoveGuest: onRemoveGuest,
-                      onShowInfo: onShowInfo,
-                      onRelance: onRelance,
-                    ),
-            );
-
             return _touchable(
-              actif: canTapTarget,
+              actif: canTapTarget && ailleurs,
               owner: owner,
               matchId: matchId,
-              child: section,
+              child: _groupeNuit(
+                context,
+                ici: candidates.isNotEmpty || (canTapTarget && ailleurs),
+              ),
             );
           },
         );

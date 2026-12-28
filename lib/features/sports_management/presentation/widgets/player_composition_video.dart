@@ -248,34 +248,16 @@ class _PlayerCompositionTabState extends ConsumerState<PlayerCompositionTab> {
             primeStadiumVideo();
             unawaited(_play(composition));
           };
-    if (NouveauDesign.actif) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (composition != null)
-            HautPublieNuit(
-              code: composition.formationCode,
-              video: playable,
-              surVideo: play,
-            ),
-          widget.lineupBuilder(_landing),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.lineupBuilder(_landing),
-        if (playable) ...[
-          const SizedBox(height: 12),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: play,
-              icon: const Icon(Icons.play_circle_outlined),
-              label: const Text('Aperçu de la vidéo'),
-            ),
+        if (composition != null)
+          HautPublieNuit(
+            code: composition.formationCode,
+            video: playable,
+            surVideo: play,
           ),
-        ],
+        widget.lineupBuilder(_landing),
       ],
     );
   }

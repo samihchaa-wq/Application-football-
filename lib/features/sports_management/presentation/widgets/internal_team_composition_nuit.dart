@@ -49,7 +49,7 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
 
   /// Une équipe sans nom à elle prend la couleur de son maillot.
   void _nommeNuit({JerseyOption? avant1, JerseyOption? avant2}) {
-    if (!NouveauDesign.actif || !widget.editable) return;
+    if (!widget.editable) return;
     _syncingNames = true;
     for (final (equipe, avant) in [(1, avant1), (2, avant2)]) {
       final nom = _nom(equipe).text.trim();

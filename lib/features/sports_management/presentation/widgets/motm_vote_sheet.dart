@@ -27,20 +27,9 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 /// depuis n'importe quelle carte (Accueil, fiche du match, lien de
 /// notification).
 Future<void> showMotmVoteSheet(BuildContext context, String matchId) {
-  if (NouveauDesign.actif) {
-    return nuitFeuilleLibre<void>(
-      context,
-      contenu: (_) => MotmVoteSheet(matchId: matchId),
-    );
-  }
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppTheme.surface,
-    constraints: const BoxConstraints(maxWidth: 560),
-    builder: (_) => MotmVoteSheet(matchId: matchId),
+  return nuitFeuilleLibre<void>(
+    context,
+    contenu: (_) => MotmVoteSheet(matchId: matchId),
   );
 }
 
@@ -152,42 +141,7 @@ class _MotmVoteSheetState extends ConsumerState<MotmVoteSheet> {
           const <MatchCompositionEntry>[])
         entry.participantId: entry,
     };
-    if (NouveauDesign.actif) return _nuit(voteAsync, cancelled, entries);
-    final theme = Theme.of(context);
-
-    Widget body;
-    if (cancelled) {
-      body = const _Note('Match annulé : pas de vote.');
-    } else {
-      body = voteAsync.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: PfProgressIndicator()),
-        ),
-        error: (_, __) => PfInlineErrorRetry(
-          message: 'Vote indisponible pour le moment.',
-          onRetry: () => ref.invalidate(sportMotmVoteProvider(widget.matchId)),
-        ),
-        data: (vote) => _content(context, vote, entries),
-      );
-    }
-
-    return NotificationSeenMarker(
-      matchId: widget.matchId,
-      kinds: const ['motm_open', 'motm_result_general', 'motm_result_winner'],
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Homme du match', style: theme.textTheme.titleLarge),
-            const SizedBox(height: 12),
-            body,
-          ],
-        ),
-      ),
-    );
+    return _nuit(voteAsync, cancelled, entries);
   }
 
   Widget _nuit(

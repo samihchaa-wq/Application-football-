@@ -547,12 +547,10 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   Future<void> _addGuest() async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy || _locked) return;
-    final input = NouveauDesign.actif
-        ? await showDialog<_GuestInput>(
-            context: context,
-            builder: (_) => const _InviteNuit(),
-          )
-        : await _demandeInvite();
+    final input = await showDialog<_GuestInput>(
+      context: context,
+      builder: (_) => const _InviteNuit(),
+    );
     if (input == null || !mounted) return;
     _updateState(() => _busy = true);
     try {
@@ -724,97 +722,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
             : null,
       ),
     ];
-    if (NouveauDesign.actif) {
-      return _effectifNuit(columns, limite: limit, convoques: countedConvoked);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!_isInternalMatch)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _limitController,
-                          enabled: !_busy && !_locked,
-                          keyboardType: TextInputType.number,
-                          textAlign: TextAlign.center,
-                          decoration: InputDecoration(
-                            labelText: 'Convoqués',
-                            // Champ étroit : sans cela le libellé était
-                            // coupé en « Convoqu… ».
-                            floatingLabelStyle: const TextStyle(fontSize: 12),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 12,
-                            ),
-                            border: const OutlineInputBorder(),
-                            errorText:
-                                _validatedSquadLimit(showError: false) == null
-                                    ? 'Entre 1 et 30'
-                                    : null,
-                          ),
-                          onChanged: (_) {
-                            _updateState(() {});
-                            _scheduleEffectifSave();
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _EffectifActionButton(
-                          onPressed: () => context.push('/admin/waitlist'),
-                          label: 'Liste d’attente',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _EffectifActionButton(
-                          onPressed: _busy || _locked ? null : _addGuest,
-                          label: 'Ajouter un invité',
-                        ),
-                      ),
-                    ],
-                  ),
-                if (!_isInternalMatch && over) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    '$countedConvoked joueurs pour une limite de $limit.',
-                    style: const TextStyle(
-                      color: Colors.orange,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-                if (_isInternalMatch)
-                  OutlinedButton(
-                    onPressed: _busy || _locked ? null : _addGuest,
-                    child: const Text('Ajouter un invité'),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        EffectifColumnsLayout(
-          columns: columns,
-        ),
-        const SizedBox(height: 16),
-        if (!_locked && _effectifSaving) const Text('Enregistrement…'),
-        if (_locked)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text('Effectif verrouillé au coup d’envoi.'),
-          ),
-      ],
-    );
+    return _effectifNuit(columns, limite: limit, convoques: countedConvoked);
   }
 }
 

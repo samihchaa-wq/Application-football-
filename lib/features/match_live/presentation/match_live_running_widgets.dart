@@ -758,13 +758,7 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return MessageLiveNuit(message, gris: true);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(message, textAlign: TextAlign.center),
-      ),
-    );
+    return MessageLiveNuit(message, gris: true);
   }
 }
 
@@ -829,144 +823,54 @@ class _MatchLiveSpectatorViewState
             ),
         ];
 
-    if (NouveauDesign.actif) {
-      final faits = [
-        for (final event in bundle.events.reversed)
-          if (event.type != MatchLiveEventType.substitution) event,
-      ];
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.header != null) widget.header!,
-          ScoreLiveNuit(
-            session: session,
-            adversaire: opponentName,
-            chezNous: ownIsHome,
-          ),
-          if (lineup != null)
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
-              child: MatchCompositionKitScope(
-                matchId: session.matchId,
-                child: CompoTermineeNuit(
-                  onze: withStats(MatchCompositionZone.field),
-                  banc: withStats(MatchCompositionZone.bench),
-                ),
-              ),
-            ),
-          NuitBullePliable(
-            titre: 'Faits du match',
-            droite: '${faits.length}',
-            teinte: NuitTeinte.marine,
-            ouverte: _journalExpanded,
-            surOuverture: (value) => _journalExpanded = value,
-            child: faits.isEmpty
-                ? Padding(
-                    padding: NuitBulle.dans,
-                    child: Text(
-                      'Aucun but pour le moment.',
-                      style: NuitTexte.texte.enGris,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, but) in faits.indexed)
-                        i == 0
-                            ? ButLiveNuit(but)
-                            : SousUnTraitNuit(child: ButLiveNuit(but)),
-                    ],
-                  ),
-          ),
-        ],
-      );
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.liveScreenGutter,
-        AppSpacing.sectionGap,
-        AppSpacing.liveScreenGutter,
-        32,
-      ),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    final faits = [
+      for (final event in bundle.events.reversed)
+        if (event.type != MatchLiveEventType.substitution) event,
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.header != null) ...[
-          widget.header!,
-          const SizedBox(height: 10),
-        ],
-        Card(
-          margin: EdgeInsets.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            // Même ligne que le pilote : chrono sur un cinquième, noms
-            // complets des équipes et score sur le reste.
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 64,
-                    child: FittedBox(
-                      fit: BoxFit.contain,
-                      alignment: Alignment.centerLeft,
-                      child: MatchLiveClock(session: session, compact: true),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 4,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: team(ownIsHome)),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: _scoreDash(context),
-                      ),
-                      Expanded(child: team(!ownIsHome)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (widget.header != null) widget.header!,
+        ScoreLiveNuit(
+          session: session,
+          adversaire: opponentName,
+          chezNous: ownIsHome,
         ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        // Composition dessinée à taille fixe : sans ce plafond, le grossissement
-        // de texte de l'application faisait déborder les prénoms d'un pixel.
         if (lineup != null)
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
             child: MatchCompositionKitScope(
               matchId: session.matchId,
-              child: CompositionPitchWithBench(
-                field: withStats(MatchCompositionZone.field),
-                bench: withStats(MatchCompositionZone.bench),
+              child: CompoTermineeNuit(
+                onze: withStats(MatchCompositionZone.field),
+                banc: withStats(MatchCompositionZone.bench),
               ),
             ),
           ),
-        const SizedBox(height: AppSpacing.sectionGap),
-        // Spectateur : seulement les buts.
-        _LiveJournal(
-          events: [
-            for (final event in bundle.events)
-              if (event.type != MatchLiveEventType.substitution) event,
-          ],
-          expanded: _journalExpanded,
-          canEdit: false,
-          plain: true,
-          title: 'Faits du match',
-          emptyText: 'Aucun but pour le moment.',
-          onExpandedChanged: (value) =>
-              setState(() => _journalExpanded = value),
-          onEditScorer: (_) {},
-          onEditAssist: (_) {},
-          onDelete: (_) {},
+        NuitBullePliable(
+          titre: 'Faits du match',
+          droite: '${faits.length}',
+          teinte: NuitTeinte.marine,
+          ouverte: _journalExpanded,
+          surOuverture: (value) => _journalExpanded = value,
+          child: faits.isEmpty
+              ? Padding(
+                  padding: NuitBulle.dans,
+                  child: Text(
+                    'Aucun but pour le moment.',
+                    style: NuitTexte.texte.enGris,
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, but) in faits.indexed)
+                      i == 0
+                          ? ButLiveNuit(but)
+                          : SousUnTraitNuit(child: ButLiveNuit(but)),
+                  ],
+                ),
         ),
       ],
     );

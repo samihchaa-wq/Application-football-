@@ -366,11 +366,7 @@ class _AdminWaitlistPageState extends ConsumerState<AdminWaitlistPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Liste d’attente')),
-      body: _body(context),
-    );
+    return _nuit();
   }
 
   Widget _body(BuildContext context) {

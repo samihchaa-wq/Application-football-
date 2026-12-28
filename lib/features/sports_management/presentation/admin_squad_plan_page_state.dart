@@ -501,39 +501,19 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     // bandeau du match. Tirer l'écran vers le bas recharge la fiche.
     return UnsavedChangesGuard(
       hasChanges: () => _compositionDirty && !_busy,
-      child: NouveauDesign.actif
-          ? _buildBody()
-          : Scaffold(body: SafeArea(bottom: false, child: _buildBody())),
+      child: _buildBody(),
     );
   }
 
   Widget _buildBody() {
-    Widget withBackArrow(Widget child) => NouveauDesign.actif
-        ? FicheNuit(surTire: _refreshMatches, enfants: [child])
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(
-                  0,
-                  AppSpacing.sectionGap,
-                  AppSpacing.screenGutter,
-                  0,
-                ),
-                child: MatchSheetTopRow(bottomSpacing: 0),
-              ),
-              Expanded(child: Center(child: child)),
-            ],
-          );
+    Widget withBackArrow(Widget child) =>
+        FicheNuit(surTire: _refreshMatches, enfants: [child]);
     // Nouveau design : le match demandé s'affiche dès l'ouverture, sans
     // attendre la liste des matchs.
-    final dejaLa =
-        NouveauDesign.actif && _selectedMatchId != null && _matches.isEmpty;
+    final dejaLa = _selectedMatchId != null && _matches.isEmpty;
     if (_loading && !dejaLa) {
       return withBackArrow(
-        NouveauDesign.actif
-            ? const PfDelayedReveal(child: NuitSeule.attend())
-            : const PfProgressIndicator(),
+        const PfDelayedReveal(child: NuitSeule.attend()),
       );
     }
     if (_matches.isEmpty && _error != null) {
@@ -618,91 +598,43 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
         ),
     ];
 
-    if (NouveauDesign.actif) {
-      return FicheNuit(
-        surTire: _refreshMatches,
-        fenetre: _selectedMatchId == null
-            ? null
-            : UpcomingMatchFixtureHeader(
-                matchId: _selectedMatchId!,
-                bottomSpacing: NuitMesures.espace,
-              ),
-        bas: _selectedMatchId == null || step != _AdminStep.info
-            ? null
-            : MaReponseNuit(matchId: _selectedMatchId!),
-        enfants: [
-          // Trop tôt : il n'y a qu'Info, donc aucun onglet.
-          if (steps.length > 1)
-            TraceNuit(
+    return FicheNuit(
+      surTire: _refreshMatches,
+      fenetre: _selectedMatchId == null
+          ? null
+          : UpcomingMatchFixtureHeader(
+              matchId: _selectedMatchId!,
+              bottomSpacing: NuitMesures.espace,
+            ),
+      bas: _selectedMatchId == null || step != _AdminStep.info
+          ? null
+          : MaReponseNuit(matchId: _selectedMatchId!),
+      enfants: [
+        // Trop tôt : il n'y a qu'Info, donc aucun onglet.
+        if (steps.length > 1)
+          TraceNuit(
+            PieceNuit.onglets,
+            child: MorceauNuit(
               PieceNuit.onglets,
-              child: MorceauNuit(
-                PieceNuit.onglets,
-                child: NuitOnglets<_AdminStep>(
-                  nom: 'Le match',
-                  choix: steps,
-                  valeur: step,
-                  onChange: (value) {
-                    if (!_busy) _selectStep(value);
-                  },
-                ),
+              child: NuitOnglets<_AdminStep>(
+                nom: 'Le match',
+                choix: steps,
+                valeur: step,
+                onChange: (value) {
+                  if (!_busy) _selectStep(value);
+                },
               ),
             ),
-          if (_error != null)
-            NuitAvis(texte: _error!, icone: NuitIcones.erreur),
-          GlisseOnglet(
-            onglet: step.index,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: panels,
-            ),
           ),
-        ],
-      );
-    }
-
-    // À partir de T-15 le Live s'ouvre en premier, mais les onglets Info /
-    // Effectif / Compo restent accessibles.
-    return RefreshIndicator(
-      onRefresh: _refreshMatches,
-      child: MatchSheetListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenGutter,
-          AppSpacing.sectionGap,
-          AppSpacing.screenGutter,
-          40,
+        if (_error != null) NuitAvis(texte: _error!, icone: NuitIcones.erreur),
+        GlisseOnglet(
+          onglet: step.index,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: panels,
+          ),
         ),
-        children: [
-          MatchSheetTopRow(
-            header: _selectedMatchId == null
-                ? null
-                : UpcomingMatchFixtureHeader(
-                    matchId: _selectedMatchId!,
-                    bottomSpacing: 0,
-                  ),
-          ),
-          SegmentedButton<_AdminStep>(
-            showSelectedIcon: false,
-            segments: [
-              for (final (value, label) in steps)
-                ButtonSegment(value: value, label: Text(label)),
-            ],
-            selected: {step},
-            onSelectionChanged:
-                _busy ? null : (value) => _selectStep(value.first),
-          ),
-          if (_busy) ...[
-            const SizedBox(height: AppSpacing.contentGap),
-            const PfLinearProgressIndicator(),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: AppSpacing.sectionGap),
-            Text(_error!),
-          ],
-          const SizedBox(height: AppSpacing.sectionGap),
-          ...panels,
-        ],
-      ),
+      ],
     );
   }
 
@@ -723,12 +655,6 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     if (_error != null) return const SizedBox.shrink();
     // Effectif et composition se chargent encore : sans ceci, la page restait
     // vide, sans aucun signe de chargement.
-    if (NouveauDesign.actif) {
-      return const PfDelayedReveal(child: NuitSeule.attend());
-    }
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: AppSpacing.sectionGap),
-      child: Center(child: PfProgressIndicator()),
-    );
+    return const PfDelayedReveal(child: NuitSeule.attend());
   }
 }

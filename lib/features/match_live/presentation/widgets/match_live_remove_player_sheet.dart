@@ -23,67 +23,7 @@ Future<MatchCompositionEntry?> showMatchLiveRemovePlayerPicker(
   final sorted = [...candidates]..sort(
       (a, b) => compareNames(a.displayName, b.displayName),
     );
-  final chosen = NouveauDesign.actif
-      ? await _choisisNuit(context, sorted, note)
-      : await showModalBottomSheet<MatchCompositionEntry>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (sheetContext) => SafeArea(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheetContext).height * .75,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                    child: Text(
-                      'Retirer un joueur',
-                      style: Theme.of(sheetContext).textTheme.titleLarge,
-                    ),
-                  ),
-                  if (note != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Text(
-                        note,
-                        style: Theme.of(sheetContext).textTheme.bodySmall,
-                      ),
-                    ),
-                  Flexible(
-                    child: sorted.isEmpty
-                        ? const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: Text('Aucun joueur à retirer.'),
-                          )
-                        : ListView(
-                            shrinkWrap: true,
-                            children: [
-                              for (final entry in sorted)
-                                ListTile(
-                                  leading:
-                                      const Icon(Icons.person_remove_outlined),
-                                  title: Text(entry.displayName),
-                                  subtitle: Text(
-                                    entry.zone == MatchCompositionZone.field
-                                        ? 'Terrain'
-                                        : 'Banc',
-                                  ),
-                                  onTap: () =>
-                                      Navigator.pop(sheetContext, entry),
-                                ),
-                            ],
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+  final chosen = await _choisisNuit(context, sorted, note);
   if (chosen == null || !context.mounted) return null;
 
   final confirmed = await showDialog<bool>(

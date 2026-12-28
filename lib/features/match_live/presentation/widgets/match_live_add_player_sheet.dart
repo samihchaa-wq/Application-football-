@@ -14,19 +14,12 @@ Future<void> showMatchLiveAddPlayerSheet(
   required String matchId,
 }) async {
   Widget sheet(BuildContext _) => _MatchLiveAddPlayerSheet(matchId: matchId);
-  final addedCount = NouveauDesign.actif
-      ? await nuitFeuilleLongue<int>(
-          context,
-          titre: 'Ajouter un joueur',
-          texte: 'Tout joueur ajouté ici arrive directement sur le banc.',
-          contenu: sheet,
-        )
-      : await showModalBottomSheet<int>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: sheet,
-        );
+  final addedCount = await nuitFeuilleLongue<int>(
+    context,
+    titre: 'Ajouter un joueur',
+    texte: 'Tout joueur ajouté ici arrive directement sur le banc.',
+    contenu: sheet,
+  );
 
   if (addedCount == null || addedCount < 1 || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -212,136 +205,7 @@ class _MatchLiveAddPlayerSheetState
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit(context);
-    final theme = Theme.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .82,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ajouter un joueur',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Fermer',
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_outlined),
-                ),
-              ],
-            ),
-            Text(
-              'Tout joueur ajouté ici arrive directement sur le banc.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment<int>(
-                  value: 0,
-                  label: Text('Effectif'),
-                  icon: Icon(Icons.groups_2_outlined),
-                ),
-                ButtonSegment<int>(
-                  value: 1,
-                  label: Text('Invité'),
-                  icon: Icon(Icons.person_add_alt_1_outlined),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: _busy
-                  ? null
-                  : (values) => setState(() {
-                        _tab = values.first;
-                        _error = null;
-                      }),
-            ),
-            const SizedBox(height: 10),
-            Flexible(
-              child: FutureBuilder<MatchLiveAddPlayerOptions>(
-                future: _optionsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: PfLoader.inline(
-                          message: 'Chargement des joueurs…',
-                        ),
-                      ),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return _LoadError(
-                      message: humanizeError(snapshot.error),
-                      onRetry: () => setState(_loadOptions),
-                    );
-                  }
-
-                  final options = snapshot.data!;
-                  return SingleChildScrollView(
-                    child: _tab == 0
-                        ? _RosterPicker(
-                            options: options.roster,
-                            selectedIds: _selectedRosterIds,
-                            busy: _busy,
-                            onChanged: (id, selected) =>
-                                _select(_selectedRosterIds, id, selected),
-                          )
-                        : _GuestPicker(
-                            options: options.guests,
-                            selectedIds: _selectedGuestIds,
-                            busy: _busy,
-                            firstNameController: _guestFirstName,
-                            lastNameController: _guestLastName,
-                            isGoalkeeper: _guestIsGoalkeeper,
-                            onExistingChanged: (id, selected) =>
-                                _select(_selectedGuestIds, id, selected),
-                            onNameChanged: () => setState(() => _error = null),
-                            onGoalkeeperChanged: (value) => setState(() {
-                              _guestIsGoalkeeper = value;
-                              _error = null;
-                            }),
-                          ),
-                  );
-                },
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: Text(_submitLabel),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _nuit(context);
   }
 
   int get _selectionCount {
@@ -413,8 +277,7 @@ class _MatchLiveAddPlayerSheetState
   }
 
   void _dit(String message) {
-    if (NouveauDesign.actif) return nuitMot(context, message);
-    setState(() => _error = message);
+    return nuitMot(context, message);
   }
 }
 

@@ -44,61 +44,7 @@ class MatchGoalActionsEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    if (goalActions.isEmpty) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              const Icon(Icons.sports_soccer_outlined, size: 32),
-              const SizedBox(height: 10),
-              Text(
-                'Aucun but sur ce match.',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Change le score dans l’en-tête pour ajouter des buts à '
-                'compléter.',
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          // Poignée posée dans la carte : celle de Flutter, sur ordinateur,
-          // recouvrait la flèche du buteur.
-          buildDefaultDragHandles: false,
-          itemCount: goalActions.length,
-          onReorderItem: onReorder,
-          itemBuilder: (context, index) {
-            final goal = goalActions[index];
-            return ReorderableDelayedDragStartListener(
-              key: ValueKey(goal.localKey),
-              index: index,
-              enabled: editable,
-              child: _GoalActionCard(
-                goal: goal,
-                dragIndex: editable && goalActions.length > 1 ? index : null,
-                squad: squad,
-                opponentName: opponentName,
-                editable: editable,
-                onChanged: onChanged,
-              ),
-            );
-          },
-        ),
-      ],
-    );
+    return _nuit();
   }
 }
 
@@ -315,32 +261,7 @@ mixin _GoalPickers {
   }
 
   Future<void> _pickOpponentOrigin(BuildContext context) async {
-    final ownGoal = NouveauDesign.actif
-        ? await _choisitOrigine(context, goal, opponentName)
-        : await showModalBottomSheet<bool>(
-            context: context,
-            showDragHandle: true,
-            builder: (sheetContext) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.flag_outlined),
-                    title: Text('But de $opponentName'),
-                    onTap: () => Navigator.of(sheetContext).pop(false),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.shield_moon_outlined),
-                    title: Text('CSC ${ClubIdentity.name}'),
-                    subtitle: const Text(
-                      'Un de nos joueurs a marqué contre son camp.',
-                    ),
-                    onTap: () => Navigator.of(sheetContext).pop(true),
-                  ),
-                ],
-              ),
-            ),
-          );
+    final ownGoal = await _choisitOrigine(context, goal, opponentName);
     if (ownGoal == null) return;
     onChanged(ownGoal ? goal.withOwnGoal() : goal.withoutOwnGoal());
   }
@@ -399,68 +320,23 @@ class _MinuteFieldState extends State<_MinuteField> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Focus(
-        onFocusChange: (value) => _hasFocus = value,
-        child: CaseNuit(
-          nom: 'Min',
-          milieu: true,
-          child: TextField(
-            controller: _controller,
-            enabled: widget.editable,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            style: NuitTexte.texte.enDemi,
-            inputFormatters: _formatters,
-            onChanged: _typed,
-            decoration: champNuNuit.copyWith(
-              hintText: '–',
-              hintStyle: NuitTexte.texte.enGris,
-            ),
-          ),
-        ),
-      );
-    }
-    return SizedBox(
-      width: 64,
-      child: Focus(
-        onFocusChange: (value) => _hasFocus = value,
+    return Focus(
+      onFocusChange: (value) => _hasFocus = value,
+      child: CaseNuit(
+        nom: 'Min',
+        milieu: true,
         child: TextField(
           controller: _controller,
           enabled: widget.editable,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppTheme.textPrimary,
-            fontWeight: FontWeight.w400,
-          ),
+          style: NuitTexte.texte.enDemi,
           inputFormatters: _formatters,
-          decoration: InputDecoration(
-            isDense: true,
-            labelText: 'Min',
-            filled: true,
-            fillColor: AppTheme.surface,
-            labelStyle: TextStyle(color: AppTheme.textFaint),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 10,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppTheme.outline),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.accent, width: 1.5),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                color: AppTheme.outline.withValues(alpha: .55),
-              ),
-            ),
-          ),
           onChanged: _typed,
+          decoration: champNuNuit.copyWith(
+            hintText: '–',
+            hintStyle: NuitTexte.texte.enGris,
+          ),
         ),
       ),
     );

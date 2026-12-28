@@ -38,116 +38,45 @@ Future<String?> pickMatchLiveScorer(
 }) {
   final sorted = [...candidates]
     ..sort((a, b) => compareNames(a.displayName, b.displayName));
-  if (NouveauDesign.actif) {
-    return nuitFeuilleLongue<String>(
-      context,
-      titre: title,
-      annule: 'Annuler',
-      contenu: (context) {
-        Widget choix(String id, String nom, {IconData? icone, String? dit}) =>
-            NuitChoixLong(
-              nom,
-              icone: icone,
-              dit: dit,
-              choisi: id == selected,
-              onTap: () => Navigator.pop(context, id),
-            );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 8,
-          children: [
-            if (extraChoiceLabel != null)
-              choix(
-                kMatchLiveExtraChoiceId,
-                extraChoiceLabel,
-                icone: _iconeNuit(extraChoiceIcon),
-                dit: extraChoiceDetail,
-              ),
-            if (clearChoiceLabel != null)
-              choix(
-                kMatchLiveClearChoiceId,
-                clearChoiceLabel,
-                icone: _iconeNuit(clearChoiceIcon),
-              ),
-            NuitGrille(
-              [
-                for (final entry in sorted)
-                  choix(entry.participantId, entry.displayName),
-              ],
-              colonnes: 3,
-              dehors: EdgeInsets.zero,
+  return nuitFeuilleLongue<String>(
+    context,
+    titre: title,
+    annule: 'Annuler',
+    contenu: (context) {
+      Widget choix(String id, String nom, {IconData? icone, String? dit}) =>
+          NuitChoixLong(
+            nom,
+            icone: icone,
+            dit: dit,
+            choisi: id == selected,
+            onTap: () => Navigator.pop(context, id),
+          );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (extraChoiceLabel != null)
+            choix(
+              kMatchLiveExtraChoiceId,
+              extraChoiceLabel,
+              icone: _iconeNuit(extraChoiceIcon),
+              dit: extraChoiceDetail,
             ),
-          ],
-        );
-      },
-    );
-  }
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    // La liste des joueurs remplit l'écran : sans poignée ni bouton d'annulation
-    // visibles, il n'y avait plus aucun moyen de refermer la feuille sans
-    // désigner quelqu'un.
-    showDragHandle: true,
-    builder: (context) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Annuler'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (extraChoiceLabel != null)
-                ListTile(
-                  leading: Icon(extraChoiceIcon),
-                  title: Text(extraChoiceLabel),
-                  onTap: () =>
-                      Navigator.of(context).pop(kMatchLiveExtraChoiceId),
-                ),
-              if (clearChoiceLabel != null)
-                ListTile(
-                  leading: Icon(clearChoiceIcon),
-                  title: Text(clearChoiceLabel),
-                  onTap: () =>
-                      Navigator.of(context).pop(kMatchLiveClearChoiceId),
-                ),
-              if (extraChoiceLabel != null || clearChoiceLabel != null)
-                const Divider(height: 1),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: sorted.length,
-                  itemBuilder: (context, index) {
-                    final entry = sorted[index];
-                    return ListTile(
-                      leading: playerLeading ?? Icon(icon),
-                      title: Text(entry.displayName),
-                      onTap: () =>
-                          Navigator.of(context).pop(entry.participantId),
-                    );
-                  },
-                ),
-              ),
+          if (clearChoiceLabel != null)
+            choix(
+              kMatchLiveClearChoiceId,
+              clearChoiceLabel,
+              icone: _iconeNuit(clearChoiceIcon),
+            ),
+          NuitGrille(
+            [
+              for (final entry in sorted)
+                choix(entry.participantId, entry.displayName),
             ],
+            colonnes: 3,
+            dehors: EdgeInsets.zero,
           ),
-        ),
+        ],
       );
     },
   );

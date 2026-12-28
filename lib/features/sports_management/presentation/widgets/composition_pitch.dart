@@ -881,7 +881,7 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
     final hasPhoto = original != null && original.isNotEmpty;
     final url = _resolvedPhotoUrl;
     final showPhoto = hasPhoto && url != null;
-    final visualSize = showPhoto || NouveauDesign.actif ? size : fallbackSize;
+    final visualSize = size;
     final kit = widget.kit ??
         CompositionKitScope.maybeOf(context) ??
         ClubKits.enabled.firstOrNull ??
@@ -906,35 +906,13 @@ class _PlayerAvatarState extends State<PlayerAvatar> {
   }
 
   Widget _initials(double visualSize) {
-    if (NouveauDesign.actif) return const NuitSilhouette();
-    final initials = avatarInitials(widget.name);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: _avatarColors,
-        ),
-      ),
-      child: Center(
-        child: Text(
-          initials,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w400,
-            fontSize: visualSize * 0.32,
-            shadows: const [Shadow(color: Colors.black26, blurRadius: 2)],
-          ),
-        ),
-      ),
-    );
+    return const NuitSilhouette();
   }
 
   Widget _photo(String url, {required ClubKit kit}) {
     final image = _image(url, kit: kit);
-    return NouveauDesign.actif &&
-            PlayerPhotoMode.fromPhotoUrl(widget.photoUrl) ==
-                PlayerPhotoMode.other
+    return PlayerPhotoMode.fromPhotoUrl(widget.photoUrl) ==
+            PlayerPhotoMode.other
         ? ClipOval(child: image)
         : image;
   }

@@ -80,7 +80,7 @@ class _MatchAvailabilitySelectorState
               PieceNuit.reponse,
               rang: 4,
               child: SizedBox(
-                height: NouveauDesign.actif ? 54 : 96,
+                height: 54,
                 child: const PfLoader.inline(),
               ),
             ),
@@ -362,181 +362,56 @@ class _AvailabilityPanel extends StatelessWidget {
         availability.status == MatchAvailabilityStatus.absent;
     const secondary = AppTheme.textSecondary;
 
-    if (NouveauDesign.actif) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final present = MorceauNuit(
-            PieceNuit.reponse,
-            child: NuitReponse(
-              texte: 'Présent',
-              icone: NuitIcones.check,
-              couleur: NuitCouleurs.oui,
-              choisi: selectedAvailable,
-              onTap: saving ? null : onAvailable,
-            ),
-          );
-          final absent = MorceauNuit(
-            PieceNuit.reponse,
-            rang: 1,
-            child: NuitReponse(
-              texte: 'Absent',
-              icone: NuitIcones.close,
-              couleur: NuitCouleurs.non,
-              choisi: selectedAbsent,
-              onTap: saving ? null : onAbsent,
-            ),
-          );
-          // Texte très agrandi : l'un sous l'autre plutôt que coupé.
-          final place =
-              2 * (51 + 52 * MediaQuery.textScalerOf(context).scale(1));
-          final reponses = constraints.maxWidth < place
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [present, const SizedBox(height: 10), absent],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: present),
-                    const SizedBox(width: 10),
-                    Expanded(child: absent),
-                  ],
-                );
-          if (!showManageShortcut) return reponses;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              reponses,
-              const SizedBox(height: 10),
-              NuitDuo(
-                NuitBouton.noir('Effectif', onTap: onOpenEffectif),
-                NuitBouton.noir('Compo', onTap: onOpenComposition),
-              ),
-            ],
-          );
-        },
-      );
-    }
-
-    if (compact) {
-      // Deux vrais boutons « Présent » / « Absent » qui se partagent toute la
-      // largeur donnée par la ligne (comme sur l'Accueil).
-      return Row(
-        children: [
-          Expanded(
-              child: _CompactAvailabilityChoice(
-            label: 'Présent',
-            icon: Icons.check_rounded,
-            color: AppTheme.success,
-            solid: AppTheme.availabilityInSolid,
-            selected: selectedAvailable,
-            onPressed: saving ? null : onAvailable,
-          )),
-          const SizedBox(width: 8),
-          Expanded(
-              child: _CompactAvailabilityChoice(
-            label: 'Absent',
-            icon: Icons.close_rounded,
-            color: AppTheme.error,
-            solid: AppTheme.availabilityOutSolid,
-            selected: selectedAbsent,
-            onPressed: saving ? null : onAbsent,
-          )),
-        ],
-      );
-    }
-
-    // Plus de cadre ni de fond teinté derrière Présent / Absent : les boutons
-    // se posent directement sur la carte.
-    return Padding(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Écran étroit (zoom 200 %) : côte à côte, « Présent » et « Absent »
-          // s'écrasent lettre par lettre ; on les empile alors.
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final present = _AvailabilityChoice(
-                label: 'Présent',
-                icon: Icons.check_circle_outlined,
-                color: AppTheme.success,
-                solid: AppTheme.availabilityInSolid,
-                selected: selectedAvailable,
-                onPressed: saving ? null : onAvailable,
-              );
-              final absent = _AvailabilityChoice(
-                label: 'Absent',
-                icon: Icons.cancel_outlined,
-                color: AppTheme.error,
-                solid: AppTheme.availabilityOutSolid,
-                selected: selectedAbsent,
-                onPressed: saving ? null : onAbsent,
-              );
-              // Deux boutons côte à côte demandent environ 250 px au texte
-              // normal, et plus quand le texte est agrandi : au-delà de la
-              // place disponible, on les empile plutôt que de couper
-              // « Présent » en deux.
-              final textScale = MediaQuery.textScalerOf(context).scale(1);
-              final sideBySideWidth = 2 * (58 + 62 * textScale) + 16;
-              if (constraints.maxWidth < sideBySideWidth) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [present, const SizedBox(height: 8), absent],
-                );
-              }
-              return Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final present = MorceauNuit(
+          PieceNuit.reponse,
+          child: NuitReponse(
+            texte: 'Présent',
+            icone: NuitIcones.check,
+            couleur: NuitCouleurs.oui,
+            choisi: selectedAvailable,
+            onTap: saving ? null : onAvailable,
+          ),
+        );
+        final absent = MorceauNuit(
+          PieceNuit.reponse,
+          rang: 1,
+          child: NuitReponse(
+            texte: 'Absent',
+            icone: NuitIcones.close,
+            couleur: NuitCouleurs.non,
+            choisi: selectedAbsent,
+            onTap: saving ? null : onAbsent,
+          ),
+        );
+        // Texte très agrandi : l'un sous l'autre plutôt que coupé.
+        final place = 2 * (51 + 52 * MediaQuery.textScalerOf(context).scale(1));
+        final reponses = constraints.maxWidth < place
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [present, const SizedBox(height: 10), absent],
+              )
+            : Row(
                 children: [
                   Expanded(child: present),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(child: absent),
                 ],
               );
-            },
-          ),
-          if (saving) ...[
-            const SizedBox(height: 8),
-            const PfLinearProgressIndicator(minHeight: 2),
-          ],
-          if (showManageShortcut) ...[
-            const SizedBox(height: 14),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: AppTheme.outline.withValues(alpha: .3),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Text(
-                  'Gestion du match',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: secondary,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
+        if (!showManageShortcut) return reponses;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            reponses,
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onOpenEffectif,
-                    child: const Text('Effectif'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onOpenComposition,
-                    child: const Text('Compo'),
-                  ),
-                ),
-              ],
+            NuitDuo(
+              NuitBouton.noir('Effectif', onTap: onOpenEffectif),
+              NuitBouton.noir('Compo', onTap: onOpenComposition),
             ),
           ],
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -689,74 +564,30 @@ class _DeclaredUnavailabilityCard extends StatelessWidget {
         ? null
         : formatUnavailabilityPeriod(starts, ends);
 
-    if (NouveauDesign.actif) {
-      return Container(
-        padding: nue
-            ? const EdgeInsets.fromLTRB(8, 4, 8, 6)
-            : const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-        decoration: BoxDecoration(
-          color: nue ? null : NuitCouleurs.creux,
-          borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              period == null
-                  ? 'Tu es déclaré indisponible'
-                  : 'Tu es déclaré indisponible $period',
-              style: NuitTexte.texte.enFort,
-            ),
-            if (availability.unavailabilityReason case final reason?)
-              Text(reason, style: NuitTexte.texte),
-            Text(
-              'Modifie ou annule ta période dans Paramètres.',
-              style: NuitTexte.texte,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    period == null
-                        ? 'Tu es déclaré indisponible'
-                        : 'Tu es déclaré indisponible $period',
-                    style: theme.textTheme.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
-                  if (availability.unavailabilityReason case final reason?) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      reason,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Text(
-                    'Modifie ou annule ta période dans Paramètres.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+    return Container(
+      padding: nue
+          ? const EdgeInsets.fromLTRB(8, 4, 8, 6)
+          : const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+      decoration: BoxDecoration(
+        color: nue ? null : NuitCouleurs.creux,
+        borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            period == null
+                ? 'Tu es déclaré indisponible'
+                : 'Tu es déclaré indisponible $period',
+            style: NuitTexte.texte.enFort,
+          ),
+          if (availability.unavailabilityReason case final reason?)
+            Text(reason, style: NuitTexte.texte),
+          Text(
+            'Modifie ou annule ta période dans Paramètres.',
+            style: NuitTexte.texte,
+          ),
+        ],
       ),
     );
   }

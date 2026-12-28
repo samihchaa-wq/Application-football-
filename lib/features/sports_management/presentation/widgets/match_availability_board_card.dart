@@ -100,98 +100,12 @@ class MatchAvailabilityBoardContent extends StatelessWidget {
     final coaches = convoked.where((player) => player.isCoach).length;
     final overLimit =
         !isInternal && convoked.length - coaches > board.squadSizeLimit;
-    if (NouveauDesign.actif) {
-      return _nuit(
-        convoques: convoked,
-        absents: absent,
-        sansReponse: noResponse,
-        coachs: coaches,
-        trop: overLimit,
-      );
-    }
-    // Même disposition que la page des admins : un encadré d'en-tête, puis
-    // les colonnes en pleine largeur, pour que les prénoms aient la même
-    // place.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          margin: headerMargin,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Effectif',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w400),
-                      ),
-                    ),
-                    if (overLimit)
-                      const Tooltip(
-                        message: 'La limite indicative est dépassée',
-                        child: Icon(
-                          Icons.warning_amber_outlined,
-                          color: Colors.orange,
-                        ),
-                      ),
-                  ],
-                ),
-                if (!isInternal) ...[
-                  const SizedBox(height: 5),
-                  Text(
-                    'Limite indicative : ${board.squadSizeLimit}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        // Mêmes colonnes, mêmes titres, même ordre et même façon de compter
-        // que sur la page des admins, en lecture seule.
-        EffectifColumnsLayout(
-          columns: [
-            _BoardGroup(
-              title: 'Convoqués',
-              countLabel: effectifCountText(
-                total: convoked.length,
-                coaches: coaches,
-              ),
-              players: convoked,
-              color: AppTheme.availabilityIn,
-            ),
-            // Les groupes vides n'apparaissent plus (« Liste d'attente (0) —
-            // Aucun joueur. » prenait de la place sans rien dire) ; Convoqués
-            // reste toujours affiché.
-            if (!isInternal && board.waitlisted.isNotEmpty)
-              _BoardGroup(
-                title: 'Liste d’attente',
-                players: board.waitlisted,
-                color: AppTheme.availabilityWaiting,
-              ),
-            if (absent.isNotEmpty)
-              _BoardGroup(
-                title: 'Absents',
-                players: absent,
-                color: AppTheme.availabilityOut,
-              ),
-            if (noResponse.isNotEmpty)
-              _BoardGroup(
-                title: 'Sans réponse',
-                players: noResponse,
-                color: AppTheme.availabilityUnknown,
-              ),
-          ],
-        ),
-      ],
+    return _nuit(
+      convoques: convoked,
+      absents: absent,
+      sansReponse: noResponse,
+      coachs: coaches,
+      trop: overLimit,
     );
   }
 }

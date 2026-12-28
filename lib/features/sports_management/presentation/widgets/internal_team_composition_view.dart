@@ -308,7 +308,7 @@ class _InternalTeamCompositionViewState
     } else {
       _team2FormationCode = automaticCode;
     }
-    if (NouveauDesign.actif) _gardePlacesNuit(teamNo, placed);
+    _gardePlacesNuit(teamNo, placed);
   }
 
   void _dropOnClassicSlot(
@@ -708,26 +708,12 @@ class _InternalTeamCompositionViewState
     void retry() =>
         ref.invalidate(internalMatchCompositionProvider(widget.matchId));
     return async.when(
-      loading: () => NouveauDesign.actif
-          ? const PfDelayedReveal(child: NuitSeule.attend())
-          : const Center(child: PfProgressIndicator()),
-      error: (_, __) => NouveauDesign.actif
-          ? NuitPanne(texte: 'Composition indisponible.', surReessaie: retry)
-          : PfInlineErrorRetry(
-              message: 'Composition indisponible.',
-              onRetry: retry,
-            ),
+      loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
+      error: (_, __) =>
+          NuitPanne(texte: 'Composition indisponible.', surReessaie: retry),
       data: (composition) {
         if (composition == null) {
-          if (NouveauDesign.actif) {
-            return const PhraseNuit('Match entre nous introuvable.');
-          }
-          return const Card(
-            child: Padding(
-              padding: EdgeInsets.all(18),
-              child: Text('Match entre nous introuvable.'),
-            ),
-          );
+          return const PhraseNuit('Match entre nous introuvable.');
         }
         _entries ??= List.of(composition.entries);
         if (!_dirty && _team1Controller.text.isEmpty) _initFrom(composition);
@@ -777,219 +763,20 @@ class _InternalTeamCompositionViewState
         final validation = _validation(entries);
         final notOnlineYet = !widget.editable && !composition.online;
 
-        if (NouveauDesign.actif) {
-          return _contenuNuit(
-            context,
-            composition: composition,
-            groupes: [
-              ('Défenseurs', unassignedDefenders),
-              ('Milieux', unassignedMidfielders),
-              ('Attaquants', unassignedAttackers),
-              ('Autres', unassignedOther),
-            ],
-            libres: unassigned,
-            equipes: [team1, team2],
-            figes: [frozenTeam1Kit, frozenTeam2Kit],
-            fois: benchCounts,
-            pasEnLigne: notOnlineYet,
-          );
-        }
-
-        final terrainEntries = _terrainTeam == 1 ? team1 : team2;
-        final terrainCard = CompositionKitScope(
-          kit: (_terrainTeam == 1 ? frozenTeam1Kit : frozenTeam2Kit) ??
-              (_terrainTeam == 1 ? _team1Jersey : _team2Jersey).kit,
-          child: _InternalTeamCard(
-            name: _terrainTeam == 1
-                ? (_team1Controller.text.isEmpty
-                    ? composition.team1Name
-                    : _team1Controller.text)
-                : (_team2Controller.text.isEmpty
-                    ? composition.team2Name
-                    : _team2Controller.text),
-            controller: widget.editable
-                ? (_terrainTeam == 1 ? _team1Controller : _team2Controller)
-                : null,
-            teamNo: _terrainTeam,
-            jersey: _terrainTeam == 1 ? _team1Jersey : _team2Jersey,
-            unavailableJersey: _terrainTeam == 1 ? _team2Jersey : _team1Jersey,
-            entries: terrainEntries,
-            savedFormationCode: widget.editable
-                ? null
-                : (_terrainTeam == 1
-                    ? composition.team1FormationCode
-                    : composition.team2FormationCode),
-            editable: widget.editable,
-            canReceiveSelected: _selectedEntry != null &&
-                _selectedEntry!.teamNo != _terrainTeam,
-            onAssignSelected: () => _assignSelectedToTeam(_terrainTeam),
-            onJerseySelected: (jersey) => _changeJersey(_terrainTeam, jersey),
-            onDroppedOnSlot: (moving, slot) =>
-                _dropOnClassicSlot(_terrainTeam, moving, slot),
-            onRemoveFromField: (moving) =>
-                _moveClassicToBench(_terrainTeam, moving),
-            finishedBenchCounts: benchCounts,
-          ),
-        );
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.editable) ...[
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment<int>(
-                    value: 0,
-                    label: Text('Sur papier'),
-                    icon: Icon(Icons.list_alt_outlined),
-                  ),
-                  ButtonSegment<int>(
-                    value: 1,
-                    label: Text('Sur terrain'),
-                    icon: Icon(Icons.sports_soccer_outlined),
-                  ),
-                ],
-                selected: {_viewMode},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _viewMode = selection.first;
-                    _selectedParticipantId = null;
-                  });
-                },
-              ),
-              const SizedBox(height: 16),
-            ],
-            if (_viewMode == 0) ...[
-              if (unassigned.isNotEmpty || widget.editable) ...[
-                Text(
-                  'Non affectés (${unassigned.length})',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 8),
-                _GroupedUnassignedPools(
-                  defenders: unassignedDefenders,
-                  midfielders: unassignedMidfielders,
-                  attackers: unassignedAttackers,
-                  other: unassignedOther,
-                  editable: widget.editable,
-                  selectedParticipantId: _selectedParticipantId,
-                  canReceiveSelected: _selectedEntry?.teamNo != null,
-                  onPoolTap: _moveSelectedToUnassigned,
-                  onPlayerTap: _selectPlayer,
-                ),
-                const SizedBox(height: 16),
-              ],
-              _PaperTeams(
-                team1Name: composition.team1Name,
-                team2Name: composition.team2Name,
-                team1Controller: widget.editable ? _team1Controller : null,
-                team2Controller: widget.editable ? _team2Controller : null,
-                team1Jersey: _team1Jersey,
-                team2Jersey: _team2Jersey,
-                frozenTeam1Kit: frozenTeam1Kit,
-                frozenTeam2Kit: frozenTeam2Kit,
-                team1: team1,
-                team2: team2,
-                editable: widget.editable,
-                selectedParticipantId: _selectedParticipantId,
-                onAssignTeam1: () => _assignSelectedToTeam(1),
-                onAssignTeam2: () => _assignSelectedToTeam(2),
-                onJersey1: (jersey) => _changeJersey(1, jersey),
-                onJersey2: (jersey) => _changeJersey(2, jersey),
-                onPlayerTap: _selectPlayer,
-              ),
-            ] else ...[
-              SegmentedButton<int>(
-                segments: [
-                  ButtonSegment<int>(
-                    value: 1,
-                    label: Text(
-                      _team1Controller.text.trim().isEmpty
-                          ? composition.team1Name
-                          : _team1Controller.text.trim(),
-                    ),
-                  ),
-                  ButtonSegment<int>(
-                    value: 2,
-                    label: Text(
-                      _team2Controller.text.trim().isEmpty
-                          ? composition.team2Name
-                          : _team2Controller.text.trim(),
-                    ),
-                  ),
-                ],
-                selected: {_terrainTeam},
-                showSelectedIcon: false,
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _terrainTeam = selection.first;
-                    _selectedParticipantId = null;
-                  });
-                },
-              ),
-              const SizedBox(height: 14),
-              if (notOnlineYet)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Text(
-                      'Les compositions ne sont pas encore en ligne.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              else
-                terrainCard,
-              // Arrivés après la mise en ligne : ils voient qu'il leur manque
-              // une équipe, au lieu de se chercher en vain.
-              if (!widget.editable &&
-                  !notOnlineYet &&
-                  unassigned.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '${unassigned.length > 1 ? 'Pas encore placés' : 'Pas encore placé'}\u00A0: '
-                  '${unassigned.map((entry) => entry.displayName).join(', ')}.',
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ],
-            if (widget.editable) ...[
-              const SizedBox(height: 16),
-              if (_viewMode == 1 && !validation.canSave)
-                Text(
-                  validation.message,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: Theme.of(context).colorScheme.error),
-                ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: _saving ? null : _resetComposition,
-                child: const Text('Réinitialiser'),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _saving
-                    ? null
-                    : _viewMode == 0
-                        ? _savePaper
-                        : validation.canSave
-                            ? _save
-                            : null,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: PfProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: const Text('Enregistrer la composition'),
-              ),
-            ],
+        return _contenuNuit(
+          context,
+          composition: composition,
+          groupes: [
+            ('Défenseurs', unassignedDefenders),
+            ('Milieux', unassignedMidfielders),
+            ('Attaquants', unassignedAttackers),
+            ('Autres', unassignedOther),
           ],
+          libres: unassigned,
+          equipes: [team1, team2],
+          figes: [frozenTeam1Kit, frozenTeam2Kit],
+          fois: benchCounts,
+          pasEnLigne: notOnlineYet,
         );
       },
     );
