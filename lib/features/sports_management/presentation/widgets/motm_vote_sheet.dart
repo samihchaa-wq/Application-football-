@@ -20,6 +20,7 @@ import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repo
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/dessins_match_nuit.dart';
 
 /// Ouvre la feuille de vote « Homme du match » par le bas. Réutilisable
@@ -500,7 +501,7 @@ class _VoteNuit extends StatelessWidget {
       const SizedBox(height: 14),
       NuitLignesFeuille([
         for (final c in l)
-          _ligne(c, apres: _faits(c), onTap: () => surChoix(c)),
+          _ligne(c, faits: _faits(c), onTap: () => surChoix(c)),
       ]),
     ];
   }
@@ -515,26 +516,29 @@ class _VoteNuit extends StatelessWidget {
             Flexible(child: Text(texte, style: NuitTexte.petit)),
           ],
         );
-    return Wrap(
-      alignment: WrapAlignment.end,
-      spacing: 12,
-      runSpacing: 2,
-      children: [
-        if (c.goals > 0)
-          fait(
-            const DessinMatchNuit.balle(),
-            AppFormats.counted(c.goals, 'but'),
-          ),
-        if (c.assists > 0)
-          fait(
-            const DessinMatchNuit.crampon(),
-            AppFormats.counted(
-              c.assists,
-              'passe décisive',
-              'passes décisives',
+    return Builder(
+      builder: (context) => Wrap(
+        alignment:
+            compoDessous(context) ? WrapAlignment.start : WrapAlignment.end,
+        spacing: 12,
+        runSpacing: 2,
+        children: [
+          if (c.goals > 0)
+            fait(
+              const DessinMatchNuit.balle(),
+              AppFormats.counted(c.goals, 'but'),
             ),
-          ),
-      ],
+          if (c.assists > 0)
+            fait(
+              const DessinMatchNuit.crampon(),
+              AppFormats.counted(
+                c.assists,
+                'passe décisive',
+                'passes décisives',
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -542,6 +546,7 @@ class _VoteNuit extends StatelessWidget {
     SportMotmCandidate c, {
     int? rang,
     Widget? apres,
+    Widget? faits,
     VoidCallback? onTap,
   }) =>
       MergeSemantics(
@@ -554,45 +559,51 @@ class _VoteNuit extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(14, 6, onTap == null ? 14 : 9, 6),
                 child: LayoutBuilder(
-                  builder: (context, place) => Row(
-                    children: [
-                      if (rang != null) ...[
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minWidth: 18),
-                          child: Text(
-                            '$rang',
-                            textAlign: TextAlign.right,
-                            style: NuitTexte.texte.enGris.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
+                  builder: (context, place) {
+                    // Texte très agrandi : ce qu'il a fait passe sous son nom.
+                    final dessous = faits != null && compoDessous(context);
+                    final bout = dessous ? null : apres ?? faits;
+                    return Row(
+                      children: [
+                        if (rang != null) ...[
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 18),
+                            child: Text(
+                              '$rang',
+                              textAlign: TextAlign.right,
+                              style: NuitTexte.texte.enGris.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 12),
+                        ],
+                        _photo(c, 40),
                         const SizedBox(width: 12),
-                      ],
-                      _photo(c, 40),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_nomDe(c, joueurs), style: NuitTexte.texte),
-                            if (c.isGuest)
-                              Text('Invité', style: NuitTexte.petit.enGris),
-                          ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(_nomDe(c, joueurs), style: NuitTexte.texte),
+                              if (c.isGuest)
+                                Text('Invité', style: NuitTexte.petit.enGris),
+                              if (dessous) faits,
+                            ],
+                          ),
                         ),
-                      ),
-                      if (apres != null) ...[
-                        const SizedBox(width: 12),
-                        ConstrainedBox(
-                          constraints:
-                              BoxConstraints(maxWidth: place.maxWidth * .52),
-                          child: apres,
-                        ),
+                        if (bout != null) ...[
+                          const SizedBox(width: 12),
+                          ConstrainedBox(
+                            constraints:
+                                BoxConstraints(maxWidth: place.maxWidth * .52),
+                            child: bout,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
             ),

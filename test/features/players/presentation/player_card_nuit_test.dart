@@ -219,15 +219,15 @@ void main() {
   testWidgets('l’armoire compte les jours sur l’appli', (tester) async {
     final jours = [
       for (final (i, (seuil, nom)) in const [
-        (10, 'Apprenti jongleur'),
-        (20, 'Jongleur'),
-        (50, 'Technicien'),
-        (100, 'Magicien du ballon'),
+        (10, 'Jongle niveau 1'),
+        (20, 'Jongle niveau 2'),
+        (50, 'Jongle niveau 3'),
+        (100, 'Jongle niveau 4'),
       ].indexed)
         BadgeDef(
           code: 'app_days__$seuil',
           name: nom,
-          description: 'Ouvrir l’appli $seuil jours différents.',
+          description: 'Se connecter $seuil jours sur l’appli.',
           emoji: 'x',
           imageUrl: null,
           color: null,
@@ -255,15 +255,15 @@ void main() {
       ),
     );
 
-    expect(find.text('Apprenti jongleur'), findsOneWidget);
+    expect(find.text('Jongle niveau 1'), findsOneWidget);
     expect(find.text('Jours sur l’appli'), findsOneWidget);
-    expect(find.text('Jongleur'), findsOneWidget);
+    expect(find.text('Jongle niveau 2'), findsOneWidget);
     expect(find.text('14 sur 20'), findsOneWidget);
 
     // Tous les paliers, sous le même nom.
-    await tester.tap(find.text('Jongleur'));
+    await tester.tap(find.text('Jongle niveau 2'));
     await tester.pumpAndSettle();
     expect(find.text('Jours sur l’appli'), findsNWidgets(2));
-    expect(find.text('Magicien du ballon'), findsOneWidget);
+    expect(find.text('Jongle niveau 4'), findsOneWidget);
   });
 }
