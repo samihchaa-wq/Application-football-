@@ -186,6 +186,7 @@ class _AccueilNuitState extends ConsumerState<AccueilNuit> {
             child: prochain != null
                 ? _Prochain(
                     match: prochain,
+                    dernier: _vu.dernier,
                     hauteur: c.maxHeight,
                     terrain: _terrain,
                     surSifflet: () => _siffle(prochain),
@@ -254,20 +255,38 @@ class _Prochain extends ConsumerWidget {
     required this.hauteur,
     required this.terrain,
     required this.surSifflet,
+    this.dernier,
   });
 
   final MatchModel match;
+
+  /// Le match joué avant celui-ci : le cercle repart de sa fin.
+  final MatchModel? dernier;
   final double hauteur;
   final GlobalKey<_TerrainState> terrain;
 
   /// Le direct se termine pendant qu'on le regarde.
   final VoidCallback surSifflet;
 
-  /// La semaine qui précède l'ouverture des réponses : le cercle se trace à la
-  /// vraie vitesse, et se ferme au moment où la convocation part.
-  static double _trace(DateTime maintenant, DateTime ouverture) =>
-      (1 - ouverture.difference(maintenant).inMinutes / (7 * 24 * 60))
-          .clamp(.06, 1);
+  /// Le cercle part de 0 quand il apparaît (fin du dernier match) et se ferme
+  /// à l'ouverture des réponses du suivant. Un match ajouté plus tard part de
+  /// sa création ; sans rien de tout ça, d'une semaine avant l'ouverture.
+  double _trace(DateTime maintenant, DateTime ouverture) {
+    // La vraie fin si le Live l'a notée, sinon la durée prévue.
+    final fin = dernier?.liveFinishedAt ??
+        dernier?.kickoffAt.add(
+          Duration(minutes: dernier!.plannedDurationMinutes),
+        );
+    final cree = match.createdAt;
+    final depuis = cree != null && (fin == null || cree.isAfter(fin))
+        ? cree
+        : fin ?? ouverture.subtract(const Duration(days: 7));
+    final total = ouverture.difference(depuis).inSeconds;
+    if (total <= 0) return 1;
+    return (maintenant.difference(depuis).inSeconds / total)
+        // Jamais 0 tout rond : la pelouse web le prendrait pour « pas de tracé ».
+        .clamp(.001, 1);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

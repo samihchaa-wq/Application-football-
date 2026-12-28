@@ -45,6 +45,25 @@ void main() {
     await attends(t);
   }
 
+  testWidgets('Le cercle part de la fin du dernier match', (t) async {
+    // Fini il y a presque 20 jours ; les réponses ouvrent dans presque 10.
+    final liste = ListeDesMatchs([
+      unMatch('s', _heure * 24 * 16, 'US Carvannes'),
+      unMatch('d', _heure * -24 * 20, 'FC Pont-Merlan', nous: 3, eux: 1),
+    ]);
+    telephone(t, 845);
+    await t.pumpWidget(
+      appli(
+        const HomePage(),
+        onglet: 0,
+        reglages: reglagesAccueil(liste, ouvreDans: _heure * 24 * 10),
+      ),
+    );
+    await attends(t);
+    final trace = t.widget<Pelouse>(find.byType(Pelouse)).etat.trace!;
+    expect(trace, inInclusiveRange(.6, .75));
+  });
+
   photographie('Le bouton Live bat pendant le match, pas avant ni après',
       (t) async {
     final direct = ValueNotifier(unDirect('not_started'));
