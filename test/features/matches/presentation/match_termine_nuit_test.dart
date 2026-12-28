@@ -263,7 +263,7 @@ void main() {
   testWidgets('ballon et crampons : petits, l’un au-dessus de l’autre',
       (t) async {
     final compo = _compo();
-    for (final banc in [false, true]) {
+    {
       for (final aDroite in [false, true]) {
         for (final (buts, passes) in [(1, 1), (2, 1), (1, 3), (5, 2)]) {
           final e = compo.entries.first.copyWith(goals: buts, assists: passes);
@@ -277,7 +277,6 @@ void main() {
                     const Offset(100, 100),
                     40,
                     aDroite: aDroite,
-                    banc: banc,
                   ),
                 ),
               ),
@@ -295,6 +294,14 @@ void main() {
           expect(ballon.height, lessThanOrEqualTo(15));
           expect(crampons.height, lessThanOrEqualTo(15));
           expect(ballon.bottom, lessThan(crampons.top));
+          // Le nombre, à partir de deux seulement, en haut à droite.
+          expect(find.text('1'), findsNothing);
+          for (final (n, ou) in [(buts, ballon), (passes, crampons)]) {
+            if (n < 2) continue;
+            final nombre = t.getRect(find.text('$n'));
+            expect(nombre.left, greaterThanOrEqualTo(ou.right - 2));
+            expect(nombre.center.dy, lessThan(ou.center.dy));
+          }
         }
       }
     }
@@ -398,7 +405,7 @@ void main() {
         banc: banc,
       ),
     );
-    expect(p['Driss']!.top, 36 + 5 + 20);
+    expect(p['Driss']!.top, 36 + 5 + 15);
   });
 
   testWidgets('un long banc : le terrain reste à l’écran', (t) async {

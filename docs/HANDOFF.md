@@ -30,6 +30,9 @@
   - Avant l'ouverture d'un match : « Les présences et les pronos ouvrent le… » au lieu de « Ouverture le… » (sans les pronos si le club les a coupés ou si le match est entre nous).
   - « Licence » devient « Dépenses » et la licence n'est plus posée d'avance : le club l'ajoute comme le reste s'il la veut. Sans dépense, pas de liste de joueurs. Vérifié avant : aucune licence cochée en ligne, donc rien à reprendre ; la table `season_player_licenses` reste en place, l'appli ne la lit plus.
   - Paramètres : chaque ligne porte le nom de la page qu'elle ouvre (Identité et maillots, Saison et cérémonie, Dépenses, Ajouter des matchs passés, Synchroniser mon calendrier, Politique de confidentialité, Conditions générales d'utilisation).
+  - Match terminé : score à peine plus grand que les noms des équipes. Ballon, crampon et couronne redessinés, plus petits, sans cadre autour, alignés ; leur nombre seulement à partir de deux, en petit en haut à droite, comme une puissance. Le prénom de l'homme du match est doré.
+  - « Passes décisives » en toutes lettres partout (stats, fiche joueur, vote).
+  - Badges de jours : « Jongle niveau 1 » à « Jongle niveau 4 », avec « Se connecter N jours sur l'appli. Ton avatar passe au niveau N de jongles. » (migration `20261228110000`).
 - **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
 - **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 

@@ -15,13 +15,13 @@ import 'package:petit_filet/features/matches/data/match_details_repository.dart'
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/presentation/notification_seen_marker.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/dessins_match_nuit.dart';
 
 /// Ouvre la feuille de vote « Homme du match » par le bas. Réutilisable
 /// depuis n'importe quelle carte (Accueil, fiche du match, lien de
@@ -452,7 +452,7 @@ class _VoteNuit extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (c.isWinner) ...[
-                    const DessinMatchNuit.couronne(),
+                    const DessinNuit.couronne(hauteur: 18),
                     const SizedBox(width: 12),
                   ],
                   Text('${c.votesCount}\u00A0voix', style: NuitTexte.texte),
@@ -525,12 +525,12 @@ class _VoteNuit extends StatelessWidget {
         children: [
           if (c.goals > 0)
             fait(
-              const DessinMatchNuit.balle(),
+              const DessinNuit.ballon(),
               AppFormats.counted(c.goals, 'but'),
             ),
           if (c.assists > 0)
             fait(
-              const DessinMatchNuit.crampon(),
+              const DessinNuit.chaussure(),
               AppFormats.counted(
                 c.assists,
                 'passe décisive',

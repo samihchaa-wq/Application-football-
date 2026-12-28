@@ -9,17 +9,27 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 /// Ce qu'un joueur a fait dans un match terminé, autour de sa photo : ses
 /// buts, ses passes décisives, et la couronne de l'Homme du match.
 abstract final class ReperesNuit {
-  static const noir = Color(0xFF0B1210);
-
-  /// La même case pour le ballon et la chaussure : l'un au-dessus de l'autre,
-  /// ils sont alignés, et leurs nombres aussi.
+  /// La case d'un dessin ; celle du ballon au-dessus de celle de la chaussure.
+  static const large = 17.0;
   static const haut = 15.0;
-  static const large = haut * 52 / 38;
+  static const pas = haut + 2;
 
-  /// La place d'un repère, avec son nombre au-delà de un. Rien à montrer :
-  /// null.
-  static double? largeur(int nombre) =>
-      nombre == 0 ? null : large + (nombre > 1 ? 8 : 0);
+  /// Du milieu de la photo au bord de la case, et du haut de la photo à la
+  /// première.
+  static const ecart = 16.0;
+  static const retrait = 1.0;
+
+  /// La place d'un dessin et de son nombre, écrit en petit en haut à droite,
+  /// comme une puissance, à partir de deux. Rien à montrer : null.
+  static double? largeur(int nombre) => switch (nombre) {
+        0 => null,
+        1 => large,
+        < 10 => large + 5,
+        _ => large + 10,
+      };
+
+  /// La couronne, juste au-dessus de la tête.
+  static const couronne = 12.0;
 
   /// Les mots que lit un lecteur d'écran.
   static List<String> dit(MatchCompositionEntry e) => [
@@ -38,45 +48,39 @@ abstract final class ReperesNuit {
     double taille, {
     int tour = 1,
     bool aDroite = false,
-    bool banc = false,
   }) {
     final cime = centre.dy - taille / 2;
-    final ecart = e.isMotm ? 14.0 : 11.0;
 
-    Widget repere(double top, int nombre, {required bool but}) {
-      final repere = _Rebond(
-        nombre: nombre,
-        tour: but || e.goals == 0 ? tour : tour + 1,
-        child: _Repere(nombre: nombre, but: but, aDroite: aDroite),
-      );
-      return Positioned(
-        key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
-        top: top,
-        left: aDroite ? centre.dx + ecart : centre.dx - ecart - 60,
-        width: 60,
-        height: haut,
-        child: IgnorePointer(
-          child: Align(
-            alignment: aDroite ? Alignment.centerLeft : Alignment.centerRight,
-            child: OverflowBox(
-              maxWidth: double.infinity,
-              alignment: aDroite ? Alignment.centerLeft : Alignment.centerRight,
-              child: repere,
+    Widget repere(double top, int nombre, {required bool but}) => Positioned(
+          key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
+          top: top,
+          left: aDroite ? centre.dx + ecart : centre.dx - ecart - large,
+          width: large,
+          height: haut,
+          child: IgnorePointer(
+            child: _Rebond(
+              nombre: nombre,
+              tour: but || e.goals == 0 ? tour : tour + 1,
+              child: _Repere(nombre: nombre, but: but),
             ),
           ),
-        ),
-      );
-    }
+        );
 
     return [
-      repere(cime + 1, e.goals, but: true),
-      repere(cime + taille - haut - 1, e.assists, but: false),
+      repere(cime + retrait, e.goals, but: true),
+      // Seule, la chaussure prend la place du ballon.
+      repere(
+        cime + retrait + (e.goals > 0 ? pas : 0),
+        e.assists,
+        but: false,
+      ),
       if (e.isMotm)
         Positioned(
           key: ValueKey('couronne-${e.participantId}'),
-          left: centre.dx - taille * .375,
-          top: cime - taille * .4,
-          child: IgnorePointer(child: CouronneNuit(hauteur: taille * .6)),
+          left: centre.dx - 12,
+          width: 24,
+          top: cime - couronne,
+          child: const IgnorePointer(child: Center(child: CouronneNuit())),
         ),
     ];
   }
@@ -232,75 +236,52 @@ class _RebondState extends State<_Rebond> with TickerProviderStateMixin {
   }
 }
 
-/// Le ballon ou la chaussure. À partir de deux, le nombre est écrit du côté
-/// libre, blanc cerné de noir.
+/// Le ballon ou la chaussure, et leur nombre à partir de deux.
 class _Repere extends StatelessWidget {
-  const _Repere({
-    required this.nombre,
-    required this.but,
-    required this.aDroite,
-  });
+  const _Repere({required this.nombre, required this.but});
 
   final int nombre;
   final bool but;
-  final bool aDroite;
 
   @override
-  Widget build(BuildContext context) {
-    final dessin = SizedBox(
-      width: ReperesNuit.large,
-      height: ReperesNuit.haut,
-      child: Center(
-        child: but
-            ? const DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: ReperesNuit.noir, spreadRadius: 1),
-                  ],
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            if (but)
+              const DessinNuit.ballon(hauteur: 14, ombre: true)
+            else
+              const DessinNuit.chaussure(hauteur: 12, ombre: true),
+            if (nombre > 1)
+              Positioned(
+                left: ReperesNuit.large - 1,
+                top: -3,
+                // Un dessin, pas un texte à lire : il garde sa taille.
+                child: Text(
+                  '$nombre',
+                  textScaler: TextScaler.noScaling,
+                  softWrap: false,
+                  style: NuitTexte.petit.enFort.copyWith(
+                    fontSize: 12,
+                    height: 1,
+                    color: Colors.white,
+                    shadows: const [
+                      Shadow(blurRadius: 2.5),
+                      Shadow(blurRadius: 1.5),
+                    ],
+                  ),
                 ),
-                child: DessinNuit.ballon(hauteur: ReperesNuit.haut),
-              )
-            : const DessinNuit.chaussure(hauteur: ReperesNuit.haut),
-      ),
-    );
-    if (nombre < 2) return ExcludeSemantics(child: dessin);
-    // Un dessin, pas un texte à lire : il garde la taille des deux autres.
-    Widget chiffre(TextStyle style) => Text(
-          '$nombre',
-          textScaler: TextScaler.noScaling,
-          style: style,
-        );
-    final style = NuitTexte.petit.enFort.copyWith(height: 1);
-    final compte = Stack(
-      children: [
-        chiffre(
-          style.copyWith(
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 3
-              ..strokeJoin = StrokeJoin.round
-              ..color = ReperesNuit.noir,
-          ),
+              ),
+          ],
         ),
-        chiffre(style.copyWith(color: Colors.white)),
-      ],
-    );
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: aDroite ? [dessin, compte] : [compte, dessin],
-      ),
-    );
-  }
+      );
 }
 
 /// La couronne de l'Homme du match. Elle tombe une seule fois, à l'ouverture
 /// de la page, dès que celle-ci est posée.
 class CouronneNuit extends StatefulWidget {
-  const CouronneNuit({required this.hauteur, super.key});
-
-  final double hauteur;
+  const CouronneNuit({super.key});
 
   @override
   State<CouronneNuit> createState() => _CouronneNuitState();
@@ -345,7 +326,10 @@ class _CouronneNuitState extends State<CouronneNuit>
     super.build(context);
     return AnimatedBuilder(
       animation: _temps,
-      child: DessinNuit.couronne(hauteur: widget.hauteur),
+      child: const DessinNuit.couronne(
+        hauteur: ReperesNuit.couronne,
+        ombre: true,
+      ),
       builder: (context, child) => _chute.pose(_temps.value, child!),
     );
   }
@@ -368,7 +352,7 @@ class NomPerdu extends StatelessWidget {
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               color: Color(0xFF5D6772),
-              boxShadow: [BoxShadow(color: ReperesNuit.noir, spreadRadius: 2)],
+              boxShadow: [BoxShadow(color: NuitCouleurs.sol, spreadRadius: 2)],
             ),
             child: ExcludeSemantics(
               child: Text(

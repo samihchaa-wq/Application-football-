@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
+
 /// Un joueur sur la pelouse, vu par le rangement des noms.
 class NomTerrain {
   NomTerrain({
@@ -39,7 +41,7 @@ class NomTerrain {
   bool get aDroite => (buts != null || passes != null) && _cote == 1;
 
   /// Du milieu de la photo au bord des repères.
-  double get ecart => couronne ? 14 : 11;
+  double get ecart => ReperesNuit.ecart;
 
   bool get _marque => buts != null || passes != null || couronne;
   double _l = 0, _y = 0, _w = 0, _h = 0, _dx = 0, _gene = 0;
@@ -123,32 +125,39 @@ void rangeNoms(
       .._cotes = [
         for (final d in const [0, 1])
           if (d == 1
-              ? x + b.ecart + 2 + math.min(m, 30) <= w
-              : x - b.ecart - 2 - m >= 0)
+              ? x + b.ecart + m <= w
+              : x - b.ecart - ReperesNuit.large >= 0)
             d,
       ]
       .._repres = [
         for (final d in const [0, 1])
           [
             for (final (l, haut) in [
-              if (b.buts != null) (wb, c - rayon),
-              if (b.passes != null) (wp, c + rayon - 17),
+              if (b.buts != null) (wb, c - rayon + ReperesNuit.retrait),
+              if (b.passes != null)
+                (
+                  wp,
+                  c -
+                      rayon +
+                      ReperesNuit.retrait +
+                      (b.buts == null ? 0 : ReperesNuit.pas)
+                ),
             ])
               d == 1
                   ? Rect.fromLTRB(
                       x + b.ecart - 2,
                       haut,
-                      x + b.ecart + math.min(l, 30),
-                      haut + 17,
+                      x + b.ecart + l,
+                      haut + ReperesNuit.haut,
                     )
                   : Rect.fromLTRB(
-                      x - b.ecart - l,
+                      x - b.ecart - ReperesNuit.large,
                       haut,
-                      x - b.ecart + 2,
-                      haut + 17,
+                      x - b.ecart - ReperesNuit.large + l,
+                      haut + ReperesNuit.haut,
                     ),
             if (b.couronne)
-              Rect.fromLTRB(x - 14, c - rayon - 15, x + 14, c - rayon + 4),
+              Rect.fromLTRB(x - 8, c - rayon - 12, x + 8, c - rayon + 1),
           ],
       ]
       .._cote = b._cotes.isEmpty ? 1 : b._cotes.first;
@@ -189,7 +198,7 @@ void rangeNoms(
     final y = seuls
         ? c - b._h / 2 - f.monte
         : f.dessus
-            ? c - b._h - rayon - (b.couronne ? 17 : 3)
+            ? c - b._h - rayon - (b.couronne ? 14 : 3)
             : c + rayon + 3 - f.monte;
     b
       .._y = math.max(

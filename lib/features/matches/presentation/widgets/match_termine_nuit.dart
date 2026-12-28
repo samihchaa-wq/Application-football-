@@ -101,7 +101,7 @@ class LegendeNuit extends StatelessWidget {
           if (passes)
             _un(const DessinNuit.chaussure(hauteur: 15), 'Passe décisive'),
           if (couronne)
-            _un(const DessinNuit.couronne(hauteur: 15), 'Homme du match'),
+            _un(const DessinNuit.couronne(hauteur: 14), 'Homme du match'),
         ],
       ),
     );
@@ -172,7 +172,7 @@ class PresentsNuit extends StatelessWidget {
                                 spacing: 6,
                                 children: [
                                   if (j.couronne)
-                                    const DessinNuit.couronne(hauteur: 18),
+                                    const DessinNuit.couronne(hauteur: 16),
                                   if (j.buts > 0)
                                     const DessinNuit.ballon(hauteur: 20),
                                   if (j.buts > 1)

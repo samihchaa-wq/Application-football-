@@ -12,6 +12,9 @@ abstract final class NuitCouleurs {
   static const rouge = Color(0xFFD71932);
   static const ambre = Color(0xFFFFB020);
 
+  /// L'homme du match.
+  static const or = Color(0xFFFFC83D);
+
   /// Victoire, nul, défaite : toujours avec le mot à côté.
   static const gagne = Color(0xFF34C98A);
   static const nul = Color(0xFFFFB020);
