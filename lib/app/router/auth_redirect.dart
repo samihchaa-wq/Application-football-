@@ -334,7 +334,7 @@ String _sportsManagementDisabledFallback(Uri uri) {
       uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
   if (segments.length == 3 &&
       segments[0] == 'matches' &&
-      segments[2] == 'lineup') {
+      const {'lineup', 'live'}.contains(segments[2])) {
     return '/matches/${segments[1]}/prediction';
   }
   return '/matches';
@@ -349,6 +349,7 @@ bool _isSportsManagementRoute(Uri uri) {
       const {
         'availability',
         'lineup',
+        'live',
         'vote',
         'composition',
         'guests',

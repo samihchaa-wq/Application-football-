@@ -192,39 +192,42 @@ extension on _AdminSquadPlanPageState {
                 label: 'Limite',
                 child: SizedBox(
                   width: 52 * MediaQuery.textScalerOf(context).scale(1),
-                  child: TextField(
-                    key: const ValueKey('effectif-limite'),
-                    controller: _limitController,
-                    enabled: !_locked,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    textAlign: TextAlign.center,
-                    style: NuitTexte.texte.enDemi,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: true,
-                      fillColor: NuitTeinte.ardoise.bandeau,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 7),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
+                  child: Focus(
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    includeSemantics: false,
+                    onFocusChange: _limitFocusChanged,
+                    child: TextField(
+                      key: const ValueKey('effectif-limite'),
+                      controller: _limitController,
+                      enabled: !_locked,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      textAlign: TextAlign.center,
+                      style: NuitTexte.texte.enDemi,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: NuitTeinte.ardoise.bandeau,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
+                        ),
+                        disabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                      disabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
+                      onChanged: _limitChanged,
                     ),
-                    onChanged: (_) {
-                      _updateState(() {});
-                      _scheduleEffectifSave();
-                    },
                   ),
                 ),
               ),

@@ -19,6 +19,12 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
   late _AdminStep _step;
   late final TextEditingController _limitController;
   Timer? _effectifAutosave;
+
+  /// La limite est en train d'être tapée.
+  bool _limitFocused = false;
+
+  /// La limite tapée n'est pas encore partie : une relecture ne l'efface pas.
+  bool _limitPending = false;
   bool _effectifSaving = false;
   Future<MatchConvocations>? _effectifWrite;
 
@@ -311,7 +317,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           postMatch: postMatch,
           actualPresent: actualPresent,
         );
-        _limitController.text = '${convocations.squadSizeLimit}';
+        if (!_limitPending) {
+          _limitController.text = '${convocations.squadSizeLimit}';
+        }
         _compositionDirty = false;
         _editingPublishedComposition &= keepEditing;
       });
