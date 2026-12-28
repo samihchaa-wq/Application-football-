@@ -23,7 +23,7 @@
 4. Trois essais dans d'autres conversations d'IA (faux hacker, fausse foule, touche-à-tout), sur une copie locale avec de faux clubs : [consignes](essais/README.md). Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne.
 5. Le tour des sites qui servent à l'appli : regarder et proposer, ne rien changer ni acheter sans accord.
 6. Supprimer l'ancien design. Fait dans le code, à la demande de Samih le 28 décembre ; reste la colonne dans la base. Voir plus bas.
-7. Adapter l'appli aux ordinateurs.
+7. Adapter l'appli aux ordinateurs. Avancé à la demande de Samih : voir plus bas.
 8. La page vitrine, en dernier.
 
 ## Ancien design supprimé du code (28 décembre)
@@ -33,6 +33,15 @@
 - **Retour en arrière** : annuler la fusion de la demande, puis laisser publier. L'interrupteur par club ne ramène plus l'ancien dessin. Rien n'a changé dans la base.
 - **Reste à faire, plus tard** : retirer la colonne `clubs.nouveau_design` avec ce qui la lit (`private.club_rule`, `private.club_module_enabled`, `get_club_rules`, `get_club_modules`, les déclencheurs sur `clubs`, les essais de la base). Attendre que plus aucun téléphone n'ait une version d'avant : l'ancienne version lit encore la colonne. Nouvelle migration, avec accord.
 - **À regarder un jour** : `/admin/matches` et `/players` s'ouvrent seulement par leur adresse, aucun bouton n'y mène. Gardées, faute de certitude. Le bilan de saison ouvert directement par son adresse : la croix ne mène nulle part (déjà vrai avant).
+
+## Ordinateurs et tablettes (28 décembre 2026, branche `claude/inspiring-fermat-7rbkmt`)
+
+**Demande de Samih** : une vraie mise en page sur grand écran, sans rien changer au téléphone. Proposition en images acceptée (« ok, code la proposition sur tous les écrans »). Une seule PR, à fusionner seulement quand Samih écrit « fusionne ».
+
+- **Règle** : dans `AGENTS.md`, partie Interface. Mesures dans `lib/core/nuit/nuit_place.dart`.
+- **Fait** : menu à gauche, deux colonnes sur la fiche de match (compo, live, effectif, compte rendu), calendrier, stats, paramètres et formulaires ; fenêtres au milieu ; survol ; à la souris un joueur se glisse tout de suite (au doigt, toujours l'appui long) ; Échap ferme les fenêtres, le récap et la cérémonie.
+- **Vérifié sur une copie locale avec un faux club** : 768, 1180, 1280, 1440 et 1920 de large, live complet à la souris, fenêtre rétrécie puis agrandie pendant un live. Les 557 photos du téléphone sont identiques avant et après.
+- **Pas vérifié** : une vraie tablette, Safari et Firefox.
 
 ## Grand tri du 28 décembre
 

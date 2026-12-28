@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'dart:async';
 
 import 'package:petit_filet/features/players/data/roster_repository.dart';
@@ -144,7 +145,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('waitlist-drag-alice')), findsNothing);
-    expect(find.byType(LongPressDraggable<SportWaitlistEntry>), findsNothing);
+    expect(find.byType(JoueurGlisse<SportWaitlistEntry>), findsNothing);
     expect(find.byType(DragTarget<SportWaitlistEntry>), findsNothing);
   });
 

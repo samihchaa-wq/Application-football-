@@ -426,7 +426,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   : (option) => setState(() => _selectedJersey = option),
             ),
           ],
-          NuitBulleQuand(
+          ADroite(
+              child: NuitBulleQuand(
             debut: _kickoffAt,
             onDate: busy ? null : _pickDate,
             onHeure: busy ? null : _pickTime,
@@ -449,8 +450,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                           }),
                 ),
             ],
-          ),
-          NuitBulle(
+          )),
+          ADroite(
+              child: NuitBulle(
             titre: 'Convocations',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -492,7 +494,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   ),
               ],
             ),
-          ),
+          )),
           MatchAddressFields(
             controller: _addressController,
             enabled: !busy,

@@ -10,6 +10,7 @@ extension _PageNuit on _StatsHubPageState {
           titre: 'Stats',
           retour: false,
           actions: pfHomeActions(context),
+          large: true,
           // Les titres du tableau restent en haut : pas de fondu par-dessus.
           corps: NotificationListener<ScrollNotification>(
             onNotification: (_) => section == _StatsSection.players,
@@ -25,9 +26,10 @@ extension _PageNuit on _StatsHubPageState {
                     : const AlwaysScrollableScrollPhysics(),
                 slivers: [
                   SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        NuitOnglets(
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        final deux = c.maxWidth >= NuitPlace.deuxColonnes;
+                        final parties = NuitOnglets(
                           nom: 'Stats',
                           choix: [
                             (_StatsSection.players, 'Joueurs'),
@@ -36,10 +38,10 @@ extension _PageNuit on _StatsHubPageState {
                           ],
                           valeur: section,
                           onChange: _choisitPartie,
-                        ),
-                        NuitOnglets(
+                        );
+                        final periode = NuitOnglets(
                           nom: 'Période',
-                          hauteur: 46,
+                          hauteur: deux ? 50 : 46,
                           choix: const [
                             (StatisticsPeriod.current, 'Actuelle'),
                             (StatisticsPeriod.previous, 'Précédente'),
@@ -47,8 +49,15 @@ extension _PageNuit on _StatsHubPageState {
                           ],
                           valeur: _period,
                           onChange: _choisitPeriode,
-                        ),
-                      ],
+                        );
+                        // Avec la place, les deux choix sur une seule ligne.
+                        return deux
+                            ? NuitColonnes(
+                                gauche: [parties],
+                                droite: [periode],
+                              )
+                            : Column(children: [parties, periode]);
+                      },
                     ),
                   ),
                   switch (section) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
+import 'package:petit_filet/core/nuit/nuit_place.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
 /// Une question au milieu. Le bouton rouge dit ce qui va se passer
@@ -240,32 +241,52 @@ Future<T?> nuitFeuilleLongue<T>(
       ),
     );
 
+/// Elle monte du bas sur un téléphone ; avec de la place, elle s'ouvre au
+/// milieu, comme une question.
 Future<T?> _monte<T>(
   BuildContext context,
   WidgetBuilder feuille, {
   bool glisse = true,
-}) =>
-    showModalBottomSheet<T>(
+}) {
+  if (NuitPlace.grandeFenetre(context)) {
+    return showDialog<T>(
       context: context,
-      enableDrag: glisse,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      clipBehavior: Clip.antiAlias,
-      sheetAnimationStyle: AnimationStyle(
-        duration: NuitMouvement.duree,
+      builder: (context) => TweenAnimationBuilder(
+        tween: Tween(begin: .92, end: 1.0),
+        duration: NuitMouvement.dureeDe(context),
         curve: NuitMouvement.doux,
-        reverseDuration: const Duration(milliseconds: 170),
-        reverseCurve: Curves.easeIn.flipped,
-      ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        builder: (context, taille, child) =>
+            Transform.scale(scale: taille, child: child),
+        child: Dialog(
+          clipBehavior: Clip.antiAlias,
+          constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
+          child: SizedBox(width: 560, child: Builder(builder: feuille)),
         ),
-        child: SafeArea(top: false, child: Builder(builder: feuille)),
       ),
     );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    enableDrag: glisse,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: 560),
+    clipBehavior: Clip.antiAlias,
+    sheetAnimationStyle: AnimationStyle(
+      duration: NuitMouvement.duree,
+      curve: NuitMouvement.doux,
+      reverseDuration: const Duration(milliseconds: 170),
+      reverseCurve: Curves.easeIn.flipped,
+    ),
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SafeArea(top: false, child: Builder(builder: feuille)),
+    ),
+  );
+}
 
 /// Un mot en bas de l'écran, quelques secondes, avec parfois un bouton.
 void nuitMot(

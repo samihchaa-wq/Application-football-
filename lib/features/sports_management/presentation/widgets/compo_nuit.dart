@@ -269,14 +269,15 @@ class CompoPublieeNuit extends StatelessWidget {
         key: landing?.area,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          PanDroit(
+              child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
             child: TerrainNuit(
               equipe: equipe,
               terrainKey: landing?.pitch,
               choix: choix,
             ),
-          ),
+          )),
           BancNuit(equipe: equipe, choix: choix),
         ],
       ),

@@ -265,6 +265,10 @@ class JeuNuit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return PanDroit(child: Builder(builder: _jeu));
+  }
+
+  Widget _jeu(BuildContext context) {
     final terrain = TerrainNuit(equipe: equipe, choix: choix, petit: true);
     if (boutonsDessous(context)) {
       // Texte très agrandi : le banc passe sous le terrain.
@@ -280,17 +284,22 @@ class JeuNuit extends StatelessWidget {
         ),
       );
     }
+    final place = PanDroit.hauteur(context);
+    final gauche = largeurBancNuit(
+      context,
+      [...equipe.onze.values, ...equipe.banc],
+    );
     return Padding(
       padding: dehors,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
+          constraints: BoxConstraints(
+            maxWidth: place == null
+                ? 620
+                : gauche + _ecart + place * TerrainNuit.forme,
+          ),
           child: LayoutBuilder(
             builder: (context, c) {
-              final gauche = largeurBancNuit(
-                context,
-                [...equipe.onze.values, ...equipe.banc],
-              );
               final haut = (c.maxWidth - gauche - _ecart) / TerrainNuit.forme;
               return Stack(
                 clipBehavior: Clip.none,

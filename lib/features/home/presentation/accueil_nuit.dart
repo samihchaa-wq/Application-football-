@@ -162,6 +162,7 @@ class _AccueilNuitState extends ConsumerState<AccueilNuit> {
         titre: 'Accueil',
         retour: false,
         actions: pfHomeActions(context),
+        large: true,
         corps: LayoutBuilder(builder: _corps),
       ),
     );

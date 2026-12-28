@@ -227,6 +227,7 @@ class MatchDetailsPage extends ConsumerWidget {
       ),
       data: (details) => FicheNuit(
         surTire: refresh,
+        cote: details.isValidated && !details.isCancelled,
         fenetre: Padding(
           padding: const EdgeInsets.only(bottom: NuitMesures.espace),
           child: details.isValidated && !details.isCancelled
@@ -248,7 +249,7 @@ class MatchDetailsPage extends ConsumerWidget {
                 for (final (i, bloc) in termine(details, ecart: 0).indexed)
                   // Le banc et le terrain ont leur propre trajet.
                   i == 0
-                      ? bloc
+                      ? PanDroit(reserve: 32, child: bloc)
                       : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
               ],
             )

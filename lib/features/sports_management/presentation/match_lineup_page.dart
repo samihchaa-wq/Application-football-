@@ -215,6 +215,7 @@ class MatchLineupPage extends ConsumerWidget {
       kinds: notificationKindsForMatchSection(resolvedSection),
       child: FicheNuit(
         surTire: refresh,
+        cote: true,
         fenetre: UpcomingMatchFixtureHeader(
           matchId: matchId,
           bottomSpacing: NuitMesures.espace,
@@ -241,8 +242,18 @@ class MatchLineupPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Info et Effectif font arriver leurs bulles une à une.
-                if (showInfo || showEffectif)
-                  ...panels
+                if (showInfo || showEffectif || showPrediction)
+                  PanDroit(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: showPrediction
+                          ? [
+                              for (final p in panels)
+                                MorceauNuit(PieceNuit.panneau, child: p),
+                            ]
+                          : panels,
+                    ),
+                  )
                 else
                   for (final p in panels)
                     MorceauNuit(PieceNuit.panneau, child: p),
@@ -275,12 +286,13 @@ class _MatchInfoOnlyPage extends ConsumerWidget {
 
     return FicheNuit(
       surTire: refresh,
+      cote: true,
       fenetre: UpcomingMatchFixtureHeader(
         matchId: matchId,
         bottomSpacing: NuitMesures.espace,
       ),
       bas: MaReponseNuit(matchId: matchId),
-      enfants: [MatchInfoTab(matchId: matchId)],
+      enfants: [PanDroit(child: MatchInfoTab(matchId: matchId))],
     );
   }
 }

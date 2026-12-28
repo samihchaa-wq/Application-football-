@@ -274,7 +274,8 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
                           surJoueur: _selectPlayer,
                           surLibre: (id) => _envoieNuit(0, id),
                         ),
-                      Padding(
+                      PanDroit(
+                          child: Padding(
                         padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                         child: _CoteACote(
                           children: [
@@ -294,7 +295,7 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
                               ),
                           ],
                         ),
-                      ),
+                      )),
                     ]
                   : [
                       _DeuxEquipes(
@@ -322,7 +323,8 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Padding(
+                              PanDroit(
+                                  child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: NuitMesures.espace,
                                 ),
@@ -330,7 +332,7 @@ extension _EntreNousNuit on _InternalTeamCompositionViewState {
                                   equipe: equipe,
                                   choix: _choix,
                                 ),
-                              ),
+                              )),
                               if (reste.isNotEmpty &&
                                   (widget.editable || remplacants))
                                 BancNuit(

@@ -304,12 +304,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                   ],
                 ),
               ),
-              NuitBulleQuand(
+              ADroite(
+                  child: NuitBulleQuand(
                 teinte: NuitTeinte.or,
                 debut: _startsAt,
                 onDate: busy ? null : _pickDate,
                 onHeure: busy ? null : _pickTime,
-              ),
+              )),
               if (!neuf && canManage)
                 NuitBoutonPage(
                   'Supprimer l’événement',
@@ -337,7 +338,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                             _jerseyChosen = true;
                           }),
                 ),
-              NuitBulleQuand(
+              ADroite(
+                  child: NuitBulleQuand(
                 debut: _startsAt,
                 onDate: busy ? null : _pickDate,
                 onHeure: busy ? null : _pickTime,
@@ -357,8 +359,9 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                           : (v) => setState(() => _championshipRound = v),
                     ),
                 ],
-              ),
-              NuitBulle(
+              )),
+              ADroite(
+                  child: NuitBulle(
                 titre: 'Convocations',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,7 +397,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
                       ),
                   ],
                 ),
-              ),
+              )),
               MatchAddressFields(
                 controller: _addressController,
                 enabled: !busy,

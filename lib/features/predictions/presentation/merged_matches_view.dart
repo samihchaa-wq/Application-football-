@@ -3,6 +3,7 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -82,10 +83,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
   /// Les hauteurs des cartes, mesurées une fois par largeur.
   CalendarMesuresNuit? _mesuresNuit;
 
+  /// Et pour une seule carte, quand il y en a plusieurs par ligne.
+  CalendarMesuresNuit? _mesuresCarte;
+
   /// Une police chargée après coup (un émoji dans une adresse) peut faire
   /// passer un texte à la ligne : les hauteurs sont à refaire.
   void _remeasureRows() => setState(() {
         _mesuresNuit = null;
+        _mesuresCarte = null;
       });
 
   bool _userScrollInterrupted = false;
@@ -405,11 +410,14 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     // Sur grand écran, les cartes gardent une largeur de lecture
-                    // (760 px) au lieu d'écarter les deux équipes de 1 000 px.
+                    // au lieu d'écarter les deux équipes de 1 000 px : il y en a alors
+                    // plusieurs par ligne.
                     // La marge est mise dans la liste, pas autour : la molette
                     // fait défiler même pointée sur les côtés.
-                    final inset = ((constraints.maxWidth - _feedMaxWidth) / 2)
-                        .clamp(0.0, double.infinity);
+                    final inset =
+                        ((constraints.maxWidth - NuitPlace.maximum(context)) /
+                                2)
+                            .clamp(0.0, double.infinity);
                     final cardWidth =
                         constraints.maxWidth - 2 * (inset + NuitMesures.espace);
                     final echelle = MediaQuery.textScalerOf(context);
@@ -536,9 +544,6 @@ String _entryKey(_FeedEntry entry) {
   if (entry.historical != null) return 'historical:${entry.historical!.id}';
   return 'unknown';
 }
-
-/// Largeur maximale des cartes du calendrier sur grand écran.
-const double _feedMaxWidth = 760;
 
 /// Liste dont chaque hauteur est connue d'avance : la barre de défilement est
 /// juste, et rien n'est construit pour savoir où se trouve un match.

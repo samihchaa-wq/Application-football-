@@ -570,8 +570,11 @@ class ScoreLiveNuit extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  // Texte très agrandi : trois par rangée, aucun mot réduit.
-                  final n = boutonsDessous(context) ? 3 : boutons!.length;
+                  // Texte très agrandi, ou colonne à côté du terrain : trois
+                  // par rangée, aucun mot réduit.
+                  final n = boutonsDessous(context) || PanDroit.aDeux(context)
+                      ? 3
+                      : boutons!.length;
                   return Column(
                     spacing: 8,
                     children: [

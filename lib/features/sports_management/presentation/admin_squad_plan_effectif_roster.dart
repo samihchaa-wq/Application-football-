@@ -115,7 +115,7 @@ Widget _deplacable(
   required Widget child,
 }) {
   final autoScroll = DragAutoScroller(context);
-  return LongPressDraggable<ConvocationPlayer>(
+  return JoueurGlisse<ConvocationPlayer>(
     data: player,
     feedback: Material(
       type: MaterialType.transparency,

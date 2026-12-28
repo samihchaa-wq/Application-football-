@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/drag_auto_scroll.dart';
@@ -178,12 +179,15 @@ class TerrainNuit extends StatelessWidget {
         valueListenable: enFilm,
         builder: (context, film, child) =>
             Opacity(opacity: film ? 0 : 1, child: child),
-        child: _terrain(),
+        child: _terrain(PanDroit.hauteur(context)),
       );
 
-  Widget _terrain() => Center(
+  /// [haut] : la place sur un grand écran, où il se voit en entier.
+  Widget _terrain(double? haut) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
+          constraints: BoxConstraints(
+            maxWidth: haut == null ? 540 : haut * forme,
+          ),
           child: AspectRatio(
             key: choix?.terrain,
             aspectRatio: forme,

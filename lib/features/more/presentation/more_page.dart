@@ -145,7 +145,8 @@ class _NuitParametres extends ConsumerWidget {
           ]),
         ),
         if (admin)
-          NuitBulle(
+          ADroite(
+              child: NuitBulle(
             titre: 'Club',
             droite: 'Admin',
             child: NuitLignes([
@@ -200,7 +201,7 @@ class _NuitParametres extends ConsumerWidget {
               ),
               ligne(NuitIcones.depense, 'Dépenses', '/admin/licence'),
             ]),
-          ),
+          )),
         NuitBulle(
           titre: 'Informations légales',
           child: NuitLignes([

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
@@ -118,7 +119,7 @@ void main() {
     expect(waitlistButton, findsOneWidget);
     expect(guestButton, findsOneWidget);
     expect(
-      find.byType(LongPressDraggable<ConvocationPlayer>),
+      find.byType(JoueurGlisse<ConvocationPlayer>),
       findsNWidgets(5),
     );
     expect(
@@ -300,7 +301,7 @@ void main() {
       expect(dit('Absents 1'), findsOneWidget);
       expect(dit('Sans réponse 1'), findsOneWidget);
       expect(
-        find.byType(LongPressDraggable<ConvocationPlayer>),
+        find.byType(JoueurGlisse<ConvocationPlayer>),
         findsNWidgets(5),
       );
 
@@ -812,7 +813,7 @@ Future<void> _dragPlayerToColumn(
 }) async {
   final player = find.ancestor(
     of: find.text(playerName),
-    matching: find.byType(LongPressDraggable<ConvocationPlayer>),
+    matching: find.byType(JoueurGlisse<ConvocationPlayer>),
   );
   expect(player, findsOneWidget);
   final target = find.byType(DragTarget<ConvocationPlayer>).at(columnIndex);

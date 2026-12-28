@@ -324,22 +324,32 @@ class _AppShellState extends ConsumerState<AppShell>
         // Peu de hauteur et assez de largeur : navigation sur le côté.
         final shortAndWide =
             constraints.maxHeight < 500 && constraints.maxWidth >= 600;
-        final useRail = constraints.maxWidth >= 840 || shortAndWide;
+        // Le menu passe sur le côté dès qu'il y a la place.
+        final menuNuit = NuitPlace.grande(constraints.biggest);
+        final useRail = menuNuit || constraints.maxWidth >= 840 || shortAndWide;
         final extendRail = constraints.maxWidth >= 1180;
         final content = Theme(data: moduleTheme, child: widget.navigationShell);
         // Sur grand écran, le contenu garde une largeur de lecture : des
         // cartes étirées sur 1 400 px sont pénibles à parcourir.
-        final constrained = useRail
-            ? Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: shellContentMaxWidth(_uri.path),
-                  ),
+        final constrained = menuNuit
+            // Les écrans lisent la place qu'ils ont vraiment, à côté du menu.
+            ? LayoutBuilder(
+                builder: (context, c) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(size: c.biggest),
                   child: content,
                 ),
               )
-            : content;
+            : useRail
+                ? Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: shellContentMaxWidth(_uri.path),
+                      ),
+                      child: content,
+                    ),
+                  )
+                : content;
 
         return Focus(
           canRequestFocus: false,
@@ -360,18 +370,29 @@ class _AppShellState extends ConsumerState<AppShell>
                             children: [
                               FocusScope(
                                 node: _focusBridge.navScope,
-                                child: _DesktopNavigation(
-                                  selectedIndex: _highlightIndex,
-                                  extended: extendRail,
-                                  showStats: statsEnabled,
-                                  onSelected: _selectDestination,
+                                child: menuNuit
+                                    ? NuitMenu(
+                                        choisi: _highlightIndex,
+                                        stats: statsEnabled,
+                                        onChange: _selectDestination,
+                                        cote: NuitPlace.menu(
+                                          constraints.maxWidth,
+                                        ),
+                                      )
+                                    : _DesktopNavigation(
+                                        selectedIndex: _highlightIndex,
+                                        extended: extendRail,
+                                        showStats: statsEnabled,
+                                        onSelected: _selectDestination,
+                                      ),
+                              ),
+                              if (!menuNuit)
+                                VerticalDivider(
+                                  width: 1,
+                                  thickness: 1,
+                                  color:
+                                      AppTheme.outline.withValues(alpha: .28),
                                 ),
-                              ),
-                              VerticalDivider(
-                                width: 1,
-                                thickness: 1,
-                                color: AppTheme.outline.withValues(alpha: .28),
-                              ),
                               // Dans son propre cadre : la page fait oublier
                               // aux lecteurs d'écran ce qui est dessiné avant
                               // elle, et le menu disparaissait pour eux.

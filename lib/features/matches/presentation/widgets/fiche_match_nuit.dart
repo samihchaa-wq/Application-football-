@@ -21,6 +21,7 @@ class FicheNuit extends StatefulWidget {
     this.surTire,
     this.bas,
     this.titre = 'Match',
+    this.cote = false,
     super.key,
   });
 
@@ -30,6 +31,10 @@ class FicheNuit extends StatefulWidget {
   final Widget? fenetre;
   final List<Widget> enfants;
   final RefreshCallback? surTire;
+
+  /// Un onglet range ici quelque chose dans un [PanDroit] : avec la place, la
+  /// fiche se met sur deux colonnes.
+  final bool cote;
 
   /// Reste en bas de l'écran. Un onglet peut aussi y mettre le sien : voir
   /// [BasNuit].
@@ -69,16 +74,23 @@ class _FicheNuitState extends State<FicheNuit> {
         child: NuitCadreMatch(child: _page(context)),
       );
 
-  Widget _page(BuildContext context) => NuitPage(
-        titre: widget.titre,
-        // Respecte « quitter sans enregistrer ? » ; sans page d'avant (lien
-        // direct), le calendrier.
-        surRetour: () async {
-          final fait = await Navigator.of(context).maybePop();
-          if (!fait && context.mounted) context.go('/matches');
-        },
-        surTire: widget.surTire,
-        corps: RestesNuit(
+  Widget _page(BuildContext context) {
+    final deux = widget.cote && NuitPlace.deuxPour(context);
+    return NuitPage(
+      titre: widget.titre,
+      large: widget.cote,
+      // Il passerait sur le haut du terrain.
+      fondu: !deux,
+      // Respecte « quitter sans enregistrer ? » ; sans page d'avant (lien
+      // direct), le calendrier.
+      surRetour: () async {
+        final fait = await Navigator.of(context).maybePop();
+        if (!fait && context.mounted) context.go('/matches');
+      },
+      surTire: widget.surTire,
+      corps: RestesNuit(
+        child: DeuxPansNuit(
+          deux: deux,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -127,7 +139,9 @@ class _FicheNuitState extends State<FicheNuit> {
             ],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Ce que l'onglet ouvert met en bas de la fiche. Hors d'une fiche, ou quand
