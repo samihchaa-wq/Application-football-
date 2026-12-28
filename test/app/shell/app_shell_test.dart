@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 
@@ -113,6 +114,45 @@ void main() {
       for (final label in ['Accueil', 'Calendrier', stats, 'ma page']) {
         expect(find.semantics.byLabel(label), findsOne, reason: label);
       }
+      handle.dispose();
+    });
+  }
+
+  // Le menu passe à gauche dès qu'il y a la place, et la page sait ce qu'il lui
+  // reste.
+  for (final (size, menu) in const [
+    (Size(390, 844), 0.0),
+    (Size(690, 900), 0.0),
+    (Size(768, 1024), 88.0),
+    (Size(1280, 800), 220.0),
+  ]) {
+    testWidgets('nouveau design, ${size.width} : le menu à sa place',
+        (tester) async {
+      NouveauDesign.regle(actif: true);
+      addTearDown(() => NouveauDesign.regle(actif: false));
+      final handle = tester.ensureSemantics();
+      late Size place;
+      await pumpShell(
+        tester,
+        page: Builder(
+          builder: (context) {
+            place = MediaQuery.sizeOf(context);
+            return const Align(
+              alignment: Alignment.topLeft,
+              child: Text('ma page'),
+            );
+          },
+        ),
+        size: size,
+      );
+      expect(tester.getTopLeft(find.text('ma page')).dx, menu);
+      expect(place.width, size.width - menu);
+      for (final label in ['Accueil', 'Calendrier', 'Stats', 'ma page']) {
+        expect(find.semantics.byLabel(label), findsOne, reason: label);
+      }
+      await tester.tap(find.text('Stats'));
+      await tester.pumpAndSettle();
+      expect(find.text('page /stats'), findsOneWidget);
       handle.dispose();
     });
   }
