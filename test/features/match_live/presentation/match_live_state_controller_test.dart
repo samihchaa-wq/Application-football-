@@ -70,6 +70,41 @@ void main() {
     },
   );
 
+  test('les messages d’un même but ne provoquent qu’une relecture', () async {
+    final repository = _ControlledMatchLiveRepository(_bundle(score: 0));
+    final container = ProviderContainer(
+      overrides: [matchLiveRepositoryProvider.overrideWithValue(repository)],
+    );
+    addTearDown(container.dispose);
+    addTearDown(repository.dispose);
+
+    final provider = matchLiveStateProvider('match-1');
+    final subscription =
+        container.listen(provider, (_, __) {}, fireImmediately: true);
+    addTearDown(subscription.close);
+    await container.read(provider.future);
+    await _waitUntil(() => repository.pendingFetches.length == 1);
+    repository.pendingFetches.removeAt(0).complete(_bundle(score: 0));
+    await _flush();
+
+    // Un but : la session deux fois, puis l’événement.
+    for (var i = 0; i < 3; i++) {
+      repository.emitChange();
+    }
+    await Future<void>.delayed(matchLiveChangesWindow * 2);
+    expect(repository.pendingFetches, hasLength(1));
+    repository.pendingFetches.removeAt(0).complete(_bundle(score: 1));
+    await _flush();
+    expect(container.read(provider).value?.session.scoreOwn, 1);
+
+    // Le but suivant est bien relu à son tour.
+    repository.emitChange();
+    await Future<void>.delayed(matchLiveChangesWindow * 2);
+    expect(repository.pendingFetches, hasLength(1));
+    repository.pendingFetches.removeAt(0).complete(_bundle(score: 2));
+    await _flush();
+  });
+
   test('an older Live refresh cannot overwrite a newer snapshot', () async {
     final repository = _ControlledMatchLiveRepository(_bundle(score: 0));
     final container = ProviderContainer(
@@ -95,11 +130,11 @@ void main() {
     await _flush();
 
     repository.emitChange();
-    await _waitUntil(() => repository.pendingFetches.length == 1);
+    await _waitUntilElapsed(() => repository.pendingFetches.length == 1);
     final older = repository.pendingFetches.removeAt(0);
 
     repository.emitChange();
-    await _waitUntil(() => repository.pendingFetches.length == 1);
+    await _waitUntilElapsed(() => repository.pendingFetches.length == 1);
     final newer = repository.pendingFetches.removeAt(0);
 
     newer.complete(_bundle(score: 2));
@@ -429,7 +464,7 @@ void _pendingScoreTests() {
     expect(live.container.read(stale), isNull);
 
     live.repository.emitChange();
-    await _waitUntil(() => live.repository.pendingFetches.length == 1);
+    await _waitUntilElapsed(() => live.repository.pendingFetches.length == 1);
     live.repository.pendingFetches
         .removeAt(0)
         .completeError(TimeoutException('coupure'));
@@ -437,7 +472,7 @@ void _pendingScoreTests() {
     expect(live.container.read(stale), isNotNull);
 
     live.repository.emitChange();
-    await _waitUntil(() => live.repository.pendingFetches.length == 1);
+    await _waitUntilElapsed(() => live.repository.pendingFetches.length == 1);
     live.repository.pendingFetches.removeAt(0).complete(_bundle(score: 0));
     await _flush();
     expect(live.container.read(stale), isNull);

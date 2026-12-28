@@ -13,6 +13,7 @@ void main() {
     ('mouvement', 'Les gestes ne plient aucun membre à l\'envers'),
     ('face', 'Le joueur local reste de face dans le cercle'),
     ('appuis', 'Les appuis restent stables de 30 à 120 Hz'),
+    ('allege', 'Un appareil qui peine dessine moins de facettes, sans trou'),
     ('sans3d', 'Sans 3D, les joueurs gardent leurs cheveux et leur visage'),
   ]) {
     test(quoi, () async {

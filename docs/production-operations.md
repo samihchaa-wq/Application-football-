@@ -42,7 +42,7 @@ Même lorsque les push sont suspendus, les transitions métier qui ne dépendent
 
 ## Sauvegarde gratuite
 
-Le projet restant sur Supabase Free, la sauvegarde applicative est assurée par `.github/workflows/free_encrypted_backup.yml` :
+Le projet est en Supabase **Pro** (vérifié le 28 décembre 2026). En plus, une sauvegarde applicative est assurée par `.github/workflows/free_encrypted_backup.yml` :
 
 - exécution hebdomadaire et déclenchement manuel possible ;
 - export logique de la base via la CLI Supabase ;

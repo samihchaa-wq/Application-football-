@@ -41,6 +41,10 @@ function pieces(max,S,N){
   /* chaque anneau se referme sur son premier point : aucune fente entre deux facettes */
   for(let j=0;j<r.length-1;j++)for(let i=0;i<S;i++){const a=j*S+i,b=a+S,c=j*S+(i+1)%S,d=c+S;if(j)ix.push(a,b,c);if(j<r.length-2)ix.push(b,d,c)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('aH',new T.Float32BufferAttribute(h,1));g.setIndex(ix);
+  /* la même pièce en trois fois moins de facettes, pour un appareil qui peine : un anneau et un point sur deux, sauf les bouts et le milieu */
+  const fin=g.index,peu=[],an=r.map((_,j)=>j).filter(j=>!(j%2)&&j<=N||!((j-N-1)%2)&&j>N||j===N||j===r.length-1);
+  for(let k=0;k<an.length-1;k++)for(let i=0;i<S;i+=2){const a=an[k]*S+i,b=an[k+1]*S+i,c=an[k]*S+(i+2)%S,d=an[k+1]*S+(i+2)%S;if(k)peu.push(a,b,c);if(k<an.length-2)peu.push(b,d,c)}
+  const gros=new T.BufferAttribute(new Uint16Array(peu),1);
   const iA=new T.InstancedBufferAttribute(new Float32Array(max*4),4),iB=new T.InstancedBufferAttribute(new Float32Array(max*4),4);for(const a of[iA,iB])a.setUsage(T.DynamicDrawUsage);g.setAttribute('iA',iA);g.setAttribute('iB',iB);
   const plein=new T.ShaderMaterial({uniforms:{uLum:LUM,uJeu:JEU,uBalle:OCC},vertexShader:FORME+`varying vec3 vN,vC,vD,vMonde;varying vec4 vM;
     vec3 lin(vec3 s){return mix(s/12.92,pow((s+.055)/1.055,vec3(2.4)),step(.04045,s));}
@@ -91,7 +95,7 @@ function pieces(max,S,N){
   M.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3),3);for(const a of[M.instanceMatrix,M.instanceColor])a.setUsage(T.DynamicDrawUsage);
   B.instanceMatrix=M.instanceMatrix;B.instanceColor=M.instanceColor;for(const m of[M,B]){m.frustumCulled=false;m.count=0}
   const mt=M.instanceMatrix.array,cl=M.instanceColor.array,ia=iA.array,ib=iB.array;let k=0;
-  return{M,B,vide(){k=0},get n(){return k},fin(){M.count=B.count=k;for(const a of[M.instanceMatrix,M.instanceColor,iA,iB]){a.clearUpdateRanges();a.addUpdateRange(0,k*a.itemSize);a.needsUpdate=true}},
+  return{M,B,allege(oui){g.setIndex(oui?gros:fin)},vide(){k=0},get n(){return k},fin(){M.count=B.count=k;for(const a of[M.instanceMatrix,M.instanceColor,iA,iB]){a.clearUpdateRanges();a.addUpdateRange(0,k*a.itemSize);a.needsUpdate=true}},
    /* une pièce de A à B, rayons ra et rb. plat : épaisseur d'avant en arrière ; bout : 1 rond, 0 plat ; trait : force du contour */
    seg(ax,ay,az,bx,by,bz,ra,rb,c,rx=1,ry=0,rz=0,plat=1,bout=1,trait=1,mo=0,c2=0){if(k>=max)return;let yx=bx-ax,yy=by-ay,yz=bz-az;const l=hyp(yx,yy,yz);if(l<1e-5){yx=0;yy=CO;yz=-SI}else{yx/=l;yy/=l;yz/=l}
     let d=rx*yx+ry*yy+rz*yz,xx=rx-d*yx,xy=ry-d*yy,xz=rz-d*yz,q=hyp(xx,xy,xz);if(q<.05){xx=yy;xy=-yx;xz=0;q=hyp(xx,xy)||1;if(q<.05){xx=1;xy=0;xz=0;q=1}}xx/=q;xy/=q;xz/=q;
@@ -1530,7 +1534,7 @@ PF.trois={
   if(!R)try{construire();surveiller()}catch(e){simplifier(/creating webgl/i.test(e.message)?'':e.message)}
   PF.trois.finesse(R.niv||0,c);R.cf=[];R.pd=[];return R.cv},
  /* 0 = tout, 3 = le plus léger : moins de points à l'écran */
- finesse(n,c){if(!R)return;R.niv=n;R.gl.setPixelRatio(Math.min([2.5,2,1.5,1.1][n],devicePixelRatio||1));R.gl.setSize(c.W,c.H,false)},
+ finesse(n,c){if(!R)return;R.niv=n;if(R.G){R.H.allege(n>0);R.G.allege(n>1)}R.gl.setPixelRatio(Math.min([2.5,2,1.5,1.1][n],devicePixelRatio||1));R.gl.setSize(c.W,c.H,false)},
  get niveau(){return R?R.niv||0:0},get secours(){return!!(R&&R.plat)},get R(){return R}};
 
 })();
