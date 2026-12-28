@@ -25,6 +25,11 @@
 - **En ligne depuis le 28/12/2026 à 1 h 25 (heure de Paris)**, vérifié : 7 migrations (275 au total, dernière `20261228000000`), 11 fonctions serveur, site `0.3.3+97-5eaaa1f95882`, comptes, matchs et pronostics identiques à avant. Version précédente du site : `4ae20284`.
 - **« Démo 11 » et AS Grinta sont au nouveau design** depuis le 28 décembre, à la demande de Samih (`clubs.nouveau_design`). Le compteur de jours a démarré le même jour : rien à trancher.
 - **Prêt, pas encore en ligne** : les futurs clubs, les visiteurs et les comptes sans club au nouveau design (migration `20261228100000`), et les premiers retours de Samih sur téléphone, contre la maquette : « Nouvel événement » redevient le grand bouton rouge au-dessus du calendrier, plus de « Victoire / Nul / Défaite » sous le score du calendrier (« Annulé » reste), photo et badge dans le classement des pronos.
+- **Dans le même lot, demandé par Samih dans la nuit du 28 décembre** (contre la maquette aussi) :
+  - Calendrier : la date dans sa propre colonne, à gauche de la carte, d'après son image. Texte agrandi ou téléphone très étroit : la date reste en haut de la carte.
+  - Avant l'ouverture d'un match : « Les présences et les pronos ouvrent le… » au lieu de « Ouverture le… » (sans les pronos si le club les a coupés ou si le match est entre nous).
+  - « Licence » devient « Dépenses » et la licence n'est plus posée d'avance : le club l'ajoute comme le reste s'il la veut. Sans dépense, pas de liste de joueurs. Vérifié avant : aucune licence cochée en ligne, donc rien à reprendre ; la table `season_player_licenses` reste en place, l'appli ne la lit plus.
+  - Paramètres : chaque ligne porte le nom de la page qu'elle ouvre (Identité et maillots, Saison et cérémonie, Dépenses, Ajouter des matchs passés, Synchroniser mon calendrier, Politique de confidentialité, Conditions générales d'utilisation).
 - **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
 - **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 
