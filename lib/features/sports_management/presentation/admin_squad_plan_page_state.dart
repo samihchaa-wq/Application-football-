@@ -610,7 +610,9 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
           key: ValueKey(step),
           // Info fait arriver ses bulles une à une.
           child: step == _AdminStep.info
-              ? _buildStep(step, _selectedMatchId!, isInternal)
+              ? PanDroit(
+                  child: _buildStep(step, _selectedMatchId!, isInternal),
+                )
               : MorceauNuit(
                   PieceNuit.panneau,
                   child: _buildStep(step, _selectedMatchId!, isInternal),
@@ -621,6 +623,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     if (NouveauDesign.actif) {
       return FicheNuit(
         surTire: _refreshMatches,
+        cote: true,
         fenetre: _selectedMatchId == null
             ? null
             : UpcomingMatchFixtureHeader(
@@ -710,7 +713,7 @@ class _AdminSquadPlanPageState extends ConsumerState<AdminSquadPlanPage> {
     if (step == _AdminStep.info) return MatchInfoTab(matchId: matchId);
     if (step == _AdminStep.live) return MatchLiveTab(matchId: matchId);
     if (step == _AdminStep.prediction) {
-      return InlineMatchPredictionCard(matchId: matchId);
+      return PanDroit(child: InlineMatchPredictionCard(matchId: matchId));
     }
     if (_convocations != null && _composition != null) {
       return MatchCompositionKitScope(
