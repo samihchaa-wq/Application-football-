@@ -59,9 +59,6 @@ def main() -> int:
         "stripe-webhook": False,
         "stripe-refund": True,
         "platform-services": True,
-        # Copie temporaire AS Grinta, appelée par la tâche planifiée avec un
-        # jeton (x-sync-token) : voir docs/COPIE_AS_GRINTA.md.
-        "sync-as-grinta": False,
     }
     versioned_functions = {
         path.name
@@ -474,28 +471,11 @@ def main() -> int:
         "calendar-feed doit vérifier le club actif avant toute redirection",
     )
 
-    sync = function_file("sync-as-grinta", "handler.ts")
-    require_in_order(
-        sync,
-        'req.method !== "POST"',
-        'req.headers.get("x-sync-token")',
-        "sync-as-grinta doit filtrer la méthode avant le jeton",
-    )
-    require_in_order(
-        sync,
-        'req.headers.get("x-sync-token")',
-        'postgres(deps.env("SUPABASE_DB_URL")',
-        "sync-as-grinta doit vérifier le jeton avant d’ouvrir la base",
-    )
-    require(
-        "where t.club_id = $1" in sync and "where club_id = $1" in sync,
-        "sync-as-grinta: suppressions non bornées au club cible",
-    )
-
     # Fonctions retirées : plus dans le dépôt (l'inventaire ci-dessus l'impose
     # déjà) ni dans la configuration. Les copies encore déployées en ligne
     # doivent être supprimées à la main (supabase functions delete).
-    for slug in ("claim-account", "send-prediction-reminders", "peek-asg-file"):
+    for slug in ("claim-account", "send-prediction-reminders", "peek-asg-file",
+                 "sync-as-grinta"):
         require(
             not (FUNCTIONS_DIR / slug).exists() and slug not in functions,
             f"{slug}: fonction retirée, ne doit pas revenir",

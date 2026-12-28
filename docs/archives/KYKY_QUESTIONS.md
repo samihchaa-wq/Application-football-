@@ -31,3 +31,5 @@
 - Testé sur serveur local (web, jeton expiré toutes les 15 s, nouvel onglet, lien /control) : session conservée.
 - Seul cas de « déconnexion » reproduit : compte éditeur sans club, profil « en attente » → écran « Compte en attente ». Est-ce ton cas (compte éditeur = admin d'un club ou compte seul) ?
 - Besoin : téléphone ou ordinateur, navigateur ou appli installée, durée d'absence.
+
+> Note du 28/12/2026 : les images et scripts cités ici ont été effacés lors du grand tri ; ils restent dans l'historique Git.
