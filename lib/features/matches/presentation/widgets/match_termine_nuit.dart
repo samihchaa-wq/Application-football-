@@ -289,10 +289,12 @@ class FaitsNuit extends StatelessWidget {
             excludeSemantics: true,
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              spacing: 6,
               children: [
+                // Entre parenthèses : on ne le confond pas avec le buteur.
+                Text('(', style: texte.enGris),
                 const DessinNuit.chaussure(hauteur: 18),
-                Flexible(child: Text(passeur, style: texte.enGris)),
+                const SizedBox(width: 6),
+                Flexible(child: Text('$passeur)', style: texte.enGris)),
               ],
             ),
           ),
