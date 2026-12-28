@@ -88,6 +88,18 @@ void main() {
       );
     });
 
+    // L'ancienne adresse du direct ouvrait la fiche, repartait sur l'écran de
+    // chargement, puis revenait : la page restait vide.
+    test('l’ancienne adresse du direct attend aussi les réglages', () {
+      const live = '/matches/m1/live';
+      final waiting = '/auth/loading?redirect=${Uri.encodeComponent(live)}';
+      expect(_redirect(live, sportsEnabled: null), waiting);
+      expect(_redirect(waiting, sportsEnabled: null), isNull);
+      expect(_redirect(waiting, sportsEnabled: true), live);
+      expect(_redirect(live, sportsEnabled: true), isNull);
+      expect(_redirect(live, sportsEnabled: false), '/matches/m1/prediction');
+    });
+
     test('une page non sportive n’attend pas les réglages', () {
       expect(_redirect('/matches/m1', sportsEnabled: null), isNull);
       expect(_redirect('/matches', sportsEnabled: null), isNull);

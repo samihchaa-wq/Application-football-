@@ -201,12 +201,32 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   ///
   /// Le court délai évite d'écrire une fois par doigt qui glisse : plusieurs
   /// décisions enchaînées partent en une seule écriture.
+  ///
+  /// Une limite en cours de saisie attend plus longtemps : « 16 » tapé sans
+  /// se presser enregistrait d'abord « 1 », et tout l'effectif partait en
+  /// liste d'attente.
   void _scheduleEffectifSave() {
     _effectifAutosave?.cancel();
     _effectifAutosave = Timer(
-      const Duration(milliseconds: 700),
+      _limitFocused && _limitPending
+          ? const Duration(seconds: 3)
+          : const Duration(milliseconds: 700),
       () => unawaited(_persistEffectif()),
     );
+  }
+
+  void _limitChanged(String _) {
+    _updateState(() => _limitPending = true);
+    _scheduleEffectifSave();
+  }
+
+  /// Champ quitté : la limite est complète, elle part sans attendre.
+  void _limitFocusChanged(bool focused) {
+    _limitFocused = focused;
+    if (focused || !mounted) return;
+    if (_limitPending && (_effectifAutosave?.isActive ?? false)) {
+      unawaited(_persistEffectif());
+    }
   }
 
   int? _validatedSquadLimit({bool showError = true}) {
@@ -282,6 +302,7 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         _validatedSquadLimit(showError: false) ?? convocations.squadSizeLimit;
 
     _effectifAutosave?.cancel();
+    _limitPending = false;
     final revision = _effectifRevision;
     final messenger = ScaffoldMessenger.of(context);
     _updateState(() => _effectifSaving = true);

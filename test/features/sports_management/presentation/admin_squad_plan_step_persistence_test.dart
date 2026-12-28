@@ -326,6 +326,81 @@ void main() {
     });
   });
 
+  // « 16 » tapé sans se presser enregistrait d'abord « 1 » : tout l'effectif
+  // partait en liste d'attente, notifications comprises.
+  group('la limite tapée au clavier', () {
+    late StreamController<SharedDataChangeSignal?> signals;
+    late _FakeSportWaitlistRepository squad;
+    final field = find.byKey(const ValueKey('effectif-limite'));
+
+    SharedDataChangeSignal signal(int sports) => SharedDataChangeSignal(
+          revision: sports,
+          profileRevision: 1,
+          sportsRevision: sports,
+          updatedAt: DateTime.utc(2026, 11, 24),
+        );
+
+    Future<void> open(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(900, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      signals = StreamController<SharedDataChangeSignal?>.broadcast();
+      addTearDown(signals.close);
+      squad = _FakeSportWaitlistRepository(_convocations());
+      await _pump(
+        tester,
+        showPredictionStep: false,
+        repository: squad,
+        signals: signals.stream,
+        initialStep: 'effectif',
+        pushed: true,
+      );
+      signals.add(signal(1));
+      await _settle(tester);
+    }
+
+    testWidgets('attend la fin de la saisie', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '1');
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(squad.limits, isEmpty);
+      await tester.enterText(field, '16');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _settle(tester);
+      expect(squad.limits, [16]);
+    });
+
+    testWidgets('part seule si le champ reste ouvert', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '16');
+      await tester.pump(const Duration(seconds: 4));
+      await _settle(tester);
+      expect(squad.limits, [16]);
+    });
+
+    testWidgets('part quand on quitte la page', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '16');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(squad.limits, [16]);
+    });
+
+    testWidgets('n’est pas effacée par une relecture', (tester) async {
+      await open(tester);
+      final gate = squad.loadGate = Completer<void>();
+      signals.add(signal(2));
+      await tester.pump();
+      tester.widget<TextField>(field).controller!.text = '1';
+      tester.widget<TextField>(field).onChanged!('1');
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, '1');
+    });
+  });
+
   // Match entre nous : la saisie des équipes vit dans l'onglet Compo, et la
   // page affiche une barre de chargement à chaque relecture de l'effectif.
   group('équipes entre nous en cours de saisie', () {
@@ -598,12 +673,19 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
   Future<MatchConvocations> fetchMatchConvocations(String matchId) async {
     convocationLoads += 1;
     if (delay case final delay?) await Future<void>.delayed(delay);
+    await loadGate?.future;
     return convocations;
   }
 
   /// Décisions reçues, dans l'ordre des écritures.
   final published = <Map<String, ConvocationStatus>>[];
+
+  /// Limites reçues, dans l'ordre des écritures.
+  final limits = <int>[];
   Completer<void>? gate;
+
+  /// Retient la relecture de l'effectif.
+  Completer<void>? loadGate;
 
   /// Refus de la prochaine écriture.
   Object? refusal;
@@ -617,6 +699,7 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
     String? reason,
   }) async {
     published.add(decisions);
+    limits.add(squadSizeLimit);
     await gate?.future;
     if (refusal case final error?) {
       refusal = null;
