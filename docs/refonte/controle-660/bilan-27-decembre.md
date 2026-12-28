@@ -44,7 +44,7 @@ La fusion attend le « oui » de Samih. Elle publie l'appli et applique sept cha
 ## Avant d'allumer un vrai club
 
 1. Club de démonstration d'abord, avec un match complet : créer, répondre, composer, Live, score, vote, stats.
-2. Prévenir les membres par e-mail que la politique de confidentialité a changé : les textes le promettent, l'appli ne l'envoie pas seule. À faire dès la fusion : le nouveau texte se voit aussi dans l'ancien design, et chaque membre l'accepte à sa prochaine ouverture.
+2. Les membres sont prévenus par l'appli elle-même : à leur prochaine ouverture, ils acceptent le nouveau texte de confidentialité, dans l'ancien design aussi.
 
 ## Pas vérifié
 

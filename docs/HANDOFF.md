@@ -1,15 +1,15 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-## Refonte finie dans le code, en attente d'essai et d'accord (27 décembre 2026)
+## Refonte fusionnée, éteinte pour tous les clubs (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
-- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9, l'ouverture plus rapide, les quatre nettoyages du soir. Tout est dans la PR #660, en brouillon.
+- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9, l'ouverture plus rapide, les quatre nettoyages du soir. Tout était dans la PR #660, fusionnée.
 - **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique ; un badge « jours sur l'appli » gagné envoie la notification habituelle (rien pour les jours rattrapés à l'allumage) ; à la création d'un match, le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur.
 - **Décidé le soir (QCM)** : aucune nouveauté ; réglages enlevés sans effet dans le nouveau design ; confidentialité complétée ; « Maillot 1 » au lieu de « Domicile » ; plus de nom court dans le nouveau design ; tout part avec la refonte.
 - **Compteur de jours, décidé le 28 décembre** : pas rétroactif. Il part de zéro le jour de la fusion, pour tout le monde, badges et gestes de l'avatar compris (migration `20261228000000`). Les jours notés avant restent pour la moyenne par club et l'export des données.
 - **Ordre** (refait le 28 décembre, à la demande de Samih) :
-  1. Fusionner la PR #660, sur le mot « fusionne » de Samih.
+  1. Fusionner la PR #660. Fait.
   2. Allumer « Démo 11 », avec son accord, et tout essayer sur téléphone.
   3. Pendant cet essai, le grand tri du dépôt (vieux agents, vieilles notes, branches). La liste est montrée à Samih avant d'effacer quoi que ce soit.
   4. Refaire les badges « par défaut ». Images montrées avant.
@@ -20,7 +20,9 @@
   9. La page vitrine.
 - **Brésilienne** : la V9 est la version retenue. Samih, le 27 décembre au soir : « elle est très bien comme ça ». Ne pas la retravailler.
 - **Allumage, décidé par Samih** : 1. « Démo 11 » seul, après la fusion et avec son accord, pour tout essayer sur téléphone ; 2. puis **AS Grinta et tous les futurs clubs en une seule fois** (valeur de départ de l'interrupteur et écran de connexion compris). Aujourd'hui un nouveau club et un visiteur non connecté ont encore l'ancien design.
-- **Reste à Samih** : essayer l'accueil sur son téléphone, écrire « fusionne », puis envoyer un e-mail aux membres pour le changement des textes légaux (l'appli ne l'envoie pas). Ensuite, club de démonstration avant d'allumer un vrai club. La page vitrine vient tout à la fin.
+- **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`. Publication à vérifier, puis étape 2.
+- **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
+- **Reste à Samih** : l'accord pour allumer « Démo 11 », puis l'essai sur son téléphone. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
