@@ -78,34 +78,58 @@ extension _Nuit on _PlatformControlPageState {
       centre: true,
       enfants: [NuitSeule.attend(titre: 'Vérification de l’accès…')],
     );
+    final grande = NuitPlace.grande(MediaQuery.sizeOf(context));
     return Scaffold(
       backgroundColor: NuitCouleurs.sol,
-      bottomNavigationBar: ouvert
+      bottomNavigationBar: ouvert && !grande
           ? NuitMenu(
               choisi: _section,
               onChange: _rubrique,
               rubriques: _rubriques,
             )
           : null,
-      body: !auth.hasSession || auth.isLoading
-          ? attend
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                // Cachée, pas retirée : au retour, on retrouve sa place.
-                Offstage(
-                  offstage: _obscured,
-                  child: lu.when(
-                    skipLoadingOnRefresh: true,
-                    skipLoadingOnReload: true,
-                    loading: () => attend,
-                    error: (error, _) => _refus(error),
-                    data: _page,
-                  ),
+      body: LayoutBuilder(
+        builder: (context, c) {
+          final largeur = grande && ouvert ? NuitPlace.menu(c.maxWidth) : 0.0;
+          return Row(
+            children: [
+              if (largeur > 0)
+                NuitMenu(
+                  choisi: _section,
+                  onChange: _rubrique,
+                  rubriques: _rubriques,
+                  cote: largeur,
                 ),
-                if (_obscured) attend,
-              ],
-            ),
+              Expanded(
+                child: MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    size: Size(c.maxWidth - largeur, c.maxHeight),
+                  ),
+                  child: !auth.hasSession || auth.isLoading
+                      ? attend
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            // Cachée, pas retirée : au retour, on retrouve sa place.
+                            Offstage(
+                              offstage: _obscured,
+                              child: lu.when(
+                                skipLoadingOnRefresh: true,
+                                skipLoadingOnReload: true,
+                                loading: () => attend,
+                                error: (error, _) => _refus(error),
+                                data: _page,
+                              ),
+                            ),
+                            if (_obscured) attend,
+                          ],
+                        ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
