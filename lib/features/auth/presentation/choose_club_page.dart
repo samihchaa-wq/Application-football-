@@ -147,7 +147,7 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
   void _refuse(String message) => setState(() {
         _error = message;
         // Code refusé : retour là où il se corrige.
-        if (NouveauDesign.actif && message.startsWith('Code d’invitation')) {
+        if (message.startsWith('Code d’invitation')) {
           _error = null;
           _avance = false;
           _etape = 1;
@@ -157,132 +157,6 @@ class _ChooseClubPageState extends ConsumerState<ChooseClubPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final create = _mode == RegisterMode.create;
-    return PfAuthSurface(
-      maxWidth: 760,
-      title: 'Ton club',
-      subtitle: 'Dernière étape : rejoins ton club ou crée-le. Un compte = '
-          'un seul club : pour jouer dans un autre club, crée un second compte.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<RegisterMode>(
-            segments: const [
-              ButtonSegment(
-                value: RegisterMode.join,
-                label: Text('Rejoindre un club'),
-              ),
-              ButtonSegment(
-                value: RegisterMode.create,
-                label: Text('Créer un club'),
-              ),
-            ],
-            selected: {_mode},
-            showSelectedIcon: false,
-            onSelectionChanged: _submitting
-                ? null
-                : (selection) => setState(() => _mode = selection.first),
-          ),
-          const SizedBox(height: 20),
-          if (create) ...[
-            TextField(
-              key: const Key('choose-club-name'),
-              controller: _clubNameController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nom du club',
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _clubShortNameController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: 'Nom court (facultatif)',
-              ),
-            ),
-          ] else
-            TextField(
-              key: const Key('choose-club-code'),
-              controller: _inviteCodeController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.characters,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Code d’invitation du club',
-              ),
-            ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _firstNameController,
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Prénom',
-            ),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _lastNameController,
-            textInputAction: TextInputAction.done,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nom',
-            ),
-          ),
-          const SizedBox(height: 16),
-          ConsentFields(
-            ageConfirmation: _ageConfirmation,
-            acceptedTerms: _acceptedTerms,
-            enabled: !_submitting,
-            onAgeChanged: (value) => setState(() => _ageConfirmation = value),
-            onTermsChanged: (value) => setState(() => _acceptedTerms = value),
-            showClubContract: create,
-            acceptedClubContract: _acceptedClubContract,
-            onClubContractChanged: (value) =>
-                setState(() => _acceptedClubContract = value),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _submitting ? null : _submit,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (_submitting) ...[
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: PfProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 8)
-              ],
-              Flexible(
-                  child: Text(
-                _submitting
-                    ? 'En cours…'
-                    : create
-                        ? 'Créer mon club'
-                        : 'Rejoindre le club',
-              ))
-            ]),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: _submitting
-                ? null
-                : () => ref.read(authControllerProvider.notifier).signOut(),
-            child: const Text('Se déconnecter'),
-          ),
-        ],
-      ),
-    );
+    return _nuit();
   }
 }

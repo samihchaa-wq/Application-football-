@@ -272,21 +272,9 @@ Future<void> showHomeScreenInstallGuide(
   InstallPlatform? platform,
 }) {
   final detected = platform ?? pushInstallPlatform();
-  if (NouveauDesign.actif) {
-    return nuitFeuilleLibre<void>(
-      context,
-      contenu: (_) => _InstallGuideSheet(
-        initial: detected == InstallPlatform.android
-            ? InstallPlatform.android
-            : InstallPlatform.iphone,
-      ),
-    );
-  }
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) => _InstallGuideSheet(
+  return nuitFeuilleLibre<void>(
+    context,
+    contenu: (_) => _InstallGuideSheet(
       initial: detected == InstallPlatform.android
           ? InstallPlatform.android
           : InstallPlatform.iphone,
@@ -401,98 +389,6 @@ class _InstallGuideSheetState extends State<_InstallGuideSheet> {
                 'notifications.',
           ];
 
-    if (NouveauDesign.actif) return _nuit(gestes, canPrompt);
-
-    Widget step(int number, String text) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 14,
-              backgroundColor: theme.colorScheme.primaryContainer,
-              child: Text(
-                '$number',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
-          ],
-        ),
-      );
-    }
-
-    final steps = [
-      for (final (i, g) in gestes.indexed) step(i + 1, g),
-    ];
-
-    // Défilable : sur un petit téléphone (ou avec un grand texte), les trois
-    // gestes et les boutons dépassent la hauteur de la feuille.
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Installer l’appli sur ton téléphone',
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: SegmentedButton<InstallPlatform>(
-                key: const Key('install-guide-platform'),
-                segments: const [
-                  ButtonSegment(
-                    value: InstallPlatform.iphone,
-                    label: Text('iPhone'),
-                  ),
-                  ButtonSegment(
-                    value: InstallPlatform.android,
-                    label: Text('Android'),
-                  ),
-                ],
-                selected: {_platform},
-                onSelectionChanged: (value) =>
-                    setState(() => _platform = value.first),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const SizedBox(height: 8),
-            ...steps,
-            const SizedBox(height: 12),
-            if (canPrompt) ...[
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  key: const Key('install-guide-now'),
-                  onPressed: _installNow,
-                  child: const Text('Installer maintenant'),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            SizedBox(
-              width: double.infinity,
-              child: canPrompt
-                  ? OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('J’ai compris'),
-                    )
-                  : FilledButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('J’ai compris'),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _nuit(gestes, canPrompt);
   }
 }

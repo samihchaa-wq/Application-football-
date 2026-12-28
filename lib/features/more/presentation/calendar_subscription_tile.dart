@@ -63,26 +63,12 @@ class _CalendarSubscriptionTileState
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitLigne(
-        key: const ValueKey('calendar-subscription-settings'),
-        icone: NuitIcones.calendarMonth,
-        nom: 'Synchroniser mon calendrier',
-        occupe: _subscribing,
-        onTap: _subscribeCurrentSeason,
-      );
-    }
-    return ListTile(
+    return NuitLigne(
       key: const ValueKey('calendar-subscription-settings'),
-      title: const Text('Synchroniser mon calendrier'),
-      trailing: _subscribing
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.chevron_right),
-      onTap: _subscribing ? null : _subscribeCurrentSeason,
+      icone: NuitIcones.calendarMonth,
+      nom: 'Synchroniser mon calendrier',
+      occupe: _subscribing,
+      onTap: _subscribeCurrentSeason,
     );
   }
 
@@ -270,92 +256,7 @@ class _CalendarSubscriptionTileState
   }
 
   Future<void> _showCalendarSubscriptionChoices(Uri httpsUri) async {
-    if (NouveauDesign.actif) return _nuitChoix(httpsUri);
-    await showModalBottomSheet<void>(
-      context: context,
-      // Au-dessus de la barre de navigation du bas, sinon elle masque la fin
-      // de la liste.
-      useRootNavigator: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        Future<void> choose(Future<void> Function() action) async {
-          Navigator.of(sheetContext).pop();
-          await action();
-        }
-
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'S’abonner au calendrier',
-                        style: Theme.of(sheetContext)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w400),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  title: const Text('Apple Calendrier'),
-                  trailing: const Icon(Icons.chevron_right_outlined),
-                  onTap: () => choose(() => _openAppleCalendar(httpsUri)),
-                ),
-                ListTile(
-                  title: const Text('Google Agenda'),
-                  trailing: const Icon(Icons.content_copy_outlined),
-                  onTap: () => choose(() => _useGoogleCalendar(httpsUri)),
-                ),
-                ListTile(
-                  title: const Text('Outlook'),
-                  trailing: const Icon(Icons.chevron_right_outlined),
-                  onTap: () => choose(() => _useOutlookCalendar(httpsUri)),
-                ),
-                ListTile(
-                  title: const Text('Copier le lien du calendrier'),
-                  trailing: const Icon(Icons.content_copy_outlined),
-                  onTap: () => choose(() async {
-                    final copied = await _copyCalendarLink(httpsUri);
-                    if (!mounted) return;
-                    if (copied) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Lien du calendrier copié.'),
-                        ),
-                      );
-                      return;
-                    }
-                    _showActionMessage(
-                      'Copie impossible sur cet appareil. La page d’abonnement affiche le lien.',
-                      actionLabel: 'Ouvrir',
-                      onAction: () => _openSubscribePage(httpsUri),
-                    );
-                  }),
-                ),
-                const Divider(height: 24),
-                ListTile(
-                  key: const ValueKey('calendar-subscription-regenerate'),
-                  title: const Text('Changer mon lien'),
-                  subtitle: const Text(
-                    'L’ancien lien ne marchera plus.',
-                  ),
-                  onTap: () => choose(_regenerateLink),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    return _nuitChoix(httpsUri);
   }
 
   /// Le changement casse les abonnements déjà faits avec l'ancien lien et ne

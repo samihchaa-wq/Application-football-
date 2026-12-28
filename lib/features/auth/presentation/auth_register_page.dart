@@ -139,7 +139,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     setState(() {
       _formError = message;
       // Code refusé : retour là où il se corrige.
-      if (NouveauDesign.actif && message.startsWith('Code d’invitation')) {
+      if (message.startsWith('Code d’invitation')) {
         _formError = null;
         _avance = false;
         _etape = 1;
@@ -302,7 +302,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       hasChanges: () => _aSaisi,
       saving: _submitting,
       confirm: _confirmeSortie,
-      child: NouveauDesign.actif ? _nuit() : _buildForm(),
+      child: _nuit(),
     );
   }
 

@@ -114,7 +114,7 @@ Page<void> _browserSafeMatchPage({
     isWeb: kIsWeb,
     platform: defaultTargetPlatform,
   );
-  if (webKit && (matchId == null || !NouveauDesign.actif)) {
+  if (webKit && (matchId == null)) {
     return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
   return matchId == null

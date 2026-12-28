@@ -66,7 +66,7 @@ class NotificationInboxButton extends ConsumerWidget {
     );
     void open() => context.push('/notifications');
 
-    if (NouveauDesign.actif && !showLabel) {
+    if (!showLabel) {
       return Stack(
         clipBehavior: Clip.none,
         children: [

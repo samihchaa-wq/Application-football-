@@ -37,54 +37,19 @@ class _UnavailabilityPageState extends ConsumerState<UnavailabilityPage> {
   Widget build(BuildContext context) {
     final isAdminView = ref.watch(isAdminViewProvider);
     final section = isAdminView ? _section : _UnavailabilitySection.mine;
-    if (NouveauDesign.actif) {
-      return _NuitIndisponibilites(
-        club: section == _UnavailabilitySection.club,
-        onglets: isAdminView
-            ? NuitOnglets<_UnavailabilitySection>(
-                choix: const [
-                  (_UnavailabilitySection.mine, 'Moi'),
-                  (_UnavailabilitySection.club, 'Équipe'),
-                ],
-                valeur: section,
-                onChange: (v) => setState(() => _section = v),
-                nom: 'Moi ou l’équipe',
-              )
-            : null,
-      );
-    }
-
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Indisponibilité'),
-      ),
-      body: Column(
-        children: [
-          if (isAdminView)
-            PfSecondaryTabs<_UnavailabilitySection>(
-              segments: const [
-                ButtonSegment(
-                  value: _UnavailabilitySection.mine,
-                  label: Text('Moi'),
-                ),
-                ButtonSegment(
-                  value: _UnavailabilitySection.club,
-                  label: Text('Équipe'),
-                ),
+    return _NuitIndisponibilites(
+      club: section == _UnavailabilitySection.club,
+      onglets: isAdminView
+          ? NuitOnglets<_UnavailabilitySection>(
+              choix: const [
+                (_UnavailabilitySection.mine, 'Moi'),
+                (_UnavailabilitySection.club, 'Équipe'),
               ],
-              selected: {section},
-              onSelectionChanged: (value) {
-                setState(() => _section = value.first);
-              },
-            ),
-          Expanded(
-            child: switch (section) {
-              _UnavailabilitySection.mine => const _MyUnavailabilitiesPanel(),
-              _UnavailabilitySection.club => const _ClubUnavailabilitiesPanel(),
-            },
-          ),
-        ],
-      ),
+              valeur: section,
+              onChange: (v) => setState(() => _section = v),
+              nom: 'Moi ou l’équipe',
+            )
+          : null,
     );
   }
 }

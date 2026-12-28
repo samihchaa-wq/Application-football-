@@ -81,57 +81,24 @@ class _MyDataSectionState extends ConsumerState<MyDataSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitBulle(
-        titre: 'Mes données',
-        child: NuitLignes([
-          NuitLigne(
-            key: const Key('profile-export-data'),
-            icone: NuitIcones.telecharger,
-            nom: 'Télécharger mes données',
-            occupe: _exporting,
-            onTap: _export,
-          ),
-          NuitLigne(
-            key: const Key('profile-delete-account'),
-            icone: NuitIcones.poubelle,
-            nom: 'Supprimer mon compte',
-            occupe: _deleting,
-            onTap: _delete,
-          ),
-        ]),
-      );
-    }
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Mes données', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton(
-              key: const Key('profile-export-data'),
-              onPressed: _exporting ? null : _export,
-              child: Text(
-                _exporting ? 'Préparation…' : 'Télécharger mes données',
-              ),
-            ),
-            // Confidentialité, CGU et mentions légales : dans Paramètres.
-          ],
+    return NuitBulle(
+      titre: 'Mes données',
+      child: NuitLignes([
+        NuitLigne(
+          key: const Key('profile-export-data'),
+          icone: NuitIcones.telecharger,
+          nom: 'Télécharger mes données',
+          occupe: _exporting,
+          onTap: _export,
         ),
-        const SizedBox(height: 8),
-        TextButton(
+        NuitLigne(
           key: const Key('profile-delete-account'),
-          style: TextButton.styleFrom(
-            foregroundColor: theme.colorScheme.error,
-          ),
-          onPressed: _deleting ? null : _delete,
-          child: Text(_deleting ? 'Suppression…' : 'Supprimer mon compte'),
+          icone: NuitIcones.poubelle,
+          nom: 'Supprimer mon compte',
+          occupe: _deleting,
+          onTap: _delete,
         ),
-      ],
+      ]),
     );
   }
 }
@@ -162,84 +129,44 @@ class _DeleteAccountDialogState extends State<DeleteAccountDialog> {
   Widget build(BuildContext context) {
     final canDelete =
         _controller.text.trim().toUpperCase() == deleteAccountConfirmationWord;
-    if (NouveauDesign.actif) {
-      const titre = 'Supprimer ton compte\u00A0?';
-      const texte = 'Ton compte, ta photo, tes pronostics et tes préférences '
-          'seront effacés. Dans l’historique des matchs déjà joués, ton nom '
-          'est remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
-          'statistiques restent. Cette action est définitive.';
-      final champ = NuitChamp(
-        champKey: const Key('delete-account-confirmation'),
-        nom: 'Écris $deleteAccountConfirmationWord',
-        controleur: _controller,
-        majuscules: TextCapitalization.characters,
-        erreur: _faute
-            ? 'Écris $deleteAccountConfirmationWord en majuscules.'
-            : null,
-        surChange: (_) => setState(() => _faute = false),
-      );
-      void efface() => Navigator.pop(context, true);
-      final bas = NuitDuo(
-        NuitBouton.noir(
-          'Annuler',
-          onTap: () => Navigator.pop(context, false),
-        ),
-        NuitBouton.rouge(
-          widget.feuille ? 'Supprimer' : 'Supprimer mon compte',
-          key: const Key('delete-account-confirm'),
-          onTap: canDelete
-              ? efface
-              : widget.feuille
-                  ? () => setState(() => _faute = true)
-                  : null,
-        ),
-      );
-      return widget.feuille
-          ? NuitCorps(titre: titre, texte: texte, contenu: champ, bas: bas)
-          : NuitBoite(
-              titre: titre,
-              texte: texte,
-              ecart: 16,
-              contenu: champ,
-              bas: bas,
-            );
-    }
-    return PfDialogue(
-      scrollable: true,
-      title: const Text('Supprimer ton compte\u00A0?'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Ton compte, ta photo, tes pronostics et tes préférences seront '
-            'effacés. Dans l’historique des matchs déjà joués, ton nom est '
-            'remplacé par «\u00A0Ancien joueur\u00A0» ; tes statistiques restent. '
-            'Cette action est définitive.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('delete-account-confirmation'),
-            controller: _controller,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'Écris $deleteAccountConfirmationWord',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          style: PfButtonStyles.danger,
-          key: const Key('delete-account-confirm'),
-          onPressed: canDelete ? () => Navigator.pop(context, true) : null,
-          child: const Text('Supprimer'),
-        ),
-      ],
+    const titre = 'Supprimer ton compte\u00A0?';
+    const texte = 'Ton compte, ta photo, tes pronostics et tes préférences '
+        'seront effacés. Dans l’historique des matchs déjà joués, ton nom '
+        'est remplacé par «\u00A0Ancien joueur\u00A0»\u00A0; tes '
+        'statistiques restent. Cette action est définitive.';
+    final champ = NuitChamp(
+      champKey: const Key('delete-account-confirmation'),
+      nom: 'Écris $deleteAccountConfirmationWord',
+      controleur: _controller,
+      majuscules: TextCapitalization.characters,
+      erreur:
+          _faute ? 'Écris $deleteAccountConfirmationWord en majuscules.' : null,
+      surChange: (_) => setState(() => _faute = false),
     );
+    void efface() => Navigator.pop(context, true);
+    final bas = NuitDuo(
+      NuitBouton.noir(
+        'Annuler',
+        onTap: () => Navigator.pop(context, false),
+      ),
+      NuitBouton.rouge(
+        widget.feuille ? 'Supprimer' : 'Supprimer mon compte',
+        key: const Key('delete-account-confirm'),
+        onTap: canDelete
+            ? efface
+            : widget.feuille
+                ? () => setState(() => _faute = true)
+                : null,
+      ),
+    );
+    return widget.feuille
+        ? NuitCorps(titre: titre, texte: texte, contenu: champ, bas: bas)
+        : NuitBoite(
+            titre: titre,
+            texte: texte,
+            ecart: 16,
+            contenu: champ,
+            bas: bas,
+          );
   }
 }

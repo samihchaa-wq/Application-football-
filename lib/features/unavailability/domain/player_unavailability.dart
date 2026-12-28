@@ -131,9 +131,7 @@ String formatUnavailabilityPeriod(
     return 'le ${formatUnavailabilityDay(startsOn, today: today)}';
   }
   // « du 12 au 25 octobre » : le mois une seule fois.
-  if (NouveauDesign.actif &&
-      startsOn.year == endsOn.year &&
-      startsOn.month == endsOn.month) {
+  if (startsOn.year == endsOn.year && startsOn.month == endsOn.month) {
     return 'du ${AppFormats.dayOfMonth(startsOn.day)} '
         'au ${formatUnavailabilityDay(endsOn, today: today)}';
   }

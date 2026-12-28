@@ -216,9 +216,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
         // pour ne pas casser les mises en page denses.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
         // Le nouveau design est dessiné à sa vraie taille : pas de plancher.
-        final taille = NouveauDesign.actif
-            ? systemScale.clamp(1.0, 1.60)
-            : (systemScale * 1.10).clamp(1.10, 1.60);
+        final taille = systemScale.clamp(1.0, 1.60);
         return DesktopZoom(
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(

@@ -53,7 +53,7 @@ class _AcceptUpdatedTermsPageState
   Future<void> _accept() async {
     final age = _age;
     if (age == null || !_accepted) {
-      if (NouveauDesign.actif) setState(() => _manque = true);
+      setState(() => _manque = true);
       return;
     }
     setState(() => _busy = true);
@@ -104,110 +104,7 @@ class _AcceptUpdatedTermsPageState
     final firstTime =
         ref.watch(authControllerProvider).profile?.termsVersion == null;
 
-    if (NouveauDesign.actif) return _nuit(firstTime);
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        firstTime
-                            ? 'Avant de commencer'
-                            : 'Les conditions ont changé',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        firstTime
-                            ? 'Pour utiliser l’application, lis les '
-                                'conditions d’utilisation et la politique de '
-                                'confidentialité, puis accepte-les.'
-                            : 'Les conditions d’utilisation ou la politique '
-                                'de confidentialité ont été mises à jour. '
-                                'Pour continuer à utiliser l’application, '
-                                'lis-les et accepte la nouvelle version.',
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Version du ${legalVersionDate(legalVersion)}',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      const SizedBox(height: 16),
-                      ConsentFields(
-                        ageConfirmation: _age,
-                        acceptedTerms: _accepted,
-                        enabled: !_busy,
-                        onAgeChanged: (value) => setState(() => _age = value),
-                        onTermsChanged: (value) =>
-                            setState(() => _accepted = value),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        key: const Key('accept-updated-terms'),
-                        onPressed: canAccept ? _accept : null,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (_busy) ...[
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: PfProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 8)
-                          ],
-                          Flexible(child: const Text('Accepter et continuer'))
-                        ]),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Tu ne veux pas accepter\u00A0? Tu peux supprimer ton '
-                        'compte, ou simplement te déconnecter.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        children: [
-                          TextButton(
-                            key: const Key('updated-terms-sign-out'),
-                            onPressed: _busy
-                                ? null
-                                : () => ref
-                                    .read(authControllerProvider.notifier)
-                                    .signOut(),
-                            child: const Text('Me déconnecter'),
-                          ),
-                          TextButton(
-                            key: const Key('updated-terms-delete-account'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: theme.colorScheme.error,
-                            ),
-                            onPressed: _busy ? null : _delete,
-                            child: const Text('Supprimer mon compte'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return _nuit(firstTime);
   }
 
   Widget _nuit(bool premiere) => NuitPage(

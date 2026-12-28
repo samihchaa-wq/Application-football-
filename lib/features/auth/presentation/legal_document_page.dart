@@ -18,70 +18,7 @@ class LegalDocumentPage extends ConsumerWidget {
     final terms =
         ref.watch(offerTermsProvider).valueOrNull ?? const OfferTerms();
     final document = legalDocumentBySlug(slug);
-    if (NouveauDesign.actif) return _nuit(context, document, terms);
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/auth/sign-in');
-            }
-          },
-        ),
-        // Entier même sur un petit téléphone : « Accord sur le traitement des
-        // données des membres » se terminait par « … ».
-        title: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(document?.title ?? 'Document introuvable'),
-        ),
-      ),
-      body: document == null
-          ? const Center(child: Text('Ce document n’existe pas.'))
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-                  children: [
-                    for (final section in document.sections) ...[
-                      Text(section.title, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      for (final paragraph in section.paragraphs) ...[
-                        SelectableText(terms.apply(paragraph)),
-                        const SizedBox(height: 8),
-                      ],
-                      const SizedBox(height: 12),
-                    ],
-                    Text(
-                      'Version du ${legalVersionDate(legalVersionOf(document))}',
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final other in legalDocuments)
-                          if (other.slug != document.slug)
-                            TextButton(
-                              // Ouvert depuis l'inscription : `go` fermait
-                              // le formulaire, tout était à ressaisir.
-                              onPressed: () => context.canPop()
-                                  ? context
-                                      .pushReplacement('/legal/${other.slug}')
-                                  : context.go('/legal/${other.slug}'),
-                              child: Text(other.title),
-                            ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-    );
+    return _nuit(context, document, terms);
   }
 
   Widget _nuit(

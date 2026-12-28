@@ -311,68 +311,7 @@ class _NotificationHistoryViewState
     });
 
     final entries = _entries;
-    if (NouveauDesign.actif) return _nuit(entries);
-    if (entries == null) {
-      if (_error != null) {
-        // Défile : très gros texte sur petit écran, « Réessayer » sortait.
-        return SingleChildScrollView(
-          child: _HistoryMessage(
-            icon: Icons.cloud_off_outlined,
-            title: 'Historique indisponible',
-            message: humanizeError(_error),
-            onRetry: _load,
-          ),
-        );
-      }
-      return const Center(child: PfLoader.inline());
-    }
-
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: entries.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 48),
-                _HistoryMessage(
-                  icon: Icons.notifications_none_outlined,
-                  title: 'Aucune notification pour l’instant',
-                  message: 'Les notifications du club arriveront ici.',
-                ),
-              ],
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: entries.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      key: const ValueKey('notification-clear-all'),
-                      onPressed: _deleteAll,
-                      child: const Text('Effacer toutes'),
-                    ),
-                  );
-                }
-                final entry = entries[index - 1];
-                return _HistoryTile(
-                  key: ValueKey<String>(
-                    'notification-history-${entry.id}-'
-                    '${_restored[entry.id] ?? 0}',
-                  ),
-                  entry: entry,
-                  highlighted: _unreadAtOpen.contains(entry.id),
-                  onDismissed: () => _delete(entry),
-                  onTap: notificationRoute(entry.url) == null
-                      ? null
-                      : () => _open(entry),
-                );
-              },
-            ),
-    );
+    return _nuit(entries);
   }
 }
 

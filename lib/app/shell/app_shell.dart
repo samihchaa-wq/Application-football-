@@ -39,7 +39,7 @@ int highlightedShellTab({required int branchIndex, required String path}) {
   final match = path.startsWith('/matches/');
   if (branchIndex == 1 && path != '/matches' && !match) return -1;
   // Nouveau design : un match ouvert depuis l'accueil est dans le calendrier.
-  return match && NouveauDesign.actif ? 1 : branchIndex;
+  return match ? 1 : branchIndex;
 }
 
 /// Largeur maximale du contenu quand la barre latérale est affichée.
@@ -513,54 +513,10 @@ class ShellBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitMenu(
-        choisi: selectedIndex,
-        stats: showStats,
-        onChange: onSelect,
-      );
-    }
-    return Padding(
-      // Gros boutons avec texte, détachés des bords.
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              flex: 20,
-              child: ShellNavButton(
-                icon: Icons.home_outlined,
-                label: 'Accueil',
-                selected: selectedIndex == 0,
-                onTap: () => onSelect(0),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 25,
-              child: ShellNavButton(
-                icon: Icons.calendar_month_outlined,
-                label: 'Calendrier',
-                selected: selectedIndex == 1,
-                onTap: () => onSelect(1),
-              ),
-            ),
-            if (showStats) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 17,
-                child: ShellNavButton(
-                  icon: Icons.bar_chart_outlined,
-                  label: 'Stats',
-                  selected: selectedIndex == 2,
-                  onTap: () => onSelect(2),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return NuitMenu(
+      choisi: selectedIndex,
+      stats: showStats,
+      onChange: onSelect,
     );
   }
 }
