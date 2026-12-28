@@ -24,77 +24,17 @@ class ClubSubscriptionSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final subscription = ref.watch(clubSubscriptionProvider);
-    if (NouveauDesign.actif) {
-      return subscription.when(
-        skipLoadingOnRefresh: true,
-        loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
-        // La page entière dit déjà la panne.
-        error: (_, __) => const SizedBox.shrink(),
-        data: (value) => value == null
-            ? const SizedBox.shrink()
-            : _SubscriptionCard(
-                subscription: value,
-                paiementRecu: paiementRecu,
-              ),
-      );
-    }
-    final storage = ref.watch(clubStorageUsageProvider);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        subscription.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (_, __) =>
-              const Text('Impossible de charger l’abonnement pour le moment.'),
-          data: (value) => value == null
-              ? const SizedBox.shrink()
-              : SizedBox(
-                  width: double.infinity,
-                  child: _SubscriptionCard(subscription: value),
-                ),
-        ),
-        const SizedBox(height: 20),
-        const ClubContractSection(),
-        const SizedBox(height: 20),
-        PfBubble(
-          surface: CalendarCardPalette.matchSurface('championnat'),
-          border: CalendarCardPalette.matchBorder('championnat'),
-          title: 'ESPACE PHOTOS',
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              storage.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (_, __) =>
-                    const Text('Espace indisponible pour le moment.'),
-                data: (value) => value == null
-                    ? const SizedBox.shrink()
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          LinearProgressIndicator(
-                            key: const Key('club-storage-usage'),
-                            value: value.ratio,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${formatBytes(value.usedBytes)} utilisés sur '
-                            '${formatBytes(value.quotaBytes)}.',
-                          ),
-                          if (value.ratio >= 0.9)
-                            const Text(
-                              'L’espace est presque plein : les nouvelles photos '
-                              'seront refusées une fois la limite atteinte.',
-                            ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ],
+    return subscription.when(
+      skipLoadingOnRefresh: true,
+      loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
+      // La page entière dit déjà la panne.
+      error: (_, __) => const SizedBox.shrink(),
+      data: (value) => value == null
+          ? const SizedBox.shrink()
+          : _SubscriptionCard(
+              subscription: value,
+              paiementRecu: paiementRecu,
+            ),
     );
   }
 }
@@ -376,83 +316,7 @@ class _SubscriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final theme = Theme.of(context);
-    final advice = _advice;
-    final warning = _suspensionWarning;
-    final periodEnd = subscription.currentPeriodEnd;
-    // Forfait du club : le nombre de joueurs ne change rien au prix.
-    const pricing = 'Forfait club, quel que soit le nombre de joueurs';
-
-    final alert = subscription.state.needsAttention || _renewalDue;
-    return Card(
-      key: const Key('club-subscription-card'),
-      margin: EdgeInsets.zero,
-      color: alert ? theme.colorScheme.errorContainer : null,
-      // Texte foncé sur le fond d'alerte : le texte clair par défaut y était
-      // presque illisible.
-      child: DefaultTextStyle.merge(
-        style:
-            alert ? TextStyle(color: theme.colorScheme.onErrorContainer) : null,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                _headline,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: alert ? theme.colorScheme.onErrorContainer : null,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(pricing),
-              const SizedBox(height: 4),
-              Text(
-                'Total annuel : ${formatEuros(subscription.yearlyAmountCents)}',
-                key: const Key('club-subscription-total'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: alert ? theme.colorScheme.onErrorContainer : null,
-                ),
-              ),
-              if (subscription.state == ClubSubscriptionState.active &&
-                  periodEnd != null) ...[
-                const SizedBox(height: 4),
-                Text('Payé jusqu’au ${formatDay(periodEnd)}'),
-              ],
-              if (_trialNote != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _trialNote!,
-                  key: const Key('club-subscription-trial-note'),
-                ),
-              ],
-              if (advice != null) ...[const SizedBox(height: 8), Text(advice)],
-              if (_canPay) ...[
-                const SizedBox(height: 12),
-                CardPaymentButton(amountCents: subscription.yearlyAmountCents),
-                const SizedBox(height: 8),
-                const Text(
-                  'Tu préfères un virement ou un chèque\u00A0? Écris-nous :',
-                ),
-                const SizedBox(height: 4),
-                const SupportContact(),
-              ] else if (advice != null) ...[
-                const SizedBox(height: 4),
-                const SupportContact(),
-              ],
-              if (warning != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  warning,
-                  key: const Key('club-subscription-suspension-warning'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
+    return _nuit();
   }
 }
 

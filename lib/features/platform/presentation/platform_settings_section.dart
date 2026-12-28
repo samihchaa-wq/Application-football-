@@ -24,36 +24,7 @@ class PlatformSettingsSection extends StatelessWidget {
   const PlatformSettingsSection({super.key});
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? const _ReglagesNuit()
-      : Column(
-          key: const Key('platform-settings'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const _OfferCard(),
-            const SizedBox(height: 16),
-            const PlatformSellerCard(),
-            const SizedBox(height: 16),
-            const _StripeCard(),
-            const SizedBox(height: 16),
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                key: const Key('platform-two-factor'),
-                leading: const Icon(Icons.shield_outlined),
-                title: const Text('Double authentification'),
-                subtitle:
-                    const Text('Code demandé avant les actions sensibles'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TwoFactorPage(),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => const _ReglagesNuit();
 }
 
 class _OfferCard extends ConsumerWidget {
@@ -187,64 +158,7 @@ class _OfferDialogState extends State<_OfferDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _nuit()
-      : PfDialogue(
-          title: const Text('Offre'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    key: const Key('platform-offer-price'),
-                    controller: _price,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: 'Tarif annuel des nouveaux clubs',
-                      suffixText: '€',
-                    ),
-                  ),
-                  TextField(
-                    key: const Key('platform-offer-trial'),
-                    controller: _trial,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Durée de l’essai gratuit',
-                      suffixText: 'jours',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Pense à mettre à jour les conditions d’abonnement si tu '
-                    'changes l’offre.',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(_error!,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: _saving ? null : () => Navigator.of(context).pop(),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              key: const Key('platform-offer-save'),
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _nuit();
 }
 
 class _StripeCard extends ConsumerWidget {

@@ -175,43 +175,6 @@ class _ClubSubscriptionPageState extends ConsumerState<ClubSubscriptionPage> {
       PaymentReturn.canceled => 'Paiement annulé : rien n’a été débité.',
       PaymentReturn.none => null,
     };
-    if (NouveauDesign.actif) return _nuit(upToDate: upToDate);
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Abonnement')),
-      body: RefreshIndicator(
-        onRefresh: () async => _reload(),
-        child: ListView(
-          key: const Key('club-subscription-page'),
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (banner != null) ...[
-              Card(
-                key: const Key('club-payment-return'),
-                margin: EdgeInsets.zero,
-                color: scheme.secondaryContainer,
-                child: ListTile(
-                  title: Text(
-                    banner,
-                    style: TextStyle(color: scheme.onSecondaryContainer),
-                  ),
-                  trailing: widget.paymentReturn == PaymentReturn.paid
-                      ? IconButton(
-                          tooltip: 'Actualiser',
-                          icon: const Icon(Icons.refresh_outlined),
-                          color: scheme.onSecondaryContainer,
-                          onPressed: _reload,
-                        )
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            const ClubSubscriptionSection(),
-            const SizedBox(height: 20),
-            const ClubInvoicesList(),
-          ],
-        ),
-      ),
-    );
+    return _nuit(upToDate: upToDate);
   }
 }

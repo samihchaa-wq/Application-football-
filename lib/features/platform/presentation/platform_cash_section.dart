@@ -55,39 +55,7 @@ class _PlatformCashSectionState extends ConsumerState<PlatformCashSection> {
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(platformLedgerProvider(_period));
-    if (NouveauDesign.actif) return _nuit(ledger);
-    return Column(
-      key: const Key('platform-cash'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _periodBar(),
-        const SizedBox(height: 16),
-        ledger.when(
-          loading: () => const LinearProgressIndicator(),
-          error: (_, __) => Card(
-            margin: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.cloud_off_outlined),
-              title: const Text('Caisse indisponible'),
-              subtitle: const Text('Réessaie dans un instant.'),
-              trailing: IconButton(
-                tooltip: 'Réessayer',
-                icon: const Icon(Icons.refresh),
-                onPressed: () =>
-                    ref.invalidate(platformLedgerProvider(_period)),
-              ),
-            ),
-          ),
-          data: (value) => _ledger(value),
-        ),
-        const SizedBox(height: 24),
-        const _SectionLabel('Factures'),
-        PlatformInvoicesSection(save: widget.save, showSeller: false),
-        const SizedBox(height: 24),
-        const _SectionLabel('Avoirs'),
-        _CreditNotes(save: widget.save),
-      ],
-    );
+    return _nuit(ledger);
   }
 
   Widget _periodBar() => Wrap(

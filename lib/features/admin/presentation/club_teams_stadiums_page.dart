@@ -50,36 +50,6 @@ class _ClubTeamsStadiumsPageState extends State<ClubTeamsStadiumsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Équipes et stades')),
-      body: Column(
-        children: [
-          PfSecondaryTabs<TeamsStadiumsTab>(
-            segments: const [
-              ButtonSegment(
-                value: TeamsStadiumsTab.teams,
-                label: Text('Équipes adverses'),
-              ),
-              ButtonSegment(
-                value: TeamsStadiumsTab.venues,
-                label: Text('Stades'),
-              ),
-            ],
-            selected: {_tab},
-            onSelectionChanged: (value) => setState(() => _tab = value.first),
-          ),
-          Expanded(
-            child: IndexedStack(
-              index: _tab.index,
-              children: const [
-                OpponentStadiumLibraryPage(embedded: true),
-                ClubVenuesPage(embedded: true),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
+    return _nuit();
   }
 }

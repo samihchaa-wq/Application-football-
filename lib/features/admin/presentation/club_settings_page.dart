@@ -155,10 +155,8 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
         _usualSquadSize = usualSquadSize;
         _loading = false;
       });
-      if (NouveauDesign.actif) {
-        _lisPilotes();
-        if (widget.openSection == 'contact') _ouvreCoordonnees();
-      }
+      _lisPilotes();
+      if (widget.openSection == 'contact') _ouvreCoordonnees();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -1274,44 +1272,7 @@ class _ClubSettingsPageState extends ConsumerState<ClubSettingsPage> {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedChanges,
       confirm: confirmDiscardEdits,
-      child: NouveauDesign.actif
-          ? _nuit()
-          : Scaffold(
-              appBar: PfAppBar(title: const Text('Réglages du club')),
-              body: _buildBody(context),
-              bottomNavigationBar: _loading || _club == null
-                  ? null
-                  : ListenableBuilder(
-                      listenable: Listenable.merge([
-                        _nameController,
-                        _shortNameController,
-                        _homeAddressController,
-                        _contactNameController,
-                        _contactEmailController,
-                        _contactPhoneController,
-                        _postalAddressController,
-                        _websiteController,
-                        _registrationNumberController,
-                      ]),
-                      builder: (context, _) {
-                        if (!_hasUnsavedChanges() && !_savingAny) {
-                          return const SizedBox.shrink();
-                        }
-                        return SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                            child: FilledButton(
-                              key: const Key('club-settings-save'),
-                              onPressed: _savingAny ? null : _saveAll,
-                              child: Text(
-                                _savingAny ? 'Enregistrement…' : 'Enregistrer',
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
+      child: _nuit(),
     );
   }
 

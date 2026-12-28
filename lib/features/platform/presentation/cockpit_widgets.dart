@@ -225,33 +225,7 @@ class RingGauge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 84,
-          height: 84,
-          child: CustomPaint(
-            painter: _RingPainter(fraction.clamp(0, 1).toDouble(), color),
-            child: Center(
-              child: Text(
-                center,
-                style: const TextStyle(
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-        ),
-      ],
-    );
+    return _nuit();
   }
 
   Widget _nuit() => Column(

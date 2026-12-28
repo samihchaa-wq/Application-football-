@@ -70,7 +70,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   void initState() {
     super.initState();
     _savedKits = _snapshot();
-    if (NouveauDesign.actif) _lisClub();
+    _lisClub();
   }
 
   List<ClubKit> get _currentKits => [
@@ -183,10 +183,9 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   Widget build(BuildContext context) {
     return UnsavedChangesGuard(
       saving: _saving,
-      hasChanges: () =>
-          _snapshot() != _savedKits || (NouveauDesign.actif && _identiteChange),
+      hasChanges: () => _snapshot() != _savedKits || (_identiteChange),
       confirm: confirmDiscardEdits,
-      child: NouveauDesign.actif ? _nuit() : _page(context),
+      child: _nuit(),
     );
   }
 

@@ -79,7 +79,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
         _loading = false;
         _failed = false;
       });
-      if (NouveauDesign.actif) await _lisNomines();
+      await _lisNomines();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -219,7 +219,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(
-              NouveauDesign.actif ? 'Clôturer le vote' : 'Clôturer',
+              'Clôturer le vote',
             ),
           ),
         ],
@@ -617,10 +617,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
         scrollable: true,
         title: Text('Supprimer «\u00A0$label\u00A0» ?'),
         content: Text(
-          NouveauDesign.actif
-              ? '$lost Ses nominés seront aussi supprimés. C’est définitif.'
-              : '$lost Les nominés de la catégorie seront aussi '
-                  'supprimés. Cette action est définitive.',
+          '$lost Ses nominés seront aussi supprimés. C’est définitif.',
         ),
         actions: [
           TextButton(
@@ -631,7 +628,7 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
             key: const ValueKey('ceremony-confirm-delete'),
             onPressed: () => Navigator.pop(context, true),
             child: Text(
-              NouveauDesign.actif ? 'Supprimer la catégorie' : 'Supprimer',
+              'Supprimer la catégorie',
             ),
           ),
         ],
@@ -729,134 +726,16 @@ class _BallonDorAdminSectionState extends ConsumerState<BallonDorAdminSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      if (!_loading && !_failed) return _nuit();
-      return NuitBulle(
-        titre: 'Ballon d’or',
-        interieur: NuitBulle.dans,
-        child: _loading
-            ? const Center(child: PfProgressIndicator())
-            : Text(
-                'Impossible de charger la cérémonie.',
-                style: NuitTexte.texte.enGris,
-              ),
-      );
-    }
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_failed) {
-      return const Text('Impossible de charger la cérémonie.');
-    }
-    final enabled = _rules[ClubRules.yearCeremonyEnabledKey];
-    final days = _rules[ClubRules.yearCeremonyDaysKey];
-    final endHour = _rules[ClubRules.yearCeremonyEndHourKey];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Cérémonie de fin d’année',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                if (enabled != null)
-                  PfSwitchTile(
-                    key: const ValueKey('club-rule-year_ceremony_enabled'),
-                    label: 'Cérémonie Ballon d’or',
-                    hint: enabled.description,
-                    value: enabled.value == 1,
-                    onChanged: _busy ? null : (v) => _toggle(enabled, v),
-                  ),
-                if (enabled != null && enabled.value == 1 && days != null)
-                  ListTile(
-                    key: const ValueKey('ceremony-days'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Durée du vote'),
-                    subtitle: Text(
-                      '${days.value} jour${days.value > 1 ? 's' : ''}',
-                    ),
-                    trailing: const Icon(Icons.timelapse_outlined),
-                    onTap: _busy ? null : () => _chooseDays(days),
-                  ),
-                if (enabled != null && enabled.value == 1 && endHour != null)
-                  ListTile(
-                    key: const ValueKey('ceremony-end-hour'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Fin du vote et révélation'),
-                    subtitle: Text('À ${endHour.value} h (heure de France)'),
-                    trailing: const Icon(Icons.schedule_outlined),
-                    onTap: _busy ? null : () => _chooseHour(endHour),
-                  ),
-                if (enabled != null && enabled.value == 1)
-                  ListTile(
-                    key: const ValueKey('ceremony-close'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Clôturer le vote maintenant'),
-                    subtitle: const Text('Les résultats sont alors dévoilés'),
-                    trailing: const Icon(Icons.flag_outlined),
-                    onTap: _close,
-                  ),
-                const Divider(height: 32),
-                Text(
-                  'Catégories et nominés',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Crée tes catégories et classe-les : la dernière est dévoilée en finale.',
-                ),
-                const SizedBox(height: 8),
-                for (final category in _categories)
-                  ListTile(
-                    key: ValueKey('ceremony-category-${category.key}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(category.label),
-                    subtitle:
-                        category.hint.isEmpty ? null : Text(category.hint),
-                    // Pas « bouton » : la ligne en contient trois autres, qu'un
-                    // lecteur d'écran ne lirait plus.
-                    internalAddSemanticForOnTap: false,
-                    onTap: () => _editCategory(category),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Monter',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _move(category, -1),
-                          icon: const Icon(Icons.arrow_upward, size: 20),
-                        ),
-                        IconButton(
-                          tooltip: 'Descendre',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _move(category, 1),
-                          icon: const Icon(Icons.arrow_downward, size: 20),
-                        ),
-                        TextButton(
-                          onPressed: () => _editNominees(category),
-                          child: const Text('Nominés'),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  key: const ValueKey('ceremony-add-category'),
-                  onPressed: () => _editCategory(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter une catégorie'),
-                ),
-              ],
+    if (!_loading && !_failed) return _nuit();
+    return NuitBulle(
+      titre: 'Ballon d’or',
+      interieur: NuitBulle.dans,
+      child: _loading
+          ? const Center(child: PfProgressIndicator())
+          : Text(
+              'Impossible de charger la cérémonie.',
+              style: NuitTexte.texte.enGris,
             ),
-          ),
-        ),
-      ],
     );
   }
 }

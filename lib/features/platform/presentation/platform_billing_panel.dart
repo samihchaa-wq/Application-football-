@@ -83,7 +83,7 @@ void _toast(ScaffoldMessengerState messenger, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
-String get _qui => NouveauDesign.actif ? 'Le club' : 'L’équipe';
+String get _qui => 'Le club';
 
 Widget _cardTitle(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -298,46 +298,15 @@ class _SubscriptionCard extends ConsumerWidget {
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: suspended
-                ? 'Rouvrir l’accès\u00A0?'
-                : 'Suspendre l’accès\u00A0?',
-            texte: suspended
-                ? 'Les membres de ${team.name} retrouvent l’appli tout de suite.'
-                : 'Les membres de ${team.name} ne pourront plus utiliser l’appli. '
-                    'Leurs données sont gardées. L’accès ne se rouvre que d’ici.',
-            oui: suspended ? 'Rouvrir l’accès' : 'Suspendre l’accès',
-          )
-        : await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => PfDialogue(
-              scrollable: true,
-              title: Text(suspended
-                  ? 'Rouvrir l’accès\u00A0?'
-                  : 'Suspendre l’accès\u00A0?'),
-              content: Text(
-                suspended
-                    ? 'Les membres du club «\u00A0${team.name}\u00A0» retrouvent '
-                        'l’appli tout de suite.'
-                    : 'Les membres du club «\u00A0${team.name}\u00A0» ne pourront '
-                        'plus utiliser l’appli. Leurs données sont gardées. Une '
-                        'suspension à la main n’est levée que par toi.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Annuler'),
-                ),
-                FilledButton(
-                  key: const Key('platform-club-access-confirm'),
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: Text(suspended ? 'Rouvrir' : 'Suspendre'),
-                ),
-              ],
-            ),
-          );
+    final confirmed = await nuitQuestion(
+      context,
+      titre: suspended ? 'Rouvrir l’accès\u00A0?' : 'Suspendre l’accès\u00A0?',
+      texte: suspended
+          ? 'Les membres de ${team.name} retrouvent l’appli tout de suite.'
+          : 'Les membres de ${team.name} ne pourront plus utiliser l’appli. '
+              'Leurs données sont gardées. L’accès ne se rouvre que d’ici.',
+      oui: suspended ? 'Rouvrir l’accès' : 'Suspendre l’accès',
+    );
     if (confirmed != true) return;
     try {
       await container
@@ -704,20 +673,13 @@ class _RecordPaymentDialogState
 
   Future<void> _pickDate() async {
     final now = ServerClock.now().toClub();
-    final picked = NouveauDesign.actif
-        ? await nuitJour(
-            context,
-            titre: 'Reçu le',
-            valeur: _receivedOn,
-            premier: DateTime(now.year - 2),
-            dernier: now,
-          )
-        : await showDatePicker(
-            context: context,
-            initialDate: _receivedOn,
-            firstDate: DateTime(now.year - 2),
-            lastDate: now,
-          );
+    final picked = await nuitJour(
+      context,
+      titre: 'Reçu le',
+      valeur: _receivedOn,
+      premier: DateTime(now.year - 2),
+      dernier: now,
+    );
     if (picked != null) setState(() => _receivedOn = picked);
   }
 
@@ -738,69 +700,7 @@ class _RecordPaymentDialogState
   }
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _nuit()
-      : dialog(
-          title: 'Paiement reçu · ${widget.team.name}',
-          saveKey: const Key('platform-payment-save'),
-          saveLabel: 'Enregistrer',
-          onSave: _save,
-          children: [
-            TextField(
-              key: const Key('platform-payment-amount'),
-              controller: _amount,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Montant reçu',
-                suffixText: '€',
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              key: const Key('platform-payment-method'),
-              initialValue: _method,
-              decoration: const InputDecoration(labelText: 'Moyen'),
-              items: [
-                for (final entry in platformPaymentMethods.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: (value) => setState(() => _method = value ?? _method),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('platform-payment-reference'),
-              controller: _reference,
-              maxLength: 120,
-              decoration: InputDecoration(
-                labelText: 'Référence (facultatif)',
-                hintText: switch (_method) {
-                  'cheque' => 'N° de chèque et banque',
-                  'virement' => 'Référence du virement',
-                  'especes' => 'Reçu remis, personne…',
-                  _ => 'Référence',
-                },
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: saving ? null : _pickDate,
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text('Reçu le ${platformDay(_receivedOn)}'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _note,
-              maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Note (facultatif)'),
-            ),
-            Text(
-              'Le paiement ouvre une année d’abonnement, à partir de la fin de '
-              'l’essai ou de l’année en cours si elle n’est pas finie. Une '
-              'facture est créée.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _nuit();
 }
 
 class _GrantDialog extends StatefulWidget {
@@ -849,49 +749,7 @@ class _GrantDialogState extends _ActionDialogState<_GrantDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _nuit()
-      : dialog(
-          title: widget.trial
-              ? 'Prolonger l’essai · ${widget.team.name}'
-              : 'Offrir une période · ${widget.team.name}',
-          saveKey: const Key('platform-grant-save'),
-          saveLabel: widget.trial ? 'Prolonger' : 'Offrir',
-          onSave: _save,
-          children: [
-            Text(
-              widget.trial
-                  ? 'La durée s’ajoute à la fin de l’essai.'
-                  : 'La durée s’ajoute à la fin de l’abonnement en cours, ou '
-                      'part d’aujourd’hui s’il est échu. Un club suspendu pour '
-                      'impayé est rouvert. Aucune facture : rien n’est payé.',
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final choice in _choices)
-                  ChoiceChip(
-                    key: ValueKey('platform-grant-${choice.$1}-${choice.$2}'),
-                    label: Text(formatGrantDuration(choice.$1, choice.$2)),
-                    selected: _choice == choice,
-                    onSelected: (_) => setState(() => _choice = choice),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('platform-grant-reason'),
-              controller: _reason,
-              maxLength: 300,
-              decoration: const InputDecoration(
-                labelText: 'Motif',
-                hintText: 'Club pilote, geste commercial, panne…',
-              ),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _nuit();
 }
 
 class _RefundDialog extends StatefulWidget {
@@ -983,92 +841,7 @@ class _RefundDialogState extends _ActionDialogState<_RefundDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final pending = _pending;
-    if (pending != null) {
-      return PfDialogue(
-        scrollable: true,
-        title: const Text('Remboursement en attente'),
-        content: Text(pending.message),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Fermer'),
-          ),
-        ],
-      );
-    }
-    return dialog(
-      title: 'Rembourser · ${widget.team.name}',
-      saveKey: const Key('platform-refund-save'),
-      saveLabel: _method == 'carte' ? 'Rembourser la carte' : 'Enregistrer',
-      onSave: _save,
-      children: [
-        Text(
-          'Paiement de ${formatEuros(widget.payment.amountCents)} '
-          '(${widget.payment.methodLabel}) du '
-          '${platformDay(widget.payment.receivedOn)}.',
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('platform-refund-amount'),
-          controller: _amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Montant à rembourser',
-            suffixText: '€',
-          ),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-          key: const Key('platform-refund-method'),
-          initialValue: _method,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Comment'),
-          items: [
-            if (widget.payment.refundableByCard)
-              const DropdownMenuItem(
-                value: 'carte',
-                child: Text('Sur la carte, par Stripe'),
-              ),
-            for (final entry in platformPaymentMethods.entries)
-              DropdownMenuItem(
-                value: entry.key,
-                child: Text('${entry.value} (déjà fait de ton côté)'),
-              ),
-          ],
-          onChanged: (value) => setState(() => _method = value ?? _method),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          key: const Key('platform-refund-reason'),
-          controller: _reason,
-          maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Motif',
-            helperText: 'Écrit sur l’avoir : le club le lira.',
-          ),
-        ),
-        CheckboxListTile(
-          key: const Key('platform-refund-remove-access'),
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _removeAccess,
-          onChanged: saving
-              ? null
-              : (value) => setState(() => _removeAccess = value ?? false),
-          title: const Text('Retirer aussi l’accès du club'),
-          subtitle: const Text(
-            'Suspendre le club dès confirmation. Même sans suspension, '
-            'rembourser intégralement l’année en cours retire cette année.',
-          ),
-        ),
-        Text(
-          'Un avoir est émis pour la facture du paiement.',
-          style: TextStyle(fontSize: 12, color: AppTheme.textFaint),
-        ),
-      ],
-    );
+    return _nuit();
   }
 }
 
@@ -1117,38 +890,7 @@ class _TermsDialogState extends _ActionDialogState<_TermsDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _nuit()
-      : dialog(
-          title: 'Tarif et note · ${widget.team.name}',
-          saveKey: const Key('platform-terms-save'),
-          saveLabel: 'Enregistrer',
-          onSave: _save,
-          children: [
-            TextField(
-              key: const Key('platform-terms-price'),
-              controller: _price,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Tarif annuel de ce club',
-                suffixText: '€',
-                helperText: 'Devis particulier, association…',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const Key('platform-terms-notes'),
-              controller: _notes,
-              maxLength: 2000,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Note interne',
-                helperText: 'Visible par toi seul',
-              ),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _nuit();
 }
 
 class _BillingDetailsDialog extends StatefulWidget {
@@ -1194,40 +936,12 @@ class _BillingDetailsDialogState
       });
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _nuit()
-      : dialog(
-          title: 'Adresse de facturation · ${widget.team.name}',
-          saveKey: const Key('platform-billing-details-save'),
-          saveLabel: 'Enregistrer',
-          onSave: _save,
-          children: [
-            const Text(
-              'Imprimée sur les prochaines factures. Sans adresse saisie ici, '
-              'l’adresse postale indiquée par le club est utilisée.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _name,
-              maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Nom facturé'),
-            ),
-            TextField(
-              key: const Key('platform-billing-details-address'),
-              controller: _address,
-              maxLength: 300,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Adresse'),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _nuit();
 }
 
 /// Jour à la française, dans le fuseau de l'appareil.
 String platformDay(DateTime? date) {
   if (date == null) return 'date inconnue';
   final local = date.toClub();
-  if (NouveauDesign.actif) return nuitJourEnMots(local);
-  return '${local.day.toString().padLeft(2, '0')}/'
-      '${local.month.toString().padLeft(2, '0')}/${local.year}';
+  return nuitJourEnMots(local);
 }

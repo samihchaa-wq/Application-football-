@@ -57,21 +57,9 @@ class _AdminPageState extends ConsumerState<AdminPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return _MembresNuit(
-        choisie: _usersSection,
-        surChoix: (value) => setState(() => _usersSection = value),
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Effectif')),
-      body: _AdminDashboardBody(
-        builder: (dashboard) => _UsersAdminSection(
-          dashboard: dashboard,
-          selected: _usersSection,
-          onSelected: (value) => setState(() => _usersSection = value),
-        ),
-      ),
+    return _MembresNuit(
+      choisie: _usersSection,
+      surChoix: (value) => setState(() => _usersSection = value),
     );
   }
 }
@@ -104,9 +92,7 @@ Future<void> _copieLienInscription(BuildContext context, WidgetRef ref) async {
     context,
     link: link,
     title: 'Lien d’inscription',
-    copiedMessage: NouveauDesign.actif
-        ? 'Lien d’inscription copié. Partage-le sur WhatsApp.'
-        : 'Lien d’inscription copié — partage-le sur WhatsApp.',
+    copiedMessage: 'Lien d’inscription copié. Partage-le sur WhatsApp.',
   );
 }
 
@@ -334,62 +320,32 @@ class AdminSeasonPage extends ConsumerWidget {
     void creee() => resumesEntry && context.canPop()
         ? context.pop(true)
         : context.go('/players');
-    if (NouveauDesign.actif) {
-      return NuitPage(
-        titre: 'Saison et cérémonie',
-        centre: !dashboardAsync.hasValue,
-        enfants: dashboardAsync.when(
-          skipLoadingOnReload: true,
-          loading: () => [const PfDelayedReveal(child: NuitSeule.attend())],
-          error: (error, _) => [
-            NuitSeule(
-              icone: NuitIcones.sansReseau,
-              titre: 'Impossible de charger les saisons',
-              texte: humanizeError(error),
-              bouton: NuitBouton.noir(
-                'Réessayer',
-                onTap: () => ref.invalidate(adminDashboardProvider),
-              ),
-            ),
-          ],
-          data: (dashboard) => [
-            _SeasonCard(
-              dashboard: dashboard,
-              resumesEntry: resumesEntry,
-              onSeasonCreated: creee,
-            ),
-            const SeasonRecapSettingsCard(),
-            const BallonDorAdminSection(),
-          ],
-        ),
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Saison')),
-      body: dashboardAsync.when(
-        // Un rafraîchissement en arrière-plan ne doit pas remettre la page en
-        // haut : on garde la liste affichée pendant le rechargement.
+    return NuitPage(
+      titre: 'Saison et cérémonie',
+      centre: !dashboardAsync.hasValue,
+      enfants: dashboardAsync.when(
         skipLoadingOnReload: true,
-        loading: () => const Center(child: PfProgressIndicator()),
-        error: (error, _) => Center(
-          child: Text(
-            'Impossible de charger les saisons. ${humanizeError(error)}',
-          ),
-        ),
-        data: (dashboard) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _SeasonCard(
-              dashboard: dashboard,
-              resumesEntry: resumesEntry,
-              onSeasonCreated: creee,
+        loading: () => [const PfDelayedReveal(child: NuitSeule.attend())],
+        error: (error, _) => [
+          NuitSeule(
+            icone: NuitIcones.sansReseau,
+            titre: 'Impossible de charger les saisons',
+            texte: humanizeError(error),
+            bouton: NuitBouton.noir(
+              'Réessayer',
+              onTap: () => ref.invalidate(adminDashboardProvider),
             ),
-            const SizedBox(height: 16),
-            const SeasonRecapSettingsCard(),
-            const SizedBox(height: 16),
-            const BallonDorAdminSection(),
-          ],
-        ),
+          ),
+        ],
+        data: (dashboard) => [
+          _SeasonCard(
+            dashboard: dashboard,
+            resumesEntry: resumesEntry,
+            onSeasonCreated: creee,
+          ),
+          const SeasonRecapSettingsCard(),
+          const BallonDorAdminSection(),
+        ],
       ),
     );
   }
