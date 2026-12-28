@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -24,12 +25,12 @@ void main() {
       child: const MaterialApp(home: Scaffold(body: BadgeTrophyButton())),
     ));
     await tester.pump();
-    expect(find.byIcon(Icons.workspace_premium_outlined), findsNothing);
+    expect(find.byIcon(NuitIcones.workspacePremium), findsNothing);
     expect(badgeReads, 0);
 
     modules.complete(const ClubModules.allEnabled());
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.workspace_premium_outlined), findsOneWidget);
+    expect(find.byIcon(NuitIcones.workspacePremium), findsOneWidget);
     expect(badgeReads, 1);
   });
 
@@ -49,7 +50,7 @@ void main() {
       child: const MaterialApp(home: Scaffold(body: BadgeTrophyButton())),
     ));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.workspace_premium_outlined), findsNothing);
+    expect(find.byIcon(NuitIcones.workspacePremium), findsNothing);
     expect(badgeReads, 0);
   });
 
@@ -71,7 +72,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.workspace_premium_outlined), findsOneWidget);
+      expect(find.byIcon(NuitIcones.workspacePremium), findsOneWidget);
       expect(
         find.byKey(const ValueKey('badge-unseen-indicator')),
         findsOneWidget,
@@ -95,7 +96,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.workspace_premium_outlined), findsOneWidget);
+    expect(find.byIcon(NuitIcones.workspacePremium), findsOneWidget);
     expect(find.byKey(const ValueKey('badge-unseen-indicator')), findsNothing);
   });
 
@@ -123,7 +124,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Armoire à badges'));
+    await tester.tap(find.byTooltip('Badges, un nouveau'));
     await tester.pumpAndSettle();
     expect(find.text('ARMOIRE'), findsOneWidget);
 

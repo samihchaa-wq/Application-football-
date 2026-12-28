@@ -40,25 +40,32 @@ void main() {
       overrides: [platformBillingRepositoryProvider.overrideWithValue(billing)],
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const Scaffold(
+        home: Scaffold(
           body: SingleChildScrollView(
-            child: PlatformBillingPanel(
-              team: PlatformTeam(
-                  id: 'test',
-                  name: 'FC Exemple',
-                  status: 'active',
-                  members: 11),
+            child: PlatformClubNuit(
+              team: const PlatformTeam(
+                id: 'test',
+                name: 'FC Exemple',
+                status: 'active',
+                members: 11,
+              ),
+              now: DateTime.utc(2026, 12, 1),
             ),
           ),
         ),
       ),
     ));
     await tester.pumpAndSettle();
-    final open = find.byKey(const ValueKey('platform-refund-paiement'));
-    await tester.ensureVisible(open);
-    await tester.pumpAndSettle();
-    await tester.tap(open);
-    await tester.pumpAndSettle();
+    for (final cle in [
+      'platform-payment-paiement',
+      'platform-refund-paiement'
+    ]) {
+      final ligne = find.byKey(ValueKey(cle));
+      await tester.ensureVisible(ligne);
+      await tester.pumpAndSettle();
+      await tester.tap(ligne);
+      await tester.pumpAndSettle();
+    }
   }
 
   for (final status in ['pending', 'requires_action', 'succeeded']) {

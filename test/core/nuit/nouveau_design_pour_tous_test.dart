@@ -14,7 +14,6 @@ void main() {
     ClubIdentityCache.restoredUserId = null;
     NouveauDesign.regle(actif: false);
   });
-  tearDown(() => NouveauDesign.regle(actif: false));
 
   Future<void> synchronise(Club? club) async {
     final container = ProviderContainer(

@@ -383,7 +383,7 @@ void main() {
     const fiche = PlayerCardPage(playerKey: _cle);
     await ouvre(t, fiche, 'joueur', hauteur: 2400);
     // « Nouveau » se dit dans l'armoire, pas sur la fiche.
-    if (nouveau) expect(find.text('Nouveau'), findsNothing);
+    expect(find.text('Nouveau'), findsNothing);
     await t.tap(find.text('Carrière'));
     await attends(t);
     await photo(t, 'joueur-carriere');
@@ -407,21 +407,19 @@ void main() {
   });
   photographie('armoire', (t) async {
     await ouvre(t, const ArmoirePage(), 'armoire', hauteur: 1500, onglet: 0);
-    if (nouveau) {
-      Future<void> feuille(String badge, String nom) async {
-        await t.ensureVisible(find.text(badge).first);
-        await t.tap(find.text(badge).first);
-        await attends(t);
-        await photo(t, nom);
-        await t.ensureVisible(find.text('Fermer'));
-        await t.tap(find.text('Fermer'));
-        await attends(t);
-      }
-
-      await feuille('Triplé', 'armoire-badge');
-      await feuille('Meilleur buteur', 'armoire-porte');
-      await feuille('Le Boucher', 'armoire-boucher');
+    Future<void> feuille(String badge, String nom) async {
+      await t.ensureVisible(find.text(badge).first);
+      await t.tap(find.text(badge).first);
+      await attends(t);
+      await photo(t, nom);
+      await t.ensureVisible(find.text('Fermer'));
+      await t.tap(find.text('Fermer'));
+      await attends(t);
     }
+
+    await feuille('Triplé', 'armoire-badge');
+    await feuille('Meilleur buteur', 'armoire-porte');
+    await feuille('Le Boucher', 'armoire-boucher');
     await t.tap(find.text('Jongle niveau 2'));
     await attends(t);
     await photo(t, 'armoire-jours');

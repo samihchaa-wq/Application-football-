@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/data/mfa_repository.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:petit_filet/features/profile/presentation/two_factor_page.dart';
@@ -99,7 +100,7 @@ void main() {
     await tester.tap(find.text('Désactiver'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '654321');
-    await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+    await tester.tap(find.widgetWithText(NuitBouton, 'Valider'));
     await tester.pumpAndSettle();
 
     expect(mfa.verified, ['654321']);
@@ -137,14 +138,14 @@ void main() {
         (tester) async {
       mfa.needsCode = false;
       expect(await runCheck(tester), isTrue);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(NuitBoite), findsNothing);
     });
 
     testWidgets('activée : code demandé, annuler bloque l’action',
         (tester) async {
       mfa.needsCode = true;
       await runCheck(tester);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(NuitBoite), findsOneWidget);
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
       expect(mfa.verified, isEmpty);
@@ -174,7 +175,7 @@ void main() {
       await tester.tap(find.text('Agir'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), '111222');
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.tap(find.widgetWithText(NuitBouton, 'Valider'));
       await tester.pumpAndSettle();
       expect(mfa.verified, ['111222']);
       expect(result, isTrue);
@@ -187,17 +188,17 @@ void main() {
         ..failVerification = true;
       await runCheck(tester);
       await tester.enterText(find.byType(TextField), '000000');
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.tap(find.widgetWithText(NuitBouton, 'Valider'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Code incorrect'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(NuitBoite), findsOneWidget);
 
       mfa.failVerification = false;
       await tester.enterText(find.byType(TextField), '111222');
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.tap(find.widgetWithText(NuitBouton, 'Valider'));
       await tester.pumpAndSettle();
       expect(mfa.verified, ['111222']);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(NuitBoite), findsNothing);
     });
   });
 }

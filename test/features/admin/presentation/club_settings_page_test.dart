@@ -1,7 +1,10 @@
-import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/admin/presentation/club_settings_page.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_trophy_button.dart';
@@ -9,8 +12,10 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/billing/data/invoice_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 
 void main() {
   late _FakeClubRepository repository;
@@ -72,34 +77,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openSection(WidgetTester tester, String key) async {
-    final finder = find.byKey(ValueKey('club-section-$key'));
-    await tester.ensureVisible(finder);
-    // On touche l'en-tête : le centre d'une section ouverte tombe sur une
-    // de ses lignes (et basculait un interrupteur au passage).
-    await tester.tapAt(tester.getTopLeft(finder) + const Offset(40, 24));
+  /// La page des coordonnées, ouverte depuis les réglages.
+  Future<void> ouvreCoordonnees(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('club-contact-entry')));
     await tester.pumpAndSettle();
   }
 
-  /// Tape une valeur dans un petit champ numérique et valide au clavier.
-  Future<void> enterNumber(WidgetTester tester, Key key, String text) async {
-    final field = find.byKey(key);
-    await tester.ensureVisible(field);
-    await tester.enterText(
-        find.descendant(of: field, matching: find.byType(TextField)), text);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
+  /// Un appui sur « Plus » ou « Moins », puis le temps d'enregistrer.
+  Future<void> pas(WidgetTester tester, Key reglage, String sens) async {
+    final touche = find.descendant(
+      of: find.byKey(reglage),
+      matching: find.byTooltip(sens),
+    );
+    await tester.ensureVisible(touche);
+    await tester.tap(touche);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
   }
 
-  testWidgets('identité et maillots reste replié avant ouverture',
-      (tester) async {
-    await pumpPage(tester);
-    expect(find.byKey(const Key('club-settings-name')), findsNothing);
-    expect(find.byKey(const ValueKey('club-kits-entry')), findsNothing);
-    await openSection(tester, 'identity');
-    expect(find.byKey(const Key('club-settings-name')), findsOneWidget);
-    expect(find.byKey(const ValueKey('club-kits-entry')), findsOneWidget);
-  });
+  Finder regle(String cle) => find.byKey(ValueKey('club-rule-$cle'));
+
+  void addRule(
+    String key,
+    String label,
+    String unit,
+    int defaultValue,
+    int min,
+    int max,
+  ) {
+    repository.templates[key] = ClubRule(
+      key: key,
+      label: label,
+      description: 'Description de $label.',
+      unit: unit,
+      group: 'Tests',
+      defaultValue: defaultValue,
+      min: min,
+      max: max,
+      value: defaultValue,
+    );
+    repository.ruleValues[key] = defaultValue;
+  }
 
   testWidgets('depuis la facture, les coordonnées sont déjà ouvertes',
       (tester) async {
@@ -108,40 +125,62 @@ void main() {
     expect(find.byKey(const Key('club-settings-name')), findsNothing);
   });
 
-  testWidgets('la page montre le nom, le code et les fonctionnalités', (
+  testWidgets('la page montre le code et les fonctionnalités', (
     tester,
   ) async {
     await pumpPage(tester);
-    await openSection(tester, 'identity');
-
-    expect(find.widgetWithText(TextField, 'Nom du club'), findsOneWidget);
-    await openSection(tester, 'members');
     expect(find.text('ABCDEFGH'), findsOneWidget);
-    await openSection(tester, 'matches');
-    await openSection(tester, 'predictions');
-    await openSection(tester, 'rewards');
-    await openSection(tester, 'live');
     for (final module in ClubModule.values) {
-      expect(find.text(module.label), findsOneWidget);
+      // Toujours là pour tous les clubs : ces deux-là ne se règlent plus.
+      final fixe =
+          module == ClubModule.weather || module == ClubModule.statistics;
+      expect(
+        find.byKey(ValueKey('club-module-${module.key}')),
+        fixe ? findsNothing : findsOneWidget,
+      );
     }
   });
 
-  testWidgets('l’abonnement n’est plus dans les réglages, la saison oui', (
+  testWidgets('la date de fin du code est dite, et le code expiré aussi', (
     tester,
   ) async {
-    await pumpPage(tester);
-
-    // L'abonnement a son propre écran, ouvert depuis Paramètres.
-    expect(
-        find.byKey(const ValueKey('club-section-subscription')), findsNothing);
-    expect(find.byKey(const ValueKey('club-section-season')), findsNothing);
+    ServerClock.calibrate(
+      serverNow: DateTime.utc(2026, 12, 13, 12),
+      sentAt: DateTime.now(),
+      receivedAt: DateTime.now(),
+    );
+    addTearDown(ServerClock.reset);
+    for (final (fin, mot) in [
+      (DateTime.utc(2026, 12, 30, 10), 'Valable jusqu’au 30 décembre 2026.'),
+      (DateTime.utc(2027, 1, 1, 10), 'Valable jusqu’au 1er janvier 2027.'),
+      (
+        DateTime.utc(2026, 12, 1, 10),
+        'Ce code a expiré le 1er décembre 2026.',
+      ),
+    ]) {
+      repository.club = Club(
+        id: 'club-1',
+        name: 'FC Tests',
+        shortName: 'FCT',
+        inviteCode: 'ABCDEFGH',
+        inviteCodeExpiresAt: fin,
+      );
+      await pumpPage(tester);
+      expect(find.textContaining(mot), findsOneWidget);
+      // Avec un code expiré, seul un nouveau code sert à quelque chose.
+      expect(
+        find.text('Copier le lien d’inscription'),
+        mot.contains('expiré') ? findsNothing : findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('l’admin enregistre les coordonnées du club', (tester) async {
     repository.contact = const ClubContact(email: 'ancien@club.fr');
     await pumpPage(tester);
 
-    await openSection(tester, 'contact');
+    await ouvreCoordonnees(tester);
     expect(find.text('ancien@club.fr'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('club-contact-email')),
@@ -156,23 +195,21 @@ void main() {
       '3 rue du Stade, 31000 Toulouse',
     );
     await tester.pump();
-    final save = find.byKey(const Key('club-settings-save'));
-    await tester.ensureVisible(save);
-    await tester.tap(save);
+    await tester.tap(find.byKey(const Key('club-settings-save')));
     await tester.pumpAndSettle();
 
     expect(repository.contact.email, 'contact@fc-tests.fr');
     expect(repository.contact.phone, '05 61 00 00 00');
     expect(repository.contact.postalAddress, '3 rue du Stade, 31000 Toulouse');
-    expect(find.text('Réglages enregistrés.'), findsOneWidget);
+    expect(find.text('Coordonnées du club enregistrées.'), findsOneWidget);
   });
 
   testWidgets('l’adresse enregistrée relit les factures de l’écran d’avant',
       (tester) async {
     await pumpPage(tester, opened: 'contact');
-    final previousPage =
-        ProviderScope.containerOf(tester.element(find.byType(ClubSettingsPage)))
-            .listen(clubInvoicesProvider, (_, __) {});
+    final previousPage = ProviderScope.containerOf(
+      tester.element(find.byType(ClubSettingsPage, skipOffstage: false)),
+    ).listen(clubInvoicesProvider, (_, __) {});
     addTearDown(previousPage.close);
     await tester.pumpAndSettle();
     expect(invoiceReads, 1);
@@ -191,10 +228,16 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    await openSection(tester, 'contact');
+    await ouvreCoordonnees(tester);
 
-    TextInputAction? actionOf(String key) =>
-        tester.widget<TextField>(find.byKey(Key(key))).textInputAction;
+    TextInputAction? actionOf(String key) => tester
+        .widget<TextField>(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(TextField),
+          ),
+        )
+        .textInputAction;
 
     expect(actionOf('club-contact-email'), TextInputAction.next);
     expect(actionOf('club-contact-phone'), TextInputAction.next);
@@ -206,15 +249,13 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    await openSection(tester, 'contact');
+    await ouvreCoordonnees(tester);
     await tester.enterText(
       find.byKey(const Key('club-contact-email')),
       'pas-un-mail',
     );
     await tester.pump();
-    final save = find.byKey(const Key('club-settings-save'));
-    await tester.ensureVisible(save);
-    await tester.tap(save);
+    await tester.tap(find.byKey(const Key('club-settings-save')));
     await tester.pumpAndSettle();
 
     expect(repository.contactUpdates, 0);
@@ -229,114 +270,48 @@ void main() {
   ) async {
     await pumpPage(tester);
 
-    await openSection(tester, 'matches');
-    await tester.tap(find.byKey(const ValueKey('club-module-weather')));
+    final tile = find.byKey(const ValueKey('club-module-predictions'));
+    await tester.tap(tile);
     await tester.pumpAndSettle();
 
-    expect(repository.modules['weather'], isFalse);
-    final tile = tester.widget<PfSwitchTile>(
-      find.byKey(const ValueKey('club-module-weather')),
-    );
-    expect(tile.value, isFalse);
-  });
-
-  testWidgets('le nom du club est enregistré', (tester) async {
-    await pumpPage(tester);
-    await openSection(tester, 'identity');
-
-    await tester.enterText(
-      find.byKey(const Key('club-settings-name')),
-      'FC Renommé',
-    );
-    await tester.pump();
-    await tester.tap(find.text('Enregistrer'));
-    await tester.pumpAndSettle();
-
-    expect(repository.club.name, 'FC Renommé');
-    expect(find.text('Réglages enregistrés.'), findsOneWidget);
-  });
-
-  testWidgets('un seul bouton enregistre nom, adresse et coordonnées', (
-    tester,
-  ) async {
-    await pumpPage(tester);
-    // Rien de modifié : pas de bouton.
-    expect(find.byKey(const Key('club-settings-save')), findsNothing);
-
-    await openSection(tester, 'identity');
-    await tester.enterText(
-      find.byKey(const Key('club-settings-name')),
-      'FC Renommé',
-    );
-    await openSection(tester, 'contact');
-    await tester.enterText(
-      find.byKey(const Key('club-contact-email')),
-      'contact@fc-tests.fr',
-    );
-    await openSection(tester, 'matches');
-    await tester.enterText(
-      find.byKey(const Key('club-settings-home-address')),
-      '12 avenue des Sports, Lille',
-    );
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('club-settings-save')));
-    await tester.pumpAndSettle();
-
-    expect(repository.club.name, 'FC Renommé');
-    expect(repository.contact.email, 'contact@fc-tests.fr');
-    expect(repository.homeAddress, '12 avenue des Sports, Lille');
-    expect(find.text('Réglages enregistrés.'), findsOneWidget);
-    // Tout est enregistré : le bouton disparaît.
-    expect(find.byKey(const Key('club-settings-save')), findsNothing);
-  });
-
-  testWidgets('un nom trop court est refusé sans appel au serveur', (
-    tester,
-  ) async {
-    await pumpPage(tester);
-    await openSection(tester, 'identity');
-
-    await tester.enterText(find.byKey(const Key('club-settings-name')), 'X');
-    await tester.pump();
-    await tester.tap(find.text('Enregistrer'));
-    await tester.pump();
-
-    expect(repository.identityUpdates, 0);
-    expect(find.textContaining('entre 2 et 80'), findsOneWidget);
+    expect(repository.modules['predictions'], isFalse);
+    expect(tester.widget<NuitInterrupteur>(tile).valeur, isFalse);
   });
 
   testWidgets('adresse du terrain propre au club et effaçable', (tester) async {
     repository.homeAddress = 'Rue du Stade, Toulouse';
     await pumpPage(tester);
-    await openSection(tester, 'matches');
+    expect(find.text('Rue du Stade, Toulouse'), findsOneWidget);
 
-    final field = find.byKey(const Key('club-settings-home-address'));
-    expect(
-      tester.widget<TextField>(field).controller!.text,
-      'Rue du Stade, Toulouse',
-    );
+    Future<void> ecris(String adresse) async {
+      await tester.tap(find.byKey(const ValueKey('club-address-entry')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('club-settings-home-address')),
+        adresse,
+      );
+      await tester.tap(find.text('Enregistrer'));
+      await tester.pumpAndSettle();
+    }
 
-    await tester.ensureVisible(field);
-    await tester.enterText(field, '  12 avenue des Sports, Lille  ');
-    await tester.pump();
-    final save = find.byKey(const Key('club-settings-save'));
-    await tester.ensureVisible(save);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await ecris('  12 avenue des Sports, Lille  ');
     expect(repository.homeAddress, '12 avenue des Sports, Lille');
 
-    await tester.enterText(field, '');
-    await tester.pump();
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await ecris('');
     expect(repository.homeAddress, isNull);
-    expect(find.text('Réglages enregistrés.'), findsOneWidget);
+    expect(find.text('Aucune adresse'), findsOneWidget);
   });
 
   testWidgets('à 320 px, « Convoqués par défaut » n’est pas coupé en deux',
       (tester) async {
+    // La vraie écriture : celle des essais est deux fois plus large.
+    await tester.runAsync(() async {
+      final police = File('assets/fonts/SofiaSansCondensed-Regular.ttf');
+      final octets =
+          Future.value(ByteData.view(police.readAsBytesSync().buffer));
+      await (FontLoader('SofiaSansCondensed')..addFont(octets)).load();
+    });
     await pumpPage(tester, size: const Size(320, 3000));
-    await openSection(tester, 'squad');
     final label = find.text('Convoqués par défaut');
     await tester.ensureVisible(label);
     await tester.pumpAndSettle();
@@ -356,22 +331,31 @@ void main() {
       expect(painter.width, lessThanOrEqualTo(width + 0.5), reason: word);
       painter.dispose();
     }
-    // Le champ numérique reste entièrement dans l'écran.
-    final field = find.byKey(const Key('club-usual-squad-size-field'));
+    // Les boutons restent entièrement dans l'écran.
+    final field = find.byKey(const Key('club-usual-squad-size'));
     expect(tester.getTopRight(field).dx, lessThanOrEqualTo(320));
   });
 
   testWidgets('le quota habituel est réglable de 1 à 30', (tester) async {
+    const key = Key('club-usual-squad-size');
     await pumpPage(tester);
-    await openSection(tester, 'squad');
-    const key = Key('club-usual-squad-size-field');
-    expect(find.widgetWithText(TextField, '14'), findsOneWidget);
-
-    await enterNumber(tester, key, '15');
+    expect(
+      find.descendant(of: find.byKey(key), matching: find.text('14')),
+      findsOneWidget,
+    );
+    await pas(tester, key, 'Plus');
     expect(repository.usualSquadSize, 15);
+    await pas(tester, key, 'Moins');
+    expect(repository.usualSquadSize, 14);
 
-    // Hors bornes : ramené au maximum.
-    await enterNumber(tester, key, '99');
+    final compteur = tester.widget<NuitPas>(find.byKey(key));
+    expect((compteur.min, compteur.max), (1, 30));
+  });
+
+  testWidgets('au maximum, « Plus » ne change plus rien', (tester) async {
+    repository.usualSquadSize = 30;
+    await pumpPage(tester);
+    await pas(tester, const Key('club-usual-squad-size'), 'Plus');
     expect(repository.usualSquadSize, 30);
   });
 
@@ -379,13 +363,13 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    await openSection(tester, 'members');
 
     await tester.tap(find.text('Changer le code'));
     await tester.pumpAndSettle();
     expect(find.textContaining('ne fonctionneront plus'), findsOneWidget);
+    expect(find.text('ABCDEFGH'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Changer le code'));
+    await tester.tap(find.text('Changer le code').last);
     await tester.pumpAndSettle();
 
     expect(
@@ -414,171 +398,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(IconButton), findsNothing);
-  });
-
-  testWidgets(
-    'la page affiche les règles du club et enregistre un changement',
-    (tester) async {
-      await pumpPage(tester);
-
-      await openSection(tester, 'predictions');
-      expect(find.text('Fermeture des pronostics'), findsOneWidget);
-
-      await enterNumber(
-        tester,
-        const ValueKey('club-rule-prediction_close_minutes-field'),
-        '20',
-      );
-
-      expect(repository.ruleValues['prediction_close_minutes'], 20);
-      expect(find.widgetWithText(TextField, '20'), findsOneWidget);
-      expect(
-        ClubRules.predictionCloseBeforeKickoff,
-        const Duration(minutes: 20),
-      );
-    },
-  );
-
-  testWidgets('le mode de liste d’attente se choisit parmi trois options', (
-    tester,
-  ) async {
-    repository.ruleValues['waitlist_mode'] = 0;
-    await pumpPage(tester);
-    await openSection(tester, 'squad');
-
-    expect(find.text('Historique'), findsOneWidget);
-    // Pas de compteur +/- pour ce réglage.
-    expect(
-      find.byKey(const ValueKey('club-rule-waitlist_mode-plus')),
-      findsNothing,
-    );
-
-    await tester.tap(
-      find.byKey(const ValueKey('club-rule-waitlist_mode-select')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Par choix'), findsOneWidget);
-    await tester.tap(find.text('Ordre d’arrivée').last);
-    await tester.pumpAndSettle();
-
-    expect(repository.ruleValues['waitlist_mode'], 1);
-    expect(ClubRules.waitlistMode, WaitlistMode.arrivalOrder);
-  });
-
-  testWidgets('la priorité des +1 se règle indépendamment des modes', (
-    tester,
-  ) async {
-    repository.ruleValues.addAll({
-      'waitlist_mode': 0,
-      'waitlist_priority_enabled': 1,
-    });
-    repository.templates['waitlist_priority_enabled'] = const ClubRule(
-      key: 'waitlist_priority_enabled',
-      label: 'Priorité des +1',
-      description: 'Prendre en compte les crédits dans les convocations.',
-      unit: 'bool',
-      group: 'Liste d’attente',
-      defaultValue: 1,
-      min: 0,
-      max: 1,
-      value: 1,
-    );
-    await pumpPage(tester);
-    await openSection(tester, 'squad');
-    final toggle = find.byKey(
-      const ValueKey('club-rule-waitlist_priority_enabled'),
-    );
-    expect(toggle, findsOneWidget);
-    await tester.ensureVisible(toggle);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(repository.ruleValues['waitlist_priority_enabled'], 0);
-    expect(ClubRules.waitlistPriorityEnabled, isFalse);
-    expect(ClubRules.waitlistMode, WaitlistMode.lastSeasonAttendance);
-  });
-
-  testWidgets('les +1 sont automatiques et les anciens créneaux sont masqués', (
-    tester,
-  ) async {
-    repository.ruleValues.addAll({
-      'waitlist_mode': 0,
-      'waitlist_cutoff_days': 1,
-      'waitlist_cutoff_hour': 12,
-    });
-    await pumpPage(tester);
-    await openSection(tester, 'squad');
-
-    expect(find.textContaining('Au coup d’envoi'), findsNothing);
-    await tester.tap(
-      find.byKey(const ValueKey('club-info-rule-waitlist_mode')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Au coup d’envoi'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('club-rule-waitlist_cutoff_days')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const ValueKey('club-rule-waitlist_cutoff_hour')),
-      findsNothing,
-    );
-    // Les trois règles de convocation restent disponibles.
-    await tester.tap(find.text('Fermer'));
-    expect(
-      find.byKey(const ValueKey('club-rule-waitlist_mode-select')),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('l’aide courte est lisible sans rien ouvrir', (tester) async {
-    await pumpPage(tester);
-    await openSection(tester, 'matches');
-    // Interrupteur : la description est affichée sous le libellé.
-    expect(find.text(ClubModule.weather.description), findsOneWidget);
-    expect(find.byIcon(Icons.info_outlined), findsNothing);
-
-    // Réglage chiffré : la première phrase, et un appui ouvre le texte entier.
-    await openSection(tester, 'predictions');
-    final help =
-        find.byKey(const ValueKey('club-info-rule-prediction_close_minutes'));
-    await tester.ensureVisible(help);
-    await tester.tap(help);
-    await tester.pumpAndSettle();
-    expect(find.text('Fermer'), findsOneWidget);
-    expect(find.textContaining('Valeur par défaut'), findsOneWidget);
-    await tester.tap(find.text('Fermer'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Valeur par défaut'), findsNothing);
-  });
-
-  testWidgets('retirer le logo rétablit l’écusson neutre', (tester) async {
-    repository.club = Club(
-      id: repository.club.id,
-      name: repository.club.name,
-      shortName: repository.club.shortName,
-      inviteCode: repository.club.inviteCode,
-      logoPath: 'club-logos/club-1/1.png',
-    );
-    await pumpPage(tester);
-    await openSection(tester, 'identity');
-
-    await tester.ensureVisible(find.byKey(const Key('club-logo-remove')));
-    await tester.tap(find.byKey(const Key('club-logo-remove')));
-    await tester.pumpAndSettle();
-
-    expect(repository.club.logoPath, isNull);
-    expect(ClubIdentity.logoUrl, isNull);
-    expect(find.byKey(const Key('club-logo-remove')), findsNothing);
-  });
-
-  testWidgets('aucun choix de couleur de club n’est proposé', (tester) async {
-    await pumpPage(tester);
-    await openSection(tester, 'identity');
-
-    expect(find.text('Couleur principale'), findsNothing);
-    expect(find.text('Couleur secondaire'), findsNothing);
-    expect(AppTheme.primary, AppTheme.defaultPrimary);
+    expect(find.byType(NuitIcone), findsNothing);
   });
 
   testWidgets('le bouton des badges reste visible quand le module est activé',
@@ -597,218 +417,107 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(IconButton), findsOneWidget);
+    expect(find.byType(NuitIcone), findsOneWidget);
   });
 
-  void addRule(
-    String key,
-    String label,
-    String unit,
-    int defaultValue,
-    int min,
-    int max,
-  ) {
-    repository.templates[key] = ClubRule(
-      key: key,
-      label: label,
-      description: 'Description de $label.',
-      unit: unit,
-      group: 'Tests',
-      defaultValue: defaultValue,
-      min: min,
-      max: max,
-      value: defaultValue,
-    );
-    repository.ruleValues[key] = defaultValue;
-  }
-
-  testWidgets('la recherche ouvre uniquement les sections pertinentes',
+  testWidgets('une règle changée est enregistrée et s’applique aussitôt',
       (tester) async {
+    addRule(ClubRules.featuresOpenDaysKey, 'Ouverture', 'jours', 5, 1, 14);
     await pumpPage(tester);
-    final search = find.byKey(const Key('club-settings-search'));
-    expect(search, findsOneWidget);
 
-    await tester.enterText(search, 'pronostic');
-    await tester.pumpAndSettle();
-
-    expect(find.text('Fermeture des pronostics'), findsOneWidget);
-    expect(find.byKey(const ValueKey('club-section-identity')), findsNothing);
-    expect(find.text('Pronostics'), findsOneWidget);
-
-    await tester.enterText(search, '');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('club-section-identity')), findsOneWidget);
+    await pas(
+      tester,
+      const ValueKey('club-rule-${ClubRules.featuresOpenDaysKey}'),
+      'Plus',
+    );
+    expect(repository.ruleValues[ClubRules.featuresOpenDaysKey], 6);
+    expect(ClubRules.featuresOpenDays, 6);
   });
 
-  testWidgets('une notification se coupe par un interrupteur, à sa place', (
+  testWidgets('le mode de liste d’attente se choisit parmi trois options', (
     tester,
   ) async {
-    addRule(
-        'notify_live_goals', 'Notification : buts en direct', 'bool', 1, 0, 1);
-    addRule('notify_admin_signups', 'Notification : nouvelle inscription',
-        'bool', 1, 0, 1);
+    repository.ruleValues['waitlist_mode'] = 0;
     await pumpPage(tester);
-    await openSection(tester, 'live');
 
-    final finder = find.byKey(const ValueKey('club-rule-notify_live_goals'));
-    await tester.ensureVisible(finder);
-    expect(tester.widget<PfSwitchTile>(finder).value, isTrue);
-    // Pas de compteur +/- pour un oui/non.
-    expect(
-      find.byKey(const ValueKey('club-rule-notify_live_goals-plus')),
-      findsNothing,
-    );
-    await tester.tap(finder);
+    expect(tester.widget<NuitLigne>(regle('waitlist_mode')).etat, 'Historique');
+    await tester.tap(regle('waitlist_mode'));
     await tester.pumpAndSettle();
-    expect(repository.ruleValues['notify_live_goals'], 0);
-    expect(tester.widget<PfSwitchTile>(finder).value, isFalse);
+    expect(find.text('Par choix'), findsOneWidget);
+    await tester.tap(find.text('Ordre d’arrivée').last);
+    await tester.pumpAndSettle();
 
-    // L'alerte d'inscription est rangée avec les membres.
-    await openSection(tester, 'members');
-    expect(
-      find.byKey(const ValueKey('club-rule-notify_admin_signups')),
-      findsOneWidget,
-    );
+    expect(repository.ruleValues['waitlist_mode'], 1);
+    expect(ClubRules.waitlistMode, WaitlistMode.arrivalOrder);
   });
 
-  testWidgets('le club peut jouer sans cotes', (tester) async {
-    addRule('odds_mode', 'Cotes des pronostics', 'mode', 0, 0, 1);
+  testWidgets('la priorité des +1 se règle indépendamment des modes', (
+    tester,
+  ) async {
+    repository.ruleValues['waitlist_mode'] = 0;
+    addRule('waitlist_priority_enabled', 'Priorité des +1', 'bool', 1, 0, 1);
     await pumpPage(tester);
-    await openSection(tester, 'predictions');
-
-    expect(find.text('Calculées automatiquement'), findsOneWidget);
-    final select = find.byKey(const ValueKey('club-rule-odds_mode-select'));
-    await tester.ensureVisible(select);
-    await tester.tap(select);
+    await tester.tap(regle('waitlist_priority_enabled'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sans cotes (barème seul)').last);
-    await tester.pumpAndSettle();
+    expect(repository.ruleValues['waitlist_priority_enabled'], 0);
+    expect(ClubRules.waitlistPriorityEnabled, isFalse);
+    expect(ClubRules.waitlistMode, WaitlistMode.lastSeasonAttendance);
+  });
 
-    expect(repository.ruleValues['odds_mode'], 1);
-    expect(ClubRules.oddsDisabled, isTrue);
+  testWidgets('les anciens créneaux de la liste d’attente restent masqués', (
+    tester,
+  ) async {
+    repository.ruleValues.addAll({
+      'waitlist_mode': 0,
+      'waitlist_cutoff_days': 1,
+      'waitlist_cutoff_hour': 12,
+    });
+    await pumpPage(tester);
+    expect(regle('waitlist_mode'), findsOneWidget);
+    expect(regle('waitlist_cutoff_days'), findsNothing);
+    expect(regle('waitlist_cutoff_hour'), findsNothing);
   });
 
   testWidgets(
-      'lecteur d’écran : chaque interrupteur annonce son état, '
-      'chaque champ son nom', (tester) async {
+      'lecteur d’écran : chaque interrupteur annonce son nom et son état',
+      (tester) async {
     final semantics = tester.ensureSemantics();
-    addRule('odds_h2h_memory_days', 'Cotes : mémoire des confrontations',
-        'jours', 900, 90, 3600);
-    addRule(
-        'notify_live_goals', 'Notification : buts en direct', 'bool', 1, 0, 1);
     await pumpPage(tester);
-
-    await openSection(tester, 'predictions');
-    final field =
-        find.byKey(const ValueKey('club-rule-odds_h2h_memory_days-field'));
-    await tester.ensureVisible(field);
-    // Le champ est annoncé avec le nom du réglage.
+    final tile = find.byKey(const ValueKey('club-module-badges'));
     expect(
       find.descendant(
-        of: field,
-        matching: find.bySemanticsLabel('Cotes : mémoire des confrontations'),
+        of: tile,
+        matching: find.bySemanticsLabel(RegExp('^Badges')),
       ),
       findsOneWidget,
     );
-
-    await openSection(tester, 'live');
-    final tile = find.byKey(const ValueKey('club-rule-notify_live_goals'));
-    await tester.ensureVisible(tile);
     expect(
-      tester.getSemantics(
-        find.descendant(of: tile, matching: find.byType(Switch)),
-      ),
-      matchesSemantics(
-        label: 'Notification : buts en direct',
-        hint: 'Description de Notification : buts en direct.',
-        hasToggledState: true,
-        isToggled: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-      ),
+      tester
+          .getSemantics(
+            find.descendant(
+              of: tile,
+              matching: find.bySemanticsLabel(RegExp('^Badges')),
+            ),
+          )
+          .flagsCollection
+          .isToggled,
+      ui.Tristate.isTrue,
     );
     semantics.dispose();
   });
 
-  testWidgets('les longues durées avancent par grands pas', (tester) async {
-    addRule('odds_h2h_memory_days', 'Cotes : mémoire des confrontations',
-        'jours', 900, 90, 3600);
-    await pumpPage(tester);
-    await openSection(tester, 'predictions');
-
-    await enterNumber(
-      tester,
-      const ValueKey('club-rule-odds_h2h_memory_days-field'),
-      '990',
-    );
-    expect(repository.ruleValues['odds_h2h_memory_days'], 990);
-  });
-
-  testWidgets('un réglage est grisé quand sa fonctionnalité est désactivée', (
+  testWidgets('sans le direct, « Qui pilote le live » n’est pas proposé', (
     tester,
   ) async {
     addRule('live_pilot_mode', 'Live : qui le pilote', 'mode', 0, 0, 1);
     repository.modules['live_mode'] = false;
     await pumpPage(tester);
-    await openSection(tester, 'matches');
+    expect(regle('live_pilot_mode'), findsNothing);
 
-    await openSection(tester, 'live');
-    final select =
-        find.byKey(const ValueKey('club-rule-live_pilot_mode-select'));
-    await tester.ensureVisible(select);
-    expect(tester.widget<DropdownButton<int>>(select).onChanged, isNull);
-
-    // Réactiver le mode live rend le réglage modifiable.
-    await tester
-        .ensureVisible(find.byKey(const ValueKey('club-module-live_mode')));
+    // Réactiver le direct ramène le réglage.
     await tester.tap(find.byKey(const ValueKey('club-module-live_mode')));
     await tester.pumpAndSettle();
-    expect(tester.widget<DropdownButton<int>>(select).onChanged, isNotNull);
-  });
-  testWidgets('30 options visibles, persistées, avec dépendances',
-      (tester) async {
-    for (final feature in ClubFeature.values) {
-      addRule(feature.key, feature.key, 'bool', feature.defaultEnabled ? 1 : 0,
-          0, 1);
-    }
-    await pumpPage(tester);
-    for (final section in [
-      'squad',
-      'matches',
-      'composition',
-      'live',
-      'rewards'
-    ]) {
-      await openSection(tester, section);
-      for (final feature
-          in ClubFeature.values.where((f) => f.section == section)) {
-        // Relances J-3 / J-1 : jamais envoyées par le serveur, donc masquées.
-        final dead = feature == ClubFeature.notifyAvailabilityJ3 ||
-            feature == ClubFeature.notifyAvailabilityJ1;
-        expect(find.byKey(ValueKey('club-rule-${feature.key}')),
-            dead ? findsNothing : findsOneWidget);
-      }
-      // Chaque catégorie se vérifie réellement à l’écran, puis se replie.
-      // Le ListView peut détruire ses enfants très éloignés du viewport.
-      await openSection(tester, section);
-    }
-    await openSection(tester, 'live');
-    final scorer = find.byKey(const ValueKey('club-rule-live_scorers'));
-    final assist = find.byKey(const ValueKey('club-rule-live_assists'));
-    await tester.ensureVisible(scorer);
-    await tester.tap(scorer);
-    await tester.pumpAndSettle();
-    expect(repository.ruleValues['live_scorers'], 0);
-    expect(tester.widget<PfSwitchTile>(assist).onChanged, isNull);
-    expect(repository.ruleValues['live_assists'], 1); // conservé, pas effacé
-    await tester.ensureVisible(scorer);
-    await tester.tap(scorer);
-    await tester.pumpAndSettle();
-    expect(tester.widget<PfSwitchTile>(assist).onChanged, isNotNull);
-    expect(ClubRules.enabled(ClubFeature.liveAssists), isTrue);
+    expect(regle('live_pilot_mode'), findsOneWidget);
   });
 }
 

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart';
-import 'package:petit_filet/features/admin/presentation/club_settings_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 
@@ -86,32 +85,15 @@ void main() {
 
   photographie('identite', (t) async {
     telephone(t, 852);
-    if (!nouveau) {
-      await t.pumpWidget(
-        appli(
-          const ClubSettingsPage(openSection: 'identity'),
-          onglet: 0,
-          reglages: r,
-        ),
-      );
-      await attends(t);
-      await photo(t, 'identite');
-    }
+
     await ouvre(t, _maillots, 1500);
-    await photo(t, nouveau ? 'identite' : 'maillots');
-    if (nouveau) {
-      await t.tap(find.text('Extérieur'));
-      await attends(t);
-      await photo(t, 'maillots-noir');
-    } else {
-      await t.drag(find.byType(ListView).first, const Offset(0, -900));
-      await attends(t);
-      await photo(t, 'maillots-noir');
-    }
+    await photo(t, 'identite');
+    await t.tap(find.text('Extérieur'));
+    await attends(t);
+    await photo(t, 'maillots-noir');
   });
 
   photographie('identite, le reste', (t) async {
-    if (!nouveau) return;
     await ouvre(t, _maillots.sublist(0, 1), 1500);
     await photo(t, 'identite-un-seul');
     await t.tap(find.text('Domicile'));

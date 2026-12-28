@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 
 void main() {
-  testWidgets('la barre reste fine même dans un bloc de taille imposée',
+  testWidgets('l’attente garde sa taille même dans un bloc de taille imposée',
       (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
@@ -16,8 +16,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-    final size = tester.getSize(find.byType(LinearProgressIndicator));
-    expect(size.height, 3);
-    expect(size.width, lessThan(200));
+    final size = tester.getSize(find.byType(CircularProgressIndicator));
+    expect(size, const Size.square(30));
   });
 }

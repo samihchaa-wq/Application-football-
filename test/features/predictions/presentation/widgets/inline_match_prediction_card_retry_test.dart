@@ -64,13 +64,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Réessayer'), findsOneWidget);
-    expect(find.text('Enregistrer'), findsNothing);
+    expect(find.textContaining('Enregistrer'), findsNothing);
 
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
 
     expect(repository.fetchCalls, 2);
     expect(find.text('Réessayer'), findsNothing);
-    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(find.textContaining('Enregistrer'), findsOneWidget);
   });
 }

@@ -49,7 +49,7 @@ void main() {
     );
 
     expect(find.text('Bien démarrer'), findsOneWidget);
-    expect(find.text('0/4'), findsOneWidget);
+    expect(find.text('0 sur 4'), findsOneWidget);
     expect(find.text('Possible une fois la saison créée.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('club-start-step-match')));
@@ -71,7 +71,7 @@ void main() {
       onCreateMatch: () => created++,
     );
 
-    expect(find.text('2/4'), findsOneWidget);
+    expect(find.text('2 sur 4'), findsOneWidget);
     await tester.tap(find.byKey(const Key('club-start-step-match')));
     await tester.pumpAndSettle();
     expect(created, 1);

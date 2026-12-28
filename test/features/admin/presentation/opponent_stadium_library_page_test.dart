@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/features/admin/presentation/opponent_stadium_library_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
@@ -23,9 +24,11 @@ void main() {
   ) async {
     await _pump(tester, _FakeRepo([_fc, _ac]));
     expect(find.text('AC Nord'), findsOneWidget);
-    expect(find.text('Stade non renseigné'), findsOneWidget);
-    expect(find.text('Adresse non renseignée'), findsOneWidget);
-    expect(find.text('Stade municipal'), findsOneWidget);
+    expect(
+      find.text('Stade non renseigné\nAdresse non renseignée'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Stade municipal'), findsOneWidget);
   });
 
   testWidgets('la recherche filtre par équipe, stade ou adresse', (
@@ -56,7 +59,7 @@ void main() {
   testWidgets('ajout : nom trop court refusé, puis enregistré', (tester) async {
     final repo = _FakeRepo([]);
     await _pump(tester, repo);
-    await tester.tap(find.text('Ajouter'));
+    await tester.tap(find.text('Ajouter une équipe'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).first, 'X');
@@ -69,19 +72,16 @@ void main() {
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
     expect(repo.saved, ['null|Olympique|null|null']);
-    expect(find.text('Équipe ajoutée à la bibliothèque.'), findsOneWidget);
+    expect(find.text('Équipe ajoutée.'), findsOneWidget);
   });
 
   testWidgets('suppression : confirmation puis message', (tester) async {
     final repo = _FakeRepo([_fc]);
     await _pump(tester, repo);
-    await tester.tap(find.byTooltip('Actions pour FC Sud'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer'));
-    await tester.pumpAndSettle();
-    expect(find.text('Supprimer cette équipe ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
-    await tester.pumpAndSettle();
+    await _demandeSuppression(tester);
+    expect(find.text('Supprimer cette équipe\u00A0?'), findsOneWidget);
+    expect(repo.deleted, isEmpty);
+    await _confirme(tester);
 
     expect(repo.deleted, ['1']);
     expect(find.text('Équipe supprimée.'), findsOneWidget);
@@ -95,12 +95,8 @@ void main() {
         code: '23503',
       );
     await _pump(tester, repo);
-    await tester.tap(find.byTooltip('Actions pour FC Sud'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
-    await tester.pumpAndSettle();
+    await _demandeSuppression(tester);
+    await _confirme(tester);
 
     expect(
         find.textContaining('possède un historique de matchs'), findsOneWidget);
@@ -112,12 +108,8 @@ void main() {
     final repo = _FakeRepo([_fc])
       ..deleteError = Exception('ClientException: Failed to fetch');
     await _pump(tester, repo);
-    await tester.tap(find.byTooltip('Actions pour FC Sud'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
-    await tester.pumpAndSettle();
+    await _demandeSuppression(tester);
+    await _confirme(tester);
 
     expect(find.textContaining('historique de matchs'), findsNothing);
     expect(find.textContaining('Vérifie ton réseau'), findsOneWidget);
@@ -144,6 +136,19 @@ Future<void> _pump(WidgetTester tester, _FakeRepo repo) async {
       child: const MaterialApp(home: OpponentStadiumLibraryPage()),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// La fiche de l'équipe, puis son bouton « Supprimer l’équipe ».
+Future<void> _demandeSuppression(WidgetTester tester) async {
+  await tester.tap(find.text('FC Sud'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(NuitBouton, 'Supprimer l’équipe'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _confirme(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(NuitBouton, 'Supprimer l’équipe').last);
   await tester.pumpAndSettle();
 }
 

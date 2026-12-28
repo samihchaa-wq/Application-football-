@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/platform/presentation/platform_billing_panel.dart';
 import 'package:petit_filet/features/platform/domain/platform_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,7 +10,6 @@ void main() {
     expect(measuredCount(0), 0);
     final team = PlatformTeam.fromJson({'id': 'a', 'name': 'Équipe A'});
     expect(team.members, isNull);
-    expect(team.statusLabel, 'État inconnu');
     final snapshot = PlatformSnapshot(
       teams: [team],
       fetchedAt: DateTime.utc(2026),
@@ -164,10 +164,9 @@ void main() {
         formatSeniority(now.subtract(const Duration(days: 366)), now), '1 an');
     expect(formatSeniority(now.subtract(const Duration(days: 800)), now),
         '2 ans et 2 mois');
-    expect(formatDueIn(null), 'Aucune');
-    expect(formatDueIn(0), 'aujourd’hui');
-    expect(formatDueIn(9), 'dans 9 j');
-    expect(formatDueIn(-2), 'dépassée de 2 j');
+    expect(gestDans(0), 'aujourd’hui');
+    expect(gestDans(9), 'dans 9 jours');
+    expect(gestDans(-2), 'dépassé');
     final team = PlatformTeam(
       id: 'a',
       name: 'A',

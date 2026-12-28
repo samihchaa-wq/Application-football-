@@ -4,9 +4,7 @@ import 'dart:typed_data';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/storage/avatar_image.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
-import 'package:petit_filet/core/widgets/portrait_alignment_guide.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -82,7 +80,7 @@ Future<Uint8List?> _crop(
   await beforeExport?.call();
 
   await tester.runAsync(() async {
-    await tester.tap(find.text('Utiliser cette photo'));
+    await tester.tap(find.text('Utiliser'));
     for (var i = 0; i < 40 && exported == null; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
@@ -96,48 +94,14 @@ void main() {
   tearDown(ClubKits.reset);
 
   testWidgets(
-    'le recadrage ne montre que les patrons maillot et couronne',
+    'le recadrage montre la photo sous le maillot du club',
     (tester) async {
       final exported = await _crop(
         tester,
         _photo(400, 400),
         beforeExport: () async {
-          expect(find.text('Ajouter la photo du joueur'), findsOneWidget);
           expect(find.byType(KitPortrait), findsOneWidget);
-          expect(find.byType(PortraitAlignmentGuide), findsOneWidget);
-          expect(find.byKey(const ValueKey('portrait-crown-guide')),
-              findsOneWidget);
-          expect(find.byType(PhotoCrown), findsOneWidget);
-          expect(find.text('👑'), findsOneWidget);
           expect(find.byType(InteractiveViewer), findsOneWidget);
-
-          // Le sommet de la couronne est au-dessus du carré exactement
-          // comme en composition : même widget, même topOffset par pixel.
-          final photo = tester.getRect(
-            find.byKey(const ValueKey('portrait-crop-frame')),
-          );
-          final crown = tester.getRect(
-            find.byKey(const ValueKey('portrait-crown-guide')),
-          );
-          expect(
-            crown.top - photo.top,
-            closeTo(PhotoCrown.topOffset(photo.width), 1.0),
-          );
-          for (final label in [
-            'Patron de cadrage',
-            'Patron du cadrage',
-            'Conseils',
-            'Sommet de la tête',
-            'Hauteur des yeux',
-            'Base du menton',
-            'Haut du maillot',
-            'Correct',
-            'Trop haut',
-            'Décalé',
-            'Aperçu final',
-          ]) {
-            expect(find.text(label), findsNothing, reason: label);
-          }
         },
       );
       expect(exported, isNotNull);
@@ -152,24 +116,6 @@ void main() {
     final reds = [for (final pixel in photo) pixel.r];
     expect(reds.reduce(math.min), greaterThan(90));
     expect(reds.reduce(math.max), lessThan(165));
-  });
-
-  testWidgets('le patron emploie la même couronne que la composition',
-      (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 300,
-            child: PortraitAlignmentGuide(photoSize: 300),
-          ),
-        ),
-      ),
-    );
-    final icon = tester.widget<PhotoCrown>(find.byType(PhotoCrown));
-    expect(icon.photoSize, 300);
-    expect(find.text('👑'), findsOneWidget);
-    expect(PhotoCrown.topOffset(300), closeTo(-92.3077, 0.001));
   });
 
   testWidgets(
@@ -190,7 +136,7 @@ void main() {
   );
 
   testWidgets(
-    'les deux patrons laissent passer les gestes sur la photo',
+    'le maillot laisse passer les gestes sur la photo',
     (tester) async {
       // Moitié gauche rouge, moitié droite bleue.
       final halves = img.Image(width: 400, height: 400);
@@ -204,11 +150,6 @@ void main() {
         tester,
         Uint8List.fromList(img.encodeJpg(halves, quality: 95)),
         beforeExport: () async {
-          // La couronne déborde désormais au-dessus du carré photo :
-          // sur un petit écran de test, la moitié inférieure du portrait
-          // peut nécessiter un scroll. Partir d'une zone effectivement
-          // visible, en haut de la photo, et non d'un point caché derrière
-          // la barre fixe des boutons.
           final viewer = find.byType(InteractiveViewer);
           final rect = tester.getRect(viewer);
           final start = Offset(rect.center.dx, rect.top + rect.height * .2);
@@ -241,7 +182,7 @@ void main() {
   );
 
   testWidgets(
-    'ni le maillot ni la couronne ne sont enregistrés dans la photo',
+    'le maillot n’est pas enregistré dans la photo',
     (tester) async {
       ClubKits.setFromJson([
         for (final kit in ClubKits.all)
@@ -254,12 +195,8 @@ void main() {
         Uint8List.fromList(img.encodeJpg(solid, quality: 95)),
         beforeExport: () async {
           expect(find.byType(InteractiveViewer), findsOneWidget);
-          expect(
-            find.byKey(const ValueKey('portrait-kit-preview')),
-            findsNothing,
-          );
-          // Présente sur l'écran, jamais dans l'image exportée.
-          expect(find.text('👑'), findsOneWidget);
+          // Présent sur l'écran, jamais dans l'image exportée.
+          expect(find.byType(KitPortrait), findsOneWidget);
         },
       );
 
@@ -275,7 +212,7 @@ void main() {
         ].reduce((a, b) => a > b ? a : b);
       }
       // Seules les approximations du JPEG séparent la photo exportée de la
-      // couleur unie d'origine : aucun pointillé blanc, aucune couronne.
+      // couleur unie d'origine : aucun maillot par-dessus.
       expect(worst, lessThan(8));
     },
   );

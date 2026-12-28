@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_notification_page.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 class _FakeAdminRepository implements AdminRepository {
   final sent = <List<String>>[];
 
@@ -65,18 +67,19 @@ Future<_FakeAdminRepository> _pump(WidgetTester tester) async {
 void main() {
   testWidgets('deux bulles : message puis destinataires', (tester) async {
     await _pump(tester);
-    expect(find.text('MESSAGE'), findsOneWidget);
-    expect(find.text('DESTINATAIRES (0)'), findsOneWidget);
+    expect(champ('Message'), findsOneWidget);
+    expect(find.text('Destinataires'), findsOneWidget);
+    expect(find.text('0 sur 3'), findsOneWidget);
     expect(find.text('Karim Test'), findsOneWidget);
   });
 
   testWidgets('un message écrit ne se perd pas sans prévenir', (tester) async {
     await _pump(tester);
-    await tester.enterText(find.widgetWithText(TextField, 'Message'), 'Repas');
+    await tester.enterText(champ('Message'), 'Repas');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Quitter sans envoyer\u00A0?'), findsOneWidget);
-    await tester.tap(find.text('Continuer la saisie'));
+    await tester.tap(find.text('Rester'));
     await tester.pumpAndSettle();
     expect(find.text('Repas'), findsOneWidget);
   });
@@ -86,22 +89,22 @@ void main() {
     await _pump(tester);
     await tester.tap(find.byKey(const Key('notification-select-all')));
     await tester.pump();
-    expect(find.text('DESTINATAIRES (3)'), findsOneWidget);
+    expect(find.text('3 sur 3'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('notification-select-admins')));
     await tester.pump();
-    expect(find.text('DESTINATAIRES (1)'), findsOneWidget);
+    expect(find.text('1 sur 3'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('notification-select-none')));
     await tester.pump();
-    expect(find.text('DESTINATAIRES (0)'), findsOneWidget);
+    expect(find.text('0 sur 3'), findsOneWidget);
   });
 
   testWidgets('envoi aux admins après confirmation', (tester) async {
     final repository = await _pump(tester);
-    await tester.enterText(find.widgetWithText(TextField, 'Titre'), 'Match');
+    await tester.enterText(champ('Titre'), 'Match');
     await tester.enterText(
-      find.widgetWithText(TextField, 'Message'),
+      champ('Message'),
       'Rendez-vous à 19 h.',
     );
     await tester.tap(find.byKey(const Key('notification-select-admins')));
@@ -109,12 +112,12 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('notification-send')));
     await tester.tap(find.byKey(const Key('notification-send')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Envoyer').last);
+    await tester.tap(find.text('Envoyer'));
     await tester.pumpAndSettle();
 
     expect(repository.sent, [
       ['a'],
     ]);
-    expect(find.textContaining('Envoi lancé pour 1 personne'), findsOneWidget);
+    expect(find.textContaining('Envoyé à 1 personne'), findsOneWidget);
   });
 }

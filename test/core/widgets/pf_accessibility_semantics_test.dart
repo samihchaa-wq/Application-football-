@@ -1,10 +1,10 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/incident_error_view.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/pf_labeled_button.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
-import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
 import 'package:flutter/material.dart';
@@ -17,26 +17,19 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   Widget app(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-  testWidgets(
-      'interrupteur : nom et état annoncés, bouton d’information à part',
-      (tester) async {
+  testWidgets('interrupteur : nom et état annoncés', (tester) async {
     final semantics = tester.ensureSemantics();
     var value = true;
     await tester.pumpWidget(app(StatefulBuilder(
-      builder: (context, setState) => PfSwitchTile(
-        label: 'Vidéo de la composition',
-        value: value,
-        onChanged: (next) => setState(() => value = next),
-        trailingInfo: IconButton(
-          tooltip: 'Informations',
-          icon: const Icon(Icons.info_outlined),
-          onPressed: () {},
-        ),
+      builder: (context, setState) => NuitInterrupteur(
+        texte: 'Vidéo de la composition',
+        valeur: value,
+        onChange: (next) => setState(() => value = next),
       ),
     )));
 
     expect(
-      tester.getSemantics(find.byType(Switch)),
+      tester.getSemantics(find.byType(NuitInterrupteur)),
       matchesSemantics(
         label: 'Vidéo de la composition',
         hasToggledState: true,
@@ -50,13 +43,12 @@ void main() {
     );
     // Le libellé visible n'est pas lu une deuxième fois.
     expect(find.bySemanticsLabel('Vidéo de la composition'), findsOneWidget);
-    expect(find.byTooltip('Informations'), findsOneWidget);
 
     // Toucher la ligne bascule toujours l'interrupteur.
     await tester.tap(find.text('Vidéo de la composition'));
     await tester.pump();
     expect(
-      tester.getSemantics(find.byType(Switch)),
+      tester.getSemantics(find.byType(NuitInterrupteur)),
       matchesSemantics(
         label: 'Vidéo de la composition',
         hasToggledState: true,
@@ -71,7 +63,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('bandeau d’erreur : le message n’est lu qu’une fois',
+  testWidgets('bandeau d’erreur : annoncé, le message n’est lu qu’une fois',
       (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(app(const PfStatusBanner(
@@ -81,14 +73,15 @@ void main() {
     )));
 
     expect(
-      tester.getSemantics(find.byType(PfStatusBanner)),
-      matchesSemantics(
-        label: 'Connexion impossible. '
-            'Vérifie ton identifiant et ton mot de passe.',
-        isLiveRegion: true,
-      ),
+      tester
+          .getSemantics(find.byType(PfStatusBanner))
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
     );
-    expect(find.bySemanticsLabel(RegExp('Vérifie')), findsOneWidget);
+    for (final mot in ['Connexion impossible', 'Vérifie']) {
+      expect(find.bySemanticsLabel(RegExp(mot)), findsOneWidget);
+    }
     semantics.dispose();
   });
 

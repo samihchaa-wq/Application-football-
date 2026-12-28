@@ -1,112 +1,101 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/club/club_identity.dart';
-import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
-import 'package:petit_filet/features/matches/domain/club_event.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/calendar_feed_event_card.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/historical_match_card.dart';
 
-/// Le calendrier range les anciens matchs d'après cette hauteur, sans les
-/// construire : fausse d'un point, toute la liste se décale.
+import '../../../../core/nuit/gestes_nuit.dart';
+
+/// La carte d'un rendez-vous dans le calendrier.
 void main() {
-  setUp(
-    () => ClubIdentity.set(
-      name: 'Étoile Sportive de Valbrume-Tilleuls',
-      shortName: 'ESV',
-    ),
-  );
-  tearDown(ClubIdentity.reset);
+  const adresse = 'INP - 223 Rue des Arts - 31670 - Labège';
 
-  HistoricalMatchResult match({
-    String adversaire = 'FC Pont-Merlan',
-    String? adresse,
-    bool chez = true,
-    bool heure = true,
-    int nous = 3,
-  }) =>
-      HistoricalMatchResult(
-        id: 'h',
-        date: DateTime.utc(2026, 5, 17, 8),
-        opponentName: adversaire,
-        ownScore: nous,
-        opponentScore: 1,
-        isHome: chez,
-        hasTime: heure,
-        matchType: 'championnat',
-        championshipRound: 22,
-        address: adresse,
-      );
-
-  const longue = 'Stade municipal des Grands Peupliers, 12 bis chemin de la '
-      'Vieille Rivière, bâtiment B';
-
-  for (final largeur in [300.0, 340.0, 370.0, 740.0]) {
-    for (final echelle in [1.0, 1.3, 1.6, 2.0]) {
-      testWidgets('la hauteur annoncée est celle affichée ($largeur, $echelle)',
-          (tester) async {
-        tester.view
-          ..physicalSize = const Size(900, 6000)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        final textScaler = TextScaler.linear(echelle);
-        final m = CalendarMesuresNuit(largeur: largeur, echelle: textScaler);
-        late List<CalendarCarteNuit> cartes;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: MediaQuery(
-              data: MediaQueryData(textScaler: textScaler),
-              child: Scaffold(
-                body: Builder(
-                  builder: (context) {
-                    cartes = [
-                      for (final h in [
-                        match(),
-                        match(adresse: 'Stade des Tilleuls'),
-                        match(
-                          adversaire: 'Olympique de Saint-Aubin-les-Tilleuls',
-                          adresse: longue,
-                          chez: false,
-                          nous: 0,
-                        ),
-                        match(heure: false),
-                      ])
-                        HistoricalMatchCard(match: h).carte(context),
-                      CalendarFeedEventCard(
-                        isAdmin: true,
-                        event: ClubEvent(
-                          id: 'e',
-                          seasonId: 's',
-                          title: 'Repas du club et remise des trophées',
-                          startsAt: DateTime.utc(2027, 1, 23, 18, 30),
-                          location: longue,
-                          createdBy: 'x',
-                        ),
-                      ).carte(),
-                    ];
-                    return SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          for (final c in cartes)
-                            SizedBox(width: largeur, child: c),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+  Future<void> montre(
+    WidgetTester t, {
+    String chez = 'Les Tilleuls',
+    String loin = 'FC Booster',
+    bool nousAGauche = true,
+    (int, int)? score,
+    String? lieu,
+    CalendarGenreNuit genre = CalendarGenreNuit.championnat,
+  }) async {
+    await vraiePolice(t);
+    t.view.physicalSize = const Size(375, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: CalendarCarteNuit(
+              ligne: CalendarCompactRow(
+                surface: Colors.black,
+                border: Colors.white,
+                when: DateTime.utc(2027, 1, 10, 9),
+                title: '$chez - $loin',
+                homeName: chez,
+                awayName: loin,
+                address: lieu,
               ),
+              genre: genre,
+              type: 'Championnat',
+              nousAGauche: nousAGauche,
+              score: score,
             ),
           ),
-        );
-        expect(tester.takeException(), isNull);
-        for (final (i, c) in cartes.indexed) {
-          expect(
-            tester.getSize(find.byWidget(c)).height,
-            moreOrLessEquals(c.hauteur(m), epsilon: .01),
-            reason: 'carte $i',
-          );
-        }
-      });
-    }
+        ),
+      ),
+    );
   }
+
+  testWidgets('le lecteur d’écran annonce victoire, défaite ou nul', (t) async {
+    final lecteur = t.ensureSemantics();
+    for (final (score, mot) in [
+      ((3, 1), '3 – 1, Victoire'),
+      ((1, 3), '1 – 3, Défaite'),
+      ((2, 2), '2 – 2, Nul'),
+    ]) {
+      await montre(t, score: score);
+      expect(find.bySemanticsLabel(RegExp(mot)), findsOneWidget);
+    }
+    // À l'extérieur, le score suit l'ordre des noms.
+    await montre(t, score: (3, 1), nousAGauche: false);
+    expect(find.bySemanticsLabel(RegExp('1 – 3, Victoire')), findsOneWidget);
+    lecteur.dispose();
+  });
+
+  testWidgets('seul notre club porte son écusson, de son côté', (t) async {
+    await montre(t, score: (3, 4));
+    final ecusson = find.byType(Image);
+    expect(ecusson, findsOneWidget);
+    expect(
+      t.getCenter(ecusson).dx,
+      lessThan(t.getCenter(find.text('3 – 4')).dx),
+    );
+    await montre(t, score: (3, 4), nousAGauche: false);
+    expect(
+      t.getCenter(ecusson).dx,
+      greaterThan(t.getCenter(find.text('4 – 3')).dx),
+    );
+  });
+
+  testWidgets('un nom très long est écrit en entier', (t) async {
+    const long = 'Racing Club Toulouse Métropole Saint-Agne';
+    await montre(t, loin: long);
+    final nom = t.widget<Text>(find.text(long));
+    expect(nom.maxLines, isNull);
+    expect(nom.overflow, isNull);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('l’adresse s’affiche quand elle est connue, et s’ouvre',
+      (t) async {
+    await montre(t);
+    expect(find.byIcon(NuitIcones.locationOn), findsNothing);
+
+    await montre(t, lieu: adresse);
+    await t.tap(find.text(adresse));
+    await t.pumpAndSettle();
+    expect(find.text('Adresse du match'), findsOneWidget);
+  });
 }

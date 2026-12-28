@@ -8,6 +8,8 @@ import 'package:petit_filet/features/badges/domain/badge_admin_access.dart';
 import 'package:petit_filet/features/badges/presentation/armoire_page.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// Les emblèmes « En progression » prennent la hauteur du texte voisin. Un
 /// texte long ou agrandi les faisait grossir sans fin : l'emblème mangeait la
 /// carte et le texte tombait à une lettre par ligne.
@@ -18,6 +20,7 @@ void main() {
     required double textScale,
     String longDescription = '',
   }) async {
+    await vraiePolice(tester);
     tester.view.physicalSize = Size(width, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

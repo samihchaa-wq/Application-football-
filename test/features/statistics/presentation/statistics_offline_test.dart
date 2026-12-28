@@ -7,7 +7,7 @@ import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/team_statistics_panel.dart';
 
-/// Statistiques ouvertes sans réseau : « Hors ligne » au lieu d'un écran
+/// Statistiques ouvertes sans réseau : « Pas de connexion » au lieu d'un écran
 /// vide, puis nouvelle lecture au retour du réseau.
 void main() {
   testWidgets('hors ligne, l’équipe affiche un message puis se relit',
@@ -36,13 +36,13 @@ void main() {
 
     online.add(false);
     await tester.pump();
-    expect(find.textContaining('Hors ligne'), findsOneWidget);
+    expect(find.textContaining('Pas de connexion'), findsOneWidget);
     expect(reads, 1);
 
     online.add(true);
     await tester.pump();
     await tester.pump();
-    expect(find.textContaining('Hors ligne'), findsNothing);
+    expect(find.textContaining('Pas de connexion'), findsNothing);
     expect(reads, 2);
   });
 }

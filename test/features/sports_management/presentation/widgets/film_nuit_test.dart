@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
@@ -35,11 +34,7 @@ final _onze = [
 
 /// La vidéo de la compo du nouveau design.
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() {
-    NouveauDesign.regle(actif: false);
-    TerrainNuit.enFilm.value = false;
-  });
+  tearDown(() => TerrainNuit.enFilm.value = false);
 
   Future<void> ouvre(
     WidgetTester t, {
@@ -163,6 +158,8 @@ void main() {
 
   testWidgets('« Passer » rend la page tout de suite', (t) async {
     await ouvre(t);
+    // Pas de coach présent, pas d'écran « Coach ».
+    expect(film(t).moments.keys, isNot(contains('Coach')));
     await t.pump(const Duration(milliseconds: 50));
     film(t).arrete(1.9);
     await t.pump();

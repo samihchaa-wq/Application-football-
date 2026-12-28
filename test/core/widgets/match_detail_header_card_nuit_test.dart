@@ -5,9 +5,6 @@ import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> montre(WidgetTester t, MatchDetailHeaderCard carte) =>
       t.pumpWidget(
         MaterialApp(
@@ -62,5 +59,49 @@ void main() {
     expect(t.widget<Text>(find.text('3')).style!.color, NuitCouleurs.gagne);
     await t.tap(find.text('Voter pour l’Homme du match'));
     expect(vote, 1);
+  });
+
+  testWidgets('un nom très long est écrit en entier, jamais coupé', (t) async {
+    const long = 'Association Sportive Rouffiac Tolosan Football Club Loisir '
+        'Vétérans du Dimanche Matin';
+    await montre(
+      t,
+      MatchDetailHeaderCard(
+        homeName: long,
+        awayName: 'Les Tilleuls',
+        ownIsHome: false,
+        kickoffAt: DateTime.utc(2027, 1, 10, 9),
+        typeLabel: 'Championnat · J12',
+        address: 'Complexe sportif municipal Jean Bouin - 12 avenue '
+            'des Sports - Bâtiment B - 31130 - Balma',
+      ),
+    );
+    for (final text in t.widgetList<Text>(find.byType(Text))) {
+      expect(text.overflow, isNot(TextOverflow.ellipsis), reason: text.data);
+      expect(text.maxLines, isNull, reason: text.data);
+    }
+    final nom = find.byWidgetPredicate(
+      (w) => w is Text && w.semanticsLabel == long,
+    );
+    expect(t.widget<Text>(nom).data!.replaceAll('\n', ' '), long);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('seul notre club porte son écusson, de son côté', (t) async {
+    await montre(
+      t,
+      MatchDetailHeaderCard(
+        homeName: 'Montcornu',
+        awayName: 'Les Tilleuls',
+        ownIsHome: false,
+        kickoffAt: DateTime.utc(2027, 1, 10, 9),
+      ),
+    );
+    final ecusson = find.byType(Image);
+    expect(ecusson, findsOneWidget);
+    expect(
+      t.getCenter(ecusson).dx,
+      greaterThan(t.getCenter(find.text('VS')).dx),
+    );
   });
 }

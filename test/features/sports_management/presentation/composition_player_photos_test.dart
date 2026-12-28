@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -37,7 +38,7 @@ void main() {
           expect(_photoOf(tester, 'Alex'), 'https://photos.test/p1.jpg');
           expect(_photoOf(tester, 'Bruno'), 'https://photos.test/p2.jpg');
 
-          await _tap(tester, OutlinedButton, 'Simuler une composition');
+          await _tap(tester, BoutonHautNuit, 'Simuler une composition');
           await tester.pump(const Duration(seconds: 5));
           await _pumpFrames(tester);
 

@@ -2,7 +2,6 @@
 // ils tombent. Les hauteurs sont celles de la maquette.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -51,9 +50,6 @@ Finder _dessin(String repere) => find.descendant(
 }
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> pose(
     WidgetTester t,
     MatchCompositionEntry joueur, {

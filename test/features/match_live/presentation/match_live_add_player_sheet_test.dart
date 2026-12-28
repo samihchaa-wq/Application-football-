@@ -7,6 +7,8 @@ import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.d
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_add_player_sheet.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 void main() {
   testWidgets('ajoute un joueur de l’effectif sur le banc', (tester) async {
     final repo = _FakeRepo();
@@ -50,6 +52,9 @@ void main() {
     expect(find.text('Sélectionne un invité ou renseigne son prénom.'),
         findsOneWidget);
 
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Max');
     await tester.pump();
     await tester.tap(find.text('Ajouter au banc'));
@@ -74,15 +79,7 @@ void main() {
     expect(find.text('Ajouter un joueur'), findsOneWidget);
     expect(find.text('Joueur ajouté directement sur le banc.'), findsNothing);
     // La fenêtre peut être refermée : le bouton redevient actif.
-    expect(
-      tester
-          .widget<FilledButton>(find.ancestor(
-            of: find.text('Ajouter au banc'),
-            matching: find.byType(FilledButton),
-          ))
-          .onPressed,
-      isNotNull,
-    );
+    expect(repond(tester, bouton('Ajouter au banc')), isTrue);
   });
 
   testWidgets('lecture des joueurs impossible : bouton Réessayer', (

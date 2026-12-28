@@ -27,7 +27,6 @@ void main() {
       );
 
       expect(find.byType(MatchLiveTab), findsOneWidget);
-      expect(find.byType(UpcomingMatchFixtureHeader), findsOneWidget);
       expect(find.text('Info'), findsOneWidget);
       expect(find.text('Effectif'), findsOneWidget);
       expect(find.text('Compo'), findsOneWidget);

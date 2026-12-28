@@ -6,6 +6,8 @@ import 'package:petit_filet/features/season_wrapped/data/season_wrapped_reposito
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_page.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// La dernière page du bilan porte le bouton de partage sur toute la largeur.
 /// Toucher sa moitié gauche doit partager, pas revenir à la page d'avant.
 void main() {
@@ -36,12 +38,12 @@ void main() {
     await tester.pump();
     await tester.pump();
     for (var i = 0; i < 30; i += 1) {
-      if (find.text('PARTAGER MON ANNÉE').evaluate().isNotEmpty) break;
+      if (find.text('Partager mon année').evaluate().isNotEmpty) break;
       await tester.tapAt(const Offset(300, 400));
       await tester.pump();
       await tester.pump();
     }
-    expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
+    expect(find.text('Partager mon année'), findsOneWidget);
   }
 
   for (final (nom, part) in [
@@ -52,10 +54,7 @@ void main() {
     testWidgets('toucher le bouton de partage $nom partage', (tester) async {
       await openLastPage(tester);
       final button = tester.getRect(
-        find.ancestor(
-          of: find.text('PARTAGER MON ANNÉE'),
-          matching: find.byWidgetPredicate((w) => w is FilledButton),
-        ),
+        bouton('Partager mon année'),
       );
       await tester.tapAt(
         Offset(button.left + button.width * part, button.center.dy),
@@ -63,8 +62,8 @@ void main() {
       await tester.pump();
       // La page n'a pas changé, et une seconde fiche est dessinée hors écran
       // pour être photographiée.
-      expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
-      expect(find.byType(SeasonWrappedFullShareSheet), findsNWidgets(2));
+      expect(find.text('Partager mon année'), findsOneWidget);
+      expect(find.byType(FicheAnneeNuit), findsNWidgets(2));
     });
   }
 }

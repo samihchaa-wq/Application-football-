@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// Écran Profil, avec un faux dépôt de comptes : ce qui est enregistré, ce
 /// qui est refusé avant tout envoi, et ce que voit le joueur dans chaque cas.
 void main() {
@@ -38,10 +40,11 @@ void main() {
     await tester.pump();
   }
 
-  Finder field(String label) =>
-      find.widgetWithText(TextField, label, skipOffstage: false);
+  Finder field(String label) => champ(label);
 
+  // Le bouton n'apparaît qu'une fois quelque chose changé.
   Future<void> save(WidgetTester tester) async {
+    await tester.pump();
     final button = find.text('Enregistrer les modifications');
     await tester.ensureVisible(button);
     await tester.tap(button);
@@ -87,13 +90,11 @@ void main() {
       ),
     );
     await tester.pump();
+    await vraiePolice(tester);
+    await tester.enterText(champ('Prénom'), 'Karima');
+    await tester.pump();
 
     final label = find.text('Enregistrer les modifications');
-    await tester.scrollUntilVisible(
-      label,
-      150,
-      scrollable: find.byType(Scrollable).first,
-    );
     expect(tester.getRect(label).right, lessThan(320));
   });
 
@@ -172,13 +173,13 @@ void main() {
     repository.failProfileUpdate = true;
     await pumpProfile(tester);
 
+    await tester.enterText(field('Prénom'), 'Karima');
     await save(tester);
 
     expect(repository.savedProfiles, hasLength(1));
-    // Le bandeau de l'écran et le message de confirmation disent l'échec.
     expect(
       find.text('Le profil n’a pas pu être enregistré.'),
-      findsNWidgets(2),
+      findsOneWidget,
     );
     expect(find.text('Profil enregistré.'), findsNothing);
   });
@@ -192,9 +193,9 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
 
-    final password = find.widgetWithText(TextField, 'Nouveau mot de passe');
-    final confirmation = find.widgetWithText(TextField, 'Confirmation');
-    final submit = find.widgetWithText(FilledButton, 'Modifier');
+    final password = champ('Nouveau mot de passe');
+    final confirmation = champ('Confirmation');
+    final submit = bouton('Modifier');
 
     await tester.enterText(password, 'court');
     await tester.enterText(confirmation, 'court');
@@ -224,10 +225,10 @@ void main() {
     // Tant que la saisie est refusée, rien n'est envoyé et la fenêtre reste
     // ouverte.
     expect(repository.updatedPasswords, isEmpty);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(bouton('Modifier'), findsOneWidget);
 
     // Refus du serveur : la fenêtre le dit et garde la saisie.
-    final current = find.widgetWithText(TextField, 'Mot de passe actuel');
+    final current = champ('Mot de passe actuel');
     repository.currentPassword = 'AncienMotDePasse1';
     await tester.enterText(current, 'Faux');
     await tester.tap(submit);
@@ -242,7 +243,7 @@ void main() {
     await tester.enterText(current, 'AncienMotDePasse1');
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(bouton('Modifier'), findsNothing);
     expect(find.text('Mot de passe modifié.'), findsOneWidget);
     expect(repository.updatedPasswords, ['GrandePhrase2026']);
   });

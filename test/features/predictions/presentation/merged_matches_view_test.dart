@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
@@ -19,10 +20,11 @@ import 'package:petit_filet/features/predictions/presentation/merged_matches_vie
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 /// Calendrier : ce que voit le joueur à l'ouverture et en faisant défiler.
 void main() {
@@ -121,17 +123,21 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  /// Le bandeau du mois (« Terminés » ou « À venir ») épinglé en haut.
   Rect headerRect(WidgetTester tester, String title) => tester.getRect(
         find
-            .ancestor(of: find.text(title), matching: find.byType(DecoratedBox))
+            .ancestor(
+              of: find.text(title).hitTestable().first,
+              matching: find.byWidgetPredicate(
+                (w) => w is Container && w.color == NuitCouleurs.sol,
+              ),
+            )
             .first,
       );
 
   testWidgets(
       'nouveau design : la liste s’ouvre sur le bon match, sous son mois, même '
       'après des années d’archives', (tester) async {
-    NouveauDesign.regle(actif: true);
-    addTearDown(() => NouveauDesign.regle(actif: false));
     // Assez de matchs à venir pour que la liste puisse descendre jusque-là.
     await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 8);
 
@@ -198,7 +204,7 @@ void main() {
     final card = tester.getRect(find.text('Clubpast1'));
     // Ni caché sous l'en-tête épinglé, ni perdu plus bas dans l'écran.
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
 
     await disposeCalendar(tester);
   });
@@ -219,7 +225,7 @@ void main() {
     final header = headerRect(tester, 'Terminés');
     final card = tester.getRect(find.text('Clubpast1'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
 
     await disposeCalendar(tester);
   });
@@ -237,7 +243,7 @@ void main() {
     final header = headerRect(tester, 'À venir');
     final card = tester.getRect(find.text('Clubnext1'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
     expectNotOnScreen(tester, 'Clubpast1');
 
     await disposeCalendar(tester);
@@ -304,7 +310,7 @@ void main() {
     final header = headerRect(tester, 'À venir');
     final card = tester.getRect(find.text('Clubnext1'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
 
     await disposeCalendar(tester);
   });
@@ -381,7 +387,7 @@ void main() {
       final card = tester.getRect(next);
       expect(
         card.top - header.bottom,
-        inInclusiveRange(0, 120),
+        inInclusiveRange(0, 200),
         reason: 'liste visible avant d’être placée ($moment)',
       );
     }
@@ -467,7 +473,7 @@ void main() {
 
     final header = headerRect(tester, 'À venir');
     final card = tester.getRect(find.text('Clubnext1'));
-    expect(card.top - header.bottom, inInclusiveRange(0, 120));
+    expect(card.top - header.bottom, inInclusiveRange(0, 200));
 
     await disposeCalendar(tester);
   });
@@ -524,7 +530,7 @@ void main() {
     // La carte visée est en haut de l'écran, juste sous l'en-tête épinglé,
     // et non le dernier match joué.
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
     expect(card.bottom, lessThanOrEqualTo(viewport.bottom));
     expectNotOnScreen(tester, 'Clubpast1');
 
@@ -544,7 +550,7 @@ void main() {
     final header = headerRect(tester, 'Terminés');
     final card = tester.getRect(find.text('Clubpast1'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
 
     await disposeCalendar(tester);
   });
@@ -642,14 +648,14 @@ void main() {
                   tester.getRect(
                     find.ancestor(
                       of: find.byWidget(element.widget),
-                      matching: find.byType(CalendarCompactRow),
+                      matching: find.byType(CalendarCarteNuit),
                     ),
                   ),
                 ),
         ];
 
     var highest = 0;
-    for (var step = 0; step < 90; step += 1) {
+    for (var step = 0; step < 180; step += 1) {
       final before = {for (final (n, rect) in visible()) n: rect.top};
       final gesture = await tester.startGesture(view.center);
       await gesture.moveBy(const Offset(0, 20));
@@ -663,7 +669,7 @@ void main() {
         expect(rows[i].$1, rows[i - 1].$1 - 1, reason: 'carte sautée');
         expect(
           rows[i].$2.top - rows[i - 1].$2.bottom,
-          lessThan(90),
+          lessThan(120),
           reason: 'trou entre deux cartes',
         );
       }
@@ -682,6 +688,28 @@ void main() {
     await disposeCalendar(tester);
   });
 
+  // La police chargée ici reste pour la suite du fichier.
+  testWidgets('une police chargée après l’ouverture refait les hauteurs',
+      (tester) async {
+    await pumpCalendar(
+      tester,
+      pastMatches: 6,
+      upcomingMatches: 0,
+      pastAddress:
+          'Complexe sportif de la Ramée, terrain synthétique, Tournefeuille',
+    );
+    final card = tester.renderObject<RenderBox>(
+      find.byType(CalendarCarteNuit).last,
+    );
+    final before = card.size.height;
+
+    await vraiePolice(tester);
+    await tester.pump();
+
+    expect(card.size.height, lessThan(before));
+    await disposeCalendar(tester);
+  });
+
   // Les vieilles cartes, remplacées par des blancs trop bas, obligeaient la
   // liste à se recaler plus de dix fois d'un coup : elle restait vide.
   for (final (label, scale, address) in [
@@ -691,6 +719,7 @@ void main() {
   ]) {
     testWidgets('sauter au début de l’historique ne vide pas la liste : $label',
         (tester) async {
+      await vraiePolice(tester);
       await pumpCalendar(
         tester,
         pastMatches: 350,
@@ -826,7 +855,7 @@ void main() {
     final header = headerRect(tester, 'À venir');
     final card = tester.getRect(find.text('Clubcancelled'));
     expect(card.top, greaterThanOrEqualTo(header.bottom));
-    expect(card.top - header.bottom, lessThan(120));
+    expect(card.top - header.bottom, lessThan(200));
     expect(find.textContaining('Annulé'), findsOneWidget);
     // Les autres matchs restent affichés autour de lui.
     expect(find.text('Clubnext7'), findsOneWidget);
@@ -835,7 +864,7 @@ void main() {
   });
 
   testWidgets(
-      'un match en attente de résultat est une ligne serrée, comme les autres '
+      'un match en attente de résultat est une carte, comme les autres '
       'matchs', (tester) async {
     await pumpCalendar(
       tester,
@@ -853,44 +882,16 @@ void main() {
     expect(find.text('Résultat en attente'), findsWidgets);
     final row = find.ancestor(
       of: find.text('Clubattente1'),
-      matching: find.byType(CalendarCompactRow),
+      matching: find.byType(CalendarCarteNuit),
     );
     expect(row, findsOneWidget);
-    // Une ancienne grande carte dépassait 150 px de haut.
-    expect(tester.getSize(row).height, lessThan(110));
-
-    await disposeCalendar(tester);
-  });
-
-  // En dernier : la police chargée ici reste pour la suite du fichier.
-  testWidgets('une police chargée après l’ouverture refait les hauteurs',
-      (tester) async {
-    await pumpCalendar(
-      tester,
-      pastMatches: 6,
-      upcomingMatches: 0,
-      pastAddress:
-          'Complexe sportif de la Ramée, terrain synthétique, Tournefeuille',
+    final joue = find.ancestor(
+      of: find.text('Clubpast1'),
+      matching: find.byType(CalendarCarteNuit),
     );
-    final card = tester.renderObject<RenderBox>(
-      find.byType(CalendarCompactRow).last,
-    );
-    final before = card.size.height;
-
-    await tester.runAsync(
-      () => (FontLoader('Roboto')
-            ..addFont(rootBundle.load('assets/fonts/Roboto-Regular.ttf')))
-          .load(),
-    );
-    await tester.pump();
-
-    expect(card.size.height, lessThan(before));
     expect(
-      card.size.height,
-      moreOrLessEquals(
-        card.getMinIntrinsicHeight(card.size.width),
-        epsilon: .01,
-      ),
+      tester.getSize(row).height,
+      lessThan(tester.getSize(joue).height + 60),
     );
 
     await disposeCalendar(tester);

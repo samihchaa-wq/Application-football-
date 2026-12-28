@@ -143,13 +143,8 @@ void main() {
       ),
     );
     expect(find.text('Essai gratuit terminé'), findsOneWidget);
-    expect(
-      find.text(
-        'Sans paiement, l’accès du club sera suspendu à partir du '
-        '03/12/2026. Les données sont conservées.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('3 décembre 2026'), findsOneWidget);
+    expect(find.textContaining('l’accès du club est suspendu'), findsOneWidget);
   });
 
   testWidgets('abonnement payé loin de l’échéance : aucune alerte', (
@@ -165,10 +160,7 @@ void main() {
       ),
     );
     expect(find.textContaining('Payé jusqu’au'), findsOneWidget);
-    expect(
-      find.byKey(const Key('club-subscription-suspension-warning')),
-      findsNothing,
-    );
+    expect(find.textContaining('l’accès du club est suspendu'), findsNothing);
   });
 
   testWidgets('échéance proche : rappel de renouvellement et de suspension', (
@@ -183,16 +175,8 @@ void main() {
         suspensionOn: end.add(const Duration(days: 15)),
       ),
     );
-    expect(
-      find.text(
-        'L’abonnement arrive à échéance : pense à le renouveler.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('club-subscription-suspension-warning')),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Pense à le renouveler.'), findsOneWidget);
+    expect(find.textContaining('l’accès du club est suspendu'), findsOneWidget);
   });
 
   testWidgets('année payée finie : jamais « Abonnement actif »', (
@@ -209,8 +193,10 @@ void main() {
     );
     expect(find.text('Abonnement terminé'), findsOneWidget);
     expect(find.text('Abonnement actif'), findsNothing);
-    expect(find.text('Règle une nouvelle année pour garder l’accès.'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Règle une nouvelle année pour garder l’accès.'),
+      findsOneWidget,
+    );
     expect(find.byType(CardPaymentButton), findsOneWidget);
   });
 
@@ -224,7 +210,7 @@ void main() {
         suspensionOn: DateTime(2026, 12, 3, 12),
       ),
     );
-    expect(find.byKey(const Key('support-contact-email')), findsOneWidget);
+
     expect(find.text('contact@petitfilet.fr'), findsOneWidget);
     expect(find.byKey(const Key('support-contact-button')), findsOneWidget);
   });

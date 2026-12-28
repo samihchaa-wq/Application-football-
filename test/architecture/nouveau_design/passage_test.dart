@@ -604,7 +604,6 @@ void main() {
   ]) {
     photographie('La bulle du dernier match$nom monte et devient sa fenêtre',
         (t) async {
-      if (!nouveau) return;
       await _accueil(t, _donnees(passe: passe));
       await t.ensureVisible(find.text(score));
       await t.pump();
@@ -653,7 +652,6 @@ void main() {
 
   photographie('Retour : la fenêtre redescend dans la bulle du dernier match',
       (t) async {
-    if (!nouveau) return;
     final depart = await _accueil(t, _donnees());
     final pelouse = t.element(find.byType(Pelouse));
     await t.ensureVisible(find.text('1 – 2'));
@@ -687,7 +685,6 @@ void main() {
 
   photographie('La couronne attend que la page soit posée pour tomber',
       (t) async {
-    if (!nouveau) return;
     await _accueil(t, _donnees(), hauteur: 1400);
     double vue() => t
         .widget<Opacity>(
@@ -720,7 +717,6 @@ void main() {
 
   photographie('Dernier match : sans ses données, il s’ouvre comme les autres',
       (t) async {
-    if (!nouveau) return;
     await _accueil(t, _donnees(lent: const Duration(minutes: 1)));
     await t.ensureVisible(find.text('Dernier match'));
     await t.pump();
@@ -731,7 +727,6 @@ void main() {
   });
 
   photographie('Dernier match : moins d’animations, aucun trajet', (t) async {
-    if (!nouveau) return;
     t.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -745,7 +740,6 @@ void main() {
 
   photographie('iPhone : le dernier match monte, sans autre glissement',
       (t) async {
-    if (!nouveau) return;
     await _accueil(t, _donnees(), iphone: true);
     await t.ensureVisible(find.text('Dernier match'));
     await t.pump();

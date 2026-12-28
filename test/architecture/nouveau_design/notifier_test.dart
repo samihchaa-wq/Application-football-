@@ -65,7 +65,7 @@ void main() {
     await t.tap(find.byKey(const Key('notification-send')));
     await attends(t);
     await photo(t, 'notifier-question');
-    if (!nouveau) return;
+
     question(t, 270);
     await t.tap(find.text('Annuler'));
     await attends(t);

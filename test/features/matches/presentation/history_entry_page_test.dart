@@ -1,3 +1,5 @@
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
+import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/features/matches/data/history_entry_repository.dart';
 import 'package:petit_filet/features/matches/domain/history_import_batch.dart';
 import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
@@ -6,24 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Fait défiler la liste du formulaire jusqu'à [finder].
-Future<void> reveal(
-  WidgetTester tester,
-  Finder finder, {
-  bool up = false,
-}) async {
-  await tester.scrollUntilVisible(
-    finder,
-    up ? -200 : 200,
-    scrollable: find
-        .descendant(
-          of: find.byType(ListView),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  await tester.pumpAndSettle();
-}
+import '../../../core/nuit/gestes_nuit.dart';
 
 void main() {
   late _FakeHistoryRepository repository;
@@ -60,20 +45,18 @@ void main() {
   testWidgets('petit téléphone, texte agrandi : le score reste dans son cadre',
       (tester) async {
     await pumpPage(tester, size: const Size(320, 568), textScale: 1.6);
-    final score = find.byKey(const Key('history-score-for'));
-    await reveal(tester, score);
+    final score = compteur('Buts, ${ClubIdentity.name}');
+    await tester.scrollUntilVisible(
+      score,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final add = find.descendant(
-      of: score,
-      matching: find.byTooltip('Ajouter'),
-    );
-    await tester.tap(add);
+    await tester.tap(plus(score));
     await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: score, matching: find.text('1')),
-      findsOneWidget,
-    );
+    expect(tester.widget<NuitCompteur>(score).valeur, 1);
   });
 
   testWidgets('sans adversaire, rien n’est envoyé', (tester) async {
@@ -110,54 +93,44 @@ void main() {
     await tester.pumpAndSettle();
 
     // Rien saisi : le retour sort sans question.
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.text('Ouvrir'), findsOneWidget);
 
-    // Une saisie : le retour demande confirmation, « Continuer » reste.
+    // Une saisie : le retour demande confirmation, « Rester » garde tout.
     await tester.tap(find.text('Ouvrir'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('history-opponent')), 'FC Un');
-    await tester.pageBack();
+    await choisitAdversaire(tester, 'FC Un');
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.text('Quitter sans enregistrer\u00A0?'), findsOneWidget);
-    await tester.tap(find.text('Continuer la saisie'));
+    await tester.tap(find.text('Rester'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('history-opponent')), findsOneWidget);
+    expect(find.byType(HistoryEntryPage), findsOneWidget);
   });
 
   testWidgets('saisie rapide : deux matchs à la suite, même effectif',
       (tester) async {
     await pumpPage(tester);
+    Future<void> touche(Finder quoi) async {
+      await tester.ensureVisible(quoi);
+      await tester.pumpAndSettle();
+      await tester.tap(quoi);
+      await tester.pumpAndSettle();
+    }
 
-    await tester.enterText(find.byKey(const Key('history-opponent')), 'FC Un');
-    await tester.tap(find.byKey(const Key('history-date')));
+    await choisitAdversaire(tester, 'FC Un');
+    await tester.tap(choix('Date'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Valider'));
+    await tester.tap(find.text('30'));
     await tester.pumpAndSettle();
-
-    // Score 1-0 : le bouton doit être dégagé de la barre d'action
-    // fixe en bas de l'écran sur un téléphone.
-    final scorePlus = find.descendant(
-      of: find.byKey(const Key('history-score-for')),
-      matching: find.byIcon(Icons.add),
-    );
-    await reveal(tester, scorePlus);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -120));
-    await tester.pumpAndSettle();
-    await tester.tap(scorePlus);
+    await tester.tap(find.textContaining('Choisir ').last);
     await tester.pumpAndSettle();
 
-    await reveal(tester, find.byKey(const ValueKey('history-present-p-bruno')));
-    await tester.tap(find.byKey(const ValueKey('history-present-p-bruno')));
-    await tester.pumpAndSettle();
-
-    await reveal(
-      tester,
-      find.byKey(const ValueKey('history-goals-plus-p-bruno')),
-    );
-    await tester.tap(find.byKey(const ValueKey('history-goals-plus-p-bruno')));
-    await tester.pumpAndSettle();
+    // Score 1-0.
+    await touche(plus(compteur('Buts, ${ClubIdentity.name}')));
+    await touche(find.byKey(const ValueKey('history-present-p-bruno')));
+    await touche(find.byKey(const ValueKey('history-goals-plus-p-bruno')));
 
     await tester.tap(find.byKey(const Key('history-save-next')));
     await tester.pumpAndSettle();
@@ -172,16 +145,10 @@ void main() {
     ]);
 
     // Le formulaire est prêt pour le suivant : adversaire vide, effectif gardé.
-    await reveal(tester, find.byKey(const Key('history-saved-count')),
-        up: true);
-    final opponentField = tester.widget<TextField>(
-      find.byKey(const Key('history-opponent')),
-    );
-    expect(opponentField.controller!.text, isEmpty);
-    expect(find.byKey(const Key('history-saved-count')), findsOneWidget);
+    expect(find.textContaining('Match contre FC Un ajouté.'), findsOneWidget);
+    expect(tester.widget<NuitChoix>(choix('Adversaire')).valeur, isEmpty);
 
-    await tester.enterText(
-        find.byKey(const Key('history-opponent')), 'FC Deux');
+    await choisitAdversaire(tester, 'FC Deux');
     await tester.tap(find.byKey(const Key('history-save')));
     await tester.pumpAndSettle();
 

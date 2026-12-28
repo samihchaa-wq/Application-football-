@@ -1,3 +1,6 @@
+import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -13,6 +16,23 @@ import 'package:go_router/go_router.dart';
 
 /// Fiche joueur : son adresse, le lien posé sur les noms du module
 /// Statistiques et ce qu'elle affiche à partir des chiffres reçus.
+/// Ce que la case [nom] dit de son rang au club.
+String rangDe(WidgetTester tester, String nom) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: find
+            .ancestor(
+                of: find.text(nom).first, matching: find.byType(Container))
+            .first,
+        matching: find.byType(Text),
+      ),
+    )
+    .last
+    .data!;
+
+/// Le choix [nom] du graphique « Évolution ».
+Finder evolutionDe(String nom) => find.widgetWithText(NuitTuile, nom);
+
 void main() {
   group('adresse de la fiche', () {
     test('un joueur sans compte se retrouve par son nom et son poste', () {
@@ -283,15 +303,15 @@ void main() {
 
       // Les six statistiques, dans l'ordre demandé, sur deux lignes de trois.
       final labels = [
-        'MATCHS',
-        'VICTOIRES',
-        'BUTS',
-        'PASSES D.',
-        'HOMME DU MATCH',
-        'BUTS / MATCH',
+        'Matchs',
+        'Victoires',
+        'Buts',
+        'Passes décisives',
+        'Homme du match',
+        'Buts par match',
       ];
       final positions = [
-        for (final label in labels) tester.getCenter(find.text(label)),
+        for (final label in labels) tester.getCenter(find.text(label).first),
       ];
       for (final row in [positions.sublist(0, 3), positions.sublist(3)]) {
         expect(row[0].dx, lessThan(row[1].dx));
@@ -300,25 +320,25 @@ void main() {
       expect(positions[3].dy, greaterThan(positions[0].dy));
 
       // Un rang au club sous chaque statistique, et une couleur de podium :
-      // 1er en matchs (or), 2e en buts derrière Léo (argent), 3e en passes
-      // (bronze), 4e en HDM (blanc).
+      // or, argent, bronze, puis gris à partir du 4e.
       Color colorOf(String value) =>
           tester.widget<Text>(find.text(value)).style!.color!;
-      expect(colorOf('14'), const Color(0xFFB8860B));
-      expect(colorOf('11'), const Color(0xFF7D8896));
-      expect(colorOf('6'), const Color(0xFFA9652A));
-      expect(colorOf('4'), AppTheme.textPrimary);
-      expect(find.text('3e du club'), findsOneWidget);
-      expect(find.text('4e du club'), findsOneWidget);
+      final couleurs = {
+        for (final rang in ['1er', '2e', '3e', '4e'])
+          tester.widget<Text>(find.text('$rang du club').first).style!.color!,
+      };
+      expect(couleurs, hasLength(4));
+      expect(colorOf('4e du club'), NuitCouleurs.gris);
       expect(find.text('0,79'), findsOneWidget);
 
       expect(find.text('FC Les Lilas'), findsOneWidget);
-      expect(find.text('4-1'), findsOneWidget);
-      expect(find.text('0-5'), findsOneWidget);
-      expect(find.text('5-0'), findsNothing);
-      expect(find.text('👑'), findsOneWidget);
+      expect(find.text('4 – 1'), findsOneWidget);
+      expect(find.text('0 – 5'), findsOneWidget);
+      expect(find.text('5 – 0'), findsNothing);
+      expect(find.text('Homme du match'), findsNWidgets(2));
+      expect(find.byType(DessinNuit), findsWidgets);
       // Joueur sans compte : pas de module Badges.
-      expect(find.text('BADGES'), findsNothing);
+      expect(find.text('Badges'), findsNothing);
     });
 
     testWidgets('petit téléphone : le type et le lieu d’un match tiennent',
@@ -338,7 +358,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Extérieur'), findsOneWidget);
+      expect(find.text('Championnat, extérieur'), findsOneWidget);
     });
 
     testWidgets('toucher un match ouvre sa fiche, le retour ramène ici',
@@ -401,7 +421,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('DERNIERS MATCHS'), findsOneWidget);
+      expect(find.text('Derniers matchs'), findsOneWidget);
     });
 
     testWidgets('une valeur nulle ne donne ni rang ni podium', (tester) async {
@@ -422,14 +442,8 @@ void main() {
       );
 
       // Personne n'a de passe ni de HDM : aucun « 1er du club » à la clé.
-      final hdmTile = find.ancestor(
-        of: find.text('HOMME DU MATCH'),
-        matching: find.byType(Column),
-      );
-      expect(
-        find.descendant(of: hdmTile.first, matching: find.text('–')),
-        findsOneWidget,
-      );
+      expect(rangDe(tester, 'Homme du match'), 'Pas classé');
+      expect(rangDe(tester, 'Passes décisives'), 'Pas classé');
     });
 
     testWidgets('le module Badges liste les badges gagnés', (tester) async {
@@ -482,8 +496,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('BADGES'), findsOneWidget);
-      expect(find.text('Buteur'), findsOneWidget);
+      expect(find.text('Badges'), findsOneWidget);
+      expect(find.text('Buteur'), findsWidgets);
     });
 
     testWidgets('une période sans match le dit au lieu d’afficher des zéros',
@@ -546,23 +560,11 @@ void main() {
         ),
       );
 
-      String rankLine(String label) {
-        final tile = find
-            .ancestor(of: find.text(label), matching: find.byType(Column))
-            .first;
-        return tester
-            .widgetList<Text>(
-              find.descendant(of: tile, matching: find.byType(Text)),
-            )
-            .last
-            .data!;
-      }
-
-      expect(rankLine('VICTOIRES'), '1er du club');
-      expect(rankLine('BUTS / MATCH'), '1er du club');
+      expect(rangDe(tester, 'Victoires'), '1er du club');
+      expect(rangDe(tester, 'Buts par match'), '1er du club');
     });
 
-    testWidgets('sous le seuil de matchs, les moyennes affichent N/A',
+    testWidgets('sous le seuil de matchs, les moyennes ne sont pas classées',
         (tester) async {
       await pumpPage(
         tester,
@@ -580,9 +582,9 @@ void main() {
         ),
       );
 
-      // La valeur reste affichée ; seul le rang devient N/A.
+      // La valeur reste affichée ; seul le rang disparaît.
       expect(find.text('100 %'), findsOneWidget);
-      expect(find.text('N/A'), findsNWidgets(2));
+      expect(find.text('Moins de 5 matchs'), findsNWidgets(2));
     });
 
     testWidgets('un membre qui ne joue pas n’a pas de fiche', (tester) async {
@@ -638,21 +640,21 @@ void main() {
         );
 
         // Une seule saison par onglet : pas d'évolution hors Carrière.
-        expect(find.text('ÉVOLUTION'), findsNothing);
+        expect(find.text('Évolution'), findsNothing);
 
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
 
-        expect(find.text('ÉVOLUTION'), findsOneWidget);
+        expect(find.text('Évolution'), findsOneWidget);
         // Les saisons manquées apparaissent, vides, à leur place.
         final xs = [
           for (final label in [
-            '21-22',
-            '22-23',
-            '23-24',
-            '24-25',
-            '25-26',
-            '26-27',
+            '2021-2022',
+            '2022-2023',
+            '2023-2024',
+            '2024-2025',
+            '2025-2026',
+            '2026-2027',
           ])
             tester.getCenter(find.text(label)).dx,
         ];
@@ -660,27 +662,27 @@ void main() {
         expect(xs.toSet(), hasLength(6));
 
         // Un joueur de champ voit d'abord ses buts.
-        expect(colorOf(tester, '53'), const Color(0xFFB8860B));
-        expect(colorOf(tester, '40'), AppTheme.textSecondary);
+        expect(colorOf(tester, '53'), orNuit);
+        expect(colorOf(tester, '40'), NuitCouleurs.encre);
         expect(find.text('7'), findsOneWidget);
-        expect(find.text('Saison 2026-2027 en cours.'), findsOneWidget);
+        expect(find.text('en cours'), findsOneWidget);
 
-        await tester.tap(find.text('HDM'));
+        await tester.tap(evolutionDe('Homme du match'));
         await tester.pumpAndSettle();
-        expect(colorOf(tester, '12'), const Color(0xFFB8860B));
+        expect(colorOf(tester, '12'), orNuit);
         expect(find.text('53'), findsNothing);
 
         // Une moyenne sur moins de cinq matchs ne prend pas l'or ; une saison
         // sans match n'a pas de valeur.
-        await tester.tap(find.text('% Victoires'));
+        await tester.tap(evolutionDe('Victoires'));
         await tester.pumpAndSettle();
-        expect(colorOf(tester, '77 %'), const Color(0xFFB8860B));
-        expect(colorOf(tester, '76 %'), AppTheme.textSecondary);
-        expect(colorOf(tester, '75 %'), AppTheme.textSecondary);
+        expect(colorOf(tester, '77 %'), orNuit);
+        expect(colorOf(tester, '76 %'), NuitCouleurs.encre);
+        expect(colorOf(tester, '75 %'), NuitCouleurs.encre);
         final card = find
             .ancestor(
-              of: find.text('ÉVOLUTION'),
-              matching: find.byType(Container),
+              of: find.text('Évolution'),
+              matching: find.byType(NuitBulle),
             )
             .first;
         expect(
@@ -705,19 +707,19 @@ void main() {
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('% Victoires'));
+        await tester.tap(evolutionDe('Victoires'));
         await tester.pumpAndSettle();
-        expect(colorOf(tester, '100 %'), AppTheme.textSecondary);
-        expect(colorOf(tester, '50 %'), const Color(0xFFB8860B));
+        expect(colorOf(tester, '100 %'), NuitCouleurs.encre);
+        expect(colorOf(tester, '50 %'), orNuit);
 
-        await tester.tap(find.text('Buts / match'));
+        await tester.tap(evolutionDe('Buts par match'));
         await tester.pumpAndSettle();
-        expect(colorOf(tester, '2,00'), AppTheme.textSecondary);
-        expect(colorOf(tester, '1,60'), const Color(0xFFB8860B));
+        expect(colorOf(tester, '2,00'), NuitCouleurs.encre);
+        expect(colorOf(tester, '1,60'), orNuit);
 
-        await tester.tap(find.text('Matchs'));
+        await tester.tap(evolutionDe('Matchs'));
         await tester.pumpAndSettle();
-        expect(colorOf(tester, '25'), const Color(0xFFB8860B));
+        expect(colorOf(tester, '25'), orNuit);
       });
 
       testWidgets('beaucoup de saisons : la plus récente reste visible',
@@ -734,8 +736,8 @@ void main() {
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
 
-        expect(find.text('26-27').hitTestable(), findsOneWidget);
-        expect(find.text('13-14').hitTestable(), findsNothing);
+        expect(find.text('2026-2027').hitTestable(), findsOneWidget);
+        expect(find.text('2013-2014').hitTestable(), findsNothing);
       });
 
       testWidgets('une seule saison : pas de graphique', (tester) async {
@@ -749,7 +751,7 @@ void main() {
         );
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
-        expect(find.text('ÉVOLUTION'), findsNothing);
+        expect(find.text('Évolution'), findsNothing);
       });
 
       testWidgets(
@@ -768,8 +770,8 @@ void main() {
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
         expect(calls, 1);
-        expect(find.text('ÉVOLUTION'), findsNothing);
-        expect(find.text('BILAN'), findsOneWidget);
+        expect(find.text('Évolution'), findsNothing);
+        expect(find.text('Bilan'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 
@@ -790,21 +792,29 @@ void main() {
         // 9 buts deux fois.
         expect(
           tester
-              .widgetList<Text>(find.text('9'))
+              .widgetList<Text>(
+                find.descendant(
+                  of: find.ancestor(
+                    of: find.text('Évolution'),
+                    matching: find.byType(NuitBulle),
+                  ),
+                  matching: find.text('9'),
+                ),
+              )
               .map((t) => t.style!.color)
               .toSet(),
-          {const Color(0xFFB8860B)},
+          {orNuit},
         );
 
         // 24/31 = 77,4 % et 17/22 = 77,3 % s'affichent tous deux « 77 % ».
-        await tester.tap(find.text('% Victoires'));
+        await tester.tap(evolutionDe('Victoires'));
         await tester.pumpAndSettle();
         expect(
           tester
               .widgetList<Text>(find.text('77 %'))
               .map((t) => t.style!.color)
               .toList(),
-          [const Color(0xFFB8860B), const Color(0xFFB8860B)],
+          [orNuit, orNuit],
         );
       });
 
@@ -826,17 +836,17 @@ void main() {
         );
         await tester.tap(find.text('Carrière'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('HDM'));
+        await tester.tap(evolutionDe('Homme du match'));
         await tester.pumpAndSettle();
         expect(find.text('12'), findsOneWidget);
 
         await tester.tap(find.text('Saison'));
         await tester.pumpAndSettle();
-        expect(find.text('ÉVOLUTION'), findsNothing);
+        expect(find.text('Évolution'), findsNothing);
         await tester.tap(find.text('Carrière'));
         await tester.pump();
         // Déjà là au premier affichage : la page ne saute pas.
-        expect(find.text('ÉVOLUTION'), findsOneWidget);
+        expect(find.text('Évolution'), findsOneWidget);
         await tester.pumpAndSettle();
         expect(find.text('12'), findsOneWidget);
         expect(calls, 1);

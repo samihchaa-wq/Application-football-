@@ -269,7 +269,7 @@ void main() {
       await attends(t);
       await photo(t, nom);
       if (nom != 'stats') continue;
-      await t.tap(find.text(nouveau ? 'Buts' : 'B'));
+      await t.tap(find.text('Buts'));
       await attends(t);
       await photo(t, 'stats-buts');
     }

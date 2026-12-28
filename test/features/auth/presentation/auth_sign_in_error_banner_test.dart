@@ -33,12 +33,11 @@ void main() {
       'Connexion impossible. Vérifie ton identifiant et ton mot de passe.',
     );
 
-    expect(find.text('Connexion impossible'), findsOneWidget);
+    expect(find.textContaining('Connexion impossible'), findsOneWidget);
     expect(
-      find.text('Vérifie ton identifiant et ton mot de passe.'),
+      find.textContaining('Vérifie ton identifiant et ton mot de passe.'),
       findsOneWidget,
     );
-    expect(find.textContaining('Connexion impossible.'), findsNothing);
   });
 
   testWidgets('l’identifiant d’un compte tout juste créé est déjà rempli',
@@ -57,11 +56,9 @@ void main() {
     expect(find.text('karimb'), findsOneWidget);
   });
 
-  testWidgets('un compte inactif garde son titre et son message',
-      (tester) async {
+  testWidgets('un compte inactif garde son message', (tester) async {
     await pumpWithError(tester, 'Ce compte n’est pas actif.');
 
-    expect(find.text('Accès refusé'), findsOneWidget);
     expect(find.text('Ce compte n’est pas actif.'), findsOneWidget);
   });
 
@@ -71,7 +68,6 @@ void main() {
       'Connexion au serveur impossible. Vérifie ton réseau.',
     );
 
-    expect(find.text('Connexion impossible'), findsOneWidget);
     expect(
       find.text('Connexion au serveur impossible. Vérifie ton réseau.'),
       findsOneWidget,

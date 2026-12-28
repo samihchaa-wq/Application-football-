@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -16,16 +15,6 @@ import 'package:go_router/go_router.dart';
 /// Effectif, Compo et Prono dès la demande « Es-tu disponible ? ».
 void main() {
   final kickoffAt = DateTime.now().add(const Duration(days: 10));
-
-  testWidgets('dix jours avant, sans ouverture anticipée : Info seul',
-      (tester) async {
-    await _pump(tester, kickoffAt: kickoffAt, availabilityOpensAt: null);
-
-    expect(find.text('Info'), findsOneWidget);
-    expect(find.text('Effectif'), findsNothing);
-    expect(find.text('Compo'), findsNothing);
-    expect(find.text('Prono'), findsNothing);
-  });
 
   testWidgets('dix jours avant, disponibilités ouvertes : onglets complets',
       (tester) async {
@@ -62,7 +51,7 @@ void main() {
       availabilityOpensAt: DateTime.now().add(const Duration(days: 1)),
     );
 
-    expect(find.text('Info'), findsOneWidget);
+    expect(find.textContaining('ouvrent le '), findsOneWidget);
     expect(find.text('Effectif'), findsNothing);
   });
 
@@ -94,9 +83,6 @@ void main() {
   });
 
   group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
     testWidgets('trop tôt : Info seul, sans onglets, et la date d’ouverture',
         (tester) async {
       await _pump(tester, kickoffAt: kickoffAt, availabilityOpensAt: null);

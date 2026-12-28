@@ -1,15 +1,18 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'dart:async';
 
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_pre_kickoff_page.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_match_finalization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 void main() {
   testWidgets(
@@ -50,63 +53,27 @@ void main() {
         await _pump(tester, bundle: _bundle(fieldPlayers: 1));
 
         expect(find.text('Système'), findsOneWidget);
+        // Sans ce menu, un mauvais dispositif ne se corrige qu'une fois le
+        // match lancé.
+        await tester.tap(find.byType(CaseSystemeNuit));
+        await tester.pumpAndSettle();
+        expect(dit('4-4-2'), findsWidgets);
+      },
+    );
+
+    testWidgets('durée, dispositif, ajouter et retirer sont ensemble',
+        (tester) async {
+      await _pump(tester, bundle: _bundle(fieldPlayers: 1));
+
+      final reglages = find.byKey(const ValueKey('live-pre-kickoff-controls'));
+      for (final mot in ['Durée (min)', 'Système', 'Ajouter', 'Retirer']) {
         expect(
-          find.byType(DropdownButtonFormField<String>),
+          find.descendant(of: reglages, matching: find.text(mot)),
           findsOneWidget,
-          reason: 'sans ce menu, un mauvais dispositif ne se corrige qu’une '
-              'fois le match lancé',
+          reason: mot,
         );
-      },
-    );
-
-    testWidgets(
-      'regroupe temps, dispositif, ajouter et retirer sur une ligne',
-      (tester) async {
-        await _pump(tester, bundle: _bundle(fieldPlayers: 1));
-
-        final controls = find.byKey(
-          const ValueKey('live-pre-kickoff-controls'),
-        );
-        final durationField = find.byType(TextField);
-        final formation = find.byType(DropdownButtonFormField<String>);
-        final addPlayer = find.byTooltip('Ajouter un joueur');
-        final removePlayer = find.byTooltip('Retirer un joueur');
-
-        expect(controls, findsOneWidget);
-        expect(tester.widget(controls), isA<Row>());
-        for (final control in [
-          durationField,
-          formation,
-          addPlayer,
-          removePlayer,
-        ]) {
-          expect(
-            find.descendant(of: controls, matching: control),
-            findsOneWidget,
-          );
-        }
-        expect(
-          tester.widget<TextField>(durationField).decoration?.labelText,
-          'Durée (min)',
-        );
-
-        // Temps et dispositif se partagent la place restante.
-        for (final control in [durationField, formation]) {
-          final expanded = find.ancestor(
-            of: control,
-            matching: find.byType(Expanded),
-          );
-          expect(expanded, findsOneWidget);
-          expect(tester.widget<Expanded>(expanded).flex, 1);
-        }
-
-        expect(find.textContaining('Vérifie la composition'), findsNothing);
-        expect(
-          find.textContaining('Aucun titulaire n’est encore placé'),
-          findsNothing,
-        );
-      },
-    );
+      }
+    });
 
     testWidgets(
       'sans titulaire, le départ est refusé avant le match (pas après)',
@@ -153,7 +120,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(CompositionPitchWithBench), findsOneWidget);
+        expect(find.byType(JeuNuit), findsOneWidget);
         expect(find.text('Composition non publiée.'), findsNothing);
       },
     );
@@ -168,8 +135,8 @@ void main() {
         );
 
         expect(find.text('Système'), findsNothing);
-        expect(find.byTooltip('Ajouter un joueur'), findsNothing);
-        expect(find.byTooltip('Retirer un joueur'), findsNothing);
+        expect(find.text('Ajouter'), findsNothing);
+        expect(find.text('Retirer'), findsNothing);
         expect(find.text('Démarrer le match'), findsNothing);
       },
     );

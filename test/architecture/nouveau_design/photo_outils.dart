@@ -3,7 +3,7 @@
 // quelque chose déborde ou se casse.
 //
 // Avec SORTIE=<dossier>, il enregistre aussi les photos, à comparer aux
-// maquettes de docs/refonte. NOUVEAU=0 : l'ancien dessin. RELEVE=1 : à la place
+// maquettes de docs/refonte. RELEVE=1 : à la place
 // des photos, la liste des textes, icônes, fonds et traits, à comparer à celle
 // de la maquette (docs/refonte/outils/releve.js).
 import 'dart:io';
@@ -20,7 +20,6 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
@@ -32,9 +31,6 @@ const _cle = Key('photo');
 final _env = Platform.environment;
 double _largeur = 393;
 double _texte = 1;
-
-/// NOUVEAU=0 : les mêmes écrans, avec l'ancien dessin.
-final bool nouveau = _env['NOUVEAU'] != '0';
 
 /// Où vont les photos ; sans lui, on vérifie seulement.
 final String? _sortie = _env['SORTIE'];
@@ -102,14 +98,12 @@ void photographie(String nom, Future<void> Function(WidgetTester t) corps) {
 
 void _photographie(String nom, Future<void> Function(WidgetTester t) corps) {
   testWidgets(nom, (t) async {
-    addTearDown(() => NouveauDesign.regle(actif: false));
     await t.runAsync(_polices);
     ClubIdentity.set(
       name: 'Étoile Sportive de Valbrume-Tilleuls',
       shortName: 'ESV',
     );
     ClubRules.reset();
-    NouveauDesign.regle(actif: nouveau);
     // Les vraies ombres, comme sur un téléphone.
     debugDisableShadows = false;
     try {
@@ -184,10 +178,9 @@ Widget appli(
           visualDensity: VisualDensity.standard,
         ),
         routerConfig: router,
-        // L'appli agrandit tous ses textes de 10 % (plus avec le nouveau design).
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(_texte * (nouveau ? 1 : 1.10))),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(_texte * 1)),
           child: ColoredBox(
             color: AppTheme.background,
             child: MessagesNuit(child: child!),

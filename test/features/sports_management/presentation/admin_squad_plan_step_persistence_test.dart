@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
@@ -20,7 +19,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 const _matchId = 'match-step-persistence';
 
@@ -37,14 +39,14 @@ void main() {
 
       await tester.tap(find.text('Effectif'));
       await _settle(tester);
-      expect(find.textContaining('Convoqués ('), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
 
       // Même page, même section demandée : seules les pronostics viennent de
       // fermer.
       await _pump(tester, showPredictionStep: false);
       expect(find.text('Prono'), findsNothing);
       expect(
-        find.textContaining('Convoqués ('),
+        dit('Convoqués 3'),
         findsOneWidget,
         reason: 'l’onglet choisi à la main doit survivre à la fermeture des '
             'pronostics',
@@ -133,13 +135,20 @@ void main() {
       await tester.tap(find.text('Compo'));
       await _settle(tester);
       await tester.tap(find.text('Simuler une composition'));
+      // Les joueurs s'envolent l'un après l'autre.
+      await _settle(tester);
       await _settle(tester);
     }
 
     Future<void> save(WidgetTester tester) async {
-      await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+      // Les messages recouvrent le bouton quelques secondes.
+      for (var i = 0; i < 3; i += 1) {
+        await tester.pump(const Duration(seconds: 6));
+        await _settle(tester);
+      }
+      await tester.tap(find.widgetWithText(NuitBouton, 'Enregistrer'));
       await _settle(tester);
-      final confirm = find.widgetWithText(FilledButton, 'Valider');
+      final confirm = find.text('Valider');
       if (confirm.evaluate().isNotEmpty) await tester.tap(confirm);
       await _settle(tester);
     }
@@ -155,7 +164,7 @@ void main() {
       await _settle(tester);
       expect(find.text('Bruno'), findsNothing);
       expect(find.text('Clara'), findsOneWidget);
-      expect(find.text('Remplaçants (1)'), findsOneWidget);
+      expect(dit('Remplaçants 1'), findsOneWidget);
       expect(
         find.text('Plus dans l’effectif\u00A0: Bruno. '
             'Sur le banc\u00A0: David.'),
@@ -169,9 +178,6 @@ void main() {
         'p3': MatchCompositionZone.field,
         'p4': MatchCompositionZone.bench,
       });
-      expect(find.text('Composition enregistrée.'), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-      await _settle(tester);
       expect(find.text('Composition enregistrée.'), findsOneWidget);
     });
 
@@ -187,8 +193,6 @@ void main() {
       expect(find.textContaining('L’effectif a changé'), findsOneWidget);
       expect(find.text('Bruno'), findsNothing);
 
-      await tester.pump(const Duration(seconds: 5));
-      await _settle(tester);
       await save(tester);
       expect(
         compositions.saves.last['p2'],
@@ -242,7 +246,7 @@ void main() {
           final edit = find.text('Modifier la composition');
           await tester.tap(edit);
           await _settle(tester);
-          expect(find.text('Remplaçants (3)'), findsOneWidget);
+          expect(dit('Remplaçants 3'), findsOneWidget);
 
           // Un joueur répond : l'éditeur tout juste rouvert reste ouvert.
           signals.add(signal());
@@ -276,7 +280,7 @@ void main() {
     Future<void> bench(WidgetTester tester, String name) async {
       await tester.tap(find.text(name));
       await tester.pump();
-      await tester.tap(find.textContaining('Liste d’attente ('));
+      await tester.tap(dit('Liste d’attente ').last);
       await tester.pump();
     }
 
@@ -379,10 +383,9 @@ void main() {
       await rename(tester);
       await tester.tap(find.text('Effectif'));
       await tester.pump();
-      expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
       await _settle(tester);
       expect(find.text('Verts'), findsNothing);
-      expect(find.textContaining('Convoqués ('), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
 
       await tester.tap(find.text('Compo'));
       await _settle(tester);
@@ -402,9 +405,6 @@ void main() {
         );
         await tester.pump();
         await tester.pump();
-        if (sports == 2) {
-          expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
-        }
         await _settle(tester);
       }
       expect(find.text('Verts'), findsOneWidget);

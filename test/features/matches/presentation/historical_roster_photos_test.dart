@@ -56,7 +56,7 @@ void main() {
     expect(historicalFallbackPlayers(detail).single.photoUrl, isNull);
   });
 
-  testWidgets('la liste « Joueurs (n) » montre une pastille par joueur', (
+  testWidgets('la liste « Joueurs » montre une pastille par joueur', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -78,6 +78,6 @@ void main() {
 
     expect(find.byType(PlayerAvatar), findsNWidgets(2));
     expect(find.text('Alban'), findsOneWidget);
-    expect(find.text('⚽ ×2'), findsOneWidget);
+    expect(find.text('×2'), findsOneWidget);
   });
 }

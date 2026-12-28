@@ -18,8 +18,8 @@ void main() {
       (scheme.onPrimary, scheme.primary),
       (scheme.onSecondary, scheme.secondary),
       (scheme.onSecondaryContainer, scheme.secondaryContainer),
-      (AppTheme.defaultAccent, AppTheme.selectedSurface),
-      (AppTheme.defaultPrimaryBright, AppTheme.surfaceHigh),
+      (AppTheme.defaultAccent, AppTheme.surfaceHigh),
+      (AppTheme.primaryBright, AppTheme.surfaceHigh),
       (AppTheme.textFaint, AppTheme.surfaceHigh),
       (AppTheme.textSecondary, AppTheme.surface),
     ]) {

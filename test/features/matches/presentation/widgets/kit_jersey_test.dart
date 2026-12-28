@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/kit_jersey.dart';
 
@@ -48,9 +47,6 @@ void main() {
     ];
   }
 
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   testWidgets('dans les réglages, un maillot sombre a un tour clair', (
     t,
   ) async {
@@ -67,12 +63,5 @@ void main() {
     expect(tours(t), [0xFF0B1210]);
     await dessine(t, noir, TourMaillot.halo);
     expect(tours(t), [0xCCFFFFFF, 0xFF0B1210]);
-  });
-
-  testWidgets('ancien design : le dessin d’avant', (t) async {
-    NouveauDesign.regle(actif: false);
-    await dessine(t, noir, TourMaillot.halo);
-    expect(tours(t), hasLength(1));
-    expect(tours(t).single, isNot(0xFF0B1210));
   });
 }

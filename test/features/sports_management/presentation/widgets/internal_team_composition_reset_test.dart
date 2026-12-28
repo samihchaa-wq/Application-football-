@@ -6,7 +6,10 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/inte
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/nuit/gestes_nuit.dart';
 
 const _matchId = 'internal-composition-reset';
 
@@ -40,18 +43,15 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Alex'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const ValueKey('internal-unassigned-pool')),
+        find.text('Non affecté'),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.text('Non affectés (2)'), findsOneWidget);
+      expect(dit('Non affectés 2'), findsOneWidget);
 
-      final saveButton = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Enregistrer la composition'),
-      );
-      expect(saveButton.onPressed, isNotNull);
+      expect(repond(tester, bouton('Enregistrer la composition')), isTrue);
       expect(repository.saveCalls, 0);
     },
   );
@@ -123,9 +123,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Réinitialiser'), findsOneWidget);
-      expect(find.text('Non affectés (1)'), findsOneWidget);
+      expect(dit('Non affectés 1'), findsOneWidget);
 
-      final resetButton = find.widgetWithText(OutlinedButton, 'Réinitialiser');
+      final resetButton = find.widgetWithText(NuitBouton, 'Réinitialiser');
       await tester.ensureVisible(resetButton);
       await tester.tap(resetButton);
       await tester.pumpAndSettle();
@@ -139,7 +139,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Réinitialiser'));
+      await tester.tap(find.text('Réinitialiser').last);
       await tester.pumpAndSettle();
 
       expect(repository.resetCalls, 1);
@@ -153,7 +153,7 @@ void main() {
       expect(repository.savedTeam2Name, 'Bleu nuit');
       expect(repository.savedTeam1JerseyId, 'orange');
       expect(repository.savedTeam2JerseyId, 'blue');
-      expect(find.text('Non affectés (3)'), findsOneWidget);
+      expect(dit('Non affectés 3'), findsOneWidget);
       expect(find.text('Compositions remises à zéro.'), findsOneWidget);
     },
   );
@@ -189,11 +189,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final resetButton = find.widgetWithText(OutlinedButton, 'Réinitialiser');
+      final resetButton = find.widgetWithText(NuitBouton, 'Réinitialiser');
       await tester.ensureVisible(resetButton);
       await tester.tap(resetButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Réinitialiser'));
+      await tester.tap(find.text('Réinitialiser').last);
       await tester.pumpAndSettle();
 
       expect(repository.resetCalls, 1);
@@ -240,7 +240,7 @@ void main() {
         find.text('Les compositions ne sont pas encore en ligne.'),
         findsOneWidget,
       );
-      expect(find.text('Non affectés (1)'), findsNothing);
+      expect(dit('Non affectés 1'), findsNothing);
     },
   );
 
@@ -292,7 +292,7 @@ void main() {
         find.text('Les compositions ne sont pas encore en ligne.'),
         findsNothing,
       );
-      expect(find.text('Dispositif 1-1'), findsOneWidget);
+      expect(find.text('1-1'), findsOneWidget);
       expect(find.text('Alex'), findsOneWidget);
       expect(find.text('Bruno'), findsOneWidget);
       expect(find.text('Pas encore placé\u00A0: Lucas.'), findsOneWidget);
@@ -307,9 +307,9 @@ void main() {
 
       // Saisie en cours : Bruno (équipe 2) repasse dans « Non affectés ».
       await tester.tap(find.text('Bruno'));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('internal-unassigned-pool')));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Non affecté'));
+      await tester.pumpAndSettle();
 
       // Pendant ce temps Charlie se désiste et Lucas arrive.
       repository.current = InternalMatchComposition(
@@ -335,7 +335,7 @@ void main() {
             'Plus dans l’effectif\u00A0: Charlie. À placer\u00A0: Lucas.'),
         findsOneWidget,
       );
-      expect(find.text('Non affectés (2)'), findsOneWidget);
+      expect(dit('Non affectés 2'), findsOneWidget);
 
       // Le message laisse la place au bouton.
       await tester.pump(const Duration(seconds: 5));
@@ -363,7 +363,7 @@ void main() {
     (tester) async {
       final repository = _FakeInternalMatchCompositionRepository();
       final container = await _pumpView(tester, repository, editable: true);
-      expect(find.text('Non affectés (1)'), findsOneWidget);
+      expect(dit('Non affectés 1'), findsOneWidget);
 
       Future<void> someoneElseUnassignsAlex() async {
         repository.current = InternalMatchComposition(
@@ -385,16 +385,16 @@ void main() {
       }
 
       await someoneElseUnassignsAlex();
-      expect(find.text('Non affectés (2)'), findsOneWidget);
+      expect(dit('Non affectés 2'), findsOneWidget);
 
       // Changement en cours ici : il n'est pas effacé par la relecture.
       await tester.tap(find.text('Bruno'));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('internal-unassigned-pool')));
-      await tester.pump();
-      expect(find.text('Non affectés (3)'), findsOneWidget);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Non affecté'));
+      await tester.pumpAndSettle();
+      expect(dit('Non affectés 3'), findsOneWidget);
       await someoneElseUnassignsAlex();
-      expect(find.text('Non affectés (3)'), findsOneWidget);
+      expect(dit('Non affectés 3'), findsOneWidget);
     },
   );
 }

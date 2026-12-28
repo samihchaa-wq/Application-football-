@@ -61,17 +61,13 @@ void main() {
     expect(find.text('Aucun numéro renseigné'), findsNothing);
   });
 
-  testWidgets('un admin voit les téléphones des joueurs', (tester) async {
+  // Le numéro se lit dans la fiche du membre, côté responsable.
+  testWidgets('un joueur retiré de l’effectif n’apparaît pas', (tester) async {
     await pump(tester, admin: true);
 
     expect(find.text('Yanis'), findsOneWidget);
-    expect(find.text('06 12 34 56 78'), findsOneWidget);
-    expect(find.textContaining('Né(e)'), findsNothing);
-    expect(find.byTooltip('Appeler Yanis'), findsOneWidget);
-    // Joueur sans compte : pas de numéro.
     expect(find.text('Adam'), findsOneWidget);
-    expect(find.text('Aucun numéro renseigné'), findsOneWidget);
-    // Retiré de l'effectif : absent.
     expect(find.text('Parti'), findsNothing);
+    expect(find.text('2 joueurs'), findsOneWidget);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
@@ -83,19 +84,19 @@ void main() {
   ) async {
     final repository = _FakePredictionsRepository(filled: true);
     await _pump(tester, repository);
-    expect(find.text('Enregistré'), findsOneWidget);
+    expect(find.text('Prono enregistré'), findsOneWidget);
 
-    final plus = find.byIcon(Icons.add_circle_outlined).first;
-    final minus = find.byIcon(Icons.remove_circle_outlined).first;
+    final plus = find.byIcon(NuitIcones.plus).first;
+    final minus = find.byIcon(NuitIcones.moins).first;
     await tester.tap(plus);
     await tester.pumpAndSettle();
-    expect(find.text('Enregistré'), findsNothing);
+    expect(find.text('Prono enregistré'), findsNothing);
     expect(find.text('À enregistrer'), findsOneWidget);
 
     // Retour au score enregistré : plus rien à enregistrer.
     await tester.tap(minus);
     await tester.pumpAndSettle();
-    expect(find.text('Enregistré'), findsOneWidget);
+    expect(find.text('Prono enregistré'), findsOneWidget);
 
     await tester.tap(plus);
     await tester.pumpAndSettle();
@@ -107,7 +108,7 @@ void main() {
 
     await _tapSave(tester);
     expect(repository.scoreOwn, 3);
-    expect(find.text('Enregistré'), findsOneWidget);
+    expect(find.text('Prono enregistré'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     await _dismissSnackBar(tester);
   });
@@ -155,7 +156,7 @@ Future<void> _pump(
 }
 
 Future<void> _tapSave(WidgetTester tester) async {
-  final save = find.text('Enregistrer');
+  final save = find.textContaining('Enregistrer ');
   await tester.ensureVisible(save);
   await tester.tap(save);
   await tester.pumpAndSettle();

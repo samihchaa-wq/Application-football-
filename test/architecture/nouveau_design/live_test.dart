@@ -224,9 +224,7 @@ void main() {
     const onglet = MatchLiveTab(matchId: 'm');
     await t.pumpWidget(
       appli(
-        nouveau
-            ? const FicheNuit(enfants: [onglet])
-            : const SingleChildScrollView(child: onglet),
+        const FicheNuit(enfants: [onglet]),
         onglet: 1,
         reglages: [
           matchLiveRepositoryProvider.overrideWithValue(depot),
@@ -272,7 +270,7 @@ void main() {
         ..banc = _groupe,
     );
     await photo(t, 'live-placer');
-    if (!nouveau) return;
+
     expect(find.text('0 titulaire sur 11'), findsOneWidget);
     if (mesures(t)) {
       // Les mesures de la maquette.
@@ -370,7 +368,7 @@ void main() {
     final depot = _Depot('running', moi: true);
     await ouvre(t, depot);
     await photo(t, 'live-encours');
-    if (!nouveau) return;
+
     if (mesures(t)) {
       Size bouton(String mot) =>
           t.getSize(find.widgetWithText(NuitBouton, mot));
@@ -485,11 +483,9 @@ void main() {
     ClubRules.set({'live_names_only': 1, 'live_show_playing_time': 1});
     await ouvre(t, _Depot('running', moi: true)..buteur = 'Gaël');
     await photo(t, 'live-noms');
-    if (nouveau) {
-      await touche(t, banc('Driss'));
-      await touche(t, joueur('Gaël'));
-      await photo(t, 'live-noms-change');
-    }
+    await touche(t, banc('Driss'));
+    await touche(t, joueur('Gaël'));
+    await photo(t, 'live-noms-change');
 
     ClubRules.reset();
     ClubIdentity.set(
@@ -557,7 +553,7 @@ void main() {
       find.textContaining(
         RegExp(
           'Pas de réseau : tu restes pilote encore \\d+\u00A0s.'
-          '${nouveau ? r'\n' : ' '}'
+          '\n'
           '2 saisies gardées, envoyées au retour du réseau.',
         ),
       ),
@@ -566,7 +562,6 @@ void main() {
   });
 
   photographie('un long banc : le terrain reste à l’écran', (t) async {
-    if (!nouveau) return;
     final depot = _Depot('running', moi: true)
       ..banc = [for (var i = 1; i <= 14; i++) 'Remplaçant $i']
       ..fois = const {}

@@ -10,6 +10,8 @@ import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 SeasonWrapped _wrapped({
   int goals = 0,
   int goalsBefore = 0,
@@ -142,8 +144,8 @@ void main() {
   ) async {
     await _montrer(tester, _wrapped(goalsBefore: 4), WrappedSlideKind.goals,
         capture: 'buts_avec_historique');
-    expect(find.textContaining('4 au compteur avant'), findsOneWidget);
-    expect(find.textContaining('l’an prochain'), findsNothing);
+    expect(dit('4 au compteur avant'), findsOneWidget);
+    expect(dit('l’an prochain'), findsNothing);
   });
 
   testWidgets('buts à 0 sans aucun but avant : pas de faux historique', (
@@ -151,17 +153,16 @@ void main() {
   ) async {
     await _montrer(tester, _wrapped(), WrappedSlideKind.goals,
         capture: 'buts_jamais_marque');
-    expect(find.textContaining('Toujours à la recherche du premier'),
-        findsOneWidget);
-    expect(find.textContaining('avant'), findsNothing);
+    expect(dit('Toujours à la recherche du premier'), findsOneWidget);
+    expect(dit('avant'), findsNothing);
   });
 
   testWidgets('série : le pourcentage de présence remplace « pas une absence »',
       (tester) async {
     await _montrer(tester, _wrapped(), WrappedSlideKind.streak,
         capture: 'serie');
-    expect(find.textContaining('85\u00A0% de présence'), findsOneWidget);
-    expect(find.textContaining('Pas une absence'), findsNothing);
+    expect(dit('85 % de présence'), findsOneWidget);
+    expect(dit('Pas une absence'), findsNothing);
   });
 
   test('présence : sans matchs du club, aucun pourcentage', () {
@@ -191,7 +192,7 @@ void main() {
       for (var i = 0; i < n; i += 1) {
         expect(find.text('Badge $i'), findsOneWidget, reason: 'badge $i');
       }
-      expect(find.textContaining('autre'), findsNothing);
+      expect(dit('autre'), findsNothing);
       expect(erreurs, isEmpty);
     });
   }
