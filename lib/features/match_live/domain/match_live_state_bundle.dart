@@ -61,9 +61,6 @@ class MatchLiveStateBundle {
 
   List<MatchLiveEvent> get opponentGoals =>
       events.where((e) => e.type == MatchLiveEventType.goalThem).toList();
-
-  int timesBenched(String participantId) =>
-      substituteCounts[participantId] ?? 0;
 }
 
 Map<String, dynamic> _map(Object? raw) {

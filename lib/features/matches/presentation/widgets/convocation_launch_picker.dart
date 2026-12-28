@@ -1,9 +1,7 @@
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
@@ -44,82 +42,7 @@ class ConvocationLaunchPicker extends StatelessWidget {
     // d'afficher une date passée comme si elle était à venir.
     final automaticAlreadyPassed =
         !automaticAt.isAfter(now ?? ServerClock.now());
-    if (NouveauDesign.actif) {
-      return _nuit(context, automaticAt, automaticAlreadyPassed);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Lancement des convocations',
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w400),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _ChoiceButton(
-                label: 'J-${ClubRules.featuresOpenDays}',
-                selected: mode == ConvocationLaunchMode.automatic,
-                enabled: enabled,
-                onPressed: () => onModeChanged(ConvocationLaunchMode.automatic),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ChoiceButton(
-                label: 'Maintenant',
-                selected: mode == ConvocationLaunchMode.now,
-                enabled: enabled,
-                onPressed: () => onModeChanged(ConvocationLaunchMode.now),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ChoiceButton(
-                label: 'Choisir',
-                semanticLabel: 'Choisir la date d’ouverture des convocations',
-                selected: mode == ConvocationLaunchMode.custom,
-                enabled: enabled,
-                onPressed: () => _pickCustom(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          switch (mode) {
-            ConvocationLaunchMode.automatic => automaticAlreadyPassed
-                ? 'J-${ClubRules.featuresOpenDays} est déjà passé '
-                    '(${_formatDateTime(automaticAt)}) : les disponibilités '
-                    's’ouvrent tout de suite. Autre date : touche «\u00A0Choisir\u00A0».'
-                : 'Ouverture le ${_formatDateTime(automaticAt)}',
-            ConvocationLaunchMode.now => 'Ouverture dès l’enregistrement',
-            ConvocationLaunchMode.custom => customAt == null
-                ? 'Choisis une date et une heure'
-                : 'Ouverture le ${_formatDateTime(customAt!)}',
-          },
-          style:
-              mode == ConvocationLaunchMode.automatic && automaticAlreadyPassed
-                  ? Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: AppTheme.info)
-                  : Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          opensPredictions
-              ? 'Cette date ouvre aussi la composition et les pronostics.'
-              : 'Cette date ouvre aussi la composition.',
-          key: const Key('convocation-launch-also-opens'),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
+    return _nuit(context, automaticAt, automaticAlreadyPassed);
   }
 
   Widget _nuit(BuildContext context, DateTime automatique, bool passe) {
@@ -194,9 +117,7 @@ class ConvocationLaunchPicker extends StatelessWidget {
         );
     final picked = await MatchWheelPicker.pickDateTime(
       context: context,
-      title: NouveauDesign.actif
-          ? 'Ouvrir les convocations le…'
-          : 'Lancement des convocations',
+      title: 'Ouvrir les convocations le…',
       initialDateTime: initial,
       minimumDate: minimum,
       maximumDate: maximum,
@@ -217,68 +138,5 @@ class ConvocationLaunchPicker extends StatelessWidget {
 
     onCustomAtChanged(picked);
     onModeChanged(ConvocationLaunchMode.custom);
-  }
-
-  String _formatDate(DateTime value) =>
-      '${value.day.toString().padLeft(2, '0')}/'
-      '${value.month.toString().padLeft(2, '0')}/${value.year}';
-
-  String _formatTime(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}:'
-      '${value.minute.toString().padLeft(2, '0')}';
-
-  String _formatDateTime(DateTime value) =>
-      '${_formatDate(value)} à ${_formatTime(value)}';
-}
-
-class _ChoiceButton extends StatelessWidget {
-  const _ChoiceButton({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
-    this.semanticLabel,
-  });
-
-  final String? semanticLabel;
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Semantics(
-        selected: selected,
-        inMutuallyExclusiveGroup: true,
-        child: _button(context),
-      ),
-    );
-  }
-
-  Widget _button(BuildContext context) {
-    final style = ButtonStyle(
-      padding: WidgetStateProperty.all(
-        const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      ),
-      textStyle: WidgetStateProperty.all(
-        const TextStyle(fontWeight: FontWeight.w400, fontSize: 13),
-      ),
-    );
-    if (selected) {
-      // Texte blanc par défaut du bouton : l'orange sur fond rouge était
-      // quasi illisible (contraste inférieur à 3:1).
-      return FilledButton(
-        style: style,
-        onPressed: enabled ? onPressed : null,
-        child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
-      );
-    }
-    return OutlinedButton(
-      style: style,
-      onPressed: enabled ? onPressed : null,
-      child: Text(label, semanticsLabel: semanticLabel, maxLines: 1),
-    );
   }
 }

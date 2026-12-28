@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 
 /// Le droit d'aligner un joueur suit la convocation décidée par
 /// l'administrateur, pas la disponibilité que le joueur a déclarée. Le serveur
@@ -42,17 +44,17 @@ void main() {
       final repository = _FakeMatchCompositionRepository();
       await _pumpComposition(tester, repository: repository);
 
-      await _tap(tester, OutlinedButton, 'Simuler une composition');
+      await _tap(tester, BoutonHautNuit, 'Simuler une composition');
       // Le résumé de la simulation recouvre le bouton d'enregistrement tant
       // qu'il est affiché.
       await tester.pump(const Duration(seconds: 5));
       await _pumpFrames(tester);
-      await _tap(tester, FilledButton, 'Enregistrer');
+      await _tap(tester, NuitBouton, 'Enregistrer');
 
       // Première mise en ligne : l'écran annonce la notification aux convoqués
       // avant de publier.
       expect(find.text('Publier la composition\u00A0?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+      await tester.tap(find.text('Valider'));
       await _pumpFrames(tester);
 
       final saved = repository.savedComposition;

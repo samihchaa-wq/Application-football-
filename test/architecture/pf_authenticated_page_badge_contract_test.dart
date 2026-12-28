@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('every team-facing presentation scaffold exposes the club home badge',
-      () {
+  test('every team-facing presentation scaffold has a way out', () {
     final featureRoot = Directory('lib/features');
     expect(featureRoot.existsSync(), isTrue);
 
@@ -43,12 +42,16 @@ void main() {
       if (!source.contains('Scaffold(')) continue;
 
       checked.add(path);
-      final hasSharedHeader = source.contains('PfAppBar(');
-      final hasExplicitHomeBadge = source.contains('PfClubHomeButton(');
-      // Les fiches de match remplacent la barre par une flèche retour placée
-      // à côté du bandeau ; sans écran précédent, elle ramène au calendrier.
-      final hasMatchSheetBack = source.contains('MatchSheetTopRow(');
-      if (!hasSharedHeader && !hasExplicitHomeBadge && !hasMatchSheetBack) {
+      // La barre commune, la page ou la fiche de match : elles portent la
+      // flèche retour. Le bilan et la cérémonie, en plein écran, ont leur croix.
+      final sort = const [
+        'PfAppBar(',
+        'NuitPage(',
+        'FicheNuit(',
+        "context.go('/')",
+        'maybePop()',
+      ].any(source.contains);
+      if (!sort) {
         offenders.add(path);
       }
     }
@@ -62,7 +65,7 @@ void main() {
       offenders,
       isEmpty,
       reason: 'Toute page authentifiée qui possède son propre Scaffold doit '
-          'afficher PfAppBar, PfClubHomeButton ou MatchSheetTopRow. '
+          'permettre d’en sortir (flèche retour ou croix). '
           'Pages non conformes: '
           '${offenders.join(', ')}',
     );

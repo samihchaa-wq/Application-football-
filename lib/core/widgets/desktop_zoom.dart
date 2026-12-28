@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 
-/// Sur grand écran, l'appli garde EXACTEMENT la mise en page du téléphone,
-/// simplement agrandie (comme un zoom du navigateur) : textes, onglets, icônes
-/// et marges grossissent ensemble, proportionnellement à la taille de l'écran.
+/// L'échelle de toute l'appli.
 ///
-/// L'échelle est limitée par la hauteur (sinon la page serait écrasée) et la
-/// largeur logique reste sous 840 px : la navigation du bas du téléphone est
-/// conservée.
+/// L'appli s'affiche à sa vraie taille et se range selon la
+/// place (`NuitPlace`). Seule une très grande fenêtre l'agrandit un peu, comme
+/// un zoom du navigateur, pour que tout reste lisible de loin.
 class DesktopZoom extends StatelessWidget {
   const DesktopZoom({required this.builder, super.key});
 
@@ -19,15 +17,12 @@ class DesktopZoom extends StatelessWidget {
   /// ordinateur, colonnes de stats trop larges sur tablette).
   final WidgetBuilder builder;
 
-  /// Hauteur « téléphone » de référence, en pixels logiques.
-  static const double referenceHeight = 640;
-  static const double maxLogicalWidth = 800;
   static const double minWindowWidth = 700;
 
   /// Échelle à appliquer pour une fenêtre [width] × [height] (1 : inchangé).
   static double scaleFor(double width, double height) {
     if (width < minWindowWidth) return 1;
-    return math.min(height / referenceHeight, width / 400).clamp(1.0, 3.0);
+    return math.min(height / 900, width / 1600).clamp(1.0, 3.0);
   }
 
   @override
@@ -39,7 +34,7 @@ class DesktopZoom extends StatelessWidget {
         final s = scaleFor(w, h);
         final child = Builder(builder: builder);
         if (s <= 1.001) return child;
-        final vw = math.min(w / s, maxLogicalWidth);
+        final vw = w / s;
         final vh = h / s;
         return ColoredBox(
           color: AppTheme.background,

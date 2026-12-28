@@ -1,7 +1,6 @@
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 
 /// Demande « Quitter sans enregistrer ? ». Vrai si la personne veut quitter.
@@ -32,15 +31,13 @@ Future<bool> confirmDiscardChanges(
   return leave ?? false;
 }
 
-/// La même, quand on modifie ce qui existe déjà : le nouveau design parle alors
+/// La même, quand on modifie ce qui existe déjà : l'appli parle alors
 /// de changements.
-Future<bool> confirmDiscardEdits(BuildContext context) => NouveauDesign.actif
-    ? confirmDiscardChanges(
-        context,
-        message: 'Tes changements seront perdus.',
-        reste: 'Rester',
-      )
-    : confirmDiscardChanges(context);
+Future<bool> confirmDiscardEdits(BuildContext context) => confirmDiscardChanges(
+      context,
+      message: 'Tes changements seront perdus.',
+      reste: 'Rester',
+    );
 
 final _guards = <_UnsavedChangesGuardState>{};
 

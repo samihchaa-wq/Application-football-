@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/drag_auto_scroll.dart';
@@ -10,7 +11,7 @@ import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/noms_terrain_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
@@ -18,7 +19,7 @@ part 'terrain_nuit_choix.dart';
 part 'terrain_nuit_live.dart';
 part 'terrain_nuit_pelouse.dart';
 
-/// Le terrain du nouveau design : la pelouse en pleine largeur, une photo et
+/// Le terrain : la pelouse en pleine largeur, une photo et
 /// un prénom par joueur, rien d'autre ; les remplaçants dessous ; et ce qu'on
 /// choisit en bas de l'écran, sous le pouce.
 
@@ -178,12 +179,15 @@ class TerrainNuit extends StatelessWidget {
         valueListenable: enFilm,
         builder: (context, film, child) =>
             Opacity(opacity: film ? 0 : 1, child: child),
-        child: _terrain(),
+        child: _terrain(PanDroit.hauteur(context)),
       );
 
-  Widget _terrain() => Center(
+  /// [haut] : la place sur un grand écran, où il se voit en entier.
+  Widget _terrain(double? haut) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 540),
+          constraints: BoxConstraints(
+            maxWidth: haut == null ? 540 : haut * forme,
+          ),
           child: AspectRatio(
             key: choix?.terrain,
             aspectRatio: forme,
@@ -613,8 +617,6 @@ class PhotoNuit extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatar = PlayerAvatar(
       photoUrl: entree.photoUrl,
-      name: entree.displayName,
-      lastName: entree.lastInitial,
       isGoalkeeper: gardien,
       size: taille,
       fallbackScale: petite,

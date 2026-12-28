@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
@@ -83,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder confirmButton() => find.widgetWithText(FilledButton, 'Voter');
+  Finder confirmButton() => find.widgetWithText(NuitBouton, 'Voter');
 
   testWidgets('avant l’ouverture : aucun vote possible', (tester) async {
     await pumpSheet(tester, null);
@@ -151,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(confirmButton());
     await tester.pump();
-    await tester.tap(find.text('Ami'), warnIfMissed: false);
+    await tester.tap(confirmButton(), warnIfMissed: false);
     await tester.pump();
     repo.gate!.complete();
     await tester.pumpAndSettle();
@@ -206,25 +207,27 @@ void main() {
         _candidate('c', 'Chloé', votes: 1),
       ]),
     );
-    expect(find.text('👑 Alice'), findsOneWidget);
-    expect(find.text('👑 Bruno'), findsOneWidget);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bruno'), findsOneWidget);
     expect(find.text('Chloé'), findsOneWidget);
-    expect(find.text('3 voix'), findsNWidgets(2));
+    expect(find.text('3\u00A0voix'), findsNWidgets(2));
+    // À égalité, ils sont tous les deux premiers.
+    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('3'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('scrutin clos sans vote : « Aucun vote exprimé »',
-      (tester) async {
+  testWidgets('scrutin clos sans vote : c’est dit', (tester) async {
     await pumpSheet(
       tester,
       _vote(state: 'closed', candidates: [_candidate('a', 'Alice', votes: 0)]),
     );
-    expect(find.text('Aucun vote exprimé.'), findsOneWidget);
+    expect(find.text('Personne n’a voté.'), findsOneWidget);
   });
 
   testWidgets('scrutin annulé : message, aucun vote', (tester) async {
     await pumpSheet(tester, _vote(state: 'cancelled'));
-    expect(find.text('Scrutin annulé.'), findsOneWidget);
+    expect(find.text('Le vote a été annulé.'), findsOneWidget);
   });
 
   testWidgets('erreur à l’envoi mais vote bien pris : on relit et on confirme',

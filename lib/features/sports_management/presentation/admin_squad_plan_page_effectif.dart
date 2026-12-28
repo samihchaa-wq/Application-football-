@@ -479,101 +479,13 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     }
   }
 
-  void _showPlayerInfo(ConvocationPlayer player) {
-    final status = player.availabilityStatus;
-    final updatedAt = player.availabilityUpdatedAt;
-    final availabilityLabel = switch (status) {
-      'available' => 'Disponible',
-      'absent' => 'Absent',
-      _ => 'Sans réponse',
-    };
-    final availabilityColor = switch (status) {
-      'available' => _effectifConvokedColor,
-      'absent' => _effectifAbsentColor,
-      _ => _effectifNoResponseColor,
-    };
-    final hasResponded = status == 'available' || status == 'absent';
-    final availabilityDetail = player.isGuest
-        ? 'Invité ajouté manuellement.'
-        : hasResponded && updatedAt != null
-            ? 'Indiquée le ${AppFormats.dateTime(updatedAt)}'
-            : 'Aucune réponse enregistrée pour l’instant.';
-    final waitlistDetail = player.waitlistPosition != null
-        ? '${player.waitlistPosition}${player.waitlistPosition == 1 ? 'er' : 'e'} sur la liste d’attente'
-        : 'Hors liste d’attente';
-    final canRelance = !player.isGuest &&
-        status == 'no_response' &&
-        !_locked &&
-        (_reminders?.canRemind ?? false);
-
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                player.displayName,
-                style: Theme.of(sheetContext)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: 16),
-              _PlayerInfoRow(
-                color: availabilityColor,
-                title: availabilityLabel,
-                detail: availabilityDetail,
-              ),
-              if (!_isInternalMatch) ...[
-                const SizedBox(height: 12),
-                _PlayerInfoRow(
-                  color: _effectifWaitlistColor,
-                  title: 'Liste d’attente',
-                  detail: waitlistDetail,
-                ),
-                if (!player.isGuest) ...[
-                  const SizedBox(height: 12),
-                  _PlayerInfoRow(
-                    color: _effectifWaitlistColor,
-                    title: 'Nombre de tours en liste d’attente',
-                    detail: '${player.currentSeasonWaitlistCount} fois',
-                  ),
-                ],
-              ],
-              if (canRelance) ...[
-                const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () {
-                      Navigator.of(sheetContext).pop();
-                      _sendReminder(player: player);
-                    },
-                    child: const Text('Relancer ce joueur'),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _addGuest() async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy || _locked) return;
-    final input = NouveauDesign.actif
-        ? await showDialog<_GuestInput>(
-            context: context,
-            builder: (_) => const _InviteNuit(),
-          )
-        : await _demandeInvite();
+    final input = await showDialog<_GuestInput>(
+      context: context,
+      builder: (_) => const _InviteNuit(),
+    );
     if (input == null || !mounted) return;
     _updateState(() => _busy = true);
     try {
@@ -590,68 +502,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
     } finally {
       if (mounted) _updateState(() => _busy = false);
     }
-  }
-
-  Future<_GuestInput?> _demandeInvite() {
-    final firstName = TextEditingController();
-    final lastName = TextEditingController();
-    var goalkeeper = false;
-    return showDialog<_GuestInput>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: () {
-          firstName.dispose();
-          lastName.dispose();
-        },
-        child: StatefulBuilder(
-          builder: (context, setDialogState) => PfDialogue(
-            title: const Text('Ajouter un invité'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: firstName,
-                    autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Prénom *'),
-                  ),
-                  TextField(
-                    controller: lastName,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom facultatif',
-                    ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: goalkeeper,
-                    title: const Text('Gardien'),
-                    onChanged: (value) =>
-                        setDialogState(() => goalkeeper = value),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final first = firstName.text.trim();
-                  if (first.isEmpty) return;
-                  Navigator.pop(
-                    dialogContext,
-                    _GuestInput(first, lastName.text.trim(), goalkeeper),
-                  );
-                },
-                child: const Text('Ajouter'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _removeGuestFromMatch(ConvocationPlayer player) async {
@@ -688,7 +538,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
   Widget _buildEffectif() {
     final limit = int.tryParse(_limitController.text) ?? 14;
     final countedConvoked = _convokedPlayersAgainstLimit.length;
-    final over = countedConvoked > limit;
     final columns = <Widget>[
       _EffectifAvatarColumn(
         title: 'Convoqués',
@@ -699,7 +548,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         onAccept: (player) =>
             _setEffectifStatus(player, ConvocationStatus.convoked),
         onRemoveGuest: _removeGuestFromMatch,
-        onShowInfo: _showPlayerInfo,
         locked: _locked || _busy,
       ),
       if (!_isInternalMatch)
@@ -713,7 +561,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
           draggable: true,
           onAccept: (player) =>
               _setEffectifStatus(player, ConvocationStatus.notConvoked),
-          onShowInfo: _showPlayerInfo,
           locked: _locked || _busy,
         ),
       _EffectifAvatarColumn(
@@ -723,7 +570,6 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         acceptsDrops: true,
         draggable: true,
         onAccept: _markAbsent,
-        onShowInfo: _showPlayerInfo,
         locked: _busy || _locked,
       ),
       _EffectifAvatarColumn(
@@ -737,143 +583,11 @@ extension _AdminSquadPlanEffectif on _AdminSquadPlanPageState {
         onAccept: (player) =>
             _setEffectifStatus(player, ConvocationStatus.notApplicable),
         locked: _busy || _locked,
-        onShowInfo: _showPlayerInfo,
-        onRelanceAll:
-            (_reminders?.canRemind ?? false) ? () => _sendReminder() : null,
         onRelance: (_reminders?.canRemind ?? false)
             ? (player) => _sendReminder(player: player)
             : null,
       ),
     ];
-    if (NouveauDesign.actif) {
-      return _effectifNuit(columns, limite: limit, convoques: countedConvoked);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!_isInternalMatch)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Focus(
-                          canRequestFocus: false,
-                          skipTraversal: true,
-                          includeSemantics: false,
-                          onFocusChange: _limitFocusChanged,
-                          child: TextField(
-                            controller: _limitController,
-                            enabled: !_busy && !_locked,
-                            keyboardType: TextInputType.number,
-                            textAlign: TextAlign.center,
-                            decoration: InputDecoration(
-                              labelText: 'Convoqués',
-                              // Champ étroit : sans cela le libellé était
-                              // coupé en « Convoqu… ».
-                              floatingLabelStyle: const TextStyle(fontSize: 12),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 12,
-                              ),
-                              border: const OutlineInputBorder(),
-                              errorText:
-                                  _validatedSquadLimit(showError: false) == null
-                                      ? 'Entre 1 et 30'
-                                      : null,
-                            ),
-                            onChanged: _limitChanged,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _EffectifActionButton(
-                          onPressed: () => context.push('/admin/waitlist'),
-                          label: 'Liste d’attente',
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _EffectifActionButton(
-                          onPressed: _busy || _locked ? null : _addGuest,
-                          label: 'Ajouter un invité',
-                        ),
-                      ),
-                    ],
-                  ),
-                if (!_isInternalMatch && over) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    '$countedConvoked joueurs pour une limite de $limit.',
-                    style: const TextStyle(
-                      color: Colors.orange,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
-                if (_isInternalMatch)
-                  OutlinedButton(
-                    onPressed: _busy || _locked ? null : _addGuest,
-                    child: const Text('Ajouter un invité'),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        EffectifColumnsLayout(
-          columns: columns,
-        ),
-        const SizedBox(height: 16),
-        if (!_locked && _effectifSaving) const Text('Enregistrement…'),
-        if (_locked)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text('Effectif verrouillé au coup d’envoi.'),
-          ),
-      ],
-    );
-  }
-}
-
-/// Bouton compact (icône au-dessus du texte) pour tenir à trois sur une ligne
-/// avec le champ « Convoqués ».
-class _EffectifActionButton extends StatelessWidget {
-  const _EffectifActionButton({
-    required this.onPressed,
-    required this.label,
-  });
-
-  final VoidCallback? onPressed;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 56),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              maxLines: 1,
-              style: const TextStyle(fontSize: 12),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _effectifNuit(columns, limite: limit, convoques: countedConvoked);
   }
 }

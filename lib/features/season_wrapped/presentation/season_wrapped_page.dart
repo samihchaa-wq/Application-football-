@@ -3,9 +3,6 @@ import 'dart:ui' as ui;
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
@@ -20,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 part 'season_wrapped_nuit.dart';
@@ -61,7 +59,6 @@ class SeasonWrappedPage extends ConsumerWidget {
       body: wrapped.when(
         loading: () => const _WrappedLoading(),
         error: (_, __) => const _WrappedMessage(
-          icon: Icons.cloud_off_outlined,
           iconeNuit: NuitIcones.rcNuage,
           title: 'Bilan indisponible',
           message: 'Ton bilan n’a pas pu être chargé. Réessaie plus tard.',
@@ -69,7 +66,6 @@ class SeasonWrappedPage extends ConsumerWidget {
         data: (data) {
           if (data == null) {
             return const _WrappedMessage(
-              icon: Icons.description_outlined,
               iconeNuit: NuitIcones.rcDoc,
               title: 'Pas encore de bilan',
               message: 'Ton bilan apparaîtra à la fin de l’année.',
@@ -87,85 +83,24 @@ class _WrappedLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return const _SeulNuit(titre: 'Préparation de ton bilan');
-    }
-    return const Stack(
-      children: [
-        Center(
-          child: PfLoader.page(message: 'Préparation de ton bilan'),
-        ),
-        SafeArea(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: EdgeInsets.only(left: 6, top: 4),
-              child: PfClubHomeButton(),
-            ),
-          ),
-        ),
-      ],
-    );
+    return const _SeulNuit(titre: 'Préparation de ton bilan');
   }
 }
 
 class _WrappedMessage extends StatelessWidget {
   const _WrappedMessage({
-    required this.icon,
     required this.iconeNuit,
     required this.title,
     required this.message,
   });
 
-  final IconData icon;
   final IconData iconeNuit;
   final String title;
   final String message;
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return _SeulNuit(icone: iconeNuit, titre: title, texte: message);
-    }
-    return WrappedBackdrop(
-      skin: WrappedSkin.night,
-      child: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: PfEmptyState(
-                icon: icon,
-                title: title,
-                message: message,
-              ),
-            ),
-            const Positioned(
-              top: 4,
-              left: 6,
-              child: PfClubHomeButton(),
-            ),
-            const _CloseButton(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CloseButton extends StatelessWidget {
-  const _CloseButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      top: 4,
-      right: 4,
-      child: IconButton(
-        tooltip: 'Fermer',
-        onPressed: () => Navigator.of(context).maybePop(),
-        icon: const Icon(Icons.close, color: AppTheme.textPrimary),
-      ),
-    );
+    return _SeulNuit(icone: iconeNuit, titre: title, texte: message);
   }
 }
 
@@ -384,6 +319,14 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     }
   }
 
+  /// Ouvert par un lien, il n'y a rien derrière : on va à l'accueil.
+  void _quitte() {
+    final navigateur = Navigator.of(context);
+    navigateur.canPop()
+        ? navigateur.maybePop()
+        : GoRouter.maybeOf(context)?.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     // Clavier : flèches pour changer d'écran, Espace pour suspendre ou
@@ -397,8 +340,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
             _goTo(_index - 1),
         const SingleActivator(LogicalKeyboardKey.space): () =>
             setState(() => _suspended ? _resume() : _pause()),
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): _quitte,
       },
       child: Focus(autofocus: true, child: _buildStory(context)),
     );
@@ -408,7 +350,6 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     final playerName = ref.watch(wrappedPlayerNameProvider);
     final playerPhoto = ref.watch(wrappedPlayerPhotoProvider);
     final statsMask = ClubRules.wrappedStatsMask;
-    final skin = wrappedSlideSkins(widget.wrapped, statsMask)[_index];
     void share() => _shareSheet(
           SeasonWrappedFullShareSheet(
             wrapped: widget.wrapped,
@@ -427,54 +368,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 
     return WrappedRosterSize(
       size: widget.wrapped.rosterSize,
-      child: NouveauDesign.actif
-          ? _nuit(context, slides, share)
-          : _PhoneFrame(child: _storyStack(context, skin, slides)),
-    );
-  }
-
-  Widget _storyStack(
-    BuildContext context,
-    WrappedSkin skin,
-    List<Widget> slides,
-  ) {
-    return Stack(
-      children: [
-        // Le contenu de l'écran courant seulement : une page voisine
-        // préchargée jouerait ses animations hors champ.
-        Positioned.fill(
-          child: _withGestures(
-            _passage(context, slides),
-          ),
-        ),
-        Positioned.fill(child: _buildSemanticsLayer()),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: SafeArea(
-            child: Column(
-              children: [
-                _ProgressBar(
-                  count: _slideCount,
-                  index: _index,
-                  animation: _progress,
-                  color: skin.text,
-                ),
-                _StoryControls(
-                  color: skin.text,
-                  preview: widget.preview,
-                  muted: _muted,
-                  onToggleMute:
-                      ClubRules.wrappedMusicEnabled ? _toggleMute : null,
-                  onClose: () => Navigator.of(context).maybePop(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_sheetBeingCaptured != null) _horsEcran(),
-      ],
+      child: _nuit(context, slides, share),
     );
   }
 
@@ -595,7 +489,7 @@ class _PhoneFrame extends StatelessWidget {
       builder: (context, c) {
         if (!c.hasBoundedHeight || c.maxWidth < c.maxHeight * .75) return child;
         // Téléphone couché : réduit à cette hauteur, plus rien ne se lirait.
-        if (NouveauDesign.actif && c.maxHeight < 600) return child;
+        if (c.maxHeight < 600) return child;
         return ColoredBox(
           color: fond ?? AppTheme.background,
           child: Center(
@@ -636,126 +530,6 @@ class _CaptureHost extends StatelessWidget {
       child: MediaQuery(
         data: const MediaQueryData(),
         child: Material(color: AppTheme.background, child: child),
-      ),
-    );
-  }
-}
-
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({
-    required this.count,
-    required this.index,
-    required this.animation,
-    required this.color,
-  });
-
-  final int count;
-  final int index;
-  final Animation<double> animation;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-      child: Row(
-        children: [
-          for (var i = 0; i < count; i += 1)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: SizedBox(
-                    height: 3,
-                    child: AnimatedBuilder(
-                      animation: animation,
-                      builder: (context, _) {
-                        final value = i < index
-                            ? 1.0
-                            : i == index
-                                ? animation.value
-                                : 0.0;
-                        return LinearProgressIndicator(
-                          value: value,
-                          minHeight: 3,
-                          backgroundColor: color.withValues(alpha: .28),
-                          valueColor: AlwaysStoppedAnimation<Color>(color),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StoryControls extends StatelessWidget {
-  const _StoryControls({
-    required this.color,
-    required this.preview,
-    required this.muted,
-    required this.onToggleMute,
-    required this.onClose,
-  });
-
-  final Color color;
-  final bool preview;
-  final bool muted;
-  final VoidCallback? onToggleMute;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Row(
-        children: [
-          const PfClubHomeButton(),
-          if (preview)
-            // Des chiffres d'exemple ne doivent jamais pouvoir passer pour
-            // un vrai bilan : l'aperçu le dit sur chaque écran.
-            Flexible(
-              child: Container(
-                key: const ValueKey('wrapped-preview-badge'),
-                margin: const EdgeInsets.only(left: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.admin,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  'APERÇU · CHIFFRES D’EXEMPLE',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: WrappedType.label(AppTheme.textPrimary, size: 10),
-                ),
-              ),
-            ),
-          const Spacer(),
-          if (onToggleMute != null)
-            IconButton(
-              key: const ValueKey('wrapped-mute-button'),
-              tooltip: muted ? 'Remettre la musique' : 'Couper la musique',
-              onPressed: onToggleMute,
-              iconSize: 24,
-              color: color,
-              icon: Icon(
-                  muted ? Icons.volume_off_outlined : Icons.volume_up_outlined),
-            ),
-          IconButton(
-            key: const ValueKey('wrapped-close-button'),
-            tooltip: 'Fermer',
-            onPressed: onClose,
-            iconSize: 26,
-            color: color,
-            icon: const Icon(Icons.close),
-          ),
-        ],
       ),
     );
   }

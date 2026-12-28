@@ -16,7 +16,7 @@ String _heure(DateTime d) {
   return h.startsWith('0') ? h.substring(1) : h;
 }
 
-/// Ton prono, dans le nouveau design : le score, les points à gagner, un seul
+/// Ton prono : le score, les points à gagner, un seul
 /// bouton. Le dessin seulement : la saisie et l'envoi restent dans la carte.
 class PronoNuit extends StatelessWidget {
   const PronoNuit({

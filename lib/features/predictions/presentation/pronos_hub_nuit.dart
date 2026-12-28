@@ -16,7 +16,7 @@ typedef _PronoLigne = ({
   Map<_LbCol, String> valeurs,
 });
 
-/// Le classement des pronos dans le nouveau design. Toucher un titre de colonne
+/// Le classement des pronos. Toucher un titre de colonne
 /// classe dessus ; ta ligne est en blanc.
 class _ClassementNuit extends StatelessWidget {
   const _ClassementNuit({
@@ -167,7 +167,7 @@ class _ClassementNuit extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              PhotoMembre(profil: l.profileId, nom: l.nom, taille: 32),
+              PhotoMembre(profil: l.profileId, taille: 32),
               const SizedBox(width: 6),
               Expanded(child: _nom(l)),
               BadgeDuJoueur(profileId: l.profileId, hauteur: 46),

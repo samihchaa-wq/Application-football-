@@ -16,13 +16,10 @@ import 'package:petit_filet/features/sports_management/data/match_composition_re
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_squad_editing.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/match_squad_editor.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Avant le coup d'envoi suivi : reprend la composition publiée, permet de
@@ -50,7 +47,7 @@ class _MatchLivePreKickoffPageState
     text: '${widget.bundle.session.planPlannedDurationMinutes}',
   );
 
-  /// Nouveau design : ce qui est touché sur le terrain ou le banc.
+  /// Ce qui est touché sur le terrain ou le banc.
   final _choix = ChoixNuit();
   bool _busy = false;
   bool _savingFormation = false;
@@ -104,30 +101,12 @@ class _MatchLivePreKickoffPageState
     final lineup = widget.bundle.lineup;
     if (lineup == null) {
       if (_openError != null) {
-        if (NouveauDesign.actif) {
-          return MessageLiveNuit(
-            _openError!,
-            bouton: NuitBouton.rouge(
-              'Réessayer',
-              large: false,
-              onTap: _openWorkspaceIfNeeded,
-            ),
-          );
-        }
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(_openError!, textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _openWorkspaceIfNeeded,
-                  child: const Text('Réessayer'),
-                ),
-              ],
-            ),
+        return MessageLiveNuit(
+          _openError!,
+          bouton: NuitBouton.rouge(
+            'Réessayer',
+            large: false,
+            onTap: _openWorkspaceIfNeeded,
           ),
         );
       }
@@ -139,10 +118,7 @@ class _MatchLivePreKickoffPageState
           ),
         );
       }
-      if (NouveauDesign.actif) {
-        return const MessageLiveNuit('Composition indisponible.');
-      }
-      return const Center(child: Text('Composition indisponible.'));
+      return const MessageLiveNuit('Composition indisponible.');
     }
     try {
       return _buildLoaded(context, lineup);
@@ -173,7 +149,7 @@ class _MatchLivePreKickoffPageState
       (ClubRules.enabled(ClubFeature.liveSubstitutions) ||
           ClubRules.enabled(ClubFeature.liveFormationChanges));
 
-  /// Nouveau design : la durée et le système, le banc et le terrain ; en bas de
+  /// La durée et le système, le banc et le terrain ; en bas de
   /// l'écran, le nombre de titulaires et « Démarrer le match ».
   Widget _nuit(BuildContext context, MatchComposition lineup) {
     final slots = formationForCode(lineup.formationCode).slots;
@@ -235,156 +211,43 @@ class _MatchLivePreKickoffPageState
   }
 
   Widget _buildLoaded(BuildContext context, MatchComposition lineup) {
-    if (NouveauDesign.actif) return _nuit(context, lineup);
-    // Cette liste est déjà imbriquée dans le scroll de la page qui l'affiche.
-    // Sans shrinkWrap + NeverScrollableScrollPhysics, les deux listes se
-    // disputent les gestes tactiles : scroll bloqué avant le bouton
-    // « Démarrer le match » et glisser-déposer capturé par le mauvais niveau.
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        // Le bandeau du match (adversaire, date, heure) est déjà affiché en
-        // haut de la fiche qui contient l'onglet Live : le répéter ici
-        // poussait le terrain vers le bas.
-        // Exactement le même bloc terrain/banc que le compte rendu
-        // d'après-match : un seul éditeur d'effectif dans toute l'application.
-        MatchSquadEditor(
-          lineup: lineup,
-          editable: _editable,
-          header: widget.canEdit ? _buildSetupControls(lineup) : null,
-          onDroppedOnSlot: (moving, slot) => _dropOnSlot(lineup, moving, slot),
-          onMoveToBench: (entry) => _moveToBench(lineup, entry),
-          // Le dispositif est rendu dans la ligne compacte ci-dessus : on
-          // désactive donc le contrôle intégré de MatchSquadEditor ici.
-          onFormationChanged: null,
-          formationBusy: _busy || _savingFormation,
-          namesOnly: true,
-        ),
-        if (widget.canEdit) ...[
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : () => _confirmAndStart(lineup),
-            child: const Text('Démarrer le match'),
-          ),
-        ],
-      ],
-    );
+    return _nuit(context, lineup);
   }
 
   Widget _buildSetupControls(MatchComposition lineup) {
     final formation = formationForCode(lineup.formationCode);
     final controlsDisabled = _busy || _savingFormation;
-    if (NouveauDesign.actif) {
-      return ReglagesLiveNuit(
-        key: const ValueKey('live-pre-kickoff-controls'),
-        duree: _durationController,
-        actif: !_busy,
-        code: formation.code,
-        surSysteme: controlsDisabled ||
-                !ClubRules.enabled(ClubFeature.liveFormationChanges)
-            ? null
-            : () async {
-                final code = await choisisSystemeNuit(
-                  context,
-                  titre: 'Système',
-                  code: formation.code,
-                );
-                if (code == null || !mounted) return;
-                await _choix.bougeAuRetour(
-                  () => _changeFormation(lineup, code),
-                );
-              },
-        surAjout:
-            controlsDisabled || !ClubRules.enabled(ClubFeature.liveAddPlayers)
-                ? null
-                : () => showMatchLiveAddPlayerSheet(
-                      context,
-                      ref,
-                      matchId: widget.matchId,
-                    ),
-        surRetrait: controlsDisabled ||
-                !ClubRules.enabled(ClubFeature.liveRemovePlayers)
-            ? null
-            : () => _removePlayer(lineup),
-      );
-    }
-
-    InputDecoration decoration(String label) => InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          isDense: true,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-        );
-
-    Widget iconAction({
-      required IconData icon,
-      required String tooltip,
-      required VoidCallback? onPressed,
-    }) =>
-        IconButton.outlined(
-          tooltip: tooltip,
-          onPressed: onPressed,
-          constraints: const BoxConstraints.tightFor(width: 48, height: 52),
-          icon: Icon(icon),
-        );
-
-    // Une seule ligne : temps de jeu, dispositif, ajouter et retirer.
-    return Row(
+    return ReglagesLiveNuit(
       key: const ValueKey('live-pre-kickoff-controls'),
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _durationController,
-            keyboardType: TextInputType.number,
-            enabled: !_busy,
-            decoration: decoration('Durée (min)'),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: DropdownButtonFormField<String>(
-            key: ValueKey('squad-formation-${lineup.formationCode}'),
-            initialValue: formation.code,
-            isExpanded: true,
-            decoration: decoration('Système'),
-            items: [
-              for (final item in footballFormations)
-                DropdownMenuItem(value: item.code, child: Text(item.code)),
-            ],
-            onChanged: controlsDisabled ||
-                    !ClubRules.enabled(ClubFeature.liveFormationChanges)
-                ? null
-                : (value) {
-                    if (value != null) _changeFormation(lineup, value);
-                  },
-          ),
-        ),
-        const SizedBox(width: 8),
-        iconAction(
-          icon: Icons.person_add_alt_1_outlined,
-          tooltip: 'Ajouter un joueur',
-          onPressed:
-              controlsDisabled || !ClubRules.enabled(ClubFeature.liveAddPlayers)
-                  ? null
-                  : () => showMatchLiveAddPlayerSheet(
-                        context,
-                        ref,
-                        matchId: widget.matchId,
-                      ),
-        ),
-        const SizedBox(width: 6),
-        iconAction(
-          icon: Icons.person_remove_outlined,
-          tooltip: 'Retirer un joueur',
-          onPressed: controlsDisabled ||
-                  !ClubRules.enabled(ClubFeature.liveRemovePlayers)
+      duree: _durationController,
+      actif: !_busy,
+      code: formation.code,
+      surSysteme: controlsDisabled ||
+              !ClubRules.enabled(ClubFeature.liveFormationChanges)
+          ? null
+          : () async {
+              final code = await choisisSystemeNuit(
+                context,
+                titre: 'Système',
+                code: formation.code,
+              );
+              if (code == null || !mounted) return;
+              await _choix.bougeAuRetour(
+                () => _changeFormation(lineup, code),
+              );
+            },
+      surAjout:
+          controlsDisabled || !ClubRules.enabled(ClubFeature.liveAddPlayers)
+              ? null
+              : () => showMatchLiveAddPlayerSheet(
+                    context,
+                    ref,
+                    matchId: widget.matchId,
+                  ),
+      surRetrait:
+          controlsDisabled || !ClubRules.enabled(ClubFeature.liveRemovePlayers)
               ? null
               : () => _removePlayer(lineup),
-        ),
-      ],
     );
   }
 
@@ -559,7 +422,7 @@ class MatchLivePreKickoffSpectatorView extends ConsumerWidget {
 
   final MatchLiveStateBundle bundle;
 
-  /// Nouveau design : les prénoms sans les photos, comme chez le coach.
+  /// Les prénoms sans les photos, comme chez le coach.
   final bool namesOnly;
 
   @override
@@ -579,70 +442,33 @@ class MatchLivePreKickoffSpectatorView extends ConsumerWidget {
       // Une phrase seule au milieu d'un écran vide ne disait ni quoi
       // attendre ni quoi faire : état vide complet, comme ailleurs.
       final failed = published?.hasError == true;
-      if (NouveauDesign.actif) {
-        return MessageLiveNuit(
-          failed
-              ? 'Impossible de charger la composition.'
-              : 'Composition non publiée.',
-          suite: failed
-              ? 'Vérifie ta connexion, puis tire l’écran vers le bas pour '
-                  'réessayer.'
-              : 'Elle s’affichera ici dès que le coach l’aura publiée.',
-        );
-      }
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: PfEmptyState(
-            icon: failed ? Icons.wifi_off_outlined : Icons.groups_outlined,
-            tone: failed ? PfEmptyTone.alert : PfEmptyTone.neutral,
-            title: failed
-                ? 'Impossible de charger la composition.'
-                : 'Composition non publiée.',
-            message: failed
-                ? 'Vérifie ta connexion, puis tire l’écran vers le bas pour '
-                    'réessayer.'
-                : 'Elle s’affichera ici dès que le coach l’aura publiée.',
-          ),
-        ),
+      return MessageLiveNuit(
+        failed
+            ? 'Impossible de charger la composition.'
+            : 'Composition non publiée.',
+        suite: failed
+            ? 'Vérifie ta connexion, puis tire l’écran vers le bas pour '
+                'réessayer.'
+            : 'Elle s’affichera ici dès que le coach l’aura publiée.',
       );
     }
-    if (NouveauDesign.actif) {
-      final onze = lineup.entriesFor(MatchCompositionZone.field);
-      final banc = lineup.entriesFor(MatchCompositionZone.bench);
-      return MatchCompositionKitScope(
-        matchId: bundle.session.matchId,
-        child: namesOnly
-            ? JeuNuit(
-                equipe: EquipeNuit.lecture(
-                  onze,
-                  banc: banc,
-                  live: const ReperesLive(seuls: true),
-                ),
-              )
-            : Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
-                child: CompoTermineeNuit(onze: onze, banc: banc),
+    final onze = lineup.entriesFor(MatchCompositionZone.field);
+    final banc = lineup.entriesFor(MatchCompositionZone.bench);
+    return MatchCompositionKitScope(
+      matchId: bundle.session.matchId,
+      child: namesOnly
+          ? JeuNuit(
+              equipe: EquipeNuit.lecture(
+                onze,
+                banc: banc,
+                live: const ReperesLive(seuls: true),
               ),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      children: [
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1,
-          child: MatchCompositionKitScope(
-            matchId: bundle.session.matchId,
-            child: CompositionPitchWithBench(
-              field: lineup.entriesFor(MatchCompositionZone.field),
-              bench: lineup.entriesFor(MatchCompositionZone.bench),
+            )
+          : Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
+              child: CompoTermineeNuit(onze: onze, banc: banc),
             ),
-          ),
-        ),
-      ],
     );
   }
 }

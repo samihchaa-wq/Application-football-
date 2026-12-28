@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -104,42 +105,36 @@ Future<void> _pumpNotifications(
   await tester.pumpAndSettle();
 }
 
+/// L'interrupteur appelé [nom].
+Finder reglage(String nom) =>
+    find.byWidgetPredicate((w) => w is NuitInterrupteur && w.texte == nom);
+
+final appareil = reglage('Recevoir les notifications');
+
+bool allume(WidgetTester t, Finder f) => t.widget<NuitInterrupteur>(f).valeur;
+
+bool actif(WidgetTester t, Finder f) =>
+    t.widget<NuitInterrupteur>(f).onChange != null;
+
 void main() {
   // Éteindre la cloche retient le choix sur l'appareil.
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('cloche des notifications de cet appareil', () {
-    // Les notifications réglables ont aussi leur cloche : on ne regarde que
-    // celle de l'encadré du haut.
-    final essentialCard = find.ancestor(
-      of: find.text('Notifications essentielles'),
-      matching: find.byType(Card),
-    );
-    final activeBell = find.descendant(
-      of: essentialCard,
-      matching: find.byIcon(Icons.notifications_outlined),
-    );
-    final inactiveBell = find.descendant(
-      of: essentialCard,
-      matching: find.byIcon(Icons.notifications_none_outlined),
-    );
-
-    testWidgets('un appareil abonné affiche la cloche active', (tester) async {
+  group('notifications de cet appareil', () {
+    testWidgets('un appareil abonné : interrupteur allumé', (tester) async {
       final repository = _FakePushSubscriptions(subscribed: true);
       await _pumpNotifications(tester, repository);
 
-      expect(find.text('Notifications essentielles'), findsOneWidget);
-      expect(activeBell, findsOneWidget);
-      expect(inactiveBell, findsNothing);
+      expect(allume(tester, appareil), isTrue);
     });
 
     testWidgets(
-      'appuyer sur la cloche active désabonne et la passe en gris',
+      'l’éteindre désabonne l’appareil',
       (tester) async {
         final repository = _FakePushSubscriptions(subscribed: true);
         await _pumpNotifications(tester, repository);
 
-        await tester.tap(activeBell);
+        await tester.tap(appareil);
         await tester.pumpAndSettle();
 
         expect(repository.disableCalls, 1);
@@ -150,10 +145,9 @@ void main() {
           find.text('Notifications désactivées sur cet appareil.'),
           findsOneWidget,
         );
-        // Sans cette bascule, la cloche resterait verte alors que
+        // Sans cette bascule, il resterait allumé alors que
         // l'appareil n'est plus abonné.
-        expect(inactiveBell, findsOneWidget);
-        expect(activeBell, findsNothing);
+        expect(allume(tester, appareil), isFalse);
       },
     );
 
@@ -166,7 +160,7 @@ void main() {
         );
         await _pumpNotifications(tester, repository);
 
-        await tester.tap(activeBell);
+        await tester.tap(appareil);
         await tester.pumpAndSettle();
 
         expect(repository.disableCalls, 1);
@@ -175,31 +169,30 @@ void main() {
           find.text('Impossible de désactiver les notifications.'),
           findsOneWidget,
         );
-        // L'appareil est toujours abonné : la cloche ne doit pas prétendre
+        // L'appareil est toujours abonné : l'interrupteur ne prétend pas
         // le contraire.
-        expect(activeBell, findsOneWidget);
+        expect(allume(tester, appareil), isTrue);
       },
     );
 
     testWidgets(
-      'appuyer sur la cloche grise abonne et la passe en vert',
+      'l’allumer abonne l’appareil',
       (tester) async {
         final repository = _FakePushSubscriptions(subscribed: false);
         await _pumpNotifications(tester, repository);
 
-        expect(inactiveBell, findsOneWidget);
-        await tester.tap(inactiveBell);
+        expect(allume(tester, appareil), isFalse);
+        await tester.tap(appareil);
         await tester.pumpAndSettle();
 
         expect(repository.enableCalls, 1);
-        expect(activeBell, findsOneWidget);
-        expect(inactiveBell, findsNothing);
+        expect(allume(tester, appareil), isTrue);
       },
     );
   });
 
   testWidgets(
-    'chaque notification réglable a sa cloche, verte une fois activée',
+    'chaque notification réglable a son interrupteur, allumé au départ',
     (tester) async {
       await _pumpNotifications(
         tester,
@@ -212,25 +205,13 @@ void main() {
         'Composition en ligne',
         'Badge débloqué',
       ]) {
-        final row = find.ancestor(
-          of: find.text(title),
-          matching: find.byType(Row),
-        );
-        expect(
-          find.descendant(
-            of: row.first,
-            matching: find.byIcon(Icons.notifications_outlined),
-          ),
-          findsOneWidget,
-          reason: title,
-        );
+        expect(allume(tester, reglage(title)), isTrue, reason: title);
       }
-      expect(find.byType(Switch), findsNothing);
     },
   );
 
   testWidgets(
-    'fonctions coupées par le club : leur cloche disparaît',
+    'fonctions coupées par le club : leur réglage disparaît',
     (tester) async {
       await _pumpNotifications(
         tester,
@@ -249,7 +230,7 @@ void main() {
     },
   );
 
-  group('cloches réglables quand cet appareil ne reçoit rien', () {
+  group('réglages quand cet appareil ne reçoit rien', () {
     const optionalTitles = [
       'Rappel pronostic',
       'Vote de l’Homme du match',
@@ -257,77 +238,43 @@ void main() {
       'Badge débloqué',
     ];
 
-    Finder bellRow(String title) =>
-        find.ancestor(of: find.text(title), matching: find.byType(Row)).first;
-
-    IconButton bellOf(WidgetTester tester, String title) =>
-        tester.widget<IconButton>(
-          find.descendant(
-            of: bellRow(title),
-            matching: find.byType(IconButton),
-          ),
-        );
-
     testWidgets(
-      'appareil désabonné : cloches grises, inactives, et la raison affichée',
+      'appareil désabonné : réglages éteints, inactifs, et la raison affichée',
       (tester) async {
         await _pumpNotifications(
           tester,
           _FakePushSubscriptions(subscribed: false),
         );
 
-        expect(find.text('Coupées sur cet appareil'), findsOneWidget);
+        expect(find.textContaining('Coupées sur cet appareil'), findsOneWidget);
         for (final title in optionalTitles) {
           // Le réglage du compte reste activé, mais rien n'arrivera ici :
-          // une cloche verte le ferait croire.
-          expect(
-            find.descendant(
-              of: bellRow(title),
-              matching: find.byIcon(Icons.notifications_none_outlined),
-            ),
-            findsOneWidget,
-            reason: title,
-          );
-          expect(bellOf(tester, title).onPressed, isNull, reason: title);
+          // un réglage allumé le ferait croire.
+          expect(allume(tester, reglage(title)), isFalse, reason: title);
+          expect(actif(tester, reglage(title)), isFalse, reason: title);
         }
       },
     );
 
     testWidgets(
-      'réabonner l\'appareil rend aux cloches leur couleur et leur action',
+      'réabonner l’appareil rallume les réglages',
       (tester) async {
         final repository = _FakePushSubscriptions(subscribed: false);
         await _pumpNotifications(tester, repository);
 
-        final essentialCard = find.ancestor(
-          of: find.text('Notifications essentielles'),
-          matching: find.byType(Card),
-        );
-        await tester.tap(
-          find.descendant(
-            of: essentialCard,
-            matching: find.byIcon(Icons.notifications_none_outlined),
-          ),
-        );
+        await tester.tap(appareil);
         await tester.pumpAndSettle();
 
-        expect(find.text('Coupées sur cet appareil'), findsNothing);
+        expect(find.textContaining('Coupées sur cet appareil'), findsNothing);
         for (final title in optionalTitles) {
-          expect(
-            find.descendant(
-              of: bellRow(title),
-              matching: find.byIcon(Icons.notifications_outlined),
-            ),
-            findsOneWidget,
-            reason: title,
-          );
-          expect(bellOf(tester, title).onPressed, isNotNull, reason: title);
+          expect(allume(tester, reglage(title)), isTrue, reason: title);
+          expect(actif(tester, reglage(title)), isTrue, reason: title);
         }
       },
     );
 
     testWidgets(
-      'appareil incapable de recevoir : cloches grises, raison dite une fois',
+      'appareil incapable de recevoir : réglages éteints, raison dite',
       (tester) async {
         await _pumpNotifications(
           tester,
@@ -335,11 +282,9 @@ void main() {
           supported: false,
         );
 
-        // L'encadré du haut le dit déjà : pas de seconde mention.
         expect(find.text('Indisponibles sur cet appareil'), findsOneWidget);
-        expect(find.text('Coupées sur cet appareil'), findsNothing);
         for (final title in optionalTitles) {
-          expect(bellOf(tester, title).onPressed, isNull, reason: title);
+          expect(actif(tester, reglage(title)), isFalse, reason: title);
         }
       },
     );
@@ -383,15 +328,7 @@ void main() {
         );
     await tester.pumpWidget(app(const NotificationSettingsPage()));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Notifications essentielles'),
-          matching: find.byType(Card),
-        ),
-        matching: find.byIcon(Icons.notifications_none_outlined),
-      ),
-    );
+    await tester.tap(appareil);
     await tester.pump();
     expect(repository.enableCalls, 1);
     await tester.pumpWidget(app(const Text('Calendrier')));
@@ -435,7 +372,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Désactiver toutes les notifications'), findsNothing);
-    expect(find.text('Notifications essentielles'), findsOneWidget);
+    expect(find.textContaining('du club'), findsNothing);
   });
   testWidgets(
       'un club déjà en pause peut seulement réactiver ses notifications',
@@ -482,7 +419,7 @@ void main() {
     );
     // L'admin sait que la pause fait perdre les messages, pas les retarder.
     expect(
-      find.textContaining('rien n’est rangé dans l’historique'),
+      find.textContaining('les membres ne retrouveront pas ces messages'),
       findsOneWidget,
     );
     await tester.tap(resume);

@@ -5,10 +5,10 @@ import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 
-/// La page d'un match terminé, dans le nouveau design : les remplaçants à
+/// La page d'un match terminé : les remplaçants à
 /// gauche du terrain, ce que veulent dire les petits dessins, puis trois
 /// blocs qui se déplient (faits du match, votes, pronos).
 
@@ -160,8 +160,6 @@ class PresentsNuit extends StatelessWidget {
                       child: NuitLigne(
                         avant: PlayerAvatar(
                           photoUrl: j.photo,
-                          name: j.nom,
-                          lastName: j.initiale,
                           size: 38,
                         ),
                         nom: j.nom,
@@ -376,8 +374,6 @@ class VotesNuit extends StatelessWidget {
                         ExcludeSemantics(
                           child: PlayerAvatar(
                             photoUrl: l.photo,
-                            name: l.nom,
-                            lastName: l.initiale,
                             isGoalkeeper: l.gardien,
                             size: 34,
                           ),

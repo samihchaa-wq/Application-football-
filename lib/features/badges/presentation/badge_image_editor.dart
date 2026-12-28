@@ -136,7 +136,7 @@ class _BadgeImageEditorButtonState
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif && !widget.compact) {
+    if (!widget.compact) {
       return NuitLigne(
         icone: NuitIcones.photo,
         nom: 'Image du badge',
@@ -356,7 +356,6 @@ class _BadgeCropDialogState extends State<_BadgeCropDialog> {
     return PfDialogue(
       scrollable: true,
       title: Text(widget.initialBytes == null ? 'Image du badge' : 'Recadrer'),
-      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

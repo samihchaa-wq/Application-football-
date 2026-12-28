@@ -1,8 +1,6 @@
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/widgets/pf_bubble.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -22,7 +20,7 @@ enum ClubContractPart { tout, contrat, donnees }
 class ClubContractSection extends ConsumerStatefulWidget {
   const ClubContractSection({this.partie = ClubContractPart.tout, super.key});
 
-  /// Nouveau design : le contrat et les données du club sont deux bulles.
+  /// Le contrat et les données du club sont deux bulles.
   final ClubContractPart partie;
 
   @override
@@ -259,104 +257,10 @@ class _ClubContractSectionState extends ConsumerState<ClubContractSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif && widget.partie == ClubContractPart.donnees) {
+    if (widget.partie == ClubContractPart.donnees) {
       return _nuitDonnees();
     }
     final contract = ref.watch(clubContractProvider);
-    if (NouveauDesign.actif) return _nuitContrat(contract);
-    final upToDate =
-        contract.valueOrNull?.acceptedVersion == clubContractVersion;
-    return PfBubble(
-      surface: CalendarCardPalette.matchSurface('championnat'),
-      border: CalendarCardPalette.matchBorder('championnat'),
-      title: 'CONTRAT ET DONNÉES',
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          contract.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, __) =>
-                const Text('Contrat indisponible pour le moment.'),
-            data: (value) {
-              if (upToDate) {
-                return Text(
-                  'Conditions d’abonnement et accord sur les données : '
-                  'version du ${legalVersionDate(value.acceptedVersion!)} '
-                  'acceptée.',
-                  key: const Key('club-contract-accepted'),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    value.acceptedVersion == null
-                        ? 'Aucune acceptation des conditions d’abonnement n’est '
-                            'enregistrée pour ce club.'
-                        : 'Les conditions d’abonnement ont changé depuis ton '
-                            'acceptation (version du '
-                            '${legalVersionDate(value.acceptedVersion!)}).',
-                    key: const Key('club-contract-to-accept'),
-                  ),
-                  CheckboxListTile(
-                    key: const Key('club-contract-agree'),
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: _agreed,
-                    onChanged: _busy
-                        ? null
-                        : (value) => setState(() => _agreed = value ?? false),
-                    title: const Text(
-                      'J’agis au nom du club et j’accepte pour lui les '
-                      'conditions d’abonnement et l’accord sur les données.',
-                    ),
-                  ),
-                  Wrap(
-                    spacing: 4,
-                    children: [
-                      TextButton(
-                        onPressed: () => context.push('/legal/cgv'),
-                        child: const Text('Lire les conditions'),
-                      ),
-                      TextButton(
-                        onPressed: () => context.push('/legal/donnees-club'),
-                        child: const Text('Lire l’accord'),
-                      ),
-                    ],
-                  ),
-                  FilledButton(
-                    key: const Key('club-contract-accept'),
-                    onPressed: _busy || !_agreed ? null : _accept,
-                    child: const Text('Accepter'),
-                  ),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton(
-            key: const Key('club-export-data'),
-            onPressed: _busy ? null : _export,
-            child: const Text('Télécharger les données du club'),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Arrêter l’abonnement ou supprimer le club : l’abonnement est '
-            'annuel et ne se renouvelle pas tout seul, il suffit de ne pas '
-            'payer le renouvellement. Pour supprimer le club et toutes ses '
-            'données, écris-nous : nous répondons sous un mois.',
-          ),
-          const SizedBox(height: 4),
-          TextButton(
-            key: const Key('club-deletion-request'),
-            onPressed: () => launchUrl(
-              SupportContact.mailtoUri('Suppression du club et de ses données'),
-            ),
-            child: const Text('Demander la suppression du club'),
-          ),
-        ],
-      ),
-    );
+    return _nuitContrat(contract);
   }
 }

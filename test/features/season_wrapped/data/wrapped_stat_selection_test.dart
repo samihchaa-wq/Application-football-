@@ -8,8 +8,7 @@ void main() {
 
   test('toutes les statistiques restent affichées par défaut', () {
     // 11 écrans de base + série, duo, vote donné et vote reçu.
-    expect(
-        wrappedSlideSkins(wrapped, WrappedStatOption.allMask), hasLength(16));
+    expect(wrappedSlidePlan(wrapped, WrappedStatOption.allMask), hasLength(16));
     expect(wrapped.sheetsForMask(WrappedStatOption.allMask), hasLength(3));
     expect(wrapped.statsForMask(WrappedStatOption.allMask), hasLength(10));
   });
@@ -39,7 +38,7 @@ void main() {
   test('le réglage buts garde uniquement la page et le partage concernés', () {
     const mask = 8;
     // Ouverture, buts, clôture : tout le reste est masqué.
-    expect(wrappedSlideSkins(wrapped, mask), hasLength(3));
+    expect(wrappedSlidePlan(wrapped, mask), hasLength(3));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label), ['Buts']);
     final sheets = wrapped.sheetsForMask(mask);
     expect(sheets, hasLength(1));
@@ -49,14 +48,14 @@ void main() {
 
   test('postes et polyvalence restent groupés dans un choix unique', () {
     const mask = 64;
-    expect(wrappedSlideSkins(wrapped, mask), hasLength(3));
+    expect(wrappedSlidePlan(wrapped, mask), hasLength(3));
     expect(wrapped.statsForMask(mask).map((stat) => stat.label),
         ['Poste le plus joué', 'Polyvalence']);
   });
 
   test('masquer les badges masque aussi leur total dans les partages', () {
     const mask = WrappedStatOption.allMask ^ 256;
-    expect(wrappedSlideSkins(wrapped, mask), hasLength(15));
+    expect(wrappedSlidePlan(wrapped, mask), hasLength(15));
     expect(
       wrapped
           .statsForMask(mask)

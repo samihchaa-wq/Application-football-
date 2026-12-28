@@ -35,24 +35,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  ButtonStyleButton acceptButton(WidgetTester tester) =>
-      tester.widget<ButtonStyleButton>(
-        find.byKey(const Key('accept-updated-terms')),
-      );
-
-  testWidgets('le bouton reste grisé tant que la case n’est pas cochée',
+  testWidgets('rien n’est envoyé tant que l’âge et la case manquent',
       (tester) async {
     await pumpPage(tester);
     expect(find.text('Les conditions ont changé'), findsOneWidget);
-    expect(acceptButton(tester).onPressed, isNull);
+    final accepte = find.byKey(const Key('accept-updated-terms'));
+    await tester.tap(accepte);
+    await tester.pumpAndSettle();
+    expect(personalData.accepted, isEmpty);
 
     await tester.tap(find.byKey(const Key('register-age-15-or-more')));
     await tester.pump();
-    expect(acceptButton(tester).onPressed, isNull);
+    await tester.tap(accepte);
+    await tester.pumpAndSettle();
+    expect(personalData.accepted, isEmpty);
 
     await tester.tap(find.byKey(const Key('register-accept-terms')));
     await tester.pump();
-    expect(acceptButton(tester).onPressed, isNotNull);
+    await tester.tap(accepte);
+    await tester.pumpAndSettle();
+    expect(personalData.accepted, hasLength(1));
   });
 
   testWidgets('accepter envoie la version en vigueur puis recharge le profil',

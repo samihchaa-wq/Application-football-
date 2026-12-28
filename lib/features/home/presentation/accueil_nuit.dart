@@ -46,7 +46,6 @@ import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.da
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 
 part 'accueil_nuit_blocs.dart';
 
@@ -163,6 +162,7 @@ class _AccueilNuitState extends ConsumerState<AccueilNuit> {
         titre: 'Accueil',
         retour: false,
         actions: pfHomeActions(context),
+        large: true,
         corps: LayoutBuilder(builder: _corps),
       ),
     );
@@ -351,9 +351,6 @@ class _Prochain extends ConsumerWidget {
       () => ouvre('effectif'),
     );
     final compo = _Bouton(NuitIcones.compo, 'Compo', () {
-      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
-      // sur iPhone.
-      primeStadiumVideo();
       ouvre('composition');
     });
     final live = _Bouton(

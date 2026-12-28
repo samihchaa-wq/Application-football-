@@ -338,7 +338,6 @@ void main() {
       );
 
   photographie('Valider : le score s’envole vers le match terminé', (t) async {
-    if (!nouveau) return;
     const live = '/matches/m/lineup?section=live';
     for (final (nom, responsable, ou, direct, iphone) in [
       ('coach', false, live, false, false),
@@ -436,7 +435,6 @@ void main() {
 
   photographie('Le score parti, ballons et chaussures tombent chacun son tour',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur()..ecrit.complete();
     await ouvre(t, _donnees(serveur));
     await valide(t);
@@ -468,7 +466,6 @@ void main() {
 
   photographie('Validation refusée : la question se ferme, la saisie reste',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur();
     await ouvre(t, _donnees(serveur));
     await valide(t);
@@ -497,7 +494,6 @@ void main() {
 
   photographie('Un autre vient de valider : sa version, question fermée',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur();
     await ouvre(t, _donnees(serveur));
     await valide(t);
@@ -514,7 +510,6 @@ void main() {
 
   photographie('Le match terminé se fait attendre : il s’ouvre quand même',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur()..ecrit.complete();
     await ouvre(t, _donnees(serveur, lent: const Duration(seconds: 30)));
     await valide(t);
@@ -534,7 +529,6 @@ void main() {
   });
 
   photographie('Moins d’animations : le match terminé, sans vol', (t) async {
-    if (!nouveau) return;
     t.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -550,7 +544,6 @@ void main() {
   });
 
   photographie('Corriger : on reste sur la saisie', (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur(version: 1)..ecrit.complete();
     await ouvre(t, _donnees(serveur));
     await valide(t, bouton: 'Corriger');
@@ -566,7 +559,6 @@ void main() {
 
   photographie('Dans sa propre page, le compte rendu n’a pas de vol',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur()..ecrit.complete();
     await ouvre(t, _donnees(serveur), ou: '/matches/m/finalize');
     await valide(t);
@@ -579,7 +571,6 @@ void main() {
 
   photographie('Pendant l’attente, le banc et le terrain ne bougent pas',
       (t) async {
-    if (!nouveau) return;
     final serveur = _Serveur()..ecrit.complete();
     await ouvre(t, _donnees(serveur));
     final avant = t.getTopLeft(find.byType(JeuNuit)).dy;

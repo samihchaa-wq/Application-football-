@@ -77,7 +77,7 @@ class PlatformClubNuit extends ConsumerWidget {
   bool get _suspendu => team.status == 'suspended';
 
   Widget _abonnement(BuildContext context, WidgetRef ref, PlatformBilling b) {
-    final actes = _SubscriptionCard(team: team, billing: b);
+    final actes = _ActesAbonnement(team: team, billing: b);
     final fin = b.isTrial ? b.trialEndsAt : b.currentPeriodEnd;
     final auto = b.autoSuspendedAt != null;
     final String? dit;
@@ -184,7 +184,7 @@ class PlatformClubNuit extends ConsumerWidget {
   }
 
   Widget _gerer(BuildContext context, WidgetRef ref, PlatformBilling b) {
-    final actes = _SubscriptionCard(team: team, billing: b);
+    final actes = _ActesAbonnement(team: team, billing: b);
     return GestListe('Gérer', [
       NuitLigne(
         key: const Key('platform-club-terms'),
@@ -292,7 +292,9 @@ class PlatformClubNuit extends ConsumerWidget {
       ]),
     );
     if (choix == 'rembourse' && context.mounted) {
-      await _HistoryCard(team: team, billing: b)._refund(context, ref, p);
+      await _ActesPaiement(
+        team: team,
+      )._refund(context, ref, p);
     }
   }
 

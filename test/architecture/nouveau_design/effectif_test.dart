@@ -362,7 +362,6 @@ void main() {
       rosterRepositoryProvider.overrideWithValue(_Effectif(l, panne: panne));
 
   photographie('effectif, la liste d’un joueur', (t) async {
-    if (!nouveau) return;
     await ouvre(t, const ClubRosterPage(), plus: [effectif(_joueurs)]);
     await photo(t, 'effectif');
     await ouvre(t, const ClubRosterPage(), plus: [effectif(const [])]);
@@ -380,7 +379,6 @@ void main() {
   });
 
   photographie('effectif, le compte en attente', (t) async {
-    if (!nouveau) return;
     await ouvre(
       t,
       const AuthLoadingPage(),
@@ -391,7 +389,6 @@ void main() {
   });
 
   photographie('effectif, les membres', (t) async {
-    if (!nouveau) return;
     Future<void> membres(String nom, _Admin a, {double hauteur = 845}) async {
       await ouvre(
         t,
@@ -429,7 +426,6 @@ void main() {
   });
 
   photographie('effectif, la liste d’attente', (t) async {
-    if (!nouveau) return;
     for (final (nom, admin, vide) in const [
       ('file', false, false),
       ('file-admin', true, false),
@@ -448,7 +444,6 @@ void main() {
   });
 
   photographie('effectif, les invités', (t) async {
-    if (!nouveau) return;
     for (final (nom, un, sansMatch) in const [
       ('invites', true, false),
       ('invites-aucun', false, false),

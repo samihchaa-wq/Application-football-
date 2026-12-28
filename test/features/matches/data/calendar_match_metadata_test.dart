@@ -54,7 +54,7 @@ void main() {
   });
 
   test(
-    'historical metadata derives season and keeps unknown fields nullable',
+    'historical metadata keeps its type, time and address',
     () {
       final historical = HistoricalMatchResult(
         id: 'history-1',
@@ -69,7 +69,6 @@ void main() {
         address: '1 rue du Stade',
       );
 
-      expect(historical.seasonName, '2025-2026');
       expect(historical.matchTypeLabel, 'Championnat · J7');
       expect(historical.calendarTypeLabel, 'Championnat · J7');
       expect(historical.hasTime, isTrue);

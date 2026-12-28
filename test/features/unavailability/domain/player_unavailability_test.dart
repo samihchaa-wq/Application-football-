@@ -83,7 +83,7 @@ void main() {
           DateTime(2026, 10, 25),
           today: today,
         ),
-        'du 12 octobre au 25 octobre',
+        'du 12 au 25 octobre',
       );
     });
 
@@ -114,8 +114,8 @@ void main() {
 
       expect(find.textContaining('Tu es déclaré indisponible'), findsOneWidget);
       expect(find.text('Vacances en famille'), findsOneWidget);
-      expect(find.widgetWithText(OutlinedButton, 'Présent'), findsNothing);
-      expect(find.widgetWithText(OutlinedButton, 'Absent'), findsNothing);
+      expect(find.text('Présent'), findsNothing);
+      expect(find.text('Absent'), findsNothing);
     },
   );
 }

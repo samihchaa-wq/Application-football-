@@ -60,7 +60,7 @@ extension _RecapNuit on _WrappedStoryState {
                       onTap: _toggleMute,
                     ),
                 ],
-                surFerme: () => Navigator.of(context).maybePop(),
+                surFerme: _quitte,
                 sous: widget.preview ? const _ApercuNuit() : null,
                 corps: Stack(
                   children: [

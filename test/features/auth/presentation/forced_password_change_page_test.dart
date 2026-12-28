@@ -11,6 +11,8 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/forced_password_change_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// Écran « Nouveau mot de passe » (mot de passe temporaire) : rien n'est envoyé
 /// tant que le mot de passe ne respecte pas la règle et que la confirmation
 /// ne correspond pas ; un mot de passe valide est enregistré une seule fois.
@@ -51,10 +53,9 @@ void main() {
   }
 
   Future<void> submit(WidgetTester tester, String a, String b) async {
+    await tester.enterText(champ('Nouveau mot de passe'), a);
     await tester.enterText(
-        find.widgetWithText(TextField, 'Nouveau mot de passe'), a);
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Confirmer le mot de passe'),
+      champ('Confirmer le mot de passe'),
       b,
     );
     await tester.tap(find.text('Enregistrer mon mot de passe'));
@@ -65,7 +66,7 @@ void main() {
   testWidgets('lien de réinitialisation : une sortie vers la connexion',
       (tester) async {
     await pumpPage(tester, initial: '/?recovery=1&token_hash=x');
-    await tester.tap(find.byType(TextButton));
+    await tester.tap(find.text('Revenir à l’accueil'));
     await tester.pumpAndSettle();
     expect(find.text('sortie'), findsOneWidget);
   });
@@ -73,7 +74,7 @@ void main() {
   testWidgets('mot de passe temporaire : pas de sortie sans le changer',
       (tester) async {
     await pumpPage(tester);
-    expect(find.byType(TextButton), findsNothing);
+    expect(find.text('Revenir à l’accueil'), findsNothing);
   });
 
   testWidgets('un mot de passe trop court est refusé sans rien envoyer',
@@ -144,7 +145,7 @@ void main() {
 
     await submit(tester, 'BonMotDePasse1', 'BonMotDePasse1');
     await tester.enterText(
-      find.widgetWithText(TextField, 'Code à 6 chiffres'),
+      champ('Code à 6 chiffres'),
       '123456',
     );
     await tester.tap(find.text('Valider'));

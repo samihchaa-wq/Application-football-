@@ -1,11 +1,11 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_composition_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/nuit/gestes_nuit.dart';
 import 'support_composition_landing.dart';
 
 /// Vidéo de la compo côté joueur :
@@ -20,19 +21,15 @@ import 'support_composition_landing.dart';
 /// - par l'onglet Compo, seulement à la première visite après publication ;
 /// - « Aperçu de la vidéo » la relance quand on veut.
 void main() {
-  setUp(() {
-    ClubRules.reset();
-    debugPresentationBackground = _plainBackground;
-  });
+  setUp(ClubRules.reset);
   tearDown(ClubRules.reset);
-  tearDown(() => debugPresentationBackground = null);
 
   testWidgets('vidéo coupée : terrain présent, aucun aperçu ni lancement', (
     tester,
   ) async {
     ClubRules.set({'composition_video': 0});
     await _pump(tester, store: _MemoryStore(), fromNotification: true);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsNothing);
     expect(find.text('Compo publiée'), findsOneWidget);
   });
@@ -42,10 +39,10 @@ void main() {
   ) async {
     ClubRules.set({'composition_video_autoplay': 0});
     await _pump(tester, store: _MemoryStore(), fromNotification: true);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     await tester.tap(find.text('Aperçu de la vidéo'));
     await _settle(tester);
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
+    expect(find.byType(FilmNuit), findsOneWidget);
   });
 
   testWidgets('notification : rejouer coupé respecte une vidéo déjà vue', (
@@ -57,7 +54,7 @@ void main() {
       store: _MemoryStore()..seen.add('match-1'),
       fromNotification: true,
     );
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsOneWidget);
   });
   testWidgets('onglet Compo : vidéo à la première visite, pas à la suivante', (
@@ -65,17 +62,16 @@ void main() {
   ) async {
     final store = _MemoryStore();
     await _pump(tester, store: store);
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
-    expect(find.text('Aperçu : personne n’a été prévenu.'), findsNothing);
+    expect(find.byType(FilmNuit), findsOneWidget);
 
     await _close(tester);
     await _pump(tester, store: store);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Compo publiée'), findsOneWidget);
 
     await tester.tap(find.text('Aperçu de la vidéo'));
     await _settle(tester);
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
+    expect(find.byType(FilmNuit), findsOneWidget);
   });
 
   testWidgets('compo modifiée après la visite : pas de nouvelle vidéo', (
@@ -83,14 +79,14 @@ void main() {
   ) async {
     final store = _MemoryStore()..seen.add('match-1');
     await _pump(tester, store: store, version: 2);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsOneWidget);
   });
 
   testWidgets('depuis la notification : vidéo même déjà vue', (tester) async {
     final store = _MemoryStore()..seen.add('match-1');
     final router = await _pump(tester, store: store, fromNotification: true);
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
+    expect(find.byType(FilmNuit), findsOneWidget);
     // L'adresse perd sa marque : revenir sur la page ne la relance pas.
     expect(
       router.routerDelegate.currentConfiguration.uri.queryParameters['from'],
@@ -103,7 +99,7 @@ void main() {
   ) async {
     final store = _MemoryStore()..published.add('match-1');
     await _pump(tester, store: store, fromNotification: true);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsOneWidget);
   });
 
@@ -118,8 +114,8 @@ void main() {
         return 'https://photos.test/coach.jpg';
       },
     );
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
+    final page = tester.widget<FilmNuit>(
+      find.byType(FilmNuit),
     );
     expect(asked, ['sp-coach']);
     expect(page.data.coach?.name, 'Philippe');
@@ -135,24 +131,11 @@ void main() {
       board: _boardWithCoach(),
       photoLookup: (_) async => 'https://photos.test/coach-france.jpg',
     );
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
+    final page = tester.widget<FilmNuit>(
+      find.byType(FilmNuit),
     );
     expect(page.data.coach?.photoUrl, 'https://photos.test/coach-france.jpg');
     expect(page.data.coach?.name, 'Philippe');
-  });
-
-  testWidgets('le coach utilise sa photo du compte', (tester) async {
-    await _pump(
-      tester,
-      store: _MemoryStore(),
-      board: _boardWithCoach(),
-      photoLookup: (_) async => 'https://photos.test/coach-france.jpg',
-    );
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
-    );
-    expect(page.data.coach?.photoUrl, 'https://photos.test/coach-france.jpg');
   });
 
   testWidgets('photo du coach introuvable : silhouette, la vidéo part', (
@@ -164,8 +147,8 @@ void main() {
       board: _boardWithCoach(),
       photoLookup: (_) async => throw Exception('réseau'),
     );
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
+    final page = tester.widget<FilmNuit>(
+      find.byType(FilmNuit),
     );
     expect(page.data.coach?.name, 'Philippe');
     expect(page.data.coach?.photoUrl, isNull);
@@ -175,20 +158,20 @@ void main() {
     'posée sur le vrai terrain, la vidéo se referme d’elle-même sur la page',
     (tester) async {
       await _pump(tester, store: _MemoryStore(), withPitch: true);
-      final page = tester.widget<CompositionPresentationPage>(
-        find.byType(CompositionPresentationPage),
+      final page = tester.widget<FilmNuit>(
+        find.byType(FilmNuit),
       );
       expect(page.landing, isNotNull, reason: 'la vidéo vise la vraie page');
       await tester.tap(find.text('Passer'));
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.byType(CompositionPresentationPage), findsNothing);
+      expect(find.byType(FilmNuit), findsNothing);
       expect(find.text('Revoir'), findsNothing);
       // La page est utilisable : le bouton relance la vidéo.
       await tester.tap(find.text('Aperçu de la vidéo'));
       await _settle(tester);
-      expect(find.byType(CompositionPresentationPage), findsOneWidget);
+      expect(find.byType(FilmNuit), findsOneWidget);
     },
   );
 
@@ -204,7 +187,7 @@ void main() {
     for (var i = 0; i < 400; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsOneWidget);
   });
 
@@ -247,11 +230,6 @@ class _MemoryStore extends CompositionVideoSeenStore {
       published.add(matchId);
 }
 
-Widget _plainBackground(BuildContext context, PresentationCue cue) {
-  WidgetsBinding.instance.addPostFrameCallback((_) => cue.onReady());
-  return const ColoredBox(color: Colors.black);
-}
-
 MatchCompositionEntry _entry(String name, MatchCompositionZone zone) =>
     MatchCompositionEntry(
       participantId: name,
@@ -276,6 +254,7 @@ Future<GoRouter> _pump(
   SeasonPlayerPhotoLookup? photoLookup,
   bool withPitch = false,
 }) async {
+  await vraiePolice(tester);
   tester.view
     ..physicalSize = const Size(390, 844)
     ..devicePixelRatio = 1;
@@ -309,16 +288,15 @@ Future<GoRouter> _pump(
                 ? Column(
                     children: [
                       const Text('Compo publiée'),
-                      CompositionPitchWithBench(
-                        key: landing.area,
-                        pitchKey: landing.pitch,
-                        field: composition.entriesFor(
+                      CompoPublieeNuit(
+                        matchId: 'match-1',
+                        landing: landing,
+                        onze: composition.entriesFor(
                           MatchCompositionZone.field,
                         ),
-                        bench: composition.entriesFor(
+                        banc: composition.entriesFor(
                           MatchCompositionZone.bench,
                         ),
-                        maxWidth: 360,
                       ),
                     ],
                   )
@@ -358,9 +336,8 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _close(WidgetTester tester) async {
   await tester.tap(find.text('Passer'));
   await tester.pump();
-  await tester.tap(find.byTooltip('Fermer'));
   await _settle(tester);
-  expect(find.byType(CompositionPresentationPage), findsNothing);
+  expect(find.byType(FilmNuit), findsNothing);
 }
 
 MatchAvailabilityBoard _boardWithCoach() => MatchAvailabilityBoard.fromRpc({

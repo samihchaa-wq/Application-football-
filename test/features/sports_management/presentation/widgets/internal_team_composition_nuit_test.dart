@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/sports_management/data/internal_match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/player_identity_repository.dart';
@@ -77,9 +76,6 @@ Future<_Depot> _ouvre(
 }
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> touche(WidgetTester tester, Finder quoi) async {
     await tester.tap(quoi);
     await tester.pumpAndSettle();

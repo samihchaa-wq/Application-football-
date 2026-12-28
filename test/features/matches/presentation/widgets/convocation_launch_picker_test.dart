@@ -30,7 +30,7 @@ void main() {
     await pump(tester, DateTime(2026, 11, 28, 21));
 
     expect(
-      find.textContaining('déjà passé (22/11/2026 à 12:00)'),
+      find.textContaining(RegExp('déjà passé.*22.novembre')),
       findsOneWidget,
     );
     expect(
@@ -42,10 +42,13 @@ void main() {
   testWidgets('match dans 10 jours : date d’ouverture à venir', (tester) async {
     await pump(tester, DateTime(2026, 12, 5, 21));
 
-    expect(find.text('Ouverture le 29/11/2026 à 12:00'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp('Ouverture dimanche.29.novembre à.12h00')),
+      findsOneWidget,
+    );
     expect(find.textContaining('déjà passé'), findsNothing);
     expect(
-      find.text('Cette date ouvre aussi la composition et les pronostics.'),
+      find.textContaining('La composition et les pronostics ouvrent aussi.'),
       findsOneWidget,
     );
   });
@@ -67,6 +70,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Cette date ouvre aussi la composition.'), findsOneWidget);
+    expect(find.textContaining('La composition ouvre aussi.'), findsOneWidget);
+    expect(find.textContaining('pronostics'), findsNothing);
   });
 }

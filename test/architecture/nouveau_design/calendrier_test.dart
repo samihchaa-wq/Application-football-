@@ -274,35 +274,32 @@ void main() {
     for (final MapEntry(key: nom, value: c) in cas.entries) {
       await ouvre(t, c);
       await photo(t, nom);
-      if (nouveau) {
-        // Le score suffit : sa couleur dit déjà le résultat.
-        for (final mot in ['Victoire', 'Nul', 'Défaite']) {
-          expect(find.text(mot), findsNothing, reason: nom);
-        }
-        // La date a sa colonne, à gauche de la carte ; dans la carte quand le
-        // texte est trop grand pour les deux.
-        final ici = t.element(find.byType(Scaffold).first);
-        final serre = MediaQuery.sizeOf(ici).width /
-                (MediaQuery.textScalerOf(ici).scale(10) / 10) <
-            350;
-        if (nom == 'calendrier-prochain') {
-          expect(
-            find.text('10 janvier'),
-            serre ? findsNothing : findsOneWidget,
-          );
-        }
-        // Le grand bouton rouge en haut de la liste, pour l'admin seulement.
+      // Le score suffit : sa couleur dit déjà le résultat.
+      for (final mot in ['Victoire', 'Nul', 'Défaite']) {
+        expect(find.text(mot), findsNothing, reason: nom);
+      }
+      // La date a sa colonne, à gauche de la carte ; dans la carte quand le
+      // texte est trop grand pour les deux.
+      final ici = t.element(find.byType(Scaffold).first);
+      final serre = MediaQuery.sizeOf(ici).width /
+              (MediaQuery.textScalerOf(ici).scale(10) / 10) <
+          350;
+      if (nom == 'calendrier-prochain') {
         expect(
-          find.widgetWithText(NuitBouton, 'Nouvel événement'),
-          c.admin ? findsOneWidget : findsNothing,
-          reason: nom,
+          find.text('10 janvier'),
+          serre ? findsNothing : findsOneWidget,
         );
       }
+      // Le grand bouton rouge en haut de la liste, pour l'admin seulement.
+      expect(
+        find.widgetWithText(NuitBouton, 'Nouvel événement'),
+        c.admin ? findsOneWidget : findsNothing,
+        reason: nom,
+      );
     }
   });
 
   photographie('calendrier, à l’heure du club', (t) async {
-    if (!nouveau) return;
     await ouvre(t, cas['calendrier-attente']!, hauteur: 3000);
     expect(find.text('Résultat en attente'), findsNWidgets(2));
     await ouvre(t, cas['calendrier-admin']!, hauteur: 3000);
@@ -313,7 +310,6 @@ void main() {
   });
 
   photographie('calendrier, les places de la maquette', (t) async {
-    if (!nouveau) return;
     await ouvre(t, cas['calendrier-admin']!, hauteur: 3000);
     final un = MediaQuery.textScalerOf(t.element(find.text('Calendrier').first))
             .scale(10) ==

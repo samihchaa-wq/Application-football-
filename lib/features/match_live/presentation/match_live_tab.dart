@@ -13,7 +13,6 @@ import 'package:petit_filet/features/sports_management/presentation/match_report
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/core/widgets/route_redirect.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_session.dart';
@@ -100,15 +99,7 @@ class MatchLiveTab extends ConsumerWidget {
             const message =
                 'Ce match a commencé sans Live : les pronostics sont clos. '
                 'Le compte rendu apparaîtra ici une fois validé.';
-            if (NouveauDesign.actif) {
-              return const MessageLiveNuit(message, gris: true);
-            }
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(message, textAlign: TextAlign.center),
-              ),
-            );
+            return const MessageLiveNuit(message, gris: true);
           }
           if (bundle.session.state != MatchLiveState.finished) {
             final cannotStart = !isCoach && canEdit && neverStarted;
@@ -129,29 +120,15 @@ class MatchLiveTab extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (NouveauDesign.actif)
-                    MessageLiveNuit(
-                      title,
-                      suite: message,
-                      bouton: NuitBouton.rouge(
-                        action,
-                        large: false,
-                        onTap: designate,
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                      child: PfStatusBanner(
-                        title: title,
-                        message: message,
-                        compact: true,
-                        action: TextButton(
-                          onPressed: designate,
-                          child: const Text(action),
-                        ),
-                      ),
+                  MessageLiveNuit(
+                    title,
+                    suite: message,
+                    bouton: NuitBouton.rouge(
+                      action,
+                      large: false,
+                      onTap: designate,
                     ),
+                  ),
                   child,
                 ],
               );
@@ -175,19 +152,8 @@ class MatchLiveTab extends ConsumerWidget {
               context: ErrorDescription('construction du Live'),
             ),
           );
-          if (NouveauDesign.actif) {
-            return const MessageLiveNuit(
-              'Impossible d’afficher le Live pour le moment. Réessaie.',
-            );
-          }
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Impossible d’afficher le Live pour le moment. Réessaie.',
-                textAlign: TextAlign.center,
-              ),
-            ),
+          return const MessageLiveNuit(
+            'Impossible d’afficher le Live pour le moment. Réessaie.',
           );
         }
       },
@@ -297,7 +263,6 @@ class _CoachLiveViewState extends ConsumerState<_CoachLiveView>
                   matchId: matchId,
                   bundle: bundle,
                   canEdit: true,
-                  fullScreen: true,
                 )
               : MatchLivePreKickoffPage(
                   matchId: matchId,
@@ -424,41 +389,17 @@ class _PilotPlaceAvailableState extends State<PilotPlaceAvailable> {
   Widget build(BuildContext context) {
     final tooEarly = _tooEarly;
     final opensAt = _opensAt;
-    if (NouveauDesign.actif) {
-      final attend = tooEarly && opensAt != null;
-      return MessageLiveNuit(
-        attend
-            ? matchLiveOpensLabel(opensAt, now: _now())
-            : 'Personne ne pilote le Live',
-        texteKey: attend ? const ValueKey('live-pilot-opens-at') : null,
-        bouton: NuitBouton.rouge(
-          'Piloter le Live',
-          key: const ValueKey('live-pilot-button'),
-          large: false,
-          onTap: tooEarly ? null : () => unawaited(widget.onClaim()),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
-      child: Column(
-        children: [
-          if (tooEarly && opensAt != null)
-            Text(
-              matchLiveOpensLabel(opensAt, now: _now()),
-              key: const ValueKey('live-pilot-opens-at'),
-              textAlign: TextAlign.center,
-            )
-          else
-            const Text('Personne ne pilote le Live',
-                textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const ValueKey('live-pilot-button'),
-            onPressed: tooEarly ? null : () => unawaited(widget.onClaim()),
-            child: const Text('Piloter le Live'),
-          ),
-        ],
+    final attend = tooEarly && opensAt != null;
+    return MessageLiveNuit(
+      attend
+          ? matchLiveOpensLabel(opensAt, now: _now())
+          : 'Personne ne pilote le Live',
+      texteKey: attend ? const ValueKey('live-pilot-opens-at') : null,
+      bouton: NuitBouton.rouge(
+        'Piloter le Live',
+        key: const ValueKey('live-pilot-button'),
+        large: false,
+        onTap: tooEarly ? null : () => unawaited(widget.onClaim()),
       ),
     );
   }
@@ -481,35 +422,15 @@ class _SomeoneElsePilots extends ConsumerWidget {
     final texte = pilotName == null
         ? 'Quelqu’un d’autre pilote déjà le Live'
         : '$pilotName pilote déjà le Live';
-    if (NouveauDesign.actif) {
-      return MessageLiveNuit(
-        texte,
-        bouton: !ClubRules.enabled(ClubFeature.liveTakeover)
-            ? null
-            : NuitBouton.noir(
-                'Prendre la main',
-                large: false,
-                onTap: () => _takeOver(context, ref),
-              ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 32),
-      child: Column(
-        children: [
-          Text(
-            texte,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 16),
-          if (ClubRules.enabled(ClubFeature.liveTakeover))
-            OutlinedButton(
-              onPressed: () => _takeOver(context, ref),
-              child: const Text('Prendre la main'),
+    return MessageLiveNuit(
+      texte,
+      bouton: !ClubRules.enabled(ClubFeature.liveTakeover)
+          ? null
+          : NuitBouton.noir(
+              'Prendre la main',
+              large: false,
+              onTap: () => _takeOver(context, ref),
             ),
-        ],
-      ),
     );
   }
 
@@ -685,29 +606,21 @@ class _LiveRealtimeBoundary extends ConsumerWidget {
       children: [
         if (pilotName != null)
           Padding(
-            padding: NouveauDesign.actif
-                ? const EdgeInsets.fromLTRB(14, 2, 14, 10)
-                : const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 10),
             child: Text(
               'Pilote\u00A0: $pilotName',
               key: const ValueKey('live-pilot-name'),
               textAlign: TextAlign.center,
-              style: NouveauDesign.actif
-                  ? NuitTexte.petit.enGris
-                  : Theme.of(context).textTheme.bodySmall,
+              style: NuitTexte.petit.enGris,
             ),
           ),
         Padding(
-          padding: NouveauDesign.actif
-              ? EdgeInsets.zero
-              : const EdgeInsets.fromLTRB(12, 6, 12, 2),
+          padding: EdgeInsets.zero,
           child: _ConnectionLostNotice(matchId: matchId),
         ),
         if (realtimeDegraded)
           Padding(
-            padding: NouveauDesign.actif
-                ? EdgeInsets.zero
-                : const EdgeInsets.fromLTRB(12, 6, 12, 2),
+            padding: EdgeInsets.zero,
             child: const _RealtimeFallbackNotice(),
           ),
         child,
@@ -731,7 +644,6 @@ class _ConnectionLostNotice extends ConsumerWidget {
     if (lostSince == null && pending == 0 && staleSince == null) {
       return const SizedBox.shrink();
     }
-    final colors = Theme.of(context).colorScheme;
     return StreamBuilder<int>(
       stream: Stream<int>.periodic(const Duration(seconds: 1), (i) => i),
       builder: (context, _) {
@@ -743,7 +655,7 @@ class _ConnectionLostNotice extends ConsumerWidget {
               ? 'tu restes pilote encore $left\u00A0s'
               : 'tu n’es plus pilote, tu reprends la main au retour du '
                   'réseau si personne ne l’a prise';
-          final suite = NouveauDesign.actif ? '\n' : ' ';
+          final suite = '\n';
           text = 'Pas de réseau : $place.'
               '${pending > 0 ? '$suite${AppFormats.counted(pending, 'saisie gardée, envoyée', 'saisies gardées, envoyées')} au retour du réseau.' : ''}';
         } else if (pending > 0) {
@@ -754,33 +666,7 @@ class _ConnectionLostNotice extends ConsumerWidget {
           text = 'Pas de réseau : le score affiché n’est peut-être plus à '
               'jour. Il se mettra à jour au retour du réseau.';
         }
-        if (NouveauDesign.actif) {
-          return AvisLiveNuit(text, icone: NuitIcones.wifiOff);
-        }
-        return Semantics(
-          liveRegion: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.errorContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Row(
-                children: [
-                  Icon(Icons.wifi_off_outlined, color: colors.onErrorContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: TextStyle(color: colors.onErrorContainer),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
+        return AvisLiveNuit(text, icone: NuitIcones.wifiOff);
       },
     );
   }
@@ -794,33 +680,6 @@ class _RealtimeFallbackNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return const AvisLiveNuit(_texte, icone: NuitIcones.wifiOff);
-    }
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.errorContainer,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Row(
-            children: [
-              Icon(Icons.sync_problem_outlined, color: colors.onErrorContainer),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _texte,
-                  style: TextStyle(color: colors.onErrorContainer),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return const AvisLiveNuit(_texte, icone: NuitIcones.wifiOff);
   }
 }

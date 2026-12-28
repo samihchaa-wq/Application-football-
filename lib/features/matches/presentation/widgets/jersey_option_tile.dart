@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
@@ -26,8 +25,6 @@ class JerseyOptionPicker extends StatelessWidget {
   /// sélectionné. `null` désactive la sélection.
   final ValueChanged<JerseyOption?>? onChanged;
 
-  static const double _spacing = 10;
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
@@ -43,44 +40,18 @@ class JerseyOptionPicker extends StatelessWidget {
       for (final option in JerseyOption.values)
         if (option.kit.enabled || option == selected) option,
     ];
-    if (NouveauDesign.actif) {
-      return NuitGrille(
-        dehors: EdgeInsets.zero,
-        [
-          for (final o in options)
-            _MaillotNuit(
-              option: o,
-              choisi: o == selected,
-              onTap: onChanged == null
-                  ? null
-                  : () => onChanged!(o == selected ? null : o),
-            ),
-        ],
-      );
-    }
-    // Le nombre de maillots n'est plus plafonné : défilement horizontal
-    // plutôt qu'une rangée qui devient illisible ou déborde.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: _spacing),
-            SizedBox(
-              width: 94,
-              child: JerseyOptionTile(
-                option: options[i],
-                selected: selected == options[i],
-                onTap: onChanged == null
-                    ? null
-                    : () => onChanged!(
-                          selected == options[i] ? null : options[i],
-                        ),
-              ),
-            ),
-          ],
-        ],
-      ),
+    return NuitGrille(
+      dehors: EdgeInsets.zero,
+      [
+        for (final o in options)
+          _MaillotNuit(
+            option: o,
+            choisi: o == selected,
+            onTap: onChanged == null
+                ? null
+                : () => onChanged!(o == selected ? null : o),
+          ),
+      ],
     );
   }
 }
@@ -147,85 +118,4 @@ class _MaillotNuit extends StatelessWidget {
           ),
         ),
       );
-}
-
-class JerseyOptionTile extends StatelessWidget {
-  const JerseyOptionTile({
-    required this.option,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final JerseyOption option;
-  final bool selected;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    // Le maillot choisi doit se voir au premier coup d'œil, quelle que soit la
-    // couleur du maillot : cadre rouge + fond teinté autour de la tuile
-    // (pas de coche : elle masquait le maillot). La bordure garde la même
-    // épaisseur choisie ou non : rien ne bouge au toucher.
-    final accent = AppTheme.primaryBright;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        selected: selected,
-        inMutuallyExclusiveGroup: true,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            key: selected ? const ValueKey('jersey-selected-frame') : null,
-            decoration: BoxDecoration(
-              color: selected ? AppTheme.primary.withValues(alpha: .16) : null,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                width: 2,
-                color: selected ? accent : Colors.transparent,
-              ),
-            ),
-            child: AspectRatio(
-              aspectRatio: 96 / 128,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    bottom: 20,
-                    child: Center(
-                      child: SizedBox(
-                        width: 76,
-                        child: Stack(
-                          children: [
-                            // Le choix concerne la tenue du match : celle des
-                            // joueurs. Le gardien porte sa déclinaison automatique.
-                            KitJersey(
-                                kit: option.kit, semanticLabel: 'Maillot'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Text(
-                      option.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: selected ? accent : null,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -42,7 +42,6 @@ void main() {
         primary: const Color(0xFFAA0000),
         secondary: const Color(0xFF00AA00),
       );
-      expect(ClubKits.usesDefaults, isTrue);
       expect(ClubKits.all, hasLength(1));
       expect(ClubKits.all.single.slot, JerseyOption.france);
       expect(ClubKits.of(JerseyOption.france).body, const Color(0xFFAA0000));
@@ -70,7 +69,6 @@ void main() {
 
   test('les maillots enregistrés remplacent les maillots par défaut', () {
     ClubKits.setFromJson(savedJson());
-    expect(ClubKits.usesDefaults, isFalse);
     // Rangés dans l'ordre des emplacements, quel que soit l'ordre reçu.
     expect(ClubKits.all.map((kit) => kit.slot), JerseyOption.values);
     expect(JerseyOption.france.label, 'Rouge');
@@ -111,7 +109,6 @@ void main() {
     // avant de charger le club suivant. Même en cas d'échec réseau, les
     // maillots mémorisés du club A ne doivent pas apparaître sur B.
     ClubKits.reset();
-    expect(ClubKits.usesDefaults, isTrue);
     expect(ClubKits.of(JerseyOption.france).label, 'Maillot 1');
 
     ClubKits.setClubColors(primary: const Color(0xFF0055CC));

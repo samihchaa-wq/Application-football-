@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/ceremony_page.dart';
 
+import '../../core/nuit/gestes_nuit.dart';
+
 class _FakeRepo implements CeremonyRepository {
   final votes = <String, String>{};
   @override
@@ -78,15 +80,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('VOTER'), findsOneWidget);
-    await tester.tap(find.text('VOTER'));
+    expect(find.text('Voter'), findsOneWidget);
+    await tester.tap(find.text('Voter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bruno'));
     await tester.pump();
-    await tester.tap(find.text('VALIDER'));
+    await tester.tap(find.text('Valider'));
     await tester.pumpAndSettle();
     expect(repo.votes, {'ballon_dor': 'b'});
-    expect(find.text('TU AS VOTÉ !'), findsOneWidget);
+    expect(dit('Tu as voté !'), findsOneWidget);
   });
 
   testWidgets('relecture de l’état : le vote en cours ne repart pas de zéro', (
@@ -109,7 +111,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('VOTER'));
+    await tester.tap(find.text('Voter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bruno'));
     await tester.pump();
@@ -121,14 +123,10 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('VOTER'), findsNothing);
-    expect(find.text('VALIDER'), findsOneWidget);
+    expect(find.text('Voter'), findsNothing);
+    expect(find.text('Valider'), findsOneWidget);
     // Le choix (Bruno) est gardé : « VALIDER » reste actif.
-    final valider = find.ancestor(
-      of: find.text('VALIDER'),
-      matching: find.byType(InkWell),
-    );
-    expect(tester.widget<InkWell>(valider.first).onTap, isNotNull);
+    expect(repond(tester, bouton('Valider')), isTrue);
   });
 
   testWidgets('une catégorie supprimée pendant le vote ne casse pas la page', (
@@ -158,21 +156,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     // Le nom du bouton n'est annoncé qu'une fois aux lecteurs d'écran.
-    expect(find.bySemanticsLabel('VOTER'), findsOneWidget);
-    await tester.tap(find.text('VOTER'));
+    expect(find.bySemanticsLabel('Voter'), findsOneWidget);
+    await tester.tap(find.text('Voter'));
     await tester.pumpAndSettle();
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('Passer cette catégorie'));
       await tester.pumpAndSettle();
     }
-    expect(find.text('BUT DE L’ANNÉE'), findsOneWidget);
+    expect(find.text('But de l’année'), findsOneWidget);
 
     current = state([_cat('ballon_dor', 'Ballon d’or')]);
     ProviderScope.containerOf(tester.element(find.byType(SeasonCeremonyPage)))
         .invalidate(ceremonyStateProvider);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('AUCUN VOTE'), findsOneWidget);
+    expect(find.text('Aucun vote'), findsOneWidget);
   });
 
   testWidgets('cérémonie fermée : message', (tester) async {

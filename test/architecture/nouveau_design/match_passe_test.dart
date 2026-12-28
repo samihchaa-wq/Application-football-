@@ -139,7 +139,6 @@ void main() {
   photographie('un match passé, du début à la fin', (t) async {
     await ouvre(t, const HistoryEntryPage());
     await photo(t, 'passe');
-    if (!nouveau) return;
 
     await t.tap(find.byKey(const Key('history-save')));
     await attends(t);
@@ -242,7 +241,6 @@ void main() {
   });
 
   photographie('présents, buteurs, homme du match, composition', (t) async {
-    if (!nouveau) return;
     await ouvre(t, const HistoryEntryPage(), hauteur: 2400);
     await touche(t, find.text('Adversaire').first);
     await t.tap(find.text('AS Montcornu'));
@@ -292,7 +290,7 @@ void main() {
     await photo(t, 'passe-long');
     await t.pumpWidget(const SizedBox());
     await ouvre(t, const HistoryEntryPage(), panne: true);
-    if (nouveau) expect(find.text('Chargement impossible'), findsOneWidget);
+    expect(find.text('Chargement impossible'), findsOneWidget);
     await photo(t, 'passe-panne');
   });
 
@@ -305,7 +303,7 @@ void main() {
       ),
     );
     await photo(t, 'importer');
-    if (!nouveau) return;
+
     await t.tap(find.text('Choisir le fichier'));
     await attends(t);
     expect(
@@ -362,7 +360,7 @@ void main() {
     );
     await attends(t);
     await photo(t, 'archive');
-    if (!nouveau) return;
+
     await touche(t, find.byKey(const Key('historical-match-delete')));
     expect(depot.supprimes, isEmpty);
     await t.tap(find.text('Supprimer le match').last);

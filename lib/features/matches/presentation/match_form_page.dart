@@ -1,8 +1,6 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_bulles.dart';
-import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
@@ -13,8 +11,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -29,13 +25,10 @@ import 'package:petit_filet/features/matches/domain/match_meeting.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_entry_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/convocation_launch_picker.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/match_form_section.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_meeting_time_picker.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_wheel_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 
@@ -312,7 +305,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     return UnsavedChangesGuard(
       hasChanges: () => _hasUnsavedChanges,
       saving: _saving,
-      confirm: NouveauDesign.actif ? nuitQuitte : confirmDiscardChanges,
+      confirm: nuitQuitte,
       child: _buildForm(context),
     );
   }
@@ -358,264 +351,13 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         .toList(growable: false);
 
     final busy = state.isLoading || _squadLimitLoading || _saving;
-    if (NouveauDesign.actif) {
-      return _nuit(
-        sportsEnabled: sportsEnabled,
-        opponents: opponents,
-        seasonRounds: seasonRounds,
-        canManage: canManage,
-        busy: busy,
-        error: state.error,
-      );
-    }
-
-    return Scaffold(
-      appBar: PfAppBar(
-        title: Text(
-          _isInternal
-              ? 'Modifier · Entre nous'
-              : 'Modifier · ${widget.match!.opponentName ?? 'Match'}',
-        ),
-      ),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: _autovalidate,
-        child: ListView(
-          // Tout le formulaire reste construit : le contrôle d'un champ sorti
-          // de l'écran était sauté à l'enregistrement.
-          scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-          children: [
-            MatchFormSection(
-              title: 'Match',
-              children: [
-                if (_isInternal)
-                  const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.groups_outlined),
-                    title: Text('Match entre nous'),
-                    subtitle: Text('Le type ne peut pas être changé.'),
-                  )
-                else ...[
-                  const MatchFormLabel('Type'),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MatchChoiceButton(
-                          label: 'Championnat',
-                          selected: _matchType == 'championnat',
-                          enabled: !busy,
-                          onPressed: () => _changeMatchKind('championnat'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: MatchChoiceButton(
-                          label: 'Amical',
-                          selected: _matchType == 'amical',
-                          enabled: !busy,
-                          onPressed: () => _changeMatchKind('amical'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        flex: 4,
-                        child: DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue:
-                              _opponentId.isEmpty ? null : _opponentId,
-                          decoration: const InputDecoration(
-                            labelText: 'Adversaire',
-                          ),
-                          items: opponents
-                              .map(
-                                (opponent) => DropdownMenuItem<String>(
-                                  value: opponent['id'].toString(),
-                                  child: Text(opponent['name'].toString()),
-                                ),
-                              )
-                              .toList(growable: false),
-                          onChanged: busy ? null : _changeOpponent,
-                          validator: (value) => value == null || value.isEmpty
-                              ? 'Sélectionne un adversaire'
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: MatchAddOpponentButton(
-                          onPressed: busy ? null : _createOpponent,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const MatchFormLabel('Lieu'),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: MatchChoiceButton(
-                          label: 'Domicile',
-                          selected: _isHome,
-                          enabled: !busy,
-                          onPressed: () => _changeVenue(true),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: MatchChoiceButton(
-                          label: 'Extérieur',
-                          selected: !_isHome,
-                          enabled: !busy,
-                          onPressed: () => _changeVenue(false),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const MatchFormLabel('Maillot'),
-                  const SizedBox(height: 8),
-                  JerseyOptionPicker(
-                    selected: _selectedJersey,
-                    onChanged: busy
-                        ? null
-                        : (option) => setState(() => _selectedJersey = option),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 14),
-            MatchFormSection(
-              title: 'Quand',
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: MatchFormPickerTile(
-                        label: 'Date',
-                        value: _formatDate(_kickoffAt),
-                        icon: Icons.calendar_today_outlined,
-                        enabled: !busy,
-                        onTap: _pickDate,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MatchFormPickerTile(
-                        label: 'Heure${ClubTime.suffix}',
-                        value: _formatTime(_kickoffAt),
-                        icon: Icons.schedule_outlined,
-                        enabled: !busy,
-                        onTap: _pickTime,
-                      ),
-                    ),
-                  ],
-                ),
-                if (_matchType == 'championnat' && !_isInternal)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: MatchChampionshipRoundField(
-                      controller: _roundController,
-                      enabled: !busy,
-                      round: _championshipRound,
-                      roundsOfSeason: seasonRounds,
-                      // Le serveur garde la journée connue : vider le champ
-                      // ne l'efface pas, autant le dire.
-                      emptyHelper: widget.match?.championshipRound == null
-                          ? null
-                          : 'Vide\u00A0: la journée '
-                              '${widget.match!.championshipRound} est gardée.',
-                      onChanged: (value) =>
-                          setState(() => _championshipRound = value),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                MatchMeetingTimePicker(
-                  kickoffAt: _kickoffAt,
-                  customMeetingAt: _meetingAt,
-                  enabled: !busy,
-                  onChanged: (value) => setState(() => _meetingAt = value),
-                ),
-                const SizedBox(height: 14),
-                ConvocationLaunchPicker(
-                  kickoffAt: _kickoffAt,
-                  mode: _launchMode,
-                  customAt: _customLaunchAt,
-                  enabled: !busy,
-                  opensPredictions: ref.watch(
-                    clubModuleEnabledProvider(ClubModule.predictions),
-                  ),
-                  onModeChanged: (mode) => setState(() {
-                    _launchMode = mode;
-                    _launchScheduleChanged = true;
-                  }),
-                  onCustomAtChanged: (value) => setState(() {
-                    _customLaunchAt = value;
-                    _launchScheduleChanged = true;
-                  }),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            MatchFormSection(
-              title: 'Lieu',
-              children: [
-                MatchAddressFields(
-                  controller: _addressController,
-                  enabled: !busy,
-                  onEdited: () => _addressEditedByUser = true,
-                  onPickVenue: () => _pickVenue(canManage),
-                  showRemember: !_isInternal,
-                  isHome: _isHome,
-                  remember: _rememberAddressAsDefault,
-                  onRememberChanged: (value) =>
-                      setState(() => _rememberAddressAsDefault = value),
-                ),
-                if (!_isInternal && sportsEnabled) ...[
-                  const SizedBox(height: 4),
-                  MatchSquadSizeField(
-                    controller: _squadSizeController,
-                    enabled: !busy,
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (_saving) ...[
-              const PfLinearProgressIndicator(),
-              const SizedBox(height: 12),
-            ],
-            FilledButton(
-              onPressed: canManage && !busy ? _submit : null,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                if (busy) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 8)
-                ],
-                Text(_saving ? 'Enregistrement…' : 'Enregistrer')
-              ]),
-            ),
-            if (state.error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                state.error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return _nuit(
+      sportsEnabled: sportsEnabled,
+      opponents: opponents,
+      seasonRounds: seasonRounds,
+      canManage: canManage,
+      busy: busy,
+      error: state.error,
     );
   }
 
@@ -627,7 +369,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
     _suggestOdds();
   }
 
-  /// Le même formulaire, les mêmes réglages, dans le nouveau design.
+  /// Le même formulaire, les mêmes réglages.
   Widget _nuit({
     required bool sportsEnabled,
     required List<Map<String, dynamic>> opponents,
@@ -684,7 +426,8 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   : (option) => setState(() => _selectedJersey = option),
             ),
           ],
-          NuitBulleQuand(
+          ADroite(
+              child: NuitBulleQuand(
             debut: _kickoffAt,
             onDate: busy ? null : _pickDate,
             onHeure: busy ? null : _pickTime,
@@ -707,8 +450,9 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                           }),
                 ),
             ],
-          ),
-          NuitBulle(
+          )),
+          ADroite(
+              child: NuitBulle(
             titre: 'Convocations',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -750,7 +494,7 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
                   ),
               ],
             ),
-          ),
+          )),
           MatchAddressFields(
             controller: _addressController,
             enabled: !busy,
@@ -765,84 +509,6 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
         ],
       ),
     );
-  }
-
-  Future<void> _createOpponent() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: controller.dispose,
-        child: PfDialogue(
-          scrollable: true,
-          title: const Text('Nouvel adversaire'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(labelText: 'Nom'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Créer'),
-            ),
-          ],
-        ),
-      ),
-    );
-    if (name == null || name.trim().isEmpty || !mounted) return;
-    final trimmedName = name.trim();
-    final alreadyExists = ref
-        .read(matchesControllerProvider)
-        .opponents
-        .any((opponent) => opponent['name']?.toString() == trimmedName);
-    if (alreadyExists) {
-      final createAnyway = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => PfDialogue(
-              scrollable: true,
-              title: const Text('Adversaire déjà existant'),
-              content: Text(
-                'Une équipe nommée «\u00A0$trimmedName\u00A0» existe déjà. '
-                'Tu peux quand même créer un nouvel adversaire avec exactement le même nom.',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Annuler'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Créer quand même'),
-                ),
-              ],
-            ),
-          ) ??
-          false;
-      if (!createAnyway || !mounted) return;
-    }
-    final messenger = ScaffoldMessenger.of(context);
-    final created = await ref
-        .read(matchesControllerProvider.notifier)
-        .createOpponent(trimmedName);
-    if (!mounted) return;
-    final error = created.error;
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
-    final id = created.id;
-    if (id == null) return;
-    setState(() {
-      _isInternal = false;
-      if (_matchType == 'entre_nous') _matchType = 'championnat';
-      _opponentId = id;
-    });
-    await _suggestOdds();
   }
 
   Future<void> _pickDate() async {
@@ -1133,12 +799,4 @@ class _MatchFormPageState extends ConsumerState<MatchFormPage> {
       if (mounted) setState(() => _saving = false);
     }
   }
-
-  String _formatDate(DateTime value) =>
-      '${value.day.toString().padLeft(2, '0')}/'
-      '${value.month.toString().padLeft(2, '0')}/${value.year}';
-
-  String _formatTime(DateTime value) =>
-      '${value.hour.toString().padLeft(2, '0')}:'
-      '${value.minute.toString().padLeft(2, '0')}';
 }

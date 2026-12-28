@@ -6,7 +6,7 @@ import 'package:petit_filet/features/sports_management/presentation/widgets/comp
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 
-/// L'onglet Compo contre un adversaire, dans le nouveau design : une bulle en
+/// L'onglet Compo contre un adversaire : une bulle en
 /// haut, le terrain en pleine largeur, les remplaçants dessous.
 
 /// Texte très agrandi sur un petit écran : l'un sous l'autre.
@@ -269,14 +269,15 @@ class CompoPublieeNuit extends StatelessWidget {
         key: landing?.area,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          PanDroit(
+              child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
             child: TerrainNuit(
               equipe: equipe,
               terrainKey: landing?.pitch,
               choix: choix,
             ),
-          ),
+          )),
           BancNuit(equipe: equipe, choix: choix),
         ],
       ),

@@ -12,11 +12,13 @@ import 'package:petit_filet/features/matches/domain/convocation_launch.dart';
 import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_form_page.dart';
 import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 /// Formulaire de modification d'un match.
 ///
@@ -92,13 +94,8 @@ void main() {
         final match = _match('championnat', updatedAt: loadedVersion);
 
         await _openForm(tester, match: match, schedule: schedule, admin: true);
-        await tester.enterText(
-          find.descendant(
-            of: find.byType(MatchChampionshipRoundField),
-            matching: find.byType(TextFormField),
-          ),
-          '12',
-        );
+        await tester.tap(plus(compteur('Journée de championnat')));
+        await tester.pumpAndSettle();
         await _save(tester);
 
         expect(schedule.matchUpdates, hasLength(1));
@@ -133,10 +130,10 @@ void main() {
 
       await _openForm(tester, match: match, schedule: schedule, admin: false);
 
-      final save = tester.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Enregistrer'),
+      final save = tester.widget<NuitBouton>(
+        find.widgetWithText(NuitBouton, 'Enregistrer'),
       );
-      expect(save.onPressed, isNull);
+      expect(save.onTap, isNull);
       expect(find.text('Supprimer définitivement le match'), findsNothing);
     });
 
@@ -212,7 +209,7 @@ Future<void> _openForm(
 }
 
 Future<void> _save(WidgetTester tester) async {
-  final save = find.widgetWithText(FilledButton, 'Enregistrer');
+  final save = find.widgetWithText(NuitBouton, 'Enregistrer');
   await tester.ensureVisible(save);
   await tester.tap(save);
   await tester.pumpAndSettle();

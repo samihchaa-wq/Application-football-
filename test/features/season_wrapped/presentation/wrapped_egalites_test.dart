@@ -40,7 +40,9 @@ void main() {
     for (final slide in _slides({'vote_matches': 10})) {
       await _show(tester, slide);
       texts.addAll(
-        tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? ''),
+        tester.widgetList<Text>(find.byType(Text)).map(
+              (t) => (t.data ?? '').replaceAll(RegExp('[\u00A0\u202F\n]'), ' '),
+            ),
       );
     }
     expect(
@@ -58,7 +60,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final texts = <String>[];
-    for (final slide in _slides({
+    final ex = {
       'fan_name': 'Flo C. et Hakim B.',
       'fan_photo': '|',
       'fan_count': 3,
@@ -66,19 +68,29 @@ void main() {
       'voted_photo': '|',
       'voted_count': 4,
       'vote_matches': 10,
-    })) {
+    };
+    for (final slide in _slides(ex)) {
       await _show(tester, slide);
       texts.addAll(
-        tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? ''),
+        tester.widgetList<Text>(find.byType(Text)).map(
+              (t) => (t.data ?? '').replaceAll(RegExp('[\u00A0\u202F\n]'), ' '),
+            ),
       );
     }
-    expect(texts, contains('TES PREMIERS SUPPORTERS'));
+    final bilan = demoSeasonWrapped('2026', overrides: ex);
+    expect(
+      wrappedSlideTitle(WrappedSlideKind.fan, bilan),
+      'Tes premiers supporters',
+    );
     expect(
         texts.any((t) => t.contains(
             'Chacun a voté 3 fois pour toi, sur les 10 matchs avec vote. Des vrais.')),
         isTrue);
-    expect(texts.any((t) => t.contains('FLO C.\nET HAKIM B.')), isTrue);
-    expect(texts, contains('TES HOMMES DU MATCH'));
+    expect(texts.any((t) => t.contains('Flo C. et Hakim B.')), isTrue);
+    expect(
+      wrappedSlideTitle(WrappedSlideKind.votedFor, bilan),
+      'Tes Hommes du match',
+    );
     expect(
       texts.any(
           (t) => t.contains('4 fois chacun, sur les 10 matchs avec vote.')),

@@ -3,7 +3,7 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 
 /// Les morceaux communs aux formulaires de match, aux matchs passés et aux
-/// équipes et stades, dans le nouveau design.
+/// équipes et stades.
 
 /// « 21h00 ».
 String nuitHeure(DateTime d) =>

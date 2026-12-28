@@ -27,9 +27,7 @@ class NotFoundPage extends StatelessWidget {
           child: SingleChildScrollView(
             child: PfEmptyState(
               key: const Key('not-found-page'),
-              icon: NouveauDesign.actif
-                  ? NuitIcones.itineraire
-                  : Icons.explore_off_outlined,
+              icon: NuitIcones.itineraire,
               title: 'Page introuvable',
               message: 'Cette adresse n’existe pas ou n’est plus disponible.',
               action: FilledButton(

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/widgets/pf_switch_tile.dart';
 import 'package:petit_filet/features/admin/presentation/season_recap_settings.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 
@@ -69,11 +69,11 @@ void main() {
     await pump(tester);
     final finder =
         find.byKey(const ValueKey('club-rule-year_wrapped_open_now'));
-    expect(tester.widget<PfSwitchTile>(finder).value, isFalse);
+    expect(tester.widget<NuitInterrupteur>(finder).valeur, isFalse);
     await tester.tap(finder);
     await tester.pumpAndSettle();
     expect(repository.values['year_wrapped_open_now'], 1);
-    expect(tester.widget<PfSwitchTile>(finder).value, isTrue);
+    expect(tester.widget<NuitInterrupteur>(finder).valeur, isTrue);
   });
 
   testWidgets('l’admin choisit les statistiques du récap', (tester) async {
@@ -85,7 +85,7 @@ void main() {
     await tester.ensureVisible(goals);
     await tester.tap(goals);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer').last);
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
     expect(repository.values['wrapped_stats_mask'], 65527);
     expect(ClubRules.wrappedStatsMask, 65527);

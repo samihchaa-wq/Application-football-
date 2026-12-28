@@ -69,7 +69,7 @@ void main() {
   photographie('profil', (t) async {
     Future<void> prend(String nom, String? ok, String? attente, String? tel,
         {bool admin = false, bool gardien = false}) async {
-      telephone(t, nouveau ? 1150 : 900);
+      telephone(t, 1150);
       await t.pumpWidget(appli(ProfilePage(key: ValueKey(nom)),
           onglet: 0,
           reglages: <Override>[
@@ -87,7 +87,7 @@ void main() {
     await prend('profil-email', null, 'karim@exemple.fr', '06 00 00 00 00');
     await t.pumpWidget(const SizedBox());
     await prend('profil-neuf', null, null, null);
-    if (!nouveau) return;
+
     for (final (ligne, nom, haut) in [
       ('E-mail', 'profil-mail', 0.0),
       ('Changer le mot de passe', 'profil-passe', 463.0),
@@ -153,7 +153,6 @@ void main() {
   });
 
   photographie('avatar', (t) async {
-    if (!nouveau) return;
     telephone(t);
     await t.pumpWidget(appli(
       const MonAvatarPage(
@@ -176,7 +175,6 @@ void main() {
   });
 
   photographie('cadrer', (t) async {
-    if (!nouveau) return;
     telephone(t);
     // Un joueur devant un mur : l'image a un fond.
     final image = img.Image(width: 40, height: 40, numChannels: 4);

@@ -223,45 +223,40 @@ void main() {
     await photo(t, 'saison');
     await touche(t, find.text('Joueur de l’année'));
     await photo(t, 'saison-categorie');
-    if (nouveau) {
-      await touche(t, find.text('Supprimer cette catégorie'));
-      await photo(t, 'saison-supprime');
-      question(t, 190);
-      await touche(t, find.text('Annuler'));
-      await t.tap(find.byTooltip('Retour').last);
-      await attends(t);
-      await touche(t, find.text('Statistiques affichées'));
-      await photo(t, 'saison-stats');
-      await t.tap(find.byTooltip('Retour').last);
-      await attends(t);
-      await touche(t, find.text('Finir la saison'));
-      await photo(t, 'saison-finir');
-      question(t, 209);
-      // Le rouge de la maquette, écrit en blanc.
-      final mot = find.text('Finir la saison').last;
-      expect(
-        DefaultTextStyle.of(t.element(mot)).style.color,
-        const Color(0xFFFFFFFF),
-      );
-      await touche(t, find.text('Annuler'));
-      await touche(t, find.text('Clôturer le vote maintenant'));
-      await photo(t, 'saison-clot');
-      question(t, 188);
-      await touche(t, find.text('Annuler'));
-      await touche(t, find.text('Changer l’ordre'));
-      await photo(t, 'saison-ordre');
-    }
+    await touche(t, find.text('Supprimer cette catégorie'));
+    await photo(t, 'saison-supprime');
+    question(t, 190);
+    await touche(t, find.text('Annuler'));
+    await t.tap(find.byTooltip('Retour').last);
+    await attends(t);
+    await touche(t, find.text('Statistiques affichées'));
+    await photo(t, 'saison-stats');
+    await t.tap(find.byTooltip('Retour').last);
+    await attends(t);
+    await touche(t, find.text('Finir la saison'));
+    await photo(t, 'saison-finir');
+    question(t, 209);
+    // Le rouge de la maquette, écrit en blanc.
+    final mot = find.text('Finir la saison').last;
+    expect(
+      DefaultTextStyle.of(t.element(mot)).style.color,
+      const Color(0xFFFFFFFF),
+    );
+    await touche(t, find.text('Annuler'));
+    await touche(t, find.text('Clôturer le vote maintenant'));
+    await photo(t, 'saison-clot');
+    question(t, 188);
+    await touche(t, find.text('Annuler'));
+    await touche(t, find.text('Changer l’ordre'));
+    await photo(t, 'saison-ordre');
     await ouvre(t, haut: 852, ouverte: false, ballon: false);
     await photo(t, 'saison-aucune');
-    if (nouveau) {
-      await touche(t, find.text('Créer une saison'));
-      await photo(t, 'saison-nouvelle');
-      feuilleBoutons(t, 233);
-    }
+    await touche(t, find.text('Créer une saison'));
+    await photo(t, 'saison-nouvelle');
+    feuilleBoutons(t, 233);
   });
 
   photographie('saison, le reste', (t) async {
-    if (!nouveau) return;
     onEst(DateTime(2027, 6, 21, 12));
     await ouvre(t);
     await photo(t, 'saison-bientot-finie');

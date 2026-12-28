@@ -22,7 +22,9 @@ extension _Nuit on _PlatformCashSectionState {
                 onTap: () => ref.invalidate(platformLedgerProvider(_period)),
               ),
             ),
-          PlatformInvoicesSection(save: widget.save, showSeller: false),
+          PlatformInvoicesSection(
+            save: widget.save,
+          ),
           _Avoirs(save: widget.save),
         ],
       );

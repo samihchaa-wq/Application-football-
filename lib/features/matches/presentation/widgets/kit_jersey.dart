@@ -1,11 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/kit_pattern_paint.dart';
 import 'package:flutter/material.dart';
 
-/// Le tour du maillot, dans le nouveau design.
+/// Le tour du maillot.
 enum TourMaillot {
   /// Fiche du match : sombre et épais, avec une ombre sur le côté.
   epais,
@@ -36,7 +35,7 @@ class KitJersey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nuit = NouveauDesign.actif ? tour : null;
+    final nuit = tour;
     final cadre = nuit == TourMaillot.fin
         ? const Rect.fromLTWH(8, 16, 504, 576)
         : const Rect.fromLTWH(0, 0, 520, 600);
@@ -75,7 +74,6 @@ class _KitJerseyPainter extends CustomPainter {
   /// illustrations).
   final Rect cadre;
 
-  /// Vide : l'ancien design.
   final TourMaillot? tour;
 
   final Color body;

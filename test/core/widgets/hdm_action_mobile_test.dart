@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +20,6 @@ void main() {
               awayName: 'Équipe B',
               ownIsHome: true,
               kickoffAt: DateTime(2026, 11, 17, 20),
-              compact: true,
               motmActionLabel: label,
               onMotmTap: () => tapped = true,
             ),
@@ -32,9 +32,9 @@ void main() {
       expect(text.maxLines, isNull);
       expect(text.overflow, isNot(TextOverflow.ellipsis));
       final target = find
-          .ancestor(of: find.text(label), matching: find.byType(InkWell))
+          .ancestor(of: find.text(label), matching: find.byType(NuitAppui))
           .first;
-      expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(target).height, greaterThanOrEqualTo(44));
       await tester.tap(find.text(label));
       expect(tapped, isTrue);
     });

@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/matches/domain/club_venue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/venue_picker_sheet.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 const _venues = [
   ClubVenue(
       id: '1', name: 'Stade des Aigles', address: '12 rue des Sports, Lyon'),
@@ -54,27 +56,43 @@ void main() {
 
   testWidgets('la recherche filtre la liste', (tester) async {
     await _open(tester);
-    await tester.enterText(find.byKey(const Key('venue-search')), 'nord');
+    await tester.enterText(
+        find.byKey(const Key('nuit-liste-recherche')), 'nord');
     await tester.pump();
     expect(find.text('Gymnase Nord'), findsOneWidget);
     expect(find.text('Stade des Aigles'), findsNothing);
   });
 
-  testWidgets('le + est caché sans droit d’ajout', (tester) async {
+  testWidgets('l’ajout est caché sans droit d’ajout', (tester) async {
     await _open(tester);
-    expect(find.byKey(const Key('venue-add')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('nuit-liste-recherche')),
+      'Terrain Sud',
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('nuit-liste-ajouter')), findsNothing);
   });
 
-  testWidgets('le + exige un nom et une adresse', (tester) async {
+  testWidgets('l’ajout exige un nom et une adresse', (tester) async {
     var added = false;
     await _open(tester, onAdd: (n, a) async {
       added = true;
       return ClubVenue(id: '3', name: n, address: a);
     });
-    await tester.tap(find.byKey(const Key('venue-add')));
-    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('nuit-liste-recherche')),
+      'Terrain Sud',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('nuit-liste-ajouter')));
+    // Le bouton tourne derrière la feuille : rien ne se pose tout seul.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    // Le nom déjà écrit est repris.
+    expect(ecrit(tester, 'Nom du stade'), 'Terrain Sud');
+    await tester.enterText(find.byKey(const Key('venue-name')), '');
     await tester.tap(find.text('Enregistrer'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Nom obligatoire'), findsOneWidget);
     expect(find.text('Adresse obligatoire'), findsOneWidget);
     expect(added, isFalse);

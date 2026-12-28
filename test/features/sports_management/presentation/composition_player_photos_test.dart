@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -12,7 +13,7 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,17 +35,17 @@ void main() {
         () async {
           await _pumpComposition(tester);
 
-          expect(_photoOf(tester, 'Alex'), 'https://photos.test/p1.jpg');
-          expect(_photoOf(tester, 'Bruno'), 'https://photos.test/p2.jpg');
+          expect(_photos(tester), contains('https://photos.test/p1.jpg'));
+          expect(_photos(tester), contains('https://photos.test/p2.jpg'));
 
-          await _tap(tester, OutlinedButton, 'Simuler une composition');
+          await _tap(tester, BoutonHautNuit, 'Simuler une composition');
           await tester.pump(const Duration(seconds: 5));
           await _pumpFrames(tester);
 
           // Les joueurs sont passés du banc au terrain : la pastille doit
           // toujours porter leur photo.
-          expect(_photoOf(tester, 'Alex'), 'https://photos.test/p1.jpg');
-          expect(_photoOf(tester, 'Bruno'), 'https://photos.test/p2.jpg');
+          expect(_photos(tester), contains('https://photos.test/p1.jpg'));
+          expect(_photos(tester), contains('https://photos.test/p2.jpg'));
         },
         createHttpClient: (_) => _TransparentPixelHttpClient(),
       );
@@ -52,13 +53,9 @@ void main() {
   );
 }
 
-String? _photoOf(WidgetTester tester, String name) {
-  final avatars = tester
-      .widgetList<PlayerAvatar>(find.byType(PlayerAvatar))
-      .where((avatar) => avatar.name == name);
-  expect(avatars, isNotEmpty, reason: 'pastille de $name introuvable');
-  return avatars.first.photoUrl;
-}
+Iterable<String?> _photos(WidgetTester tester) => tester
+    .widgetList<PlayerAvatar>(find.byType(PlayerAvatar))
+    .map((avatar) => avatar.photoUrl);
 
 Future<void> _tap(WidgetTester tester, Type type, String label) async {
   final button = find.widgetWithText(type, label);

@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/jersey_option_tile.dart';
@@ -59,15 +60,11 @@ void main() {
     await showPicker(tester, selected: JerseyOption.orange, onChanged: (_) {});
 
     Matcher tile(String name, {required bool selected}) => matchesSemantics(
-          label: 'Maillot\n$name',
-          isImage: true,
+          label: name,
           isButton: true,
           hasSelectedState: true,
           isSelected: selected,
-          isInMutuallyExclusiveGroup: true,
-          isFocusable: true,
           hasTapAction: true,
-          hasFocusAction: true,
         );
     expect(
         tester.getSemantics(find.text('Ext A')), tile('Ext A', selected: true));
@@ -81,7 +78,6 @@ void main() {
   ) async {
     await showPicker(tester, selected: JerseyOption.orange, onChanged: (_) {});
 
-    expect(find.byType(JerseyOptionTile), findsNWidgets(2));
     expect(find.byType(KitJersey), findsNWidgets(2));
     expect(
       tester
@@ -96,8 +92,14 @@ void main() {
   testWidgets('le maillot sélectionné a un cadre, sans coche', (tester) async {
     await showPicker(tester, selected: JerseyOption.orange, onChanged: (_) {});
 
-    expect(find.byIcon(Icons.check_outlined), findsNothing);
-    expect(find.byKey(const ValueKey('jersey-selected-frame')), findsOneWidget);
+    bool cadre(String nom) => tester
+        .widgetList<Container>(
+          find.ancestor(of: find.text(nom), matching: find.byType(Container)),
+        )
+        .any((c) => c.foregroundDecoration != null);
+    expect(cadre('Ext A'), isTrue);
+    expect(cadre('Rouge A'), isFalse);
+    expect(find.byIcon(NuitIcones.check), findsNothing);
   });
 
   testWidgets('la sélection et la désélection restent inchangées', (

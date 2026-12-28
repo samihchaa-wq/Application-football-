@@ -9,8 +9,7 @@ import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
-import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart'
@@ -114,7 +113,7 @@ Page<void> _browserSafeMatchPage({
     isWeb: kIsWeb,
     platform: defaultTargetPlatform,
   );
-  if (webKit && (matchId == null || !NouveauDesign.actif)) {
+  if (webKit && (matchId == null)) {
     return NoTransitionPage<void>(key: state.pageKey, child: child);
   }
   return matchId == null
@@ -385,7 +384,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
               GoRoute(
                 path: '/admin/matches',
-                builder: (_, __) => const MatchesPage(),
+                builder: (_, __) => const _AuMilieu(MatchesPage()),
               ),
               GoRoute(
                 path: '/admin/composition',
@@ -477,7 +476,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: '/players',
                 builder: (_, __) => DeferredRoutePage(
                   load: players_registry.loadLibrary,
-                  builder: (_) => players_registry.PlayersRegistryPage(),
+                  builder: (_) =>
+                      _AuMilieu(players_registry.PlayersRegistryPage()),
                 ),
               ),
               GoRoute(
@@ -690,4 +690,17 @@ class _RouterRefreshNotifier extends ChangeNotifier {
     _disposed = true;
     super.dispose();
   }
+}
+
+/// Ces listes n'ont que leur ancienne page : sur un grand écran, elles gardent
+/// au moins une largeur de lecture.
+class _AuMilieu extends StatelessWidget {
+  const _AuMilieu(this.page);
+
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) => NuitPlace.grandeFenetre(context)
+      ? NuitAuMilieu(largeur: NuitMesures.largeurMax, child: page)
+      : page;
 }

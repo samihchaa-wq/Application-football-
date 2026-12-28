@@ -7,7 +7,10 @@ import 'package:petit_filet/features/legal/domain/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 class _FakeClubRepository implements ClubRepository {
   Map<String, Object?>? claimed;
@@ -105,6 +108,17 @@ void main() {
     );
   }
 
+  Future<void> suite(WidgetTester tester, [String texte = 'Continuer']) async {
+    await tester.tap(bouton(texte));
+    await tester.pumpAndSettle();
+  }
+
+  /// Du club, déjà rempli, à la dernière étape. Le nom est déjà connu.
+  Future<void> versAccord(WidgetTester tester) async {
+    await suite(tester);
+    await suite(tester);
+  }
+
   Future<void> acceptConsent(WidgetTester tester) async {
     await tester.tap(find.byKey(const Key('register-age-15-or-more')));
     await tester.tap(find.byKey(const Key('register-accept-terms')));
@@ -117,8 +131,9 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, code: 'abcd-efgh');
-    expect(find.widgetWithText(TextField, 'ABCDEFGH'), findsOneWidget);
+    expect(ecrit(tester, 'Code d’invitation du club'), 'ABCDEFGH');
     expect(clubs.claimed, isNull);
+    await versAccord(tester);
     await acceptConsent(tester);
     await tester.tap(find.text('Rejoindre le club'));
     await tester.pumpAndSettle();
@@ -131,23 +146,23 @@ void main() {
   ) async {
     await pumpPage(tester, code: 'ABCDEFGH');
     await pumpPage(tester, code: 'bcde-fghj');
-    expect(find.widgetWithText(TextField, 'BCDEFGHJ'), findsOneWidget);
+    expect(ecrit(tester, 'Code d’invitation du club'), 'BCDEFGHJ');
     expect(clubs.claimed, isNull);
   });
 
   testWidgets('le nom connu du compte est prérempli', (tester) async {
-    await pumpPage(tester);
+    await pumpPage(tester, code: 'ABCDEFGH');
+    await suite(tester);
 
-    expect(find.widgetWithText(TextField, 'Fab'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Roy'), findsOneWidget);
+    expect(ecrit(tester, 'Prénom'), 'Fab');
+    expect(ecrit(tester, 'Nom'), 'Roy');
   });
 
   testWidgets('rejoindre exige un code valide', (tester) async {
     await pumpPage(tester);
-    await tester.tap(find.text('Rejoindre le club'));
-    await tester.pump();
+    await suite(tester);
 
-    expect(find.textContaining('code d’invitation'), findsWidgets);
+    expect(find.textContaining('Saisis le code d’invitation'), findsOneWidget);
     expect(clubs.claimed, isNull);
   });
 
@@ -159,6 +174,7 @@ void main() {
       find.byKey(const Key('choose-club-code')),
       'abcd-efgh',
     );
+    await versAccord(tester);
     await acceptConsent(tester);
     await tester.tap(find.text('Rejoindre le club'));
     await tester.pumpAndSettle();
@@ -179,8 +195,9 @@ void main() {
       find.byKey(const Key('choose-club-name')),
       'FC Villeneuve',
     );
+    await versAccord(tester);
     await acceptConsent(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon club'));
+    await tester.tap(find.widgetWithText(NuitBouton, 'Créer mon club'));
     await tester.pumpAndSettle();
 
     expect(clubs.claimed?['create'], true);
@@ -199,13 +216,16 @@ void main() {
       find.byKey(const Key('choose-club-name')),
       'FC Villeneuve',
     );
+    await versAccord(tester);
     await tester.tap(find.byKey(const Key('register-age-15-or-more')));
     await tester.tap(find.byKey(const Key('register-accept-terms')));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon club'));
-    await tester.pump();
+    await suite(tester, 'Créer mon club');
 
-    expect(find.textContaining('conditions d’abonnement'), findsWidgets);
+    expect(
+      find.text('Coche cette case pour créer le club.'),
+      findsOneWidget,
+    );
     expect(clubs.claimed, isNull);
   });
 
@@ -216,6 +236,7 @@ void main() {
       find.byKey(const Key('choose-club-code')),
       'ABCDEFGH',
     );
+    await versAccord(tester);
     await acceptConsent(tester);
     await tester.tap(find.text('Rejoindre le club'));
     await tester.pumpAndSettle();
@@ -230,8 +251,8 @@ void main() {
       find.byKey(const Key('choose-club-code')),
       'ABCDEFGH',
     );
-    await tester.tap(find.text('Rejoindre le club'));
-    await tester.pump();
+    await versAccord(tester);
+    await suite(tester, 'Rejoindre le club');
 
     expect(find.text('Indique si tu as 15 ans ou plus.'), findsOneWidget);
     expect(clubs.claimed, isNull);
@@ -241,7 +262,8 @@ void main() {
       'la touche « Suivant » enchaîne les champs, « OK » valide le dernier', (
     tester,
   ) async {
-    await pumpPage(tester);
+    await pumpPage(tester, code: 'ABCDEFGH');
+    await suite(tester);
 
     final actions = tester
         .widgetList<TextField>(find.byType(TextField))

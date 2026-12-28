@@ -4,7 +4,6 @@ import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 
@@ -135,9 +134,9 @@ class BadgeEmblem extends StatelessWidget {
     final starry = isBallonDorBadgeColor(color);
     final hasImage = (localBytes != null && localBytes.isNotEmpty) ||
         (sourceUrl != null && sourceUrl.isNotEmpty);
-    // Le nouveau design change l'écriture des écrans, pas celle des badges.
+    // L'écriture des écrans n'est pas celle des badges.
     final body = DefaultTextStyle.merge(
-      style: TextStyle(fontFamily: NouveauDesign.actif ? 'Roboto' : null),
+      style: TextStyle(fontFamily: 'Roboto'),
       child: BadgeEmblemBody(
         size: size,
         base: base,

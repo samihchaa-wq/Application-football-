@@ -98,11 +98,9 @@ void main() {
     for (final (h, suite) in [(845.0, ''), (1700.0, '-long')]) {
       await ouvre(t, hauteur: h);
       await photo(t, 'licences$suite');
-      if (nouveau) {
-        await t.tap(find.text('Impayés (6)'));
-        await attends(t, 8);
-        await photo(t, 'licences-impayes$suite');
-      }
+      await t.tap(find.text('Impayés (6)'));
+      await attends(t, 8);
+      await photo(t, 'licences-impayes$suite');
       await ouvre(t, depot: _Depot(depenses: false), hauteur: h);
       await photo(t, 'licences-aucune$suite');
     }
@@ -112,7 +110,7 @@ void main() {
     await photo(t, 'licences-sans-saison');
     await ouvre(t, panne: true);
     await photo(t, 'licences-panne');
-    if (!nouveau) return;
+
     await ouvre(t, depot: _Depot(tousPaye: true));
     await t.tap(find.text('Impayés (0)'));
     await attends(t, 8);
@@ -120,7 +118,6 @@ void main() {
   });
 
   photographie('licences, la panne se dit comme sur la maquette', (t) async {
-    if (!nouveau) return;
     await ouvre(t, panne: true);
     expect(find.byIcon(NuitIcones.erreur), findsOneWidget);
     expect(find.text('Vérifie ta connexion, puis réessaie.'), findsOneWidget);

@@ -298,7 +298,7 @@ void main() {
         await attends(t, 30);
         final titre = wrappedSlideTitle(k, a);
         expect(
-          find.text(nouveau ? titre.replaceFirst(' · ', ', ') : titre),
+          find.text(titre.replaceFirst(' · ', ', ')),
           findsWidgets,
         );
         await photo(t, '$nom-${k.name}');

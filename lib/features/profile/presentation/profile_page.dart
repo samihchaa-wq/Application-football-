@@ -1,16 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
@@ -21,7 +16,7 @@ import 'package:petit_filet/features/avatar/presentation/mon_avatar_page.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 import 'package:petit_filet/features/profile/data/personal_data_repository.dart';
 import 'package:petit_filet/features/profile/presentation/my_data_section.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -45,7 +40,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   PrivateDetails? _savedDetails;
   bool _detailsFailed = false;
   String? _phoneError;
-  String? _localError;
   // Les erreurs de saisie sont portées par le champ concerné
   // (InputDecoration.errorText) : un texte voisin est bien lu par les lecteurs
   // d'écran, mais sans jamais être rattaché au champ qu'il décrit.
@@ -110,298 +104,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       hasChanges: _hasUnsavedChanges,
       confirm: confirmDiscardEdits,
       saving: ref.watch(authControllerProvider).isBusy,
-      child: NouveauDesign.actif ? _nuit() : _buildPage(context),
+      child: _nuit(),
     );
   }
 
   void _redessine(VoidCallback change) => setState(change);
-
-  Widget _buildPage(BuildContext context) {
-    final authState = ref.watch(authControllerProvider);
-    final profile = authState.profile;
-    final busy = authState.isBusy;
-    final displayName = profile?.fullName.isNotEmpty == true
-        ? profile!.fullName
-        : 'Profil utilisateur';
-    final photoActionLabel = (profile?.photoUrl ?? '').trim().isEmpty
-        ? 'Ajouter une photo de profil'
-        : 'Modifier la photo de profil';
-
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Profil')),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxHeight < 700;
-          final avatarSize = compact ? 74.0 : 82.0;
-          final sectionGap = compact ? 12.0 : 16.0;
-          final fieldGap = compact ? 6.0 : 8.0;
-
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              compact ? 4 : 8,
-              16,
-              compact ? 10 : 16,
-            ),
-            children: [
-              Semantics(
-                container: true,
-                explicitChildNodes: true,
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 12 : 14,
-                    vertical: compact ? 10 : 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-                    border: Border.all(
-                      color: AppTheme.outline.withValues(alpha: .56),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          // Photo affichée seule, sans pastille ronde autour :
-                          // les photos de joueurs sont détourées.
-                          PlayerAvatar(
-                            photoUrl: profile?.photoUrl,
-                            name: profile?.displayName ?? '',
-                            lastName: profile?.lastName,
-                            isGoalkeeper: profile?.isGoalkeeper == true,
-                            size: avatarSize,
-                          ),
-                          Positioned(
-                            right: -2,
-                            bottom: -1,
-                            child: Tooltip(
-                              message: photoActionLabel,
-                              child: Semantics(
-                                button: true,
-                                enabled: !busy,
-                                child: Material(
-                                  color: AppTheme.primary,
-                                  shape: const CircleBorder(),
-                                  child: InkWell(
-                                    customBorder: const CircleBorder(),
-                                    onTap: busy ? null : _pickAndUploadPhoto,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(compact ? 7 : 8),
-                                      child: Icon(
-                                        Icons.photo_camera_outlined,
-                                        size: compact ? 15 : 16,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: -.25,
-                                  ),
-                            ),
-                            const SizedBox(height: 7),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: [
-                                if ((profile?.username ?? '').isNotEmpty)
-                                  _ProfileMetaChip(
-                                    label: profile!.username!,
-                                  ),
-                                _ProfileMetaChip(
-                                  label: profile == null
-                                      ? 'Rôle inconnu'
-                                      : profile.role.label,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              Card(
-                child: Padding(
-                  padding: EdgeInsets.all(compact ? 10 : 12),
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: _firstNameController,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: 'Prénom',
-                          errorText: _firstNameError,
-                          isDense: true,
-                        ),
-                      ),
-                      SizedBox(height: fieldGap),
-                      TextField(
-                        controller: _lastNameController,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: 'Nom',
-                          errorText: _lastNameError,
-                          isDense: true,
-                        ),
-                      ),
-                      SizedBox(height: fieldGap),
-                      TextField(
-                        controller: _surnomController,
-                        textInputAction: TextInputAction.next,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                          labelText: 'Surnom (optionnel)',
-                          errorText: _surnomError,
-                          isDense: true,
-                        ),
-                      ),
-                      SizedBox(height: fieldGap),
-                      TextField(
-                        key: const Key('profile-phone'),
-                        controller: _phoneController,
-                        enabled: _savedDetails != null,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          labelText: 'Téléphone (optionnel)',
-                          helperText:
-                              'Visible seulement par les administrateurs du club.',
-                          errorText: _phoneError,
-                          isDense: true,
-                        ),
-                      ),
-                      if (_detailsFailed)
-                        Padding(
-                          padding: EdgeInsets.only(top: fieldGap),
-                          child: Text(
-                            'Téléphone indisponible pour le moment.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              SizedBox(height: compact ? 10 : 12),
-              OutlinedButton(
-                onPressed: busy ? null : () => _changePassword(context),
-                child: const Text('Changer le mot de passe'),
-              ),
-              SizedBox(height: compact ? 6 : 8),
-              OutlinedButton(
-                onPressed: busy ? null : () => _editEmail(context, profile),
-                child: Text(_emailLabel(profile)),
-              ),
-              SizedBox(height: compact ? 6 : 8),
-              FilledButton(
-                onPressed: busy ? null : _saveProfile,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (busy) ...[
-                      const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: PfProgressIndicator(strokeWidth: 2),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    const Flexible(
-                      child: Text(
-                        'Enregistrer les modifications',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (_localError != null || authState.error != null) ...[
-                SizedBox(height: compact ? 6 : 8),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .error
-                        .withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                    border: Border.all(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .error
-                          .withValues(alpha: .3),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.error_outlined,
-                        size: 18,
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _localError ?? authState.error!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-              const MyDataSection(),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _pickAndUploadPhoto() async {
-    final mode = await choosePlayerPhotoMode(
-      context,
-      current: PlayerPhotoMode.fromPhotoUrl(
-        ref.read(authControllerProvider).profile?.photoUrl,
-      ),
-    );
-    if (mode == null || !mounted) return;
-    final picker = ImagePicker();
-    final file = await picker.pickImage(source: ImageSource.gallery);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-    await _cadreEtEnvoie(bytes, mode);
-  }
 
   Future<void> _cadreEtEnvoie(Uint8List bytes, PlayerPhotoMode choisi) async {
     var mode = choisi;
@@ -423,10 +130,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          error ??
-              (NouveauDesign.actif
-                  ? 'Image enregistrée. Elle s’affiche partout.'
-                  : 'Photo mise à jour.'),
+          error ?? 'Image enregistrée. Elle s’affiche partout.',
         ),
       ),
     );
@@ -452,7 +156,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         : 'Numéro invalide : chiffres, espaces et «\u00A0+\u00A0» uniquement.';
 
     setState(() {
-      _localError = null;
       _firstNameError = firstNameError;
       _lastNameError = lastNameError;
       _surnomError = surnomError;
@@ -498,16 +201,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     }
   }
 
-  String _emailLabel(AuthProfile? profile) {
-    if (profile?.contactEmail != null) {
-      return 'E-mail : ${profile!.contactEmail}';
-    }
-    if (profile?.pendingContactEmail != null) {
-      return 'E-mail à confirmer : ${profile!.pendingContactEmail}';
-    }
-    return 'Ajouter une adresse e-mail';
-  }
-
   Future<void> _editEmail(BuildContext context, AuthProfile? profile) async {
     final envoye = await nuitFenetre<bool>(
       context,
@@ -539,31 +232,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   }
 }
 
-class _ProfileMetaChip extends StatelessWidget {
-  const _ProfileMetaChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceHigh,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppTheme.outline.withValues(alpha: .44)),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppTheme.textSecondary,
-              fontWeight: FontWeight.w400,
-            ),
-      ),
-    );
-  }
-}
-
 /// Changer le mot de passe. Un refus (mot de passe actuel faux, règle non
 /// respectée, réseau coupé) s'affiche dans la fenêtre : la refermer obligeait
 /// à retaper les trois champs.
@@ -590,7 +258,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
     super.dispose();
   }
 
-  /// Nouveau design : l'erreur se lit sous le champ concerné.
+  /// L'erreur se lit sous le champ concerné.
   Widget _nuit() {
     final e = _error;
     final sous = e == null
@@ -687,78 +355,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_sending,
-      child: NouveauDesign.actif
-          ? _nuit()
-          : PfDialogue(
-              scrollable: true,
-              title: const Text('Changer le mot de passe'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Un AutofillGroup dédié + un seul champ marqué
-                  // "newPassword" : avec deux champs identiquement tagués,
-                  // certains navigateurs (Safari en particulier) confondent
-                  // les deux champs après la confirmation et le premier
-                  // redevient impossible à retoucher (le clavier ne se
-                  // réaffiche plus).
-                  AutofillGroup(
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _current,
-                          obscureText: true,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.password],
-                          decoration: const InputDecoration(
-                            labelText: 'Mot de passe actuel',
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _next,
-                          obscureText: true,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.newPassword],
-                          decoration: const InputDecoration(
-                            labelText: 'Nouveau mot de passe',
-                            helperText: PasswordPolicy.helperText,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _confirmation,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          autofillHints: const [AutofillHints.newPassword],
-                          decoration: const InputDecoration(
-                            labelText: 'Confirmation',
-                          ),
-                          onSubmitted: (_) => _submit(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style:
-                          TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: _sending ? null : () => Navigator.pop(context),
-                  child: const Text('Annuler'),
-                ),
-                FilledButton(
-                  onPressed: _sending ? null : _submit,
-                  child: Text(_sending ? 'Modification…' : 'Modifier'),
-                ),
-              ],
-            ),
+      child: _nuit(),
     );
   }
 }
@@ -779,7 +376,7 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   late final TextEditingController _controller;
   final _passwordController = TextEditingController();
   bool _sending = false;
-  bool _sent = false;
+
   String? _error;
   String? _passwordError;
 
@@ -890,8 +487,7 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
             currentPassword: needsPassword ? _passwordController.text : null,
           );
       if (!mounted) return;
-      if (NouveauDesign.actif) return Navigator.pop(context, true);
-      setState(() => _sent = true);
+      return Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
         // Les StateError de ce dépôt portent déjà un message en français ;
@@ -915,75 +511,6 @@ class _ContactEmailDialogState extends ConsumerState<ContactEmailDialog> {
   @override
   Widget build(BuildContext context) {
     final confirmed = widget.confirmedEmail;
-    if (NouveauDesign.actif) return _nuit(confirmed);
-    return PfDialogue(
-      scrollable: true,
-      title: const Text('Adresse e-mail'),
-      content: _sent
-          ? const Text(
-              'Un lien de confirmation vient d’être envoyé. Ouvre-le pour '
-              'valider ton adresse : elle ne sera utilisable qu’ensuite.\n\n'
-              'Rien reçu\u00A0? Regarde dans les courriers indésirables.',
-            )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  confirmed != null
-                      ? 'Adresse confirmée : $confirmed. Tu peux la '
-                          'remplacer ; l’ancienne reste active jusqu’à la '
-                          'confirmation de la nouvelle.'
-                      : 'Ajoute une adresse pour pouvoir retrouver ton '
-                          'compte si tu perds ton mot de passe. Un lien de '
-                          'confirmation te sera envoyé.',
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: _needsPassword ? TextInputAction.next : null,
-                  decoration: InputDecoration(
-                    labelText: 'Adresse e-mail',
-                    errorText: _error,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: _needsPassword ? null : (_) => _send(),
-                ),
-                if (_needsPassword) ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('contact-email-password'),
-                    controller: _passwordController,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: InputDecoration(
-                      labelText: 'Mot de passe actuel',
-                      errorText: _passwordError,
-                    ),
-                    onSubmitted: (_) => _send(),
-                  ),
-                ],
-              ],
-            ),
-      actions: [
-        if (_sent)
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Compris'),
-          )
-        else ...[
-          TextButton(
-            onPressed: _sending ? null : () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: _sending ? null : _send,
-            child: Text(_sending ? 'Envoi…' : 'Envoyer le lien'),
-          ),
-        ],
-      ],
-    );
+    return _nuit(confirmed);
   }
 }

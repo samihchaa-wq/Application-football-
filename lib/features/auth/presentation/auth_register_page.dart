@@ -6,9 +6,6 @@ import 'package:petit_filet/core/security/captcha_field.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
-import 'package:petit_filet/core/widgets/pf_adaptive_form.dart';
-import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/auth/presentation/consent_fields.dart';
 import 'package:petit_filet/features/auth/presentation/registration_success_dialog.dart';
@@ -60,7 +57,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  bool _obscurePassword = true;
+
   bool _submitting = false;
 
   /// Dernier refus du formulaire, répété juste au-dessus du bouton : le
@@ -69,7 +66,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   String? _formError;
 
   /// Erreur propre au champ e-mail (vide ou mal écrit).
-  String? _emailError;
   final _emailFocus = FocusNode();
   bool _acceptedTerms = false;
   bool _acceptedClubContract = false;
@@ -82,7 +78,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   String? _captchaToken;
   bool get _captchaEnabled => widget.captchaSiteKey.isNotEmpty;
 
-  /// Nouveau design : l'étape affichée, de 1 à 4, et ce qui manque sous chaque
+  /// L'étape affichée, de 1 à 4, et ce qui manque sous chaque
   /// champ de cette étape.
   int _etape = 1;
   bool _avance = true;
@@ -139,7 +135,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     setState(() {
       _formError = message;
       // Code refusé : retour là où il se corrige.
-      if (NouveauDesign.actif && message.startsWith('Code d’invitation')) {
+      if (message.startsWith('Code d’invitation')) {
         _formError = null;
         _avance = false;
         _etape = 1;
@@ -151,7 +147,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
   Future<void> _submit() async {
     setState(() {
       _formError = null;
-      _emailError = null;
     });
     final firstName = _firstNameController.text.trim();
     final lastName = _lastNameController.text.trim();
@@ -186,7 +181,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
     }
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      setState(() => _emailError = 'Adresse e-mail obligatoire.');
       _emailFocus.requestFocus();
       _showError(
         _mode == RegisterMode.create
@@ -198,7 +192,6 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       return;
     }
     if (!looksLikeEmail(email)) {
-      setState(() => _emailError = 'Adresse e-mail non valide.');
       _emailFocus.requestFocus();
       _showError('Cette adresse e-mail n’est pas valide.');
       return;
@@ -302,7 +295,7 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
       hasChanges: () => _aSaisi,
       saving: _submitting,
       confirm: _confirmeSortie,
-      child: NouveauDesign.actif ? _nuit() : _buildForm(),
+      child: _nuit(),
     );
   }
 
@@ -319,215 +312,4 @@ class _AuthRegisterPageState extends ConsumerState<AuthRegisterPage> {
         context,
         title: 'Quitter l’inscription\u00A0?',
       );
-
-  Widget _buildForm() {
-    return PfAuthSurface(
-      maxWidth: 760,
-      title:
-          _mode == RegisterMode.create ? 'Créer mon club' : 'Créer mon compte',
-      subtitle: _mode == RegisterMode.create
-          ? 'Tu deviens l’administrateur du club et tu invites tes joueurs.'
-          : 'Le compte sera accessible après validation par un admin du club.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SegmentedButton<RegisterMode>(
-            segments: const [
-              ButtonSegment(
-                value: RegisterMode.join,
-                label: Text('Rejoindre un club'),
-              ),
-              ButtonSegment(
-                value: RegisterMode.create,
-                label: Text('Créer un club'),
-              ),
-            ],
-            selected: {_mode},
-            showSelectedIcon: false,
-            onSelectionChanged: _submitting
-                ? null
-                : (selection) => setState(() => _mode = selection.first),
-          ),
-          const SizedBox(height: 20),
-          if (_mode == RegisterMode.join)
-            TextField(
-              key: const Key('register-invite-code'),
-              controller: _inviteCodeController,
-              textInputAction: TextInputAction.next,
-              textCapitalization: TextCapitalization.characters,
-              autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Code d’invitation du club',
-              ),
-            )
-          else
-            PfAdaptiveForm(
-              children: [
-                TextField(
-                  key: const Key('register-club-name'),
-                  controller: _clubNameController,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Nom du club'),
-                ),
-                TextField(
-                  key: const Key('register-club-short-name'),
-                  controller: _clubShortNameController,
-                  textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom court (facultatif)',
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: 16),
-          PfAdaptiveForm(
-            children: [
-              TextField(
-                controller: _firstNameController,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.givenName],
-                decoration: const InputDecoration(labelText: 'Prénom'),
-              ),
-              TextField(
-                controller: _lastNameController,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.familyName],
-                decoration: const InputDecoration(labelText: 'Nom'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const Key('register-email'),
-            controller: _emailController,
-            focusNode: _emailFocus,
-            onChanged: (_) {
-              if (_emailError != null) setState(() => _emailError = null);
-            },
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(
-              labelText: 'Adresse e-mail',
-              helperText: _mode == RegisterMode.create
-                  ? 'Obligatoire pour créer un club : abonnement et '
-                      'récupération du compte.'
-                  : 'Sert à retrouver ton compte. Un lien de '
-                      'confirmation te sera envoyé.',
-              errorText: _emailError,
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Un AutofillGroup dédié + un seul champ marqué "newPassword" :
-          // avec deux champs identiquement tagués, certains navigateurs
-          // (Safari en particulier) confondent les deux champs après la
-          // confirmation et le premier redevient impossible à retoucher
-          // (le clavier ne se réaffiche plus).
-          AutofillGroup(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    helperText: PasswordPolicy.helperText,
-                    suffixIcon: IconButton(
-                      tooltip: _obscurePassword
-                          ? 'Afficher le mot de passe'
-                          : 'Masquer le mot de passe',
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _confirmController,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submitting ? null : _submit(),
-                  decoration: const InputDecoration(
-                    labelText: 'Répète le mot de passe',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          ConsentFields(
-            ageConfirmation: _ageConfirmation,
-            acceptedTerms: _acceptedTerms,
-            enabled: !_submitting,
-            onAgeChanged: (value) => setState(() => _ageConfirmation = value),
-            onTermsChanged: (value) => setState(() => _acceptedTerms = value),
-            showClubContract: _mode == RegisterMode.create,
-            acceptedClubContract: _acceptedClubContract,
-            onClubContractChanged: (value) =>
-                setState(() => _acceptedClubContract = value),
-          ),
-          if (_captchaEnabled)
-            CaptchaField(
-              siteKey: widget.captchaSiteKey,
-              controller: _captchaController,
-              onToken: (token) => _captchaToken = token,
-            ),
-          const SizedBox(height: 24),
-          if (_formError case final formError?) ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                formError,
-                key: const Key('register-form-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          FilledButton(
-            onPressed: _submitting ? null : _submit,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_submitting) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    _submitting
-                        ? 'Création en cours…'
-                        : _mode == RegisterMode.create
-                            ? 'Créer mon club'
-                            : 'Créer mon compte',
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: _submitting ? null : () => context.go('/auth/sign-in'),
-            child: const Text('J’ai déjà un compte — se connecter'),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -1,6 +1,6 @@
 part of 'club_settings_page.dart';
 
-/// Réglages du club, nouveau design : les 13 réglages gardés, sur une page.
+/// Réglages du club : les 13 réglages gardés, sur une page.
 /// Le reste est une règle fixe, la même pour tous les clubs (voir
 /// `docs/refonte/ecrans/reglages-club/decisions.md`).
 extension _ReglagesNuit on _ClubSettingsPageState {
@@ -121,7 +121,8 @@ extension _ReglagesNuit on _ClubSettingsPageState {
               ),
           ]),
         ),
-        NuitBulle(
+        ADroite(
+            child: NuitBulle(
           titre: 'Matchs',
           child: NuitLignes([
             if (_regle('match_duration_minutes') case final r?)
@@ -172,8 +173,9 @@ extension _ReglagesNuit on _ClubSettingsPageState {
                   ),
               ],
           ]),
-        ),
-        NuitBulle(
+        )),
+        ADroite(
+            child: NuitBulle(
           titre: 'Jeux et récompenses',
           child: NuitLignes([
             _module(
@@ -220,7 +222,7 @@ extension _ReglagesNuit on _ClubSettingsPageState {
               'Un résumé personnel pour chaque joueur.',
             ),
           ]),
-        ),
+        )),
         if (!perime) _invitation(club),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
@@ -469,7 +471,9 @@ extension _ReglagesNuit on _ClubSettingsPageState {
           for (final p in gens)
             NuitCoche(
               key: ValueKey('live-pilot-${p.id}'),
-              avant: PhotoMembre(profil: p.id, nom: noms[p.id]!),
+              avant: PhotoMembre(
+                profil: p.id,
+              ),
               texte: noms[p.id]!,
               dedans: 5,
               valeur: choisis.contains(p.id),

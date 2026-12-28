@@ -59,7 +59,7 @@ void main() {
   // l'administrateur ne pourrait plus créer de match.
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('statistiques coupées, $screen : le calendrier reste ouvert',
         (tester) async {
@@ -104,7 +104,7 @@ void main() {
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
     ('téléphone en largeur', Size(667, 375), 'Statistiques'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('$screen : un lecteur d’écran trouve le menu et la page',
         (tester) async {
@@ -113,6 +113,42 @@ void main() {
       for (final label in ['Accueil', 'Calendrier', stats, 'ma page']) {
         expect(find.semantics.byLabel(label), findsOne, reason: label);
       }
+      handle.dispose();
+    });
+  }
+
+  // Le menu passe à gauche dès qu'il y a la place, et la page sait ce qu'il lui
+  // reste.
+  for (final (size, menu) in const [
+    (Size(390, 844), 0.0),
+    (Size(690, 900), 0.0),
+    (Size(768, 1024), 88.0),
+    (Size(1280, 800), 220.0),
+  ]) {
+    testWidgets('${size.width} : le menu à sa place', (tester) async {
+      final handle = tester.ensureSemantics();
+      late Size place;
+      await pumpShell(
+        tester,
+        page: Builder(
+          builder: (context) {
+            place = MediaQuery.sizeOf(context);
+            return const Align(
+              alignment: Alignment.topLeft,
+              child: Text('ma page'),
+            );
+          },
+        ),
+        size: size,
+      );
+      expect(tester.getTopLeft(find.text('ma page')).dx, menu);
+      expect(place.width, size.width - menu);
+      for (final label in ['Accueil', 'Calendrier', 'Stats', 'ma page']) {
+        expect(find.semantics.byLabel(label), findsOne, reason: label);
+      }
+      await tester.tap(find.text('Stats'));
+      await tester.pumpAndSettle();
+      expect(find.text('page /stats'), findsOneWidget);
       handle.dispose();
     });
   }

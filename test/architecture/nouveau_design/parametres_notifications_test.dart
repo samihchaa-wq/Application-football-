@@ -198,10 +198,10 @@ Future<void> _parametres(
 void main() {
   photographie('parametres', (t) async {
     await _parametres(t, absent: true, hauteur: 1300);
-    if (nouveau) expect(find.text('Du 8 au 14 janvier'), findsOneWidget);
+    expect(find.text('Du 8 au 14 janvier'), findsOneWidget);
     await photo(t, 'parametres');
     await _parametres(t, coupees: true, hauteur: 1300);
-    if (nouveau) expect(find.text('Coupées'), findsOneWidget);
+    expect(find.text('Coupées'), findsOneWidget);
     await photo(t, 'parametres-coupees');
     await _parametres(t);
     await t.tap(find.text('Synchroniser mon calendrier'));
@@ -212,7 +212,7 @@ void main() {
     await attends(t);
     await photo(t, 'installer');
     await _parametres(t, role: AuthRole.admin, hauteur: 1500);
-    if (nouveau) expect(find.text('2026-2027'), findsOneWidget);
+    expect(find.text('2026-2027'), findsOneWidget);
     await photo(t, 'parametres-admin');
   });
 
@@ -252,21 +252,19 @@ void main() {
     }
 
     await prend('notifications', _Boite(_messages));
-    if (nouveau) {
-      expect(
-        find.textContaining('match du 10\u00A0janvier contre AS Montcornu'),
-        findsOneWidget,
-      );
-      // Le score du dernier match ne se coupe pas en deux.
-      expect(
-        find.textContaining('3\u00A0–\u00A01 Racing Corvenoire.\nPense'),
-        findsOneWidget,
-      );
-      await prend('notifications-menage', _Boite(_messages));
-      await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
-      await attends(t);
-      await photo(t, 'notifications-menage');
-    }
+    expect(
+      find.textContaining('match du 10\u00A0janvier contre AS Montcornu'),
+      findsOneWidget,
+    );
+    // Le score du dernier match ne se coupe pas en deux.
+    expect(
+      find.textContaining('3\u00A0–\u00A01 Racing Corvenoire.\nPense'),
+      findsOneWidget,
+    );
+    await prend('notifications-menage', _Boite(_messages));
+    await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
+    await attends(t);
+    await photo(t, 'notifications-menage');
     telephone(t);
     await prend('notifications-vide', _Boite([]));
     await prend('notifications-panne', _Boite([], panne: true));
@@ -282,10 +280,8 @@ void main() {
         ),
       ]),
     );
-    if (nouveau) {
-      await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
-      await attends(t);
-    }
+    await t.tap(find.bySemanticsLabel('Supprimer des notifications'));
+    await attends(t);
     await t.tap(find.text('Effacer toutes'));
     await attends(t);
     await photo(t, 'notifications-effacer');

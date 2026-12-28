@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/season_required_dialog.dart';
 
+import '../../../../core/nuit/gestes_nuit.dart';
+
 void main() {
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(
         MaterialApp.router(
@@ -34,7 +36,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Crée d’abord la saison'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('season-required-create')));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
     expect(find.text('Saison'), findsOneWidget);
   });
@@ -47,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('season-required-dialog')), findsNothing);
+    expect(find.text('Crée d’abord la saison'), findsNothing);
     expect(find.text('Ajouter'), findsOneWidget);
   });
 }

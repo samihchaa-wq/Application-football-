@@ -160,7 +160,6 @@ class _MatchesPageState extends ConsumerState<MatchesPage> {
                   child: PfEmptyState(
                     icon: Icons.stadium_outlined,
                     title: 'Aucun match cette saison',
-                    compact: true,
                   ),
                 )
               else

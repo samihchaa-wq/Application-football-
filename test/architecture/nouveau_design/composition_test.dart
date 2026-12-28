@@ -489,7 +489,7 @@ void main() {
       );
       await photo(t, 'compo-nouslong$suite');
     }
-    if (!nouveau) return;
+
     // Le nom d'équipe : mêmes mesures que sur la maquette.
     final nom = find.text('Les Blancs');
     final cadre = find.ancestor(

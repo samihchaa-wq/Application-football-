@@ -9,15 +9,6 @@ import 'club_time.dart';
 class AppFormats {
   AppFormats._();
 
-  /// Retourne la date au format DD/MM/YY.
-  static String date(DateTime dt) {
-    final local = dt.toClub();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = (local.year % 100).toString().padLeft(2, '0');
-    return '$day/$month/$year';
-  }
-
   /// Numéro du jour écrit à la française : « 1er » le premier, sinon « 12 ».
   static String dayOfMonth(int day) => day == 1 ? '1er' : '$day';
 
@@ -28,9 +19,6 @@ class AppFormats {
     final minute = local.minute.toString().padLeft(2, '0');
     return '${hour}h$minute';
   }
-
-  /// Retourne date + heure : "12/07/26 • 21h00".
-  static String dateTime(DateTime dt) => '${date(dt)} • ${time(dt)}';
 
   static const _weekdaysShort = [
     'Lun',
@@ -50,21 +38,6 @@ class AppFormats {
     'Vendredi',
     'Samedi',
     'Dimanche',
-  ];
-
-  static const _monthsShort = [
-    'Janv',
-    'Févr',
-    'Mars',
-    'Avr',
-    'Mai',
-    'Juin',
-    'Juil',
-    'Août',
-    'Sept',
-    'Oct',
-    'Nov',
-    'Déc',
   ];
 
   /// Mois abrégés en minuscules, avec leur point : « nov. », « août ».
@@ -106,9 +79,6 @@ class AppFormats {
   static String weekdayLong(DateTime dt) =>
       _weekdaysLong[dt.toClub().weekday - 1];
 
-  /// Mois abrégé : "Janv", "Sept"…
-  static String monthShort(DateTime dt) => _monthsShort[dt.toClub().month - 1];
-
   /// Mois en toutes lettres : "Janvier", "Septembre"…
   static String monthLong(DateTime dt) => _monthsLong[dt.toClub().month - 1];
 
@@ -122,28 +92,6 @@ class AppFormats {
     final hour = local.hour.toString().padLeft(2, '0');
     final minute = local.minute.toString().padLeft(2, '0');
     return '$hour:$minute';
-  }
-
-  /// Date courte des lignes serrées du calendrier : « Dim. 30 nov. • 15:00 ».
-  /// L'année est donnée par le séparateur de saison, pas répétée ici ; le
-  /// fuseau n'est pas rappelé (la fiche du match, elle, le précise).
-  static String calendarDateTimeCompact(
-    DateTime dt, {
-    bool includeTime = true,
-  }) {
-    final local = dt.toClub();
-    final day =
-        '${weekdayShort(local)}. ${local.day} ${_monthsAbbreviated[local.month - 1]}';
-    return includeTime ? '$day • ${hourMinute(local)}${ClubTime.suffix}' : day;
-  }
-
-  /// Date numérique de la bulle de gauche du calendrier : « 08/12/26 ».
-  static String calendarDayNumeric(DateTime dt) {
-    final local = dt.toClub();
-    final day = local.day.toString().padLeft(2, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final year = (local.year % 100).toString().padLeft(2, '0');
-    return '$day/$month/$year';
   }
 
   /// Date de calendrier lisible sur une seule ligne :

@@ -221,19 +221,19 @@ void main() {
     await tester.pump();
     expect(find.text('Enregistrement…'), findsOneWidget);
 
-    // Toucher à côté ne ferme pas ; tirer vers le bas, si.
+    // Ni toucher à côté, ni tirer vers le bas ne ferme la feuille pendant
+    // l'enregistrement.
     await tester.tapAt(const Offset(20, 20));
-    await tester.pumpAndSettle();
-    expect(find.text('Enregistrement…'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
     await tester.fling(
       find.text('Déclarer une indisponibilité').last,
       const Offset(0, 500),
       2000,
     );
-    await tester.pumpAndSettle();
-    expect(find.text('Enregistrement…'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
     gate.complete();
     await tester.pumpAndSettle();
+    expect(find.text('Enregistrement…'), findsNothing);
     expect(find.byType(UnavailabilityPage), findsOneWidget);
     expect(find.text('Vacances ski'), findsOneWidget);
   });

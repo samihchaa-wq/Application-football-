@@ -1,29 +1,20 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
-import 'package:petit_filet/core/widgets/pf_menu_item_label.dart';
 import 'package:petit_filet/features/admin/data/opponent_stadium_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 class OpponentStadiumLibraryPage extends ConsumerStatefulWidget {
   const OpponentStadiumLibraryPage({
     super.key,
-    this.embedded = false,
     this.onglets,
   });
 
-  /// Dans l'écran « Équipes et stades » : pas de barre de titre propre.
-  final bool embedded;
-
-  /// Nouveau design : les onglets de cet écran, en haut de la page.
+  /// Les onglets de cet écran, en haut de la page.
   final Widget? onglets;
 
   @override
@@ -86,23 +77,16 @@ class _OpponentStadiumLibraryPageState
   }
 
   Future<void> _openEditor([OpponentStadium? item]) async {
-    final result = NouveauDesign.actif
-        ? await nuitFeuilleLibre<_OpponentStadiumDraft>(
-            context,
-            contenu: (_) => _OpponentStadiumEditor(
-              item: item,
-              prises: [
-                for (final i in _items)
-                  if (i.id != item?.id) i.name,
-              ],
-            ),
-          )
-        : await showModalBottomSheet<_OpponentStadiumDraft>(
-            context: context,
-            isScrollControlled: true,
-            useSafeArea: true,
-            builder: (context) => _OpponentStadiumEditor(item: item),
-          );
+    final result = await nuitFeuilleLibre<_OpponentStadiumDraft>(
+      context,
+      contenu: (_) => _OpponentStadiumEditor(
+        item: item,
+        prises: [
+          for (final i in _items)
+            if (i.id != item?.id) i.name,
+        ],
+      ),
+    );
     if (result == null || !mounted) return;
     if (result.supprime) return _delete(item!);
 
@@ -116,22 +100,11 @@ class _OpponentStadiumLibraryPageState
           );
       await _load();
       if (!mounted) return;
-      if (NouveauDesign.actif) {
-        nuitMot(
-          context,
-          item == null ? 'Équipe ajoutée.' : 'Équipe et stade mis à jour.',
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            item == null
-                ? 'Équipe ajoutée à la bibliothèque.'
-                : 'Équipe et stade mis à jour.',
-          ),
-        ),
+      nuitMot(
+        context,
+        item == null ? 'Équipe ajoutée.' : 'Équipe et stade mis à jour.',
       );
+      return;
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -142,36 +115,12 @@ class _OpponentStadiumLibraryPageState
   }
 
   Future<void> _delete(OpponentStadium item) async {
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: 'Supprimer cette équipe\u00A0?',
-            texte: '${item.name} disparaît de la liste.',
-            oui: 'Supprimer l’équipe',
-          )
-        : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text('Supprimer cette équipe\u00A0?'),
-                content: Text(
-                  '«\u00A0${item.name}\u00A0» ne pourra être supprimée que si elle n’est '
-                  'liée à aucun match actuel ou historique.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Supprimer'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final confirmed = await nuitQuestion(
+      context,
+      titre: 'Supprimer cette équipe\u00A0?',
+      texte: '${item.name} disparaît de la liste.',
+      oui: 'Supprimer l’équipe',
+    );
     if (!confirmed || !mounted) return;
 
     setState(() => _saving = true);
@@ -186,7 +135,7 @@ class _OpponentStadiumLibraryPageState
       // Le serveur refuse (23503) une équipe liée à des matchs. Une coupure
       // réseau donnait la même explication, fausse.
       final used = error is PostgrestException && error.code == '23503';
-      if (used && NouveauDesign.actif) {
+      if (used) {
         setState(() => _saving = false);
         await showDialog<void>(
           context: context,
@@ -273,140 +222,7 @@ class _OpponentStadiumLibraryPageState
   @override
   Widget build(BuildContext context) {
     final items = _filteredItems;
-    if (NouveauDesign.actif) return _nuit(items);
-    return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : PfAppBar(title: const Text('Équipes & stades')),
-      floatingActionButton: FloatingActionButton.extended(
-        // Deux boutons « Ajouter » coexistent dans les onglets : sans cela,
-        // leur transition d'écran porte le même nom.
-        heroTag: null,
-        onPressed: _saving ? null : () => _openEditor(),
-        label: const Text('Ajouter'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
-          children: [
-            TextField(
-              controller: _searchController,
-              enabled: !_saving,
-              decoration: const InputDecoration(
-                labelText: 'Rechercher',
-                prefixIcon: Icon(Icons.search_outlined),
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.only(top: 48),
-                child: Center(child: PfProgressIndicator()),
-              )
-            else if (_error != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Text(_error!),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: _load,
-                        child: const Text('Réessayer'),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else if (items.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(18),
-                  child: Text('Aucune équipe trouvée.'),
-                ),
-              )
-            else
-              ...items.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-                      title: Text(
-                        item.name,
-                        style: const TextStyle(fontWeight: FontWeight.w400),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.stadiumName ?? 'Stade non renseigné',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w400,
-                                color: item.stadiumName == null
-                                    ? Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant
-                                    : null,
-                              ),
-                            ),
-                            if (item.address != null) ...[
-                              const SizedBox(height: 2),
-                              Text(item.address!),
-                            ] else ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                'Adresse non renseignée',
-                                style: TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      trailing: PopupMenuButton<String>(
-                        // Nom propre à la ligne : sinon le lecteur d'écran
-                        // annonce « Afficher le menu » sur chaque équipe.
-                        tooltip: 'Actions pour ${item.name}',
-                        enabled: !_saving,
-                        onSelected: (value) {
-                          if (value == 'edit') _openEditor(item);
-                          if (value == 'delete') _delete(item);
-                        },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: PfMenuItemLabel(
-                                icon: Icons.edit_outlined, label: 'Modifier'),
-                          ),
-                          PopupMenuItem(
-                            value: 'delete',
-                            child: PfMenuItemLabel(
-                                icon: Icons.delete_outlined,
-                                label: 'Supprimer'),
-                          ),
-                        ],
-                      ),
-                      // Pas « bouton » : la ligne en contient un autre, qu'un
-                      // lecteur d'écran ne lirait plus.
-                      internalAddSemanticForOnTap: false,
-                      onTap: _saving ? null : () => _openEditor(item),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
+    return _nuit(items);
   }
 }
 
@@ -521,73 +337,7 @@ class _OpponentStadiumEditorState extends State<_OpponentStadiumEditor> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.item == null ? 'Nouvelle équipe' : 'Modifier l’équipe',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _nameController,
-                textInputAction: TextInputAction.next,
-                autofocus: widget.item == null,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 120,
-                decoration: const InputDecoration(
-                  labelText: 'Équipe',
-                ),
-                validator: (raw) {
-                  final value = raw?.trim() ?? '';
-                  if (value.length < 2) return 'Nom trop court';
-                  if (value.length > 120) return '120 caractères maximum';
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _stadiumController,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 120,
-                decoration: const InputDecoration(
-                  labelText: 'Stade / terrain actuel',
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _addressController,
-                textCapitalization: TextCapitalization.words,
-                keyboardType: TextInputType.multiline,
-                minLines: 2,
-                maxLines: null,
-                maxLength: 300,
-                decoration: const InputDecoration(
-                  labelText: 'Adresse',
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 10),
-              FilledButton(
-                onPressed: _enregistre,
-                child: const Text('Enregistrer'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -598,7 +348,7 @@ class _OpponentStadiumDraft {
     required this.address,
   }) : supprime = false;
 
-  /// Nouveau design : supprimer est dans la feuille.
+  /// Supprimer est dans la feuille.
   const _OpponentStadiumDraft.supprime()
       : name = '',
         stadiumName = null,

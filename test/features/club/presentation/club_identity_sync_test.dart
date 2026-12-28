@@ -82,7 +82,6 @@ void main() {
 
   void expectNeutral() {
     expect(ClubIdentity.name, ClubIdentity.defaultName);
-    expect(ClubKits.usesDefaults, isTrue);
     expect(ClubKits.all.first.label, 'Maillot 1');
   }
 

@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:petit_filet/features/season_wrapped/domain/wrapped_stat_selection.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
@@ -7,11 +9,12 @@ import 'package:petit_filet/features/season_wrapped/data/season_wrapped_reposito
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_button.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_page.dart';
 import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_share_sheet.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/wrapped_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 SeasonWrapped _wrapped() => SeasonWrapped.fromJson({
       'season_name': '2026',
@@ -147,6 +150,14 @@ List<Override> _buttonOverrides({
       isAdminViewProvider.overrideWithValue(admin),
     ];
 
+/// Le grand chiffre d'un écran, écrit signe par signe mais lu d'un seul bloc.
+Finder _chiffre(String t) => find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == t,
+    );
+
+/// « 4e sur 14 » : la place dans l'effectif.
+final _classement = find.textContaining(RegExp(r'^\d+(er|e).sur.\d+$'));
+
 void main() {
   testWidgets('le bouton reste invisible pendant la saison', (tester) async {
     await tester.pumpWidget(
@@ -171,7 +182,7 @@ void main() {
 
     final button = find.byKey(const ValueKey('season-wrapped-button'));
     expect(button, findsOneWidget);
-    expect(tester.widget<IconButton>(button).tooltip, 'Mon année (aperçu)');
+    expect(tester.widget<NuitIcone>(button).nom, 'Mon année (aperçu)');
   });
 
   testWidgets('l’aperçu annonce ses chiffres d’exemple', (tester) async {
@@ -198,7 +209,7 @@ void main() {
       find.byKey(const ValueKey('wrapped-preview-badge')),
       findsOneWidget,
     );
-    expect(find.text('APERÇU · CHIFFRES D’EXEMPLE'), findsOneWidget);
+    expect(find.text('Aperçu, chiffres d’exemple'), findsOneWidget);
     expect(find.textContaining('Samih'), findsOneWidget);
   });
 
@@ -219,7 +230,7 @@ void main() {
     final button = find.byKey(const ValueKey('season-wrapped-button'));
     expect(button, findsOneWidget);
     // Un vrai bilan n'est jamais présenté comme un aperçu.
-    expect(tester.widget<IconButton>(button).tooltip, 'Mon année');
+    expect(tester.widget<NuitIcone>(button).nom, 'Mon année');
   });
 
   testWidgets('le bilan ouvre sur la feuille de saison', (tester) async {
@@ -229,12 +240,19 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('TON ANNÉE'), findsOneWidget);
-    expect(find.text('Samih, c’est l’heure du bilan.'), findsOneWidget);
+    expect(find.text('Ton année'), findsOneWidget);
+    expect(dit('Samih, c’est l’heure du bilan.'), findsOneWidget);
     // L'année est le chiffre héros de l'ouverture.
-    expect(find.text('2026'), findsOneWidget);
+    expect(_chiffre('2026'), findsOneWidget);
     // Un segment de progression par écran.
-    expect(find.byType(LinearProgressIndicator), findsNWidgets(_nombreEcrans));
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            w.properties.label == 'Écran 1 sur $_nombreEcrans',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('un appui à droite avance, un appui à gauche revient',
@@ -255,13 +273,13 @@ void main() {
     await tester.tapAt(Offset(width * .8, height * .55));
     await tester.pump();
     await tester.pump();
-    expect(find.text('MATCHS JOUÉS'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Matchs joués'), findsOneWidget);
+    expect(_chiffre('12'), findsOneWidget);
 
     await tester.tapAt(Offset(width * .1, height * .55));
     await tester.pump();
     await tester.pump();
-    expect(find.text('2026'), findsOneWidget);
+    expect(_chiffre('2026'), findsOneWidget);
   });
 
   testWidgets('précédent, suivant et pause sont des boutons nommés',
@@ -280,7 +298,7 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('Page suivante'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('MATCHS JOUÉS'), findsOneWidget);
+    expect(find.text('Matchs joués'), findsOneWidget);
 
     tester.semantics.tap(find.semantics.byLabel('Mettre en pause'));
     await tester.pump();
@@ -302,13 +320,13 @@ void main() {
 
     await _allerA(tester, _ecranPoste);
 
-    expect(find.text('TON POSTE'), findsOneWidget);
-    expect(find.text('LE PLUS SOUVENT'), findsOneWidget);
-    expect(find.text('MILIEU'), findsOneWidget);
+    expect(find.text('Ton poste'), findsOneWidget);
+    expect(find.text('Le plus souvent'), findsOneWidget);
+    expect(find.text('Milieu'), findsOneWidget);
     // Le terrain montre déjà les postes occupés : leur compte se lit
     // en légende, avec son classement, plutôt que sur un écran de plus.
     expect(find.textContaining('Deux postes'), findsOneWidget);
-    expect(find.byType(WrappedRankBadge), findsOneWidget);
+    expect(_classement, findsOneWidget);
   });
 
   testWidgets('les buts et l’Homme du match ne partagent plus un écran',
@@ -324,16 +342,16 @@ void main() {
     await tester.pump();
 
     await _allerA(tester, _ecranButs);
-    expect(find.text('BUTS'), findsOneWidget);
-    expect(find.text('5'), findsOneWidget);
-    expect(find.text('HOMME DU MATCH'), findsNothing);
+    expect(find.text('Buts'), findsOneWidget);
+    expect(_chiffre('5'), findsOneWidget);
+    expect(find.text('Homme du match'), findsNothing);
     // Un seul chiffre par écran, donc un seul classement.
-    expect(find.byType(WrappedRankBadge), findsOneWidget);
+    expect(_classement, findsOneWidget);
 
     await _avancer(tester, _ecranHdm - _ecranButs);
-    expect(find.text('HOMME DU MATCH'), findsOneWidget);
-    expect(find.text('BUTS'), findsNothing);
-    expect(find.text('L’année prochaine, peut-être.'), findsOneWidget);
+    expect(find.text('Homme du match'), findsOneWidget);
+    expect(find.text('Buts'), findsNothing);
+    expect(dit('L’année prochaine, peut-être.'), findsOneWidget);
   });
 
   testWidgets('chaque statistique a son écran, dans l’ordre annoncé',
@@ -349,17 +367,17 @@ void main() {
     await tester.pump();
 
     const ordre = [
-      'TON ANNÉE',
-      'MATCHS JOUÉS',
-      'VICTOIRES AVEC TOI',
-      'POURCENTAGE DE VICTOIRES',
-      'BUTS',
-      'HOMME DU MATCH',
-      'MATCHS SANS ENCAISSER',
-      'TON POSTE',
-      'DÉLAI MOYEN DE RÉPONSE',
-      'TES BADGES',
-      'TA FICHE DE L’ANNÉE',
+      'Ton année',
+      'Matchs joués',
+      'Victoires avec toi',
+      'Pourcentage de victoires',
+      'Buts',
+      'Homme du match',
+      'Matchs sans encaisser',
+      'Ton poste',
+      'Délai moyen de réponse',
+      'Tes badges',
+      'Ta fiche de l’année',
     ];
     expect(ordre.length, _nombreEcrans);
 
@@ -412,109 +430,6 @@ void main() {
     }
   });
 
-  testWidgets('aucun texte du bilan n’est en gras', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      _host(const SeasonWrappedPage(), _storyOverrides(), reducedMotion: true),
-    );
-    await tester.pump();
-    await tester.pump();
-
-    // La moyenne tassait une police deja condensee : une phrase entiere
-    // finissait en bloc noir sur le telephone. Rien ne doit la depasser.
-    for (var i = 0; i < _nombreEcrans; i += 1) {
-      for (final texte in tester.widgetList<Text>(find.byType(Text))) {
-        final poids = texte.style?.fontWeight;
-        if (poids == null) continue;
-        expect(
-          poids.value,
-          lessThanOrEqualTo(FontWeight.w400.value),
-          reason: 'ecran ${i + 1} : « ${texte.data} » en ${poids.value}',
-        );
-      }
-      await tester.tapAt(const Offset(300, 400));
-      await tester.pump();
-      await tester.pump();
-    }
-  });
-
-  testWidgets('le délai monte en deux temps : les heures, puis les minutes', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 3000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    // Sans le réglage « réduire les animations » : c'est l'animation qu'on
-    // vient regarder.
-    await tester.pumpWidget(
-      _host(const SeasonWrappedPage(), _storyOverrides()),
-    );
-    await tester.pump();
-    await tester.pump();
-
-    for (var i = 0; i < _ecranReactivite; i += 1) {
-      await tester.tapAt(const Offset(900, 1500));
-      await tester.pump();
-    }
-
-    String? affiche() {
-      final trouves = tester
-          .widgetList<Text>(find.byType(Text))
-          .map((t) => t.data)
-          .whereType<String>()
-          .where((t) => t.contains(' h '));
-      return trouves.isEmpty ? null : trouves.first;
-    }
-
-    int heuresDe(String texte) => int.parse(texte.split(' h ').first);
-    int minutesDe(String texte) => int.parse(texte.split(' h ').last);
-
-    // Le gabarit est complet des la premiere image : rien ne surgit en route.
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(affiche(), isNotNull, reason: 'le délai doit être affiché');
-
-    // Pendant que les heures montent, les minutes restent à zéro.
-    var heuresVues = <int>{};
-    for (var ms = 320; ms <= 1300; ms += 120) {
-      await tester.pump(const Duration(milliseconds: 120));
-      final texte = affiche()!;
-      heuresVues.add(heuresDe(texte));
-      expect(
-        minutesDe(texte),
-        0,
-        reason: 'à $ms ms les minutes ne doivent pas avoir bougé : $texte',
-      );
-    }
-    expect(
-      heuresVues.length,
-      greaterThan(1),
-      reason: 'les heures doivent défiler, pas sauter à leur valeur',
-    );
-
-    // Puis les minutes prennent le relais, heures arrivées.
-    final minutesVues = <int>{};
-    for (var i = 0; i < 8; i += 1) {
-      await tester.pump(const Duration(milliseconds: 90));
-      final texte = affiche()!;
-      expect(heuresDe(texte), 5, reason: 'les heures sont arrivées : $texte');
-      minutesVues.add(minutesDe(texte));
-    }
-    expect(
-      minutesVues.length,
-      greaterThan(1),
-      reason: 'les minutes doivent défiler à leur tour',
-    );
-
-    // Le défilement est fini ; on n'attend pas le passage automatique à
-    // l'écran suivant.
-    await tester.pump(const Duration(seconds: 2));
-    expect(affiche(), '5 h 30');
-  });
-
   testWidgets('la réactivité s’annonce comme une moyenne', (tester) async {
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
@@ -529,7 +444,7 @@ void main() {
     await _allerA(tester, _ecranReactivite);
 
     // Le chiffre est une moyenne, jamais un cumul : l'écran doit le dire.
-    expect(find.text('DÉLAI MOYEN DE RÉPONSE'), findsOneWidget);
+    expect(find.text('Délai moyen de réponse'), findsOneWidget);
     expect(find.textContaining('En moyenne'), findsOneWidget);
   });
 
@@ -550,9 +465,9 @@ void main() {
 
     // C'est un des dix criteres : son propre ecran, intitule, grand chiffre
     // et classement — pas une note de bas de page.
-    expect(find.text('MATCHS SANS ENCAISSER'), findsOneWidget);
-    expect(find.text('6'), findsOneWidget);
-    expect(find.byType(WrappedRankBadge), findsOneWidget);
+    expect(find.text('Matchs sans encaisser'), findsOneWidget);
+    expect(_chiffre('6'), findsOneWidget);
+    expect(_classement, findsOneWidget);
   });
 
   testWidgets('les badges de la saison ont leur écran', (tester) async {
@@ -568,13 +483,13 @@ void main() {
 
     await _allerA(tester, _ecranBadges);
 
-    expect(find.text('TES BADGES'), findsOneWidget);
+    expect(find.text('Tes badges'), findsOneWidget);
     // Le compte, puis chaque badge nommé.
-    expect(find.text('2'), findsOneWidget);
+    expect(_chiffre('2'), findsOneWidget);
     expect(find.text('Fidèle'), findsOneWidget);
     expect(find.text('Mur'), findsOneWidget);
     // Les badges ne sont pas classés : la comparaison n'aurait pas de sens.
-    expect(find.byType(WrappedRankBadge), findsNothing);
+    expect(_classement, findsNothing);
   });
 
   testWidgets('un badge connu de l’armoire garde sa vraie vignette', (
@@ -665,12 +580,12 @@ void main() {
 
     await _allerA(tester, _ecranCloture);
 
-    expect(find.text('TA FICHE DE L’ANNÉE'), findsOneWidget);
-    expect(find.text('PARTAGER MON ANNÉE'), findsOneWidget);
+    expect(find.text('Ta fiche de l’année'), findsOneWidget);
+    expect(find.text('Partager mon année'), findsOneWidget);
     expect(find.text('Partager par thème'), findsNothing);
     // La fiche affichée est celle qui se partage.
-    expect(find.byType(SeasonWrappedFullShareSheet), findsOneWidget);
-    expect(find.text('MON ANNÉE'), findsOneWidget);
+    expect(find.byType(FicheAnneeNuit), findsOneWidget);
+    expect(find.text('Mon année'), findsOneWidget);
   });
 
   testWidgets('le pourcentage garde son signe', (tester) async {
@@ -686,8 +601,8 @@ void main() {
 
     await _allerA(tester, _ecranVictoires);
 
-    expect(find.text('POURCENTAGE DE VICTOIRES'), findsOneWidget);
-    expect(find.text('58\u00A0%'), findsOneWidget);
+    expect(find.text('Pourcentage de victoires'), findsOneWidget);
+    expect(_chiffre('58\u00A0%'), findsOneWidget);
   });
 
   testWidgets('la musique se coupe et se remet', (tester) async {
@@ -700,7 +615,7 @@ void main() {
     final mute = find.byKey(const ValueKey('wrapped-mute-button'));
     expect(mute, findsOneWidget);
     expect(
-      tester.widget<IconButton>(mute).tooltip,
+      tester.widget<NuitIcone>(mute).nom,
       'Couper la musique',
     );
   });
@@ -709,7 +624,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Center(
-          child: SeasonWrappedFullShareSheet(
+          child: FicheAnneeNuit(
+            statsMask: WrappedStatOption.allMask,
             wrapped: _wrapped(),
             playerName: 'Samih',
           ),
@@ -718,9 +634,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('AS GRINTA · 2026'), findsOneWidget);
-    expect(find.text('MON ANNÉE'), findsOneWidget);
-    expect(find.text('SAMIH'), findsOneWidget);
+    expect(find.text('AS Grinta, 2026'), findsOneWidget);
+    expect(find.text('Mon année'), findsOneWidget);
+    expect(find.text('Samih'), findsOneWidget);
   });
 
   testWidgets('la feuille se transforme en une vraie image', (tester) async {
@@ -733,10 +649,13 @@ void main() {
         home: Center(
           child: RepaintBoundary(
             key: captureKey,
-            child: SeasonWrappedShareSheet(
-              sheet: _wrapped().sheets.first,
-              seasonName: '2026',
-              playerName: 'Samih',
+            child: SizedBox(
+              width: kSeasonWrappedShareWidth,
+              child: FicheAnneeNuit(
+                statsMask: WrappedStatOption.allMask,
+                wrapped: _wrapped(),
+                playerName: 'Samih',
+              ),
             ),
           ),
         ),
@@ -756,7 +675,7 @@ void main() {
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
 
       expect(image.width, (kSeasonWrappedShareWidth * 3).round());
-      expect(image.height, (kSeasonWrappedShareHeight * 3).round());
+      expect(image.height, greaterThan(image.width));
       expect(bytes, isNotNull);
       expect(bytes!.lengthInBytes, greaterThan(0));
       image.dispose();

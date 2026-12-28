@@ -97,64 +97,26 @@ class _PfThinBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Semantics(
-        label: semanticLabel,
-        liveRegion: true,
-        child: ExcludeSemantics(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                NuitAttend(taille: (width ?? 100) < 80 ? 18 : 30),
-                if (message != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    message!,
-                    textAlign: TextAlign.center,
-                    style: NuitTexte.texte.enGris,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-    // Center : sans lui, un parent à taille imposée (ex. un bloc de 96 px de
-    // haut dans une carte) étirait la barre en énorme gélule.
-    final bar = Center(
-      child: SizedBox(
-        width: width,
-        height: 3,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            minHeight: 3,
-            backgroundColor: AppTheme.primaryBright.withValues(alpha: 0.2),
-            color: AppTheme.accent,
-          ),
-        ),
-      ),
-    );
     return Semantics(
       label: semanticLabel,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: message == null
-            ? bar
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  bar,
-                  const SizedBox(height: 10),
-                  Text(
-                    message!,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NuitAttend(taille: (width ?? 100) < 80 ? 18 : 30),
+              if (message != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: NuitTexte.texte.enGris,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -261,61 +223,6 @@ class PfProgressIndicator extends StatelessWidget {
       strokeCap: strokeCap,
       constraints: constraints,
       padding: padding,
-    );
-  }
-}
-
-/// Barre déterminée telle quelle ; barre indéterminée : barre fine après
-/// 400 ms.
-class PfLinearProgressIndicator extends StatelessWidget {
-  const PfLinearProgressIndicator({
-    super.key,
-    this.value,
-    this.backgroundColor,
-    this.color,
-    this.valueColor,
-    this.minHeight,
-    this.semanticsLabel,
-    this.semanticsValue,
-    this.borderRadius,
-    this.stopIndicatorColor,
-    this.stopIndicatorRadius,
-    this.trackGap,
-    this.year2023,
-  });
-
-  final double? value;
-  final Color? backgroundColor;
-  final Color? color;
-  final Animation<Color?>? valueColor;
-  final double? minHeight;
-  final String? semanticsLabel;
-  final String? semanticsValue;
-  final BorderRadiusGeometry? borderRadius;
-  final Color? stopIndicatorColor;
-  final double? stopIndicatorRadius;
-  final double? trackGap;
-  final bool? year2023;
-
-  @override
-  Widget build(BuildContext context) {
-    if (value == null) {
-      return PfDelayedReveal(
-        child: _PfThinBar(
-          width: null,
-          semanticLabel: semanticsLabel ?? 'Chargement en cours',
-        ),
-      );
-    }
-
-    return LinearProgressIndicator(
-      value: value,
-      backgroundColor: backgroundColor,
-      color: color,
-      valueColor: valueColor,
-      minHeight: minHeight,
-      semanticsLabel: semanticsLabel,
-      semanticsValue: semanticsValue,
     );
   }
 }

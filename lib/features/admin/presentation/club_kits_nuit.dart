@@ -1,6 +1,6 @@
 part of 'club_kits_page.dart';
 
-/// Identité du club et maillots, nouveau design : le nom, l'écusson et la
+/// Identité du club et maillots : le nom, l'écusson et la
 /// liste des maillots sur une page ; un maillot à la fois sur la sienne.
 extension _IdentiteNuit on _ClubKitsPageState {
   bool get _identiteChange => _club != null && _nom.text.trim() != _club!.name;
@@ -30,7 +30,7 @@ extension _IdentiteNuit on _ClubKitsPageState {
     _redessine(() => _saving = true);
     try {
       final depot = ref.read(clubRepositoryProvider);
-      // Le nouveau design n'affiche pas le nom court : le club garde le sien.
+      // Le nom court n'est pas affiché : le club garde le sien.
       final club = await depot.updateIdentity(
         name: nom,
         shortName: _club!.shortName,

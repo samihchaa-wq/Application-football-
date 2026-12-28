@@ -43,12 +43,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Abonnement'), findsWidgets);
-    expect(find.text('Essai gratuit : encore 5 jours'), findsOneWidget);
+    expect(find.text('Essai gratuit'), findsOneWidget);
+    expect(find.textContaining('Encore 5 jours.'), findsOneWidget);
     expect(
-      find.text('Forfait club, quel que soit le nombre de joueurs'),
+      find.text('Le même prix, quel que soit le nombre de joueurs.'),
       findsOneWidget,
     );
-    expect(find.text('Total annuel : 79 €'), findsOneWidget);
+    expect(find.textContaining('79'), findsWidgets);
+    expect(find.text('par an'), findsOneWidget);
     expect(find.text('50 Mo utilisés sur 200 Mo.'), findsOneWidget);
   });
 
@@ -80,12 +82,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final note = tester.widget<Text>(
-      find.byKey(const Key('club-subscription-trial-note')),
-    );
-    expect(note.data, contains('20/01/2027'));
-    expect(note.data, contains('12 mois'));
-    expect(note.data, contains('7 jours'));
+    expect(find.text('20 janvier 2027'), findsOneWidget);
+    expect(find.textContaining('dure 12 mois'), findsOneWidget);
+    expect(find.text('10 janvier 2027'), findsOneWidget);
+    expect(find.text('Un rappel par e-mail.'), findsOneWidget);
   });
 
   testWidgets('retour de Stripe : le message de remerciement s’affiche', (
@@ -106,7 +106,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('club-payment-return')), findsOneWidget);
-    expect(find.textContaining('Paiement reçu par Stripe'), findsOneWidget);
+    expect(find.textContaining('Paiement reçu'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 
@@ -137,7 +137,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Merci ! Ton paiement est reçu.'), findsOneWidget);
+    expect(find.textContaining('Ton paiement est reçu.'), findsOneWidget);
     expect(find.textContaining('quelques instants'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
   });

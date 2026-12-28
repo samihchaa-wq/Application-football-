@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
@@ -70,11 +69,7 @@ class _Depot implements ClubRepository {
 }
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() {
-    NouveauDesign.regle(actif: false);
-    ClubKits.reset();
-  });
+  tearDown(ClubKits.reset);
 
   testWidgets('identité : le nom change, le nom court du club est gardé',
       (t) async {

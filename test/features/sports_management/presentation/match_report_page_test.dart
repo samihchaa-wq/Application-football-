@@ -1,3 +1,6 @@
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/rendu_nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -10,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// L'écran « Compte rendu » : deux onglets, une seule validation, et un score
 /// qui ne peut jamais s'écarter des buts saisis.
 void main() {
@@ -18,18 +23,8 @@ void main() {
   ) async {
     await _pump(tester, _repository(_report()));
 
-    final effectifTab = find.widgetWithText(Tab, 'Effectif');
-    final factsTab = find.widgetWithText(Tab, 'Faits du match');
-    expect(effectifTab, findsOneWidget);
-    expect(factsTab, findsOneWidget);
-    expect(
-      find.descendant(of: effectifTab, matching: find.byType(Icon)),
-      findsNothing,
-    );
-    expect(
-      find.descendant(of: factsTab, matching: find.byType(Icon)),
-      findsNothing,
-    );
+    expect(find.text('Effectif'), findsOneWidget);
+    expect(find.text('Faits du match'), findsOneWidget);
     expect(find.text('Valider le compte rendu'), findsOneWidget);
     // Une seule action globale : pas de validation par module.
     expect(find.textContaining('Valider l’effectif'), findsNothing);
@@ -51,7 +46,7 @@ void main() {
   ) async {
     await _pump(tester, _repository(_report()));
 
-    expect(find.text('Banc\n(3)'), findsOneWidget);
+    expect(find.text('Banc 3'), findsOneWidget);
   });
 
   testWidgets('un match sans Live crée les buts manquants depuis le score', (
@@ -62,7 +57,7 @@ void main() {
       _repository(_report(scoreOwn: 3, scoreAdverse: 1)),
     );
 
-    await tester.tap(find.widgetWithText(Tab, 'Faits du match'));
+    await tester.tap(find.text('Faits du match'));
     await tester.pumpAndSettle();
 
     // 3 buts AS Grinta à compléter, chacun sans buteur attribué…
@@ -97,7 +92,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.widgetWithText(Tab, 'Faits du match'));
+    await tester.tap(find.text('Faits du match'));
     await tester.pumpAndSettle();
 
     expect(find.text('Samih'), findsOneWidget);
@@ -130,7 +125,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.widgetWithText(Tab, 'Faits du match'));
+    await tester.tap(find.text('Faits du match'));
     await tester.pumpAndSettle();
 
     double y(String text) => tester.getCenter(find.text(text)).dy;
@@ -158,29 +153,29 @@ void main() {
   ) async {
     await _pump(tester, _repository(_report(isHome: false)));
 
-    final opponentY = tester.getCenter(find.text('Nantes')).dy;
-    final ownY = tester.getCenter(find.text(ClubIdentity.name)).dy;
-    expect(opponentY, lessThan(ownY));
+    final opponentX = tester.getCenter(find.text('Nantes')).dx;
+    final ownX = tester.getCenter(find.text(ClubIdentity.name)).dx;
+    expect(opponentX, lessThan(ownX));
   });
 
   testWidgets('à domicile, notre équipe est écrite en premier', (tester) async {
     await _pump(tester, _repository(_report()));
 
-    final opponentY = tester.getCenter(find.text('Nantes')).dy;
-    final ownY = tester.getCenter(find.text(ClubIdentity.name)).dy;
-    expect(ownY, lessThan(opponentY));
+    final opponentX = tester.getCenter(find.text('Nantes')).dx;
+    final ownX = tester.getCenter(find.text(ClubIdentity.name)).dx;
+    expect(ownX, lessThan(opponentX));
   });
 
   testWidgets('baisser le score demande quel but supprimer', (tester) async {
     await _pump(tester, _repository(_report(scoreOwn: 2)));
 
     // Le « moins » de la ligne AS Grinta.
-    await tester.tap(find.byIcon(Icons.remove).first);
+    await tester.tap(find.byTooltip(RegExp('^Retirer un but à')).first);
     await tester.pumpAndSettle();
 
     expect(find.text('Quel but veux-tu supprimer\u00A0?'), findsOneWidget);
     // Les deux buts existants sont proposés : rien n'est supprimé d'office.
-    expect(find.byType(CheckboxListTile), findsNWidgets(2));
+    expect(find.byType(NuitCoche), findsNWidgets(2));
   });
 
   testWidgets('un match déjà validé n’affiche plus de bandeau de correction', (
@@ -203,13 +198,10 @@ void main() {
     );
 
     expect(
-      find.textContaining('La fenêtre de correction est fermée'),
+      dit('Trop tard pour corriger'),
       findsOneWidget,
     );
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Corriger le compte rendu'),
-    );
-    expect(button.onPressed, isNull);
+    expect(repond(tester, bouton('Corriger le compte rendu')), isFalse);
   });
 
   testWidgets('match pas encore joué : validation grisée avec explication', (
@@ -224,10 +216,7 @@ void main() {
       find.byKey(const ValueKey('match-report-not-played-yet')),
       findsOneWidget,
     );
-    final button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Valider le compte rendu'),
-    );
-    expect(button.onPressed, isNull);
+    expect(repond(tester, bouton('Valider le compte rendu')), isFalse);
   });
 
   testWidgets('la validation envoie effectif et faits du match ensemble', (
@@ -304,7 +293,8 @@ void main() {
       find.textContaining('validé par quelqu’un d’autre'),
       findsWidgets,
     );
-    expect(find.text('2'), findsOneWidget);
+    // Son score, et ses deux buts sans buteur sur l'onglet.
+    expect(find.text('2'), findsNWidgets(2));
     expect(find.text('Corriger le compte rendu'), findsOneWidget);
   });
 
@@ -365,7 +355,7 @@ void main() {
         embedded: true,
       );
 
-      await tester.tap(find.widgetWithText(Tab, 'Faits du match'));
+      await tester.tap(find.text('Faits du match'));
       await tester.pumpAndSettle();
 
       // Les six buts sont posés d'un coup : aucun n'est enfermé dans un
@@ -395,7 +385,6 @@ Future<void> _pump(
   bool embedded = false,
   List<Override> overrides = const [],
 }) async {
-  const view = MatchReportView(matchId: 'match-1');
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -406,15 +395,12 @@ Future<void> _pump(
         // Les vagues d'encre chargent un shader indisponible dans certains
         // environnements de test : le rendu n'apporte rien ici.
         theme: ThemeData(splashFactory: NoSplash.splashFactory),
-        home: Scaffold(
-          body: embedded
-              ? ListView(
-                  children: const [
-                    SizedBox(height: 160),
-                    MatchReportView(matchId: 'match-1', embedded: true),
-                  ],
-                )
-              : view,
+        home: FicheNuit(
+          titre: 'Compte rendu',
+          enfants: [
+            if (embedded) const SizedBox(height: 160),
+            MatchReportView(matchId: 'match-1', embedded: embedded),
+          ],
         ),
       ),
     ),
@@ -565,6 +551,11 @@ class _FakeReportRepository implements MatchSportReportRepository {
 }
 
 Finder _dialogConfirm() => find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.byType(FilledButton),
+      of: find.byType(ConfirmeRenduNuit),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is NuitBouton &&
+            const ['Valider', 'Valider quand même', 'Corriger']
+                .contains(w.texte),
+      ),
     );

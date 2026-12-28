@@ -66,26 +66,13 @@ class _CardPaymentButtonState extends ConsumerState<CardPaymentButton> {
   @override
   Widget build(BuildContext context) {
     final amount = widget.amountCents;
-    if (NouveauDesign.actif) {
-      return NuitBouton.rouge(
-        amount == null
-            ? 'Payer par carte'
-            : 'Payer ${formatEuros(amount)} par carte',
-        key: const Key('club-pay-by-card'),
-        occupe: _busy,
-        onTap: () => unawaited(_pay()),
-      );
-    }
-    return FilledButton(
+    return NuitBouton.rouge(
+      amount == null
+          ? 'Payer par carte'
+          : 'Payer ${formatEuros(amount)} par carte',
       key: const Key('club-pay-by-card'),
-      onPressed: _busy ? null : () => unawaited(_pay()),
-      child: Text(
-        _busy
-            ? 'Ouverture du paiement…'
-            : amount == null
-                ? 'Payer par carte'
-                : 'Payer ${formatEuros(amount)} par carte',
-      ),
+      occupe: _busy,
+      onTap: () => unawaited(_pay()),
     );
   }
 }

@@ -575,7 +575,7 @@ class _Deplacable extends StatelessWidget {
     if (kit != null) {
       sousLeDoigt = CompositionKitScope(kit: kit, child: sousLeDoigt);
     }
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: e,
       delay: const Duration(milliseconds: 280),
       dragAnchorStrategy: pointerDragAnchorStrategy,

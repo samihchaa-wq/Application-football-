@@ -13,12 +13,20 @@ void main() {
       'lib/features/sports_management/presentation/widgets/'
       'internal_team_composition_view.dart',
     ).readAsStringSync();
+    final ecran = File(
+      'lib/features/sports_management/presentation/widgets/'
+      'internal_team_composition_nuit.dart',
+    ).readAsStringSync();
     final migration = File(migrationPath).readAsStringSync();
 
     expect(widget, contains('if (!widget.editable) _viewMode = 1;'));
-    expect(widget, contains('if (widget.editable) ...['));
-    expect(widget, contains("label: Text('Sur papier')"));
-    expect(widget, contains("label: Text('Sur terrain')"));
+    // Le choix entre papier et terrain n'existe que pour les responsables.
+    expect(
+      ecran,
+      matches(RegExp(r'if \(widget\.editable\)\s+_HautEntreNous\(')),
+    );
+    expect(ecran, contains("'Sur papier'"));
+    expect(ecran, contains("'Sur terrain'"));
 
     expect(
       migration,

@@ -3,13 +3,12 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/matches/domain/history_match_draft.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 
-/// Les morceaux propres à « Ajouter des matchs passés », nouveau design.
+/// Les morceaux propres à « Ajouter des matchs passés ».
 
 Widget tetePassee(HistoryPlayer p, double taille) => PlayerAvatar(
       photoUrl: p.photoUrl,
-      name: p.displayName,
       isGoalkeeper: p.isGoalkeeper,
       size: taille,
     );

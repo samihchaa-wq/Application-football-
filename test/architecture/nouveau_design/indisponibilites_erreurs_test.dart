@@ -96,29 +96,24 @@ void main() {
     await t.tap(find.text('Déclarer une indisponibilité'));
     await attends(t);
     await photo(t, 'indispo-form');
-    if (nouveau) {
-      Future<void> choisit(int champ, int jour, {int mois = 0}) async {
-        // Le premier est dans la barre du bas de l'appli.
-        await t.tap(find.byIcon(NuitIcones.calendarMonth).at(champ + 1));
-        await attends(t);
-        for (var i = 0; i < mois; i++) {
-          await t.tap(find.byTooltip('Mois d’après'));
-          await attends(t);
-        }
-        await t.tap(find.text('$jour'));
+    Future<void> choisit(int champ, int jour, {int mois = 0}) async {
+      // Le premier est dans la barre du bas de l'appli.
+      await t.tap(find.byIcon(NuitIcones.calendarMonth).at(champ + 1));
+      await attends(t);
+      for (var i = 0; i < mois; i++) {
+        await t.tap(find.byTooltip('Mois d’après'));
         await attends(t);
       }
-
-      feuilleBoutons(t, 423);
-      await choisit(0, 13, mois: 2);
-      await t.tap(find.text('Choisir le 13 février 2027'));
-      await attends(t);
-      await choisit(1, 20);
-      feuilleBoutons(t, 408);
-    } else {
-      await t.tap(find.byIcon(Icons.calendar_today_outlined).first);
+      await t.tap(find.text('$jour'));
       await attends(t);
     }
+
+    feuilleBoutons(t, 423);
+    await choisit(0, 13, mois: 2);
+    await t.tap(find.text('Choisir le 13 février 2027'));
+    await attends(t);
+    await choisit(1, 20);
+    feuilleBoutons(t, 408);
     await photo(t, 'indispo-date');
     await pose(_Depot(panne: true));
     await photo(t, 'indispo-panne');
@@ -126,12 +121,10 @@ void main() {
     await t.tap(find.text('Équipe'));
     await attends(t);
     // Qui est absent depuis le plus longtemps se lit en premier.
-    if (nouveau) {
-      expect(
-        t.getTopLeft(find.text('Maximilien de la Roche-Vauvert')).dy,
-        lessThan(t.getTopLeft(find.text('Karim Benali')).dy),
-      );
-    }
+    expect(
+      t.getTopLeft(find.text('Maximilien de la Roche-Vauvert')).dy,
+      lessThan(t.getTopLeft(find.text('Karim Benali')).dy),
+    );
     await photo(t, 'indispo-equipe');
     await pose(_Depot(moi: _moi, club: const []), admin: true);
     await t.tap(find.text('Équipe'));

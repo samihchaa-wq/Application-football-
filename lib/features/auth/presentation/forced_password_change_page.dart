@@ -5,7 +5,6 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/auth/presentation/two_factor_prompt.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
@@ -21,12 +20,12 @@ class _ForcedPasswordChangePageState
     extends ConsumerState<ForcedPasswordChangePage> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  bool _obscure = true;
+
   bool _isVerifyingRecovery = false;
   bool _recoveryTokenVerified = false;
   String? _recoveryError;
 
-  /// Sous chaque champ, ce qui ne va pas (nouveau design).
+  /// Sous chaque champ, ce qui ne va pas.
   String? _erreurSecret;
   String? _erreurEncore;
 
@@ -98,16 +97,14 @@ class _ForcedPasswordChangePageState
   Future<void> _submit() async {
     final password = _passwordController.text;
     final passwordError = PasswordPolicy.validate(password);
-    if (NouveauDesign.actif) {
-      final encore = password == _confirmController.text
-          ? null
-          : 'Les deux mots de passe ne correspondent pas.';
-      setState(() {
-        _erreurSecret = passwordError;
-        _erreurEncore = passwordError == null ? encore : null;
-      });
-      if (passwordError != null || encore != null) return;
-    }
+    final encore = password == _confirmController.text
+        ? null
+        : 'Les deux mots de passe ne correspondent pas.';
+    setState(() {
+      _erreurSecret = passwordError;
+      _erreurEncore = passwordError == null ? encore : null;
+    });
+    if (passwordError != null || encore != null) return;
     if (passwordError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(passwordError)),
@@ -152,138 +149,7 @@ class _ForcedPasswordChangePageState
     final isBusy = state.isBusy || _isVerifyingRecovery;
     final error = _recoveryError ?? state.error;
 
-    if (NouveauDesign.actif) {
-      return _nuit(state, isRecovery, isBusy, error ?? '');
-    }
-
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Nouveau mot de passe',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        isRecovery
-                            ? 'Choisis maintenant ton nouveau mot de passe.'
-                            : 'Tu es connecté avec un mot de passe temporaire. '
-                                'Choisis maintenant ton mot de passe définitif.',
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      // Un AutofillGroup dédié + un seul champ marqué
-                      // "newPassword" : avec deux champs identiquement
-                      // tagués, certains navigateurs (Safari en particulier)
-                      // confondent les deux champs après la confirmation et
-                      // le premier redevient impossible à retoucher (le
-                      // clavier ne se réaffiche plus).
-                      AutofillGroup(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              controller: _passwordController,
-                              textInputAction: TextInputAction.next,
-                              obscureText: _obscure,
-                              autofocus: true,
-                              autofillHints: const [AutofillHints.newPassword],
-                              decoration: InputDecoration(
-                                labelText: 'Nouveau mot de passe',
-                                helperText: PasswordPolicy.helperText,
-                                suffixIcon: IconButton(
-                                  tooltip: _obscure
-                                      ? 'Afficher le mot de passe'
-                                      : 'Masquer le mot de passe',
-                                  onPressed: () =>
-                                      setState(() => _obscure = !_obscure),
-                                  icon: Icon(
-                                    _obscure
-                                        ? Icons.visibility_outlined
-                                        : Icons.visibility_off_outlined,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            TextField(
-                              controller: _confirmController,
-                              textInputAction: TextInputAction.done,
-                              obscureText: _obscure,
-                              decoration: const InputDecoration(
-                                labelText: 'Confirmer le mot de passe',
-                              ),
-                              onSubmitted: (_) {
-                                if (!isBusy) _submit();
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: isBusy ? null : _submit,
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (isBusy) ...[
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: PfProgressIndicator(strokeWidth: 2),
-                            ),
-                            const SizedBox(width: 8)
-                          ],
-                          Flexible(
-                              child: Text(
-                            _isVerifyingRecovery
-                                ? 'Vérification du lien…'
-                                : 'Enregistrer mon mot de passe',
-                          ))
-                        ]),
-                      ),
-                      if ((error ?? '').isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          error!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                      // Lien périmé : sans cette sortie, il fallait rouvrir
-                      // l'application pour en demander un autre.
-                      if (isRecovery) ...[
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed:
-                              isBusy ? null : () => context.go('/accueil'),
-                          child: Text(
-                            state.isAuthenticated
-                                ? 'Revenir à l’accueil'
-                                : 'Retour à la connexion',
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return _nuit(state, isRecovery, isBusy, error ?? '');
   }
 
   Widget _nuit(AuthState auth, bool lien, bool occupe, String erreur) =>

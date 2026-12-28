@@ -56,9 +56,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> confirmDialog(WidgetTester tester) async {
+  Future<void> confirmDialog(WidgetTester tester, String oui) async {
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
+    await tester.tap(find.text(oui).last);
     await tester.pumpAndSettle();
   }
 
@@ -180,7 +180,7 @@ void main() {
     roster.seasonId = 's-1';
     await pumpAdmin(tester);
 
-    // Une fiche repliée ne présente que le nom et le portrait.
+    // La liste ne présente que le nom et le portrait.
     expect(find.text('Karim'), findsOneWidget);
     expect(find.text('Rôle'), findsNothing);
     await tester.tap(find.text('Karim'));
@@ -188,13 +188,13 @@ void main() {
 
     for (final label in [
       'Prénom',
-      'Identifiant',
-      'Rattachement',
+      'Identifiant : karim',
+      'Historique du club',
       'Rôle',
       'Photo',
-      'Mot de passe',
-      'Archiver',
-      'Supprimer',
+      'Réinitialiser le mot de passe',
+      'Archiver le compte',
+      'Supprimer le compte',
     ]) {
       expect(find.text(label), findsOneWidget);
     }
@@ -216,21 +216,10 @@ void main() {
 
     await tester.tap(find.text('Karim'));
     await tester.pumpAndSettle();
-    expect(find.text('Coordonnées'), findsOneWidget);
     expect(find.text('0611223344'), findsOneWidget);
 
-    final row = find.ancestor(
-      of: find.text('Coordonnées'),
-      matching: find.byType(Row),
-    );
-    final edit = find.descendant(
-      of: row.first,
-      matching: find.widgetWithText(FilledButton, 'Modifier'),
-    );
-    await tester.ensureVisible(edit);
-    await tester.tap(edit);
+    await tester.tap(find.text('Téléphone'));
     await tester.pumpAndSettle();
-    expect(find.text('Coordonnées de Karim'), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const Key('member-contact-phone')),
@@ -250,7 +239,7 @@ void main() {
     await tester.tap(find.textContaining('En attente'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Aucun compte en attente.'), findsOneWidget);
+    expect(find.text('Aucun compte en attente'), findsOneWidget);
   });
 
   testWidgets('archiver un compte demande confirmation puis l’enregistre',
@@ -261,17 +250,17 @@ void main() {
     await tester.tap(find.text('Karim'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Archiver'));
+    await tester.tap(find.text('Archiver le compte'));
     await tester.pumpAndSettle();
-    expect(find.text('Archiver ce compte\u00A0?'), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
 
     // Annuler ne change rien.
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.widgetWithText(NuitBouton, 'Annuler'));
     await tester.pumpAndSettle();
     expect(repository.statusChanges, isEmpty);
 
-    await tester.tap(find.text('Archiver'));
-    await confirmDialog(tester);
+    await tester.tap(find.text('Archiver le compte'));
+    await confirmDialog(tester, 'Archiver le compte');
 
     expect(repository.statusChanges, [('p-1', 'archived')]);
     expect(find.text('Compte archivé.'), findsOneWidget);
@@ -289,8 +278,9 @@ void main() {
 
     await tester.tap(find.text('Refuser et supprimer'));
     await tester.pumpAndSettle();
-    expect(find.text('Refuser et supprimer ce compte\u00A0?'), findsOneWidget);
-    await confirmDialog(tester);
+    expect(find.text('Refuser Maxime\u00A0?'), findsOneWidget);
+    expect(repository.deletedAccounts, isEmpty);
+    await confirmDialog(tester, 'Refuser et supprimer');
 
     expect(repository.deletedAccounts, ['p-2']);
     expect(find.text('Compte supprimé.'), findsOneWidget);
@@ -329,8 +319,7 @@ void main() {
       await openDialog(tester, [fiche('f-1', 'kevin'), fiche('f-2', 'Hugo')]);
       expect(find.textContaining('vérifie que c’est la bonne personne'),
           findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
-      await tester.pumpAndSettle();
+      await confirmDialog(tester, 'Valider ce compte');
       expect(repository.validations, [('p-2', 'f-1')]);
     });
 
@@ -343,9 +332,8 @@ void main() {
       ]) {
         repository.validations.clear();
         await openDialog(tester, players);
-        expect(find.text('Aucune : nouvelle fiche'), findsOneWidget);
-        await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
-        await tester.pumpAndSettle();
+        expect(find.text('Nouveau joueur'), findsOneWidget);
+        await confirmDialog(tester, 'Valider ce compte');
         expect(repository.validations, [('p-2', null)]);
         await tester.pumpWidget(const SizedBox());
       }
@@ -378,7 +366,7 @@ void main() {
       for (final text in [
         'Dans l’effectif, sans compte',
         'Paul',
-        'Hors effectif, sans compte',
+        'Hors de l’effectif',
         'Nino',
       ])
         tester.getTopLeft(find.text(text)).dy,
@@ -393,8 +381,8 @@ void main() {
     await pumpAdmin(tester);
     await tester.tap(find.text('Karim'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Archiver'));
-    await confirmDialog(tester);
+    await tester.tap(find.text('Archiver le compte'));
+    await confirmDialog(tester, 'Archiver le compte');
 
     expect(repository.statusChanges, [('p-1', 'archived')]);
     expect(find.text('Compte archivé.'), findsNothing);
@@ -411,18 +399,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Toi'), findsNothing);
-    expect(find.text('Archiver'), findsNothing);
-    expect(find.text('Supprimer'), findsNothing);
+    expect(find.text('Archiver le compte'), findsNothing);
+    expect(find.text('Supprimer le compte'), findsNothing);
   });
 
   testWidgets('un échec de chargement propose de réessayer', (tester) async {
     repository.failDashboard = true;
 
     await pumpAdmin(tester);
-    expect(
-      find.textContaining('Impossible de charger l’administration'),
-      findsOneWidget,
-    );
+    expect(find.text('Chargement impossible'), findsOneWidget);
 
     repository.failDashboard = false;
     repository.profiles = [_profile('p-1', 'Karim', status: 'active')];
@@ -475,7 +460,7 @@ void main() {
 
     await pumpAdmin(tester, home: const AdminSeasonPage());
 
-    expect(find.text('Saison 2026-2027'), findsOneWidget);
+    expect(find.text('2026-2027'), findsOneWidget);
     expect(find.text('Finir la saison'), findsOneWidget);
     expect(find.text('Créer une saison'), findsNothing);
   });
@@ -502,13 +487,12 @@ void main() {
       repository.seasons = open;
       await pumpAdmin(tester, home: const AdminSeasonPage());
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.tap(find.widgetWithText(NuitBouton, 'Finir la saison'));
       await tester.pumpAndSettle();
       expect(find.text('Finir la saison\u00A0?'), findsOneWidget);
       expect(repository.seasonStatusChanges, isEmpty);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
-      await tester.pumpAndSettle();
+      await confirmDialog(tester, 'Finir la saison');
 
       expect(repository.seasonStatusChanges, [('s-2', 'archived')]);
     });
@@ -521,10 +505,10 @@ void main() {
       ];
       await pumpAdmin(tester, home: const AdminSeasonPage());
 
-      final button = tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'Finir la saison'),
+      final button = tester.widget<NuitBouton>(
+        find.widgetWithText(NuitBouton, 'Finir la saison'),
       );
-      expect(button.onPressed, isNull);
+      expect(button.onTap, isNull);
       expect(
           find.byKey(const ValueKey('season-archive-blocker')), findsOneWidget);
     });
@@ -534,13 +518,13 @@ void main() {
       repository.seasons = open;
       await pumpAdmin(tester, home: const AdminSeasonPage());
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
+      await tester.tap(find.widgetWithText(NuitBouton, 'Finir la saison'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Annuler'));
       await tester.pumpAndSettle();
 
       expect(repository.seasonStatusChanges, isEmpty);
-      expect(find.text('Saison 2026-2027'), findsOneWidget);
+      expect(find.text('2026-2027'), findsOneWidget);
     });
 
     testWidgets('un refus du serveur est signalé et la saison reste ouverte',
@@ -549,20 +533,15 @@ void main() {
       repository.failSeasonChange = true;
       await pumpAdmin(tester, home: const AdminSeasonPage());
 
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Finir la saison'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Finir la saison'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(NuitBouton, 'Finir la saison'));
+      await confirmDialog(tester, 'Finir la saison');
 
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('Saison 2026-2027'), findsOneWidget);
+      expect(find.text('2026-2027'), findsOneWidget);
     });
   });
 
-  group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
+  group('la page d’un membre', () {
     testWidgets('chaque membre a sa page, et la quitte s’il est supprimé',
         (tester) async {
       repository.profiles = [
@@ -606,22 +585,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.deletedAccounts, ['p-1']);
       expect(find.text('Chercher un joueur'), findsOneWidget);
-    });
-
-    testWidgets('refuser une demande la supprime après confirmation',
-        (tester) async {
-      repository.profiles = [_profile('p-2', 'Maxime', status: 'pending')];
-      await pumpAdmin(tester);
-      await tester.tap(find.text('Refuser et supprimer'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(Dialog),
-          matching: find.text('Refuser et supprimer'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(repository.deletedAccounts, ['p-2']);
     });
 
     testWidgets('un joueur sans compte a sa page lui aussi', (tester) async {

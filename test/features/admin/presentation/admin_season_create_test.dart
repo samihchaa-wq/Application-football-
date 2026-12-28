@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/admin/presentation/admin_page.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// Créer une saison depuis l'administration : le nom proposé ne reprend jamais
 /// une saison existante, un nom vide ou un refus du serveur ne change rien, et
 /// une création réussie envoie vers l'effectif.
@@ -43,7 +45,7 @@ void main() {
       (tester) async {
     await pump(tester);
     expect(find.text('Nouvelle saison'), findsOneWidget);
-    expect(find.widgetWithText(TextField, '2031-2032'), findsOneWidget);
+    expect(ecrit(tester, 'Nom de la saison'), '2031-2032');
   });
 
   testWidgets('annuler ne crée rien', (tester) async {
@@ -57,15 +59,16 @@ void main() {
   testWidgets('un nom vide ne crée rien', (tester) async {
     await pump(tester);
     await tester.enterText(find.byType(TextField), '   ');
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
     expect(repository.created, isEmpty);
+    expect(find.text('Donne un nom à la saison.'), findsOneWidget);
   });
 
   testWidgets('création réussie : une seule fois, puis l’effectif',
       (tester) async {
     await pump(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
     expect(repository.created, ['2031-2032']);
     expect(find.text('effectif'), findsOneWidget);
@@ -105,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Créer une saison'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
 
     expect(answer, true);
@@ -118,7 +121,7 @@ void main() {
       (tester) async {
     repository.failCreate = true;
     await pump(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer'));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text('effectif'), findsNothing);

@@ -41,7 +41,9 @@ void main() {
 
     expect(find.text('AS Muret'), findsOneWidget);
     // À l'extérieur : l'adversaire, à domicile, s'écrit en premier.
-    expect(find.text('3 – 1'), findsOneWidget);
+    double x(String mot) => tester.getCenter(find.text(mot)).dx;
+    expect(x('3'), lessThan(x('–')));
+    expect(x('–'), lessThan(x('1')));
     expect(find.text('Stade municipal'), findsOneWidget);
   });
 
@@ -49,7 +51,7 @@ void main() {
     await pump(tester, status: 'a_venir');
 
     expect(find.text('AS Muret'), findsOneWidget);
-    expect(find.text('VS'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+$')), findsNothing);
   });
 
   testWidgets('match annulé : pas d’en-tête', (tester) async {

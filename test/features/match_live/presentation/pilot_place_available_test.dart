@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_tab.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// « Piloter le Live » reste grisé tant que le Live n'est pas ouvert (coup
 /// d'envoi moins le délai de fermeture des pronostics, 15 min par défaut),
 /// avec l'heure d'ouverture affichée.
@@ -31,9 +33,7 @@ void main() {
     return claims;
   }
 
-  FilledButton button(WidgetTester tester) => tester.widget<FilledButton>(
-        find.byKey(const ValueKey('live-pilot-button')),
-      );
+  final pilote = find.byKey(const ValueKey('live-pilot-button'));
 
   testWidgets('4 jours avant : bouton grisé, heure d’ouverture affichée', (
     tester,
@@ -41,7 +41,7 @@ void main() {
     final claims =
         await pump(tester, kickoff.subtract(const Duration(days: 4)));
 
-    expect(button(tester).onPressed, isNull);
+    expect(repond(tester, pilote), isFalse);
     expect(claims, 0);
     expect(find.text('Le Live n’est pas encore ouvert'), findsNothing);
     expect(find.text('Le Live ouvre le 30/11 à 19:45.'), findsOneWidget);
@@ -53,7 +53,7 @@ void main() {
     final claims =
         await pump(tester, kickoff.subtract(const Duration(minutes: 30)));
 
-    expect(button(tester).onPressed, isNull);
+    expect(repond(tester, pilote), isFalse);
     expect(claims, 0);
     expect(find.text('Le Live ouvre à 19:45.'), findsOneWidget);
   });
@@ -64,7 +64,7 @@ void main() {
     final claims =
         await pump(tester, kickoff.subtract(const Duration(minutes: 15)));
 
-    expect(button(tester).onPressed, isNotNull);
+    expect(repond(tester, pilote), isTrue);
     expect(claims, 1);
     expect(find.text('Personne ne pilote le Live'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-pilot-opens-at')), findsNothing);
@@ -75,7 +75,7 @@ void main() {
     final claims =
         await pump(tester, kickoff.subtract(const Duration(minutes: 30)));
 
-    expect(button(tester).onPressed, isNotNull);
+    expect(repond(tester, pilote), isTrue);
     expect(claims, 1);
   });
 }

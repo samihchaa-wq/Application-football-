@@ -62,7 +62,7 @@ class ClubStartGuide extends ConsumerWidget {
   final bool hasMatches;
   final VoidCallback onCreateMatch;
 
-  /// Le nouveau design en fait une version plus légère sur l'accueil.
+  /// Une version plus légère sur l'accueil.
   final bool surAccueil;
 
   Future<void> _hide(WidgetRef ref) async {
@@ -162,101 +162,13 @@ class ClubStartGuide extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    if (NouveauDesign.actif) {
-      return surAccueil
-          ? GuideAccueilNuit(
-              ou: progress,
-              surCreeMatch: onCreateMatch,
-              surMasque: () => _hide(ref),
-            )
-          : _nuit(context, ref, progress);
-    }
-
-    final theme = Theme.of(context);
-    return Card(
-      key: const Key('club-start-guide'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Bien démarrer',
-                      style: theme.textTheme.titleMedium,
-                    ),
-                  ),
-                  Text(
-                    '${progress.doneCount}/4',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 2),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(
-                'Quatre étapes pour lancer ton club, dans cet ordre.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            _Step(
-              key: const Key('club-start-step-identity'),
-              done: progress.identityDone,
-              title: 'Logo et couleurs du club',
-              subtitle: 'Réglages du club › Identité et maillots',
-              onTap: () => context.push('/admin/club'),
-            ),
-            _Step(
-              key: const Key('club-start-step-season'),
-              done: progress.seasonDone,
-              title: 'Créer la saison',
-              subtitle: 'Sans saison ouverte, aucun match ne peut être créé.',
-              onTap: () => context.push('/admin/season'),
-            ),
-            _Step(
-              key: const Key('club-start-step-match'),
-              done: progress.matchDone,
-              enabled: progress.seasonDone,
-              // « prochain » et non « premier » : un club peut avoir déjà
-              // ajouté ses matchs passés.
-              title: 'Ajouter le prochain match',
-              subtitle: progress.seasonDone
-                  ? 'Adversaire, date, heure et lieu.'
-                  : 'Possible une fois la saison créée.',
-              onTap: onCreateMatch,
-            ),
-            _Step(
-              key: const Key('club-start-step-players'),
-              done: progress.playersDone,
-              title: 'Inviter les joueurs',
-              subtitle:
-                  'Envoie le lien d’inscription, puis valide les comptes.',
-              onTap: () => context.push('/admin'),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const Key('club-start-guide-hide'),
-                onPressed: () => _hide(ref),
-                child: const Text('Masquer le guide'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return surAccueil
+        ? GuideAccueilNuit(
+            ou: progress,
+            surCreeMatch: onCreateMatch,
+            surMasque: () => _hide(ref),
+          )
+        : _nuit(context, ref, progress);
   }
 }
 
@@ -313,46 +225,6 @@ class _EtapeNuit extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Step extends StatelessWidget {
-  const _Step({
-    super.key,
-    required this.done,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final bool done;
-  final bool enabled;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.only(right: 8),
-      dense: true,
-      enabled: enabled && !done,
-      leading: Icon(
-        done ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-        color: done ? scheme.primary : scheme.onSurfaceVariant,
-      ),
-      title: Text(
-        title,
-        style: done
-            ? const TextStyle(decoration: TextDecoration.lineThrough)
-            : null,
-      ),
-      subtitle: Text(subtitle),
-      trailing: done ? null : const Icon(Icons.chevron_right_outlined),
-      onTap: done || !enabled ? null : onTap,
     );
   }
 }

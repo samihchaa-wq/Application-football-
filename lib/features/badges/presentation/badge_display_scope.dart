@@ -15,13 +15,6 @@ class BadgeDisplayScope extends InheritedWidget {
 
   final bool showBadges;
 
-  /// `false` quand aucune portée n'est posée au-dessus du contexte.
-  static bool of(BuildContext context) {
-    final scope =
-        context.dependOnInheritedWidgetOfExactType<BadgeDisplayScope>();
-    return scope?.showBadges ?? false;
-  }
-
   @override
   bool updateShouldNotify(BadgeDisplayScope oldWidget) =>
       showBadges != oldWidget.showBadges;

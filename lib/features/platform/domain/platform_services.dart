@@ -68,9 +68,6 @@ class ServiceReport {
         if (row is Map) Map<String, dynamic>.from(row),
     ];
   }
-
-  /// Texte à montrer quand la valeur n'est pas lisible.
-  String get unavailableLabel => isNotConfigured ? 'Non relié' : 'Indisponible';
 }
 
 class PlatformServices {

@@ -12,7 +12,7 @@ import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 
-/// Les morceaux du Live dans le nouveau design : le score, les boutons ronds,
+/// Les morceaux du Live : le score, les boutons ronds,
 /// les avis, les changements à valider, les faits du match.
 
 /// « 4-3-3 offensif » : les chiffres, puis la précision.
@@ -570,8 +570,11 @@ class ScoreLiveNuit extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (context, c) {
-                  // Texte très agrandi : trois par rangée, aucun mot réduit.
-                  final n = boutonsDessous(context) ? 3 : boutons!.length;
+                  // Texte très agrandi, ou colonne à côté du terrain : trois
+                  // par rangée, aucun mot réduit.
+                  final n = boutonsDessous(context) || PanDroit.aDeux(context)
+                      ? 3
+                      : boutons!.length;
                   return Column(
                     spacing: 8,
                     children: [

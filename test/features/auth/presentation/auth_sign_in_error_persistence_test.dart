@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_sign_in_page.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -27,16 +26,11 @@ void main() {
     await tester.pump();
   }
 
-  PfStatusBanner banner(WidgetTester tester) =>
-      tester.widget<PfStatusBanner>(find.byType(PfStatusBanner));
-
-  testWidgets('l’erreur reste affichée dans un bandeau d’erreur',
-      (tester) async {
+  testWidgets('l’erreur reste affichée sous les champs', (tester) async {
     const error = 'Connexion au serveur impossible. Vérifie ton réseau.';
     await pumpSignIn(tester, error: error);
 
-    expect(banner(tester).tone, PfStatusTone.error);
-    expect(banner(tester).title, 'Connexion impossible');
+    expect(find.text(error), findsOneWidget);
     expect(find.text(error), findsOneWidget);
 
     // Bien après la durée d'un message éphémère, l'erreur est toujours là.
@@ -45,19 +39,10 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('un compte inactif est annoncé comme un accès refusé',
-      (tester) async {
-    await pumpSignIn(tester, error: 'Ce compte n’est pas actif.');
-
-    expect(banner(tester).tone, PfStatusTone.error);
-    expect(find.text('Accès refusé'), findsOneWidget);
-    expect(find.text('Ce compte n’est pas actif.'), findsOneWidget);
-  });
-
-  testWidgets('sans erreur, aucun bandeau', (tester) async {
+  testWidgets('sans erreur, aucun message', (tester) async {
     await pumpSignIn(tester);
 
-    expect(find.byType(PfStatusBanner), findsNothing);
+    expect(find.textContaining('impossible'), findsNothing);
   });
 }
 

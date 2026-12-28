@@ -9,6 +9,8 @@ import 'package:petit_filet/features/matches/data/historical_match_detail_reposi
 import 'package:petit_filet/features/matches/data/history_entry_repository.dart';
 import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 class _FakeHistory implements HistoryEntryRepository {
   _FakeHistory(this.answer);
 
@@ -59,7 +61,7 @@ void main() {
       (tester) async {
     await pump(tester, archives: const []);
 
-    expect(find.text('Match introuvable dans les archives.'), findsOneWidget);
+    expect(find.text('Match introuvable'), findsOneWidget);
     expect(find.byKey(const Key('historical-match-delete')), findsNothing);
   });
 
@@ -70,7 +72,7 @@ void main() {
       archives: [_archive],
     );
 
-    expect(find.text('Match introuvable dans les archives.'), findsNothing);
+    expect(find.text('Match introuvable'), findsNothing);
     expect(find.byKey(const Key('historical-match-delete')), findsOneWidget);
   });
 
@@ -113,7 +115,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('historical-match-delete')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer'));
+    await tester.tap(bouton('Supprimer le match').last);
     await tester.pumpAndSettle();
 
     tester.state<NavigatorState>(find.byType(Navigator)).pop();

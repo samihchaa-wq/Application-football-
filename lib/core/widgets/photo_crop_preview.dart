@@ -10,7 +10,6 @@ import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/portrait_alignment_guide.dart';
 import 'package:petit_filet/core/storage/avatar_image.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
@@ -43,15 +42,13 @@ Future<Uint8List?> cropProfilePhoto(
   PlayerPhotoMode mode = PlayerPhotoMode.player,
   bool requireTransparent = false,
 
-  /// Nouveau design : une image refusée parce qu'elle a un fond peut être mise
+  /// Une image refusée parce qu'elle a un fond peut être mise
   /// avec son fond. Le mode change alors, et l'écran appelant l'apprend ici.
   ValueChanged<PlayerPhotoMode>? surMode,
 }) {
   Widget cadre(BuildContext _) => _PhotoCropDialog(
         bytes: bytes,
-        title: title,
         instructions: instructions,
-        confirmLabel: confirmLabel,
         previewColor: previewColor,
         previewBorderColor: previewBorderColor,
         kit: kit,
@@ -60,22 +57,13 @@ Future<Uint8List?> cropProfilePhoto(
         requireTransparent: requireTransparent,
         surMode: surMode,
       );
-  return NouveauDesign.actif
-      // Glisser déplace l'image, pas la feuille.
-      ? nuitFeuilleLibre(context, contenu: cadre, glisse: false)
-      : showDialog<Uint8List?>(
-          context: context,
-          barrierDismissible: false,
-          builder: cadre,
-        );
+  return nuitFeuilleLibre(context, contenu: cadre, glisse: false);
 }
 
 class _PhotoCropDialog extends StatefulWidget {
   const _PhotoCropDialog({
     required this.bytes,
-    required this.title,
     required this.instructions,
-    required this.confirmLabel,
     required this.previewColor,
     required this.previewBorderColor,
     required this.kit,
@@ -86,9 +74,9 @@ class _PhotoCropDialog extends StatefulWidget {
   });
 
   final Uint8List bytes;
-  final String title;
+
   final String instructions;
-  final String confirmLabel;
+
   final Color previewColor;
   final Color previewBorderColor;
   final ClubKit? kit;
@@ -249,9 +237,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     }
   }
 
-  static const _background = Color(0xFF080F19);
-  static const _outline = Color(0xFF3A4A5D);
-
   ClubKit get _previewKit => widget.kit ?? ClubKits.enabled.first;
 
   /// Une seule image source, déplacée sous les deux patrons non exportés.
@@ -290,70 +275,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
             photo,
         ],
       ),
-    );
-  }
-
-  /// Le badge Homme du match est DÉCALÉ au-dessus de la photo sur le
-  /// terrain, et non dessiné dans son carré. Un espace hors export lui est
-  /// réservé pour montrer son vrai encombrement sans rogner les pointes.
-  ///
-  /// En composition : photo en y=12, couronne en
-  /// y=12 + PhotoCrown.topOffset(photoSize).
-  /// Ici : photo en y=crownSpace, couronne en y=0. Le décalage relatif est
-  /// strictement identique, y compris après FittedBox sur écran mobile.
-  Widget _mainPreview() {
-    final crownSpace = -PhotoCrown.topOffset(_cropSize);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AspectRatio(
-          aspectRatio: _cropSize / (_cropSize + crownSpace),
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: SizedBox(
-              width: _cropSize,
-              height: _cropSize + crownSpace,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    top: crownSpace,
-                    left: 0,
-                    right: 0,
-                    height: _cropSize,
-                    child: Container(
-                      key: const ValueKey('portrait-crop-frame'),
-                      // Border au premier plan, sans padding : la photo
-                      // occupe vraiment 300 x 300 et garde les proportions
-                      // exactes de l'avatar du terrain et de son export.
-                      foregroundDecoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: _outline, width: 2),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(13),
-                        child: _photoFrame(),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: PortraitAlignmentGuide(photoSize: _cropSize),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 9),
-        const Text(
-          'Déplace la photo et pince pour zoomer.',
-          style: TextStyle(color: Color(0xFFAAB7C7), fontSize: 12),
-          textAlign: TextAlign.center,
-        ),
-      ],
     );
   }
 
@@ -449,112 +370,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return PopScope(canPop: !_busy, child: _nuit());
-    }
-    final screen = MediaQuery.sizeOf(context);
-    // Fenêtre compacte, sans panneaux d'explications ni aperçu secondaire.
-    final dialogWidth = math.min(screen.width - 32, 520.0);
-    return Dialog(
-      backgroundColor: _background,
-      insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: _outline),
-      ),
-      child: SizedBox(
-        width: dialogWidth,
-        height: math.min(screen.height - 32, dialogWidth * 1.36 + 210),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.checkroom_outlined,
-                    size: 27,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.title == 'Recadrer la photo'
-                          ? 'Ajouter la photo du joueur'
-                          : widget.title,
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: dialogWidth < 400 ? 18 : 23,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Fermer',
-                    onPressed:
-                        _busy ? null : () => Navigator.pop(context, null),
-                    icon: const Icon(Icons.close, color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(color: _outline, height: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(14),
-                child: _imageError == null
-                    ? _mainPreview()
-                    : Text(
-                        _imageError!,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-              ),
-            ),
-            const Divider(color: _outline, height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed:
-                          _busy ? null : () => Navigator.pop(context, null),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: _outline),
-                      ),
-                      child: const Text('Annuler'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: !_ready || _busy ? null : _confirm,
-                      icon: _busy
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.black,
-                              ),
-                            )
-                          : const Icon(Icons.check_circle_outlined),
-                      label: Text(widget.confirmLabel),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE3B45E),
-                        foregroundColor: const Color(0xFF101723),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return PopScope(canPop: !_busy, child: _nuit());
   }
 }

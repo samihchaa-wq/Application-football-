@@ -104,12 +104,6 @@ class PlatformTeam {
     return (due.difference(now).inHours / 24).ceil();
   }
 
-  String get statusLabel => switch (status) {
-        'active' => 'Ouvert',
-        'suspended' => 'Suspendu',
-        _ => 'État inconnu',
-      };
-
   String get subscriptionLabel => switch (subscriptionStatus) {
         // Le serveur écrit « trialing » ; « trial » reste lu par prudence.
         'trialing' || 'trial' => 'Essai',
@@ -388,12 +382,4 @@ String formatSeniority(DateTime? createdAt, DateTime now) {
   final rest = months % 12;
   final yearText = years == 1 ? '1 an' : '$years ans';
   return rest == 0 ? yearText : '$yearText et $rest mois';
-}
-
-/// « dans 12 j », « aujourd’hui », « dépassée de 3 j ».
-String formatDueIn(int? days) {
-  if (days == null) return 'Aucune';
-  if (days == 0) return 'aujourd’hui';
-  if (days > 0) return 'dans $days j';
-  return 'dépassée de ${-days} j';
 }

@@ -6,6 +6,7 @@ import 'package:petit_filet/features/badges/presentation/badge_admin_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 
 class _FakeBadgeAdminRepository implements BadgeAdminRepository {
   _FakeBadgeAdminRepository(this.holders);
@@ -125,9 +126,11 @@ Future<void> _openAwardSheet(
 }
 
 Finder _awardButtonOf(String name) => find.descendant(
-      of: find.widgetWithText(ListTile, name),
-      matching: find.widgetWithText(FilledButton, 'Décerner'),
+      of: _ligne(name),
+      matching: find.text('Décerner'),
     );
+
+Finder _ligne(String name) => find.widgetWithText(NuitLigne, name);
 
 void main() {
   testWidgets(
@@ -137,10 +140,10 @@ void main() {
     await _openAwardSheet(tester, repository);
 
     expect(find.byType(Checkbox), findsNothing);
-    expect(find.widgetWithText(ListTile, 'Aki'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Flo'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'Milan'), findsNothing);
-    expect(find.text('Déjà décerné à 1 personne.'), findsOneWidget);
+    expect(_ligne('Aki'), findsOneWidget);
+    expect(_ligne('Flo'), findsOneWidget);
+    expect(_ligne('Milan'), findsNothing);
+    expect(find.textContaining('Déjà décerné à 1 personne.'), findsWidgets);
   });
 
   testWidgets('une attribution confirmée retire la personne de la liste',
@@ -152,18 +155,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ne pourra plus lui être retiré'), findsOne);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(FilledButton, 'Décerner'),
-      ),
-    );
+    await tester.tap(find.text('Décerner le badge'));
     await tester.pumpAndSettle();
 
     expect(repository.awarded, [('custom_clutch_1', 'aki')]);
-    expect(find.widgetWithText(ListTile, 'Aki'), findsNothing);
-    expect(find.widgetWithText(ListTile, 'Flo'), findsOneWidget);
-    expect(find.text('Déjà décerné à 2 personnes.'), findsOneWidget);
+    expect(_ligne('Aki'), findsNothing);
+    expect(_ligne('Flo'), findsOneWidget);
+    expect(find.textContaining('Déjà décerné à 2 personnes.'), findsWidgets);
   });
 
   testWidgets('annuler la confirmation ne décerne rien', (tester) async {
@@ -176,7 +174,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.awarded, isEmpty);
-    expect(find.widgetWithText(ListTile, 'Flo'), findsOneWidget);
+    expect(_ligne('Flo'), findsOneWidget);
     expect(find.text('Encore décerné à personne.'), findsOneWidget);
   });
 
@@ -185,7 +183,7 @@ void main() {
     final repository = _FakeBadgeAdminRepository({'aki', 'flo', 'milan'});
     await _openAwardSheet(tester, repository);
 
-    expect(find.byType(ListTile), findsNothing);
-    expect(find.text('Tout le monde a déjà ce badge.'), findsOneWidget);
+    expect(find.byType(NuitLigne), findsNothing);
+    expect(find.text('Tout le monde a déjà ce badge'), findsOneWidget);
   });
 }

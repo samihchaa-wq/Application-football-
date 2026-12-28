@@ -28,6 +28,7 @@ class NuitAppui extends StatefulWidget {
 
 class _NuitAppuiState extends State<NuitAppui> {
   bool _appuye = false;
+  bool _survole = false;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +49,19 @@ class _NuitAppuiState extends State<NuitAppui> {
               ? null
               : (d) => widget.surPosition!(d.localPosition),
           onHighlightChanged: (v) => setState(() => _appuye = v),
-          child: widget.child,
+          onHover: (v) => setState(() => _survole = v),
+          // Sous la souris, il s'éclaircit : la couleur de l'encre serait
+          // cachée par le fond du bouton.
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: _survole && widget.onTap != null
+                ? BoxDecoration(
+                    color: Colors.white.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(widget.rayon),
+                  )
+                : const BoxDecoration(),
+            child: widget.child,
+          ),
         ),
       ),
     );

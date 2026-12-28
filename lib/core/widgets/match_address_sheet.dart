@@ -59,89 +59,35 @@ String _gpsAppLabel(MatchGpsApp app) {
   };
 }
 
-IconData _gpsAppIcon(MatchGpsApp app) {
-  return switch (app) {
-    MatchGpsApp.plans => Icons.map_outlined,
-    MatchGpsApp.googleMaps => Icons.public_outlined,
-    MatchGpsApp.waze => Icons.navigation_outlined,
-  };
-}
-
 Future<MatchGpsApp?> _showGpsPicker(BuildContext context) {
   final apps = matchGpsAppsForPlatform(defaultTargetPlatform);
 
-  if (NouveauDesign.actif) {
-    return nuitFeuilleLibre<MatchGpsApp>(
-      context,
-      contenu: (context) => NuitCorps(
-        titre: 'Choisir le GPS',
-        ecart: 12,
-        contenu: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final app in apps)
-              NuitAppui(
-                rayon: 12,
-                onTap: () => Navigator.pop(context, app),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 50),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(_gpsAppLabel(app), style: NuitTexte.texte),
-                      ),
-                      const SizedBox(width: 11),
-                      const Icon(NuitIcones.suiv),
-                    ],
-                  ),
+  return nuitFeuilleLibre<MatchGpsApp>(
+    context,
+    contenu: (context) => NuitCorps(
+      titre: 'Choisir le GPS',
+      ecart: 12,
+      contenu: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final app in apps)
+            NuitAppui(
+              rayon: 12,
+              onTap: () => Navigator.pop(context, app),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 50),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(_gpsAppLabel(app), style: NuitTexte.texte),
+                    ),
+                    const SizedBox(width: 11),
+                    const Icon(NuitIcones.suiv),
+                  ],
                 ),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  return showModalBottomSheet<MatchGpsApp>(
-    context: context,
-    showDragHandle: true,
-    builder: (pickerContext) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.directions_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Choisir le GPS',
-                    style: Theme.of(pickerContext)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
-                ),
-              ],
             ),
-            const SizedBox(height: 12),
-            ...apps.map(
-              (app) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(_gpsAppIcon(app)),
-                title: Text(
-                  _gpsAppLabel(app),
-                  style: const TextStyle(fontWeight: FontWeight.w400),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.pop(pickerContext, app),
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     ),
   );
@@ -166,14 +112,6 @@ Future<void> showMatchAddressSheet(BuildContext context, String address) {
     }
   }
 
-  Future<void> openMaps(BuildContext sheetContext) async {
-    final selectedApp = await _showGpsPicker(sheetContext);
-    if (selectedApp == null || !sheetContext.mounted) return;
-
-    Navigator.pop(sheetContext);
-    await navigate(selectedApp);
-  }
-
   Future<void> copy(BuildContext sheetContext) async {
     await copyLinkOrShow(
       context,
@@ -189,90 +127,35 @@ Future<void> showMatchAddressSheet(BuildContext context, String address) {
     await Share.share(trimmed);
   }
 
-  if (NouveauDesign.actif) {
-    // Le choix du GPS prend la place de l'adresse : une feuille à la fois.
-    Future<void> gps(BuildContext sheetContext) async {
-      Navigator.pop(sheetContext);
-      final app = await _showGpsPicker(context);
-      if (app != null) await navigate(app);
-    }
-
-    return nuitFeuilleLibre<void>(
-      context,
-      contenu: (context) => NuitCorps(
-        titre: 'Adresse du match',
-        texte: trimmed,
-        bas: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            NuitBouton.rouge(
-              'Choisir le GPS',
-              icone: NuitIcones.itineraire,
-              onTap: () => gps(context),
-            ),
-            const SizedBox(height: 10),
-            NuitBouton.noir('Copier l’adresse', onTap: () => copy(context)),
-            const SizedBox(height: 10),
-            NuitBouton.noir(
-              'Partager',
-              icone: NuitIcones.partager,
-              onTap: () => share(context),
-            ),
-          ],
-        ),
-      ),
-    );
+  // Le choix du GPS prend la place de l'adresse : une feuille à la fois.
+  Future<void> gps(BuildContext sheetContext) async {
+    Navigator.pop(sheetContext);
+    final app = await _showGpsPicker(context);
+    if (app != null) await navigate(app);
   }
 
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.place_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Adresse du match',
-                    style: Theme.of(sheetContext)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w400),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              trimmed,
-              style: Theme.of(sheetContext).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: () => openMaps(sheetContext),
-              icon: const Icon(Icons.directions_outlined),
-              label: const Text('Choisir le GPS'),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: () => copy(sheetContext),
-              child: const Text('Copier l’adresse'),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => share(sheetContext),
-              icon: const Icon(Icons.ios_share_outlined),
-              label: const Text('Partager'),
-            ),
-          ],
-        ),
+  return nuitFeuilleLibre<void>(
+    context,
+    contenu: (context) => NuitCorps(
+      titre: 'Adresse du match',
+      texte: trimmed,
+      bas: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NuitBouton.rouge(
+            'Choisir le GPS',
+            icone: NuitIcones.itineraire,
+            onTap: () => gps(context),
+          ),
+          const SizedBox(height: 10),
+          NuitBouton.noir('Copier l’adresse', onTap: () => copy(context)),
+          const SizedBox(height: 10),
+          NuitBouton.noir(
+            'Partager',
+            icone: NuitIcones.partager,
+            onTap: () => share(context),
+          ),
+        ],
       ),
     ),
   );

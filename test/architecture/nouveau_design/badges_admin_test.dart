@@ -141,73 +141,57 @@ void main() {
     await t.tap(find.text('Finisseur').first);
     await attends(t);
     await photo(t, 'badges-fiche');
-    if (nouveau) {
-      Future<void> touche(Finder f) async {
-        await t.ensureVisible(f);
-        await t.tap(f);
-        await attends(t);
-      }
-
-      Future<void> retour() async {
-        await t.tap(find.byTooltip('Retour').last);
-        await attends(t);
-      }
-
-      await touche(find.text('Nom et descriptif'));
-      await photo(t, 'badges-texte');
-      feuilleBoutons(t, 326);
-      await touche(find.text('Annuler'));
-      await touche(find.text('Nombre à atteindre'));
-      await photo(t, 'badges-seuil');
-      feuilleBoutons(t, 308);
-      // Hors des paliers voisins : la feuille reste, et dit pourquoi.
-      await t.enterText(find.byKey(const Key('badge-threshold-field')), '40');
-      await touche(find.text('Enregistrer'));
-      await photo(t, 'badges-seuil-refus');
-      expect(find.text('Choisis un nombre entre 6 et 19.'), findsOneWidget);
-      await touche(find.text('Annuler'));
-      await retour();
-      await touche(find.text('Gardien').first);
-      await touche(find.text('Décerner ce badge'));
-      expect(
-        find.text('Tous les gardiens ont déjà ce badge'),
-        findsOneWidget,
-      );
-      await photo(t, 'badges-decerne-a-tous');
-      await retour();
-      await retour();
-      await touche(find.text('Mystères'));
-      await touche(find.text('La Boulette'));
-      await touche(find.text('Décerner ce badge'));
-      await photo(t, 'badges-decerner');
-      await touche(find.text('Décerner').first);
-      await photo(t, 'badges-donne');
-      question(t, 188);
-      await touche(find.text('Annuler'));
-      await retour();
-      await retour();
-      await touche(find.text('Créer'));
-      await photo(t, 'badges-creer');
-      await touche(find.text('Créer le badge'));
-      expect(find.text('Donne un nom au badge.'), findsOneWidget);
-      expect(find.text('Choisis d’abord une image.'), findsOneWidget);
-      await photo(t, 'badges-refus');
-      return;
+    Future<void> touche(Finder f) async {
+      await t.ensureVisible(f);
+      await t.tap(f);
+      await attends(t);
     }
-    await t.tap(find.text('Seuil : 10'));
-    await attends(t);
+
+    Future<void> retour() async {
+      await t.tap(find.byTooltip('Retour').last);
+      await attends(t);
+    }
+
+    await touche(find.text('Nom et descriptif'));
+    await photo(t, 'badges-texte');
+    feuilleBoutons(t, 326);
+    await touche(find.text('Annuler'));
+    await touche(find.text('Nombre à atteindre'));
     await photo(t, 'badges-seuil');
-    await t.tap(find.text('Annuler'));
-    await attends(t);
-    await t.ensureVisible(find.text('Décerner ce badge'));
-    await t.tap(find.text('Décerner ce badge'));
-    await attends(t);
+    feuilleBoutons(t, 308);
+    // Hors des paliers voisins : la feuille reste, et dit pourquoi.
+    await t.enterText(find.byKey(const Key('badge-threshold-field')), '40');
+    await touche(find.text('Enregistrer'));
+    await photo(t, 'badges-seuil-refus');
+    expect(find.text('Choisis un nombre entre 6 et 19.'), findsOneWidget);
+    await touche(find.text('Annuler'));
+    await retour();
+    await touche(find.text('Gardien').first);
+    await touche(find.text('Décerner ce badge'));
+    expect(
+      find.text('Tous les gardiens ont déjà ce badge'),
+      findsOneWidget,
+    );
+    await photo(t, 'badges-decerne-a-tous');
+    await retour();
+    await retour();
+    await touche(find.text('Mystères'));
+    await touche(find.text('La Boulette'));
+    await touche(find.text('Décerner ce badge'));
     await photo(t, 'badges-decerner');
-    await t.tapAt(const Offset(200, 60));
-    await attends(t);
-    await t.tap(find.text('Créer'));
-    await attends(t);
+    await touche(find.text('Décerner').first);
+    await photo(t, 'badges-donne');
+    question(t, 188);
+    await touche(find.text('Annuler'));
+    await retour();
+    await retour();
+    await touche(find.text('Créer'));
     await photo(t, 'badges-creer');
+    await touche(find.text('Créer le badge'));
+    expect(find.text('Donne un nom au badge.'), findsOneWidget);
+    expect(find.text('Choisis d’abord une image.'), findsOneWidget);
+    await photo(t, 'badges-refus');
+    return;
   });
   // Les badges eux-mêmes, dessinés par l'appli : la maquette les reprend tels quels.
   photographie('emblemes', (t) async {

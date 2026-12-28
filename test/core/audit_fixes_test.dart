@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'dart:io';
 
 import 'package:petit_filet/core/logging/app_logger.dart';
@@ -6,7 +5,6 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
@@ -81,27 +79,6 @@ void main() {
       expect(
         const AuthState(isLoading: false, isSaving: false).isBusy,
         isFalse,
-      );
-    });
-  });
-
-  group('couleur des cotes de pronostic', () {
-    test('AS Grinta est vert à domicile comme à l’extérieur', () {
-      expect(
-        predictionOddAccentForSide(isHomeSide: true, isOwnHome: true),
-        AppTheme.success,
-      );
-      expect(
-        predictionOddAccentForSide(isHomeSide: false, isOwnHome: false),
-        AppTheme.success,
-      );
-      expect(
-        predictionOddAccentForSide(isHomeSide: false, isOwnHome: true),
-        AppTheme.error,
-      );
-      expect(
-        predictionOddAccentForSide(isHomeSide: true, isOwnHome: false),
-        AppTheme.error,
       );
     });
   });

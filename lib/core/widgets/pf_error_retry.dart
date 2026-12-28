@@ -12,21 +12,18 @@ class PfErrorRetry extends StatelessWidget {
     required this.message,
     required this.onRetry,
     this.title = 'Chargement impossible',
-    this.compact = false,
   });
 
   final String title;
   final String message;
   final VoidCallback onRetry;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return PfEmptyState(
-      icon: NouveauDesign.actif ? NuitIcones.sansReseau : Icons.error_outlined,
+      icon: NuitIcones.sansReseau,
       title: title,
       message: message,
-      compact: compact,
       tone: PfEmptyTone.alert,
       action: OutlinedButton(
         onPressed: onRetry,

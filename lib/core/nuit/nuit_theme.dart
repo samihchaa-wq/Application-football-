@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
-/// Le thème du nouveau design : tout ce qui n'a pas encore son morceau à soi
+/// Le thème : tout ce qui n'a pas encore son morceau à soi
 /// (questions, feuilles, champs, messages…) prend déjà la bonne allure.
 ThemeData nuitTheme(PageTransitionsTheme transitions) {
   const encre = NuitCouleurs.encre;

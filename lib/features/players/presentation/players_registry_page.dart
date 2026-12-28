@@ -11,12 +11,11 @@ import 'package:petit_filet/core/widgets/dispose_with.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 /// Effectif de la saison. Les membres du club y arrivent d'eux-mêmes quand
 /// leur compte est validé ; on n'ajoute ici à la main que les joueurs qui n'ont
@@ -95,7 +94,6 @@ class _RosterList extends ConsumerWidget {
                 child: PfEmptyState(
                   icon: Icons.groups_outlined,
                   title: 'Effectif vide',
-                  compact: true,
                 ),
               )
             else
@@ -105,8 +103,6 @@ class _RosterList extends ConsumerWidget {
                   child: ListTile(
                     leading: PlayerAvatar(
                       photoUrl: player.photoUrl,
-                      name: player.displayName,
-                      lastName: player.lastName,
                       isGoalkeeper: player.isGoalkeeper,
                       size: 44,
                     ),
@@ -324,8 +320,6 @@ Future<void> _showProfileLinkDialog(
       player.linkedProfileId != null && !currentIsAvailable;
   var selectedProfileId =
       currentIsAvailable ? player.linkedProfileId ?? '' : '';
-  var saving = false;
-  String? error;
   final linkedPlayerByProfileId = <String, String>{
     for (final rosterPlayer in roster)
       if (rosterPlayer.linkedProfileId != null)
@@ -342,171 +336,53 @@ Future<void> _showProfileLinkDialog(
     ref.invalidate(rosterProvider(seasonId));
   }
 
-  if (NouveauDesign.actif) {
-    String? dejaRelie(LinkableProfile p) {
-      final autre = linkedPlayerByProfileId[p.id];
-      return autre == null || autre == playerName ? null : autre;
-    }
-
-    final choix = await nuitChoisis<String>(
-      context,
-      titre: 'Relier à un compte',
-      texte: [
-        if (profiles.isEmpty)
-          'Aucun compte à relier.'
-        else
-          'Choisis le compte de $playerName.',
-        if (currentIsInactive) 'Le compte relié aujourd’hui n’est plus actif.',
-        if (profiles.any((p) => dejaRelie(p) != null))
-          'Un compte déjà relié à un autre joueur passera à celui-ci.',
-      ].join(' '),
-      valeur: selectedProfileId,
-      choix: [
-        if (player.linkedProfileId != null)
-          (valeur: '', nom: 'Aucun compte', dit: null),
-        for (final p in profiles)
-          (
-            valeur: p.id,
-            nom: profileNames[p.id]!,
-            dit: dejaRelie(p) != null
-                ? 'Déjà relié à ${dejaRelie(p)}'
-                : p.username.trim().isEmpty
-                    ? null
-                    : 'Identifiant : ${p.username}',
-          ),
-      ],
-    );
-    if (choix == null || choix.valeur == selectedProfileId) return;
-    try {
-      await relie(choix.valeur);
-      if (!context.mounted) return;
-      nuitMot(
-        context,
-        choix.valeur.isEmpty
-            ? '$playerName n’est plus relié à un compte.'
-            : '$playerName est relié à ${profileNames[choix.valeur]}.',
-      );
-    } catch (exception) {
-      if (context.mounted) nuitMot(context, humanizeError(exception));
-    }
-    return;
+  String? dejaRelie(LinkableProfile p) {
+    final autre = linkedPlayerByProfileId[p.id];
+    return autre == null || autre == playerName ? null : autre;
   }
 
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => PfDialogue(
-        title: Text('Relier $playerName'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Choisis le compte correspondant. Si le '
-                'compte est déjà relié à un autre joueur, la liaison sera '
-                'déplacée vers celui-ci.',
-              ),
-              if (currentIsInactive) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Le compte actuellement relié n’est plus actif. Si tu '
-                  'enregistres, ${player.displayName} sera détaché de ce '
-                  'compte.',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 16),
-              if (profiles.isEmpty)
-                const Text('Aucun compte actif disponible.')
-              else
-                DropdownButtonFormField<String>(
-                  initialValue: selectedProfileId,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Pronostiqueur'),
-                  items: [
-                    const DropdownMenuItem(
-                      value: '',
-                      child: Text('Aucune liaison'),
-                    ),
-                    ...profiles.map((profile) {
-                      final linkedPlayer = linkedPlayerByProfileId[profile.id];
-                      final suffix =
-                          linkedPlayer == null || linkedPlayer == playerName
-                              ? ''
-                              : ' · actuellement lié à $linkedPlayer';
-                      return DropdownMenuItem(
-                        value: profile.id,
-                        child: Text(
-                          '${profileNames[profile.id]}$suffix',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      );
-                    }),
-                  ],
-                  onChanged: saving
-                      ? null
-                      : (value) {
-                          setState(() => selectedProfileId = value ?? '');
-                        },
-                ),
-              if (error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-            ],
-          ),
+  final choix = await nuitChoisis<String>(
+    context,
+    titre: 'Relier à un compte',
+    texte: [
+      if (profiles.isEmpty)
+        'Aucun compte à relier.'
+      else
+        'Choisis le compte de $playerName.',
+      if (currentIsInactive) 'Le compte relié aujourd’hui n’est plus actif.',
+      if (profiles.any((p) => dejaRelie(p) != null))
+        'Un compte déjà relié à un autre joueur passera à celui-ci.',
+    ].join(' '),
+    valeur: selectedProfileId,
+    choix: [
+      if (player.linkedProfileId != null)
+        (valeur: '', nom: 'Aucun compte', dit: null),
+      for (final p in profiles)
+        (
+          valeur: p.id,
+          nom: profileNames[p.id]!,
+          dit: dejaRelie(p) != null
+              ? 'Déjà relié à ${dejaRelie(p)}'
+              : p.username.trim().isEmpty
+                  ? null
+                  : 'Identifiant : ${p.username}',
         ),
-        actions: [
-          TextButton(
-            onPressed: saving ? null : () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: saving || profiles.isEmpty
-                ? null
-                : () async {
-                    setState(() {
-                      saving = true;
-                      error = null;
-                    });
-                    try {
-                      await relie(selectedProfileId);
-                      if (dialogContext.mounted) closeWindow(dialogContext);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              selectedProfileId.isEmpty
-                                  ? 'Liaison supprimée.'
-                                  : 'Liaison enregistrée.',
-                            ),
-                          ),
-                        );
-                      }
-                    } catch (exception) {
-                      if (!dialogContext.mounted) return;
-                      setState(() {
-                        saving = false;
-                        error = humanizeError(exception);
-                      });
-                    }
-                  },
-            child: saving
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PfProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Enregistrer'),
-          ),
-        ],
-      ),
-    ),
+    ],
   );
+  if (choix == null || choix.valeur == selectedProfileId) return;
+  try {
+    await relie(choix.valeur);
+    if (!context.mounted) return;
+    nuitMot(
+      context,
+      choix.valeur.isEmpty
+          ? '$playerName n’est plus relié à un compte.'
+          : '$playerName est relié à ${profileNames[choix.valeur]}.',
+    );
+  } catch (exception) {
+    if (context.mounted) nuitMot(context, humanizeError(exception));
+  }
+  return;
 }
 
 Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
@@ -526,7 +402,6 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
               child: const Text('Annuler'),
             ),
             FilledButton(
-              style: PfButtonStyles.danger,
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Supprimer la liaison'),
             ),
@@ -537,67 +412,13 @@ Future<bool> _confirmUnlink(BuildContext context, RosterPlayer player) async {
 }
 
 Future<bool> _confirmDelete(BuildContext context, RosterPlayer player) async {
-  if (NouveauDesign.actif) {
-    return nuitQuestion(
-      context,
-      titre: 'Supprimer ${player.displayName}\u00A0?',
-      texte: 'Impossible s’il a déjà des matchs ou des statistiques : '
-          'retire-le alors de l’effectif, rien n’est perdu.',
-      oui: 'Supprimer le joueur',
-    );
-  }
-  final typed = TextEditingController();
-  return await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => DisposeWith(
-          onDispose: typed.dispose,
-          child: StatefulBuilder(
-            builder: (context, setState) {
-              final matches = typed.text.trim().toLowerCase() ==
-                  player.firstName.trim().toLowerCase();
-              return PfDialogue(
-                scrollable: true,
-                title: Text('Supprimer ${player.displayName} ?'),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Le joueur est retiré définitivement de l’effectif. '
-                      'Impossible s’il a déjà des matchs ou des statistiques : '
-                      'utilise alors «\u00A0Retirer de l’effectif\u00A0», qui ne '
-                      'supprime rien.',
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: typed,
-                      autofocus: true,
-                      decoration: InputDecoration(
-                        labelText: 'Retape «\u00A0${player.firstName}\u00A0»',
-                      ),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: matches
-                        ? () => Navigator.pop(dialogContext, true)
-                        : null,
-                    child: const Text('Supprimer'),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ) ??
-      false;
+  return nuitQuestion(
+    context,
+    titre: 'Supprimer ${player.displayName}\u00A0?',
+    texte: 'Impossible s’il a déjà des matchs ou des statistiques : '
+        'retire-le alors de l’effectif, rien n’est perdu.',
+    oui: 'Supprimer le joueur',
+  );
 }
 
 Future<void> _showPlayerDialog(
@@ -619,7 +440,7 @@ Future<void> _showPlayerDialog(
       error = null;
     });
     try {
-      if (NouveauDesign.actif && firstName.text.trim().isEmpty) {
+      if (firstName.text.trim().isEmpty) {
         setState(() {
           saving = false;
           error = 'Le prénom est obligatoire.';
@@ -637,14 +458,9 @@ Future<void> _showPlayerDialog(
         if (typed.isNotEmpty && clash) {
           setState(() {
             saving = false;
-            error = NouveauDesign.actif
-                ? 'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
-                    'existe déjà. Ajoute une initiale, par '
-                    'exemple «\u00A0${firstName.text.trim()} B.\u00A0».'
-                : 'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
-                    'existe déjà. Ajoute une initiale pour les '
-                    'distinguer (par exemple '
-                    '«\u00A0${firstName.text.trim()} M.\u00A0»).';
+            error = 'Un joueur «\u00A0${firstName.text.trim()}\u00A0» '
+                'existe déjà. Ajoute une initiale, par '
+                'exemple «\u00A0${firstName.text.trim()} B.\u00A0».';
           });
           return;
         }
@@ -664,7 +480,7 @@ Future<void> _showPlayerDialog(
       }
       ref.invalidate(rosterProvider(seasonId));
       if (dialogContext.mounted) closeWindow(dialogContext);
-      if (NouveauDesign.actif && context.mounted) {
+      if (context.mounted) {
         nuitMot(
           context,
           existing == null
@@ -681,158 +497,79 @@ Future<void> _showPlayerDialog(
     }
   }
 
-  if (NouveauDesign.actif) {
-    await nuitFeuilleLibre<void>(
-      context,
-      contenu: (dialogContext) => DisposeWith(
-        onDispose: firstName.dispose,
-        child: StatefulBuilder(
-          builder: (context, setState) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                existing == null
-                    ? 'Ajouter un joueur sans compte'
-                    : 'Modifier le joueur',
-                style: NuitTexte.grand,
-              ),
-              if (existing == null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Pour un joueur qui n’utilise pas l’appli.',
-                  style: NuitTexte.texte.enGris,
-                ),
-              ],
-              const SizedBox(height: 14),
-              NuitChamp(
-                nom: 'Prénom',
-                controleur: firstName,
-                majuscules: TextCapitalization.words,
-                max: 80,
-                erreur: error,
-                actif: !saving,
-                autofocus: true,
-              ),
-              const SizedBox(height: 14),
-              NuitInterrupteur(
-                texte: 'Gardien',
-                valeur: isGoalkeeper,
-                onChange: saving
-                    ? null
-                    : (v) => setState(() {
-                          isGoalkeeper = v;
-                          if (v) isCoach = false;
-                        }),
-              ),
-              const SizedBox(height: 4),
-              NuitInterrupteur(
-                texte: 'Coach',
-                dit: 'Reste hors de la composition et de la liste d’attente.',
-                valeur: isCoach,
-                onChange: saving
-                    ? null
-                    : (v) => setState(() {
-                          isCoach = v;
-                          if (v) isGoalkeeper = false;
-                        }),
-              ),
-              const SizedBox(height: 20),
-              NuitDuo(
-                NuitBouton.noir(
-                  'Annuler',
-                  onTap: saving ? null : () => Navigator.pop(dialogContext),
-                ),
-                NuitBouton.rouge(
-                  existing == null ? 'Ajouter le joueur' : 'Enregistrer',
-                  occupe: saving,
-                  onTap: () => enregistre(dialogContext, setState),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return;
-  }
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => DisposeWith(
+  await nuitFeuilleLibre<void>(
+    context,
+    contenu: (dialogContext) => DisposeWith(
       onDispose: firstName.dispose,
       child: StatefulBuilder(
-        builder: (context, setState) => PfDialogue(
-          title: Text(existing == null ? 'Ajouter un joueur' : 'Modifier'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: firstName,
-                  textCapitalization: TextCapitalization.words,
-                  maxLength: 80,
-                  decoration: const InputDecoration(
-                    labelText: 'Prénom',
-                    counterText: '',
-                  ),
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Gardien'),
-                  value: isGoalkeeper,
-                  onChanged: saving || isCoach
-                      ? null
-                      : (value) => setState(() => isGoalkeeper = value),
-                ),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Coach'),
-                  // Depuis le 15 septembre 2026, le coach est un membre comme
-                  // les autres : il répond et apparaît dans l'effectif. Il reste
-                  // seulement hors composition, liste d'attente et statistiques
-                  // joueurs.
-                  subtitle: const Text(
-                    'Se déclare présent/absent, pronostique et vote comme les autres. '
-                    'Reste hors composition et liste d’attente.',
-                  ),
-                  value: isCoach,
-                  onChanged: saving
-                      ? null
-                      : (value) => setState(() {
-                            isCoach = value;
-                            if (value) isGoalkeeper = false;
-                          }),
-                ),
-                if (error != null)
-                  Text(
-                    error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error),
-                  ),
-              ],
+        builder: (context, setState) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              existing == null
+                  ? 'Ajouter un joueur sans compte'
+                  : 'Modifier le joueur',
+              style: NuitTexte.grand,
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
+            if (existing == null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Pour un joueur qui n’utilise pas l’appli.',
+                style: NuitTexte.texte.enGris,
+              ),
+            ],
+            const SizedBox(height: 14),
+            NuitChamp(
+              nom: 'Prénom',
+              controleur: firstName,
+              majuscules: TextCapitalization.words,
+              max: 80,
+              erreur: error,
+              actif: !saving,
+              autofocus: true,
             ),
-            FilledButton(
-              onPressed:
-                  saving ? null : () => enregistre(dialogContext, setState),
-              child: saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: PfProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Enregistrer'),
+            const SizedBox(height: 14),
+            NuitInterrupteur(
+              texte: 'Gardien',
+              valeur: isGoalkeeper,
+              onChange: saving
+                  ? null
+                  : (v) => setState(() {
+                        isGoalkeeper = v;
+                        if (v) isCoach = false;
+                      }),
+            ),
+            const SizedBox(height: 4),
+            NuitInterrupteur(
+              texte: 'Coach',
+              dit: 'Reste hors de la composition et de la liste d’attente.',
+              valeur: isCoach,
+              onChange: saving
+                  ? null
+                  : (v) => setState(() {
+                        isCoach = v;
+                        if (v) isGoalkeeper = false;
+                      }),
+            ),
+            const SizedBox(height: 20),
+            NuitDuo(
+              NuitBouton.noir(
+                'Annuler',
+                onTap: saving ? null : () => Navigator.pop(dialogContext),
+              ),
+              NuitBouton.rouge(
+                existing == null ? 'Ajouter le joueur' : 'Enregistrer',
+                occupe: saving,
+                onTap: () => enregistre(dialogContext, setState),
+              ),
             ),
           ],
         ),
       ),
     ),
   );
+  return;
 }
 
 /// Une action sur une fiche de l'effectif : `edit`, `photo`, `link`, `unlink`,
@@ -914,72 +651,6 @@ Future<bool> actionJoueur(
   }
 
   return fait;
-}
-
-/// Actions d'administration d'une fiche de l'effectif. Réutilisé par l'onglet
-/// Membres de l'administration.
-class RosterPlayerMenu extends ConsumerWidget {
-  const RosterPlayerMenu({
-    super.key,
-    required this.seasonId,
-    required this.player,
-    required this.roster,
-    this.showTextLabel = false,
-  });
-
-  final String seasonId;
-  final RosterPlayer player;
-  final List<RosterPlayer> roster;
-  final bool showTextLabel;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return PopupMenuButton<String>(
-      // Nom du joueur dans le libellé lu : « Modifier le joueur » seul ne
-      // disait pas lequel.
-      tooltip: 'Modifier ${player.displayName}',
-      child: showTextLabel
-          ? const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              child: Text('Modifier'),
-            )
-          : null,
-      onSelected: (action) => actionJoueur(
-        context,
-        ref,
-        action,
-        seasonId: seasonId,
-        player: player,
-        roster: roster,
-      ),
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'edit', child: Text('Modifier le joueur')),
-        const PopupMenuItem(value: 'photo', child: Text('Changer la photo')),
-        PopupMenuItem(
-          value: 'link',
-          child: Text(
-            player.linkedProfileId == null
-                ? 'Relier à un compte'
-                : 'Modifier la liaison',
-          ),
-        ),
-        if (player.linkedProfileId != null)
-          const PopupMenuItem(
-            value: 'unlink',
-            child: Text('Supprimer la liaison'),
-          ),
-        PopupMenuItem(
-          value: player.isActive ? 'archive' : 'restore',
-          child: Text(
-            player.isActive
-                ? 'Retirer de l’effectif'
-                : 'Remettre dans l’effectif',
-          ),
-        ),
-        const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
-      ],
-    );
-  }
 }
 
 /// Expose les actions d'origine depuis l'Administration reprise de l'application d'origine.

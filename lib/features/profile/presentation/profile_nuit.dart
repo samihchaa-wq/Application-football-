@@ -1,6 +1,6 @@
 part of 'profile_page.dart';
 
-/// Profil, nouveau design.
+/// Profil.
 extension _ProfilNuit on _ProfilePageState {
   Widget _nuit() {
     final auth = ref.watch(authControllerProvider);
@@ -29,8 +29,6 @@ extension _ProfilNuit on _ProfilePageState {
             children: [
               PlayerAvatar(
                 photoUrl: p?.photoUrl,
-                name: p?.displayName ?? '',
-                lastName: p?.lastName,
                 isGoalkeeper: p?.isGoalkeeper == true,
                 size: 64,
               ),

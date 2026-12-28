@@ -1,0 +1,5 @@
+Bundle : build/web/main.dart.js
+Taille brute : 4829820 / 6000000 octets
+Taille gzip : 1388593 / 1700000 octets
+Marge brute : 1170180 octets
+Marge gzip : 311407 octets

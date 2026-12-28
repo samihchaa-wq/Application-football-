@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'dart:async';
 
 import 'package:petit_filet/features/matches/data/matches_repository.dart';
@@ -8,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/nuit/gestes_nuit.dart';
 
 MatchModel _match({required DateTime kickoffAt, required String status}) =>
     MatchModel(
@@ -45,7 +49,7 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.more_vert), findsNothing);
+    expect(find.byTooltip('Options du match'), findsNothing);
   });
 
   testWidgets('un match à venir garde son crayon et ses options', (
@@ -59,8 +63,8 @@ void main() {
       ),
     );
 
-    expect(find.byIcon(Icons.more_vert), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert));
+    expect(find.byTooltip('Options du match'), findsOneWidget);
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
     expect(find.text('Modifier'), findsOneWidget);
     expect(find.text('Supprimer'), findsOneWidget);
@@ -80,7 +84,7 @@ void main() {
           status: status,
         ),
       );
-      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.tap(find.byTooltip('Options du match'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
@@ -102,7 +106,7 @@ void main() {
         status: 'a_venir',
       ),
     );
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
     expect(find.text('Annuler le match'), findsOneWidget);
     expect(find.text('Modifier'), findsNothing);
@@ -120,35 +124,15 @@ void main() {
         status: 'a_venir',
       ),
     );
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
 
-    // Avant : la ligne de menu n'avait ni nom ni action (conflit avec le
-    // ListTile placé dedans).
-    expect(
-      tester.getSemantics(find.text('Modifier')),
-      matchesSemantics(
-        label: 'Modifier',
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-      ),
-    );
-    expect(
-      tester.getSemantics(find.text('Supprimer')),
-      matchesSemantics(
-        label: 'Supprimer',
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-      ),
-    );
+    for (final mot in ['Modifier', 'Supprimer']) {
+      final ligne = tester.getSemantics(find.text(mot));
+      expect(ligne.label, mot);
+      expect(ligne.flagsCollection.isButton, isTrue);
+      expect(ligne.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    }
     semantics.dispose();
   });
 
@@ -163,30 +147,28 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
-    expect(find.text('Supprimer définitivement…'), findsOneWidget);
-    await tester.tap(find.text('Supprimer définitivement…'));
+    expect(find.text('Supprimer définitivement'), findsOneWidget);
+    await tester.tap(find.text('Supprimer définitivement'));
     await tester.pumpAndSettle();
 
     expect(find.text('Supprimer ce match joué\u00A0?'), findsOneWidget);
-    FilledButton deleteButton() => tester.widget<FilledButton>(
-          find.widgetWithText(FilledButton, 'Supprimer'),
-        );
-    expect(deleteButton().onPressed, isNull);
+    bool actif() => repond(tester, bouton('Supprimer'));
+    expect(actif(), isFalse);
 
     await tester.enterText(find.byType(TextField), 'suppr');
     await tester.pump();
-    expect(deleteButton().onPressed, isNull);
+    expect(actif(), isFalse);
 
     await tester.enterText(find.byType(TextField), 'supprimer');
     await tester.pump();
-    expect(deleteButton().onPressed, isNotNull);
+    expect(actif(), isTrue);
 
     // Annuler ferme sans rien supprimer.
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
-    expect(find.byType(StrongDeleteMatchDialog), findsNothing);
+    expect(find.textContaining('Pour confirmer, tape'), findsNothing);
   });
 
   testWidgets('supprimer un match à venir garde la confirmation simple', (
@@ -200,13 +182,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
 
     expect(find.text('Supprimer ce match\u00A0?'), findsOneWidget);
-    expect(find.byType(StrongDeleteMatchDialog), findsNothing);
+    expect(find.textContaining('Pour confirmer, tape'), findsNothing);
   });
 
   test('un match annulé n’est pas un match joué', () {
@@ -254,11 +236,11 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Options du match'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer'));
+    await tester.tap(bouton('Supprimer').last);
     await tester.pumpAndSettle();
     expect(find.text('plus de match'), findsOneWidget);
 

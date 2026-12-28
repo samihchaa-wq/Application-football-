@@ -3,9 +3,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/pf_card_border.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:flutter/material.dart';
@@ -47,7 +44,6 @@ class MatchDetailHeaderCard extends StatelessWidget {
     this.address,
     this.motmActionLabel,
     this.onMotmTap,
-    this.compact = false,
   });
 
   final String homeName;
@@ -69,17 +65,6 @@ class MatchDetailHeaderCard extends StatelessWidget {
   final String? motmActionLabel;
   final VoidCallback? onMotmTap;
 
-  /// En-tête des fiches de match : plus serré, noms et écusson plus petits
-  /// (identiques sur toutes les fiches), et aucun texte coupé par « … » :
-  /// un nom ou une adresse trop longs passent simplement à la ligne.
-  final bool compact;
-
-  /// Taille des noms d'équipes et du score dans l'en-tête compact.
-  static const double compactNameSize = 15;
-
-  /// Taille de l'écusson du club dans l'en-tête compact.
-  static const double compactCrestSize = 24;
-
   bool get _isInternal => matchType == 'entre_nous';
 
   @override
@@ -89,115 +74,15 @@ class MatchDetailHeaderCard extends StatelessWidget {
     final showMotmAction = cleanMotmAction != null &&
         cleanMotmAction.isNotEmpty &&
         onMotmTap != null;
-    if (NouveauDesign.actif) {
-      return _FenetreNuit(
-        card: this,
-        adresse: cleanAddress ?? '',
-        vote: showMotmAction ? cleanMotmAction : null,
-      );
-    }
-    final surface = CalendarCardPalette.matchSurface(
-      matchType,
-      unknownAsFinished: unknownTypeAsFinished,
-    );
-    final border = CalendarCardPalette.matchBorder(
-      matchType,
-      unknownAsFinished: unknownTypeAsFinished,
-    );
-    final hasScores = finished && homeScore != null && awayScore != null;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      color: surface,
-      shape: PfCardBorder(
-          radius: 20, borderColor: border, borderWidth: 1.3, flat: true),
-      clipBehavior: Clip.antiAlias,
-      child: CalendarCardSections(
-        bandVerticalPadding: compact ? 6 : CalendarCardSpacing.band,
-        // Avec la ligne « Vote… » (cible de 48 px), on réduit les marges du
-        // corps pour ne pas gaspiller de hauteur.
-        bodyVerticalPadding:
-            compact ? (showMotmAction ? 2 : 10) : CalendarCardSpacing.vertical,
-        header: CalendarDateLine(
-          kickoffAt: kickoffAt,
-          showTime: showTime,
-          // Un match entre nous l'annonce déjà au centre de la carte.
-          label: _isInternal && !hasScores ? null : typeLabel,
-          limitLines: !compact,
-        ),
-        body: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_isInternal && !hasScores)
-              CalendarCenteredTitle(
-                'Match entre nous',
-                fontSize:
-                    compact ? compactNameSize : CalendarTeamName.regularSize,
-              )
-            else
-              CalendarScoreline(
-                homeName: homeName,
-                awayName: awayName,
-                ownIsHome: ownIsHome,
-                homeScore: homeScore,
-                awayScore: awayScore,
-                finished: hasScores,
-                nameSize:
-                    compact ? compactNameSize : CalendarTeamName.regularSize,
-                crestSize: compact
-                    ? compactCrestSize
-                    : CalendarScoreline.regularCrestSize + 10,
-                limitNameLines: !compact,
-              ),
-            if (showMotmAction) ...[
-              SizedBox(height: compact ? 2 : 14),
-              InkWell(
-                onTap: onMotmTap,
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: EdgeInsets.symmetric(vertical: compact ? 0 : 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          cleanMotmAction,
-                          textAlign: TextAlign.center,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: AppTheme.accent,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_outlined,
-                        size: 18,
-                        color: AppTheme.accent,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        footer: cleanAddress != null && cleanAddress.isNotEmpty
-            ? CalendarAddressLine(
-                cleanAddress,
-                onTap: () => showMatchAddressSheet(context, cleanAddress),
-                limitLines: !compact,
-              )
-            : null,
-      ),
+    return _FenetreNuit(
+      card: this,
+      adresse: cleanAddress ?? '',
+      vote: showMotmAction ? cleanMotmAction : null,
     );
   }
 }
 
-/// La fenêtre du match dans le nouveau design : quand, qui, où. Sa couleur
+/// La fenêtre du match : quand, qui, où. Sa couleur
 /// suit le type de match. Rien n'est coupé ni rétréci : elle grandit.
 class _FenetreNuit extends StatelessWidget {
   const _FenetreNuit({required this.card, required this.adresse, this.vote});

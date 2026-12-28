@@ -1,10 +1,8 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/presentation/match_live_providers.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,19 +12,12 @@ Future<void> showMatchLiveAddPlayerSheet(
   required String matchId,
 }) async {
   Widget sheet(BuildContext _) => _MatchLiveAddPlayerSheet(matchId: matchId);
-  final addedCount = NouveauDesign.actif
-      ? await nuitFeuilleLongue<int>(
-          context,
-          titre: 'Ajouter un joueur',
-          texte: 'Tout joueur ajouté ici arrive directement sur le banc.',
-          contenu: sheet,
-        )
-      : await showModalBottomSheet<int>(
-          context: context,
-          isScrollControlled: true,
-          useSafeArea: true,
-          builder: sheet,
-        );
+  final addedCount = await nuitFeuilleLongue<int>(
+    context,
+    titre: 'Ajouter un joueur',
+    texte: 'Tout joueur ajouté ici arrive directement sur le banc.',
+    contenu: sheet,
+  );
 
   if (addedCount == null || addedCount < 1 || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -61,7 +52,6 @@ class _MatchLiveAddPlayerSheetState
   int _tab = 0;
   bool _guestIsGoalkeeper = false;
   bool _busy = false;
-  String? _error;
 
   @override
   void initState() {
@@ -84,7 +74,6 @@ class _MatchLiveAddPlayerSheetState
 
   void _select(Set<String> ids, String id, bool selected) => setState(() {
         selected ? ids.add(id) : ids.remove(id);
-        _error = null;
       });
 
   Widget _nuit(BuildContext context) => Column(
@@ -212,136 +201,7 @@ class _MatchLiveAddPlayerSheetState
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit(context);
-    final theme = Theme.of(context);
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .82,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ajouter un joueur',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Fermer',
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_outlined),
-                ),
-              ],
-            ),
-            Text(
-              'Tout joueur ajouté ici arrive directement sur le banc.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment<int>(
-                  value: 0,
-                  label: Text('Effectif'),
-                  icon: Icon(Icons.groups_2_outlined),
-                ),
-                ButtonSegment<int>(
-                  value: 1,
-                  label: Text('Invité'),
-                  icon: Icon(Icons.person_add_alt_1_outlined),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: _busy
-                  ? null
-                  : (values) => setState(() {
-                        _tab = values.first;
-                        _error = null;
-                      }),
-            ),
-            const SizedBox(height: 10),
-            Flexible(
-              child: FutureBuilder<MatchLiveAddPlayerOptions>(
-                future: _optionsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: PfLoader.inline(
-                          message: 'Chargement des joueurs…',
-                        ),
-                      ),
-                    );
-                  }
-                  if (snapshot.hasError || snapshot.data == null) {
-                    return _LoadError(
-                      message: humanizeError(snapshot.error),
-                      onRetry: () => setState(_loadOptions),
-                    );
-                  }
-
-                  final options = snapshot.data!;
-                  return SingleChildScrollView(
-                    child: _tab == 0
-                        ? _RosterPicker(
-                            options: options.roster,
-                            selectedIds: _selectedRosterIds,
-                            busy: _busy,
-                            onChanged: (id, selected) =>
-                                _select(_selectedRosterIds, id, selected),
-                          )
-                        : _GuestPicker(
-                            options: options.guests,
-                            selectedIds: _selectedGuestIds,
-                            busy: _busy,
-                            firstNameController: _guestFirstName,
-                            lastNameController: _guestLastName,
-                            isGoalkeeper: _guestIsGoalkeeper,
-                            onExistingChanged: (id, selected) =>
-                                _select(_selectedGuestIds, id, selected),
-                            onNameChanged: () => setState(() => _error = null),
-                            onGoalkeeperChanged: (value) => setState(() {
-                              _guestIsGoalkeeper = value;
-                              _error = null;
-                            }),
-                          ),
-                  );
-                },
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: Text(_submitLabel),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _nuit(context);
   }
 
   int get _selectionCount {
@@ -397,7 +257,6 @@ class _MatchLiveAddPlayerSheetState
 
     setState(() {
       _busy = true;
-      _error = null;
     });
     try {
       await ref
@@ -413,223 +272,6 @@ class _MatchLiveAddPlayerSheetState
   }
 
   void _dit(String message) {
-    if (NouveauDesign.actif) return nuitMot(context, message);
-    setState(() => _error = message);
-  }
-}
-
-class _RosterPicker extends StatelessWidget {
-  const _RosterPicker({
-    required this.options,
-    required this.selectedIds,
-    required this.busy,
-    required this.onChanged,
-  });
-
-  final List<MatchLiveAddPlayerOption> options;
-  final Set<String> selectedIds;
-  final bool busy;
-  final void Function(String id, bool selected) onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    if (options.isEmpty) {
-      return const _EmptyPicker(
-        message: 'Tous les joueurs disponibles sont déjà dans la composition.',
-      );
-    }
-    return Column(
-      children: [
-        for (final option in options)
-          if (option.seasonPlayerId case final id?)
-            _PlayerCheckboxTile(
-              option: option,
-              selected: selectedIds.contains(id),
-              busy: busy,
-              onChanged: (selected) => onChanged(id, selected),
-            ),
-      ],
-    );
-  }
-}
-
-class _GuestPicker extends StatelessWidget {
-  const _GuestPicker({
-    required this.options,
-    required this.selectedIds,
-    required this.busy,
-    required this.firstNameController,
-    required this.lastNameController,
-    required this.isGoalkeeper,
-    required this.onExistingChanged,
-    required this.onNameChanged,
-    required this.onGoalkeeperChanged,
-  });
-
-  final List<MatchLiveAddPlayerOption> options;
-  final Set<String> selectedIds;
-  final bool busy;
-  final TextEditingController firstNameController;
-  final TextEditingController lastNameController;
-  final bool isGoalkeeper;
-  final void Function(String id, bool selected) onExistingChanged;
-  final VoidCallback onNameChanged;
-  final ValueChanged<bool> onGoalkeeperChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (options.isNotEmpty) ...[
-          Text(
-            'Invités déjà connus',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-          const SizedBox(height: 4),
-          for (final option in options)
-            if (option.guestPlayerId case final id?)
-              _PlayerCheckboxTile(
-                option: option,
-                selected: selectedIds.contains(id),
-                busy: busy,
-                onChanged: (selected) => onExistingChanged(id, selected),
-              ),
-          const Divider(height: 24),
-        ],
-        Text(
-          'Nouvel invité',
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: firstNameController,
-          enabled: !busy,
-          textCapitalization: TextCapitalization.words,
-          maxLength: 80,
-          onChanged: (_) => onNameChanged(),
-          decoration: const InputDecoration(
-            labelText: 'Prénom',
-            border: OutlineInputBorder(),
-            counterText: '',
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: lastNameController,
-          enabled: !busy,
-          textCapitalization: TextCapitalization.words,
-          maxLength: 80,
-          onChanged: (_) => onNameChanged(),
-          decoration: const InputDecoration(
-            labelText: 'Nom (optionnel)',
-            border: OutlineInputBorder(),
-            counterText: '',
-          ),
-        ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Gardien'),
-          value: isGoalkeeper,
-          onChanged: busy ? null : onGoalkeeperChanged,
-        ),
-      ],
-    );
-  }
-}
-
-class _PlayerCheckboxTile extends StatelessWidget {
-  const _PlayerCheckboxTile({
-    required this.option,
-    required this.selected,
-    required this.busy,
-    required this.onChanged,
-  });
-
-  final MatchLiveAddPlayerOption option;
-  final bool selected;
-  final bool busy;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return CheckboxListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      value: selected,
-      onChanged: busy ? null : (value) => onChanged(value == true),
-      secondary: _PlayerAvatar(option: option),
-      title: Text(
-        option.displayName,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: option.isGoalkeeper ? const Text('Gardien') : null,
-    );
-  }
-}
-
-class _PlayerAvatar extends StatelessWidget {
-  const _PlayerAvatar({required this.option});
-
-  final MatchLiveAddPlayerOption option;
-
-  @override
-  Widget build(BuildContext context) {
-    // Le PlayerAvatar partagé resigne l'URL de stockage et retombe toujours
-    // sur les initiales. L'ancien CircleAvatar local consommait l'URL brute
-    // (morte, car le bucket est privé) et supprimait le repli dès qu'une URL
-    // était présente : les joueurs avec photo affichaient un rond vide.
-    return PlayerAvatar(
-      photoUrl: option.photoUrl,
-      name: option.displayName,
-      lastName: option.lastInitial,
-      isGoalkeeper: option.isGoalkeeper,
-      size: 36,
-    );
-  }
-}
-
-class _EmptyPicker extends StatelessWidget {
-  const _EmptyPicker({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
-      child: Text(message, textAlign: TextAlign.center),
-    );
-  }
-}
-
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: onRetry,
-            child: const Text('Réessayer'),
-          ),
-        ],
-      ),
-    );
+    return nuitMot(context, message);
   }
 }
