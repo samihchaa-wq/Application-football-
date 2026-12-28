@@ -1,6 +1,6 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-## Refonte fusionnée, éteinte pour tous les clubs (28 décembre 2026)
+## Refonte en ligne, allumée pour « Démo 11 » seulement (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
@@ -10,7 +10,7 @@
 - **Compteur de jours, décidé le 28 décembre** : pas rétroactif. Il part de zéro le jour de la fusion, pour tout le monde, badges et gestes de l'avatar compris (migration `20261228000000`). Les jours notés avant restent pour la moyenne par club et l'export des données.
 - **Ordre** (refait le 28 décembre, à la demande de Samih) :
   1. Fusionner la PR #660. Fait.
-  2. Allumer « Démo 11 », avec son accord, et tout essayer sur téléphone.
+  2. Tout essayer sur « Démo 11 », allumé, au téléphone. En cours.
   3. Pendant cet essai, le grand tri du dépôt (vieux agents, vieilles notes, branches). La liste est montrée à Samih avant d'effacer quoi que ce soit.
   4. Refaire les badges « par défaut ». Images montrées avant.
   5. Trois essais dans trois autres conversations d'IA, lancées par Samih avec ChatGPT : un faux hacker, une fausse foule, un touche-à-tout. Toujours sur une copie locale avec de faux clubs, jamais sur l'appli en ligne. Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne. Consignes prêtes, avec la ligne à coller : [essais](essais/README.md).
@@ -21,9 +21,11 @@
   10. La page vitrine.
 - **Brésilienne** : la V9 est la version retenue. Samih, le 27 décembre au soir : « elle est très bien comme ça ». Ne pas la retravailler.
 - **Allumage, décidé par Samih** : 1. « Démo 11 » seul, après la fusion et avec son accord, pour tout essayer sur téléphone ; 2. puis **AS Grinta et tous les futurs clubs en une seule fois** (valeur de départ de l'interrupteur et écran de connexion compris). Aujourd'hui un nouveau club et un visiteur non connecté ont encore l'ancien design.
-- **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`. Publication à vérifier, puis étape 2.
+- **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`.
+- **En ligne depuis le 28/12/2026 à 1 h 25 (heure de Paris)**, vérifié : 7 migrations (275 au total, dernière `20261228000000`), 11 fonctions serveur, site `0.3.3+97-5eaaa1f95882`, comptes, matchs et pronostics identiques à avant. Version précédente du site : `4ae20284`.
+- **« Démo 11 » est au nouveau design** depuis le 28 décembre, avec l'accord de Samih (`clubs.nouveau_design`). AS Grinta garde l'ancien.
 - **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
-- **Reste à Samih** : l'accord pour allumer « Démo 11 », puis l'essai sur son téléphone. La page vitrine vient tout à la fin.
+- **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 
