@@ -16,7 +16,7 @@ regexTarget = "match"
 regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
 
 [[allowlists]]
-description = "Empreinte SHA-256 du jeton de la tâche planifiée (pas le jeton) de la copie AS Grinta (handler.ts : ancien emplacement, encore dans l'historique)"
+description = "Empreinte SHA-256 du jeton de la tâche planifiée (pas le jeton) de la copie AS Grinta (fonction retirée, encore dans l'historique git : garder cette exception)"
 paths = ['''^supabase/functions/sync-as-grinta/(index|handler)\.ts$''']
 
 [[allowlists]]

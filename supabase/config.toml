@@ -19,9 +19,6 @@ verify_jwt = true
 [functions.send-push]
 verify_jwt = false
 
-[functions.sync-as-grinta]
-verify_jwt = false
-
 [functions.calendar-feed]
 verify_jwt = false
 
