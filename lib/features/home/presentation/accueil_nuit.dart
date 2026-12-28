@@ -268,19 +268,17 @@ class _Prochain extends ConsumerWidget {
   /// Le direct se termine pendant qu'on le regarde.
   final VoidCallback surSifflet;
 
-  /// Le cercle part de 0 quand il apparaît (fin du dernier match) et se ferme
-  /// à l'ouverture des réponses du suivant. Un match ajouté plus tard part de
-  /// sa création ; sans rien de tout ça, d'une semaine avant l'ouverture.
+  /// La part déjà écoulée de l'attente entre la fin du dernier match et
+  /// l'ouverture des réponses du suivant. Un match ajouté entre les deux fait
+  /// recalculer le cercle, sans le remettre à 0. Sans dernier match : la
+  /// semaine qui précède l'ouverture.
   double _trace(DateTime maintenant, DateTime ouverture) {
     // La vraie fin si le Live l'a notée, sinon la durée prévue.
-    final fin = dernier?.liveFinishedAt ??
+    final depuis = dernier?.liveFinishedAt ??
         dernier?.kickoffAt.add(
           Duration(minutes: dernier!.plannedDurationMinutes),
-        );
-    final cree = match.createdAt;
-    final depuis = cree != null && (fin == null || cree.isAfter(fin))
-        ? cree
-        : fin ?? ouverture.subtract(const Duration(days: 7));
+        ) ??
+        ouverture.subtract(const Duration(days: 7));
     final total = ouverture.difference(depuis).inSeconds;
     if (total <= 0) return 1;
     return (maintenant.difference(depuis).inSeconds / total)
