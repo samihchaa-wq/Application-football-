@@ -132,7 +132,8 @@ void main() {
       'après des années d’archives', (tester) async {
     NouveauDesign.regle(actif: true);
     addTearDown(() => NouveauDesign.regle(actif: false));
-    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 3);
+    // Assez de matchs à venir pour que la liste puisse descendre jusque-là.
+    await pumpCalendar(tester, pastMatches: 120, upcomingMatches: 8);
 
     expect(tester.takeException(), isNull);
     // L'adversaire est en bas de la carte, quand les noms s'empilent.
@@ -141,10 +142,20 @@ void main() {
     expect(card.top, greaterThan(entete.bottom));
     expect(card.top - entete.bottom, lessThan(200));
 
-    // Le match d'avant est passé sous l'en-tête.
+    // Le match d'avant est passé sous le bandeau du mois, qui le cache.
+    final bandeau = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Terminés').hitTestable().first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == NuitCouleurs.sol,
+            ),
+          )
+          .first,
+    );
     expect(
       tester.getRect(find.text('Clubpast2')).bottom,
-      lessThanOrEqualTo(entete.bottom),
+      lessThanOrEqualTo(bandeau.bottom),
     );
 
     await disposeCalendar(tester);

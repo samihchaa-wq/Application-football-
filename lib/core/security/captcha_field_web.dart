@@ -151,9 +151,12 @@ class _CaptchaFieldState extends State<CaptchaField> {
   @override
   Widget build(BuildContext context) {
     if (_failed) {
-      return const Text(
-        'La vérification anti-robot n’a pas pu se terminer. Désactive ton '
-        'bloqueur de publicités pour cette page, puis recharge-la.',
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        child: Text(
+          'La vérification anti-robot n’a pas pu se terminer. Désactive ton '
+          'bloqueur de publicités pour cette page, puis recharge-la.',
+        ),
       );
     }
     // Invisible tant que le navigateur n'a rien à demander ; si une action

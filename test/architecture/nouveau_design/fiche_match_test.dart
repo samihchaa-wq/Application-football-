@@ -174,7 +174,12 @@ void main() {
     );
     // Il n'y a qu'Info : aucun onglet.
     expect(find.text('Effectif'), findsNothing);
-    expect(find.text('Ouverture le 1er février à 12h00'), findsOneWidget);
+    expect(
+      find.text(
+        'Les présences et les pronos ouvrent le 1er février à\u00A012h00',
+      ),
+      findsOneWidget,
+    );
     await photo(t, 'fiche-loin');
   });
 

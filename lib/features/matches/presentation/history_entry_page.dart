@@ -385,7 +385,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
   Widget _nuit() {
     final pret = !_loading && _loadError == null && _context != null;
     return NuitPage(
-      titre: 'Ajouter un match passé',
+      titre: 'Ajouter des matchs passés',
       surRetour: () => Navigator.maybePop(context),
       defilement: _scrollController,
       centre: !pret,

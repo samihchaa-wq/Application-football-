@@ -638,7 +638,8 @@ class _MatchNuit extends StatelessWidget {
                               if (m.assists > 0)
                                 _fait(
                                   const DessinNuit.chaussure(),
-                                  combien(m.assists, 'passe'),
+                                  '${combien(m.assists, 'passe')} '
+                                  '${m.assists > 1 ? 'décisives' : 'décisive'}',
                                 ),
                               if (m.isManOfTheMatch)
                                 _fait(

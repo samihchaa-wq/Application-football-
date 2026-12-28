@@ -97,11 +97,11 @@ class LegendeNuit extends StatelessWidget {
         spacing: 17,
         runSpacing: 3,
         children: [
-          if (buts) _un(const DessinNuit.ballon(hauteur: 18), 'But'),
+          if (buts) _un(const DessinNuit.ballon(hauteur: 15), 'But'),
           if (passes)
-            _un(const DessinNuit.chaussure(hauteur: 18), 'Passe décisive'),
+            _un(const DessinNuit.chaussure(hauteur: 15), 'Passe décisive'),
           if (couronne)
-            _un(const DessinNuit.couronne(hauteur: 17.5), 'Homme du match'),
+            _un(const DessinNuit.couronne(hauteur: 14), 'Homme du match'),
         ],
       ),
     );
@@ -172,7 +172,7 @@ class PresentsNuit extends StatelessWidget {
                                 spacing: 6,
                                 children: [
                                   if (j.couronne)
-                                    const DessinNuit.couronne(hauteur: 18),
+                                    const DessinNuit.couronne(hauteur: 16),
                                   if (j.buts > 0)
                                     const DessinNuit.ballon(hauteur: 20),
                                   if (j.buts > 1)

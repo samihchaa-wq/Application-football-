@@ -1,5 +1,9 @@
 begin;
 
+
+-- Ces essais partent de l'ancien design, où ces réglages comptent encore.
+alter table public.clubs alter column nouveau_design set default false;
+update public.clubs set nouveau_design = false where nouveau_design;
 -- Fonctions retirées aux comptes connectés par la migration 20261217000000 :
 -- ce test s'en sert comme outil de préparation, il leur redonne le droit dans
 -- sa propre transaction (annulée à la fin).

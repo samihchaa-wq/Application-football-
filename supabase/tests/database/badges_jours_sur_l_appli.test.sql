@@ -1,5 +1,9 @@
 begin;
 
+
+-- Ces essais partent de l'ancien design, où ces réglages comptent encore.
+alter table public.clubs alter column nouveau_design set default false;
+update public.clubs set nouveau_design = false where nouveau_design;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 
@@ -100,12 +104,12 @@ select is(
    from public.badges badge
    where badge.metric = 'app_days' and badge.club_id = (select id from test_clubs where label = 'neuf')),
   jsonb_build_array(
-    jsonb_build_array(10, 'Apprenti jongleur', 'Ouvrir l’appli 10 jours différents. Ton avatar ne fait plus tomber le ballon.', '#4FA9E8', false),
-    jsonb_build_array(20, 'Jongleur', 'Ouvrir l’appli 20 jours différents. Ton avatar jongle aussi de la tête et de la cuisse.', '#1E3A8A', false),
-    jsonb_build_array(50, 'Technicien', 'Ouvrir l’appli 50 jours différents. Ton avatar jongle aussi du talon et de l’épaule.', '#7C3AED', false),
-    jsonb_build_array(100, 'Magicien du ballon', 'Ouvrir l’appli 100 jours différents. Ton avatar apprend le contrôle de la nuque et le tour du monde.', '#1C1C24', true)
+    jsonb_build_array(10, 'Jongle niveau 1', 'Se connecter 10 jours sur l’appli. Ton avatar passe au niveau 1 de jongles.', '#4FA9E8', false),
+    jsonb_build_array(20, 'Jongle niveau 2', 'Se connecter 20 jours sur l’appli. Ton avatar passe au niveau 2 de jongles.', '#1E3A8A', false),
+    jsonb_build_array(50, 'Jongle niveau 3', 'Se connecter 50 jours sur l’appli. Ton avatar passe au niveau 3 de jongles.', '#7C3AED', false),
+    jsonb_build_array(100, 'Jongle niveau 4', 'Se connecter 100 jours sur l’appli. Ton avatar passe au niveau 4 de jongles.', '#1C1C24', true)
   ),
-  'les quatre badges de la maquette arrivent, dans l''ordre'
+  'les quatre badges arrivent, dans l''ordre'
 );
 select is(
   (select array_agg(distinct (badge.emoji, badge.family, badge.kind, badge.category, badge.auto, badge.standalone, badge.secret)::text)

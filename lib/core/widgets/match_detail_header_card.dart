@@ -345,8 +345,9 @@ class _FenetreNuit extends StatelessWidget {
           : nous == eux
               ? NuitCouleurs.nul
               : NuitCouleurs.perdu;
-      final style =
-          NuitTexte.score.enChiffres.copyWith(color: couleur, height: 48 / 44);
+      // Un peu plus grand que les noms des équipes, pas plus.
+      final style = NuitTexte.grand.enFort.enChiffres
+          .copyWith(color: couleur, fontSize: 28, height: 32 / 28);
       milieu = Semantics(
         label: '${card.homeScore} – ${card.awayScore}',
         excludeSemantics: true,
@@ -356,7 +357,7 @@ class _FenetreNuit extends StatelessWidget {
           children: [
             for (final (rang, (signe, style)) in [
               ('${card.homeScore}', style),
-              ('–', NuitTexte.grand.enFort.copyWith(color: couleur)),
+              ('–', NuitTexte.texte.enFort.copyWith(color: couleur)),
               ('${card.awayScore}', style),
             ].indexed)
               MorceauNuit(

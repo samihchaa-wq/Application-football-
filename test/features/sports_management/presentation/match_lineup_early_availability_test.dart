@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Rendez-vous'), findsOneWidget);
       expect(find.text('Info'), findsNothing);
       expect(find.text('Effectif'), findsNothing);
-      expect(find.textContaining('Ouverture le '), findsOneWidget);
+      expect(find.textContaining('ouvrent le '), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -117,7 +117,7 @@ void main() {
       for (final t in ['Info', 'Effectif', 'Compo', 'Prono']) {
         expect(find.text(t), findsOneWidget);
       }
-      expect(find.textContaining('Ouverture le '), findsNothing);
+      expect(find.textContaining('ouvrent le '), findsNothing);
       expect(
         find.text('Aucune rencontre passée contre cet adversaire.'),
         findsOneWidget,

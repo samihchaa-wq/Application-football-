@@ -198,26 +198,9 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
   }
 
   Widget _nuit(BuildContext context, bool isAdmin) {
-    final liste = MergedMatchesView(focusMatchId: widget.focusMatchId);
-    if (widget.page) {
-      return NuitPage(
-        titre: 'Calendrier',
-        retour: false,
-        actions: pfHomeActions(
-          context,
-          enPremier: isAdmin
-              ? NuitIcone(
-                  NuitIcones.plus,
-                  key: const ValueKey('calendar-new-event-action'),
-                  nom: 'Nouvel événement',
-                  onTap: _openCreate,
-                )
-              : null,
-        ),
-        corps: liste,
-      );
-    }
-    return Column(
+    // Le grand bouton au-dessus de la liste, comme dans l'ancien dessin
+    // (Samih, 28 décembre), et non le « + » de la maquette.
+    final corps = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (isAdmin)
@@ -233,7 +216,7 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
                 constraints: const BoxConstraints(
                   maxWidth: NuitMesures.largeurMax,
                 ),
-                child: NuitBouton.noir(
+                child: NuitBouton.rouge(
                   'Nouvel événement',
                   key: const ValueKey('calendar-new-event-action'),
                   icone: NuitIcones.plus,
@@ -242,8 +225,22 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
               ),
             ),
           ),
-        Expanded(child: liste),
+        Expanded(
+          // Avec le bouton au-dessus, pas de fondu en haut de la page : il
+          // passerait sur le bouton.
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (_) => isAdmin,
+            child: MergedMatchesView(focusMatchId: widget.focusMatchId),
+          ),
+        ),
       ],
+    );
+    if (!widget.page) return corps;
+    return NuitPage(
+      titre: 'Calendrier',
+      retour: false,
+      actions: pfHomeActions(context),
+      corps: corps,
     );
   }
 

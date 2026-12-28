@@ -11,8 +11,10 @@ import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
+import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/predictions/data/predictions_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
@@ -315,8 +317,23 @@ void main() {
           reglages: <Override>[
             authControllerProvider.overrideWith((ref) => _Etat()),
             onlineStatusProvider.overrideWith((ref) => Stream.value(true)),
-            statisticsBadgeEmblemsProvider
-                .overrideWith((ref) async => const {}),
+            statisticsBadgeEmblemsProvider.overrideWith(
+              (ref) async => {
+                for (final nom in ['Hugo', 'Karim', 'Pierre-Emmanuel'])
+                  nom: const [
+                    StatisticsBadgeEmblemData(
+                      emoji: '🔥',
+                      imageUrl: null,
+                      color: null,
+                      valueLabel: '12',
+                      descriptor: BadgeDescriptor('BUTS', 'SAISON'),
+                      hasStar: false,
+                      stars: 1,
+                      category: 'joueur_saison',
+                    ),
+                  ],
+              },
+            ),
             clubModulesProvider
                 .overrideWith((ref) async => const ClubModules.allEnabled()),
             periodLeaderboardProvider.overrideWith(
@@ -342,6 +359,11 @@ void main() {
       await attends(t);
       await photo(t, vide ? 'pronos-vide' : 'pronos');
       if (vide) continue;
+      if (nouveau) {
+        // Comme dans « Joueurs » : la photo de chacun, et son badge.
+        expect(find.byType(PhotoMembre), findsNWidgets(11));
+        expect(find.byType(BadgeEmblem), findsNWidgets(3));
+      }
       await t.tap(find.text('Exacts'));
       await attends(t);
       await photo(t, 'pronos-exacts');

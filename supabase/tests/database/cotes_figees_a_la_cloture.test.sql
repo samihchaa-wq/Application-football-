@@ -1,4 +1,8 @@
 begin;
+
+-- Ces essais partent de l'ancien design, où ces réglages comptent encore.
+alter table public.clubs alter column nouveau_design set default false;
+update public.clubs set nouveau_design = false where nouveau_design;
 set local search_path = public, extensions, pg_catalog;
 select no_plan();
 

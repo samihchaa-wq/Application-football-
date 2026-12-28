@@ -12,9 +12,9 @@ import 'package:petit_filet/features/license/data/license_repository.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 
-/// Espace « Licence » de l'admin : qui a payé sa licence, et qui a payé les
-/// autres dépenses de la saison (ajoutées avec « + », renommables). Chaque
-/// saison a ses propres dépenses.
+/// « Dépenses », pour l'admin : ce que les joueurs doivent payer cette saison,
+/// et qui a payé. Rien n'est posé d'avance : le club ajoute la licence s'il le
+/// veut, comme le reste. Chaque saison a ses propres dépenses.
 class LicensePage extends ConsumerStatefulWidget {
   const LicensePage({super.key});
 
@@ -160,7 +160,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                   ecart: 34,
                   icone: NuitIcones.calendarMonth,
                   titre: 'Aucune saison ouverte',
-                  texte: 'Les licences se comptent saison par saison. '
+                  texte: 'Les dépenses se comptent saison par saison. '
                       'Ouvre d’abord une saison.',
                   bouton: NuitBouton.noir(
                     'Voir les saisons',
@@ -172,7 +172,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
       );
     }
     return Scaffold(
-      appBar: PfAppBar(title: const Text('Licence')),
+      appBar: PfAppBar(title: const Text('Dépenses')),
       body: seasonAsync.when(
         loading: () => const Center(child: PfProgressIndicator()),
         error: (error, _) => _Message(
@@ -187,7 +187,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
   }
 
   Widget _nuitSeule(Widget w) => NuitPage(
-        titre: 'Licences et dépenses',
+        titre: 'Dépenses',
         centre: true,
         enfants: [w],
       );
@@ -197,7 +197,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
           ton: NuitTon.petit,
           ecart: 34,
           icone: NuitIcones.erreur,
-          titre: 'Impossible de charger les licences',
+          titre: 'Impossible de charger les dépenses',
           texte: phraseDePanne(error, 'Vérifie ta connexion, puis réessaie.'),
           bouton: NuitBouton.rouge('Réessayer', onTap: surReessai),
         ),
@@ -213,9 +213,9 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     required Future<void> Function() relit,
   }) {
     final repository = ref.read(licenseRepositoryProvider);
-    Widget total(String nom, int n, {VoidCallback? onTap}) => Semantics(
+    Widget total(String nom, int n, VoidCallback onTap) => Semantics(
           container: true,
-          button: onTap != null,
+          button: true,
           child: InkWell(
             onTap: onTap,
             child: Container(
@@ -239,21 +239,35 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                     style: NuitTexte.texte.enChiffres,
                   ),
                   const SizedBox(width: 12),
-                  if (onTap == null)
-                    const SizedBox(width: 22)
-                  else
-                    const Icon(
-                      NuitIcones.suiv,
-                      size: 22,
-                      color: NuitCouleurs.gris,
-                    ),
+                  const Icon(
+                    NuitIcones.suiv,
+                    size: 22,
+                    color: NuitCouleurs.gris,
+                  ),
                 ],
               ),
             ),
           ),
         );
+    if (expenses.isEmpty) {
+      return _nuitSeule(
+        NuitSeule(
+          ton: NuitTon.petit,
+          ecart: 34,
+          icone: NuitIcones.depense,
+          titre: 'Aucune dépense',
+          texte: 'Ajoute ce que les joueurs doivent payer : licence, '
+              'survêtement… Tu cocheras ensuite qui a payé.',
+          bouton: NuitBouton.rouge(
+            'Ajouter une dépense',
+            icone: NuitIcones.ajouter,
+            onTap: () => _addExpense(seasonId),
+          ),
+        ),
+      );
+    }
     return NuitPage(
-      titre: 'Licences et dépenses',
+      titre: 'Dépenses',
       surTire: relit,
       enfants: [
         NuitBulle(
@@ -262,17 +276,13 @@ class _LicensePageState extends ConsumerState<LicensePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               NuitLignes([
-                total(
-                  'Licence',
-                  players.where((p) => paid.hasPaidLicense(p.id)).length,
-                ),
                 for (final e in expenses)
                   total(
                     e.label,
                     players
                         .where((p) => paid.hasPaidExpense(e.id, p.id))
                         .length,
-                    onTap: () => _editExpense(e, seasonId),
+                    () => _editExpense(e, seasonId),
                   ),
               ]),
               Padding(
@@ -354,15 +364,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          _Paiement(
-                            'Licence',
-                            pour: _playerName(p),
-                            paye: paid.hasPaidLicense(p.id),
-                            onChange: (v) => _run(
-                              () => repository.setLicensePaid(p.id, v),
-                              seasonId: seasonId,
-                            ),
-                          ),
                           for (final e in expenses)
                             _Paiement(
                               e.label,
@@ -400,7 +401,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     if (error != null && NouveauDesign.actif) return _nuitPanne(error, relance);
     if (error != null) {
       return _Message(
-        'Impossible de charger les licences. ${humanizeError(error)}',
+        'Impossible de charger les dépenses. ${humanizeError(error)}',
         onRetry: relance,
       );
     }
@@ -417,10 +418,13 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     final players = roster.where((p) => p.isActive).toList()
       ..sort((a, b) => compareNames(a.fullName, b.fullName));
     bool upToDate(RosterPlayer p) =>
-        paid.hasPaidLicense(p.id) &&
         expenses.every((e) => paid.hasPaidExpense(e.id, p.id));
-    final shown =
-        _onlyUnpaid ? players.where((p) => !upToDate(p)).toList() : players;
+    // Sans dépense, il n'y a rien à cocher.
+    final shown = expenses.isEmpty
+        ? const <RosterPlayer>[]
+        : _onlyUnpaid
+            ? players.where((p) => !upToDate(p)).toList()
+            : players;
     final repository = ref.read(licenseRepositoryProvider);
 
     Future<void> relit() async {
@@ -451,12 +455,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Licences payées : '
-                    '${players.where((p) => paid.hasPaidLicense(p.id)).length}'
-                    ' / ${players.length}',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
                   // Renommer / supprimer une dépense se fait ici, une seule
                   // fois pour tout le club, pas sur chaque joueur.
                   for (final e in expenses)
@@ -508,7 +506,9 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                 child: Text(
                   players.isEmpty
                       ? 'Aucun joueur dans l’effectif.'
-                      : 'Tout le monde est à jour.',
+                      : expenses.isEmpty
+                          ? 'Aucune dépense pour l’instant.'
+                          : 'Tout le monde est à jour.',
                 ),
               ),
             ),
@@ -527,23 +527,8 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                     ),
                   ),
                   // Nom du joueur dans ce qui est lu : sinon le lecteur
-                  // d'écran répétait « Licence, case cochée » sans dire pour
+                  // d'écran répétait « Survêtement, coché » sans dire pour
                   // qui.
-                  CheckboxListTile(
-                    dense: true,
-                    visualDensity: const VisualDensity(vertical: -3),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                      'Licence',
-                      semanticsLabel: 'Licence\u00A0: ${_playerName(player)}',
-                    ),
-                    value: paid.hasPaidLicense(player.id),
-                    onChanged: (value) => _run(
-                      () =>
-                          repository.setLicensePaid(player.id, value ?? false),
-                      seasonId: seasonId,
-                    ),
-                  ),
                   for (final e in expenses)
                     CheckboxListTile(
                       dense: true,
@@ -626,7 +611,7 @@ class _LabelDialogState extends State<_LabelDialog> {
             ? NuitChamp(
                 nom: 'Nom de la dépense',
                 controleur: _controller,
-                exemple: 'Survêtement',
+                exemple: 'Licence',
                 autofocus: true,
                 max: 60,
                 majuscules: TextCapitalization.sentences,

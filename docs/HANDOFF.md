@@ -1,26 +1,40 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
-## Refonte finie dans le code, en attente d'essai et d'accord (27 décembre 2026)
+## Refonte en ligne, allumée pour les deux clubs (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
 
-- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9, l'ouverture plus rapide, les quatre nettoyages du soir. Tout est dans la PR #660, en brouillon.
+- **Fait** : tous les écrans du nouveau design, les 339 situations de maquette comparées, les 112 points du lot 1, la Brésilienne V9, l'ouverture plus rapide, les quatre nettoyages du soir. Tout était dans la PR #660, fusionnée.
 - **Décidé par Samih** : les quatre badges « jours sur l'appli » sont faits ; la série du moment reste, dans Stats › Équipe ; la règle de jonglage du 24 décembre s'applique ; un badge « jours sur l'appli » gagné envoie la notification habituelle (rien pour les jours rattrapés à l'allumage) ; à la création d'un match, le maillot 1 du club est choisi d'avance, chez nous comme à l'extérieur.
 - **Décidé le soir (QCM)** : aucune nouveauté ; réglages enlevés sans effet dans le nouveau design ; confidentialité complétée ; « Maillot 1 » au lieu de « Domicile » ; plus de nom court dans le nouveau design ; tout part avec la refonte.
 - **Compteur de jours, décidé le 28 décembre** : pas rétroactif. Il part de zéro le jour de la fusion, pour tout le monde, badges et gestes de l'avatar compris (migration `20261228000000`). Les jours notés avant restent pour la moyenne par club et l'export des données.
 - **Ordre** (refait le 28 décembre, à la demande de Samih) :
-  1. Fusionner la PR #660, sur le mot « fusionne » de Samih.
-  2. Allumer « Démo 11 », avec son accord, et tout essayer sur téléphone.
+  1. Fusionner la PR #660. Fait.
+  2. Tout essayer sur « Démo 11 », allumé, au téléphone. En cours.
   3. Pendant cet essai, le grand tri du dépôt (vieux agents, vieilles notes, branches). La liste est montrée à Samih avant d'effacer quoi que ce soit.
   4. Refaire les badges « par défaut ». Images montrées avant.
   5. Trois essais dans trois autres conversations d'IA, lancées par Samih avec ChatGPT : un faux hacker, une fausse foule, un touche-à-tout. Toujours sur une copie locale avec de faux clubs, jamais sur l'appli en ligne. Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne. Consignes prêtes, avec la ligne à coller : [essais](essais/README.md).
   6. Le tour des sites qui servent à l'appli, avec l'extension Chrome : regarder et proposer, ne rien changer ni acheter sans accord. Après les essais, pour tout régler en une fois.
   7. AS Grinta et tous les futurs clubs, en une seule fois, dans une deuxième demande de fusion. Demander alors à Samih si les jours ouverts entre la fusion et cet allumage comptent (aujourd'hui : oui).
-  8. Adapter l'appli aux ordinateurs.
-  9. La page vitrine.
+  8. Supprimer l'ancien design, quand tous les clubs sont au nouveau et que tout va bien depuis quelques semaines : c'est le seul retour en arrière. Avant les ordinateurs, pour n'avoir qu'un design à adapter.
+  9. Adapter l'appli aux ordinateurs.
+  10. La page vitrine.
 - **Brésilienne** : la V9 est la version retenue. Samih, le 27 décembre au soir : « elle est très bien comme ça ». Ne pas la retravailler.
 - **Allumage, décidé par Samih** : 1. « Démo 11 » seul, après la fusion et avec son accord, pour tout essayer sur téléphone ; 2. puis **AS Grinta et tous les futurs clubs en une seule fois** (valeur de départ de l'interrupteur et écran de connexion compris). Aujourd'hui un nouveau club et un visiteur non connecté ont encore l'ancien design.
-- **Reste à Samih** : essayer l'accueil sur son téléphone, écrire « fusionne », puis envoyer un e-mail aux membres pour le changement des textes légaux (l'appli ne l'envoie pas). Ensuite, club de démonstration avant d'allumer un vrai club. La page vitrine vient tout à la fin.
+- **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`.
+- **En ligne depuis le 28/12/2026 à 1 h 25 (heure de Paris)**, vérifié : 7 migrations (275 au total, dernière `20261228000000`), 11 fonctions serveur, site `0.3.3+97-5eaaa1f95882`, comptes, matchs et pronostics identiques à avant. Version précédente du site : `4ae20284`.
+- **« Démo 11 » et AS Grinta sont au nouveau design** depuis le 28 décembre, à la demande de Samih (`clubs.nouveau_design`). Le compteur de jours a démarré le même jour : rien à trancher.
+- **Prêt, pas encore en ligne** : les futurs clubs, les visiteurs et les comptes sans club au nouveau design (migration `20261228100000`), et les premiers retours de Samih sur téléphone, contre la maquette : « Nouvel événement » redevient le grand bouton rouge au-dessus du calendrier, plus de « Victoire / Nul / Défaite » sous le score du calendrier (« Annulé » reste), photo et badge dans le classement des pronos.
+- **Dans le même lot, demandé par Samih dans la nuit du 28 décembre** (contre la maquette aussi) :
+  - Calendrier : la date dans sa propre colonne, à gauche de la carte, d'après son image. Texte agrandi ou téléphone très étroit : la date reste en haut de la carte.
+  - Avant l'ouverture d'un match : « Les présences et les pronos ouvrent le… » au lieu de « Ouverture le… » (sans les pronos si le club les a coupés ou si le match est entre nous).
+  - « Licence » devient « Dépenses » et la licence n'est plus posée d'avance : le club l'ajoute comme le reste s'il la veut. Sans dépense, pas de liste de joueurs. Vérifié avant : aucune licence cochée en ligne, donc rien à reprendre ; la table `season_player_licenses` reste en place, l'appli ne la lit plus.
+  - Paramètres : chaque ligne porte le nom de la page qu'elle ouvre (Identité et maillots, Saison et cérémonie, Dépenses, Ajouter des matchs passés, Synchroniser mon calendrier, Politique de confidentialité, Conditions générales d'utilisation).
+  - Match terminé : score à peine plus grand que les noms des équipes. Ballon, crampon et couronne redessinés, plus petits, sans cadre autour, alignés ; leur nombre seulement à partir de deux, en petit en haut à droite, comme une puissance. Le prénom de l'homme du match est doré.
+  - « Passes décisives » en toutes lettres partout (stats, fiche joueur, vote).
+  - Badges de jours : « Jongle niveau 1 » à « Jongle niveau 4 », avec « Se connecter N jours sur l'appli. Ton avatar passe au niveau N de jongles. » (migration `20261228110000`).
+- **Pas d'e-mail aux membres** pour les textes légaux : l'appli prévient chacun à l'ouverture et lui demande d'accepter (Samih, 28 décembre).
+- **Reste à Samih** : l'essai de « Démo 11 » sur son téléphone. La page vitrine vient tout à la fin.
 
 **Actualisé le 26 décembre 2026 (la section la plus récente est en premier ; les autres sont datées).** Source de vérité opérationnelle : branche `main`, PR ouvertes et contrôles GitHub sur le dernier SHA ; les états ci-dessous peuvent évoluer.
 

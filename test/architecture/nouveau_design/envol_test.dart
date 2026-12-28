@@ -400,7 +400,7 @@ void main() {
       // Le message, au-dessus de la barre qui s'en allait, n'a pas bougé.
       expect(message(t, _oui).bottom, moreOrLessEquals(barre - 10));
       expect(find.byType(SignesNuit), findsNothing);
-      expect(place(t, PieceNuit.score).height, greaterThan(40));
+      expect(place(t, PieceNuit.score).height, greaterThan(28));
       expect(find.text('Voter pour l’Homme du match'), findsOneWidget);
       expect(place(t, PieceNuit.jeu).top,
           greaterThan(place(t, PieceNuit.fenetre).bottom));
@@ -530,7 +530,7 @@ void main() {
     // Pas de vol : les ballons sont déjà là.
     expect(repere(t, 'buts-Hugo').$2, 1);
     await attends(t, 6);
-    expect(place(t, PieceNuit.score).height, greaterThan(40));
+    expect(place(t, PieceNuit.score).height, greaterThan(28));
   });
 
   photographie('Moins d’animations : le match terminé, sans vol', (t) async {

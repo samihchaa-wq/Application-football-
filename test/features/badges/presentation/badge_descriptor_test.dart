@@ -36,7 +36,7 @@ void main() {
       code: 'app_days__20',
       metric: 'app_days',
       category: 'joueur_all_time',
-      name: 'Jongleur',
+      name: 'Jongle niveau 2',
     );
 
     expect(descriptor.label, 'JOURS');

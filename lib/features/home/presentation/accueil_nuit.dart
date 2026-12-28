@@ -454,8 +454,12 @@ class _Prochain extends ConsumerWidget {
         if (!ouvert && effectifActif)
           _Creux(
             icone: NuitIcones.hourglass,
-            texte: 'Ouverture le ${nuitJourDeMatch(ouverture.toClub())} '
-                'à ${_heure(ouverture)}',
+            texte: nuitOuverture(
+              ouverture.toClub(),
+              _heure(ouverture),
+              pronos: !match.isInternal &&
+                  ref.watch(clubModuleEnabledProvider(ClubModule.predictions)),
+            ),
             reponse: true,
           ),
         if (repond)
