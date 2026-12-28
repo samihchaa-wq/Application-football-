@@ -36,7 +36,7 @@ void showBadgeDetailSheet(
   bool showHolders = false,
   VoidCallback? onToggleFeatured,
 }) {
-  if (NouveauDesign.actif && onAward == null) {
+  if (onAward == null) {
     nuitFeuilleLibre<void>(
       context,
       contenu: (_) => BadgeDetailSheet(
@@ -138,7 +138,7 @@ class BadgeDetailSheet extends ConsumerWidget {
     // garde l'en-tête, qui porte les actions d'édition.
     final showHero = !showFamily || canEdit;
 
-    if (NouveauDesign.actif && !canEdit) {
+    if (!canEdit) {
       return _FeuilleBadgeNuit(
         feuille: this,
         badge: currentBadge,

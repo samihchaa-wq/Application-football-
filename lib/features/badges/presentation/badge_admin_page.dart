@@ -255,89 +255,21 @@ class _BadgeAdminPageState extends ConsumerState<BadgeAdminPage> {
           _nameController.text.trim().isNotEmpty ||
           _descController.text.trim().isNotEmpty,
       saving: _creating,
-      confirm: (context) => NouveauDesign.actif
-          ? confirmDiscardChanges(
-              context,
-              title: 'Quitter sans créer le badge\u00A0?',
-              reste: 'Rester',
-            )
-          : confirmDiscardChanges(context),
-      child: NouveauDesign.actif
-          ? _BadgesNuit(
-              badges: badgesAsync,
-              nom: _nameController,
-              description: _descController,
-              image: _badgeImageBytes,
-              cree: _creating,
-              surImage: _editNewBadgeImage,
-              surCree: _createBadge,
-              relit: () => ref.invalidate(badgeCatalogProvider),
-            )
-          : DefaultTabController(
-              length: 3,
-              child: Scaffold(
-                appBar: PfAppBar(title: const Text('Badges')),
-                body: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outlineVariant,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: TabBar(
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          indicatorColor: AppTheme.primaryBright,
-                          labelColor: AppTheme.primaryBright,
-                          unselectedLabelColor: AppTheme.textSecondary,
-                          dividerColor: Colors.transparent,
-                          tabs: [
-                            Tab(
-                                child:
-                                    _tabLabel('Mystères', 'Badges mystères')),
-                            Tab(child: _tabLabel('Communs', 'Badges communs')),
-                            Tab(child: _tabLabel('Créer', 'Créer un badge')),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: TabBarView(
-                        children: [
-                          _buildBadgeList(
-                            context,
-                            badgesAsync,
-                            mystery: true,
-                          ),
-                          _buildBadgeList(
-                            context,
-                            badgesAsync,
-                            mystery: false,
-                          ),
-                          ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-                            children: [
-                              _CreateBadgeCard(
-                                nameController: _nameController,
-                                descController: _descController,
-                                imageBytes: _badgeImageBytes,
-                                creating: _creating,
-                                onEditImage: _editNewBadgeImage,
-                                onCreate: _createBadge,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      confirm: (context) => confirmDiscardChanges(
+        context,
+        title: 'Quitter sans créer le badge\u00A0?',
+        reste: 'Rester',
+      ),
+      child: _BadgesNuit(
+        badges: badgesAsync,
+        nom: _nameController,
+        description: _descController,
+        image: _badgeImageBytes,
+        cree: _creating,
+        surImage: _editNewBadgeImage,
+        surCree: _createBadge,
+        relit: () => ref.invalidate(badgeCatalogProvider),
+      ),
     );
   }
 }
@@ -575,37 +507,13 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
   void _cherche(String v) => setState(() => _query = v.trim());
 
   Future<bool> _confirm(AdminPerson person) async {
-    if (NouveauDesign.actif) {
-      return nuitQuestion(
-        context,
-        titre: 'Décerner «\u00A0${widget.badge.name}\u00A0»\u00A0?',
-        texte: '${person.name} recevra ce badge. Une fois décerné, il ne '
-            'pourra plus lui être retiré.',
-        oui: 'Décerner le badge',
-      );
-    }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => PfDialogue(
-        scrollable: true,
-        title: Text('Décerner «\u00A0${widget.badge.name}\u00A0» ?'),
-        content: Text(
-          '${person.name} recevra ce badge. Une fois décerné, il ne pourra '
-          'plus lui être retiré.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Décerner'),
-          ),
-        ],
-      ),
+    return nuitQuestion(
+      context,
+      titre: 'Décerner «\u00A0${widget.badge.name}\u00A0»\u00A0?',
+      texte: '${person.name} recevra ce badge. Une fois décerné, il ne '
+          'pourra plus lui être retiré.',
+      oui: 'Décerner le badge',
     );
-    return confirmed ?? false;
   }
 
   Future<void> _award(AdminPerson person) async {
@@ -632,140 +540,6 @@ class _AwardSheetState extends ConsumerState<_AwardSheet> {
   @override
   Widget build(BuildContext context) {
     final peopleAsync = ref.watch(adminPeopleProvider);
-    if (NouveauDesign.actif) return _nuit(peopleAsync);
-    final goalkeeperOnly = widget.badge.code == 'role_goalkeeper';
-    final holders = _awardees.length;
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: BadgeEmblem(
-                  emoji: widget.badge.emoji,
-                  imageUrl: widget.badge.imageUrl,
-                  color: widget.badge.color,
-                  baremeLabel: baremeLabelFor(
-                    widget.badge.metric,
-                    widget.badge.threshold,
-                  ),
-                  descriptor: badgeDescriptorFor(
-                    code: widget.badge.code,
-                    metric: widget.badge.metric,
-                    category: widget.badge.category,
-                    name: widget.badge.name,
-                  ),
-                  showStar: widget.badge.hasStar,
-                  size: 81,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.badge.name,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    if (!_loading && _error == null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        switch (holders) {
-                          0 => 'Encore décerné à personne.',
-                          1 => 'Déjà décerné à 1 personne.',
-                          _ => 'Déjà décerné à $holders personnes.',
-                        },
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              labelText: 'Rechercher',
-            ),
-            onChanged: (v) => setState(() => _query = v.trim()),
-          ),
-          const SizedBox(height: 8),
-          if (_loading || _error != null)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: _error != null
-                  ? Text(_error!)
-                  : const Center(child: PfProgressIndicator()),
-            )
-          else
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.5,
-              ),
-              child: peopleAsync.when(
-                loading: () => const Center(child: PfProgressIndicator()),
-                error: (e, _) => Text(humanizeError(e)),
-                data: (people) {
-                  final candidates = people
-                      .where((p) => !goalkeeperOnly || p.isGoalkeeper)
-                      .where((p) => !_awardees.contains(p.id))
-                      .toList();
-                  final filtered = _query.isEmpty
-                      ? candidates
-                      : candidates
-                          .where((p) => nameContains(p.name, _query))
-                          .toList();
-                  return ListView(
-                    shrinkWrap: true,
-                    children: [
-                      for (final p in filtered)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(p.name),
-                          trailing: _busy.contains(p.id)
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: PfProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : FilledButton.tonal(
-                                  onPressed:
-                                      _busy.isEmpty ? () => _award(p) : null,
-                                  child: const Text('Décerner'),
-                                ),
-                        ),
-                      if (filtered.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            candidates.isEmpty
-                                ? goalkeeperOnly
-                                    ? 'Tous les gardiens ont déjà ce badge.'
-                                    : 'Tout le monde a déjà ce badge.'
-                                : goalkeeperOnly
-                                    ? 'Aucun gardien trouvé.'
-                                    : 'Aucune personne trouvée.',
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-        ],
-      ),
-    );
+    return _nuit(peopleAsync);
   }
 }

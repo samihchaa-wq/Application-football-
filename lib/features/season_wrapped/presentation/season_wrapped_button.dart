@@ -29,63 +29,11 @@ class SeasonWrappedButton extends ConsumerWidget {
     // Un vrai bilan prime toujours sur l'aperçu.
     final preview = !available;
 
-    if (NouveauDesign.actif) {
-      return NuitIcone(
-        key: const ValueKey('season-wrapped-button'),
-        NuitIcones.rcEtoile,
-        nom: preview ? 'Mon année (aperçu)' : 'Mon année',
-        onTap: () => context.push(preview ? '/wrapped?apercu=1' : '/wrapped'),
-      );
-    }
-
-    return IconButton(
+    return NuitIcone(
       key: const ValueKey('season-wrapped-button'),
-      tooltip: preview ? 'Mon année (aperçu)' : 'Mon année',
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.all(4),
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      style: IconButton.styleFrom(
-        foregroundColor: AppTheme.accent,
-        backgroundColor: AppTheme.accent.withValues(alpha: .08),
-        side: BorderSide(color: AppTheme.accent.withValues(alpha: .18)),
-      ),
-      icon: SizedBox(
-        width: 30,
-        height: 30,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              Icons.auto_awesome_outlined,
-              size: 21,
-              color: AppTheme.accent,
-            ),
-            if (preview)
-              Positioned(
-                right: -3,
-                bottom: -3,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  decoration: BoxDecoration(
-                    color: AppTheme.admin,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: const Text(
-                    'A',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.3,
-                      fontWeight: FontWeight.w400,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-      onPressed: () => context.push(preview ? '/wrapped?apercu=1' : '/wrapped'),
+      NuitIcones.rcEtoile,
+      nom: preview ? 'Mon année (aperçu)' : 'Mon année',
+      onTap: () => context.push(preview ? '/wrapped?apercu=1' : '/wrapped'),
     );
   }
 }

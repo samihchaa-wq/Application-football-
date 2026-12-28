@@ -82,7 +82,7 @@ class _SeasonCeremonyPageState extends ConsumerState<SeasonCeremonyPage> {
     return Scaffold(
       backgroundColor: _kInk,
       // Le nouveau design compte lui-même les bords de l'écran.
-      body: NouveauDesign.actif ? body : SafeArea(child: body),
+      body: body,
     );
   }
 }
@@ -91,13 +91,11 @@ class _Waiting extends StatelessWidget {
   const _Waiting();
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? const _CeremonieNuit(
-          titre: 'Cérémonie',
-          centre: true,
-          corps: [Center(child: NuitAttend(taille: 30))],
-        )
-      : const Center(child: CircularProgressIndicator(color: _kGold));
+  Widget build(BuildContext context) => const _CeremonieNuit(
+        titre: 'Cérémonie',
+        centre: true,
+        corps: [Center(child: NuitAttend(taille: 30))],
+      );
 }
 
 class _Message extends StatelessWidget {
@@ -105,28 +103,11 @@ class _Message extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => NouveauDesign.actif
-      ? _CeremonieNuit(
-          titre: 'Cérémonie',
-          centre: true,
-          corps: [_RienNuit(text.replaceAll("'", '’'))],
-        )
-      : Stack(
-          children: [
-            const _CloseButton(),
-            const _HomeBadge(),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: WrappedType.title(_kCream, size: 26),
-                ),
-              ),
-            ),
-          ],
-        );
+  Widget build(BuildContext context) => _CeremonieNuit(
+        titre: 'Cérémonie',
+        centre: true,
+        corps: [_RienNuit(text.replaceAll("'", '’'))],
+      );
 }
 
 class _HomeBadge extends StatelessWidget {
@@ -212,34 +193,7 @@ class _GoldButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
-    if (NouveauDesign.actif) {
-      return NuitBouton.rouge(_minusculesNuit(label), onTap: onPressed);
-    }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: Material(
-        color: enabled ? _kGold : _kGold.withValues(alpha: .22),
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onPressed,
-          child: SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: Center(
-              child: Text(
-                label,
-                style: WrappedType.label(
-                  enabled ? _kInk : _kCream.withValues(alpha: .6),
-                  size: 17,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return NuitBouton.rouge(_minusculesNuit(label), onTap: onPressed);
   }
 }
 
@@ -303,7 +257,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
   bool _saving = false;
   String? _error;
 
-  /// Nouveau design : on change un vote depuis la liste, puis on y revient.
+  /// On change un vote depuis la liste, puis on y revient.
   bool _editing = false;
 
   List<CeremonyCategory> get _cats => widget.ceremony.categories;
@@ -312,7 +266,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
 
   void _edit(int step) {
     _go(step);
-    _editing = NouveauDesign.actif;
+    _editing = true;
   }
 
   void _go(int step) => setState(() {
@@ -365,7 +319,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
         closes: ceremony.closesAt,
         button: null,
       );
-      return NouveauDesign.actif ? closed : _Stage(child: closed);
+      return closed;
     }
     final last = _cats.length + 1;
     // Une catégorie supprimée par l'admin pendant le vote (l'état est relu
@@ -403,8 +357,7 @@ class _VotingFlowState extends ConsumerState<_VotingFlow> {
         total: _cats.length,
       );
     }
-    if (NouveauDesign.actif) return _EtapeNuit(_step, body);
-    return _Stage(progress: _step / last, child: body);
+    return _EtapeNuit(_step, body);
   }
 }
 
@@ -423,45 +376,7 @@ class _Intro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final closing = closes;
-    if (NouveauDesign.actif) return _nuit();
-    return Column(
-      children: [
-        Expanded(
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('🏆', style: TextStyle(fontSize: 72)),
-                  const SizedBox(height: 16),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: WrappedType.title(_kGold, size: 38),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    style: WrappedType.label(_kCream, size: 17),
-                  ),
-                  if (closing != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Vote ouvert jusqu’au ${_date(closing)}',
-                      textAlign: TextAlign.center,
-                      style: WrappedType.label(_kCream.withValues(alpha: .7),
-                          size: 14),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (button != null) button!,
-      ],
-    );
+    return _nuit();
   }
 }
 
@@ -552,97 +467,7 @@ class _VoteStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Column(
-      children: [
-        Text(
-          category.label.toUpperCase(),
-          textAlign: TextAlign.center,
-          style: WrappedType.title(_kGold, size: 30),
-        ),
-        if (category.hint.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            category.hint,
-            textAlign: TextAlign.center,
-            style: WrappedType.label(_kCream.withValues(alpha: .75), size: 14),
-          ),
-        ],
-        if (category.candidates.any((c) => c.isMe)) ...[
-          const SizedBox(height: 6),
-          Text(
-            _nominated,
-            textAlign: TextAlign.center,
-            style: WrappedType.label(_kGold.withValues(alpha: .9), size: 13),
-          ),
-        ],
-        const SizedBox(height: 12),
-        Expanded(
-          child: category.candidates.isEmpty
-              ? Center(
-                  child: Text(
-                    _noCandidate,
-                    style: WrappedType.label(_kCream, size: 15),
-                  ),
-                )
-              : LayoutBuilder(
-                  builder: (context, box) {
-                    // Trois par ligne ; les nominés sont centrés, en hauteur
-                    // dans l'espace libre et en largeur sur la dernière ligne.
-                    // Largeur plafonnée et réduite sur un écran bas : photo ET
-                    // nom restent visibles au-dessus du bouton. Le nom garde
-                    // ses deux lignes même en texte agrandi : la seconde
-                    // départage deux joueurs du même prénom.
-                    final nameHeight = math.max(
-                      64.0,
-                      10 + 2 * MediaQuery.textScalerOf(context).scale(17 * 1.2),
-                    );
-                    final byHeight = (box.maxHeight - nameHeight) / .9;
-                    final tileWidth = ((box.maxWidth - 16) / 3)
-                        .clamp(0.0, 150.0)
-                        .clamp(0.0, byHeight < 84 ? 84.0 : byHeight);
-                    return Center(
-                      child: SingleChildScrollView(
-                        child: Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 10,
-                          children: [
-                            for (final c in category.candidates)
-                              SizedBox(
-                                width: tileWidth,
-                                height: tileWidth * .9 + nameHeight,
-                                child: _tile(c, tileWidth),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              error!,
-              textAlign: TextAlign.center,
-              style: WrappedType.label(const Color(0xFFFF8A80), size: 14),
-            ),
-          ),
-        _GoldButton(
-          label: saving ? 'ENREGISTREMENT…' : 'VALIDER',
-          onPressed: picked == null || saving ? null : onValidate,
-        ),
-        TextButton(
-          onPressed: saving ? null : onSkip,
-          child: Text(
-            _skipLabel,
-            style: WrappedType.label(_kCream.withValues(alpha: .7), size: 14),
-          ),
-        ),
-      ],
-    );
+    return _nuit();
   }
 }
 
@@ -675,101 +500,7 @@ class _Summary extends StatelessWidget {
     ].any((v) => v != null);
     final votedNow = choices.values.any((v) => v != null);
     final voters = ceremony.voters + (!alreadyVoted && votedNow ? 1 : 0);
-    if (NouveauDesign.actif) {
-      return _nuit(context, vote: alreadyVoted || votedNow, n: voters);
-    }
-    return Column(
-      children: [
-        Text(
-          alreadyVoted || votedNow ? 'TU AS VOTÉ !' : 'AUCUN VOTE',
-          style: WrappedType.title(_kGold, size: 38),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          _when,
-          style: WrappedType.label(_kCream, size: 15),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          _turnout(voters),
-          style: WrappedType.label(_kCream.withValues(alpha: .7), size: 13),
-        ),
-        const SizedBox(height: 14),
-        Expanded(
-          child: ListView.separated(
-            itemCount: categories.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (context, i) {
-              final category = categories[i];
-              final candidate = category.candidate(choices[category.key]);
-              return InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onEdit(i + 1),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: i.isEven
-                        ? _kGold.withValues(alpha: .07)
-                        : Colors.transparent,
-                    border: Border.all(color: _kGold.withValues(alpha: .25)),
-                  ),
-                  child: Row(
-                    children: [
-                      if (candidate != null)
-                        _Portrait(
-                          candidate: candidate,
-                          size: 40,
-                          goalkeeper: category.isGoalkeeperAward,
-                        )
-                      else
-                        const SizedBox(width: 40, height: 40),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              category.label,
-                              style: WrappedType.label(
-                                _kCream.withValues(alpha: .7),
-                                size: 12,
-                              ),
-                            ),
-                            Text(
-                              candidate?.name ?? 'Pas de vote',
-                              style: WrappedType.title(
-                                candidate == null
-                                    ? _kCream.withValues(alpha: .5)
-                                    : _kGold,
-                                size: 20,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.edit_outlined,
-                        color: _kCream,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 10),
-        _GoldButton(
-          label: 'TERMINER',
-          onPressed: () => _leave(context),
-        ),
-      ],
-    );
+    return _nuit(context, vote: alreadyVoted || votedNow, n: voters);
   }
 }
 
@@ -839,8 +570,7 @@ class _ResultsFlowState extends ConsumerState<_ResultsFlow> {
             },
           );
         }
-        if (NouveauDesign.actif) return _EtapeNuit(_step, body);
-        return _Stage(progress: _step / total, child: body);
+        return _EtapeNuit(_step, body);
       },
     );
   }
@@ -876,15 +606,7 @@ class _BadgeWonState extends ConsumerState<_BadgeWon> {
   @override
   Widget build(BuildContext context) {
     final badge = widget.badge;
-    if (NouveauDesign.actif) return _GagneNuit(badge, widget.year);
-    return Column(
-      children: [
-        Text('BADGE OBTENU !', style: WrappedType.label(_kGold, size: 15)),
-        const SizedBox(height: 8),
-        _trophy(badge, widget.year, 120),
-        const SizedBox(height: 10),
-      ],
-    );
+    return _GagneNuit(badge, widget.year);
   }
 }
 
@@ -915,108 +637,6 @@ class _Reveal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit(context);
-    final goalkeeper = _goalkeeper;
-    final winners = result.winners;
-    final reduced = wrappedReducedMotion(context);
-    return Column(
-      children: [
-        Text(
-          result.label.toUpperCase(),
-          textAlign: TextAlign.center,
-          style: WrappedType.title(_kGold, size: 30),
-        ),
-        // Défilement : à égalité, plusieurs gagnants + badge dépassent l'écran.
-        Expanded(
-          child: Center(
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!revealed)
-                    GestureDetector(
-                      onTap: onReveal,
-                      child: Column(
-                        children: [
-                          if (result.badge != null) ...[
-                            _trophy(result.badge!, year, 170),
-                            const SizedBox(height: 20),
-                          ],
-                          Text(
-                            'Le vainqueur est…',
-                            style: WrappedType.title(_kCream, size: 26),
-                          ),
-                        ],
-                      ),
-                    )
-                  else if (winners.isEmpty)
-                    Text(
-                      _noVote,
-                      textAlign: TextAlign.center,
-                      style: WrappedType.label(_kCream, size: 16),
-                    )
-                  else
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: reduced ? 1 : 0, end: 1),
-                      duration: const Duration(milliseconds: 700),
-                      curve: Curves.easeOutBack,
-                      builder: (context, t, child) => Opacity(
-                        opacity: t.clamp(0, 1),
-                        child:
-                            Transform.scale(scale: .7 + .3 * t, child: child),
-                      ),
-                      child: Column(
-                        children: [
-                          for (final w in winners) ...[
-                            _Portrait(
-                              candidate: w.candidate,
-                              size: 130,
-                              goalkeeper: goalkeeper,
-                              ring: true,
-                            ),
-                            const SizedBox(height: 10),
-                            WordSafeText(
-                              w.candidate.name.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: WrappedType.title(_kGold, size: 34),
-                            ),
-                            Text(
-                              '${w.votes} vote${w.votes > 1 ? 's' : ''}',
-                              style: WrappedType.label(_kCream, size: 15),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
-                          if (result.iWon && result.badge != null)
-                            _BadgeWon(
-                              category: result.key,
-                              badge: result.badge!,
-                              year: year,
-                            ),
-                          for (final p
-                              in result.podium.where((e) => e.rank > 1))
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                '${p.rank}. ${p.candidate.name} · ${p.votes}',
-                                style: WrappedType.label(
-                                  _kCream.withValues(alpha: .8),
-                                  size: 15,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        _GoldButton(
-          label: revealed ? buttonLabel : 'DÉVOILER',
-          onPressed: revealed ? onNext : onReveal,
-        ),
-      ],
-    );
+    return _nuit(context);
   }
 }

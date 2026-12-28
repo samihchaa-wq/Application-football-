@@ -91,11 +91,7 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
             message: 'Ce lien ne désigne aucun joueur.',
           )
         : _body(context, key);
-    if (NouveauDesign.actif) return body;
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Fiche joueur')),
-      body: body,
-    );
+    return body;
   }
 
   Widget _evolutionCard(
@@ -131,16 +127,10 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
         : null;
 
     if (details.isLoading && !details.hasValue) {
-      if (NouveauDesign.actif) {
-        return const NuitPage(
-          titre: 'Fiche joueur',
-          centre: true,
-          enfants: [NuitSeule.attend()],
-        );
-      }
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: PfSkeleton.rows(itemCount: 6),
+      return const NuitPage(
+        titre: 'Fiche joueur',
+        centre: true,
+        enfants: [NuitSeule.attend()],
       );
     }
     if (details.hasError && !details.hasValue) {
@@ -166,102 +156,14 @@ class _PlayerCardPageState extends ConsumerState<PlayerCardPage> {
         capitalizePersonName(key.fullName);
     final isGoalkeeper = careerRow?.isGoalkeeper ?? key.isGoalkeeper;
 
-    if (NouveauDesign.actif) {
-      return _nuit(
-        cle: key,
-        info: info,
-        nom: name,
-        gardien: isGoalkeeper,
-        chiffres: periodData,
-        matchsEquipe: teamMatches,
-        saisons: seasons,
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: () => _refresh(key),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenGutter + 4,
-          12,
-          AppSpacing.screenGutter + 4,
-          32,
-        ),
-        children: [
-          _Hero(
-            name: name,
-            nickname: info.nickname,
-            photoUrl: info.photoUrl,
-            profileId: info.profileId,
-            isGoalkeeper: isGoalkeeper,
-          ),
-          const SizedBox(height: 16),
-          PfSecondaryTabs<StatisticsPeriod>(
-            segments: const [
-              ButtonSegment(
-                value: StatisticsPeriod.current,
-                label: Text('Saison'),
-              ),
-              ButtonSegment(
-                value: StatisticsPeriod.previous,
-                label: Text('Précédente'),
-              ),
-              ButtonSegment(
-                value: StatisticsPeriod.allTime,
-                label: Text('Carrière'),
-              ),
-            ],
-            selected: {_period},
-            onSelectionChanged: (value) => _choosePeriod(value.first),
-          ),
-          const SizedBox(height: 12),
-          periodData.when(
-            loading: () => PfSkeleton.rows(itemCount: 2),
-            error: (error, _) => _InlineNote(humanizeError(error)),
-            data: (data) {
-              final row =
-                  data.players.where((p) => isPlayerOfCard(p, key)).firstOrNull;
-              if (row == null) {
-                return const _InlineNote('Aucun match sur cette période.');
-              }
-              return Column(
-                children: [
-                  _StatGrid(
-                    playerKey: key,
-                    player: row,
-                    data: data,
-                    teamMatches: teamMatches,
-                  ),
-                  const SizedBox(height: 8),
-                  _RecordCard(player: row, recent: info.recentMatches),
-                  // Une seule saison n'a pas d'évolution à montrer.
-                  if (_period == StatisticsPeriod.allTime && seasons != null)
-                    _evolutionCard(key, seasons, isGoalkeeper),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 20),
-          const _SectionTitle('Derniers matchs'),
-          const SizedBox(height: 10),
-          if (info.recentMatches.isEmpty)
-            const _InlineNote(
-              'Aucun match suivi dans l’application pour l’instant.',
-            )
-          else
-            _MatchList(matches: info.recentMatches),
-          // Un joueur d'effectif sans compte ne peut pas gagner de badge, et
-          // un club qui a coupé les badges n'en montre aucun.
-          if (info.profileId != null &&
-              ref.watch(clubModuleEnabledProvider(ClubModule.badges))) ...[
-            const SizedBox(height: 20),
-            const _SectionTitle('Badges'),
-            const SizedBox(height: 10),
-            _BadgeSection(profileId: info.profileId!),
-          ],
-        ],
-      ),
+    return _nuit(
+      cle: key,
+      info: info,
+      nom: name,
+      gardien: isGoalkeeper,
+      chiffres: periodData,
+      matchsEquipe: teamMatches,
+      saisons: seasons,
     );
   }
 }
@@ -313,123 +215,12 @@ class _Hero extends ConsumerWidget {
             ?.value[profileId]
             ?.firstOrNull;
 
-    if (NouveauDesign.actif) {
-      return _TeteNuit(
-        nom: _properCaseName(name),
-        surnom: nickname,
-        photo: photoUrl,
-        gardien: isGoalkeeper,
-        badge: badge,
-      );
-    }
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
-        border: Border.all(
-          color: AppTheme.primaryBright.withValues(alpha: .35),
-        ),
-        gradient: RadialGradient(
-          center: Alignment.topRight,
-          radius: 1.4,
-          colors: [Color(0xFF4A2A35), AppTheme.surfaceHero, AppTheme.surface],
-          stops: [0, .4, 1],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -40,
-            top: -30,
-            width: 210,
-            height: 230,
-            child: Opacity(
-              opacity: .09,
-              child: Image(image: ClubIdentity.crestImage, fit: BoxFit.contain),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                // Même avatar que sur les compositions d'équipe.
-                PlayerAvatar(
-                  photoUrl: photoUrl,
-                  name: name,
-                  isGoalkeeper: isGoalkeeper,
-                  // Le composant commun applique la tenue par défaut du
-                  // club et se met à jour lorsque ses couleurs changent.
-                  size: _heroPhotoSize,
-                  fallbackScale: _heroInitialsScale,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  // Le prénom se centre entre ce qui se voit de la photo et
-                  // le badge : une photo détourée ne remplit pas son carré.
-                  child: Transform.translate(
-                    offset: Offset(-_photoClearRight() * _heroPhotoSize / 2, 0),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Une seule ligne, réduite au besoin : un prénom ne se
-                        // coupe pas au milieu.
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            _properCaseName(name),
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontFamily: _display,
-                              fontSize: 30,
-                              height: 1.05,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (nickname != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            '« $nickname »',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 15,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                if (badge != null) ...[
-                  const SizedBox(width: 12),
-                  // Aussi haut que la photo, pas plus.
-                  SizedBox(
-                    height: _heroPhotoSize,
-                    width: _heroPhotoSize /
-                        badgeEmblemHeightRatio(hasStar: badge.hasStar),
-                    child: FittedBox(
-                      child: BadgeEmblem(
-                        emoji: badge.emoji,
-                        imageUrl: badge.imageUrl,
-                        color: badge.color,
-                        baremeLabel: badge.valueLabel,
-                        descriptor: badge.descriptor,
-                        showStar: badge.hasStar,
-                        starCount: badge.stars,
-                        size: 192,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+    return _TeteNuit(
+      nom: _properCaseName(name),
+      surnom: nickname,
+      photo: photoUrl,
+      gardien: isGoalkeeper,
+      badge: badge,
     );
   }
 }
@@ -493,54 +284,22 @@ class _BadgeSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final badges = ref.watch(playerCardBadgesProvider(profileId));
-    if (NouveauDesign.actif) {
-      return badges.when(
-        loading: () => const NuitSeule.attend(),
-        error: (error, _) => _VideNuit('Badges', humanizeError(error)),
-        data: (list) => list.isEmpty
-            ? const _VideNuit('Badges', 'Aucun badge gagné pour l’instant.')
-            : NuitBulle(
-                titre: 'Badges',
-                child: GrilleBadgesNuit([
-                  for (final badge in list)
-                    TuileBadgeNuit.gagne(
-                      badge,
-                      neuf: false,
-                      onTap: () => _openBadge(context, badge),
-                    ),
-                ]),
-              ),
-      );
-    }
     return badges.when(
-      loading: () => PfSkeleton.rows(itemCount: 2),
-      error: (error, _) => _InlineNote(humanizeError(error)),
-      data: (list) {
-        if (list.isEmpty) {
-          return const _InlineNote('Aucun badge gagné pour l’instant.');
-        }
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: _cardDecoration,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width =
-                  (constraints.maxWidth - (_columns - 1) * _gap) / _columns;
-              return Wrap(
-                spacing: _gap,
-                runSpacing: 14,
-                children: [
-                  for (final badge in list)
-                    SizedBox(
-                      width: width,
-                      child: _BadgeTile(badge: badge, size: width),
-                    ),
-                ],
-              );
-            },
-          ),
-        );
-      },
+      loading: () => const NuitSeule.attend(),
+      error: (error, _) => _VideNuit('Badges', humanizeError(error)),
+      data: (list) => list.isEmpty
+          ? const _VideNuit('Badges', 'Aucun badge gagné pour l’instant.')
+          : NuitBulle(
+              titre: 'Badges',
+              child: GrilleBadgesNuit([
+                for (final badge in list)
+                  TuileBadgeNuit.gagne(
+                    badge,
+                    neuf: false,
+                    onTap: () => _openBadge(context, badge),
+                  ),
+              ]),
+            ),
     );
   }
 }
@@ -656,25 +415,11 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitPage(
-        titre: 'Fiche joueur',
-        centre: true,
-        enfants: [
-          NuitSeule(icone: NuitIcones.personne, titre: title, texte: message),
-        ],
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.screenGutter + 4),
-      children: [
-        Card(
-          child: PfEmptyState(
-            icon: Icons.person_search_outlined,
-            title: title,
-            message: message,
-          ),
-        ),
+    return NuitPage(
+      titre: 'Fiche joueur',
+      centre: true,
+      enfants: [
+        NuitSeule(icone: NuitIcones.personne, titre: title, texte: message),
       ],
     );
   }

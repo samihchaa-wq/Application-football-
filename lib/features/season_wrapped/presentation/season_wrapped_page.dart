@@ -87,25 +87,7 @@ class _WrappedLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return const _SeulNuit(titre: 'Préparation de ton bilan');
-    }
-    return const Stack(
-      children: [
-        Center(
-          child: PfLoader.page(message: 'Préparation de ton bilan'),
-        ),
-        SafeArea(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: EdgeInsets.only(left: 6, top: 4),
-              child: PfClubHomeButton(),
-            ),
-          ),
-        ),
-      ],
-    );
+    return const _SeulNuit(titre: 'Préparation de ton bilan');
   }
 }
 
@@ -124,31 +106,7 @@ class _WrappedMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return _SeulNuit(icone: iconeNuit, titre: title, texte: message);
-    }
-    return WrappedBackdrop(
-      skin: WrappedSkin.night,
-      child: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: PfEmptyState(
-                icon: icon,
-                title: title,
-                message: message,
-              ),
-            ),
-            const Positioned(
-              top: 4,
-              left: 6,
-              child: PfClubHomeButton(),
-            ),
-            const _CloseButton(),
-          ],
-        ),
-      ),
-    );
+    return _SeulNuit(icone: iconeNuit, titre: title, texte: message);
   }
 }
 
@@ -427,9 +385,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
 
     return WrappedRosterSize(
       size: widget.wrapped.rosterSize,
-      child: NouveauDesign.actif
-          ? _nuit(context, slides, share)
-          : _PhoneFrame(child: _storyStack(context, skin, slides)),
+      child: _nuit(context, slides, share),
     );
   }
 
@@ -595,7 +551,7 @@ class _PhoneFrame extends StatelessWidget {
       builder: (context, c) {
         if (!c.hasBoundedHeight || c.maxWidth < c.maxHeight * .75) return child;
         // Téléphone couché : réduit à cette hauteur, plus rien ne se lirait.
-        if (NouveauDesign.actif && c.maxHeight < 600) return child;
+        if (c.maxHeight < 600) return child;
         return ColoredBox(
           color: fond ?? AppTheme.background,
           child: Center(

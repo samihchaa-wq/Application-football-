@@ -577,51 +577,7 @@ class _OpeningSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final name = (playerName ?? '').trim();
-    return _SlideFrame(
-      skin: skin,
-      watermark: Icons.sports_soccer_rounded,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.opening, wrapped),
-          skin: skin),
-      middle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (WrappedPhoto.shows(name)) ...[
-            WrappedReveal(
-              delay: const Duration(milliseconds: 100),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: WrappedPhoto(
-                  name: name,
-                  photoUrl: playerPhoto,
-                  skin: skin,
-                  size: 96,
-                  isGoalkeeper: wrapped.playsInGoal,
-                ),
-              ),
-            ),
-            const SizedBox(height: 22),
-          ],
-          _GiantFigure(
-            value: int.tryParse(wrapped.seasonName) ?? 0,
-            skin: skin,
-            size: 250,
-            suffix: '',
-            countUp: false,
-          ),
-        ],
-      ),
-      bottom: WrappedReveal(
-        delay: const Duration(milliseconds: 1000),
-        child: Text(
-          _phrase,
-          style: WrappedType.title(skin.text, size: 36).copyWith(height: 1.08),
-        ),
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -647,14 +603,7 @@ class _FigureSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return _SlideFrame(
-      skin: skin,
-      watermark: icon,
-      top: _SlideLabel(text: label, skin: skin),
-      middle: _GiantFigure(value: value, skin: skin),
-      bottom: _Caption(text: caption, skin: skin, rank: rank),
-    );
+    return _nuit();
   }
 }
 
@@ -672,46 +621,7 @@ class _WinRateSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final winPct = wrapped.winPct;
-
-    if (winPct == null) {
-      return _SlideFrame(
-        skin: skin,
-        top: _SlideLabel(
-            text: wrappedSlideTitle(WrappedSlideKind.winRate, wrapped),
-            skin: skin),
-        middle: WrappedReveal(
-          delay: const Duration(milliseconds: 200),
-          child: Text(
-            _aucunMatch,
-            style: WrappedType.title(skin.figure, size: 52),
-          ),
-        ),
-        bottom: _Caption(
-          text: _phrase,
-          skin: skin,
-          rank: null,
-          delay: const Duration(milliseconds: 700),
-        ),
-      );
-    }
-
-    return _SlideFrame(
-      skin: skin,
-      watermark: Icons.trending_up_rounded,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.winRate, wrapped),
-          skin: skin),
-      middle:
-          _GiantFigure(value: winPct.round(), skin: skin, suffix: '\u00A0%'),
-      bottom: _Caption(
-        text: _phrase,
-        skin: skin,
-        rank: wrapped.winPctRank,
-        outOf: wrapped.winPctPool,
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -756,95 +666,7 @@ class _PersonSlide extends StatelessWidget {
     final tiedNames = splitTiedNames(name);
     final tied = tiedNames.length > 1;
     final tiedPhotos = splitTiedPhotos(photo);
-    if (NouveauDesign.actif) return _nuit(tiedNames, tiedPhotos);
-    final groupSize = tiedNames.length + (WrappedPhoto.shows(mine) ? 1 : 0);
-    // Tous les ex æquo tiennent sur une ligne.
-    final tiedPhotoSize =
-        groupSize <= 2 ? 112.0 : (groupSize == 3 ? 98.0 : 72.0);
-    return _SlideFrame(
-      skin: skin,
-      top: _SlideLabel(text: label, skin: skin),
-      middle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (tied) ...[
-            WrappedReveal(
-              delay: const Duration(milliseconds: 150),
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  if (WrappedPhoto.shows(mine))
-                    WrappedPhoto(
-                      name: mine ?? '',
-                      photoUrl: mePhoto,
-                      isGoalkeeper: meInGoal,
-                      skin: skin,
-                      size: tiedPhotoSize,
-                    ),
-                  for (var i = 0; i < tiedNames.length; i++)
-                    WrappedPhoto(
-                      name: tiedNames[i],
-                      photoUrl: i < tiedPhotos.length ? tiedPhotos[i] : null,
-                      skin: skin,
-                      size: tiedPhotoSize,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-          ] else if (WrappedPhoto.shows(name) || WrappedPhoto.shows(mine)) ...[
-            WrappedReveal(
-              delay: const Duration(milliseconds: 150),
-              child: WrappedPhoto.shows(mine) && WrappedPhoto.shows(name)
-                  ? WrappedDuoPhotos(
-                      skin: skin,
-                      leftName: mine ?? '',
-                      leftPhotoUrl: mePhoto,
-                      leftIsGoalkeeper: meInGoal,
-                      rightName: name,
-                      rightPhotoUrl: photo,
-                    )
-                  : Align(
-                      alignment: Alignment.centerLeft,
-                      child: WrappedPhoto(
-                        name: WrappedPhoto.shows(name) ? name : mine ?? '',
-                        photoUrl: WrappedPhoto.shows(name) ? photo : mePhoto,
-                        isGoalkeeper: !WrappedPhoto.shows(name) && meInGoal,
-                        skin: skin,
-                        size: 180,
-                      ),
-                    ),
-            ),
-            const SizedBox(height: 22),
-          ],
-          WrappedReveal(
-            delay: const Duration(milliseconds: 600),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                tied
-                    ? name
-                        .toUpperCase()
-                        .replaceAll(', ', '\n')
-                        .replaceAll(' ET ', '\nET ')
-                    : name.toUpperCase(),
-                style: WrappedType.figure(skin.figure, size: tied ? 84 : 120)
-                    .copyWith(letterSpacing: -1, height: .95),
-              ),
-            ),
-          ),
-        ],
-      ),
-      bottom: _Caption(
-        text: caption,
-        skin: skin,
-        rank: null,
-        delay: const Duration(milliseconds: 1100),
-      ),
-    );
+    return _nuit(tiedNames, tiedPhotos);
   }
 }
 
@@ -868,68 +690,7 @@ class _ClosingSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    // Le texte du bouton suit la luminosité de son fond : blanc sur un fond
-    // sombre ou vif, encre foncée sur un fond clair.
-    final shareInk = skin.badge.computeLuminance() > .5
-        ? const Color(0xFF14101F)
-        : Colors.white;
-
-    return _SlideFrame(
-      skin: skin,
-      watermark: Icons.emoji_events_rounded,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.closing, wrapped),
-          skin: skin),
-      // La fiche récapitulative : c'est exactement l'image qui se partage.
-      middle: WrappedReveal(
-        delay: const Duration(milliseconds: 200),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                // La fiche garde sa proportion : elle se lit en grand et le
-                // reste de l'écran défile, le bouton de partage restant en bas.
-                child: FittedBox(
-                  fit: BoxFit.fitWidth,
-                  child: SeasonWrappedFullShareSheet(
-                    wrapped: wrapped,
-                    playerName: playerName,
-                    statsMask: statsMask,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      bottom: WrappedReveal(
-        delay: const Duration(milliseconds: 900),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilledButton.icon(
-              onPressed: onShare,
-              style: FilledButton.styleFrom(
-                backgroundColor: skin.badge,
-                foregroundColor: shareInk,
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                textStyle: WrappedType.title(shareInk, size: 24)
-                    .copyWith(letterSpacing: 1.6),
-              ),
-              icon: const Icon(Icons.ios_share_rounded, size: 26),
-              label: const Text('PARTAGER MON ANNÉE'),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -961,62 +722,7 @@ class _ResponsivenessSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final hours = wrapped.avgResponseHours;
-
-    if (hours == null) {
-      return _SlideFrame(
-        skin: skin,
-        top: _SlideLabel(
-            text: wrappedSlideTitle(WrappedSlideKind.responsiveness, wrapped),
-            skin: skin),
-        middle: WrappedReveal(
-          delay: const Duration(milliseconds: 200),
-          child: Text(
-            _aucuneReponse,
-            style: WrappedType.title(skin.figure, size: 52),
-          ),
-        ),
-        bottom: _Caption(
-          text: _phrase,
-          skin: skin,
-          rank: null,
-          delay: const Duration(milliseconds: 700),
-        ),
-      );
-    }
-
-    final delay = WrappedDelay.fromHours(hours);
-    final minutes = delay.minutes;
-
-    return _SlideFrame(
-      skin: skin,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.responsiveness, wrapped),
-          skin: skin),
-      middle: minutes == null
-          ? _GiantFigure(
-              value: delay.figure,
-              skin: skin,
-              suffix: delay.suffix,
-            )
-          // Un délai en deux nombres se lit en deux temps.
-          : FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: WrappedDelayCountUp(
-                hours: delay.figure,
-                minutes: minutes,
-                style: WrappedType.figure(skin.figure),
-              ),
-            ),
-      bottom: _Caption(
-        text: _phrase,
-        skin: skin,
-        rank: wrapped.avgResponseRank,
-        outOf: wrapped.avgResponsePool,
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -1036,89 +742,7 @@ class _PositionSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final positions = wrapped.positionShares;
-    final reduced = wrappedReducedMotion(context);
-
-    if (positions.isEmpty) {
-      return _SlideFrame(
-        skin: skin,
-        top: _SlideLabel(
-            text: wrappedSlideTitle(WrappedSlideKind.position, wrapped),
-            skin: skin),
-        middle: WrappedReveal(
-          delay: const Duration(milliseconds: 160),
-          child: Text(
-            _jamaisAligne,
-            style: WrappedType.title(skin.figure, size: 40),
-          ),
-        ),
-        bottom: _Caption(
-          text: _phrase,
-          skin: skin,
-          rank: null,
-          delay: const Duration(milliseconds: 700),
-        ),
-      );
-    }
-
-    return _SlideFrame(
-      skin: skin,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.position, wrapped),
-          skin: skin),
-      middle: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: SizedBox(
-              width: 268,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: reduced ? 1 : 0, end: 1),
-                duration: reduced
-                    ? Duration.zero
-                    : const Duration(milliseconds: 1600),
-                curve: Curves.easeOutCubic,
-                builder: (context, progress, _) => WrappedInkPitch(
-                  skin: skin,
-                  positions: positions,
-                  progress: progress,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          WrappedReveal(
-            delay: const Duration(milliseconds: 1400),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'LE PLUS SOUVENT',
-                  style: WrappedType.label(skin.muted, size: 18),
-                ),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    (wrapped.topPosition ?? '').toUpperCase(),
-                    style: WrappedType.title(skin.figure, size: 42),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottom: _Caption(
-        text: _phrase,
-        skin: skin,
-        rank: wrapped.versatilityRank,
-        delay: const Duration(milliseconds: 1700),
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -1168,73 +792,7 @@ class _BadgesSlide extends ConsumerWidget {
 
     final total = preview ? vignettes.length : wrapped.badges.length;
 
-    if (NouveauDesign.actif) return _nuit(total, vignettes, sansVignette);
-
-    if (total == 0) {
-      return _SlideFrame(
-        skin: skin,
-        top: _SlideLabel(
-            text: wrappedSlideTitle(WrappedSlideKind.badges, wrapped),
-            skin: skin),
-        middle: WrappedReveal(
-          delay: const Duration(milliseconds: 200),
-          child: Text(
-            _aucunBadge,
-            style: WrappedType.title(skin.figure, size: 46),
-          ),
-        ),
-        bottom: _Caption(
-          text: _phrase(total),
-          skin: skin,
-          rank: null,
-          delay: const Duration(milliseconds: 700),
-        ),
-      );
-    }
-
-    // Tous les badges sont montrés. Plus il y en a, plus la grille a de
-    // colonnes ; si cela ne suffit pas, le tout est réduit pour tenir.
-    final colonnes = total <= 12 ? 4 : (total <= 20 ? 5 : 6);
-
-    return _SlideFrame(
-      skin: skin,
-      fill: true,
-      top: _SlideLabel(
-          text: wrappedSlideTitle(WrappedSlideKind.badges, wrapped),
-          skin: skin),
-      middle: LayoutBuilder(
-        builder: (context, boite) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: boite.maxWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // La grille occupe déjà la moitié de l'écran : le compte se
-                // lit plus petit que sur les écrans qui ne portent qu'un
-                // chiffre.
-                _GiantFigure(value: total, skin: skin, size: 84),
-                const SizedBox(height: 16),
-                WrappedReveal(
-                  delay: const Duration(milliseconds: 900),
-                  child: _grille(
-                      vignettes, sansVignette, colonnes, boite.maxWidth),
-                ),
-                // La légende du bas ne doit pas coller à la dernière rangée.
-                const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        ),
-      ),
-      bottom: _Caption(
-        text: _phrase(total),
-        skin: skin,
-        rank: null,
-        delay: const Duration(milliseconds: 1500),
-      ),
-    );
+    return _nuit(total, vignettes, sansVignette);
   }
 
   Widget _grille(
@@ -1515,71 +1073,7 @@ class _XiSlide extends StatelessWidget {
       _line(const ['Arrière latéral', 'Défenseur central']),
       _line(const ['Gardien']),
     ].where((line) => line.isNotEmpty).toList();
-    if (NouveauDesign.actif) return _nuit(context, lines);
-
-    return _SlideFrame(
-      skin: skin,
-      fill: true,
-      watermark: Icons.groups_rounded,
-      top: _SlideLabel(
-        text: label,
-        skin: skin,
-      ),
-      middle: WrappedReveal(
-        delay: const Duration(milliseconds: 150),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // Tout tient sur un écran : la taille des photos suit la hauteur
-            // disponible et le nombre de lignes du dispositif.
-            final photo = ((box.maxHeight - 28) / lines.length - 28)
-                .clamp(34.0, 60.0)
-                .toDouble();
-            return Container(
-              height: box.maxHeight,
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF000000).withValues(alpha: .26),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: skin.text.withValues(alpha: .35),
-                  width: 2,
-                ),
-              ),
-              child: CustomPaint(
-                painter: _PitchLinesPainter(
-                  color: skin.text.withValues(alpha: .16),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    for (final line in lines)
-                      Row(
-                        children: [
-                          for (final player in line)
-                            Expanded(
-                              child: _XiPlayerCell(
-                                player: player,
-                                skin: skin,
-                                photoSize: photo,
-                              ),
-                            ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-      bottom: _Caption(
-        text: 'L’équipe de l’année',
-        subtitle: 'Basée sur les taux de victoire',
-        skin: skin,
-        rank: null,
-        delay: const Duration(milliseconds: 900),
-      ),
-    );
+    return _nuit(context, lines);
   }
 }
 

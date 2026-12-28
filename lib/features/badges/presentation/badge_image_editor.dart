@@ -136,7 +136,7 @@ class _BadgeImageEditorButtonState
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif && !widget.compact) {
+    if (!widget.compact) {
       return NuitLigne(
         icone: NuitIcones.photo,
         nom: 'Image du badge',

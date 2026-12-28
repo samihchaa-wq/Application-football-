@@ -411,36 +411,16 @@ class WrappedRankBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(17),
-        ),
-        child: Text(
-          _label(context),
-          style: NuitTexte.texte.enDemi
-              .copyWith(color: NuitCouleurs.sol, height: 22 / 18),
-        ),
-      );
-    }
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: size * .8, vertical: size * .3),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: skin.badge,
-        borderRadius: BorderRadius.circular(999),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
       ),
       child: Text(
-        _label(context).toUpperCase(),
-        style: TextStyle(
-          fontFamily: WrappedType.display,
-          fontSize: size,
-          height: 1.15,
-          fontWeight: FontWeight.w400,
-          letterSpacing: .6,
-          color: skin.badgeText,
-        ),
+        _label(context),
+        style: NuitTexte.texte.enDemi
+            .copyWith(color: NuitCouleurs.sol, height: 22 / 18),
       ),
     );
   }

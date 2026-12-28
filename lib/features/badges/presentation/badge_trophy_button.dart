@@ -39,7 +39,7 @@ class BadgeTrophyButton extends ConsumerWidget {
       context.push('/armoire');
     }
 
-    if (NouveauDesign.actif && !showLabel) {
+    if (!showLabel) {
       return Stack(
         clipBehavior: Clip.none,
         children: [

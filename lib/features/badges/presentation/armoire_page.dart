@@ -43,7 +43,7 @@ class ArmoirePage extends ConsumerWidget {
       ref.invalidate(featuredBadgesProvider);
       // Badges affichés à côté des prénoms (classements, statistiques).
       ref.invalidate(statisticsBadgeEmblemsProvider);
-      if (NouveauDesign.actif && context.mounted) {
+      if (context.mounted) {
         nuitMot(
           context,
           nowFeatured
@@ -73,139 +73,16 @@ class ArmoirePage extends ConsumerWidget {
       await ref.read(myArmoireProvider.future);
     }
 
-    if (NouveauDesign.actif) {
-      return NotificationSeenMarker(
-        kinds: const ['badge_unlocked'],
-        child: _ArmoireNuit(
-          armoire: armoireAsync,
-          portes: featured,
-          responsable: hasBadgeAdminAccess,
-          surPorte: (code, nowFeatured) =>
-              _toggleFeatured(context, ref, code, nowFeatured),
-          surVu: (badge) => _markSeen(ref, badge),
-          relit: refresh,
-        ),
-      );
-    }
-
     return NotificationSeenMarker(
       kinds: const ['badge_unlocked'],
-      child: Scaffold(
-        appBar: PfAppBar(
-          title: const Text('Armoire à badges'),
-          actions: [
-            if (hasBadgeAdminAccess)
-              IconButton(
-                tooltip: 'Gérer les badges',
-                icon: const Icon(Icons.admin_panel_settings_outlined),
-                onPressed: () => context.push('/admin/badges'),
-              ),
-          ],
-        ),
-        body: RefreshIndicator(
-          onRefresh: refresh,
-          child: armoireAsync.when(
-            loading: () => const Center(child: PfProgressIndicator()),
-            error: (e, _) => ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                  child: PfEmptyState(
-                    icon: Icons.error_outlined,
-                    title: 'Collection indisponible',
-                    message: humanizeError(e),
-                  ),
-                ),
-              ],
-            ),
-            data: (armoire) {
-              final unlocked = armoire.unlocked;
-              final ballonDor = armoire.ballonDor;
-              final toDiscover = armoire.toDiscover;
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                children: [
-                  if (armoire.validated.isEmpty &&
-                      armoire.inProgress.isEmpty &&
-                      armoire.locked.isEmpty)
-                    const Card(
-                      child: PfEmptyState(
-                        icon: Icons.emoji_events_outlined,
-                        title: 'Ta collection est vide',
-                        message: 'Joue des matchs pour en décrocher.',
-                      ),
-                    ),
-                  if (unlocked.isNotEmpty) ...[
-                    _SectionTitle(
-                      title: 'Débloqués',
-                      count: unlocked.length,
-                    ),
-                    const SizedBox(height: 14),
-                    _BadgeGrid(
-                      badges: unlocked,
-                      featuredCodes: featured,
-                      onToggleFeatured: (code, nowFeatured) =>
-                          _toggleFeatured(context, ref, code, nowFeatured),
-                    ),
-                    const SizedBox(height: 28),
-                  ],
-                  if (ballonDor.isNotEmpty) ...[
-                    _SectionTitle(
-                      title: 'Ballon d’or',
-                      count: ballonDor.length,
-                    ),
-                    const SizedBox(height: 14),
-                    _BadgeGrid(
-                      badges: ballonDor,
-                      featuredCodes: featured,
-                      onToggleFeatured: (code, nowFeatured) =>
-                          _toggleFeatured(context, ref, code, nowFeatured),
-                    ),
-                    const SizedBox(height: 28),
-                  ],
-                  if (armoire.inProgress.isNotEmpty) ...[
-                    _SectionTitle(
-                      title: 'En progression',
-                      count: armoire.inProgress.length,
-                    ),
-                    const SizedBox(height: 14),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final emblemSize = _inProgressEmblemSize(
-                          context,
-                          armoire.inProgress,
-                          constraints.maxWidth,
-                        );
-                        return EqualHeightColumn(
-                          spacing: 10,
-                          children: [
-                            for (final b in armoire.inProgress)
-                              _InProgressTile(badge: b, emblemSize: emblemSize),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 30),
-                  ],
-                  if (toDiscover.isNotEmpty) ...[
-                    _SectionTitle(
-                      title: 'Badges mystères',
-                      count: toDiscover.length,
-                    ),
-                    const SizedBox(height: 14),
-                    _BadgeGrid(
-                      badges: toDiscover,
-                      discover: true,
-                      featuredCodes: featured,
-                      onToggleFeatured: (code, nowFeatured) =>
-                          _toggleFeatured(context, ref, code, nowFeatured),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ),
+      child: _ArmoireNuit(
+        armoire: armoireAsync,
+        portes: featured,
+        responsable: hasBadgeAdminAccess,
+        surPorte: (code, nowFeatured) =>
+            _toggleFeatured(context, ref, code, nowFeatured),
+        surVu: (badge) => _markSeen(ref, badge),
+        relit: refresh,
       ),
     );
   }

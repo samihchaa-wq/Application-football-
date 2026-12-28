@@ -84,91 +84,7 @@ class _StatsHubPageState extends ConsumerState<StatsHubPage> {
     final section = !predictionsEnabled && _section == _StatsSection.rankings
         ? _StatsSection.players
         : _section;
-    if (NouveauDesign.actif) return _nuit(context, section, predictionsEnabled);
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Stats'),
-        actions: pfHomeActions(context),
-      ),
-      // Seul le module Statistiques arbore les badges à côté des noms : les
-      // mêmes panneaux montés ailleurs (Prono, Calendrier) rendent le nom seul.
-      body: BadgeDisplayScope(
-        showBadges: true,
-        // Partout dans le module, toucher un nom ouvre la fiche du joueur.
-        child: PlayerCardLinkScope(
-          enabled: true,
-          child: LayoutBuilder(
-            builder: (context, box) {
-              // Téléphone couché, ou bandeau et très gros texte : il ne restait
-              // qu'une ligne au tableau.
-              final short = box.maxHeight < 400;
-              final oneRow = short && box.maxWidth >= 480;
-              final sections = PfSecondaryTabs<_StatsSection>(
-                padding: EdgeInsets.zero,
-                segments: [
-                  const ButtonSegment(
-                    value: _StatsSection.players,
-                    label: Text('Joueurs'),
-                  ),
-                  const ButtonSegment(
-                    value: _StatsSection.team,
-                    label: Text('Équipe'),
-                  ),
-                  if (predictionsEnabled)
-                    const ButtonSegment(
-                      value: _StatsSection.rankings,
-                      label: Text('Prono'),
-                    ),
-                ],
-                selected: {section},
-                onSelectionChanged: (value) {
-                  setState(() => _section = value.first);
-                },
-              );
-              // Même rangée Actuelle / Précédente / Toutes pour les trois
-              // onglets.
-              final periods = _PeriodTabs(
-                period: _period,
-                padding: oneRow ? EdgeInsets.zero : null,
-                onChanged: (value) => setState(() => _period = value),
-              );
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.screenGutter,
-                      AppSpacing.contentGap,
-                      AppSpacing.screenGutter,
-                      AppSpacing.contentGap,
-                    ),
-                    child: oneRow
-                        ? Row(
-                            children: [
-                              Expanded(child: sections),
-                              const SizedBox(width: AppSpacing.sectionGap),
-                              Expanded(child: periods),
-                            ],
-                          )
-                        : sections,
-                  ),
-                  if (!oneRow) periods,
-                  Expanded(
-                    key: ValueKey<int>(_resetGeneration),
-                    child: switch (section) {
-                      _StatsSection.rankings => RankingsPanel(period: _period),
-                      _StatsSection.players =>
-                        _PlayersPanel(period: _period, short: short),
-                      _StatsSection.team =>
-                        TeamStatisticsPanel(period: _period),
-                    },
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
-    );
+    return _nuit(context, section, predictionsEnabled);
   }
 }
 
@@ -307,7 +223,7 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
 
     refreshStatisticsWhenOnline(ref, statisticsPeriodProvider(widget.period));
     final offline = watchStatisticsOffline(ref);
-    if (NouveauDesign.actif && !async.hasValue) {
+    if (!async.hasValue) {
       return SliverToBoxAdapter(
         child: statistiquesAbsentesNuit(async, offline, _refresh),
       );
@@ -340,19 +256,12 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
           final message = widget.period == StatisticsPeriod.previous
               ? 'Aucune statistique pour la saison précédente.'
               : 'Les stats apparaîtront après le premier match validé.';
-          if (NouveauDesign.actif) {
-            return SliverToBoxAdapter(
-              child: NuitSeule(
-                icone: NuitIcones.barChart,
-                titre: title,
-                texte: message,
-              ),
-            );
-          }
-          return _Message(
-            title: title,
-            message: message,
-            onRefresh: _refresh,
+          return SliverToBoxAdapter(
+            child: NuitSeule(
+              icone: NuitIcones.barChart,
+              titre: title,
+              texte: message,
+            ),
           );
         }
 
@@ -380,92 +289,18 @@ class _PlayersPanelState extends ConsumerState<_PlayersPanel> {
               : (player) => _value(sort, player),
         );
         final assistsTracked = statisticsShowsAssistsColumn(data);
-        if (NouveauDesign.actif) {
-          return _TableauNuit(
-            joueurs: players,
-            rangs: ranks,
-            moi: currentProfileId,
-            passesSuivies: assistsTracked,
-            // Sans tri, la liste est rangée par matchs joués.
-            tri: sort ?? _PlayerStatCol.played,
-            surTri: (column) {
-              _sort ??= _PlayerStatCol.played;
-              _onSort(column);
-            },
-            valeur: _value,
-          );
-        }
-
-        // Petit écran (375 px) : la colonne des noms prenait 216 px et ne
-        // laissait voir que 2 colonnes de chiffres sur 8. On la borne (le nom
-        // se coupe proprement) et on resserre les colonnes pour en montrer
-        // davantage ; le reste se découvre en glissant (flèche au bord).
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final narrow = screenWidth < 600;
-        // Téléphone : les 8 colonnes (J B PD CS HDM G N P) doivent tenir sans
-        // défilement ; le nom se coupe plutôt que de pousser des colonnes hors
-        // écran.
-        final columnWidth = narrow ? 38.0 : _playerColumnWidth;
-        final fullPinnedWidth = pfTablePinnedWidthForNames(
-          context,
-          players.map(
-            (player) => capitalizePersonName(player.playerName),
-          ),
-          trailingWidth: _playerBadgeSize,
-          trailingGap: nameWithBadgesGap,
-        );
-        final pinnedWidth = fullPinnedWidth;
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.contentGap,
-            AppSpacing.screenGutter,
-            widget.short ? AppSpacing.contentGap : 32,
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: StickyHeaderTableCard(
-                  onRefresh: _refresh,
-                  pinnedWidth: pinnedWidth,
-                  minWidth: pinnedWidth +
-                      (_playerColumnCountWithoutAssists + 1) * columnWidth,
-                  pinnedHeader: const _PlayersPinnedHeader(),
-                  scrollableHeader: _PlayersScrollableHeader(
-                    sort: sort,
-                    descending: _descending,
-                    onSort: _onSort,
-                    showsAssists: true,
-                  ),
-                  rows: [
-                    for (var index = 0; index < players.length; index++)
-                      _playersRow(
-                        context,
-                        rank: ranks[index],
-                        player: players[index],
-                        isCurrentUser: currentProfileId != null &&
-                            players[index].profileId == currentProfileId,
-                        showsAssists: true,
-                        assistsTracked: assistsTracked,
-                        shaded: index.isOdd,
-                      ),
-                  ],
-                ),
-              ),
-              if (!widget.short)
-                Padding(
-                  key: const ValueKey('stats-columns-legend'),
-                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                  child: Text(
-                    _playerColumnsLegend(showsAssists: true),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
-                  ),
-                ),
-            ],
-          ),
+        return _TableauNuit(
+          joueurs: players,
+          rangs: ranks,
+          moi: currentProfileId,
+          passesSuivies: assistsTracked,
+          // Sans tri, la liste est rangée par matchs joués.
+          tri: sort ?? _PlayerStatCol.played,
+          surTri: (column) {
+            _sort ??= _PlayerStatCol.played;
+            _onSort(column);
+          },
+          valeur: _value,
         );
       },
     );

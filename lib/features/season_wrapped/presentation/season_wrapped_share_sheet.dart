@@ -219,52 +219,15 @@ class SeasonWrappedFullShareSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return ColoredBox(
-        color: NuitCouleurs.sol,
-        child: SizedBox(
-          width: kSeasonWrappedShareWidth,
-          child: FicheAnneeNuit(
-            wrapped: wrapped,
-            playerName: playerName,
-            statsMask: statsMask,
-          ),
+    return ColoredBox(
+      color: NuitCouleurs.sol,
+      child: SizedBox(
+        width: kSeasonWrappedShareWidth,
+        child: FicheAnneeNuit(
+          wrapped: wrapped,
+          playerName: playerName,
+          statsMask: statsMask,
         ),
-      );
-    }
-    const skin = WrappedSkin.night;
-
-    return _ShareFrame(
-      height: kSeasonWrappedFullShareHeight,
-      skin: skin,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _ShareHeader(
-            skin: skin,
-            seasonName: wrapped.seasonName,
-            title: 'Mon année',
-          ),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, stat)
-                    in wrapped.ficheStatsForMask(statsMask).indexed)
-                  WrappedRecapLine(
-                    stat: stat,
-                    skin: skin,
-                    dense: true,
-                    size: 14,
-                    highlighted: i.isOdd,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          _ShareSignature(skin: skin, playerName: playerName),
-        ],
       ),
     );
   }

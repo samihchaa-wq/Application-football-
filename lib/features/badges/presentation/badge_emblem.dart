@@ -137,7 +137,7 @@ class BadgeEmblem extends StatelessWidget {
         (sourceUrl != null && sourceUrl.isNotEmpty);
     // Le nouveau design change l'écriture des écrans, pas celle des badges.
     final body = DefaultTextStyle.merge(
-      style: TextStyle(fontFamily: NouveauDesign.actif ? 'Roboto' : null),
+      style: TextStyle(fontFamily: 'Roboto'),
       child: BadgeEmblemBody(
         size: size,
         base: base,

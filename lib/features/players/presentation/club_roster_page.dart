@@ -29,28 +29,7 @@ class ClubRosterPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final seasonAsync = ref.watch(openSeasonIdProvider);
-    if (NouveauDesign.actif) return _RosterNuit(saison: seasonAsync);
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Effectif')),
-      body: seasonAsync.when(
-        loading: () => const Padding(
-          padding: EdgeInsets.all(16),
-          child: PfSkeleton.rows(itemCount: 8),
-        ),
-        error: (error, _) => PfErrorRetry(
-          message: humanizeError(error),
-          onRetry: () => ref.invalidate(openSeasonIdProvider),
-        ),
-        data: (seasonId) => seasonId == null
-            ? const Center(
-                child: PfEmptyState(
-                  icon: Icons.calendar_month_outlined,
-                  title: 'Aucune saison ouverte',
-                ),
-              )
-            : _RosterList(seasonId: seasonId),
-      ),
-    );
+    return _RosterNuit(saison: seasonAsync);
   }
 }
 

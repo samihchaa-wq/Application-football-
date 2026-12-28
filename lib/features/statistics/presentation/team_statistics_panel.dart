@@ -37,70 +37,10 @@ class TeamStatisticsPanel extends ConsumerWidget {
 
     refreshStatisticsWhenOnline(ref, teamStatisticsPeriodProvider(period));
     final offline = watchStatisticsOffline(ref);
-    if (NouveauDesign.actif) {
-      final s = dataAsync.valueOrNull;
-      return s == null
-          ? statistiquesAbsentesNuit(dataAsync, offline, refresh)
-          : _EquipeNuit(s, derniers: period == StatisticsPeriod.current);
-    }
-    const offlineText = '$statisticsOfflineTitle. $statisticsOfflineMessage';
-
-    return dataAsync.when(
-      loading: () => offline
-          ? _ScrollableMessage(message: offlineText, onRefresh: refresh)
-          : const Center(child: PfProgressIndicator()),
-      error: (error, _) => _ScrollableMessage(
-        message: offline ? offlineText : humanizeError(error),
-        onRefresh: refresh,
-        onRetry: offline ? null : refresh,
-      ),
-      data: (statistics) => RefreshIndicator(
-        onRefresh: refresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.contentGap,
-            AppSpacing.screenGutter,
-            36,
-          ),
-          children: [
-            const _TeamSectionTitle('Bilan'),
-            const SizedBox(height: 10),
-            _TeamResultsCard(
-              statistics: statistics,
-              recentResults: period == StatisticsPeriod.current
-                  ? statistics.recentResults
-                  : const [],
-            ),
-            const SizedBox(height: AppSpacing.sectionGap),
-            const _TeamSectionTitle('Buts'),
-            const SizedBox(height: 10),
-            _TeamGoalsCard(statistics: statistics),
-            if (statistics.scoreMarginDistribution.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.sectionGap),
-              const _TeamSectionTitle('Écart de score'),
-              const SizedBox(height: 3),
-              Text(
-                'Nombre de matchs selon l’écart de buts final',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w400,
-                    ),
-              ),
-              const SizedBox(height: 10),
-              _ScoreMarginCard(
-                distribution: statistics.scoreMarginDistribution,
-              ),
-            ],
-            const SizedBox(height: AppSpacing.sectionGap),
-            const _TeamSectionTitle('Séries'),
-            const SizedBox(height: 10),
-            _TeamStreaksSection(statistics: statistics),
-          ],
-        ),
-      ),
-    );
+    final s = dataAsync.valueOrNull;
+    return s == null
+        ? statistiquesAbsentesNuit(dataAsync, offline, refresh)
+        : _EquipeNuit(s, derniers: period == StatisticsPeriod.current);
   }
 }
 

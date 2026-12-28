@@ -88,7 +88,7 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
         if (!mounted || rowContext == null) return;
         Scrollable.ensureVisible(
           rowContext,
-          alignment: NouveauDesign.actif ? .6 : .4,
+          alignment: .6,
         );
       });
     });
@@ -97,72 +97,32 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
   @override
   Widget build(BuildContext context) {
     final stat = widget.stat;
-    if (NouveauDesign.actif) {
-      if (stat == null) {
-        return const NuitPage(
-          titre: 'Classement',
-          centre: true,
-          enfants: [_unknownStat],
-        );
-      }
-      return PlayerCardLinkScope(
-        enabled: true,
-        child: NuitPage(
-          titre: stat.fullLabel,
-          surTire: _refresh,
-          defilement: _scroll,
-          enfants: [
-            NuitOnglets(
-              nom: 'Période',
-              choix: const [
-                (StatisticsPeriod.current, 'Saison'),
-                (StatisticsPeriod.previous, 'Précédente'),
-                (StatisticsPeriod.allTime, 'Carrière'),
-              ],
-              valeur: _period,
-              onChange: (value) => setState(() => _period = value),
-            ),
-            _table(context, stat),
-          ],
-        ),
+    if (stat == null) {
+      return const NuitPage(
+        titre: 'Classement',
+        centre: true,
+        enfants: [_unknownStat],
       );
     }
-    return Scaffold(
-      appBar: PfAppBar(title: Text(stat?.label ?? 'Classement')),
-      // Comme dans le module Statistiques : badges à côté des noms, et un nom
-      // touché ouvre la fiche du joueur.
-      body: BadgeDisplayScope(
-        showBadges: true,
-        child: PlayerCardLinkScope(
-          enabled: true,
-          child: stat == null
-              ? _unknownStat
-              : Column(
-                  children: [
-                    const SizedBox(height: AppSpacing.contentGap),
-                    PfSecondaryTabs<StatisticsPeriod>(
-                      segments: const [
-                        ButtonSegment(
-                          value: StatisticsPeriod.current,
-                          label: Text('Saison'),
-                        ),
-                        ButtonSegment(
-                          value: StatisticsPeriod.previous,
-                          label: Text('Précédente'),
-                        ),
-                        ButtonSegment(
-                          value: StatisticsPeriod.allTime,
-                          label: Text('Carrière'),
-                        ),
-                      ],
-                      selected: {_period},
-                      onSelectionChanged: (value) =>
-                          setState(() => _period = value.first),
-                    ),
-                    Expanded(child: _table(context, stat)),
-                  ],
-                ),
-        ),
+    return PlayerCardLinkScope(
+      enabled: true,
+      child: NuitPage(
+        titre: stat.fullLabel,
+        surTire: _refresh,
+        defilement: _scroll,
+        enfants: [
+          NuitOnglets(
+            nom: 'Période',
+            choix: const [
+              (StatisticsPeriod.current, 'Saison'),
+              (StatisticsPeriod.previous, 'Précédente'),
+              (StatisticsPeriod.allTime, 'Carrière'),
+            ],
+            valeur: _period,
+            onChange: (value) => setState(() => _period = value),
+          ),
+          _table(context, stat),
+        ],
       ),
     );
   }
@@ -180,12 +140,7 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
         : null;
 
     return async.when(
-      loading: () => NouveauDesign.actif
-          ? const NuitSeule.attend()
-          : Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-              child: PfSkeleton.rows(itemCount: 7),
-            ),
+      loading: () => const NuitSeule.attend(),
       error: (error, _) => _Message(
         title: 'Classement indisponible',
         message: humanizeError(error),
@@ -221,64 +176,12 @@ class _PlayerStatRankingPageState extends ConsumerState<PlayerStatRankingPage> {
             : entries.indexWhere((e) => isPlayerOfCard(e.player, key));
         if (highlighted >= 0) _scrollToHighlighted(highlighted);
 
-        if (NouveauDesign.actif) {
-          return _ClassementNuit(
-            lignes: entries,
-            stat: stat,
-            mini: minMatches,
-            moi: highlighted,
-            cleMoi: _highlightedRow,
-          );
-        }
-
-        // Le classement des moyennes s'arrête aux joueurs assez présents ; les
-        // autres suivent, sous une ligne qui l'explique.
-        final firstUnranked = entries.indexWhere((e) => !e.isRanked);
-        final showsMatches = stat != PlayerStat.matches;
-        final columns = showsMatches ? 2 : 1;
-
-        final pinnedWidth = pfTablePinnedWidthForNames(
-          context,
-          entries.map((e) => capitalizePersonName(e.player.playerName)),
-          trailingWidth: statisticsBadgeSize,
-          trailingGap: nameWithBadgesGap,
-        );
-
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            AppSpacing.contentGap,
-            AppSpacing.screenGutter,
-            32,
-          ),
-          child: StickyHeaderTableCard(
-            controller: _scroll,
-            onRefresh: _refresh,
-            pinnedWidth: pinnedWidth,
-            minWidth: pinnedWidth + columns * _columnWidth,
-            pinnedHeader: const SizedBox.shrink(),
-            scrollableHeader: Padding(
-              padding: pfTableScrollableHeaderPadding,
-              child: Row(
-                children: [
-                  _HeaderCell(stat.columnLabel, active: true),
-                  if (showsMatches) _HeaderCell(PlayerStat.matches.columnLabel),
-                ],
-              ),
-            ),
-            rows: [
-              for (var i = 0; i < entries.length; i++) ...[
-                if (i == firstUnranked) _unrankedSeparator(context, minMatches),
-                _row(
-                  context,
-                  entry: entries[i],
-                  stat: stat,
-                  showsMatches: showsMatches,
-                  highlightKey: i == highlighted ? _highlightedRow : null,
-                ),
-              ],
-            ],
-          ),
+        return _ClassementNuit(
+          lignes: entries,
+          stat: stat,
+          mini: minMatches,
+          moi: highlighted,
+          cleMoi: _highlightedRow,
         );
       },
     );
@@ -434,33 +337,10 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitSeule(
-        icone: NuitIcones.barChart,
-        titre: title,
-        texte: message,
-      );
-    }
-    final list = ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenGutter,
-        AppSpacing.sectionGap,
-        AppSpacing.screenGutter,
-        32,
-      ),
-      children: [
-        Card(
-          child: PfEmptyState(
-            icon: Icons.bar_chart_outlined,
-            title: title,
-            message: message,
-          ),
-        ),
-      ],
+    return NuitSeule(
+      icone: NuitIcones.barChart,
+      titre: title,
+      texte: message,
     );
-    final onRefresh = this.onRefresh;
-    if (onRefresh == null) return list;
-    return RefreshIndicator(onRefresh: onRefresh, child: list);
   }
 }
