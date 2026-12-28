@@ -1,5 +1,6 @@
-// Licences et dépenses de la saison, avec les données de la maquette
-// (docs/refonte/ecrans/licences).
+// Les dépenses de la saison, avec les données de la maquette
+// (docs/refonte/ecrans/licences). La licence y est une dépense comme les
+// autres : le club l'ajoute s'il la veut (décidé le 28 décembre 2026).
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide LicensePage;
@@ -44,6 +45,7 @@ class _Depot implements LicenseRepository {
   @override
   Future<List<LicenseExpense>> fetchExpenses(String seasonId) async => [
         if (depenses) ...const [
+          LicenseExpense(id: 'e0', label: 'Licence'),
           LicenseExpense(id: 'e1', label: 'Survêtement'),
           LicenseExpense(id: 'e2', label: 'Repas de fin de saison'),
         ],
@@ -52,8 +54,8 @@ class _Depot implements LicenseRepository {
   Future<SeasonLicenses> fetchSeason(String seasonId) async {
     final tous = {for (final j in _joueurs) j.id};
     return SeasonLicenses(
-      licensePaid: tousPaye ? tous : const {'1', '2', '4', '5', '7', '8'},
       expensePaid: {
+        'e0': tousPaye ? tous : const {'1', '2', '4', '5', '7', '8'},
         'e1': tousPaye ? tous : const {'1', '2', '5', '8'},
         'e2': tousPaye ? tous : const {'1', '5'},
       },
@@ -102,7 +104,7 @@ void main() {
         await photo(t, 'licences-impayes$suite');
       }
       await ouvre(t, depot: _Depot(depenses: false), hauteur: h);
-      await photo(t, 'licences-licence-seule$suite');
+      await photo(t, 'licences-aucune$suite');
     }
     await ouvre(t, joueurs: []);
     await photo(t, 'licences-vide');
