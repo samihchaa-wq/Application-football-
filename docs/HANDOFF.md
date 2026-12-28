@@ -17,8 +17,18 @@
 4. Trois essais dans d'autres conversations d'IA (faux hacker, fausse foule, touche-à-tout), sur une copie locale avec de faux clubs : [consignes](essais/README.md). Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne.
 5. Le tour des sites qui servent à l'appli : regarder et proposer, ne rien changer ni acheter sans accord.
 6. Supprimer l'ancien design, quand tout va bien depuis quelques semaines : c'est le seul retour en arrière.
-7. Adapter l'appli aux ordinateurs.
+7. Adapter l'appli aux ordinateurs. Avancé à la demande de Samih : voir juste en dessous.
 8. La page vitrine, en dernier.
+
+## Ordinateurs et tablettes (28 décembre 2026, branche `claude/inspiring-fermat-7rbkmt`)
+
+**Demande de Samih** : une vraie mise en page sur grand écran, sans rien changer au téléphone. Proposition en images acceptée (« ok, code la proposition sur tous les écrans »). Une seule PR, à fusionner seulement quand Samih écrit « fusionne ».
+
+- **Règle** : dans `AGENTS.md`, partie Interface. Mesures dans `lib/core/nuit/nuit_place.dart`.
+- **Fait** : menu à gauche, deux colonnes sur la fiche de match (compo, live, effectif, compte rendu), calendrier, stats, paramètres et formulaires ; fenêtres au milieu ; survol ; à la souris un joueur se glisse tout de suite (au doigt, toujours l'appui long) ; Échap ferme les fenêtres, le récap et la cérémonie.
+- **Vérifié sur une copie locale avec un faux club** : 768, 1180, 1280, 1440 et 1920 de large, live complet à la souris, fenêtre rétrécie puis agrandie pendant un live. Les 557 photos du téléphone sont identiques avant et après.
+- **Pas vérifié** : une vraie tablette, Safari et Firefox.
+- L'ancien design n'est pas adapté : un club remis à l'ancien garde l'agrandissement d'avant.
 
 ## Grand tri du 28 décembre
 
