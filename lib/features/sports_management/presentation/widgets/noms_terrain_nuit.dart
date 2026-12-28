@@ -131,21 +131,21 @@ void rangeNoms(
         for (final d in const [0, 1])
           [
             for (final (l, haut) in [
-              if (b.buts != null) (wb, c - rayon - 6),
-              if (b.passes != null) (wp, c + rayon - 19),
+              if (b.buts != null) (wb, c - rayon),
+              if (b.passes != null) (wp, c + rayon - 17),
             ])
               d == 1
                   ? Rect.fromLTRB(
                       x + b.ecart - 2,
                       haut,
                       x + b.ecart + math.min(l, 30),
-                      haut + 22,
+                      haut + 17,
                     )
                   : Rect.fromLTRB(
                       x - b.ecart - l,
                       haut,
                       x - b.ecart + 2,
-                      haut + 22,
+                      haut + 17,
                     ),
             if (b.couronne)
               Rect.fromLTRB(x - 14, c - rayon - 15, x + 14, c - rayon + 4),
@@ -189,14 +189,7 @@ void rangeNoms(
     final y = seuls
         ? c - b._h / 2 - f.monte
         : f.dessus
-            ? c -
-                b._h -
-                rayon -
-                (b.couronne
-                    ? 17
-                    : b.buts != null
-                        ? 8
-                        : 3)
+            ? c - b._h - rayon - (b.couronne ? 17 : 3)
             : c + rayon + 3 - f.monte;
     b
       .._y = math.max(

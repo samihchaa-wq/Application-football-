@@ -42,7 +42,7 @@ enum PlayerStat {
 
   /// L'en-tête de colonne en toutes lettres (nouveau design).
   String get fullColumnLabel => switch (this) {
-        PlayerStat.assists => 'Passes',
+        PlayerStat.assists => 'Passes décisives',
         PlayerStat.manOfTheMatch => 'Fois',
         PlayerStat.goalsPerMatch => 'Buts',
         _ => label,

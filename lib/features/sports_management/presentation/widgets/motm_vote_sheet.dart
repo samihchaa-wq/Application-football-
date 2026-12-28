@@ -512,7 +512,7 @@ class _VoteNuit extends StatelessWidget {
           children: [
             dessin,
             const SizedBox(width: 6),
-            Text(texte, style: NuitTexte.petit),
+            Flexible(child: Text(texte, style: NuitTexte.petit)),
           ],
         );
     return Wrap(
@@ -528,7 +528,11 @@ class _VoteNuit extends StatelessWidget {
         if (c.assists > 0)
           fait(
             const DessinMatchNuit.crampon(),
-            AppFormats.counted(c.assists, 'passe'),
+            AppFormats.counted(
+              c.assists,
+              'passe décisive',
+              'passes décisives',
+            ),
           ),
       ],
     );

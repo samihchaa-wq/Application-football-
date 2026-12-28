@@ -142,7 +142,7 @@ void main() {
     expect(find.text('29 novembre'), findsOneWidget);
     expect(find.text('Championnat, extérieur'), findsWidgets);
     expect(find.text('2 buts'), findsOneWidget);
-    expect(find.text('1 passe'), findsOneWidget);
+    expect(find.text('1 passe décisive'), findsOneWidget);
     expect(find.text('Aucun badge gagné pour l’instant.'), findsOneWidget);
   });
 

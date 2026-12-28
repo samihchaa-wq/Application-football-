@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -17,12 +18,14 @@ import 'package:petit_filet/features/matches/domain/match_model.dart';
 import 'package:petit_filet/features/matches/presentation/match_details_page.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/admin_match_options_button.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
+import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -245,6 +248,56 @@ void main() {
     }
     expect(t.takeException(), isNull);
     await finDuDelai(t);
+  });
+
+  testWidgets('le score reste à l’échelle des noms des équipes', (t) async {
+    await ouvre(t, _reglages());
+    double taille(Finder f) => t.widget<Text>(f).style!.fontSize!;
+    final entete = find.byType(MatchDetailHeaderCard);
+    final score = find.descendant(of: entete, matching: find.text('3'));
+    expect(score, findsOneWidget);
+    expect(taille(score), lessThanOrEqualTo(28));
+    await finDuDelai(t);
+  });
+
+  testWidgets('ballon et crampons : petits, l’un au-dessus de l’autre',
+      (t) async {
+    final compo = _compo();
+    for (final banc in [false, true]) {
+      for (final aDroite in [false, true]) {
+        for (final (buts, passes) in [(1, 1), (2, 1), (1, 3), (5, 2)]) {
+          final e = compo.entries.first.copyWith(goals: buts, assists: passes);
+          await t.pumpWidget(_appli(
+            Center(
+              child: SizedBox.square(
+                dimension: 200,
+                child: Stack(
+                  children: ReperesNuit.autour(
+                    e,
+                    const Offset(100, 100),
+                    40,
+                    aDroite: aDroite,
+                    banc: banc,
+                  ),
+                ),
+              ),
+            ),
+            const [],
+          ));
+          await t.pumpAndSettle();
+          Rect dessin(String quoi) => t.getRect(find.descendant(
+                of: find.byKey(ValueKey('$quoi-${e.participantId}')),
+                matching: find.byType(DessinNuit),
+              ));
+          final ballon = dessin('buts');
+          final crampons = dessin('passes');
+          expect(ballon.center.dx, moreOrLessEquals(crampons.center.dx));
+          expect(ballon.height, lessThanOrEqualTo(15));
+          expect(crampons.height, lessThanOrEqualTo(15));
+          expect(ballon.bottom, lessThan(crampons.top));
+        }
+      }
+    }
   });
 
   testWidgets('vote ouvert : le bouton rouge, sans classement', (t) async {

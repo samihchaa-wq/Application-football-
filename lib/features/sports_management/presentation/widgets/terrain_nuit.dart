@@ -476,8 +476,8 @@ class TerrainNuit extends StatelessWidget {
       centre: centre,
       uneLigne: un,
       deuxLignes: deux,
-      buts: ReperesNuit.largeur(21, e.goals),
-      passes: ReperesNuit.largeur(28, e.assists),
+      buts: ReperesNuit.largeur(e.goals),
+      passes: ReperesNuit.largeur(e.assists),
       couronne: e.isMotm,
       passage: live?.passages[e.participantId] == null
           ? null

@@ -11,10 +11,15 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 abstract final class ReperesNuit {
   static const noir = Color(0xFF0B1210);
 
+  /// La même case pour le ballon et la chaussure : l'un au-dessus de l'autre,
+  /// ils sont alignés, et leurs nombres aussi.
+  static const haut = 15.0;
+  static const large = haut * 52 / 38;
+
   /// La place d'un repère, avec son nombre au-delà de un. Rien à montrer :
   /// null.
-  static double? largeur(double dessin, int nombre) =>
-      nombre == 0 ? null : dessin + (nombre > 1 ? 9 : 0);
+  static double? largeur(int nombre) =>
+      nombre == 0 ? null : large + (nombre > 1 ? 8 : 0);
 
   /// Les mots que lit un lecteur d'écran.
   static List<String> dit(MatchCompositionEntry e) => [
@@ -35,10 +40,10 @@ abstract final class ReperesNuit {
     bool aDroite = false,
     bool banc = false,
   }) {
-    final haut = centre.dy - taille / 2;
+    final cime = centre.dy - taille / 2;
     final ecart = e.isMotm ? 14.0 : 11.0;
 
-    Widget repere(double top, double ecart, int nombre, {required bool but}) {
+    Widget repere(double top, int nombre, {required bool but}) {
       final repere = _Rebond(
         nombre: nombre,
         tour: but || e.goals == 0 ? tour : tour + 1,
@@ -49,7 +54,7 @@ abstract final class ReperesNuit {
         top: top,
         left: aDroite ? centre.dx + ecart : centre.dx - ecart - 60,
         width: 60,
-        height: 20.5,
+        height: haut,
         child: IgnorePointer(
           child: Align(
             alignment: aDroite ? Alignment.centerLeft : Alignment.centerRight,
@@ -64,18 +69,13 @@ abstract final class ReperesNuit {
     }
 
     return [
-      repere(haut - (e.isMotm && !banc ? 2 : 5), ecart, e.goals, but: true),
-      repere(
-        haut + taille - (banc ? 19 : 18),
-        banc && e.assists > 1 ? 7 : ecart,
-        e.assists,
-        but: false,
-      ),
+      repere(cime + 1, e.goals, but: true),
+      repere(cime + taille - haut - 1, e.assists, but: false),
       if (e.isMotm)
         Positioned(
           key: ValueKey('couronne-${e.participantId}'),
           left: centre.dx - taille * .375,
-          top: haut - taille * .4,
+          top: cime - taille * .4,
           child: IgnorePointer(child: CouronneNuit(hauteur: taille * .6)),
         ),
     ];
@@ -153,7 +153,7 @@ class _Rebond extends StatefulWidget {
   State<_Rebond> createState() => _RebondState();
 }
 
-class _RebondState extends State<_Rebond> with SingleTickerProviderStateMixin {
+class _RebondState extends State<_Rebond> with TickerProviderStateMixin {
   static const _duree = 900;
   static final _chute = _Chute(
     const [30, 20, 20, 14, 16],
@@ -247,15 +247,23 @@ class _Repere extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dessin = but
-        ? const DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: ReperesNuit.noir, spreadRadius: 1)],
-            ),
-            child: DessinNuit.ballon(hauteur: 20),
-          )
-        : const DessinNuit.chaussure(hauteur: 20.5);
+    final dessin = SizedBox(
+      width: ReperesNuit.large,
+      height: ReperesNuit.haut,
+      child: Center(
+        child: but
+            ? const DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(color: ReperesNuit.noir, spreadRadius: 1),
+                  ],
+                ),
+                child: DessinNuit.ballon(hauteur: ReperesNuit.haut),
+              )
+            : const DessinNuit.chaussure(hauteur: ReperesNuit.haut),
+      ),
+    );
     if (nombre < 2) return ExcludeSemantics(child: dessin);
     // Un dessin, pas un texte à lire : il garde la taille des deux autres.
     Widget chiffre(TextStyle style) => Text(
@@ -263,14 +271,14 @@ class _Repere extends StatelessWidget {
           textScaler: TextScaler.noScaling,
           style: style,
         );
-    final style = NuitTexte.texte.enFort.copyWith(height: 20 / 18);
+    final style = NuitTexte.petit.enFort.copyWith(height: 1);
     final compte = Stack(
       children: [
         chiffre(
           style.copyWith(
             foreground: Paint()
               ..style = PaintingStyle.stroke
-              ..strokeWidth = 4
+              ..strokeWidth = 3
               ..strokeJoin = StrokeJoin.round
               ..color = ReperesNuit.noir,
           ),
@@ -278,14 +286,10 @@ class _Repere extends StatelessWidget {
         chiffre(style.copyWith(color: Colors.white)),
       ],
     );
-    // À droite, la chaussure a sa pointe du côté libre : le nombre monte.
-    final pose = aDroite && !but
-        ? Transform.translate(offset: const Offset(-10, -13), child: compte)
-        : compte;
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        children: aDroite ? [dessin, pose] : [pose, dessin],
+        children: aDroite ? [dessin, compte] : [compte, dessin],
       ),
     );
   }

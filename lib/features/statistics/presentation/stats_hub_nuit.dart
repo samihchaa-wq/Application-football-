@@ -101,7 +101,7 @@ extension _PageNuit on _StatsHubPageState {
 const _colonnesNuit = <(_PlayerStatCol, String, String)>[
   (_PlayerStatCol.played, 'Matchs', 'matchs joués'),
   (_PlayerStatCol.goals, 'Buts', 'buts'),
-  (_PlayerStatCol.assists, 'Passes', 'passes décisives'),
+  (_PlayerStatCol.assists, 'Passes décisives', 'passes décisives'),
   (
     _PlayerStatCol.cleanSheets,
     'Clean sheets',
