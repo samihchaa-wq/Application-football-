@@ -16,8 +16,9 @@
   5. Trois essais dans trois autres conversations d'IA, lancées par Samih avec ChatGPT : un faux hacker, une fausse foule, un touche-à-tout. Toujours sur une copie locale avec de faux clubs, jamais sur l'appli en ligne. Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne. Consignes prêtes, avec la ligne à coller : [essais](essais/README.md).
   6. Le tour des sites qui servent à l'appli, avec l'extension Chrome : regarder et proposer, ne rien changer ni acheter sans accord. Après les essais, pour tout régler en une fois.
   7. AS Grinta et tous les futurs clubs, en une seule fois, dans une deuxième demande de fusion. Demander alors à Samih si les jours ouverts entre la fusion et cet allumage comptent (aujourd'hui : oui).
-  8. Adapter l'appli aux ordinateurs.
-  9. La page vitrine.
+  8. Supprimer l'ancien design, quand tous les clubs sont au nouveau et que tout va bien depuis quelques semaines : c'est le seul retour en arrière. Avant les ordinateurs, pour n'avoir qu'un design à adapter.
+  9. Adapter l'appli aux ordinateurs.
+  10. La page vitrine.
 - **Brésilienne** : la V9 est la version retenue. Samih, le 27 décembre au soir : « elle est très bien comme ça ». Ne pas la retravailler.
 - **Allumage, décidé par Samih** : 1. « Démo 11 » seul, après la fusion et avec son accord, pour tout essayer sur téléphone ; 2. puis **AS Grinta et tous les futurs clubs en une seule fois** (valeur de départ de l'interrupteur et écran de connexion compris). Aujourd'hui un nouveau club et un visiteur non connecté ont encore l'ancien design.
 - **Fusionnée le 28 décembre à 0 h 57** (heure de Paris), sur le « fusionne » de Samih, commit de fusion `5eaaa1f9`. Publication à vérifier, puis étape 2.
