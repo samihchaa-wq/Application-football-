@@ -19,29 +19,14 @@ Future<void> _montre(WidgetTester t, Widget w, {double texte = 1}) =>
     );
 
 void main() {
-  tearDown(() => NouveauDesign.regle(actif: false));
-
-  test('éteint par défaut : couleurs et police ne changent pas', () {
-    NouveauDesign.regle(actif: false);
-    expect(NouveauDesign.actif, isFalse);
-    expect(AppTheme.surface, const Color(0xFF141A22));
-    expect(AppTheme.surfaceHigh, const Color(0xFF1F2733));
-    expect(AppTheme.textFaint, const Color(0xFF93A0AD));
-    expect(AppTheme.displayFont, 'Oswald');
-    expect(AppTheme.radiusMd, 18);
-    expect(AppTheme.cardShadows, isNotEmpty);
-  });
-
-  test('allumé : tout ce qui est partagé prend la nouvelle allure', () {
-    NouveauDesign.regle(actif: true);
+  test('tout ce qui est partagé a la même allure', () {
     expect(AppTheme.surface, NuitTeinte.ardoise.fond);
     expect(AppTheme.displayFont, NuitTexte.police);
     expect(AppTheme.cardShadows, isEmpty);
     expect(AppTheme.light.textTheme.bodyLarge?.fontFamily, NuitTexte.police);
   });
 
-  testWidgets('une question garde le même appel dans les deux dessins',
-      (t) async {
+  testWidgets('une question prend la boîte de la maquette', (t) async {
     const question = Scaffold(
       body: PfDialogue(
         title: Text('Supprimer ?'),
@@ -49,12 +34,6 @@ void main() {
         actions: [Text('Annuler'), Text('Supprimer')],
       ),
     );
-    NouveauDesign.regle(actif: false);
-    await _montre(t, question);
-    expect(find.byType(AlertDialog), findsOneWidget);
-    // L'appli entière repart de zéro quand l'interrupteur bouge.
-    await t.pumpWidget(const SizedBox());
-    NouveauDesign.regle(actif: true);
     await _montre(t, question);
     expect(find.byType(AlertDialog), findsNothing);
     for (final mot in ['Supprimer ?', 'Pour de bon.', 'Annuler', 'Supprimer']) {
@@ -64,7 +43,6 @@ void main() {
 
   testWidgets('texte très agrandi : les deux boutons passent l’un sous l’autre',
       (t) async {
-    NouveauDesign.regle(actif: true);
     const duo = Scaffold(body: NuitDuo(Text('Fermer'), Text('Enregistrer')));
     await _montre(t, duo);
     expect(t.getTopLeft(find.text('Fermer')).dy,
@@ -75,7 +53,6 @@ void main() {
   });
 
   testWidgets('le mois : un jour hors limites ne se choisit pas', (t) async {
-    NouveauDesign.regle(actif: true);
     DateTime? choisi;
     await _montre(
       t,
@@ -103,7 +80,6 @@ void main() {
   });
 
   testWidgets('le menu dit quel onglet est ouvert', (t) async {
-    NouveauDesign.regle(actif: true);
     final touches = <int>[];
     await _montre(
       t,

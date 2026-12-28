@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(copied, 'joueurtest');
     expect(find.text('Identifiant copié.'), findsOneWidget);
-    expect(find.textContaining('Paramètres → Effectif'), findsOneWidget);
+    expect(find.textContaining('Paramètres, Effectif'), findsOneWidget);
     // Le créateur d'un club reçoit toujours son identifiant par e-mail : seul
     // un identifiant différent signale un ancien compte.
     expect(find.textContaining('identifiant différent'), findsOneWidget);
@@ -73,7 +73,7 @@ void main() {
     expect(find.textContaining('Copie impossible'), findsOneWidget);
     expect(find.byType(SelectableText), findsOneWidget);
     expect(find.textContaining('en attente'), findsOneWidget);
-    expect(find.textContaining('Paramètres → Effectif'), findsNothing);
+    expect(find.textContaining('Paramètres, Effectif'), findsNothing);
   });
 
   testWidgets('confirmation défilante sur petit écran et texte agrandi',
@@ -85,9 +85,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openDialog(tester);
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Compris'));
-    await tester.tap(find.text('Compris'));
+    await tester.ensureVisible(find.text('Se connecter'));
+    await tester.tap(find.text('Se connecter'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(RegistrationSuccessDialog), findsNothing);
   });
 }

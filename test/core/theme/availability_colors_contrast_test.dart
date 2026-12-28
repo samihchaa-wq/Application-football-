@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,42 +16,25 @@ double _contrast(Color foreground, Color background) {
 /// Seuil WCAG AA pour du texte courant.
 const double _minimumContrast = 4.5;
 
-final Map<String, Color> _availabilityColors = {
-  'Convoqués': AppTheme.availabilityIn,
-  'Liste d’attente': AppTheme.availabilityWaiting,
-  'Absents': AppTheme.availabilityOut,
-  'Sans réponse': AppTheme.availabilityUnknown,
-};
-
 void main() {
-  test('les titres de colonnes de l’effectif restent lisibles', () {
-    final surface = AppTheme.light.colorScheme.surfaceContainer;
-    _availabilityColors.forEach((label, color) {
-      // Fond réel de la colonne : la couleur du groupe posée en très léger
-      // voile sur la surface de la carte, comme dans l’écran Effectif.
-      final background = Color.alphaBlend(
-        color.withValues(alpha: .13),
-        surface,
-      );
-      expect(
-        _contrast(color, background),
-        greaterThanOrEqualTo(_minimumContrast),
-        reason: 'Titre « $label » illisible sur le fond de sa colonne.',
-      );
-    });
-  });
-
-  test('les groupes de disponibilité de la fiche match restent lisibles', () {
-    _availabilityColors.forEach((label, color) {
-      final background = Color.alphaBlend(
-        color.withValues(alpha: .07),
-        AppTheme.surface,
-      );
-      expect(
-        _contrast(color, background),
-        greaterThanOrEqualTo(_minimumContrast),
-        reason: 'Titre « $label » illisible sur le fond de son groupe.',
-      );
-    });
+  test('les titres des groupes de l’effectif restent lisibles', () {
+    // Le nom du groupe est écrit en clair sur le bandeau de sa teinte, et les
+    // joueurs sur son fond.
+    for (final (label, teinte) in [
+      ('Convoqués', NuitTeinte.vert),
+      ('Liste d’attente', NuitTeinte.or),
+      ('Absents', NuitTeinte.bordeaux),
+      ('Sans réponse', NuitTeinte.ardoise),
+    ]) {
+      for (final fond in [teinte.bandeau, teinte.fond]) {
+        for (final texte in [NuitCouleurs.encre, NuitCouleurs.gris]) {
+          expect(
+            _contrast(texte, fond),
+            greaterThanOrEqualTo(_minimumContrast),
+            reason: 'Groupe « $label » illisible.',
+          );
+        }
+      }
+    }
   });
 }

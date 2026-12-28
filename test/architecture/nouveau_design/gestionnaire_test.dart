@@ -323,7 +323,7 @@ Future<dynamic> _rpc(String nom, Map<String, dynamic> p) async => switch (nom) {
           'base_price_cents': 7900,
           'trial_days': 30
         },
-      'platform_list_invoices' when NouveauDesign.actif => [
+      'platform_list_invoices' => [
           for (final (id, n, b, club) in [
             ('f1', null, 'buyer_address', 'FC Hautefeuille'),
             (
@@ -495,30 +495,6 @@ void main() {
       await attends(t);
     }
 
-    if (NouveauDesign.actif) return _nouveau(t, ouvre, touche);
-    await ouvre();
-    await photo(t, 'gest-accueil');
-    await ouvre(3000);
-    await photo(t, 'gest-accueil-long');
-    await ouvre(1500);
-    await touche(find.byIcon(Icons.widgets_outlined));
-    await photo(t, 'gest-services');
-    await touche(find.byKey(const Key('cockpit-service-mail')));
-    await photo(t, 'gest-mails');
-    await touche(find.byIcon(Icons.groups_outlined));
-    await photo(t, 'gest-clubs');
-    await touche(find.byIcon(Icons.warning_amber_outlined));
-    await photo(t, 'gest-risques');
-    await touche(find.byIcon(Icons.more_horiz));
-    await photo(t, 'gest-plus');
-    await touche(find.byKey(const Key('cockpit-more-cash')));
-    await photo(t, 'gest-caisse');
-    await touche(find.byIcon(Icons.more_horiz));
-    await touche(find.byKey(const Key('cockpit-more-settings')));
-    await photo(t, 'gest-reglages');
-    await ouvre(2600);
-    await touche(find.byIcon(Icons.groups_outlined));
-    await touche(find.text('Étoile Sportive de Valbrume-Tilleuls'));
-    await photo(t, 'gest-club');
+    return _nouveau(t, ouvre, touche);
   });
 }

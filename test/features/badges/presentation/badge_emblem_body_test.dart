@@ -1,19 +1,11 @@
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_theme.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
-import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('la taille commune des badges Statistiques reste celle de Prono Matchs',
-      () {
-    expect(statisticsBadgeSize, 46);
-    expect(nameWithBadgesMinimumSize, statisticsBadgeSize);
-  });
-
   testWidgets(
       'illustration et socle gardent la même teinte avec un contraste très net',
       (tester) async {
@@ -373,9 +365,6 @@ void main() {
 
   testWidgets('dans le nouveau design, un badge garde son écriture',
       (tester) async {
-    NouveauDesign.regle(actif: true);
-    addTearDown(() => NouveauDesign.regle(actif: false));
-
     await tester.pumpWidget(
       MaterialApp(
         theme: nuitTheme(const PageTransitionsTheme()),

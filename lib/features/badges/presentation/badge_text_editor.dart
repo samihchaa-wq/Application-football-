@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
@@ -20,26 +19,14 @@ class BadgeTextEditorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void ouvre() => NouveauDesign.actif
-        ? nuitFeuilleLibre<void>(
-            context,
-            contenu: (_) => _BadgeTextDialog(badge: badge),
-          )
-        : showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => _BadgeTextDialog(badge: badge),
-          );
-    if (NouveauDesign.actif) {
-      return NuitLigne(
-        icone: NuitIcones.modifier,
-        nom: 'Nom et descriptif',
-        onTap: ouvre,
-      );
-    }
-    return OutlinedButton(
-      onPressed: ouvre,
-      child: const Text('Texte'),
+    void ouvre() => nuitFeuilleLibre<void>(
+          context,
+          contenu: (_) => _BadgeTextDialog(badge: badge),
+        );
+    return NuitLigne(
+      icone: NuitIcones.modifier,
+      nom: 'Nom et descriptif',
+      onTap: ouvre,
     );
   }
 }
@@ -84,7 +71,7 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
     return !_saving && name.isNotEmpty && changed;
   }
 
-  /// Nouveau design : rien de changé, la feuille se ferme.
+  /// Rien de changé, la feuille se ferme.
   void _valide() {
     if (_name.text.trim().isEmpty) return;
     _canSave ? _save() : Navigator.of(context).pop();
@@ -122,82 +109,41 @@ class _BadgeTextDialogState extends ConsumerState<_BadgeTextDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitCorps(
-        titre: 'Nom et descriptif',
-        contenu: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            NuitChamp(
-              nom: 'Nom',
-              controleur: _name,
-              actif: !_saving,
-              max: _maxNameLength,
-              majuscules: TextCapitalization.sentences,
-              erreur:
-                  _name.text.trim().isEmpty ? 'Donne un nom au badge.' : null,
-            ),
-            const SizedBox(height: 14),
-            NuitChamp(
-              nom: 'Descriptif',
-              controleur: _description,
-              actif: !_saving,
-              grandit: true,
-              max: _maxDescriptionLength,
-              majuscules: TextCapitalization.sentences,
-            ),
-          ],
-        ),
-        bas: NuitDuo(
-          NuitBouton.noir(
-            'Annuler',
-            onTap: _saving ? null : () => Navigator.of(context).pop(),
+    return NuitCorps(
+      titre: 'Nom et descriptif',
+      contenu: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NuitChamp(
+            nom: 'Nom',
+            controleur: _name,
+            actif: !_saving,
+            max: _maxNameLength,
+            majuscules: TextCapitalization.sentences,
+            erreur: _name.text.trim().isEmpty ? 'Donne un nom au badge.' : null,
           ),
-          NuitBouton.rouge(
-            'Enregistrer',
-            occupe: _saving,
-            onTap: _valide,
+          const SizedBox(height: 14),
+          NuitChamp(
+            nom: 'Descriptif',
+            controleur: _description,
+            actif: !_saving,
+            grandit: true,
+            max: _maxDescriptionLength,
+            majuscules: TextCapitalization.sentences,
           ),
+        ],
+      ),
+      bas: NuitDuo(
+        NuitBouton.noir(
+          'Annuler',
+          onTap: _saving ? null : () => Navigator.of(context).pop(),
         ),
-      );
-    }
-    return PfDialogue(
-      title: const Text('Modifier le badge'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _name,
-              enabled: !_saving,
-              autofocus: true,
-              maxLength: _maxNameLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Nom'),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _description,
-              enabled: !_saving,
-              minLines: 2,
-              maxLines: 5,
-              maxLength: _maxDescriptionLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Descriptif'),
-            ),
-          ],
+        NuitBouton.rouge(
+          'Enregistrer',
+          occupe: _saving,
+          onTap: _valide,
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _canSave ? _save : null,
-          child: const Text('Enregistrer'),
-        ),
-      ],
     );
   }
 }

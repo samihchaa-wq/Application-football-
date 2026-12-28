@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/sports_management/data/guest_players_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/guest_player_models.dart';
@@ -19,7 +18,7 @@ void main() {
     expect(find.text('Aucun invité ajouté à ce match.'), findsOneWidget);
     expect(find.text('Léa Test'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Ajouter au match'));
+    await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
 
     expect(guests.added, ['g1']);
@@ -50,7 +49,7 @@ void main() {
 
   testWidgets('aucun match à venir : message clair', (tester) async {
     await _pump(tester, guests: _FakeGuests(), matches: const []);
-    expect(find.text('Aucun match à venir.'), findsOneWidget);
+    expect(find.text('Aucun match à venir'), findsOneWidget);
   });
 
   testWidgets('échec de lecture des matchs : erreur et bouton Réessayer', (
@@ -58,7 +57,7 @@ void main() {
   ) async {
     await _pump(tester, guests: _FakeGuests(), matches: null);
     expect(find.text('Réessayer'), findsOneWidget);
-    expect(find.text('Aucun match à venir.'), findsNothing);
+    expect(find.text('Aucun match à venir'), findsNothing);
   });
 
   testWidgets('adversaire au nom très long : le choix du match ne déborde pas',
@@ -76,7 +75,7 @@ void main() {
       size: const Size(390, 844),
     );
     expect(tester.takeException(), isNull);
-    expect(find.textContaining('10/01'), findsOneWidget);
+    expect(find.textContaining('10 janvier 2027'), findsOneWidget);
   });
 
   testWidgets('échec de l’ajout : message d’erreur, rien n’est ajouté', (
@@ -85,7 +84,7 @@ void main() {
     final guests = _FakeGuests()..failAdd = true;
     await _pump(tester, guests: guests, matches: [_match]);
 
-    await tester.tap(find.byTooltip('Ajouter au match'));
+    await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
 
     expect(find.text('Aucun invité ajouté à ce match.'), findsOneWidget);
@@ -94,9 +93,6 @@ void main() {
   });
 
   group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
     testWidgets('ajoute un habitué, puis en crée un autre', (tester) async {
       final guests = _FakeGuests();
       await _pump(tester, guests: guests, matches: [_match]);

@@ -38,8 +38,8 @@ bool shouldRefocusMatchesAfterRouteReturn({
 int highlightedShellTab({required int branchIndex, required String path}) {
   final match = path.startsWith('/matches/');
   if (branchIndex == 1 && path != '/matches' && !match) return -1;
-  // Nouveau design : un match ouvert depuis l'accueil est dans le calendrier.
-  return match && NouveauDesign.actif ? 1 : branchIndex;
+  // Un match ouvert depuis l'accueil est dans le calendrier.
+  return match ? 1 : branchIndex;
 }
 
 /// Largeur maximale du contenu quand la barre latérale est affichée.
@@ -324,7 +324,7 @@ class _AppShellState extends ConsumerState<AppShell>
         // Peu de hauteur et assez de largeur : navigation sur le côté.
         final shortAndWide =
             constraints.maxHeight < 500 && constraints.maxWidth >= 600;
-        // Nouveau design : le menu passe sur le côté dès qu'il y a la place.
+        // Le menu passe sur le côté dès qu'il y a la place.
         final menuNuit = NuitPlace.grande(constraints.biggest);
         final useRail = menuNuit || constraints.maxWidth >= 840 || shortAndWide;
         final extendRail = constraints.maxWidth >= 1180;
@@ -534,54 +534,10 @@ class ShellBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitMenu(
-        choisi: selectedIndex,
-        stats: showStats,
-        onChange: onSelect,
-      );
-    }
-    return Padding(
-      // Gros boutons avec texte, détachés des bords.
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              flex: 20,
-              child: ShellNavButton(
-                icon: Icons.home_outlined,
-                label: 'Accueil',
-                selected: selectedIndex == 0,
-                onTap: () => onSelect(0),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 25,
-              child: ShellNavButton(
-                icon: Icons.calendar_month_outlined,
-                label: 'Calendrier',
-                selected: selectedIndex == 1,
-                onTap: () => onSelect(1),
-              ),
-            ),
-            if (showStats) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 17,
-                child: ShellNavButton(
-                  icon: Icons.bar_chart_outlined,
-                  label: 'Stats',
-                  selected: selectedIndex == 2,
-                  onTap: () => onSelect(2),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return NuitMenu(
+      choisi: selectedIndex,
+      stats: showStats,
+      onChange: onSelect,
     );
   }
 }

@@ -1,28 +1,21 @@
 import 'dart:async';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
-import 'package:petit_filet/core/widgets/fixture_score.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/home/presentation/home_zone.dart';
-import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 import 'package:petit_filet/core/network/connectivity_service.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
-import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_subscription_notice.dart';
-import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
 import 'package:petit_filet/features/matches/domain/club_start_progress.dart';
@@ -39,8 +32,7 @@ import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.da
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 
 class FakeAuth extends StateNotifier<AuthState> implements AuthController {
-  FakeAuth([AuthState? state])
-      : super(state ?? const AuthState(isLoading: false));
+  FakeAuth() : super(const AuthState(isLoading: false));
   @override
   dynamic noSuchMethod(Invocation i) => null;
 }
@@ -98,23 +90,22 @@ SportMotmVote vote(String state, {bool voted = false}) =>
       'candidates': [cand('Pipo', win: true), cand('Karim')],
     });
 
-ArmoireBadge badge(String name, String emoji, String color, int i) =>
-    ArmoireBadge(
-        def: BadgeDef(
-            code: 'c$i',
-            name: name,
-            description: '',
-            emoji: emoji,
-            imageUrl: null,
-            color: color,
-            family: 'f',
-            kind: 'tier',
-            category: 'saison',
-            metric: null,
-            threshold: null,
-            sortOrder: i),
-        state: BadgeState.validated,
-        awardedAt: DateTime.now().subtract(Duration(days: i)));
+/// « 10 joueurs sur 14 places », sur le bouton Effectif.
+final joueurs = find.bySemanticsLabel(RegExp('10 joueurs sur 14 places'));
+
+/// Le bouton [nom] est-il rouge : à faire maintenant ?
+bool rouge(WidgetTester t, String nom) {
+  final icone = find.descendant(
+    of: find
+        .ancestor(of: find.text(nom), matching: find.byType(NuitAppui))
+        .first,
+    matching: find.byType(Container),
+  );
+  return t.widgetList<Container>(icone).any((c) {
+    final d = c.decoration;
+    return d is BoxDecoration && d.color == NuitCouleurs.rouge;
+  });
+}
 
 Future<void> pumpHome(
   WidgetTester tester,
@@ -125,13 +116,9 @@ Future<void> pumpHome(
   Duration availabilityOpensIn = const Duration(days: -1),
   bool canRespond = true,
   String convocationState = 'published',
-  NotificationHistoryEntry? notification,
-  bool notificationError = false,
   String? matchesError,
   Fake? fake,
   bool predictionSaved = false,
-  Future<PlayerCardDetails> Function()? formDetails,
-  PlayerStatistics? myStats,
   bool admin = false,
   ClubSubscription? subscription,
   Set<ClubModule> modulesOff = const {},
@@ -165,31 +152,7 @@ Future<void> pumpHome(
           ),
         ),
         authControllerProvider.overrideWith(
-          (ref) => FakeAuth(
-            formDetails == null
-                ? null
-                : const AuthState(
-                    isLoading: false,
-                    isAuthenticated: true,
-                    profile: AuthProfile(
-                      id: 'me-id',
-                      firstName: 'Moi',
-                      lastName: '',
-                      role: AuthRole.pronostiqueur,
-                      isGoalkeeper: false,
-                      isActive: true,
-                      mustChangePassword: false,
-                    ),
-                  ),
-          ),
-        ),
-        if (formDetails != null)
-          playerCardDetailsProvider.overrideWith((ref, key) => formDetails()),
-        statisticsPeriodProvider.overrideWith(
-          (ref, period) async => StatisticsPeriodData(
-              period: period,
-              label: 'Saison',
-              players: [if (myStats != null) myStats]),
+          (ref) => FakeAuth(),
         ),
         matchesControllerProvider
             .overrideWith((ref) => fake ?? Fake(matches, error: matchesError)),
@@ -229,10 +192,6 @@ Future<void> pumpHome(
         ),
         matchKitSnapshotProvider.overrideWith((ref, id) async => null),
         avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
-        lastNotificationProvider.overrideWith((ref) async {
-          if (notificationError) throw StateError('x');
-          return notification;
-        }),
         sportMotmVoteProvider.overrideWith((ref, id) async => vote),
         inlineMatchPredictionProvider.overrideWith(
           (ref, id) async => MatchPredictionItem(
@@ -248,13 +207,6 @@ Future<void> pumpHome(
             oddsLoss: 4,
             actualScoreOwn: null,
             actualScoreOpponent: null,
-          ),
-        ),
-        myArmoireProvider.overrideWith(
-          (ref) async => Armoire(
-            validated: [badge('Double HDM', '🏆', '#F97316', 1)],
-            inProgress: const [],
-            locked: const [],
           ),
         ),
       ],
@@ -294,12 +246,10 @@ void main() {
       ],
       vote: vote('closed'),
     );
-    expect(find.text('DERNIER MATCH'), findsOneWidget);
+    expect(find.text('Dernier match'), findsOneWidget);
     expect(find.text(lastAddr), findsOneWidget);
     // À l'extérieur, le score suit l'ordre des noms : eux d'abord.
-    expect(
-        find.byWidgetPredicate((w) => w is FixtureScore && w.text == '0 – 2'),
-        findsOneWidget);
+    expect(find.text('0 – 2'), findsOneWidget);
     expect(find.textContaining('Homme du match'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -313,30 +263,32 @@ void main() {
           'a_venir',
           address: addr),
     ]);
-    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(find.text('Prochain match'), findsOneWidget);
     expect(find.text(addr), findsOneWidget);
-    expect(find.textContaining(RegExp(r'\d{2}:\d{2}')), findsWidgets);
+    expect(find.textContaining(RegExp(r'\d{2}h\d{2}')), findsWidgets);
     expect(find.textContaining('Dans '), findsNothing);
-    expect(find.text('Pronostiquer'), findsOneWidget);
-    expect(find.text('Joueurs 10/14'), findsOneWidget);
+    expect(find.text('Prono'), findsOneWidget);
+    expect(joueurs, findsOneWidget);
   });
 
-  testWidgets('prono déjà enregistré : le bouton propose de le modifier',
+  testWidgets('le bouton Prono reste rouge tant que le prono n’est pas fait',
       (tester) async {
-    await pumpHome(
-      tester,
-      [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
-        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
-            'a_venir'),
-      ],
-      predictionSaved: true,
-    );
-    expect(find.text('Modifier mon prono'), findsOneWidget);
-    expect(find.text('Pronostiquer'), findsNothing);
+    for (final fait in [false, true]) {
+      await pumpHome(
+        tester,
+        [
+          m('2', now.add(const Duration(days: 4)), true, null, null,
+              'TOAC Foot', 'a_venir'),
+        ],
+        predictionSaved: fait,
+      );
+      expect(rouge(tester, 'Info'), isFalse);
+      expect(rouge(tester, 'Prono'), !fait);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
-  testWidgets('pronos pas encore ouverts : pas de bouton Pronostiquer',
+  testWidgets('pronos pas encore ouverts : pas de bouton Prono',
       (tester) async {
     await pumpHome(
       tester,
@@ -347,51 +299,29 @@ void main() {
       ],
       availabilityOpensIn: const Duration(days: 12),
     );
-    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
-    expect(find.text('Pronostiquer'), findsNothing);
-    expect(find.text('Joueurs 10/14'), findsOneWidget);
+    expect(find.text('Prochain match'), findsOneWidget);
+    expect(find.text('Prono'), findsNothing);
+    expect(joueurs, findsOneWidget);
   });
 
-  testWidgets('convocations pas parties : pas de « Joueurs X/N »',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine'),
-        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
-            'a_venir'),
-      ],
-      convocationState: 'draft',
-    );
-    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
-    expect(find.textContaining('Joueurs '), findsNothing);
-    expect(find.text('Pronostiquer'), findsOneWidget);
-  });
-
-  testWidgets('vote ouvert : un petit bouton Voter', (tester) async {
+  testWidgets('vote ouvert : un bouton pour voter', (tester) async {
     await pumpHome(
       tester,
       [m('1', past, true, 1, 1, 'FC Booster', 'termine')],
       vote: vote('open'),
     );
-    expect(find.text('Voter'), findsOneWidget);
+    expect(find.text('Voter pour l’HDM'), findsOneWidget);
     expect(find.text('Pas de match programmé'), findsOneWidget);
   });
 
-  testWidgets('vote et statistiques coupés par le club : l’accueil les cache',
-      (tester) async {
+  testWidgets('vote coupé par le club : l’accueil le cache', (tester) async {
     await pumpHome(
       tester,
       [m('1', past, true, 1, 1, 'FC Booster', 'termine')],
       vote: vote('open'),
-      modulesOff: {ClubModule.manOfTheMatch, ClubModule.statistics},
+      modulesOff: {ClubModule.manOfTheMatch},
     );
-    expect(find.text('Voter'), findsNothing);
-    for (final title in ['DERNIERS BADGES', 'SÉRIE EN COURS']) {
-      await tester.tap(find.byTooltip('Module suivant'));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text(title), findsOneWidget);
-    }
+    expect(find.textContaining('Voter'), findsNothing);
   });
 
   testWidgets('tri dernier/prochain : heure du serveur, pas celle du téléphone',
@@ -423,13 +353,8 @@ void main() {
           isHome: true,
           matchType: 'championnat',
         );
-    Finder score(String text) =>
-        find.byWidgetPredicate((w) => w is FixtureScore && w.text == text);
 
     testWidgets('club qui commence en cours de saison', (tester) async {
-      SharedPreferences.setMockInitialValues(
-        {'home_zone_block_anonyme': 'streak'},
-      );
       await pumpHome(
         tester,
         const [],
@@ -437,22 +362,20 @@ void main() {
         vote: vote('open'),
       );
       expect(find.text('Aucun match pour le moment.'), findsNothing);
-      expect(find.text('DERNIER MATCH'), findsOneWidget);
-      expect(score('2 – 2'), findsOneWidget);
+      expect(find.text('Dernier match'), findsOneWidget);
+      expect(find.text('2 – 2'), findsOneWidget);
       // Pas de vote de l'Homme du match sur un match passé.
-      expect(find.text('Voter'), findsNothing);
+      expect(find.textContaining('Voter'), findsNothing);
       expect(find.text('Pas de match programmé'), findsOneWidget);
-      expect(find.text('matchs sans défaite'), findsOneWidget);
-      expect(find.text('Pas de série en cours.'), findsNothing);
     });
 
     testWidgets('le plus récent des deux est le dernier', (tester) async {
       final played = m('1', past, true, 4, 0, 'FC Booster', 'termine');
       await pumpHome(tester, [played], history: [added(20, 1, 1)]);
-      expect(score('4 – 0'), findsOneWidget);
+      expect(find.text('4 – 0'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await pumpHome(tester, [played], history: [added(1, 1, 1)]);
-      expect(score('1 – 1'), findsOneWidget);
+      expect(find.text('1 – 1'), findsOneWidget);
     });
   });
 
@@ -486,7 +409,7 @@ void main() {
       admin: true,
     );
     expect(find.text('Inviter les joueurs'), findsOneWidget);
-    expect(find.text('PROCHAIN MATCH'), findsOneWidget);
+    expect(find.text('Prochain match'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -504,14 +427,14 @@ void main() {
     final fake = Fake(const [], error: 'Connexion impossible.');
     await pumpHome(tester, const [], fake: fake);
     expect(find.text('Aucun match pour le moment.'), findsNothing);
-    expect(find.text('Impossible de charger les matchs.'), findsOneWidget);
+    expect(find.textContaining('charger les matchs.'), findsOneWidget);
     final avant = fake.loads;
     await tester.tap(find.text('Réessayer'));
     await tester.pump();
     expect(fake.loads, avant + 1);
   });
 
-  testWidgets('match en cours : EN DIRECT, sans compte des joueurs',
+  testWidgets('match en cours : En direct, sans compte des joueurs',
       (tester) async {
     await pumpHome(tester, [
       m('1', past, true, 2, 0, 'FC Booster', 'termine'),
@@ -519,50 +442,11 @@ void main() {
           'FC Rouffiac', 'a_venir',
           live: 'running'),
     ]);
-    expect(find.text('EN DIRECT'), findsOneWidget);
-    expect(find.text('Joueurs 10/14'), findsNothing);
+    expect(find.text('En direct'), findsOneWidget);
+    expect(joueurs, findsNothing);
   });
 
-  testWidgets('dernière notification affichée, tout tient sur un écran 375×667',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [
-        m('1', past, true, 2, 0, 'FC Booster', 'termine', address: lastAddr),
-        m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
-            'a_venir',
-            address: addr),
-      ],
-      size: const Size(375, 667),
-      notification: NotificationHistoryEntry(
-        id: 1,
-        kind: 'custom',
-        title: 'Match demain',
-        body: 'Pense à confirmer ta présence.',
-        createdAt: now,
-      ),
-    );
-    expect(find.text('DERNIÈRE NOTIFICATION'), findsOneWidget);
-    expect(find.text('Match demain'), findsOneWidget);
-    expect(find.byType(Scrollable), findsNothing);
-    final bottom = tester.getBottomLeft(find.byType(HomeZone)).dy;
-    expect(bottom, lessThanOrEqualTo(667));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets(
-      'dernière notification illisible : message d’erreur, pas « aucune »',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
-      notificationError: true,
-    );
-    expect(find.textContaining('Impossible de charger'), findsOneWidget);
-    expect(find.textContaining('Aucune notification'), findsNothing);
-  });
-
-  testWidgets('adresse longue : jamais coupée, tout tient sur 375×667',
+  testWidgets('adresse longue : la toucher la montre en entier',
       (tester) async {
     const long = 'Complexe sportif du TOAC - 20 Chemin de Garric - 31200 - '
         'Toulouse - Entrée par le parking visiteurs';
@@ -576,12 +460,12 @@ void main() {
       ],
       size: const Size(375, 667),
     );
-    for (final text in tester.widgetList<Text>(find.text(long))) {
-      expect(text.overflow, isNot(TextOverflow.ellipsis));
-    }
-    expect(find.byType(Scrollable), findsNothing);
-    expect(
-        tester.getBottomLeft(find.byType(HomeZone)).dy, lessThanOrEqualTo(667));
+    // Même raccourcie, elle est lue en entier, et la toucher l'ouvre.
+    final adresse = find.bySemanticsLabel(RegExp(RegExp.escape(long)));
+    expect(adresse, findsWidgets);
+    await tester.tap(adresse.first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining(long), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -600,103 +484,6 @@ void main() {
       scale: 1.3,
     );
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('bulle du bas : les flèches font défiler les 4 modules en boucle',
-      (tester) async {
-    await pumpHome(tester, [
-      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
-      m('2', now.add(const Duration(days: 4)), true, null, null, 'TOAC Foot',
-          'a_venir'),
-    ]);
-    final titles = [
-      'FORME ACTUELLE',
-      'DERNIERS BADGES',
-      'MES STATS DE SAISON',
-      'SÉRIE EN COURS',
-      'FORME ACTUELLE',
-    ];
-    final heights = <double>[];
-    for (var i = 0; i < titles.length; i++) {
-      expect(find.text(titles[i]), findsOneWidget);
-      heights.add(tester.getSize(find.byType(HomeZone)).height);
-      await tester.tap(find.byTooltip('Module suivant'));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    // Tous les modules ont la même taille.
-    expect(heights.toSet().length, 1);
-    await tester.tap(find.byTooltip('Module précédent'));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('FORME ACTUELLE'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('petit écran, texte au plus grand : mes stats tiennent',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
-      size: const Size(320, 900),
-      scale: 1.6,
-      formDetails: () => Completer<PlayerCardDetails>().future,
-      myStats: const PlayerStatistics(
-        period: StatisticsPeriod.current,
-        periodLabel: 'Saison',
-        rank: 1,
-        displayOrder: 1,
-        playerName: 'Moi',
-        profileId: 'me-id',
-        isGoalkeeper: false,
-        matchesPlayed: 12,
-        wins: 6,
-        draws: 3,
-        losses: 3,
-        goals: 7,
-        assists: 3,
-        hdm: 2,
-        cleanSheets: 1,
-      ),
-    );
-    for (var i = 0; i < 4; i++) {
-      await tester.ensureVisible(find.byTooltip('Module suivant'));
-      await tester.tap(find.byTooltip('Module suivant'));
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump(const Duration(seconds: 2));
-      expect(tester.takeException(), isNull);
-      if (find.text('MES STATS DE SAISON').evaluate().isNotEmpty) {
-        expect(find.text('Homme du match'), findsOneWidget);
-      }
-    }
-  });
-
-  testWidgets(
-      'forme actuelle : pas de « Aucun match joué » pendant le chargement',
-      (tester) async {
-    final never = Completer<PlayerCardDetails>();
-    await pumpHome(
-      tester,
-      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
-      formDetails: () => never.future,
-    );
-    expect(find.text('Chargement…'), findsWidgets);
-    expect(
-        find.text('Tes prochains résultats s’afficheront ici.'), findsNothing);
-  });
-
-  testWidgets('forme actuelle : « Aucun match joué » une fois la réponse vide',
-      (tester) async {
-    await pumpHome(
-      tester,
-      [m('1', past, true, 2, 0, 'FC Booster', 'termine')],
-      formDetails: () async => const PlayerCardDetails(
-        firstName: 'Moi',
-        photoUrl: null,
-        profileId: 'me-id',
-        recentMatches: [],
-      ),
-    );
-    expect(find.text('Tes prochains résultats s’afficheront ici.'),
-        findsOneWidget);
   });
 
   group('rappel d’abonnement', () {
@@ -772,19 +559,6 @@ void main() {
     });
   });
 
-  testWidgets('bulle du bas : le module choisi est retrouvé', (tester) async {
-    SharedPreferences.setMockInitialValues(
-        {'home_zone_block_anonyme': 'stats'});
-    await pumpHome(tester, [
-      m('1', past, true, 2, 0, 'FC Booster', 'termine'),
-    ]);
-    expect(find.text('MES STATS DE SAISON'), findsOneWidget);
-    await tester.tap(find.byTooltip('Module suivant'));
-    await tester.pump(const Duration(milliseconds: 100));
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('home_zone_block_anonyme'), 'streak');
-  });
-
   test('séries de l’équipe : victoires et matchs sans défaite d’affilée', () {
     MatchModel g(int day, int a, int b, {String type = 'championnat'}) =>
         m('$day', DateTime(2026, 1, day), true, a, b, 'X', 'termine',
@@ -801,10 +575,7 @@ void main() {
     expect(teamStreaks(const []).wins, 0);
   });
 
-  group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
+  group('les boutons du match', () {
     testWidgets('réponses ouvertes : les quatre écrans et la réponse',
         (tester) async {
       await pumpHome(tester, [

@@ -1,6 +1,6 @@
 part of 'wrapped_slides.dart';
 
-/// Les écrans du récap, nouveau design : une couleur unie, un chiffre géant ou
+/// Les écrans du récap : une couleur unie, un chiffre géant ou
 /// de grandes photos au milieu, une phrase en bas.
 
 const _tourNuit = [
@@ -72,12 +72,12 @@ class _CadreNuit extends StatelessWidget {
 
 /// La phrase du bas, sous le classement quand il y en a un.
 class _BasNuit extends StatelessWidget {
-  const _BasNuit(this.phrase, {this.rang, this.sur, this.skin, this.petit});
+  const _BasNuit(this.phrase, {this.rang, this.sur, this.petit});
 
   final String phrase;
   final int? rang;
   final int? sur;
-  final WrappedSkin? skin;
+
   final String? petit;
 
   @override
@@ -90,7 +90,6 @@ class _BasNuit extends StatelessWidget {
               WrappedRankBadge(
                 rank: rang!,
                 outOf: sur,
-                skin: skin ?? WrappedSkin.night,
               ),
               const SizedBox(height: 12),
             ],
@@ -216,7 +215,6 @@ class _PhotosNuit extends StatelessWidget {
               for (final g in gens)
                 PlayerAvatar(
                   photoUrl: g.photo,
-                  name: g.nom,
                   isGoalkeeper: g.gardien,
                   size: t,
                 ),
@@ -264,7 +262,10 @@ extension _ChiffreSeulNuit on _FigureSlide {
           _ => null,
         },
         milieu: _ChiffreNuit('$value'),
-        bas: _BasNuit(caption, rang: rank, skin: skin),
+        bas: _BasNuit(
+          caption,
+          rang: rank,
+        ),
       );
 }
 
@@ -280,7 +281,6 @@ extension _PourcentageNuit on _WinRateSlide {
         _phrase,
         rang: p == null ? null : wrapped.winPctRank,
         sur: wrapped.winPctPool,
-        skin: skin,
       ),
     );
   }
@@ -297,7 +297,6 @@ extension _DelaiNuit on _ResponsivenessSlide {
         _phrase,
         rang: h == null ? null : wrapped.avgResponseRank,
         sur: wrapped.avgResponsePool,
-        skin: skin,
       ),
     );
   }
@@ -378,7 +377,10 @@ extension _PosteNuit on _PositionSlide {
             ),
           ),
           _MotNuit(wrapped.topPosition ?? ''),
-          _BasNuit(_phrase, rang: wrapped.versatilityRank, skin: skin),
+          _BasNuit(
+            _phrase,
+            rang: wrapped.versatilityRank,
+          ),
         ],
       ),
     );
@@ -595,7 +597,6 @@ extension _OnzeNuit on _XiSlide {
             height: 52,
             child: PlayerAvatar(
               photoUrl: p.photo,
-              name: p.name,
               isGoalkeeper: p.family == 'Gardien',
               size: 52,
             ),

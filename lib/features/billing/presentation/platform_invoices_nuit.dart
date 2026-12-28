@@ -26,7 +26,7 @@ class _FacturesNuit extends ConsumerWidget {
     final attente = liste.where((i) => !i.isIssued).toList();
     final emises = liste.where((i) => i.isIssued).toList();
     final pretes = attente.where((i) => i.blocker == null).length;
-    final actes = _InvoiceList(invoices: liste, save: save);
+    final actes = _ActesFactures(invoices: liste, save: save);
     return Column(
       key: const Key('platform-invoices'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,7 +95,9 @@ class _FacturesNuit extends ConsumerWidget {
   }
 
   Widget _enAttente(BuildContext context, WidgetRef ref, Invoice i) {
-    final acte = _PendingTile(invoice: i, save: save);
+    final acte = _ActesFactureEnAttente(
+      invoice: i,
+    );
     final adresse =
         i.blocker == InvoiceBlocker.buyerAddress && i.clubId != null;
     return Column(

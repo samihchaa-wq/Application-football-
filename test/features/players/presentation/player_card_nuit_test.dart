@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/data/featured_badges_repository.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -15,7 +14,7 @@ import 'package:petit_filet/features/players/presentation/player_card_page.dart'
 import 'package:petit_filet/features/players/presentation/player_stat_ranking_page.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 
-/// La fiche joueur, les classements et l'armoire du nouveau design.
+/// La fiche joueur, les classements et l'armoire.
 const _cle = (profileId: 'p1', fullName: 'Karim Ben', isGoalkeeper: false);
 
 PlayerStatistics _joueur(String nom, int matchs, int buts, {int gagnes = 0}) =>
@@ -60,9 +59,6 @@ BadgeDef _badge(String code, String nom, {bool secret = false}) => BadgeDef(
     );
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> ouvre(
     WidgetTester tester,
     Widget page, {

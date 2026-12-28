@@ -22,46 +22,28 @@ class _SeasonCard extends ConsumerWidget {
     // en taille normale. Avant, « Finir la saison » était le plus gros
     // élément de la page, au-dessus même du nom de la saison.
     if (openSeason == null) {
-      if (NouveauDesign.actif) {
-        return NuitBulle(
-          titre: 'Saison',
-          teinte: NuitTeinte.or,
-          interieur: NuitBulle.dans,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text('Aucune saison ouverte', style: NuitTexte.grand),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Ouvre une saison pour ajouter l’effectif et les matchs.',
-                style: NuitTexte.texte.enGris,
-              ),
-              const SizedBox(height: 14),
-              NuitBouton.rouge(
-                'Créer une saison',
-                onTap: () => _createSeason(context, ref),
-              ),
-            ],
-          ),
-        );
-      }
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Saison', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => _createSeason(context, ref),
-                child: const Text('Créer une saison'),
-              ),
-            ],
-          ),
+      return NuitBulle(
+        titre: 'Saison',
+        teinte: NuitTeinte.or,
+        interieur: NuitBulle.dans,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Aucune saison ouverte', style: NuitTexte.grand),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Ouvre une saison pour ajouter l’effectif et les matchs.',
+              style: NuitTexte.texte.enGris,
+            ),
+            const SizedBox(height: 14),
+            NuitBouton.rouge(
+              'Créer une saison',
+              onTap: () => _createSeason(context, ref),
+            ),
+          ],
         ),
       );
     }
@@ -75,106 +57,48 @@ class _SeasonCard extends ConsumerWidget {
           openSeason,
           'archived',
           title: 'Finir la saison\u00A0?',
-          message: NouveauDesign.actif
-              ? 'La saison ${openSeason.name} sera archivée tout de suite et '
-                  'le classement final figé. C’est définitif. Tu pourras '
-                  'ensuite créer une nouvelle saison.'
-              : 'La saison «\u00A0${openSeason.name}\u00A0» sera archivée '
-                  'immédiatement et le classement final figé. '
-                  'C’est définitif. Tu pourras ensuite créer une '
-                  'nouvelle saison.',
+          message:
+              'La saison ${openSeason.name} sera archivée tout de suite et '
+              'le classement final figé. C’est définitif. Tu pourras '
+              'ensuite créer une nouvelle saison.',
         );
-    if (NouveauDesign.actif) {
-      final avis = seasonEndNotice(
-        openSeason,
-        ServerClock.now().toClub(),
-        court: true,
-      );
-      return NuitBulle(
-        titre: 'Saison en cours',
-        teinte: avis?.urgent ?? false ? NuitTeinte.or : NuitTeinte.ardoise,
-        interieur: NuitBulle.dans,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(openSeason.name, style: NuitTexte.grand),
-            ),
-            if (avis != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                avis.text,
-                style: NuitTexte.texte.enGris,
-              ),
-            ],
-            const SizedBox(height: 14),
-            NuitBouton.noir(
-              'Finir la saison',
-              onTap: blocker == null ? finir : null,
-            ),
-            if (blocker != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                blocker,
-                key: const ValueKey('season-archive-blocker'),
-                style: NuitTexte.texte,
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Saison ${openSeason.name}',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+    final avis = seasonEndNotice(
+      openSeason,
+      ServerClock.now().toClub(),
+      court: true,
+    );
+    return NuitBulle(
+      titre: 'Saison en cours',
+      teinte: avis?.urgent ?? false ? NuitTeinte.or : NuitTeinte.ardoise,
+      interieur: NuitBulle.dans,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(openSeason.name, style: NuitTexte.grand),
+          ),
+          if (avis != null) ...[
             const SizedBox(height: 4),
             Text(
-              'En cours',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppTheme.success,
-                  ),
+              avis.text,
+              style: NuitTexte.texte.enGris,
             ),
-            if (seasonEndNotice(openSeason, ServerClock.now().toClub())
-                case final notice?) ...[
-              const SizedBox(height: 8),
-              Text(
-                notice.text,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: notice.urgent ? AppTheme.warning : null,
-                    ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error,
-                ),
-                onPressed: blocker != null ? null : finir,
-                child: const Text('Finir la saison'),
-              ),
-            ),
-            if (blocker != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                blocker,
-                key: const ValueKey('season-archive-blocker'),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.warning,
-                    ),
-              ),
-            ],
           ],
-        ),
+          const SizedBox(height: 14),
+          NuitBouton.noir(
+            'Finir la saison',
+            onTap: blocker == null ? finir : null,
+          ),
+          if (blocker != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              blocker,
+              key: const ValueKey('season-archive-blocker'),
+              style: NuitTexte.texte,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -201,7 +125,6 @@ class _SeasonCard extends ConsumerWidget {
               // Action définitive : bouton rouge, comme les autres
               // suppressions de l'appli.
               FilledButton(
-                style: PfButtonStyles.danger,
                 onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Finir la saison'),
               ),
@@ -229,15 +152,10 @@ class _SeasonCard extends ConsumerWidget {
       dashboard.seasons,
       ServerClock.now().toClub(),
     );
-    final name = NouveauDesign.actif
-        ? await nuitFeuilleLibre<String>(
-            context,
-            contenu: (_) => _NouvelleSaisonNuit(propose),
-          )
-        : await showDialog<String>(
-            context: context,
-            builder: (_) => _NewSeasonDialog(initialName: propose),
-          );
+    final name = await nuitFeuilleLibre<String>(
+      context,
+      contenu: (_) => _NouvelleSaisonNuit(propose),
+    );
     if (name == null || name.trim().isEmpty) return;
     try {
       await ref.read(adminRepositoryProvider).createSeason(name);
@@ -263,7 +181,7 @@ class _SeasonCard extends ConsumerWidget {
   }
 }
 
-/// La même, dans le nouveau design : une feuille.
+/// La même : une feuille.
 class _NouvelleSaisonNuit extends StatefulWidget {
   const _NouvelleSaisonNuit(this.propose);
 
@@ -308,49 +226,4 @@ class _NouvelleSaisonNuitState extends State<_NouvelleSaisonNuit> {
           NuitBouton.rouge('Créer la saison', onTap: _cree),
         ),
       );
-}
-
-/// Fenêtre « Nouvelle saison ». Elle possède son champ de saisie : le libérer
-/// depuis l'écran appelant, dès la fermeture, le détruisait pendant que la
-/// fenêtre finissait de s'effacer.
-class _NewSeasonDialog extends StatefulWidget {
-  const _NewSeasonDialog({required this.initialName});
-
-  final String initialName;
-
-  @override
-  State<_NewSeasonDialog> createState() => _NewSeasonDialogState();
-}
-
-class _NewSeasonDialogState extends State<_NewSeasonDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return PfDialogue(
-      scrollable: true,
-      title: const Text('Nouvelle saison'),
-      content: TextField(
-        controller: _controller,
-        decoration: const InputDecoration(labelText: 'Nom de la saison'),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Créer'),
-        ),
-      ],
-    );
-  }
 }

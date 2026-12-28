@@ -4,9 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
-import 'package:petit_filet/features/season_wrapped/presentation/ballon_dor_icon.dart';
 
 /// Entrée vers la cérémonie Ballon d'or, à gauche du bouton du récap. Elle
 /// n'existe que si le club a activé la cérémonie et créé au moins une
@@ -55,27 +53,11 @@ class _CeremonyEntryButtonState extends ConsumerState<CeremonyEntryButton>
     if (ceremony == null || !ceremony.enabled || ceremony.categories.isEmpty) {
       return const SizedBox.shrink();
     }
-    if (NouveauDesign.actif) {
-      return NuitIcone(
-        key: const ValueKey('ceremony-button'),
-        NuitIcones.trophy,
-        nom: ceremony.isClosed ? 'Résultats de la cérémonie' : 'Cérémonie',
-        onTap: () => context.push('/wrapped/ceremony'),
-      );
-    }
-    return IconButton(
+    return NuitIcone(
       key: const ValueKey('ceremony-button'),
-      tooltip: ceremony.isClosed ? 'Résultats de la cérémonie' : 'Cérémonie',
-      visualDensity: VisualDensity.compact,
-      padding: const EdgeInsets.all(4),
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      style: IconButton.styleFrom(
-        foregroundColor: AppTheme.accent,
-        backgroundColor: AppTheme.accent.withValues(alpha: .08),
-        side: BorderSide(color: AppTheme.accent.withValues(alpha: .18)),
-      ),
-      icon: const BallonDorIcon(size: 28),
-      onPressed: () => context.push('/wrapped/ceremony'),
+      NuitIcones.trophy,
+      nom: ceremony.isClosed ? 'Résultats de la cérémonie' : 'Cérémonie',
+      onTap: () => context.push('/wrapped/ceremony'),
     );
   }
 }

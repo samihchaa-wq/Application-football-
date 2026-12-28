@@ -381,7 +381,7 @@ void main() {
         const CalendarEntryFormPage(),
         premierPropose: premierPropose,
       );
-      if (!nouveau) return;
+
       await touche(t, find.text('Adversaire'));
       await t.tap(find.text('AS Montcornu'));
       await attends(t);
@@ -398,11 +398,6 @@ void main() {
   photographie('créer un match', (t) async {
     await ouvre(t, const CalendarEntryFormPage());
     await photo(t, 'nouveau');
-    if (!nouveau) {
-      // Design actuel : le coach choisit, comme avant.
-      expect(find.byKey(const ValueKey('jersey-selected-frame')), findsNothing);
-      return;
-    }
 
     // Sans adversaire, l'oubli est dit et ramené à l'écran.
     await t.tap(find.text('Ajouter le match'));
@@ -458,7 +453,7 @@ void main() {
 
   photographie('la date, l’heure, le rendez-vous', (t) async {
     await ouvre(t, const CalendarEntryFormPage());
-    if (!nouveau) return;
+
     await touche(t, find.text('Heure'));
     await photo(t, 'heure');
     await t.drag(
@@ -496,7 +491,7 @@ void main() {
 
   photographie('un match entre nous, un événement', (t) async {
     await ouvre(t, const CalendarEntryFormPage(), hauteur: 1500);
-    if (!nouveau) return;
+
     await photo(t, 'nouveau-long');
     await touche(t, find.text('Adversaire'));
     await t.tap(find.text('AS Montcornu').last);
@@ -528,7 +523,7 @@ void main() {
   photographie('modifier un match', (t) async {
     await ouvre(t, MatchFormPage(match: _match('m2', 12)));
     await photo(t, 'modifier');
-    if (!nouveau) return;
+
     await touche(t, find.text('Amical'));
     await touche(t, find.bySemanticsLabel('Moins, Joueurs convoqués'));
     await t.tap(find.text('Enregistrer'));
@@ -538,7 +533,7 @@ void main() {
 
   photographie('quitter sans enregistrer', (t) async {
     await ouvre(t, MatchFormPage(match: _match('m2', 12)));
-    if (!nouveau) return;
+
     await touche(t, find.text('Amical'));
     await t.tap(find.bySemanticsLabel('Retour'));
     await attends(t);
@@ -554,7 +549,6 @@ void main() {
   });
 
   photographie('changer la saison d’un événement', (t) async {
-    if (!nouveau) return;
     await ouvre(
       t,
       CalendarEntryFormPage(
@@ -590,7 +584,7 @@ void main() {
       ),
     );
     await photo(t, 'modifier-evenement');
-    if (!nouveau) return;
+
     await touche(t, find.text('Supprimer l’événement'));
     expect(evenements.appels, isEmpty);
     await photo(t, 'evenement-supprime');

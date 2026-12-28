@@ -13,7 +13,7 @@ import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/stade_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
@@ -22,7 +22,7 @@ part 'film_nuit_plan.dart';
 part 'film_nuit_scene.dart';
 part 'film_nuit_ambiance.dart';
 
-/// La vidéo de la compo, dans le nouveau design. La fenêtre du match grandit
+/// La vidéo de la compo. La fenêtre du match grandit
 /// et devient l'affiche ; l'affiche se range en haut ; les joueurs arrivent
 /// ligne par ligne dans la bulle du bas et rejoignent le terrain ; le terrain
 /// se pose sur celui de la page.

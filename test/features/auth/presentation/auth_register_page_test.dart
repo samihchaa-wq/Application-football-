@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/auth/presentation/auth_register_page.dart';
 import 'package:petit_filet/features/auth/presentation/legal_document_page.dart';
@@ -10,7 +9,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 const _password = 'MotDePasse2026';
 
@@ -69,46 +71,43 @@ void main() {
     await tester.pump();
   }
 
-  Future<void> fillIdentity(
-    WidgetTester tester, {
-    bool consent = true,
-    String email = 'karim@example.com',
-  }) async {
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
-    await tester.enterText(find.byKey(const Key('register-email')), email);
-    await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'Benali');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Mot de passe'),
-      _password,
-    );
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Répète le mot de passe'),
-      _password,
-    );
+  /// Le bouton rouge du bas : l'étape suivante, ou l'envoi à la fin.
+  Future<void> suite(WidgetTester tester, [String texte = 'Continuer']) async {
+    await tester.tap(bouton(texte));
+    await tester.pumpAndSettle();
+  }
+
+  /// De la première étape (le club, déjà rempli) à la dernière, sans envoyer.
+  Future<void> fillIdentity(WidgetTester tester, {bool consent = true}) async {
+    await suite(tester);
+    await tester.enterText(champ('Prénom'), 'Karim');
+    await tester.enterText(champ('Nom'), 'Benali');
+    await tester.enterText(champ('Adresse e-mail'), 'karim@example.com');
+    await suite(tester);
+    await tester.enterText(champ('Mot de passe'), _password);
+    await tester.enterText(champ('Répète le mot de passe'), _password);
+    await suite(tester);
     if (consent) await giveConsent(tester);
   }
 
   testWidgets('le code reçu par le lien est déjà rempli', (tester) async {
     await pumpPage(tester, code: 'abcd-efgh');
 
-    final field = tester.widget<TextField>(
-      find.byKey(const Key('register-invite-code')),
-    );
-    expect(field.controller!.text, 'ABCDEFGH');
+    expect(ecrit(tester, 'Code d’invitation du club'), 'ABCDEFGH');
   });
 
   testWidgets(
       'un lien touché pendant l’inscription remplit le code et garde '
       'la saisie', (tester) async {
     await pumpPage(tester, createMode: true);
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    await tester.enterText(champ('Nom du club'), 'FC Villeneuve');
+    await suite(tester);
+    await tester.enterText(champ('Prénom'), 'Karim');
 
     await pumpPage(tester, code: 'abcd-efgh');
-
-    final code = tester.widget<TextField>(
-      find.byKey(const Key('register-invite-code')),
-    );
-    expect(code.controller!.text, 'ABCDEFGH');
+    await tester.pumpAndSettle();
+    expect(ecrit(tester, 'Code d’invitation du club'), 'ABCDEFGH');
+    await suite(tester);
     expect(find.text('Karim'), findsOneWidget);
   });
 
@@ -116,13 +115,13 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester, createMode: true);
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
+    await tester.enterText(champ('Nom du club'), 'FC Villeneuve');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Quitter l’inscription\u00A0?'), findsOneWidget);
     await tester.tap(find.text('Continuer la saisie'));
     await tester.pumpAndSettle();
-    expect(find.text('Karim'), findsOneWidget);
+    expect(find.text('FC Villeneuve'), findsOneWidget);
   });
 
   testWidgets('lire deux textes légaux ne fait pas perdre l’inscription', (
@@ -157,28 +156,18 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.enterText(find.widgetWithText(TextField, 'Prénom'), 'Karim');
-    router.push('/legal/cgu');
+    await tester.enterText(champ('Code d’invitation du club'), 'ABCDEFGH');
+    for (final slug in ['cgu', 'confidentialite']) {
+      router.push('/legal/$slug');
+      await tester.pumpAndSettle();
+      expect(find.text(legalDocumentBySlug(slug)!.title), findsWidgets);
+    }
+    await tester.tap(find.byTooltip('Retour').last);
     await tester.pumpAndSettle();
-    final other = find.widgetWithText(
-      TextButton,
-      legalDocumentBySlug('confidentialite')!.title,
-    );
-    await tester.scrollUntilVisible(
-      other,
-      1500,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(other);
-    await tester.pumpAndSettle();
-    expect(
-      find.text(legalDocumentBySlug('confidentialite')!.title),
-      findsWidgets,
-    );
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Retour').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Karim'), findsOneWidget);
+    expect(ecrit(tester, 'Code d’invitation du club'), 'ABCDEFGH');
   });
 
   testWidgets('compte créé : l’identifiant est transmis à la connexion', (
@@ -212,9 +201,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     await fillIdentity(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Compris'));
+    await suite(tester, 'Créer mon compte');
+    await tester.tap(bouton('Se connecter'));
     await tester.pumpAndSettle();
 
     expect(find.text('connexion karimb'), findsOneWidget);
@@ -225,8 +213,7 @@ void main() {
   ) async {
     await pumpPage(tester, code: 'ABCDEFGH');
     await fillIdentity(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
+    await suite(tester, 'Créer mon compte');
 
     expect(repository.joined, 'ABCDEFGH');
     expect(repository.lastCaptchaToken, isNull);
@@ -237,8 +224,7 @@ void main() {
   ) async {
     await pumpPage(tester, code: 'ABCDEFGH', captchaSiteKey: 'cle-publique');
     await fillIdentity(tester);
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
+    await suite(tester, 'Créer mon compte');
 
     expect(repository.joined, isNull);
     expect(find.byKey(const Key('register-form-error')), findsOneWidget);
@@ -249,12 +235,10 @@ void main() {
     tester,
   ) async {
     await pumpPage(tester);
-    await fillIdentity(tester);
+    await suite(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pump();
-
-    expect(find.textContaining('code d’invitation'), findsWidgets);
+    expect(find.textContaining('Saisis le code d’invitation'), findsOneWidget);
+    expect(champ('Prénom'), findsNothing, reason: 'pas d’étape suivante');
     expect(repository.joined, isNull);
   });
 
@@ -264,8 +248,7 @@ void main() {
     await pumpPage(tester, code: 'ABCDEFGH');
     await fillIdentity(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
+    await suite(tester, 'Créer mon compte');
 
     expect(repository.joined, 'ABCDEFGH');
     expect(find.text('karimb'), findsOneWidget);
@@ -279,7 +262,7 @@ void main() {
     await pumpPage(tester, createMode: true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('register-invite-code')), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Créer mon club'), findsOneWidget);
+    expect(champ('Nom du club'), findsOneWidget);
   });
 
   testWidgets('un code d’invitation l’emporte sur le lien de création', (
@@ -298,92 +281,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('register-invite-code')), findsNothing);
-    await fillIdentity(tester, email: '');
+    await suite(tester);
+    expect(find.text('Écris le nom du club.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon club'));
-    await tester.pump();
-    expect(find.textContaining('Le nom du club'), findsOneWidget);
-    expect(repository.created, isNull);
-    ScaffoldMessenger.of(tester.element(find.byType(AuthRegisterPage)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-      find.byKey(const Key('register-club-name')),
-      'FC Villeneuve',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon club'));
-    await tester.pump();
-    expect(find.textContaining('indique ton adresse e-mail'), findsOneWidget);
-    expect(repository.created, isNull);
-    ScaffoldMessenger.of(tester.element(find.byType(AuthRegisterPage)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
-
-    await tester.enterText(
-      find.byKey(const Key('register-email')),
-      'karim@example.com',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon club'));
-    await tester.pumpAndSettle();
+    await tester.enterText(champ('Nom du club'), 'FC Villeneuve');
+    await fillIdentity(tester);
+    await suite(tester, 'Créer mon club');
 
     expect(repository.created, 'FC Villeneuve');
     expect(repository.lastEmail, 'karim@example.com');
     expect(repository.createdContract, clubContractVersion);
-    expect(find.text('Équipe créée : FC Villeneuve'), findsOneWidget);
-    expect(find.textContaining('Connecte-toi, puis'), findsOneWidget);
+    expect(find.text('Équipe créée'), findsOneWidget);
+    expect(find.textContaining('FC Villeneuve'), findsOneWidget);
+    expect(find.textContaining('Tu es l’administrateur'), findsOneWidget);
   });
 
-  testWidgets('rejoindre un club exige une adresse e-mail', (tester) async {
-    await pumpPage(tester, code: 'ABCDEFGH');
-    await fillIdentity(tester, email: '');
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pump();
-    expect(find.textContaining('Indique ton adresse e-mail'), findsOneWidget);
-    expect(repository.joined, isNull);
-  });
-
-  testWidgets('sans e-mail, le refus s’affiche près du bouton et du champ', (
+  testWidgets('l’adresse e-mail est obligatoire et vérifiée sur son étape', (
     tester,
   ) async {
     await pumpPage(tester, code: 'ABCDEFGH', size: const Size(320, 2600));
-    await fillIdentity(tester, email: '');
-    final button = find.widgetWithText(FilledButton, 'Créer mon compte');
-    await tester.ensureVisible(button);
-    await tester.pumpAndSettle();
-    await tester.tap(button);
-    await tester.pump();
-    expect(find.byKey(const Key('register-form-error')), findsOneWidget);
-    expect(find.text('Adresse e-mail obligatoire.'), findsOneWidget);
+    await suite(tester);
+    await tester.enterText(champ('Prénom'), 'Karim');
+    await tester.enterText(champ('Nom'), 'Benali');
+    await suite(tester);
+    expect(find.text('Indique ton adresse e-mail.'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(repository.joined, isNull);
-  });
 
-  testWidgets('l’adresse e-mail est transmise ou refusée', (tester) async {
-    await pumpPage(tester, code: 'ABCDEFGH');
-    await fillIdentity(tester);
-    await tester.enterText(
-      find.byKey(const Key('register-email')),
-      'pas-une-adresse',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pump();
-    expect(
-      find.textContaining('adresse e-mail n’est pas valide'),
-      findsOneWidget,
-    );
-    expect(repository.joined, isNull);
-    ScaffoldMessenger.of(tester.element(find.byType(AuthRegisterPage)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
+    await tester.enterText(champ('Adresse e-mail'), 'pas-une-adresse');
+    await suite(tester);
+    expect(find.text('Cette adresse e-mail n’est pas valide.'), findsOneWidget);
+    expect(champ('Mot de passe'), findsNothing, reason: 'même étape');
 
-    await tester.enterText(
-      find.byKey(const Key('register-email')),
-      'karim@example.com',
-    );
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
-    expect(repository.lastEmail, 'karim@example.com');
+    await tester.enterText(champ('Adresse e-mail'), 'karim@example.com');
+    await suite(tester);
+    expect(champ('Mot de passe'), findsOneWidget);
+    expect(repository.joined, isNull);
   });
 
   testWidgets('l’inscription exige l’âge et l’acceptation des conditions', (
@@ -392,7 +324,7 @@ void main() {
     await pumpPage(tester, code: 'ABCDEFGH');
     await fillIdentity(tester, consent: false);
 
-    final submit = find.widgetWithText(FilledButton, 'Créer mon compte');
+    final submit = find.widgetWithText(NuitBouton, 'Créer mon compte');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     expect(submit.hitTestable(), findsOneWidget);
@@ -400,9 +332,6 @@ void main() {
     await tester.pump();
     expect(find.textContaining('15 ans ou plus'), findsWidgets);
     expect(repository.joined, isNull);
-    ScaffoldMessenger.of(tester.element(find.byType(AuthRegisterPage)))
-        .clearSnackBars();
-    await tester.pumpAndSettle();
 
     await giveConsent(tester);
     await tester.ensureVisible(submit);
@@ -425,16 +354,8 @@ void main() {
   ) async {
     await pumpPage(tester, code: 'abcd-efgh', size: const Size(390, 844));
     await fillIdentity(tester);
-    final email = find.byKey(const Key('register-email'));
-    await tester.ensureVisible(email);
-    await tester.pumpAndSettle();
-    await tester.enterText(email, 'karim@example.com');
 
-    // Le champ e-mail garde le focus et ramènerait la page vers lui :
-    // comme une vraie personne, on quitte le champ avant de descendre.
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pumpAndSettle();
-    final submit = find.widgetWithText(FilledButton, 'Créer mon compte');
+    final submit = find.widgetWithText(NuitBouton, 'Créer mon compte');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     expect(submit.hitTestable(), findsOneWidget);
@@ -458,13 +379,9 @@ void main() {
     await tester.ensureVisible(name);
     await tester.pumpAndSettle();
     await tester.enterText(name, 'Equipe Fictive');
-    final email = find.byKey(const Key('register-email'));
-    await tester.ensureVisible(email);
-    await tester.pumpAndSettle();
-    await tester.enterText(email, 'karim@example.com');
     await fillIdentity(tester);
 
-    final submit = find.widgetWithText(FilledButton, 'Créer mon club');
+    final submit = find.widgetWithText(NuitBouton, 'Créer mon club');
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     expect(submit.hitTestable(), findsOneWidget);
@@ -474,7 +391,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(repository.created, 'Equipe Fictive');
     expect(repository.createdContract, clubContractVersion);
-    expect(find.text('Équipe créée : Equipe Fictive'), findsOneWidget);
+    expect(find.textContaining('Equipe Fictive'), findsOneWidget);
   });
 
   testWidgets('petit téléphone et grand texte : les consignes sont entières', (
@@ -482,17 +399,25 @@ void main() {
   ) async {
     await pumpPage(
       tester,
+      code: 'ABCDEFGH',
       size: const Size(320, 568),
       theme: AppTheme.light,
       textScale: 1.6,
     );
-    final helper = find.text(PasswordPolicy.helperText);
-    await tester.ensureVisible(helper);
-    await tester.pumpAndSettle();
-    expect(
-      tester.renderObject<RenderParagraph>(helper).didExceedMaxLines,
-      isFalse,
-    );
+    await suite(tester);
+    await tester.enterText(champ('Prénom'), 'Karim');
+    await tester.enterText(champ('Nom'), 'Benali');
+    await tester.enterText(champ('Adresse e-mail'), 'karim@example.com');
+    await suite(tester);
+    for (final consigne in ['12 caractères minimum', 'Une majuscule (A à Z)']) {
+      final texte = find.text(consigne);
+      await tester.ensureVisible(texte);
+      await tester.pumpAndSettle();
+      expect(
+        tester.renderObject<RenderParagraph>(texte).didExceedMaxLines,
+        isFalse,
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -501,8 +426,7 @@ void main() {
     await pumpPage(tester, code: 'ABCDEFGH');
     await fillIdentity(tester);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Créer mon compte'));
-    await tester.pumpAndSettle();
+    await suite(tester, 'Créer mon compte');
 
     expect(find.text('Code d’invitation inconnu.'), findsOneWidget);
   });

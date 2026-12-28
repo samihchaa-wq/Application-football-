@@ -9,20 +9,14 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/widgets/pf_empty_state.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/collapsible_section_card.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
-import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
-import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/sports_management/data/match_sport_report_repository.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/match_faits_du_match_card.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/data/match_details_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
@@ -32,10 +26,8 @@ import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repo
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/motm_vote_sheet.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:petit_filet/features/players/data/player_card_repository.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:flutter/material.dart';
@@ -177,7 +169,6 @@ class MatchDetailsPage extends ConsumerWidget {
           if (predictionsEnabled && details.predictions.isNotEmpty) ...[
             SizedBox(height: ecart),
             _PredictionsTable(
-              matchId: matchId,
               predictions: details.predictions,
               actualOwn: details.scoreOwn ?? 0,
               actualOpponent: details.scoreOpponent ?? 0,
@@ -195,205 +186,88 @@ class MatchDetailsPage extends ConsumerWidget {
           ],
         ];
 
-    if (NouveauDesign.actif) {
-      return detailsAsync.when(
-        loading: () => FicheNuit(
-          surTire: refresh,
-          enfants: [
-            const SizedBox(height: 120),
-            if (offline)
-              const NuitSeule(
-                key: Key('match-offline'),
-                icone: NuitIcones.sansReseau,
-                titre: 'Indisponible hors ligne',
-                texte: 'Ce match s’affichera dès le retour du réseau.',
-              )
-            else
-              const NuitSeule.attend(),
-          ],
-        ),
-        error: (error, _) => FicheNuit(
-          surTire: refresh,
-          enfants: [
-            const SizedBox(height: 60),
-            if (error is MatchNotFoundException)
-              NuitSeule(
-                key: const Key('match-not-found'),
-                icone: NuitIcones.absence,
-                titre: error.message,
-                texte: 'Il a peut-être été supprimé, ou le lien est '
-                    'incorrect.',
-                bouton: NuitBouton.rouge(
-                  'Retour au calendrier',
-                  onTap: () => context.go('/matches'),
-                ),
-              )
-            else
-              PfInlineErrorRetry(
-                message: humanizeError(error),
-                onRetry: () => ref.invalidate(matchDetailsProvider(matchId)),
+    return detailsAsync.when(
+      loading: () => FicheNuit(
+        surTire: refresh,
+        enfants: [
+          const SizedBox(height: 120),
+          if (offline)
+            const NuitSeule(
+              key: Key('match-offline'),
+              icone: NuitIcones.sansReseau,
+              titre: 'Indisponible hors ligne',
+              texte: 'Ce match s’affichera dès le retour du réseau.',
+            )
+          else
+            const NuitSeule.attend(),
+        ],
+      ),
+      error: (error, _) => FicheNuit(
+        surTire: refresh,
+        enfants: [
+          const SizedBox(height: 60),
+          if (error is MatchNotFoundException)
+            NuitSeule(
+              key: const Key('match-not-found'),
+              icone: NuitIcones.absence,
+              titre: error.message,
+              texte: 'Il a peut-être été supprimé, ou le lien est '
+                  'incorrect.',
+              bouton: NuitBouton.rouge(
+                'Retour au calendrier',
+                onTap: () => context.go('/matches'),
               ),
-          ],
-        ),
-        data: (details) => FicheNuit(
-          surTire: refresh,
-          cote: details.isValidated && !details.isCancelled,
-          fenetre: Padding(
-            padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-            child: details.isValidated && !details.isCancelled
-                ? _CompletedHeader(
-                    details: details,
-                    motmActionLabel: motmActionLabel,
-                    onMotmTap: () => showMotmVoteSheet(context, matchId),
-                  )
-                : _UpcomingHeader(details: details),
-          ),
-          enfants: [
-            if (details.isCancelled)
-              const CancelledMatchBanner()
-            else if (details.isValidated)
-              // D'un seul bloc : rien ne se recharge quand on remonte.
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, bloc) in termine(details, ecart: 0).indexed)
-                    // Le banc et le terrain ont leur propre trajet.
-                    i == 0
-                        ? PanDroit(reserve: 32, child: bloc)
-                        : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
-                ],
-              )
-            else if (sportsEnabled)
-              _UpcomingModules(
-                matchId: matchId,
-                isAdmin: isAdmin,
-                liveOpen: liveOpen(details),
-              )
-            else if (!sportsKnown)
-              const NuitSeule.attend()
-            else
-              const NuitAvis(
-                texte: 'Gestion sportive indisponible.',
-                icone: NuitIcones.info,
-                or: false,
-              ),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: refresh,
-          child: detailsAsync.when(
-            loading: () => MatchSheetListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                const MatchSheetTopRow(),
-                if (offline)
-                  const PfEmptyState(
-                    key: Key('match-offline'),
-                    icon: Icons.cloud_off_outlined,
-                    title: 'Indisponible hors ligne',
-                    message: 'Ce match s’affichera dès le retour du réseau.',
-                    tone: PfEmptyTone.warning,
-                  )
-                else ...const [
-                  SizedBox(height: 170),
-                  Center(child: PfProgressIndicator()),
-                ],
-              ],
+            )
+          else
+            PfInlineErrorRetry(
+              message: humanizeError(error),
+              onRetry: () => ref.invalidate(matchDetailsProvider(matchId)),
             ),
-            error: (error, _) => MatchSheetListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                const MatchSheetTopRow(),
-                if (error is MatchNotFoundException)
-                  PfEmptyState(
-                    key: const Key('match-not-found'),
-                    icon: Icons.event_busy_outlined,
-                    title: error.message,
-                    message: 'Il a peut-être été supprimé, ou le lien est '
-                        'incorrect.',
-                    action: FilledButton(
-                      onPressed: () => context.go('/matches'),
-                      child: const Text('Retour au calendrier'),
-                    ),
-                  )
-                else
-                  PfInlineErrorRetry(
-                    message: humanizeError(error),
-                    onRetry: () =>
-                        ref.invalidate(matchDetailsProvider(matchId)),
-                  ),
-              ],
-            ),
-            data: (details) {
-              // Match annulé : la fiche le dit clairement et ne propose plus
-              // rien (ni direct, ni effectif, ni composition, ni pronostic).
-              if (details.isCancelled) {
-                return MatchSheetListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    MatchSheetTopRow(
-                      header: _UpcomingHeader(details: details),
-                      bottomSpacing: 0,
-                    ),
-                    const SizedBox(height: 16),
-                    const CancelledMatchBanner(),
-                  ],
-                );
-              }
-              if (!details.isValidated) {
-                return MatchSheetListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    MatchSheetTopRow(
-                      header: _UpcomingHeader(details: details),
-                      bottomSpacing: 0,
-                    ),
-                    const SizedBox(height: 16),
-                    if (sportsEnabled)
-                      _UpcomingModules(
-                        matchId: matchId,
-                        isAdmin: isAdmin,
-                        liveOpen: liveOpen(details),
-                      )
-                    else if (!sportsKnown)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: PfProgressIndicator()),
-                      )
-                    else
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(18),
-                          child: Text('Gestion sportive indisponible.'),
-                        ),
-                      ),
-                  ],
-                );
-              }
-
-              return MatchSheetListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [
-                  MatchSheetTopRow(
-                    bottomSpacing: 0,
-                    header: _CompletedHeader(
-                      details: details,
-                      motmActionLabel: motmActionLabel,
-                      onMotmTap: () => showMotmVoteSheet(context, matchId),
-                    ),
-                  ),
-                  ...termine(details, ecart: 16),
-                ],
-              );
-            },
-          ),
+        ],
+      ),
+      data: (details) => FicheNuit(
+        surTire: refresh,
+        cote: details.isValidated && !details.isCancelled,
+        fenetre: Padding(
+          padding: const EdgeInsets.only(bottom: NuitMesures.espace),
+          child: details.isValidated && !details.isCancelled
+              ? _CompletedHeader(
+                  details: details,
+                  motmActionLabel: motmActionLabel,
+                  onMotmTap: () => showMotmVoteSheet(context, matchId),
+                )
+              : _UpcomingHeader(details: details),
         ),
+        enfants: [
+          if (details.isCancelled)
+            const CancelledMatchBanner()
+          else if (details.isValidated)
+            // D'un seul bloc : rien ne se recharge quand on remonte.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, bloc) in termine(details, ecart: 0).indexed)
+                  // Le banc et le terrain ont leur propre trajet.
+                  i == 0
+                      ? PanDroit(reserve: 32, child: bloc)
+                      : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
+              ],
+            )
+          else if (sportsEnabled)
+            _UpcomingModules(
+              matchId: matchId,
+              isAdmin: isAdmin,
+              liveOpen: liveOpen(details),
+            )
+          else if (!sportsKnown)
+            const NuitSeule.attend()
+          else
+            const NuitAvis(
+              texte: 'Gestion sportive indisponible.',
+              icone: NuitIcones.info,
+              or: false,
+            ),
+        ],
       ),
     );
   }
@@ -496,9 +370,7 @@ class _PostgameAdminActions extends ConsumerWidget {
     const texte = 'Modifier les statistiques';
     return _PostgameDeadlineGate(
       deadline: deadline,
-      child: NouveauDesign.actif
-          ? LigneBoutonNuit(texte, onTap: modifie)
-          : FilledButton(onPressed: modifie, child: const Text(texte)),
+      child: LigneBoutonNuit(texte, onTap: modifie),
     );
   }
 
@@ -641,7 +513,6 @@ class _CompletedHeader extends StatelessWidget {
         address: details.address,
         motmActionLabel: motmActionLabel,
         onMotmTap: motmActionLabel == null ? null : onMotmTap,
-        compact: true,
       );
 }
 
@@ -664,9 +535,6 @@ class _UpcomingHeader extends StatelessWidget {
         details.championshipRound,
       ),
       address: details.address,
-      // Même taille que sur les pages Effectif et Composition ouvertes
-      // depuis cette fiche : l'encadré ne grossit plus d'une page à l'autre.
-      compact: true,
     );
   }
 }
@@ -700,9 +568,6 @@ class _UpcomingModules extends ConsumerWidget {
       showComposition = published.composition;
     }
     void ouvre(String section) {
-      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la
-      // débloque sur iPhone.
-      if (section == 'composition' && !isAdmin) primeStadiumVideo();
       context.push(
         isAdmin
             ? '/matches/$matchId/composition?step=$section'
@@ -710,65 +575,15 @@ class _UpcomingModules extends ConsumerWidget {
       );
     }
 
-    if (NouveauDesign.actif) {
-      return Column(
-        children: [
-          if (liveOpen)
-            LigneBoutonNuit('Suivre le Live', onTap: () => ouvre('live')),
-          if (showEffectif)
-            LigneBoutonNuit('Effectif', onTap: () => ouvre('effectif')),
-          if (showComposition)
-            LigneBoutonNuit('Composition', onTap: () => ouvre('composition')),
-        ],
-      );
-    }
-    final live = liveOpen
-        ? _MatchModule(title: 'Suivre le Live', onTap: () => ouvre('live'))
-        : null;
-    if (!showEffectif && !showComposition) {
-      return live ?? const SizedBox.shrink();
-    }
-
-    final modulesView = LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 520;
-        final effectif = _MatchModule(
-          title: 'Effectif',
-          onTap: () => ouvre('effectif'),
-        );
-        final composition = _MatchModule(
-          title: 'Composition',
-          onTap: () => ouvre('composition'),
-        );
-        final modules = [
-          if (showEffectif) effectif,
-          if (showComposition) composition,
-        ];
-        if (compact || modules.length == 1) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < modules.length; index += 1) ...[
-                if (index > 0) const SizedBox(height: 12),
-                modules[index],
-              ],
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: effectif),
-            const SizedBox(width: 12),
-            Expanded(child: composition),
-          ],
-        );
-      },
-    );
-    if (live == null) return modulesView;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [live, const SizedBox(height: 12), modulesView],
+      children: [
+        if (liveOpen)
+          LigneBoutonNuit('Suivre le Live', onTap: () => ouvre('live')),
+        if (showEffectif)
+          LigneBoutonNuit('Effectif', onTap: () => ouvre('effectif')),
+        if (showComposition)
+          LigneBoutonNuit('Composition', onTap: () => ouvre('composition')),
+      ],
     );
   }
 }
@@ -804,43 +619,10 @@ class CancelledMatchBanner extends StatelessWidget {
     const titre = 'Match annulé';
     const texte = 'Ce match n’aura pas lieu. Pronostics, effectif, '
         'composition et Live sont fermés.';
-    if (NouveauDesign.actif) {
-      return const NuitAvis(
-        titre: titre,
-        texte: texte,
-        icone: NuitIcones.evenementNon,
-      );
-    }
-    return Semantics(
-      container: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.error.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: Border.all(color: AppTheme.error.withValues(alpha: .5)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    titre,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.error,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(texte),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return const NuitAvis(
+      titre: titre,
+      texte: texte,
+      icone: NuitIcones.evenementNon,
     );
   }
 }
@@ -857,42 +639,6 @@ class CancelledMatchBanner extends StatelessWidget {
     effectif: board.convocationState == 'published',
     composition: board.compositionPublished,
   );
-}
-
-class _MatchModule extends StatelessWidget {
-  const _MatchModule({
-    required this.title,
-    required this.onTap,
-  });
-
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w400,
-                      ),
-                ),
-              ),
-              const Icon(Icons.chevron_right),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _CompletedFactsSection extends ConsumerWidget {
@@ -913,22 +659,15 @@ class _CompletedFactsSection extends ConsumerWidget {
     // n'a rien à afficher.
     final goals = ref.watch(matchGoalActionsProvider(matchId)).valueOrNull;
     if (goals == null || goals.isEmpty) return const SizedBox.shrink();
-    if (NouveauDesign.actif) {
-      return FaitsNuit(
-        buts: goals,
-        noms: ref
-                .watch(publishedMatchCompositionProvider(matchId))
-                .valueOrNull
-                ?.namesByParticipant ??
-            const {},
-        chezNous:
-            ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ??
-                ownIsHome,
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: MatchFaitsDuMatchCard(matchId: matchId),
+    return FaitsNuit(
+      buts: goals,
+      noms: ref
+              .watch(publishedMatchCompositionProvider(matchId))
+              .valueOrNull
+              ?.namesByParticipant ??
+          const {},
+      chezNous: ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ??
+          ownIsHome,
     );
   }
 }
@@ -985,9 +724,7 @@ class _CompletedCompositionCard extends ConsumerWidget {
     if (composition == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: NouveauDesign.actif
-          ? const EdgeInsets.symmetric(horizontal: NuitMesures.espace)
-          : const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
       child: MatchCompositionKitScope(
         matchId: matchId,
         child: CompletedCompositionCard(
@@ -1065,51 +802,12 @@ class _MotmVotesCard extends ConsumerWidget {
         voix: votes,
       ));
     }
-    if (NouveauDesign.actif) return VotesNuit(classes);
-
-    final rows = [
-      for (final c in classes)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '${c.rang}',
-                  style: const TextStyle(color: AppTheme.textSecondary),
-                ),
-              ),
-              PlayerAvatar(
-                photoUrl: c.photo,
-                name: c.nom,
-                lastName: c.initiale,
-                isGoalkeeper: c.gardien,
-                size: 36,
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(c.nom, overflow: TextOverflow.ellipsis)),
-              Text('${c.voix} voix'),
-            ],
-          ),
-        ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: CollapsibleSectionCard(
-        storageKey: 'match-$matchId-votes-hdm',
-        title: 'Votes de l’Homme du match',
-        childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-        children: rows,
-      ),
-    );
+    return VotesNuit(classes);
   }
 }
 
 class _PredictionsTable extends StatelessWidget {
   const _PredictionsTable({
-    required this.matchId,
     required this.predictions,
     required this.actualOwn,
     required this.actualOpponent,
@@ -1117,7 +815,6 @@ class _PredictionsTable extends StatelessWidget {
     required this.currentProfileId,
   });
 
-  final String matchId;
   final List<MatchPredictionResult> predictions;
   final int actualOwn;
   final int actualOpponent;
@@ -1125,16 +822,6 @@ class _PredictionsTable extends StatelessWidget {
   final String? currentProfileId;
 
   int _result(int home, int away) => home == away ? 0 : (home > away ? 1 : -1);
-
-  /// Couleur de l'encadré selon le multiplicateur du barème
-  /// (voir PredictionScoring) : violet ×2, or ×1,5, vert ×1, rien à 0.
-  Color? _colorFor(MatchPredictionResult prediction) =>
-      switch (_rangDe(prediction)) {
-        RangProno.exact => const Color(0xFF9B6CFF),
-        RangProno.proche => AppTheme.reward,
-        RangProno.vainqueur => AppTheme.success,
-        RangProno.rien => null,
-      };
 
   RangProno _rangDe(MatchPredictionResult prediction) {
     if (prediction.points <= 0) return RangProno.rien;
@@ -1153,52 +840,6 @@ class _PredictionsTable extends StatelessWidget {
     return RangProno.vainqueur;
   }
 
-  Widget _predictionRow(
-    BuildContext context,
-    MatchPredictionResult prediction,
-  ) {
-    final highlightColor = _colorFor(prediction);
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: highlightColor == null
-            ? null
-            : Border.all(color: highlightColor, width: 1.7),
-        color: highlightColor?.withValues(alpha: .08),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 2,
-            child: NameWithBadges(
-              profileId: prediction.profileId,
-              name: prediction.name,
-            ),
-          ),
-          Expanded(
-            child: Text(
-              isHome
-                  ? '${prediction.scoreOwn}–${prediction.scoreOpponent}'
-                  : '${prediction.scoreOpponent}–${prediction.scoreOwn}',
-              textAlign: TextAlign.center,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              AppFormats.points(prediction.points),
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w400),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final sortedPredictions = predictions.toList()
@@ -1210,27 +851,16 @@ class _PredictionsTable extends StatelessWidget {
         ),
       );
 
-    if (NouveauDesign.actif) {
-      return PronosNuit([
-        for (final p in sortedPredictions)
-          (
-            rang: _rangDe(p),
-            nom: p.name,
-            score: isHome
-                ? '${p.scoreOwn} – ${p.scoreOpponent}'
-                : '${p.scoreOpponent} – ${p.scoreOwn}',
-            points: AppFormats.points(p.points),
-          ),
-      ]);
-    }
-    return CollapsibleSectionCard(
-      storageKey: 'match-$matchId-prono',
-      title: 'Prono',
-      childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-      children: [
-        for (final prediction in sortedPredictions)
-          _predictionRow(context, prediction),
-      ],
-    );
+    return PronosNuit([
+      for (final p in sortedPredictions)
+        (
+          rang: _rangDe(p),
+          nom: p.name,
+          score: isHome
+              ? '${p.scoreOwn} – ${p.scoreOpponent}'
+              : '${p.scoreOpponent} – ${p.scoreOwn}',
+          points: AppFormats.points(p.points),
+        ),
+    ]);
   }
 }

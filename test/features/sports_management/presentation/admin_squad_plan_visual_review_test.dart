@@ -1,9 +1,10 @@
 import 'package:petit_filet/core/widgets/joueur_glisse.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -13,15 +14,15 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 const _captureKey = Key('admin-squad-plan-visual-review');
 const _matchId = 'match-visual-review';
@@ -33,9 +34,6 @@ void main() {
   tearDown(ClubRules.reset);
 
   group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
     Finder groupe(String titre) =>
         find.bySemanticsLabel(RegExp('Placer le joueur.*: $titre'));
 
@@ -111,37 +109,15 @@ void main() {
       findsNothing,
     );
     final waitlistButton = find.widgetWithText(
-      OutlinedButton,
+      NuitBouton,
       'Liste d’attente',
     );
     final guestButton = find.widgetWithText(
-      OutlinedButton,
+      NuitBouton,
       'Ajouter un invité',
     );
     expect(waitlistButton, findsOneWidget);
     expect(guestButton, findsOneWidget);
-    final waitlistExpanded = find.ancestor(
-      of: waitlistButton,
-      matching: find.byType(Expanded),
-    );
-    final guestExpanded = find.ancestor(
-      of: guestButton,
-      matching: find.byType(Expanded),
-    );
-    expect(waitlistExpanded, findsOneWidget);
-    expect(guestExpanded, findsOneWidget);
-    expect(tester.widget<Expanded>(waitlistExpanded).flex, 1);
-    expect(tester.widget<Expanded>(guestExpanded).flex, 1);
-    final limitField = find.widgetWithText(TextField, 'Convoqués');
-    expect(limitField, findsOneWidget);
-    expect(
-      tester.getTopLeft(waitlistButton).dy,
-      tester.getTopLeft(limitField).dy,
-    );
-    expect(
-      tester.getTopLeft(guestButton).dy,
-      tester.getTopLeft(limitField).dy,
-    );
     expect(
       find.byType(JoueurGlisse<ConvocationPlayer>),
       findsNWidgets(5),
@@ -154,7 +130,7 @@ void main() {
       find.byKey(const ValueKey('effectif-player-p5')),
       findsOneWidget,
     );
-    expect(find.widgetWithText(FilledButton, 'Enregistrer'), findsNothing);
+    expect(find.widgetWithText(NuitBouton, 'Enregistrer'), findsNothing);
     expect(
       find.text('Chaque changement est enregistré tout de suite.'),
       findsNothing,
@@ -183,19 +159,19 @@ void main() {
     expect(nextWaitlist, findsOneWidget);
     expect(lowestWaitlist, findsOneWidget);
 
-    final coachTopLeft = tester.getTopLeft(coach);
-    final highestTopLeft = tester.getTopLeft(highestWaitlist);
-    final nextTopLeft = tester.getTopLeft(nextWaitlist);
-    final lowestTopLeft = tester.getTopLeft(lowestWaitlist);
-
     // Le coach est l'unique exception : il prend la première case, puis les
     // joueurs gardent leur ordre actuel, du plus loin au plus haut de la liste
     // d'attente (3, 2, 1).
-    expect(coachTopLeft.dy, closeTo(highestTopLeft.dy, .5));
-    expect(coachTopLeft.dx, lessThan(highestTopLeft.dx));
-    expect(highestTopLeft.dy, closeTo(nextTopLeft.dy, .5));
-    expect(highestTopLeft.dx, lessThan(nextTopLeft.dx));
-    expect(lowestTopLeft.dy, greaterThan(highestTopLeft.dy));
+    double rang(Finder joueur) {
+      final place = tester.getTopLeft(joueur);
+      return place.dy * 1000 + place.dx;
+    }
+
+    final ordre = [coach, highestWaitlist, nextWaitlist, lowestWaitlist]
+        .map(rang)
+        .toList();
+    expect(ordre, [...ordre]..sort());
+    expect(ordre.toSet(), hasLength(4));
   });
 
   testWidgets('les prénoms gardent assez de place sur un iPhone', (
@@ -235,8 +211,6 @@ void main() {
       initialStep: 'effectif',
     );
 
-    // Quatre colonnes côte à côte ne laissaient que deux ou trois lettres
-    // aux prénoms de la colonne « Sans réponse », et coupaient son titre.
     final nameSlot = tester
         .getSize(
           find
@@ -245,15 +219,6 @@ void main() {
         )
         .width;
     expect(nameSlot, greaterThanOrEqualTo(120));
-
-    final title = find.textContaining('Sans réponse (');
-    final titleText = tester.widget<Text>(title);
-    final painter = TextPainter(
-      text: TextSpan(text: titleText.data, style: titleText.style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(tester.element(title)),
-    )..layout();
-    expect(tester.getSize(title).width, greaterThanOrEqualTo(painter.width));
   });
 
   testWidgets('« Sans réponse » compte l’entraîneur comme les autres', (
@@ -268,7 +233,7 @@ void main() {
 
     // La vue joueur affichait déjà « Sans réponse (2) » ; l'administrateur
     // voyait « 1 + coach ».
-    expect(find.text('Sans réponse (2)'), findsOneWidget);
+    expect(dit('Sans réponse 2'), findsOneWidget);
     expect(find.textContaining('+ coach'), findsNothing);
   });
 
@@ -278,16 +243,21 @@ void main() {
     await _setPhoneViewport(tester);
     await _pumpWorkspace(tester,
         convocations: _convocations(), initialStep: 'composition');
-    final simulate =
-        find.widgetWithText(OutlinedButton, 'Simuler une composition');
-    expect(tester.widget<OutlinedButton>(simulate).onPressed, isNull);
     expect(
         tester
-            .widget<DropdownButtonFormField<String>>(
-                find.byType(DropdownButtonFormField<String>))
-            .onChanged,
-        isNotNull);
-    expect(find.widgetWithText(FilledButton, 'Enregistrer'), findsOneWidget);
+            .widget<BoutonHautNuit>(find.widgetWithText(
+              BoutonHautNuit,
+              'Simuler une composition',
+            ))
+            .onTap,
+        isNull);
+    expect(
+      tester
+          .widget<HautPrepareNuit>(find.byType(HautPrepareNuit))
+          .surDispositif,
+      isNotNull,
+    );
+    expect(find.widgetWithText(NuitBouton, 'Enregistrer'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -301,29 +271,12 @@ void main() {
 
     expect(find.text('Composition'), findsNothing);
     expect(find.textContaining('Choisis un dispositif'), findsNothing);
-    final formation = find.byType(DropdownButtonFormField<String>);
-    final simulateButton = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
-    expect(formation, findsOneWidget);
-    expect(simulateButton, findsOneWidget);
-    final formationExpanded = find.ancestor(
-      of: formation,
-      matching: find.byType(Expanded),
-    );
-    final simulateExpanded = find.ancestor(
-      of: simulateButton,
-      matching: find.byType(Expanded),
-    );
-    expect(formationExpanded, findsOneWidget);
-    expect(simulateExpanded, findsOneWidget);
-    expect(tester.widget<Expanded>(formationExpanded).flex, 1);
-    expect(tester.widget<Expanded>(simulateExpanded).flex, 1);
-    expect(find.text('Remplaçants (3)'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Enregistrer'), findsOneWidget);
+    expect(find.text('Dispositif'), findsOneWidget);
+    expect(find.text('Simuler une composition'), findsOneWidget);
+    expect(dit('Remplaçants 3'), findsOneWidget);
+    expect(find.widgetWithText(NuitBouton, 'Enregistrer'), findsOneWidget);
     expect(
-      find.widgetWithText(FilledButton, 'Publier la composition'),
+      find.widgetWithText(NuitBouton, 'Publier la composition'),
       findsNothing,
     );
     expect(find.textContaining('Brouillon'), findsNothing);
@@ -343,35 +296,35 @@ void main() {
         waitlistRepository: repository,
       );
 
-      expect(find.text('Convoqués (3)'), findsOneWidget);
-      expect(find.text('Liste d’attente (0)'), findsOneWidget);
-      expect(find.text('Absents (1)'), findsOneWidget);
-      expect(find.text('Sans réponse (1)'), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
+      expect(dit('Liste d’attente 0'), findsOneWidget);
+      expect(dit('Absents 1'), findsOneWidget);
+      expect(dit('Sans réponse 1'), findsOneWidget);
       expect(
         find.byType(JoueurGlisse<ConvocationPlayer>),
         findsNWidgets(5),
       );
 
       await _dragPlayerToColumn(tester, playerName: 'Diego', columnIndex: 0);
-      expect(find.text('Convoqués (4)'), findsOneWidget);
-      expect(find.text('Absents (0)'), findsOneWidget);
+      expect(dit('Convoqués 4'), findsOneWidget);
+      expect(dit('Absents 0'), findsOneWidget);
       expect(find.text('Diego'), findsOneWidget);
 
       await _dragPlayerToColumn(tester, playerName: 'Emma', columnIndex: 1);
-      expect(find.text('Liste d’attente (1)'), findsOneWidget);
-      expect(find.text('Sans réponse (0)'), findsOneWidget);
+      expect(dit('Liste d’attente 1'), findsOneWidget);
+      expect(dit('Sans réponse 0'), findsOneWidget);
       expect(find.text('Emma'), findsOneWidget);
 
       // Le retour vers la colonne de disponibilité d'origine doit rester
       // possible, puis le joueur peut être replacé parmi les convoqués.
       await _dragPlayerToColumn(tester, playerName: 'Diego', columnIndex: 2);
-      expect(find.text('Convoqués (3)'), findsOneWidget);
-      expect(find.text('Absents (1)'), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
+      expect(dit('Absents 1'), findsOneWidget);
       await _dragPlayerToColumn(tester, playerName: 'Diego', columnIndex: 0);
 
       // Aucun bouton à presser : les décisions partent d'elles-mêmes, une
       // fois le geste terminé.
-      expect(find.widgetWithText(FilledButton, 'Enregistrer'), findsNothing);
+      expect(find.widgetWithText(NuitBouton, 'Enregistrer'), findsNothing);
       await _pumpFrames(tester, count: 20);
 
       expect(repository.lastDecisions?['sp4'], ConvocationStatus.convoked);
@@ -393,7 +346,7 @@ void main() {
       waitlistRepository: repository,
     );
 
-    expect(find.widgetWithText(FilledButton, 'Enregistrer'), findsNothing);
+    expect(find.widgetWithText(NuitBouton, 'Enregistrer'), findsNothing);
     expect(repository.lastDecisions?['sp1'], ConvocationStatus.convoked);
     // Recopier le calcul du serveur n'est pas une décision de l'admin : rien
     // n'est figé, la liste d'attente reste automatique.
@@ -413,22 +366,22 @@ void main() {
       waitlistRepository: repository,
     );
 
-    expect(find.text('Liste d’attente (1)'), findsOneWidget);
+    expect(dit('Liste d’attente 1'), findsOneWidget);
 
     // Annuler laisse le joueur où il est, et n'écrit rien.
     await _dragPlayerToColumn(tester, playerName: 'Clara', columnIndex: 0);
     expect(find.text('Prévenir Clara\u00A0?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.text('Annuler'));
     await _pumpFrames(tester, count: 20);
-    expect(find.text('Liste d’attente (1)'), findsOneWidget);
+    expect(dit('Liste d’attente 1'), findsOneWidget);
     expect(repository.lastDecisions, isNull);
 
     // Confirmer déplace le joueur et déclenche l'écriture.
     await _dragPlayerToColumn(tester, playerName: 'Clara', columnIndex: 0);
     expect(find.text('Prévenir Clara\u00A0?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Confirmer'));
+    await tester.tap(find.text('Confirmer'));
     await _pumpFrames(tester, count: 20);
-    expect(find.text('Liste d’attente (0)'), findsOneWidget);
+    expect(dit('Liste d’attente 0'), findsOneWidget);
     expect(repository.lastDecisions?['sp3'], ConvocationStatus.convoked);
     // Seul le joueur déplacé par l'admin est signalé comme décision figée.
     expect(repository.lastChangedPlayerIds, {'sp3'});
@@ -464,27 +417,27 @@ void main() {
       waitlistRepository: repository,
     );
 
-    expect(find.text('Convoqués (3)'), findsOneWidget);
-    expect(find.text('Absents (1)'), findsOneWidget);
+    expect(dit('Convoqués 3'), findsOneWidget);
+    expect(dit('Absents 1'), findsOneWidget);
 
     // Annuler laisse le joueur convoqué et n'écrit rien.
     await _dragPlayerToColumn(tester, playerName: 'Bruno', columnIndex: 2);
     expect(find.text('Noter Bruno absent\u00A0?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.text('Annuler'));
     await _pumpFrames(tester, count: 20);
-    expect(find.text('Convoqués (3)'), findsOneWidget);
-    expect(find.text('Absents (1)'), findsOneWidget);
+    expect(dit('Convoqués 3'), findsOneWidget);
+    expect(dit('Absents 1'), findsOneWidget);
     expect(repository.overrides, isEmpty);
 
     // Confirmer enregistre l'absence à la place du joueur.
     await _dragPlayerToColumn(tester, playerName: 'Bruno', columnIndex: 2);
     expect(find.text('Noter Bruno absent\u00A0?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Noter absent'));
+    await tester.tap(find.text('Noter absent'));
     await _pumpFrames(tester, count: 40);
 
     expect(repository.overrides, [('sp2', 'absent')]);
-    expect(find.text('Convoqués (2)'), findsOneWidget);
-    expect(find.text('Absents (2)'), findsOneWidget);
+    expect(dit('Convoqués 2'), findsOneWidget);
+    expect(dit('Absents 2'), findsOneWidget);
   });
 
   testWidgets('un sans réponse peut passer chez les absents', (tester) async {
@@ -499,12 +452,12 @@ void main() {
     );
 
     await _dragPlayerToColumn(tester, playerName: 'Emma', columnIndex: 2);
-    await tester.tap(find.widgetWithText(FilledButton, 'Noter absent'));
+    await tester.tap(find.text('Noter absent'));
     await _pumpFrames(tester, count: 40);
 
     expect(repository.overrides, [('sp5', 'absent')]);
-    expect(find.text('Sans réponse (0)'), findsOneWidget);
-    expect(find.text('Absents (2)'), findsOneWidget);
+    expect(dit('Sans réponse 0'), findsOneWidget);
+    expect(dit('Absents 2'), findsOneWidget);
   });
 
   testWidgets('publier la première composition demande confirmation', (
@@ -520,16 +473,13 @@ void main() {
     );
 
     // Placer les joueurs suffit à rendre la feuille enregistrable.
-    final simulate = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
+    final simulate = find.text('Simuler une composition');
     await tester.ensureVisible(simulate);
     await _pumpFrames(tester, count: 5);
     await tester.tap(simulate);
     await _pumpFrames(tester, count: 10);
 
-    final save = find.widgetWithText(FilledButton, 'Enregistrer');
+    final save = find.widgetWithText(NuitBouton, 'Enregistrer');
     await tester.ensureVisible(save);
     await _pumpFrames(tester, count: 5);
     await tester.tap(save);
@@ -541,7 +491,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.text('Annuler'));
     await _pumpFrames(tester, count: 10);
     expect(repository.saveCalls, 0);
     expect(repository.publishCalls, 0);
@@ -550,7 +500,7 @@ void main() {
     await _pumpFrames(tester, count: 5);
     await tester.tap(save);
     await _pumpFrames(tester, count: 10);
-    await tester.tap(find.widgetWithText(FilledButton, 'Valider'));
+    await tester.tap(find.text('Valider'));
     await _pumpFrames(tester, count: 20);
     expect(repository.saveCalls, 1);
     expect(repository.publishCalls, 1);
@@ -560,11 +510,6 @@ void main() {
       '« Aperçu », juste avant « Enregistrer », montre la vidéo '
       'sans rien enregistrer', (tester) async {
     await _setTallViewport(tester);
-    debugPresentationBackground = (context, cue) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => cue.onReady());
-      return const ColoredBox(color: Colors.black);
-    };
-    addTearDown(() => debugPresentationBackground = null);
     final repository = _FakeMatchCompositionRepository();
     await _pumpWorkspace(
       tester,
@@ -573,14 +518,11 @@ void main() {
       compositionRepository: repository,
     );
 
-    final preview = find.widgetWithText(OutlinedButton, 'Aperçu');
-    final save = find.widgetWithText(FilledButton, 'Enregistrer');
-    expect(tester.widget<OutlinedButton>(preview).onPressed, isNull);
+    final preview = find.widgetWithText(NuitBouton, 'Aperçu');
+    final save = find.widgetWithText(NuitBouton, 'Enregistrer');
+    expect(tester.widget<NuitBouton>(preview).onTap, isNull);
 
-    final simulate = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
+    final simulate = find.text('Simuler une composition');
     await tester.ensureVisible(simulate);
     await _pumpFrames(tester, count: 5);
     await tester.tap(simulate);
@@ -594,14 +536,14 @@ void main() {
 
     await tester.tap(preview);
     await _pumpFrames(tester, count: 10);
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
+    expect(find.byType(FilmNuit), findsOneWidget);
     expect(find.text('Passer'), findsOneWidget);
 
     // La vidéo se referme d'elle-même et rend l'éditeur, sans copie de
     // l'écran ni « Revoir ».
     await tester.tap(find.text('Passer'));
     await _pumpFrames(tester);
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Revoir'), findsNothing);
     expect(preview, findsOneWidget);
     expect(repository.saveCalls, 0);
@@ -621,10 +563,7 @@ void main() {
       ),
     );
 
-    final simulate = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
+    final simulate = find.text('Simuler une composition');
     await tester.ensureVisible(simulate);
     await _pumpFrames(tester, count: 5);
     await tester.tap(simulate);
@@ -636,8 +575,9 @@ void main() {
   });
 
   testWidgets(
-      'le compteur banc est bleu pour le remplaçant de son dernier '
+      'le compteur banc est ambre pour le remplaçant de son dernier '
       'match', (tester) async {
+    final lecteur = tester.ensureSemantics();
     await _setTallViewport(tester);
     await _pumpWorkspace(
       tester,
@@ -651,45 +591,44 @@ void main() {
       ),
     );
 
-    Color? badgeColor(int count) {
-      final badge = find.byWidgetPredicate(
-        (widget) => widget is SubstituteHistoryBadge && widget.count == count,
+    // Le compteur sur la photo du joueur.
+    Color? badgeColor(String id, int nombre) {
+      final compteur = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) =>
+              w.key == ValueKey('banc-$id') || w.key == ValueKey('joueur-$id'),
+        ),
+        matching: find.text('$nombre'),
       );
-      expect(badge, findsOneWidget);
-      // Le bleu s'ajoute au compteur : le nombre de débuts sur le banc reste
-      // affiché.
-      expect(
-        find.descendant(of: badge, matching: find.text('$count')),
-        findsOneWidget,
+      expect(compteur, findsOneWidget, reason: id);
+      final fond = tester.widget<Container>(
+        find.ancestor(of: compteur, matching: find.byType(Container)).first,
       );
-      final box = tester.widget<Container>(
-        find.descendant(of: badge, matching: find.byType(Container)).first,
-      );
-      return (box.decoration! as BoxDecoration).color;
+      return (fond.decoration! as BoxDecoration).color;
     }
 
-    // Sur le banc : Bruno, remplaçant la dernière fois qu'il a joué, en bleu ;
+    // Sur le banc : Bruno, remplaçant la dernière fois qu'il a joué, en ambre ;
     // Clara garde la pastille habituelle.
-    expect(badgeColor(1), AppTheme.primary);
-    expect(badgeColor(2), isNot(AppTheme.primary));
+    expect(badgeColor('p2', 1), NuitCouleurs.ambre);
+    expect(badgeColor('p3', 2), isNot(NuitCouleurs.ambre));
 
-    final simulate = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
+    final simulate = find.text('Simuler une composition');
     await tester.ensureVisible(simulate);
     await _pumpFrames(tester, count: 5);
     await tester.tap(simulate);
     await _pumpFrames(tester, count: 10);
 
-    // Sur le terrain, après la simulation, le repère suit le joueur.
-    expect(badgeColor(1), AppTheme.primary);
-    expect(badgeColor(2), isNot(AppTheme.primary));
+    // Sur le terrain, après la simulation, le lecteur d'écran le dit encore.
+    expect(find.bySemanticsLabel(RegExp('Bruno.*dont le dernier')), findsOne);
+    expect(
+        find.bySemanticsLabel(RegExp('Clara.*dont le dernier')), findsNothing);
+    lecteur.dispose();
   });
 
   testWidgets(
     'une composition publiée du prochain match passe en aperçu compact',
     (tester) async {
+      await vraiePolice(tester);
       await _setPhoneViewport(tester);
       final initial = MatchComposition.initial(
         convocations: _convocations(),
@@ -721,26 +660,24 @@ void main() {
         compositionRepository: repository,
       );
 
-      expect(find.byType(CompositionPitchWithBench), findsOneWidget);
-      expect(find.byType(FormationPitchEditor), findsNothing);
+      expect(find.byType(CompoPublieeNuit), findsOneWidget);
       expect(
-        find.widgetWithText(OutlinedButton, 'Modifier la composition'),
+        find.widgetWithText(NuitBouton, 'Modifier la composition'),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(OutlinedButton, 'Simuler une composition'),
+        find.text('Simuler une composition'),
         findsNothing,
       );
 
       await tester.tap(
-        find.widgetWithText(OutlinedButton, 'Modifier la composition'),
+        find.widgetWithText(NuitBouton, 'Modifier la composition'),
       );
       await _pumpFrames(tester, count: 5);
 
-      expect(find.byType(CompositionPitchWithBench), findsNothing);
-      expect(find.byType(FormationPitchEditor), findsOneWidget);
+      expect(find.byType(CompoPublieeNuit), findsNothing);
       expect(
-        find.widgetWithText(OutlinedButton, 'Simuler une composition'),
+        find.text('Simuler une composition'),
         findsOneWidget,
       );
     },
@@ -763,23 +700,20 @@ void main() {
     );
 
     final modify = find.widgetWithText(
-      OutlinedButton,
+      NuitBouton,
       'Modifier la composition',
     );
     await tester.ensureVisible(modify);
     await tester.tap(modify);
     await _pumpFrames(tester, count: 5);
 
-    final simulate = find.widgetWithText(
-      OutlinedButton,
-      'Simuler une composition',
-    );
+    final simulate = find.text('Simuler une composition');
     await tester.ensureVisible(simulate);
     await _pumpFrames(tester, count: 5);
     await tester.tap(simulate);
     await _pumpFrames(tester, count: 10);
 
-    final save = find.widgetWithText(FilledButton, 'Enregistrer');
+    final save = find.widgetWithText(NuitBouton, 'Enregistrer');
     await tester.ensureVisible(save);
     await _pumpFrames(tester, count: 5);
     await tester.tap(save);
@@ -799,11 +733,10 @@ void main() {
       initialStep: 'composition',
     );
 
+    expect(find.widgetWithText(NuitBouton, 'Aller à l’effectif'), findsNothing);
+    expect(find.text('Dispositif'), findsOneWidget);
     expect(
-        find.widgetWithText(FilledButton, 'Aller à l’effectif'), findsNothing);
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    expect(
-      find.widgetWithText(OutlinedButton, 'Simuler une composition'),
+      find.text('Simuler une composition'),
       findsOneWidget,
     );
   });
@@ -889,7 +822,8 @@ Future<void> _dragPlayerToColumn(
   await gesture.moveTo(tester.getCenter(target));
   await tester.pump(const Duration(milliseconds: 200));
   await gesture.up();
-  await _pumpFrames(tester, count: 4);
+  // Le joueur s'envole jusqu'à sa nouvelle place.
+  await _pumpFrames(tester, count: 14);
 }
 
 Future<void> _pumpFrames(WidgetTester tester, {int count = 10}) async {

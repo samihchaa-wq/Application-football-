@@ -217,7 +217,7 @@ void main() {
     ]) {
       await _ouvre(t, pronos);
       await photo(t, nom);
-      if (nouveau) expect(_allumes(t), [if (cadre != null) cadre], reason: nom);
+      expect(_allumes(t), [if (cadre != null) cadre], reason: nom);
     }
   });
 
@@ -359,11 +359,9 @@ void main() {
       await attends(t);
       await photo(t, vide ? 'pronos-vide' : 'pronos');
       if (vide) continue;
-      if (nouveau) {
-        // Comme dans « Joueurs » : la photo de chacun, et son badge.
-        expect(find.byType(PhotoMembre), findsNWidgets(11));
-        expect(find.byType(BadgeEmblem), findsNWidgets(3));
-      }
+      // Comme dans « Joueurs » : la photo de chacun, et son badge.
+      expect(find.byType(PhotoMembre), findsNWidgets(11));
+      expect(find.byType(BadgeEmblem), findsNWidgets(3));
       await t.tap(find.text('Exacts'));
       await attends(t);
       await photo(t, 'pronos-exacts');

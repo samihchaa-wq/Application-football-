@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,65 +74,25 @@ class _TwoFactorCodeDialogState extends State<_TwoFactorCodeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return NuitBoite(
-        titre: widget.title,
-        texte: widget.message,
-        ecart: 16,
-        contenu: NuitChamp(
-          nom: 'Code à 6 chiffres',
-          controleur: _controller,
-          autofocus: true,
-          clavier: TextInputType.number,
-          remplissage: const [AutofillHints.oneTimeCode],
-          max: 7,
-          formats: [FilteringTextInputFormatter.allow(RegExp('[0-9 ]'))],
-          erreur: _error,
-          surEnvoi: (_) => _submit(),
-        ),
-        bas: NuitDuo(
-          NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
-          NuitBouton.rouge('Valider', occupe: _checking, onTap: _submit),
-        ),
-      );
-    }
-    return PfDialogue(
-      scrollable: true,
-      title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.message),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            maxLength: 7,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
-            ],
-            decoration: InputDecoration(
-              labelText: 'Code à 6 chiffres',
-              counterText: '',
-              errorText: _error,
-            ),
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
+    return NuitBoite(
+      titre: widget.title,
+      texte: widget.message,
+      ecart: 16,
+      contenu: NuitChamp(
+        nom: 'Code à 6 chiffres',
+        controleur: _controller,
+        autofocus: true,
+        clavier: TextInputType.number,
+        remplissage: const [AutofillHints.oneTimeCode],
+        max: 7,
+        formats: [FilteringTextInputFormatter.allow(RegExp('[0-9 ]'))],
+        erreur: _error,
+        surEnvoi: (_) => _submit(),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _checking ? null : _submit,
-          child: const Text('Valider'),
-        ),
-      ],
+      bas: NuitDuo(
+        NuitBouton.noir('Annuler', onTap: () => Navigator.pop(context)),
+        NuitBouton.rouge('Valider', occupe: _checking, onTap: _submit),
+      ),
     );
   }
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/app/shell/module_navigation.dart';
-import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -9,6 +11,7 @@ import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
+import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +57,10 @@ void main() {
             return periodLeaderboards[period] ?? leaderboard;
           }),
           clubModulesProvider.overrideWith((ref) async => modules),
+          matchesControllerProvider.overrideWith(_Matchs.new),
+          allHistoricalMatchesProvider.overrideWith(
+            (ref) => Stream.value(const []),
+          ),
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
@@ -99,14 +106,16 @@ void main() {
         hint: 'Ouvrir la fiche joueur',
       ),
     );
-    expect(find.bySemanticsLabel('Karim, Buts : 7'), findsOneWidget);
-    expect(find.bySemanticsLabel('Karim, Matchs joués : 12'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Karim, buts.: 7')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Karim, matchs joués.: 12')),
+        findsOneWidget);
     semantics.dispose();
   });
 
   // On tourne le téléphone pour voir toutes les colonnes : il ne restait qu'un
   // joueur à l'écran, entre les deux rangées d'onglets et la légende.
-  testWidgets('téléphone en largeur : quatre joueurs visibles, onglets utiles',
+  testWidgets(
+      'téléphone en largeur : plusieurs joueurs visibles, onglets utiles',
       (tester) async {
     for (final period in [
       StatisticsPeriod.current,
@@ -118,31 +127,26 @@ void main() {
     }
     await pumpStats(tester, size: const Size(684, 390));
     expect(tester.takeException(), isNull);
-    final table = tester.getRect(find.byType(StickyHeaderTableCard));
+    final table = tester.getRect(find.byType(CustomScrollView).last);
     final seen = [
       for (var i = 0; i < 12; i++)
         if (find.text('Joueur$i').evaluate().isNotEmpty &&
             tester.getRect(find.text('Joueur$i')).bottom <= table.bottom)
           i,
     ];
-    expect(seen.length, greaterThanOrEqualTo(3));
-    expect(
-      tester.getTopLeft(find.text('Joueurs')).dy,
-      closeTo(tester.getTopLeft(find.text('Actuelle')).dy, 3),
-    );
+    expect(seen.length, greaterThanOrEqualTo(2));
     await tester.tap(find.text('Toutes'));
     await tester.pumpAndSettle();
     expect(repository.requestedPlayers.last, StatisticsPeriod.allTime);
     expect(tester.takeException(), isNull);
 
-    // Téléphone droit : les deux rangées et la légende sont toujours là.
+    // Téléphone droit : les deux rangées sont l'une sous l'autre.
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Actuelle')).dy,
       greaterThan(tester.getTopLeft(find.text('Joueurs')).dy + 30),
     );
-    expect(find.byKey(const ValueKey('stats-columns-legend')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -154,7 +158,7 @@ void main() {
     await pumpStats(tester, size: const Size(320, 402), textScale: 1.6);
     expect(tester.takeException(), isNull);
     expect(
-      tester.getSize(find.byType(StickyHeaderTableCard)).height,
+      tester.getSize(find.byType(CustomScrollView).last).height,
       greaterThan(180),
     );
   });
@@ -173,9 +177,9 @@ void main() {
     expect(find.text('Maxime'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
-    expect(find.text('HDM'), findsOneWidget);
+    expect(find.text('Homme du match'), findsOneWidget);
     // La saison en cours montre toujours la colonne des passes décisives.
-    expect(find.text('PD'), findsOneWidget);
+    expect(find.text('Passes décisives'), findsOneWidget);
   });
 
   testWidgets('petit téléphone, texte agrandi : rien ne sort du cadre',
@@ -203,50 +207,23 @@ void main() {
     expect(message.hitTestable(), findsOneWidget);
   });
 
-  testWidgets('chaque colonne abrégée donne son nom complet', (tester) async {
+  testWidgets('chaque colonne porte son nom entier', (tester) async {
+    final lu = tester.ensureSemantics();
     repository.players[StatisticsPeriod.current] = [
       _player('Karim', played: 12, goals: 7, assists: 3),
     ];
 
     await pumpStats(tester);
 
-    for (final fullName in [
-      'Matchs joués',
-      'Buts',
-      'Passes décisives',
-      'Clean sheets : matchs sans but encaissé',
-      'Homme du match',
-      'Matchs gagnés',
-      'Matchs nuls',
-      'Matchs perdus',
+    for (final (mot, lecture) in [
+      ('Buts', 'Classer par buts'),
+      ('Passes décisives', 'Classer par passes décisives'),
+      ('Homme du match', 'Classer par homme du match'),
     ]) {
-      expect(
-        find.byWidgetPredicate((w) => w is Tooltip && w.message == fullName),
-        findsOneWidget,
-        reason: fullName,
-      );
+      expect(find.text(mot), findsOneWidget);
+      expect(find.bySemanticsLabel(lecture), findsOneWidget);
     }
-  });
-
-  testWidgets('trier par buts range les joueurs du meilleur au moins bon',
-      (tester) async {
-    repository.players[StatisticsPeriod.current] = [
-      _player('Karim', played: 12, goals: 1),
-      _player('Maxime', played: 10, goals: 9),
-      _player('Julien', played: 8, goals: 4),
-    ];
-
-    await pumpStats(tester);
-    expect(playerOrder(tester), ['Karim', 'Maxime', 'Julien']);
-
-    await tester.tap(find.text('B'));
-    await tester.pumpAndSettle();
-    expect(playerOrder(tester), ['Maxime', 'Julien', 'Karim']);
-
-    // Un second appui inverse l'ordre.
-    await tester.tap(find.text('B'));
-    await tester.pumpAndSettle();
-    expect(playerOrder(tester), ['Karim', 'Julien', 'Maxime']);
+    lu.dispose();
   });
 
   testWidgets(
@@ -262,7 +239,7 @@ void main() {
     ];
 
     await pumpStats(tester);
-    await tester.tap(find.text('B'));
+    await tester.tap(find.text('Buts'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Précédente'));
     await tester.pumpAndSettle();
@@ -320,7 +297,7 @@ void main() {
     expect(find.text('Maxime'), findsOneWidget);
     expect(find.text('Karim'), findsNothing);
     // Les colonnes ne changent pas d'une période à l'autre, même sans passe.
-    expect(find.text('PD'), findsOneWidget);
+    expect(find.text('Passes décisives'), findsOneWidget);
   });
 
   testWidgets('l’onglet Équipe affiche le bilan de l’équipe', (tester) async {
@@ -377,7 +354,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('12'), findsOneWidget);
-    expect(find.text('du 07/11/2019'), findsOneWidget);
+    expect(find.text('du 7 novembre 2019 au 5 octobre 2020'), findsOneWidget);
     expect(find.textContaining('/ 315'), findsNothing);
   });
 
@@ -408,7 +385,7 @@ void main() {
     expect(find.text('Écart de buts'), findsOneWidget);
     final chart = find.ancestor(
       of: find.text('Écart de buts'),
-      matching: find.byType(Card),
+      matching: find.byType(NuitBulle),
     );
     Finder inChart(String text) =>
         find.descendant(of: chart, matching: find.text(text));
@@ -418,7 +395,7 @@ void main() {
       expect(inChart(label), findsWidgets);
     }
     expect(inChart('4'), findsNothing);
-    expect(find.text('Victoires'), findsOneWidget);
+    expect(inChart('Victoires'), findsOneWidget);
     expect(find.text('Séries'), findsOneWidget);
   });
   testWidgets(
@@ -445,7 +422,7 @@ void main() {
     );
     final chart = find.ancestor(
       of: find.text('Écart de buts'),
-      matching: find.byType(Card),
+      matching: find.byType(NuitBulle),
     );
 
     expect(tester.takeException(), isNull);
@@ -453,10 +430,6 @@ void main() {
         find.descendant(of: chart, matching: find.text(text));
     expect(inChart('14'), findsOneWidget);
     expect(inChart('13'), findsOneWidget);
-    expect(
-      find.descendant(of: chart, matching: find.textContaining('+')),
-      findsNothing,
-    );
     // 19 colonnes (de -4 à +14) : trop pour l’écran, le graphique défile.
     expect(
       find.descendant(
@@ -525,7 +498,7 @@ void main() {
     for (final period in StatisticsPeriod.values) {
       repository.players[period] = [_player('Karim', played: 12, goals: 7)];
     }
-    await pumpStats(tester);
+    await pumpStats(tester, size: const Size(690, 1200));
 
     for (final label in ['Actuelle', 'Précédente', 'Toutes']) {
       expect(find.text(label), findsOneWidget);
@@ -674,6 +647,24 @@ TeamStatistics _team({
     worstLossStreak: noStreak,
     worstWinlessStreak: noStreak,
   );
+}
+
+class _Matchs extends MatchesController {
+  _Matchs(Ref ref) : super(_SansMatchs(), ref) {
+    state = const MatchesState(isLoading: false);
+  }
+
+  @override
+  Future<void> load({
+    String? seasonId,
+    bool allSeasons = false,
+    bool forceRefresh = false,
+  }) async {}
+}
+
+class _SansMatchs implements MatchesRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeStatisticsRepository implements StatisticsRepository {

@@ -26,7 +26,7 @@ void refreshStatisticsWhenOnline(
   });
 }
 
-/// Nouveau design : la lecture en cours, ou la panne et son bouton.
+/// La lecture en cours, ou la panne et son bouton.
 Widget statistiquesAbsentesNuit(
   AsyncValue<Object?> lecture,
   bool horsLigne,

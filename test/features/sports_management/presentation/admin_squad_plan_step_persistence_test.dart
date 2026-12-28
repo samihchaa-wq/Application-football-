@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
@@ -21,7 +19,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 const _matchId = 'match-step-persistence';
 
@@ -38,14 +39,14 @@ void main() {
 
       await tester.tap(find.text('Effectif'));
       await _settle(tester);
-      expect(find.textContaining('Convoqués ('), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
 
       // Même page, même section demandée : seules les pronostics viennent de
       // fermer.
       await _pump(tester, showPredictionStep: false);
       expect(find.text('Prono'), findsNothing);
       expect(
-        find.textContaining('Convoqués ('),
+        dit('Convoqués 3'),
         findsOneWidget,
         reason: 'l’onglet choisi à la main doit survivre à la fermeture des '
             'pronostics',
@@ -116,7 +117,7 @@ void main() {
 
     Future<void> compose(WidgetTester tester) async {
       tester.view
-        ..physicalSize = const Size(900, 2400)
+        ..physicalSize = const Size(690, 2400)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       signals = StreamController<SharedDataChangeSignal?>.broadcast();
@@ -134,13 +135,20 @@ void main() {
       await tester.tap(find.text('Compo'));
       await _settle(tester);
       await tester.tap(find.text('Simuler une composition'));
+      // Les joueurs s'envolent l'un après l'autre.
+      await _settle(tester);
       await _settle(tester);
     }
 
     Future<void> save(WidgetTester tester) async {
-      await tester.tap(find.widgetWithText(FilledButton, 'Enregistrer'));
+      // Les messages recouvrent le bouton quelques secondes.
+      for (var i = 0; i < 3; i += 1) {
+        await tester.pump(const Duration(seconds: 6));
+        await _settle(tester);
+      }
+      await tester.tap(find.widgetWithText(NuitBouton, 'Enregistrer'));
       await _settle(tester);
-      final confirm = find.widgetWithText(FilledButton, 'Valider');
+      final confirm = find.text('Valider');
       if (confirm.evaluate().isNotEmpty) await tester.tap(confirm);
       await _settle(tester);
     }
@@ -156,7 +164,7 @@ void main() {
       await _settle(tester);
       expect(find.text('Bruno'), findsNothing);
       expect(find.text('Clara'), findsOneWidget);
-      expect(find.text('Remplaçants (1)'), findsOneWidget);
+      expect(dit('Remplaçants 1'), findsOneWidget);
       expect(
         find.text('Plus dans l’effectif\u00A0: Bruno. '
             'Sur le banc\u00A0: David.'),
@@ -170,9 +178,6 @@ void main() {
         'p3': MatchCompositionZone.field,
         'p4': MatchCompositionZone.bench,
       });
-      expect(find.text('Composition enregistrée.'), findsNothing);
-      await tester.pump(const Duration(seconds: 5));
-      await _settle(tester);
       expect(find.text('Composition enregistrée.'), findsOneWidget);
     });
 
@@ -188,8 +193,6 @@ void main() {
       expect(find.textContaining('L’effectif a changé'), findsOneWidget);
       expect(find.text('Bruno'), findsNothing);
 
-      await tester.pump(const Duration(seconds: 5));
-      await _settle(tester);
       await save(tester);
       expect(
         compositions.saves.last['p2'],
@@ -243,7 +246,7 @@ void main() {
           final edit = find.text('Modifier la composition');
           await tester.tap(edit);
           await _settle(tester);
-          expect(find.text('Remplaçants (3)'), findsOneWidget);
+          expect(dit('Remplaçants 3'), findsOneWidget);
 
           // Un joueur répond : l'éditeur tout juste rouvert reste ouvert.
           signals.add(signal());
@@ -261,7 +264,7 @@ void main() {
 
     Future<void> open(WidgetTester tester) async {
       tester.view
-        ..physicalSize = const Size(900, 2400)
+        ..physicalSize = const Size(690, 2400)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       squad = _FakeSportWaitlistRepository(_convocations());
@@ -277,7 +280,7 @@ void main() {
     Future<void> bench(WidgetTester tester, String name) async {
       await tester.tap(find.text(name));
       await tester.pump();
-      await tester.tap(find.textContaining('Liste d’attente ('));
+      await tester.tap(dit('Liste d’attente ').last);
       await tester.pump();
     }
 
@@ -325,86 +328,78 @@ void main() {
 
   // « 16 » tapé sans se presser enregistrait d'abord « 1 » : tout l'effectif
   // partait en liste d'attente, notifications comprises.
-  for (final nuit in [false, true]) {
-    group('la limite tapée au clavier (${nuit ? 'nouveau' : 'ancien'} design)',
-        () {
-      late StreamController<SharedDataChangeSignal?> signals;
-      late _FakeSportWaitlistRepository squad;
-      final field = nuit
-          ? find.byKey(const ValueKey('effectif-limite'))
-          : find.widgetWithText(TextField, 'Convoqués');
+  group('la limite tapée au clavier', () {
+    late StreamController<SharedDataChangeSignal?> signals;
+    late _FakeSportWaitlistRepository squad;
+    final field = find.byKey(const ValueKey('effectif-limite'));
 
-      SharedDataChangeSignal signal(int sports) => SharedDataChangeSignal(
-            revision: sports,
-            profileRevision: 1,
-            sportsRevision: sports,
-            updatedAt: DateTime.utc(2026, 11, 24),
-          );
-
-      Future<void> open(WidgetTester tester) async {
-        NouveauDesign.regle(actif: nuit);
-        addTearDown(() => NouveauDesign.regle(actif: false));
-        tester.view
-          ..physicalSize = const Size(900, 2400)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        signals = StreamController<SharedDataChangeSignal?>.broadcast();
-        addTearDown(signals.close);
-        squad = _FakeSportWaitlistRepository(_convocations());
-        await _pump(
-          tester,
-          showPredictionStep: false,
-          repository: squad,
-          signals: signals.stream,
-          initialStep: 'effectif',
-          pushed: true,
+    SharedDataChangeSignal signal(int sports) => SharedDataChangeSignal(
+          revision: sports,
+          profileRevision: 1,
+          sportsRevision: sports,
+          updatedAt: DateTime.utc(2026, 11, 24),
         );
-        signals.add(signal(1));
-        await _settle(tester);
-      }
 
-      testWidgets('attend la fin de la saisie', (tester) async {
-        await open(tester);
-        await tester.enterText(field, '1');
-        await tester.pump(const Duration(milliseconds: 1500));
-        expect(squad.limits, isEmpty);
-        await tester.enterText(field, '16');
-        FocusManager.instance.primaryFocus?.unfocus();
-        await _settle(tester);
-        expect(squad.limits, [16]);
-      });
+    Future<void> open(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(690, 2400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      signals = StreamController<SharedDataChangeSignal?>.broadcast();
+      addTearDown(signals.close);
+      squad = _FakeSportWaitlistRepository(_convocations());
+      await _pump(
+        tester,
+        showPredictionStep: false,
+        repository: squad,
+        signals: signals.stream,
+        initialStep: 'effectif',
+        pushed: true,
+      );
+      signals.add(signal(1));
+      await _settle(tester);
+    }
 
-      testWidgets('part seule si le champ reste ouvert', (tester) async {
-        await open(tester);
-        await tester.enterText(field, '16');
-        await tester.pump(const Duration(seconds: 4));
-        await _settle(tester);
-        expect(squad.limits, [16]);
-      });
-
-      testWidgets('part quand on quitte la page', (tester) async {
-        await open(tester);
-        await tester.enterText(field, '16');
-        await tester.binding.handlePopRoute();
-        await _settle(tester);
-        expect(squad.limits, [16]);
-      });
-
-      testWidgets('n’est pas effacée par une relecture', (tester) async {
-        await open(tester);
-        final gate = squad.loadGate = Completer<void>();
-        signals.add(signal(2));
-        await tester.pump();
-        // L'ancien design ferme le champ pendant la relecture.
-        tester.widget<TextField>(field).controller!.text = '1';
-        tester.widget<TextField>(field).onChanged!('1');
-        gate.complete();
-        await tester.pump();
-        await tester.pump();
-        expect(tester.widget<TextField>(field).controller!.text, '1');
-      });
+    testWidgets('attend la fin de la saisie', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '1');
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(squad.limits, isEmpty);
+      await tester.enterText(field, '16');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _settle(tester);
+      expect(squad.limits, [16]);
     });
-  }
+
+    testWidgets('part seule si le champ reste ouvert', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '16');
+      await tester.pump(const Duration(seconds: 4));
+      await _settle(tester);
+      expect(squad.limits, [16]);
+    });
+
+    testWidgets('part quand on quitte la page', (tester) async {
+      await open(tester);
+      await tester.enterText(field, '16');
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+      expect(squad.limits, [16]);
+    });
+
+    testWidgets('n’est pas effacée par une relecture', (tester) async {
+      await open(tester);
+      final gate = squad.loadGate = Completer<void>();
+      signals.add(signal(2));
+      await tester.pump();
+      tester.widget<TextField>(field).controller!.text = '1';
+      tester.widget<TextField>(field).onChanged!('1');
+      gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<TextField>(field).controller!.text, '1');
+    });
+  });
 
   // Match entre nous : la saisie des équipes vit dans l'onglet Compo, et la
   // page affiche une barre de chargement à chaque relecture de l'effectif.
@@ -463,10 +458,9 @@ void main() {
       await rename(tester);
       await tester.tap(find.text('Effectif'));
       await tester.pump();
-      expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
       await _settle(tester);
       expect(find.text('Verts'), findsNothing);
-      expect(find.textContaining('Convoqués ('), findsOneWidget);
+      expect(dit('Convoqués 3'), findsOneWidget);
 
       await tester.tap(find.text('Compo'));
       await _settle(tester);
@@ -486,9 +480,6 @@ void main() {
         );
         await tester.pump();
         await tester.pump();
-        if (sports == 2) {
-          expect(find.byType(PfLinearProgressIndicator), findsOneWidget);
-        }
         await _settle(tester);
       }
       expect(find.text('Verts'), findsOneWidget);

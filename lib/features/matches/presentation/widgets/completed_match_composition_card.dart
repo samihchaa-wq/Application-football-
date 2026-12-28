@@ -1,9 +1,6 @@
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/formation_display.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
 import 'package:flutter/material.dart';
 
 /// Un joueur et son nombre de buts, pour l'affichage « Joueurs (n) » de
@@ -90,7 +87,7 @@ List<MatchCompositionEntry> _displayFieldEntries(
 
 /// Rendu unifié de la composition d'un match terminé, que la donnée vienne
 /// du système Live ou de l'archive historique importée : même terrain
-/// ([CompositionPitch], photos, buts ⚽, passes 👟, couronne 👑) quand une
+/// (photos, buts ⚽, passes 👟, couronne 👑) quand une
 /// composition avec positions existe, même liste simple « Joueurs (n) » en
 /// repli sinon — pour qu'une fiche de match archivé et une fiche de match
 /// courant se ressemblent trait pour trait.
@@ -119,42 +116,16 @@ class CompletedCompositionCard extends StatelessWidget {
         onPlayerTap: onPlayerTap,
       );
     }
-    if (NouveauDesign.actif) {
-      return PresentsNuit([
-        for (final p in fallbackPlayers)
-          (
-            nom: p.name,
-            photo: p.photoUrl,
-            initiale: p.lastInitial,
-            buts: p.goals,
-            couronne: p.isMotm,
-          ),
-      ]);
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              fallbackPlayers.isEmpty
-                  ? 'Joueurs'
-                  : 'Joueurs (${fallbackPlayers.length})',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w400),
-            ),
-            const SizedBox(height: 12),
-            if (fallbackPlayers.isEmpty)
-              const Text('Aucun joueur renseigné.')
-            else
-              CompletedPlayersList(players: fallbackPlayers),
-          ],
+    return PresentsNuit([
+      for (final p in fallbackPlayers)
+        (
+          nom: p.name,
+          photo: p.photoUrl,
+          initiale: p.lastInitial,
+          buts: p.goals,
+          couronne: p.isMotm,
         ),
-      ),
-    );
+    ]);
   }
 }
 
@@ -173,229 +144,10 @@ class _MpgCompletedCard extends StatelessWidget {
       composition.formationCode,
       composition.entriesFor(MatchCompositionZone.field),
     );
-    if (NouveauDesign.actif) {
-      return CompoTermineeNuit(
-        onze: field,
-        banc: bench,
-        surJoueur: onPlayerTap,
-      );
-    }
-    final hasVacantSlots = field.any((entry) => entry.isVacant);
-    return Card(
-      // Marges latérales réduites : l'espace gagné agrandit le terrain.
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hasVacantSlots) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  'Les emplacements grisés sont des postes dont la feuille '
-                  'de match n’a pas gardé le nom du joueur.',
-                  style: Theme.of(
-                    context,
-                  )
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: AppTheme.textSecondary),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (bench.isEmpty)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: CompositionPitch(
-                    entries: field,
-                    onPlayerTap: onPlayerTap,
-                  ),
-                ),
-              )
-            else
-              _PitchWithBench(
-                field: field,
-                bench: bench,
-                onPlayerTap: onPlayerTap,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Remplaçants en colonne à gauche d'un terrain réduit. L'ensemble est
-/// dessiné à une taille de référence puis réduit d'un bloc à la largeur
-/// disponible : photos du banc et du terrain gardent ainsi la même taille,
-/// et les positions sur le terrain ne se chevauchent pas davantage.
-class _PitchWithBench extends StatelessWidget {
-  const _PitchWithBench({
-    required this.field,
-    required this.bench,
-    this.onPlayerTap,
-  });
-
-  final List<MatchCompositionEntry> field;
-  final List<MatchCompositionEntry> bench;
-  final ValueChanged<MatchCompositionEntry>? onPlayerTap;
-
-  static const _pitchWidth = 340.0;
-  static const _pitchHeight = _pitchWidth / 0.68;
-  static const _benchWidth = 62.0;
-  static const _gap = 4.0;
-
-  @override
-  Widget build(BuildContext context) {
-    // Sur grand écran, le bloc grandit jusqu'à 560 px au lieu de rester
-    // à 406 px au milieu d'une carte vide.
-    return LayoutBuilder(
-      builder: (context, constraints) => Align(
-        child: SizedBox(
-          width: constraints.maxWidth.isFinite
-              ? constraints.maxWidth.clamp(0.0, 560.0)
-              : null,
-          child: _fitted(),
-        ),
-      ),
-    );
-  }
-
-  Widget _fitted() {
-    return FittedBox(
-      fit: BoxFit.contain,
-      child: SizedBox(
-        width: _benchWidth + _gap + _pitchWidth,
-        height: _pitchHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: _benchWidth,
-              height: _pitchHeight,
-              // Banc très fourni : la colonne rétrécit pour tenir à la
-              // hauteur du terrain au lieu de déborder.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topCenter,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Même titre que le compte rendu : sans lui, la colonne
-                    // de gauche ne disait pas qu'il s'agit des remplaçants.
-                    Text(
-                      'Banc (${bench.length})',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    for (var i = 0; i < bench.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 10),
-                      CompositionPlayerTile(
-                        entry: bench[i],
-                        onTap: onPlayerTap == null
-                            ? null
-                            : () => onPlayerTap!(bench[i]),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: _gap),
-            SizedBox(
-              width: _pitchWidth,
-              child: CompositionPitch(
-                entries: field,
-                onPlayerTap: onPlayerTap,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class CompletedPlayersList extends StatelessWidget {
-  const CompletedPlayersList({super.key, required this.players});
-
-  final List<CompletedPlayerSummary> players;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < players.length; index += 1) ...[
-          Semantics(
-            label: [
-              players[index].name,
-              if (players[index].isMotm) 'Homme du match',
-              if (players[index].goals > 0)
-                '${players[index].goals} '
-                    '${players[index].goals == 1 ? 'but' : 'buts'}',
-            ].join(', '),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  ExcludeSemantics(
-                    child: PlayerAvatar(
-                      photoUrl: players[index].photoUrl,
-                      name: players[index].name,
-                      lastName: players[index].lastInitial,
-                      size: 40,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // La couronne colle au prénom, à gauche du ballon qui
-                  // reste aligné à droite.
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            players[index].name,
-                            style:
-                                Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                      fontWeight: FontWeight.w400,
-                                    ),
-                          ),
-                        ),
-                        if (players[index].isMotm) ...[
-                          const SizedBox(width: 6),
-                          const ExcludeSemantics(
-                            child: Text('👑', style: TextStyle(fontSize: 18)),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (players[index].goals > 0) ...[
-                    const SizedBox(width: 12),
-                    Text(
-                      players[index].goals == 1
-                          ? '⚽'
-                          : '⚽ ×${players[index].goals}',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w400,
-                          ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (index < players.length - 1) const Divider(height: 1),
-        ],
-      ],
+    return CompoTermineeNuit(
+      onze: field,
+      banc: bench,
+      surJoueur: onPlayerTap,
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:petit_filet/features/profile/presentation/my_data_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 void main() {
   testWidgets('supprimer son compte exige de recopier le mot de confirmation',
       (tester) async {
@@ -24,24 +26,22 @@ void main() {
     await tester.tap(find.text('ouvrir'));
     await tester.pumpAndSettle();
 
-    FilledButton confirm() => tester.widget<FilledButton>(
-          find.byKey(const Key('delete-account-confirm')),
-        );
-    expect(confirm().onPressed, isNull);
+    final confirme = find.byKey(const Key('delete-account-confirm'));
+    expect(repond(tester, confirme), isFalse);
 
     await tester.enterText(
       find.byKey(const Key('delete-account-confirmation')),
       'supprim',
     );
     await tester.pump();
-    expect(confirm().onPressed, isNull);
+    expect(repond(tester, confirme), isFalse);
 
     await tester.enterText(
       find.byKey(const Key('delete-account-confirmation')),
       'supprimer',
     );
     await tester.pump();
-    expect(confirm().onPressed, isNotNull);
+    expect(repond(tester, confirme), isTrue);
 
     await tester.tap(find.byKey(const Key('delete-account-confirm')));
     await tester.pumpAndSettle();

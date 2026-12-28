@@ -32,25 +32,17 @@ class SupportContact extends StatelessWidget {
           AppConfig.supportEmail,
           key: const Key('support-contact-email'),
           textAlign: center ? TextAlign.center : TextAlign.start,
-          style: NouveauDesign.actif && center ? NuitTexte.texte.enGris : null,
+          style: center ? NuitTexte.texte.enGris : null,
         ),
-        if (NouveauDesign.actif)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: NuitBouton.noir(
-              'Nous écrire',
-              key: const Key('support-contact-button'),
-              icone: NuitIcones.mail,
-              onTap: () => launchUrl(mailtoUri(subject)),
-            ),
-          )
-        else
-          TextButton.icon(
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: NuitBouton.noir(
+            'Nous écrire',
             key: const Key('support-contact-button'),
-            onPressed: () => launchUrl(mailtoUri(subject)),
-            icon: const Icon(Icons.mail_outlined),
-            label: const Text('Nous écrire'),
+            icone: NuitIcones.mail,
+            onTap: () => launchUrl(mailtoUri(subject)),
           ),
+        ),
       ],
     );
   }

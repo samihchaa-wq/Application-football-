@@ -58,7 +58,7 @@ void main() {
     await _pump(tester, admin: true, unpaid: false);
     expect(find.byKey(const Key('club-pay-by-card')), findsNothing);
     expect(find.textContaining('abonnement'), findsNothing);
-    expect(find.text('Écris-nous pour en savoir plus.'), findsOneWidget);
+    expect(find.textContaining('pour en savoir plus.'), findsOneWidget);
     expect(find.text('contact@petitfilet.fr'), findsOneWidget);
   });
 

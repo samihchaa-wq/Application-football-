@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
 void main() {
-  testWidgets('post-startup loading screen shows no loader before 400 ms',
+  testWidgets('post-startup loading screen says what it is doing',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -25,22 +25,7 @@ void main() {
       ),
     );
 
-    final loader = find.byType(PfLoader);
-    expect(loader, findsOneWidget);
-    expect(
-      find.descendant(
-        of: loader,
-        matching: find.byType(CircularProgressIndicator),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: loader,
-        matching: find.byType(LinearProgressIndicator),
-      ),
-      findsNothing,
-    );
+    expect(find.text('Préparation de ton espace…'), findsOneWidget);
   });
 
   testWidgets('determinate statistic rings stay visible', (tester) async {
@@ -96,34 +81,26 @@ void main() {
     );
   });
 
-  testWidgets('loader page shows a thin bar after 400 ms', (tester) async {
+  testWidgets('loader page shows a small ring after 400 ms', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home:
             Scaffold(body: Center(child: PfLoader.page(message: 'Un instant'))),
       ),
     );
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pump(const Duration(milliseconds: 399));
-    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     await tester.pump(const Duration(milliseconds: 2));
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Un instant'), findsOneWidget);
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(
-            find.byType(LinearProgressIndicator),
-          )
-          .minHeight,
-      3,
-    );
   });
 
   testWidgets('button loader shows at once', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: Center(child: PfLoader.button()))),
     );
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
   testWidgets('skeleton rows appear after 400 ms', (tester) async {

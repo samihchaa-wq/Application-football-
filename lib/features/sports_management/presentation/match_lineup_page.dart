@@ -1,12 +1,7 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/core/widgets/route_redirect.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
-import 'package:petit_filet/core/widgets/match_sheet_top_row.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -26,14 +21,10 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/internal_team_composition_view.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_composition_video.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_board_card.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -159,17 +150,14 @@ class MatchLineupPage extends ConsumerWidget {
     ];
 
     Future<void> select(String next) async {
-      // La vidéo de la compo peut se lancer à l'arrivée : l'appui la débloque
-      // sur iPhone.
-      if (next == 'composition') primeStadiumVideo();
       // Compte rendu (saisi par le coach dans l'onglet Live) ou pronostic :
       // changer d'onglet l'efface.
       final leave = await confirmLeaving(context, Navigator.of(context));
       if (!leave || !context.mounted) return;
       final adresse = '/matches/$matchId/lineup?section=$next';
-      // Nouveau design : la page d'où l'on vient reste dessous, « Retour » y
+      // La page d'où l'on vient reste dessous, « Retour » y
       // ramène depuis n'importe quel onglet.
-      if (NouveauDesign.actif && Navigator.of(context).canPop()) {
+      if (Navigator.of(context).canPop()) {
         context.replace(
           adresse,
           extra: GoRouterState.of(context).extra,
@@ -186,7 +174,7 @@ class MatchLineupPage extends ConsumerWidget {
           matchId: matchId,
           showAfterComposition: true,
         ),
-      if (showEffectif && NouveauDesign.actif) ...[
+      if (showEffectif) ...[
         if (!isInternal)
           MorceauNuit(
             PieceNuit.panneau,
@@ -214,8 +202,6 @@ class MatchLineupPage extends ConsumerWidget {
               queryParameters['from'] == compositionOpenedFromNotification,
           lineupBuilder: (landing) => PublishedLineupPreview(
             matchId: matchId,
-            expanded: true,
-            fallbackToEffectif: false,
             emptyMessage: 'Composition non publiée.',
             landing: landing,
           ),
@@ -224,100 +210,57 @@ class MatchLineupPage extends ConsumerWidget {
       if (showPrediction) InlineMatchPredictionCard(matchId: matchId),
     ];
 
-    if (NouveauDesign.actif) {
-      return NotificationSeenMarker(
-        matchId: matchId,
-        kinds: notificationKindsForMatchSection(resolvedSection),
-        child: FicheNuit(
-          surTire: refresh,
-          cote: true,
-          fenetre: UpcomingMatchFixtureHeader(
-            matchId: matchId,
-            bottomSpacing: NuitMesures.espace,
-          ),
-          bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
-          enfants: [
-            // Trop tôt : il n'y a qu'Info, donc aucun onglet.
-            if (sections.length > 1)
-              TraceNuit(
-                PieceNuit.onglets,
-                child: MorceauNuit(
-                  PieceNuit.onglets,
-                  child: NuitOnglets<String>(
-                    nom: 'Le match',
-                    choix: sections,
-                    valeur: resolvedSection,
-                    onChange: select,
-                  ),
-                ),
-              ),
-            GlisseOnglet(
-              onglet: sections.indexWhere((s) => s.$1 == resolvedSection),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Info et Effectif font arriver leurs bulles une à une.
-                  if (showInfo || showEffectif || showPrediction)
-                    PanDroit(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: showPrediction
-                            ? [
-                                for (final p in panels)
-                                  MorceauNuit(PieceNuit.panneau, child: p),
-                              ]
-                            : panels,
-                      ),
-                    )
-                  else
-                    for (final p in panels)
-                      MorceauNuit(PieceNuit.panneau, child: p),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return NotificationSeenMarker(
       matchId: matchId,
       kinds: notificationKindsForMatchSection(resolvedSection),
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: RefreshIndicator(
-            onRefresh: refresh,
-            child: MatchSheetListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenGutter,
-                AppSpacing.sectionGap,
-                AppSpacing.screenGutter,
-                40,
+      child: FicheNuit(
+        surTire: refresh,
+        cote: true,
+        fenetre: UpcomingMatchFixtureHeader(
+          matchId: matchId,
+          bottomSpacing: NuitMesures.espace,
+        ),
+        bas: showInfo ? MaReponseNuit(matchId: matchId) : null,
+        enfants: [
+          // Trop tôt : il n'y a qu'Info, donc aucun onglet.
+          if (sections.length > 1)
+            TraceNuit(
+              PieceNuit.onglets,
+              child: MorceauNuit(
+                PieceNuit.onglets,
+                child: NuitOnglets<String>(
+                  nom: 'Le match',
+                  choix: sections,
+                  valeur: resolvedSection,
+                  onChange: select,
+                ),
               ),
+            ),
+          GlisseOnglet(
+            onglet: sections.indexWhere((s) => s.$1 == resolvedSection),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                MatchSheetTopRow(
-                  header: UpcomingMatchFixtureHeader(
-                    matchId: matchId,
-                    bottomSpacing: 0,
-                  ),
-                ),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final (value, label) in sections)
-                      ButtonSegment(value: value, label: Text(label)),
-                  ],
-                  selected: {resolvedSection},
-                  onSelectionChanged: (selection) => select(selection.first),
-                ),
-                const SizedBox(height: AppSpacing.sectionGap),
-                ...panels,
+                // Info et Effectif font arriver leurs bulles une à une.
+                if (showInfo || showEffectif || showPrediction)
+                  PanDroit(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: showPrediction
+                          ? [
+                              for (final p in panels)
+                                MorceauNuit(PieceNuit.panneau, child: p),
+                            ]
+                          : panels,
+                    ),
+                  )
+                else
+                  for (final p in panels)
+                    MorceauNuit(PieceNuit.panneau, child: p),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -341,80 +284,15 @@ class _MatchInfoOnlyPage extends ConsumerWidget {
       ]);
     }
 
-    if (NouveauDesign.actif) {
-      return FicheNuit(
-        surTire: refresh,
-        cote: true,
-        fenetre: UpcomingMatchFixtureHeader(
-          matchId: matchId,
-          bottomSpacing: NuitMesures.espace,
-        ),
-        bas: MaReponseNuit(matchId: matchId),
-        enfants: [PanDroit(child: MatchInfoTab(matchId: matchId))],
-      );
-    }
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: refresh,
-          child: MatchSheetListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screenGutter,
-              AppSpacing.sectionGap,
-              AppSpacing.screenGutter,
-              40,
-            ),
-            children: [
-              MatchSheetTopRow(
-                header: UpcomingMatchFixtureHeader(
-                  matchId: matchId,
-                  bottomSpacing: 0,
-                ),
-              ),
-              MatchInfoTab(matchId: matchId),
-            ],
-          ),
-        ),
+    return FicheNuit(
+      surTire: refresh,
+      cote: true,
+      fenetre: UpcomingMatchFixtureHeader(
+        matchId: matchId,
+        bottomSpacing: NuitMesures.espace,
       ),
-    );
-  }
-}
-
-class PublishedLineupCard extends ConsumerWidget {
-  const PublishedLineupCard({
-    super.key,
-    required this.matchId,
-    this.bottomSpacing = 0,
-    this.showAvailabilityFlow = true,
-  });
-
-  final String matchId;
-  final double bottomSpacing;
-  final bool showAvailabilityFlow;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(sportsManagementEnabledProvider)) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomSpacing),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (showAvailabilityFlow)
-              MatchAvailabilitySelector(
-                matchId: matchId,
-                bottomSpacing: AppSpacing.sectionGap,
-              ),
-            PublishedLineupPreview(matchId: matchId, showLists: true),
-          ],
-        ),
-      ),
+      bas: MaReponseNuit(matchId: matchId),
+      enfants: [PanDroit(child: MatchInfoTab(matchId: matchId))],
     );
   }
 }
@@ -423,23 +301,11 @@ class PublishedLineupPreview extends ConsumerWidget {
   const PublishedLineupPreview({
     super.key,
     required this.matchId,
-    this.embeddedOnDark = false,
-    this.topSpacing = 0,
-    this.bottomSpacing = 0,
-    this.showLists = false,
-    this.expanded = false,
-    this.fallbackToEffectif = true,
     this.emptyMessage,
     this.landing,
   });
 
   final String matchId;
-  final bool embeddedOnDark;
-  final double topSpacing;
-  final double bottomSpacing;
-  final bool showLists;
-  final bool expanded;
-  final bool fallbackToEffectif;
   final String? emptyMessage;
 
   /// Repères du terrain pour la vidéo de la compo, qui s'y pose.
@@ -448,163 +314,24 @@ class PublishedLineupPreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lineup = ref.watch(publishedMatchCompositionProvider(matchId));
-    if (NouveauDesign.actif && !fallbackToEffectif) return _nuit(ref, lineup);
-    return Padding(
-      padding: EdgeInsets.only(top: topSpacing, bottom: bottomSpacing),
-      child: lineup.when(
-        loading: () => const SizedBox(height: 120, child: PfLoader.inline()),
-        error: (_, __) => PfInlineErrorRetry(
-          message: 'Composition momentanément indisponible.',
-          onRetry: () =>
-              ref.invalidate(publishedMatchCompositionProvider(matchId)),
-        ),
-        data: (composition) {
-          if (composition == null) {
-            if (fallbackToEffectif) {
-              return MatchAvailabilityBoardCard(
-                matchId: matchId,
-                compact: true,
-              );
-            }
-            return Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                child: Text(emptyMessage ?? 'Composition non publiée.'),
-              ),
-            );
-          }
-          final board =
-              ref.watch(matchAvailabilityBoardProvider(matchId)).valueOrNull;
-          final beforeKickoff =
-              board == null || ServerClock.now().isBefore(board.kickoffAt);
-          const Color? foreground = null;
-          const Color? secondary = null;
-          final content = Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.groups_2_outlined, color: foreground),
-                  const SizedBox(width: AppSpacing.contentGap),
-                  Expanded(
-                    child: Text(
-                      'Composition',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: foreground,
-                            fontWeight: FontWeight.w400,
-                          ),
-                    ),
-                  ),
-                  if (composition.formationCode != null)
-                    Text(
-                      composition.formationCode!,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: secondary,
-                            fontWeight: FontWeight.w400,
-                          ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.microGap),
-              Text(
-                'Composition publiée',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: secondary, fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: AppSpacing.sectionGap),
-              Text(
-                'Remplaçants (${composition.benchCount})',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(color: foreground, fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: AppSpacing.contentGap),
-              MatchCompositionKitScope(
-                matchId: matchId,
-                child: CompositionPitchWithBench(
-                  key: landing?.area,
-                  pitchKey: landing?.pitch,
-                  field: alignFieldToFormation(
-                    composition.formationCode,
-                    composition.entriesFor(MatchCompositionZone.field),
-                  ),
-                  bench: composition.entriesFor(MatchCompositionZone.bench),
-                  maxWidth: expanded ? 520 : 420,
-                ),
-              ),
-              if (showLists && beforeKickoff) ...[
-                const SizedBox(height: AppSpacing.sectionGap),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(
-                    top: AppSpacing.contentGap,
-                  ),
-                  leading: Icon(Icons.list_alt_outlined, color: foreground),
-                  title: Text(
-                    'Voir les listes',
-                    style: TextStyle(
-                      color: foreground,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  children: [
-                    MatchAvailabilityBoardCard(
-                      matchId: matchId,
-                      compact: true,
-                      showAfterComposition: true,
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          );
-          if (embeddedOnDark) {
-            return Container(
-              padding: const EdgeInsets.all(AppSpacing.cardPadding),
-              decoration: BoxDecoration(
-                color: AppTheme.background.withValues(alpha: .35),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppTheme.primary.withValues(alpha: .28),
-                ),
-              ),
-              child: content,
-            );
-          }
-          return Card(
-            margin: EdgeInsets.zero,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.cardPadding),
-              child: content,
-            ),
-          );
-        },
+    return lineup.when(
+      loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
+      error: (_, __) => NuitPanne(
+        texte: 'Composition momentanément indisponible.',
+        surReessaie: () =>
+            ref.invalidate(publishedMatchCompositionProvider(matchId)),
       ),
+      data: (composition) => composition == null
+          ? PhraseNuit(emptyMessage ?? 'Composition non publiée.')
+          : CompoPublieeNuit(
+              matchId: matchId,
+              onze: alignFieldToFormation(
+                composition.formationCode,
+                composition.entriesFor(MatchCompositionZone.field),
+              ),
+              banc: composition.entriesFor(MatchCompositionZone.bench),
+              landing: landing,
+            ),
     );
   }
-
-  Widget _nuit(WidgetRef ref, AsyncValue<MatchComposition?> lineup) =>
-      lineup.when(
-        loading: () => const PfDelayedReveal(child: NuitSeule.attend()),
-        error: (_, __) => NuitPanne(
-          texte: 'Composition momentanément indisponible.',
-          surReessaie: () =>
-              ref.invalidate(publishedMatchCompositionProvider(matchId)),
-        ),
-        data: (composition) => composition == null
-            ? PhraseNuit(emptyMessage ?? 'Composition non publiée.')
-            : CompoPublieeNuit(
-                matchId: matchId,
-                onze: alignFieldToFormation(
-                  composition.formationCode,
-                  composition.entriesFor(MatchCompositionZone.field),
-                ),
-                banc: composition.entriesFor(MatchCompositionZone.bench),
-                landing: landing,
-              ),
-      );
 }

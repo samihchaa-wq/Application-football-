@@ -1,13 +1,11 @@
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/features/unavailability/domain/player_unavailability.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const _reasonMaxLength = 200;
@@ -17,17 +15,9 @@ Future<void> showUnavailabilityFormSheet(
   BuildContext context, {
   PlayerUnavailability? existing,
 }) {
-  if (NouveauDesign.actif) {
-    return nuitFeuilleLibre<void>(
-      context,
-      contenu: (_) => UnavailabilityFormSheet(existing: existing),
-    );
-  }
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => UnavailabilityFormSheet(existing: existing),
+  return nuitFeuilleLibre<void>(
+    context,
+    contenu: (_) => UnavailabilityFormSheet(existing: existing),
   );
 }
 
@@ -50,7 +40,7 @@ class _UnavailabilityFormSheetState
   bool _saving = false;
   String? _error;
 
-  /// Nouveau design : la date à choisir, le mois prend la place du formulaire
+  /// La date à choisir, le mois prend la place du formulaire
   /// (vrai : premier jour, faux : dernier).
   bool? _choisit;
 
@@ -63,30 +53,6 @@ class _UnavailabilityFormSheetState
   void dispose() {
     _reason.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate({required bool isStart}) async {
-    final initial = isStart ? _startsOn : _endsOn;
-    final first = isStart ? _today : _startsOn;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial.isBefore(first) ? first : initial,
-      firstDate: first,
-      lastDate: _today.add(const Duration(days: 366)),
-      helpText: isStart ? 'Premier jour d’absence' : 'Dernier jour d’absence',
-      cancelText: 'Annuler',
-      confirmText: 'Choisir',
-    );
-    if (picked == null) return;
-    setState(() {
-      if (isStart) {
-        _startsOn = picked;
-        if (_endsOn.isBefore(_startsOn)) _endsOn = _startsOn;
-      } else {
-        _endsOn = picked;
-      }
-      _error = null;
-    });
   }
 
   Future<void> _save() async {
@@ -226,135 +192,7 @@ class _UnavailabilityFormSheetState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isEditing = widget.existing != null;
-    if (NouveauDesign.actif) return _nuit(isEditing);
-
-    // Pendant l'envoi, ni le retour ni un toucher à côté ne ferme la feuille.
-    return PopScope(
-      canPop: !_saving,
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isEditing
-                    ? 'Modifier mon indisponibilité'
-                    : 'Déclarer une indisponibilité',
-                style: theme.textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w400),
-              ),
-              const SizedBox(height: AppSpacing.microGap),
-              Text(
-                'Pendant cette période tu ne fais plus partie de l’effectif '
-                'convocable et tu ne reçois plus les notifications des matchs '
-                'concernés.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sectionGap),
-              TextField(
-                controller: _reason,
-                enabled: !_saving,
-                maxLength: _reasonMaxLength,
-                maxLines: 2,
-                minLines: 1,
-                textCapitalization: TextCapitalization.sentences,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(_reasonMaxLength),
-                ],
-                decoration: const InputDecoration(
-                  labelText: 'Raison (facultatif)',
-                  // Une raison de santé est une donnée très protégée : on
-                  // invite à ne pas la détailler.
-                  helperText:
-                      'Visible par toi et les admins. Pas de détail médical.',
-                ),
-              ),
-              const SizedBox(height: AppSpacing.contentGap),
-              Row(
-                children: [
-                  Expanded(
-                    child: _DateField(
-                      label: 'Du',
-                      value: _startsOn,
-                      onTap: _saving ? null : () => _pickDate(isStart: true),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.contentGap),
-                  Expanded(
-                    child: _DateField(
-                      label: 'Au',
-                      value: _endsOn,
-                      onTap: _saving ? null : () => _pickDate(isStart: false),
-                    ),
-                  ),
-                ],
-              ),
-              if (_error case final message?) ...[
-                const SizedBox(height: AppSpacing.contentGap),
-                Text(
-                  message,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.sectionGap),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed:
-                        _saving ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Fermer'),
-                  ),
-                  const SizedBox(width: AppSpacing.microGap),
-                  Flexible(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Enregistrement…' : 'Enregistrer'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final DateTime value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-        ),
-        child: Text(formatUnavailabilityDay(value)),
-      ),
-    );
+    return _nuit(isEditing);
   }
 }

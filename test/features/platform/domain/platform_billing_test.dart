@@ -32,7 +32,7 @@ void main() {
     expect(billing.basePriceCents, 7900);
     expect(billing.suspensionOn, isNotNull);
     expect(billing.autoSuspendedAt, isNull);
-    expect(billing.payments.single.methodLabel, 'Chèque');
+    expect(billing.payments.single.method, 'cheque');
     expect(billing.payments.single.note, 'Chèque 123');
   });
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 
-/// Les morceaux du nouveau design propres à l'effectif : chercher un joueur,
+/// Les morceaux propres à l'effectif : chercher un joueur,
 /// n'en choisir qu'un, et une erreur de lecture.
 
 /// Chercher dans une liste : la liste se réduit pendant qu'on écrit.
@@ -357,8 +357,6 @@ class NuitAucunJoueur extends StatelessWidget {
 
 Widget photoEffectif(RosterPlayer p, {double taille = 46}) => PlayerAvatar(
       photoUrl: p.photoUrl,
-      name: p.displayName,
-      lastName: p.lastName,
       isGoalkeeper: p.isGoalkeeper,
       size: taille,
       fallbackScale: 1,

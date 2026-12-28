@@ -6,7 +6,7 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/widgets/calendar_compact_row.dart';
+import 'package:petit_filet/features/matches/domain/calendar_ligne.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 
 /// « Dimanche 3 janvier », à l'heure du club.
@@ -121,8 +121,7 @@ class CalendarMesuresNuit {
 /// qui joue au milieu, dessous ce qu'on peut faire, puis l'adresse. Quand la
 /// place manque, la date passe en haut de la carte.
 ///
-/// Le jour, les noms, l'adresse et ce qu'ouvre un appui viennent de [ligne],
-/// la même que dans l'ancien dessin.
+/// Le jour, les noms, l'adresse et ce qu'ouvre un appui viennent de [ligne].
 class CalendarCarteNuit extends StatelessWidget {
   const CalendarCarteNuit({
     required this.ligne,
@@ -135,7 +134,7 @@ class CalendarCarteNuit extends StatelessWidget {
     super.key,
   });
 
-  final CalendarCompactRow ligne;
+  final CalendarLigne ligne;
   final CalendarGenreNuit genre;
   final String type;
   final bool nousAGauche;

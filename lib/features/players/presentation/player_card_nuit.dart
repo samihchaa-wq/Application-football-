@@ -149,7 +149,6 @@ class _TeteNuit extends StatelessWidget {
           children: [
             PlayerAvatar(
               photoUrl: photo,
-              name: nom,
               isGoalkeeper: gardien,
               size: 72,
             ),

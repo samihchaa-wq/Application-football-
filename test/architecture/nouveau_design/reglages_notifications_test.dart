@@ -74,26 +74,24 @@ void main() {
         ),
       );
       await attends(t);
-      if (nouveau) {
-        // Ce que le club n'utilise pas disparaît.
-        for (final n in ['Rappel pronostic', 'Badge débloqué']) {
-          expect(find.text(n), modules == null ? findsOneWidget : findsNothing);
-        }
-        if (nom == 'notifs-bloquees') {
-          await t.tap(find.text('Recevoir les notifications'));
-          await attends(t);
-          expect(
-            find.textContaining('Notifications bloquées sur ce téléphone'),
-            findsOneWidget,
-          );
-        }
-        // Éteints, les mots passent en gris : ils restent bien lisibles.
-        final mot = find.text('Composition en ligne');
+      // Ce que le club n'utilise pas disparaît.
+      for (final n in ['Rappel pronostic', 'Badge débloqué']) {
+        expect(find.text(n), modules == null ? findsOneWidget : findsNothing);
+      }
+      if (nom == 'notifs-bloquees') {
+        await t.tap(find.text('Recevoir les notifications'));
+        await attends(t);
         expect(
-          t.widget<Text>(mot).style!.color,
-          recoit && sait ? NuitCouleurs.encre : NuitCouleurs.gris,
+          find.textContaining('Notifications bloquées sur ce téléphone'),
+          findsOneWidget,
         );
       }
+      // Éteints, les mots passent en gris : ils restent bien lisibles.
+      final mot = find.text('Composition en ligne');
+      expect(
+        t.widget<Text>(mot).style!.color,
+        recoit && sait ? NuitCouleurs.encre : NuitCouleurs.gris,
+      );
       await photo(t, nom);
     }
   });

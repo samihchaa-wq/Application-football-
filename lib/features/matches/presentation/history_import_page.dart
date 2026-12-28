@@ -1,11 +1,8 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/core/widgets/copy_link_or_show.dart';
-import 'package:petit_filet/core/widgets/pf_info_button.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
@@ -33,7 +30,6 @@ class HistoryImportPage extends ConsumerStatefulWidget {
 class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   HistoryEntryContext? _entry;
   HistoryImportBatch? _batch;
-  String? _fileName;
   String? _error;
   bool _loading = true;
   bool _importing = false;
@@ -76,7 +72,6 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       );
       setState(() {
         _batch = parsed;
-        _fileName = selected.name;
         _error = null;
         _result = null;
       });
@@ -84,8 +79,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
       if (!mounted) return;
       setState(() {
         _batch = null;
-        _fileName = null;
-        _error = NouveauDesign.actif && error is FormatException
+        _error = error is FormatException
             ? 'Ce fichier n’a pas la bonne forme. Redemande-le à ton IA avec '
                 'le message copié.'
             : error is FormatException
@@ -99,31 +93,8 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
     final batch = _batch;
     final entry = _entry;
     if (_importing || batch == null || entry == null) return;
-    // Nouveau design : la liste vérifiée et le bouton qui dit combien de
-    // matchs partent font déjà office de confirmation.
-    final yes = NouveauDesign.actif ||
-        await showDialog<bool>(
-              context: context,
-              builder: (dialog) => PfDialogue(
-                scrollable: true,
-                title: const Text('Importer les matchs\u00A0?'),
-                content: Text(
-                  'Ajouter ${_matches(batch.count)} à ton équipe\u00A0? '
-                  'Ceux déjà présents seront ignorés. Si un match existe déjà avec '
-                  'd’autres informations, rien n’est importé.',
-                ),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(dialog, false),
-                      child: const Text('Annuler')),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(dialog, true),
-                      child: const Text('Importer')),
-                ],
-              ),
-            ) ==
-            true;
-    if (!yes || !mounted) return;
+    // La liste vérifiée et le bouton qui dit combien de matchs partent font
+    // déjà office de confirmation.
     setState(() => _importing = true);
     final container = ProviderScope.containerOf(context, listen: false);
     try {
@@ -138,10 +109,9 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
             '${result.skipped} déjà '
             '${AppFormats.plural(result.skipped, 'présent')}.';
         _batch = null;
-        _fileName = null;
         _error = null;
       });
-      if (NouveauDesign.actif) nuitMot(context, _result!);
+      nuitMot(context, _result!);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = frenchDates(humanizeError(error)));
@@ -156,10 +126,8 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
   Future<void> _copyPrompt() => copyLinkOrShow(
         context,
         link: _prompt,
-        title: NouveauDesign.actif ? 'Message à copier' : 'Prompt',
-        copiedMessage: NouveauDesign.actif
-            ? 'Message copié. Colle-le dans ton IA.'
-            : 'Prompt copié. Colle-le dans ton IA.',
+        title: 'Message à copier',
+        copiedMessage: 'Message copié. Colle-le dans ton IA.',
       );
 
   Widget _nuit() {
@@ -289,119 +257,7 @@ class _HistoryImportPageState extends ConsumerState<HistoryImportPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    final batch = _batch;
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Importer l’historique'),
-        actions: const [
-          PfInfoButton(
-            key: Key('history-import-info'),
-            title: 'Importer l’historique',
-            message: 'Transfère les anciens matchs de ton équipe. Aucune '
-                'donnée ne quitte ton appareil avant confirmation.\n\n'
-                '1. Fournis tes anciens matchs et le prompt à ton IA, puis '
-                'demande historique_petit_filet.json. Contrôle les '
-                'informations générées.\n\n'
-                '2. Maximum 400 matchs jusqu’à aujourd’hui, y compris dans '
-                'une saison déjà suivie. Les doublons sont contrôlés. '
-                'N’inclus aucune donnée inutile.',
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Card(
-                    child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('1. Préparer le fichier',
-                          style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 16),
-                      OutlinedButton(
-                        key: const Key('history-import-copy-prompt'),
-                        onPressed: _copyPrompt,
-                        child: const Text('Copier le prompt pour mon IA'),
-                      ),
-                    ],
-                  ),
-                )),
-                const SizedBox(height: 12),
-                Card(
-                    child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('2. Choisir le document JSON',
-                          style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 16),
-                      OutlinedButton(
-                        key: const Key('history-import-select'),
-                        onPressed:
-                            _entry == null || _importing ? null : _chooseFile,
-                        child: const Text('Choisir le fichier'),
-                      ),
-                      if (_fileName != null) ...[
-                        const SizedBox(height: 8),
-                        Text(_fileName!),
-                      ],
-                    ],
-                  ),
-                )),
-                const SizedBox(height: 12),
-                if (_error != null)
-                  Text(_error!,
-                      style: TextStyle(color: theme.colorScheme.error)),
-                if (_entry == null)
-                  FilledButton(
-                      onPressed: () {
-                        setState(() => _loading = true);
-                        _load();
-                      },
-                      child: const Text('Réessayer')),
-                if (batch != null)
-                  Card(
-                      child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text('3. Vérifier avant import',
-                            style: theme.textTheme.titleMedium),
-                        Text('${_matches(batch.count)} à importer.'),
-                        for (final match in batch.matches.take(20))
-                          ListTile(
-                            dense: true,
-                            title: Text(frenchDates(
-                                "${match['date']} — ${match['opponent']}")),
-                            subtitle: Text(
-                                "${match['score_for']} – ${match['score_against']}"),
-                          ),
-                        if (batch.count > 20)
-                          Text('Et ${batch.count - 20} autres.'),
-                        const SizedBox(height: 8),
-                        FilledButton(
-                          key: const Key('history-import-confirm'),
-                          onPressed: _importing ? null : _import,
-                          child: Text(_importing
-                              ? 'Import en cours…'
-                              : 'Confirmer l’import'),
-                        ),
-                      ],
-                    ),
-                  )),
-                if (_result != null)
-                  Text(_result!, key: const Key('history-import-result')),
-              ],
-            ),
-    );
+    return _nuit();
   }
 }
 

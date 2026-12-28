@@ -1,23 +1,18 @@
-import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/dispose_with.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/sports_management/data/guest_players_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/admin_match_selection.dart';
 import 'package:petit_filet/features/sports_management/domain/guest_player_models.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_error_retry.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
-import 'package:petit_filet/core/theme/pf_button_styles.dart';
 
 class AdminGuestsPage extends ConsumerStatefulWidget {
   const AdminGuestsPage({super.key, this.initialMatchId});
@@ -123,102 +118,12 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
   Future<void> _createAndAdd() async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy) return;
-    if (NouveauDesign.actif) {
-      final input = await nuitFeuilleLibre<_NewGuestInput>(
-        context,
-        contenu: (_) => const _CreeInviteNuit(),
-      );
-      if (input != null) await _cree(matchId, input);
-      return;
-    }
-    final firstName = TextEditingController();
-    final lastName = TextEditingController();
-    var isGoalkeeper = false;
-    String? firstNameError;
-    final input = await showDialog<_NewGuestInput>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: () {
-          firstName.dispose();
-          lastName.dispose();
-        },
-        child: StatefulBuilder(
-          builder: (context, setDialogState) => PfDialogue(
-            title: const Text('Créer un invité'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: firstName,
-                    autofocus: true,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(
-                      labelText: 'Prénom *',
-                      border: const OutlineInputBorder(),
-                      errorText: firstNameError,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: lastName,
-                    maxLength: 80,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom facultatif',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: isGoalkeeper,
-                    title: const Text('Gardien'),
-                    subtitle: const Text(
-                      'Pris en compte dans l’avertissement de composition.',
-                    ),
-                    onChanged: (value) {
-                      setDialogState(() => isGoalkeeper = value);
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final first = firstName.text.trim();
-                  // Une sortie silencieuse laissait l'admin cliquer sans
-                  // comprendre ; le dialogue équivalent de l'effectif affiche
-                  // déjà ce message.
-                  if (first.isEmpty) {
-                    setDialogState(
-                      () => firstNameError = 'Le prénom est obligatoire.',
-                    );
-                    return;
-                  }
-                  Navigator.pop(
-                    dialogContext,
-                    _NewGuestInput(
-                      firstName: first,
-                      lastName: lastName.text.trim(),
-                      isGoalkeeper: isGoalkeeper,
-                    ),
-                  );
-                },
-                child: const Text('Créer et ajouter'),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final input = await nuitFeuilleLibre<_NewGuestInput>(
+      context,
+      contenu: (_) => const _CreeInviteNuit(),
     );
-    if (input == null) return;
-    await _cree(matchId, input);
+    if (input != null) await _cree(matchId, input);
+    return;
   }
 
   Future<void> _cree(String matchId, _NewGuestInput input) async {
@@ -239,12 +144,10 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
         _catalog = catalog;
       });
       _showMessage(
-        NouveauDesign.actif
-            ? '${[
-                input.firstName,
-                if (input.lastName.isNotEmpty) input.lastName,
-              ].join(' ')} ajouté au match.'
-            : '${input.firstName} (Invité) ajouté au match.',
+        '${[
+          input.firstName,
+          if (input.lastName.isNotEmpty) input.lastName,
+        ].join(' ')} ajouté au match.',
       );
     } catch (error) {
       if (mounted) _showMessage(humanizeError(error));
@@ -256,37 +159,13 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
   Future<void> _remove(MatchGuestParticipant guest) async {
     final matchId = _selectedMatchId;
     if (matchId == null || _busy) return;
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: 'Retirer cet invité du match\u00A0?',
-            texte: '${guest.displayName} quitte la composition en cours. '
-                'Celles déjà publiées ne changent pas.',
-            oui: 'Retirer du match',
-          )
-        : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text('Retirer cet invité du match\u00A0?'),
-                content: Text(
-                  '${guest.displayName} sera retiré du brouillon courant. Les anciennes '
-                  'publications restent intactes.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Retirer'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final confirmed = await nuitQuestion(
+      context,
+      titre: 'Retirer cet invité du match\u00A0?',
+      texte: '${guest.displayName} quitte la composition en cours. '
+          'Celles déjà publiées ne changent pas.',
+      oui: 'Retirer du match',
+    );
     if (!confirmed) return;
 
     setState(() => _busy = true);
@@ -432,8 +311,6 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
       ExcludeSemantics(
         child: PlayerAvatar(
           photoUrl: url,
-          name: prenom,
-          lastName: nom,
           isGoalkeeper: gardien,
           size: 46,
           fallbackScale: 1,
@@ -613,234 +490,7 @@ class _AdminGuestsPageState extends ConsumerState<AdminGuestsPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Invités'),
-        actions: [
-          IconButton(
-            tooltip: 'Actualiser',
-            onPressed: _loading || _busy ? null : _loadMatches,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _buildBody(),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_loading) return const Center(child: PfProgressIndicator());
-    if (_error != null && _matches.isEmpty) {
-      return PfErrorRetry(message: _error!, onRetry: _loadMatches);
-    }
-    if (_matches.isEmpty) {
-      return const Center(child: Text('Aucun match à venir.'));
-    }
-
-    final assigned = _matchGuests?.guests ?? const [];
-    final assignedIds = {for (final guest in assigned) guest.guestPlayerId};
-    final catalog = _showArchived ? _catalog.guests : _catalog.active;
-    final matchId = _selectedMatchId;
-
-    return RefreshIndicator(
-      onRefresh: _loadMatches,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-        children: [
-          DropdownButtonFormField<String>(
-            initialValue: _selectedMatchId,
-            // Sans cela, un adversaire au nom long sortait du cadre.
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Match',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final match in _matches)
-                DropdownMenuItem(
-                  value: match.id,
-                  child: Text(
-                    '${_formatDate(match.kickoffAt)} · ${match.title}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: _busy
-                ? null
-                : (value) {
-                    if (value != null) _choisisMatch(value);
-                  },
-          ),
-          if (_busy) ...[
-            const SizedBox(height: 10),
-            const PfLinearProgressIndicator(),
-          ],
-          if (_error != null) ...[const SizedBox(height: 12), Text(_error!)],
-          const SizedBox(height: 14),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Invités du match',
-                          semanticsLabel: 'Invités du match : '
-                              '${assigned.length}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      // Sinon annoncé « case à cocher, 1 ».
-                      ExcludeSemantics(
-                        child: Chip(label: Text('${assigned.length}')),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (assigned.isEmpty)
-                    const Text('Aucun invité ajouté à ce match.')
-                  else
-                    for (final guest in assigned)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: PlayerAvatar(
-                          photoUrl: guest.photoUrl,
-                          name: guest.firstName,
-                          lastName: guest.lastName,
-                          isGoalkeeper: guest.isGoalkeeper,
-                          size: 40,
-                        ),
-                        title: Text(guest.displayName),
-                        subtitle: Text(
-                          guest.selectionStatus == 'starter'
-                              ? 'Titulaire'
-                              : guest.selectionStatus == 'substitute'
-                                  ? 'Banc'
-                                  : 'À placer dans la composition',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Retirer du match',
-                          onPressed: _busy ? null : () => _remove(guest),
-                          icon: const Icon(Icons.person_remove_outlined),
-                        ),
-                      ),
-                  const SizedBox(height: 10),
-                  FilledButton(
-                    onPressed: _busy ? null : _createAndAdd,
-                    child: const Text('Créer un invité'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton(
-                    // Le match choisi ici doit suivre : sans lui, l'écran de
-                    // composition repartait sur sa propre sélection par défaut
-                    // et l'admin préparait une autre rencontre sans le voir.
-                    onPressed: _busy || matchId == null
-                        ? null
-                        : () => context.push(
-                              '/matches/$matchId/composition?step=composition',
-                            ),
-                    child: const Text('Ouvrir la composition'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _showArchived,
-                    title: const Text('Catalogue réutilisable'),
-                    subtitle: const Text(
-                      'Les invités archivés restent dans l’historique.',
-                    ),
-                    onChanged: (value) {
-                      setState(() => _showArchived = value);
-                    },
-                  ),
-                  const Divider(),
-                  if (catalog.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text('Le catalogue est vide.'),
-                    )
-                  else
-                    for (final guest in catalog)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: PlayerAvatar(
-                          photoUrl: guest.photoUrl,
-                          name: guest.firstName,
-                          lastName: guest.lastName,
-                          isGoalkeeper: guest.isGoalkeeper,
-                          size: 40,
-                        ),
-                        title: Text(guest.displayName),
-                        subtitle: Text(
-                          guest.isReusable
-                              ? guest.isGoalkeeper
-                                  ? 'Actif · Gardien'
-                                  : 'Actif'
-                              : 'Archivé',
-                        ),
-                        trailing: guest.isReusable
-                            ? Wrap(
-                                spacing: 2,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Changer la photo',
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _pickGuestPhoto(guest),
-                                    icon: const Icon(
-                                      Icons.photo_camera_outlined,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: assignedIds.contains(guest.id)
-                                        ? 'Déjà ajouté'
-                                        : 'Ajouter au match',
-                                    onPressed:
-                                        _busy || assignedIds.contains(guest.id)
-                                            ? null
-                                            : () => _addExisting(guest),
-                                    icon: const Icon(Icons.add_circle_outlined),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Archiver',
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _setArchived(guest, true),
-                                    icon: const Icon(Icons.archive_outlined),
-                                  ),
-                                ],
-                              )
-                            : IconButton(
-                                tooltip: 'Restaurer',
-                                onPressed: _busy
-                                    ? null
-                                    : () => _setArchived(guest, false),
-                                icon: const Icon(Icons.unarchive_outlined),
-                              ),
-                      ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _nuit();
   }
 }
 
@@ -854,14 +504,6 @@ class _NewGuestInput {
   final String firstName;
   final String lastName;
   final bool isGoalkeeper;
-}
-
-String _formatDate(DateTime value) {
-  final local = value.toClub();
-  return '${local.day.toString().padLeft(2, '0')}/'
-      '${local.month.toString().padLeft(2, '0')} '
-      '${local.hour.toString().padLeft(2, '0')}:'
-      '${local.minute.toString().padLeft(2, '0')}';
 }
 
 /// « 10 janvier, 10h00 »

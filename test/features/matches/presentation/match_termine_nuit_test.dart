@@ -192,9 +192,6 @@ Widget _appli(Widget page, List<Override> reglages) => ProviderScope(
 Future<void> finDuDelai(WidgetTester t) => t.pump(const Duration(days: 2));
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> ouvre(WidgetTester t, List<Override> reglages) async {
     await t.pumpWidget(_appli(const MatchDetailsPage(matchId: _id), reglages));
     await t.pumpAndSettle();

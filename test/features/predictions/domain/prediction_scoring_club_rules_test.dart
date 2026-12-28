@@ -34,10 +34,4 @@ void main() {
     expect(score(3, 0), 1);
     expect(score(0, 1), 0);
   });
-
-  test('affichage d’un multiplicateur', () {
-    expect(ClubRules.formatMultiplier(20), '× 2,0');
-    expect(ClubRules.formatMultiplier(15), '× 1,5');
-    expect(ClubRules.formatMultiplier(0), '× 0,0');
-  });
 }

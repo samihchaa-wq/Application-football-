@@ -1,3 +1,4 @@
+import 'package:petit_filet/features/sports_management/presentation/widgets/film_nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/upcoming_match_fixture_header.dart';
 import 'package:petit_filet/features/sports_management/data/match_composition_repository.dart';
@@ -7,13 +8,14 @@ import 'package:petit_filet/features/sports_management/domain/match_composition.
 import 'package:petit_filet/features/sports_management/domain/player_position_history.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
 import 'package:petit_filet/features/sports_management/presentation/admin_squad_plan_page.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_composition_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 
+import '../../../../core/nuit/gestes_nuit.dart';
 import 'support_composition_landing.dart';
 
 /// Les admins qui n'ont pas publié la compo voient sa vidéo comme les
@@ -21,35 +23,31 @@ import 'support_composition_landing.dart';
 const String _matchId = 'match-video-admins';
 
 void main() {
-  setUp(() => debugPresentationBackground = _plainBackground);
-  tearDown(() => debugPresentationBackground = null);
-
   testWidgets('un autre admin voit la vidéo à sa première visite',
       (tester) async {
     await _pumpPublished(tester, store: _MemoryStore());
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
-    expect(find.text('Aperçu : personne n’a été prévenu.'), findsNothing);
+    expect(find.byType(FilmNuit), findsOneWidget);
   });
 
   testWidgets('la vidéo se pose sur l’écran admin et rend la main',
       (tester) async {
     await _pumpPublished(tester, store: _MemoryStore());
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
+    final page = tester.widget<FilmNuit>(
+      find.byType(FilmNuit),
     );
     expect(page.landing, isNotNull, reason: 'la vidéo vise le vrai écran');
     await tester.tap(find.text('Passer'));
     for (var index = 0; index < 10; index += 1) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.byType(CompositionPresentationPage), findsNothing);
-    final edit = find.widgetWithText(OutlinedButton, 'Modifier la composition');
+    expect(find.byType(FilmNuit), findsNothing);
+    final edit = find.widgetWithText(NuitBouton, 'Modifier la composition');
     await tester.ensureVisible(edit);
     await tester.tap(edit);
     for (var index = 0; index < 5; index += 1) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.widgetWithText(OutlinedButton, 'Aperçu'), findsOneWidget);
+    expect(find.widgetWithText(NuitBouton, 'Aperçu'), findsOneWidget);
   });
 
   testWidgets('les joueurs se posent exactement sur ceux de l’écran admin',
@@ -64,23 +62,22 @@ void main() {
       tester,
       store: _MemoryStore()..seen.add(_matchId),
     );
-    final edit = find.widgetWithText(OutlinedButton, 'Modifier la composition');
+    final edit = find.widgetWithText(NuitBouton, 'Modifier la composition');
     await tester.ensureVisible(edit);
     await tester.tap(edit);
     for (var index = 0; index < 5; index += 1) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final preview = find.widgetWithText(OutlinedButton, 'Aperçu');
+    final preview = find.widgetWithText(NuitBouton, 'Aperçu');
     await tester.ensureVisible(preview);
     await tester.pump();
     await tester.tap(preview);
     for (var index = 0; index < 10; index += 1) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final page = tester.widget<CompositionPresentationPage>(
-      find.byType(CompositionPresentationPage),
+    final page = tester.widget<FilmNuit>(
+      find.byType(FilmNuit),
     );
-    expect(page.endsOnPage, isTrue);
     expect(page.landing, isNull, reason: 'l’éditeur n’a pas la même forme');
 
     // Jusqu'au bout, sans « Passer » : ni copie ni « Revoir » à la fin.
@@ -88,8 +85,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Revoir'), findsNothing);
     }
-    expect(find.byType(CompositionPresentationPage), findsNothing);
-    expect(find.widgetWithText(OutlinedButton, 'Aperçu'), findsOneWidget);
+    expect(find.byType(FilmNuit), findsNothing);
+    expect(find.widgetWithText(NuitBouton, 'Aperçu'), findsOneWidget);
     expect(find.text('Simuler une composition'), findsOneWidget);
   });
 
@@ -98,7 +95,7 @@ void main() {
       tester,
       store: _MemoryStore()..seen.add(_matchId),
     );
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
   });
 
   testWidgets('un autre admin, depuis la notification : vidéo même déjà vue',
@@ -108,7 +105,7 @@ void main() {
       store: _MemoryStore()..seen.add(_matchId),
       fromNotification: true,
     );
-    expect(find.byType(CompositionPresentationPage), findsOneWidget);
+    expect(find.byType(FilmNuit), findsOneWidget);
   });
 
   testWidgets('celui qui a publié : jamais d’elle-même, même par la notif',
@@ -118,7 +115,7 @@ void main() {
       store: _MemoryStore()..published.add(_matchId),
       fromNotification: true,
     );
-    expect(find.byType(CompositionPresentationPage), findsNothing);
+    expect(find.byType(FilmNuit), findsNothing);
     expect(find.text('Aperçu de la vidéo'), findsOneWidget);
   });
 }
@@ -176,16 +173,12 @@ class _MemoryStore extends CompositionVideoSeenStore {
       published.add(matchId);
 }
 
-Widget _plainBackground(BuildContext context, PresentationCue cue) {
-  WidgetsBinding.instance.addPostFrameCallback((_) => cue.onReady());
-  return const ColoredBox(color: Colors.black);
-}
-
 Future<void> _pumpPublished(
   WidgetTester tester, {
   required _MemoryStore store,
   bool fromNotification = false,
 }) async {
+  await vraiePolice(tester);
   await tester.binding.setSurfaceSize(const Size(430, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(

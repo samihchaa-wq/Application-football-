@@ -12,7 +12,7 @@ import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_selector.dart';
 
-/// Le cadre d'une fiche de match dans le nouveau design : « Match » en haut,
+/// Le cadre d'une fiche de match : « Match » en haut,
 /// tout défile dessous, et ce qu'il y a à faire reste en bas.
 class FicheNuit extends StatefulWidget {
   const FicheNuit({

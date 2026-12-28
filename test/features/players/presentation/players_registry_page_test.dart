@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/players/presentation/players_registry_page.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 void main() {
   testWidgets('aucune saison ouverte : message clair, pas de liste', (
     tester,
@@ -47,11 +49,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Robin');
     await tester.tap(find.text('Gardien'));
     await tester.pump();
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(bouton('Ajouter le joueur'));
     await tester.pumpAndSettle();
 
     expect(repo.added, ['Robin|gardien=true|coach=false']);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+        find.text('Pour un joueur qui n’utilise pas l’appli.'), findsNothing);
   });
 
   testWidgets('ajout d’un prénom déjà présent : prévenu, rien d’ajouté', (
@@ -62,12 +65,13 @@ void main() {
     await tester.tap(find.text('Ajouter un joueur sans compte'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), ' alex ');
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(bouton('Ajouter le joueur'));
     await tester.pumpAndSettle();
 
     expect(repo.added, isEmpty);
     expect(find.textContaining('existe déjà'), findsOneWidget);
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(
+        find.text('Pour un joueur qui n’utilise pas l’appli.'), findsOneWidget);
   });
 
   testWidgets('ajout refusé : l’erreur reste dans la fenêtre, rien d’ajouté', (
@@ -78,11 +82,12 @@ void main() {
     await tester.tap(find.text('Ajouter un joueur sans compte'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Robin');
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(bouton('Ajouter le joueur'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('Enregistrer'), findsOneWidget);
+    expect(
+        find.text('Pour un joueur qui n’utilise pas l’appli.'), findsOneWidget);
+    expect(repond(tester, bouton('Ajouter le joueur')), isTrue);
     expect(repo.added, isEmpty);
   });
 
@@ -96,7 +101,7 @@ void main() {
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
     expect(
-      find.textContaining('utilise alors «\u00A0Retirer de l’effectif\u00A0»'),
+      find.textContaining('retire-le alors de l’effectif'),
       findsOneWidget,
     );
   });
@@ -112,7 +117,7 @@ void main() {
     await tester.tap(find.text('Ajouter un joueur sans compte'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Robin');
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(bouton('Ajouter le joueur'));
     await tester.pump();
 
     await tester.tapAt(const Offset(5, 5));
@@ -121,7 +126,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.added, hasLength(1));
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(
+        find.text('Pour un joueur qui n’utilise pas l’appli.'), findsNothing);
     expect(find.byType(PlayersRegistryPage), findsOneWidget);
   });
 
@@ -136,7 +142,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Relier à un compte'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Enregistrer'));
+    await tester.tap(find.text('Identifiant : alexm'));
     await tester.pump();
 
     await tester.tapAt(const Offset(5, 5));
@@ -144,7 +150,7 @@ void main() {
     answer.complete();
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Choisis le compte de Alex.'), findsNothing);
     expect(find.byType(PlayersRegistryPage), findsOneWidget);
   });
 }

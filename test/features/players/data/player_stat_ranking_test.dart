@@ -166,8 +166,8 @@ void main() {
     testWidgets('rang, nom, statistique puis matchs joués', (tester) async {
       await pumpRanking(tester, PlayerStat.goals);
 
-      expect(find.text('B'), findsOneWidget);
-      expect(find.text('J'), findsOneWidget);
+      expect(find.text('Matchs'), findsOneWidget);
+      expect(find.text('Joueur'), findsOneWidget);
       final paul = tester.getCenter(find.text('Paul'));
       final karimRow = tester.getCenter(find.text('Karim'));
       expect(paul.dy, lessThan(karimRow.dy));
@@ -180,15 +180,15 @@ void main() {
       await pumpRanking(tester, PlayerStat.manOfTheMatch);
 
       expect(find.text('Homme du match'), findsOneWidget);
-      expect(find.text('HDM'), findsOneWidget);
+      expect(find.text('Fois'), findsOneWidget);
     });
 
     testWidgets('le classement des matchs n’a que trois colonnes',
         (tester) async {
       await pumpRanking(tester, PlayerStat.matches);
 
-      expect(find.text('J'), findsOneWidget);
-      expect(find.text('B'), findsNothing);
+      // Le titre et une seule colonne.
+      expect(find.text('Matchs'), findsNWidgets(2));
       expect(find.text('10'), findsOneWidget);
     });
 
@@ -196,7 +196,7 @@ void main() {
         (tester) async {
       await pumpRanking(tester, PlayerStat.winRate);
 
-      final separator = find.text('Moins de 5 matchs');
+      final separator = find.textContaining('moins de 5 matchs');
       expect(separator, findsOneWidget);
       expect(
         tester.getCenter(find.text('Steve')).dy,
@@ -253,19 +253,19 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('BUTS'));
+      await tester.tap(find.text('Buts'));
       await tester.pumpAndSettle();
       expect(find.text('Paul'), findsOneWidget);
-      expect(find.text('BUTS'), findsNothing);
+      expect(find.text('Passes décisives'), findsNothing);
       // L'adresse affichée suit : le classement a un lien partageable.
       expect(
         router.routeInformationProvider.value.uri.path,
         '/stats/joueur/classement',
       );
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
-      expect(find.text('BUTS'), findsOneWidget);
+      expect(find.text('Passes décisives'), findsOneWidget);
     });
   });
 }

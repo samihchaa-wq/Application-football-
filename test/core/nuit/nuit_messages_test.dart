@@ -15,11 +15,9 @@ int _touches = 0;
 Future<void> _ouvre(
   WidgetTester t,
   Widget page, {
-  bool actif = true,
   bool calme = false,
   int? onglet = 0,
 }) async {
-  NouveauDesign.regle(actif: actif);
   _touches = 0;
   t.view
     ..physicalSize = const Size(390, 845)
@@ -81,8 +79,6 @@ Future<void> _pose(WidgetTester t) async {
 }
 
 void main() {
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   testWidgets('au-dessus du menu, centré, à la taille de son texte', (t) async {
     await _ouvre(t, const SizedBox.expand());
     _dit(_mot);
@@ -432,19 +428,6 @@ void main() {
       ),
     );
     lecture.dispose();
-  });
-
-  testWidgets('ancien design : le message d’avant, à sa place d’avant',
-      (t) async {
-    await _ouvre(t, const SizedBox.expand(), actif: false);
-    _dit(_mot);
-    await _pose(t);
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.text(_mot), findsOneWidget);
-    expect(
-      find.descendant(of: find.byType(Scaffold), matching: find.text(_mot)),
-      findsOneWidget,
-    );
   });
 
   testWidgets('le grossissement du texte ne le fait pas sortir', (t) async {

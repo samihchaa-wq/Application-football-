@@ -1,6 +1,6 @@
 part of 'admin_page.dart';
 
-/// L'effectif vu par un responsable, avec le nouveau design : une liste, et une
+/// L'effectif vu par un responsable : une liste, et une
 /// page par membre.
 class _MembresNuit extends ConsumerStatefulWidget {
   const _MembresNuit({required this.choisie, required this.surChoix});
@@ -116,7 +116,6 @@ class _MembresNuitState extends ConsumerState<_MembresNuit> {
             _ProfileCard(
               key: ValueKey(p.id),
               profile: p,
-              name: p.displayName,
             ),
         ];
 
@@ -225,7 +224,7 @@ class _MembresNuitState extends ConsumerState<_MembresNuit> {
 }
 
 Widget _photoMembre(RosterPlayer? p, String nom, double taille) => p == null
-    ? PlayerAvatar(photoUrl: null, name: nom, size: taille, fallbackScale: 1)
+    ? PlayerAvatar(photoUrl: null, size: taille, fallbackScale: 1)
     : photoEffectif(p, taille: taille);
 
 /// Quelqu'un attend d'être accepté.
@@ -410,7 +409,6 @@ class _PageMembreNuit extends ConsumerWidget {
         if (profile != null)
           _ProfileCard(
             profile: profile,
-            name: profile.displayName,
             effectif: effectif,
             rosterPlayer: parCompte[profileId],
           ),

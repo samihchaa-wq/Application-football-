@@ -68,10 +68,7 @@ class PlatformPayment {
   final String? invoiceNumber;
   final bool invoiceIssued;
 
-  String get methodLabel => platformPaymentMethodLabels[method] ?? 'Autre';
-
   int get refundableCents => amountCents - refundedCents;
-  bool get isCard => method == 'carte';
 }
 
 /// Remboursement noté sur un paiement.
@@ -133,17 +130,6 @@ class PlatformGrant {
   final String reason;
   final DateTime? periodEnd;
   final DateTime? createdAt;
-
-  String get durationLabel => formatGrantDuration(months, days);
-}
-
-/// « 3 mois », « 15 j », « 1 mois et 15 j ».
-String formatGrantDuration(int months, int days) {
-  final parts = [
-    if (months > 0) '$months mois',
-    if (days > 0) '$days j',
-  ];
-  return parts.join(' et ');
 }
 
 /// Coordonnées saisies par le club et administrateurs à contacter.

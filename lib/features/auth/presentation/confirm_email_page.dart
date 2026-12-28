@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/presentation/auth_nuit.dart';
-import 'package:petit_filet/core/widgets/pf_auth_surface.dart';
-import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:flutter/material.dart';
@@ -101,57 +99,31 @@ class _ConfirmEmailPageState extends ConsumerState<ConfirmEmailPage> {
         ),
     };
 
-    if (NouveauDesign.actif) {
-      final attend = _state == _ConfirmState.checking;
-      return AuthAccueil(
-        enfants: [
-          NuitSeule(
-            icone: switch (_state) {
-              _ConfirmState.checking => null,
-              _ConfirmState.confirmed => NuitIcones.check,
-              _ConfirmState.invalid => NuitIcones.lien,
-              _ConfirmState.failed => NuitIcones.erreur,
-            },
-            titre: title,
-            texte: sansCoupe(message),
-            ton: NuitTon.clair,
-            bouton: attend
-                ? null
-                : _state == _ConfirmState.failed
-                    ? NuitBouton.rouge('Réessayer', onTap: _confirm)
-                    : NuitBouton.rouge(
-                        ref.watch(authControllerProvider).isAuthenticated
-                            ? 'Retour à l’application'
-                            : 'Se connecter',
-                        onTap: () => context.go('/matches'),
-                      ),
-          ),
-        ],
-      );
-    }
-
-    return PfAuthSurface(
-      title: title,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 24),
-          if (_state == _ConfirmState.checking)
-            const Center(child: PfProgressIndicator())
-          else if (_state == _ConfirmState.failed)
-            FilledButton(onPressed: _confirm, child: const Text('Réessayer'))
-          else
-            FilledButton(
-              onPressed: () => context.go('/matches'),
-              child: Text(
-                ref.watch(authControllerProvider).isAuthenticated
-                    ? 'Retour à l’application'
-                    : 'Se connecter',
-              ),
-            ),
-        ],
-      ),
+    final attend = _state == _ConfirmState.checking;
+    return AuthAccueil(
+      enfants: [
+        NuitSeule(
+          icone: switch (_state) {
+            _ConfirmState.checking => null,
+            _ConfirmState.confirmed => NuitIcones.check,
+            _ConfirmState.invalid => NuitIcones.lien,
+            _ConfirmState.failed => NuitIcones.erreur,
+          },
+          titre: title,
+          texte: sansCoupe(message),
+          ton: NuitTon.clair,
+          bouton: attend
+              ? null
+              : _state == _ConfirmState.failed
+                  ? NuitBouton.rouge('Réessayer', onTap: _confirm)
+                  : NuitBouton.rouge(
+                      ref.watch(authControllerProvider).isAuthenticated
+                          ? 'Retour à l’application'
+                          : 'Se connecter',
+                      onTap: () => context.go('/matches'),
+                    ),
+        ),
+      ],
     );
   }
 }

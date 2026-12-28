@@ -32,7 +32,8 @@ void main() {
         ClubTime.deviceOffset = _device(phone);
         final club = _kickoffUtc.toClub();
         expect(club.weekday, DateTime.monday);
-        expect(AppFormats.date(_kickoffUtc), '30/11/26');
+        expect(club.day, 30);
+        expect(AppFormats.monthLong(_kickoffUtc), 'Novembre');
         expect(AppFormats.hourMinute(_kickoffUtc), '20:45');
         expect(AppFormats.time(_kickoffUtc), '20h45');
         expect(AppFormats.weekdayLong(_kickoffUtc), 'Lundi');
@@ -47,7 +48,7 @@ void main() {
       ClubTime.use('Asia/Tokyo');
       expect(AppFormats.hourMinute(_kickoffUtc), '04:45');
       expect(AppFormats.weekdayLong(_kickoffUtc), 'Mardi');
-      expect(AppFormats.date(_kickoffUtc), '01/12/26');
+      expect(AppFormats.monthLong(_kickoffUtc), 'Décembre');
     });
 
     test('une date lue du serveur (texte ISO) passe à l\'heure du club', () {
@@ -68,7 +69,7 @@ void main() {
     test('un jour sans heure reste ce jour-là, minuit au club', () {
       ClubTime.use('Europe/Paris');
       final day = ClubTime.tryParseDay('2026-12-20')!;
-      expect(AppFormats.date(day), '20/12/26');
+      expect((day.year, day.month, day.day), (2026, 12, 20));
       expect((day.hour, day.minute), (0, 0));
       expect(ClubTime.tryParseDay(null), isNull);
       expect(ClubTime.tryParseDay(''), isNull);

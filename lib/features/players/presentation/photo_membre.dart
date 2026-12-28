@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 
 /// Les photos de l'effectif de la saison, par compte. Vide tant que l'effectif
 /// n'est pas lu, ou s'il ne peut pas l'être : la silhouette suffit alors.
@@ -20,13 +20,12 @@ final photosMembresProvider =
 class PhotoMembre extends ConsumerWidget {
   const PhotoMembre({
     required this.profil,
-    required this.nom,
     this.taille = 40,
     super.key,
   });
 
   final String? profil;
-  final String nom;
+
   final double taille;
 
   @override
@@ -34,7 +33,6 @@ class PhotoMembre extends ConsumerWidget {
     final p = ref.watch(photosMembresProvider)[profil];
     return PlayerAvatar(
       photoUrl: p?.photoUrl,
-      name: nom,
       isGoalkeeper: p?.isGoalkeeper ?? false,
       size: taille,
     );

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/data/statistics_badge_emblems_provider.dart';
@@ -13,7 +12,7 @@ import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
 import 'package:petit_filet/features/statistics/presentation/stats_hub_page.dart';
 
-/// Les Statistiques du nouveau design : tri, rangs, panne, page Équipe.
+/// Les Statistiques : tri, rangs, panne, page Équipe.
 class _Compte extends Fake implements AuthRepository {
   @override
   Stream<Never> get authStateChanges => const Stream.empty();
@@ -96,9 +95,6 @@ const _equipe = TeamStatistics(
 );
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> ouvre(
     WidgetTester tester, {
     String? partie,

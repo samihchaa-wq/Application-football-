@@ -5,6 +5,8 @@ import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/auth/data/account_email_repository.dart';
 import 'package:petit_filet/features/profile/presentation/profile_page.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// L'adresse e-mail permet de reprendre le compte : pour la choisir, il faut
 /// le mot de passe actuel, pas seulement un téléphone resté connecté.
 void main() {
@@ -16,28 +18,35 @@ void main() {
     WidgetTester tester, {
     String? confirmed,
     String? pending,
-  }) =>
-      tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            accountEmailRepositoryProvider.overrideWithValue(repository),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: ContactEmailDialog(
-                confirmedEmail: confirmed,
-                pendingEmail: pending,
-              ),
-            ),
-          ),
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          accountEmailRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(
+          home: const Scaffold(body: SizedBox()),
         ),
-      );
+      ),
+    );
+    // Ouverte comme dans l'appli : elle se ferme une fois le lien parti.
+    showDialog<void>(
+      context: tester.element(find.byType(SizedBox).first),
+      builder: (_) => Material(
+        child: ContactEmailDialog(
+          confirmedEmail: confirmed,
+          pendingEmail: pending,
+        ),
+      ),
+    ).ignore();
+    await tester.pumpAndSettle();
+  }
 
-  final email = find.widgetWithText(TextField, 'Adresse e-mail');
+  final email = champ('Adresse e-mail');
   final password = find.byKey(const Key('contact-email-password'));
 
   Future<void> send(WidgetTester tester) async {
-    await tester.tap(find.text('Envoyer le lien'));
+    await tester.tap(find.textContaining('nvoyer le lien'));
     await tester.pumpAndSettle();
   }
 
@@ -52,7 +61,7 @@ void main() {
     await tester.enterText(password, 'MonMotDePasse1');
     await send(tester);
     expect(repository.requests, [('karim@exemple.fr', 'MonMotDePasse1')]);
-    expect(find.textContaining('vient d’être envoyé'), findsOneWidget);
+    expect(find.byType(ContactEmailDialog), findsNothing);
   });
 
   testWidgets('lien perdu : renvoyé à l’adresse en attente sans rien demander',
@@ -87,10 +96,7 @@ void main() {
     await tester.enterText(email, 'autre@exemple.fr');
     await tester.enterText(password, 'Faux');
     await send(tester);
-    expect(
-      tester.widget<TextField>(password).decoration!.errorText,
-      'Mot de passe actuel incorrect.',
-    );
+    expect(find.text('Mot de passe actuel incorrect.'), findsOneWidget);
     expect(find.text('Envoyer le lien'), findsOneWidget);
   });
 }

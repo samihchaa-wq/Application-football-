@@ -2,12 +2,18 @@
 /// RPC, les caches et les URLs signées. Mode et image sont enregistrés ensemble,
 /// sans état local ni modification des dossiers contrôlés par RLS.
 enum PlayerPhotoMode {
-  player('player', 'Type joueur'),
-  other('other', 'Autre');
+  player(
+    'player',
+  ),
+  other(
+    'other',
+  );
 
-  const PlayerPhotoMode(this.storageTag, this.label);
+  const PlayerPhotoMode(
+    this.storageTag,
+  );
   final String storageTag;
-  final String label;
+
   String filename(int stamp, String extension) =>
       'avatar_${storageTag}_$stamp.$extension';
   static PlayerPhotoMode fromPhotoUrl(String? value) {

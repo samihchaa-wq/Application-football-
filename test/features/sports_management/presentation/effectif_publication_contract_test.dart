@@ -75,7 +75,8 @@ void main() {
     expect(effectifSource, contains('.publishEffectif('));
     expect(repositorySource, contains("'admin_publish_match_effectif'"));
 
-    expect(compositionSource, contains("const Text('Enregistrer')"));
+    expect(
+        compositionSource, contains("NuitBouton.rouge(\n      'Enregistrer',"));
     expect(
       compositionSource,
       isNot(contains('puis appuie sur Enregistrer')),

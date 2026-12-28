@@ -112,13 +112,12 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   - Mêmes couleurs, textes, tailles et fonctions partout. Rétrécir la fenêtre
     ne perd rien. Tout marche à la souris et au clavier (Tab, Entrée, Échap).
   - Toute modification laisse les photos du téléphone identiques.
-  - L'ancien design garde son agrandissement.
 - Ne pas retirer de fonction sans accord ; l'ancienne interface d'admin
   d'AS Grinta est la référence.
 - **Nouveau design** (27/12) : chaque écran exactement comme sa maquette
   (`docs/refonte`), avec toutes les fonctions, sauf les réglages que Samih a
-  retirés. En ligne pour tous les clubs depuis le 28/12 ; l'ancien design reste
-  dans le code quelques semaines, seul retour en arrière possible.
+  retirés. En ligne pour tous les clubs depuis le 28/12 ; l'ancien design
+  est retiré du code. Retour en arrière : annuler la fusion et republier.
 - **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
 - **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi

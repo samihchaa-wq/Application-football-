@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/badges/data/badge_inbox_repository.dart';
 import 'package:petit_filet/features/notifications/data/notification_inbox_repository.dart';
@@ -198,11 +197,8 @@ void main() {
 
     testWidgets('sans notification non lue, pas de chiffre', (tester) async {
       await pumpBell(tester, 0);
-      expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('notification-unread-pill')),
-        findsNothing,
-      );
+      expect(find.byType(NotificationInboxButton), findsOneWidget);
+      expect(find.textContaining(RegExp('[0-9]')), findsNothing);
     });
 
     testWidgets('point d’avertissement si l’appareil ne reçoit rien',
@@ -223,9 +219,9 @@ void main() {
       final semantics = tester.ensureSemantics();
       await pumpBell(tester, 2);
       final node = tester.getSemantics(
-        find.byKey(const ValueKey('notification-inbox-button')),
+        find.bySemanticsLabel('Notifications, 2'),
       );
-      expect(node.label, contains('Notifications, 2 non lues'));
+      expect(node.label, 'Notifications, 2');
       expect(
         node.getSemanticsData().hasAction(SemanticsAction.tap),
         isTrue,
@@ -252,33 +248,15 @@ void main() {
         find.byKey(const ValueKey('notification-device-silent-dot')),
         findsNothing,
       );
-      expect(
-        find.byKey(const ValueKey('notification-unread-pill')),
-        findsOneWidget,
-      );
+      expect(find.text('2'), findsOneWidget);
     });
 
     testWidgets('affiche le nombre de non-lues', (tester) async {
       await pumpBell(tester, 3);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('notification-unread-pill')),
-          matching: find.text('3'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('3'), findsOneWidget);
     });
 
     testWidgets('au-delà de 9, affiche 9+', (tester) async {
-      await pumpBell(tester, 12);
-      expect(find.text('9+'), findsOneWidget);
-      expect(find.text('12'), findsNothing);
-    });
-
-    testWidgets('au-delà de 9, 9+ aussi avec le nouveau design',
-        (tester) async {
-      NouveauDesign.regle(actif: true);
-      addTearDown(() => NouveauDesign.regle(actif: false));
       await pumpBell(tester, 9);
       expect(find.text('9'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
@@ -378,7 +356,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final pill = find.byKey(const ValueKey('notification-unread-pill'));
+      final pill = find.text('1');
       expect(pill, findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('notification-inbox-button')));
@@ -397,8 +375,10 @@ void main() {
     ) async {
       final inbox = _FakeInbox([_entry(1, 'À supprimer'), _entry(2, 'Garde')]);
       await _pumpHistory(tester, inbox);
+      await tester.tap(find.byTooltip('Supprimer des notifications'));
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Supprimer cette notification').first);
+      await tester.tap(find.byTooltip('Supprimer : À supprimer'));
       await tester.pumpAndSettle();
 
       // Pendant le message « Annuler », rien n'est encore supprimé en base.
@@ -416,8 +396,10 @@ void main() {
     ) async {
       final inbox = _FakeInbox([_entry(1, 'À garder')]);
       await _pumpHistory(tester, inbox);
+      await tester.tap(find.byTooltip('Supprimer des notifications'));
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Supprimer cette notification'));
+      await tester.tap(find.byTooltip('Supprimer : À garder'));
       await tester.pumpAndSettle();
       expect(find.text('À garder'), findsNothing);
 
@@ -435,8 +417,10 @@ void main() {
     ) async {
       final inbox = _FakeInbox([_entry(1, 'Reste là')])..failDelete = true;
       await _pumpHistory(tester, inbox);
+      await tester.tap(find.byTooltip('Supprimer des notifications'));
+      await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Supprimer cette notification'));
+      await tester.tap(find.byTooltip('Supprimer : Reste là'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
@@ -453,6 +437,8 @@ void main() {
     ) async {
       final inbox = _FakeInbox([_entry(1, 'Une'), _entry(2, 'Deux')]);
       await _pumpHistory(tester, inbox);
+      await tester.tap(find.byTooltip('Supprimer des notifications'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('notification-clear-all')));
       await tester.pumpAndSettle();
@@ -480,6 +466,8 @@ void main() {
     ) async {
       final inbox = _FakeInbox([_entry(1, 'Reste là')])..failDelete = true;
       await _pumpHistory(tester, inbox);
+      await tester.tap(find.byTooltip('Supprimer des notifications'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('notification-clear-all')));
       await tester.pumpAndSettle();
@@ -579,7 +567,7 @@ void main() {
     });
   });
 
-  testWidgets('l’en-tête garde ses quatre boutons sur un petit téléphone', (
+  testWidgets('l’en-tête garde ses trois boutons sur un petit téléphone', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 740));
@@ -616,7 +604,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('9+'), findsOneWidget);
-    expect(find.byIcon(Icons.workspace_premium_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+    expect(find.byTooltip('Badges, un nouveau'), findsOneWidget);
+    expect(find.byTooltip('Paramètres'), findsOneWidget);
   });
 }

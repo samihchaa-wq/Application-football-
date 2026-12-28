@@ -213,7 +213,6 @@ void main() {
   });
 
   photographie('abonnement, les détails de la maquette', (t) async {
-    if (!nouveau) return;
     onEst(ClubTime.fromWallClock(DateTime(2026, 12, 24, 12)));
     // Un trait avant les dates, un entre les deux textes à lire : c'est tout.
     await ouvre(t, _cas['essai'], 2400);
@@ -281,7 +280,6 @@ void main() {
   });
 
   photographie('une date passée n’est plus annoncée', (t) async {
-    if (!nouveau) return;
     onEst(ClubTime.fromWallClock(DateTime(2027, 1, 15, 12)));
     await ouvre(t, _cas['essai'], 1500);
     expect(find.text('20 janvier 2027'), findsOneWidget);

@@ -1,201 +1,97 @@
-import 'package:petit_filet/features/match_live/domain/substitution_salvos.dart';
-import 'package:petit_filet/features/match_live/presentation/match_live_running_page.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
-import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
-import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
+import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
+import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Régression : sur le Tableau Blanc en cours de match, le terrain se resserre
-// pour laisser la place au banc. « François » s'affichait alors « Franç… ».
-const _longName = 'François';
+import '../../../core/nuit/gestes_nuit.dart';
+
+const _longName = 'Jean-Philippe';
+
+final _places = formationForCode('4-2-1-3').slots;
 
 void main() {
-  test('l’étiquette du prénom peut déborder du marqueur', () {
-    final metrics = benchAndPitchMetrics(365);
-    expect(metrics.nameMaxWidth, greaterThan(metrics.width));
-    expect(metrics.nameHeight, greaterThan(metrics.nameFontSize));
-  });
-
-  testWidgets('un prénom long n’est pas tronqué sur le terrain', (
-    tester,
-  ) async {
-    // Largeur utile d'un téléphone courant, une fois les marges du cockpit
-    // Live retirées.
-    final metrics = benchAndPitchMetrics(365);
+  Future<void> pose(
+    WidgetTester tester, {
+    double largeur = 393,
+    Map<String, (String, Color)> passages = const {},
+  }) async {
+    await vraiePolice(tester);
+    tester.view.physicalSize = Size(largeur, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final terrain = _entry(_longName, _places.first.position);
     await tester.pumpWidget(
       MaterialApp(
+        theme: AppTheme.light,
         home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 296,
-              child: FormationPitchEditor(
-                slots: formationForCode('4-2-1-3').slots,
-                entries: [_entry(_longName, 0.5, 0.9)],
-                markerMetrics: metrics,
-                onDroppedOnSlot: (_, __) {},
-                onRemoveFromField: (_) {},
+          body: SingleChildScrollView(
+            child: JeuNuit(
+              equipe: EquipeNuit(
+                places: _places,
+                onze: formationEntriesBySlot(_places, [terrain]),
+                banc: [_entry('Abdel Philippe', null), _entry('Samih', null)],
+                live: ReperesLive(passages: passages),
               ),
             ),
           ),
         ),
       ),
     );
+  }
 
-    _expectNotTruncated(tester, _longName);
-  });
-
-  testWidgets('sur le terrain, la pastille indique « passage.série »', (
-    tester,
-  ) async {
-    final metrics = FormationMarkerMetrics.forPitch(296);
-    final entry = _entry('Samih', 0.5, 0.9);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 296,
-              child: FormationPitchEditor(
-                slots: formationForCode('4-2-1-3').slots,
-                entries: [entry],
-                markerMetrics: metrics,
-                finishedBenchCounts: {entry.participantId: 1},
-                benchLabels: {entry.participantId: '1.1'},
-                onDroppedOnSlot: (_, __) {},
-                onRemoveFromField: (_) {},
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
+  testWidgets('la pastille indique « passage.série », terrain et banc',
+      (tester) async {
+    await pose(tester, passages: {
+      'p-$_longName': ('1.1', Colors.white),
+      'p-Samih': ('2.0', Colors.white),
+    });
     expect(find.text('1.1'), findsOneWidget);
-  });
-
-  testWidgets('sur le banc, la pastille indique « passage.série »', (
-    tester,
-  ) async {
-    final metrics = benchAndPitchMetrics(365);
-    Future<void> pump({SubstitutionExitMark? lastExit}) => tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: Center(
-                child: LiveBenchTile(
-                  entry: _entry('Samih', null, null),
-                  draggable: false,
-                  metrics: metrics,
-                  timesBenched: 2,
-                  lastExit: lastExit,
-                ),
-              ),
-            ),
-          ),
-        );
-
-    await pump(lastExit: const SubstitutionExitMark(rest: 2, rank: 1));
-    expect(find.text('2.1'), findsOneWidget);
-
-    // Jamais sorti du terrain : passage suivi de « .0 ».
-    await pump();
     expect(find.text('2.0'), findsOneWidget);
   });
 
-  testWidgets('un prénom long n’est pas tronqué sur le banc', (tester) async {
-    final metrics = benchAndPitchMetrics(365);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: LiveBenchTile(
-              entry: _entry(_longName, null, null),
-              draggable: false,
-              metrics: metrics,
-            ),
-          ),
-        ),
-      ),
-    );
-
-    _expectNotTruncated(tester, _longName);
-  });
-
-  testWidgets('en direct, un prénom composé reste lisible sur le banc', (
-    tester,
-  ) async {
-    /// Taille à laquelle le prénom est réellement peint, réduction comprise.
-    Future<double> paintedScale(String name) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Center(
-              child: LiveBenchTile(
-                entry: _entry(name, null, null),
-                draggable: false,
-                metrics: benchAndPitchMetrics(330),
-                namesOnly: true,
-                timesBenched: 2,
-              ),
-            ),
-          ),
-        ),
-      );
-      final text = find
-          .descendant(
-            of: find.text(benchNameLines(name)),
-            matching: find.byType(RichText),
-          )
-          .first;
-      return tester.getRect(text).width /
-          tester.renderObject<RenderParagraph>(text).size.width;
-    }
-
-    // Sur une ligne, « Jean-Philippe » était réduit deux fois plus que
-    // « Philippe » : il est maintenant peint à la même taille.
-    final reference = await paintedScale('Philippe');
-    expect(await paintedScale('Jean-Philippe'), closeTo(reference, .02));
-    expect(await paintedScale('Abdel Philippe'), closeTo(reference, .02));
-    // Deux joueurs de même prénom : aussi lisibles que les autres.
-    expect(
-      await paintedScale('Hugo Ma.'),
-      greaterThanOrEqualTo(reference),
-    );
-  });
+  for (final largeur in [320.0, 393.0]) {
+    testWidgets('un prénom long n’est pas coupé ($largeur)', (tester) async {
+      await pose(tester, largeur: largeur);
+      for (final nom in [_longName, 'Abdel Philippe']) {
+        final textes = find.textContaining(
+          RegExp(nom.replaceAll(RegExp('[- ]'), r'\s?.\s?')),
+        );
+        expect(textes, findsWidgets, reason: nom);
+        for (final e in textes.evaluate()) {
+          expect(
+            tester
+                .renderObject<RenderParagraph>(
+                  find.descendant(
+                    of: find.byWidget(e.widget),
+                    matching: find.byType(RichText),
+                  ),
+                )
+                .didExceedMaxLines,
+            isFalse,
+            reason: nom,
+          );
+        }
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
 
-/// Le prénom doit être rendu en entier. `didExceedMaxLines` est vrai dès que
-/// la ligne est rabotée — c'est exactement le « Franç… » constaté en match.
-void _expectNotTruncated(WidgetTester tester, String label) {
-  final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
-  expect(
-    paragraph.didExceedMaxLines,
-    isFalse,
-    reason: 'le prénom « $label » doit tenir sans être coupé',
-  );
-  final painter = TextPainter(
-    text: paragraph.text,
-    textDirection: TextDirection.ltr,
-  )..layout();
-  expect(
-    paragraph.size.width,
-    greaterThanOrEqualTo(painter.width - 0.5),
-    reason: 'le prénom « $label » doit être mis en page dans sa largeur '
-        'naturelle, puis réduit si besoin',
-  );
-}
-
-MatchCompositionEntry _entry(String name, double? x, double? y) =>
+MatchCompositionEntry _entry(String name, Offset? place) =>
     MatchCompositionEntry(
       participantId: 'p-$name',
       seasonPlayerId: 'sp-$name',
       displayName: name,
       isGoalkeeper: false,
-      zone: x == null ? MatchCompositionZone.bench : MatchCompositionZone.field,
-      x: x,
-      y: y,
+      zone: place == null
+          ? MatchCompositionZone.bench
+          : MatchCompositionZone.field,
+      x: place?.dx,
+      y: place?.dy,
       sortOrder: 0,
       availabilityStatus: 'available',
       convocationStatus: 'convoked',

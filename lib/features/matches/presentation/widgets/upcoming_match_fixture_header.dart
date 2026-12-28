@@ -95,7 +95,6 @@ class UpcomingMatchFixtureHeader extends ConsumerWidget {
             awayScore: data.ownIsHome ? data.opponentScore : data.ownScore,
             finished: data.isFinished,
             address: data.address,
-            compact: true,
           ),
         );
       },

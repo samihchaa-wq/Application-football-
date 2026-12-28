@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 
-/// L'effectif d'un match dans le nouveau design : une bulle par groupe, les
+/// L'effectif d'un match : une bulle par groupe, les
 /// prénoms sur trois colonnes. Les admins et les joueurs voient la même ;
 /// seuls les gestes changent.
 
@@ -199,8 +199,6 @@ class JoueurNuit extends StatelessWidget {
         children: [
           PlayerAvatar(
             photoUrl: photoUrl,
-            name: nom,
-            lastName: nomDeFamille,
             isGoalkeeper: gardien,
             size: _photo,
             fallbackScale: 1,

@@ -48,35 +48,11 @@ CalendarCarteNuit _carteNuit(
   bool isAdmin,
 ) =>
     switch (_buildEntryCard(entry, isAdmin)) {
-      final MatchHistoryCard card => _carteJouee(context, card, isAdmin),
+      final MatchHistoryCard card => card.carte(context),
       final HistoricalMatchCard card => card.carte(context),
       final CalendarFeedEventCard card => card.carte(),
       final card => throw StateError('Rendez-vous non passé : $card'),
     };
-
-CalendarCarteNuit _carteJouee(
-  BuildContext context,
-  MatchHistoryCard card,
-  bool isAdmin,
-) {
-  final match = card.match;
-  final own = match.ownScore;
-  final adverse = match.opponentScore;
-  return CalendarCarteNuit(
-    ligne: card.row(context),
-    genre: CalendarGenreNuit.duMatch(
-      match.matchType,
-      annule: match.isCancelled,
-    ),
-    type: match.isInternal ? '' : match.calendarTypeLabel,
-    nousAGauche: match.isInternal || match.isHome,
-    score:
-        match.isCancelled || !match.isFinished || own == null || adverse == null
-            ? null
-            : (own, adverse),
-    boutons: [if (card.adminActions != null) _crayon(match)],
-  );
-}
 
 Widget _crayon(MatchModel match) => CalendarBoutonNuit(
       NuitIcones.crayon,
@@ -245,12 +221,6 @@ extension on _MergedMatchesViewState {
       }
     }
 
-    Widget dessin(BuildContext context, _FeedEntry e) =>
-        switch (_buildEntryCard(e, isAdmin)) {
-          final MatchHistoryCard c => _carteJouee(context, c, isAdmin),
-          final c => c,
-        };
-
     Widget ligne(BuildContext context, int i) {
       final debut = i * colonnes;
       return Padding(
@@ -258,7 +228,7 @@ extension on _MergedMatchesViewState {
         padding: const EdgeInsets.only(bottom: ecart),
         child: hauteurs == null || _revealed
             ? colonnes == 1
-                ? dessin(context, entrees[i])
+                ? _buildEntryCard(entrees[i], isAdmin)
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: ecart,
@@ -266,7 +236,7 @@ extension on _MergedMatchesViewState {
                       for (var j = debut; j < debut + colonnes; j++)
                         Expanded(
                           child: j < entrees.length
-                              ? dessin(context, entrees[j])
+                              ? _buildEntryCard(entrees[j], isAdmin)
                               : const SizedBox.shrink(),
                         ),
                     ],

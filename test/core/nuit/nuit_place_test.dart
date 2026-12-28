@@ -5,9 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> taille(WidgetTester tester, double l, [double h = 800]) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(l, h);
@@ -26,8 +23,6 @@ void main() {
     ]) {
       expect(NuitPlace.grande(Size(l, h)), grande, reason: '$l × $h');
     }
-    NouveauDesign.regle(actif: false);
-    expect(NuitPlace.grande(const Size(1280, 800)), isFalse);
   });
 
   group('une page', () {

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 
 /// La place disponible, et ce qu'on en fait. Un seul endroit décide, toujours
@@ -24,9 +23,7 @@ abstract final class NuitPlace {
 
   /// Assez de place pour le menu sur le côté et les fenêtres au milieu.
   static bool grande(Size fenetre) =>
-      NouveauDesign.actif &&
-      fenetre.width >= largeurMin &&
-      fenetre.height >= hauteurMin;
+      fenetre.width >= largeurMin && fenetre.height >= hauteurMin;
 
   /// La même question depuis un écran : son [MediaQuery] ne donne que la place
   /// à côté du menu, on regarde donc toute la fenêtre.

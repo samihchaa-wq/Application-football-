@@ -1,25 +1,26 @@
 import 'dart:typed_data';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
-import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import '../nuit/gestes_nuit.dart';
+
 void main() {
-  testWidgets('Autre conserve sa photo entière et la couronne', (tester) async {
-    final entry = MatchCompositionEntry.fromJson({
-      'participant_id': 'p',
-      'photo_url': 'https://example.test/profile/avatar_other_123.png',
-      'is_motm': true,
-      'zone': 'field'
-    });
+  testWidgets('Autre conserve sa photo entière', (tester) async {
     await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: CompositionPlayerTile(entry: entry))));
+      const MaterialApp(
+        home: Scaffold(
+          body: PlayerAvatar(
+            photoUrl: 'https://example.test/profile/avatar_other_123.png',
+          ),
+        ),
+      ),
+    );
     final avatar = find.byType(PlayerAvatar);
     final image = tester.widget<Image>(
         find.descendant(of: avatar, matching: find.byType(Image)));
@@ -27,34 +28,9 @@ void main() {
     final rendered =
         image.frameBuilder!(tester.element(avatar), photo, 0, false);
     expect(identical(rendered, photo), isTrue);
-    expect(find.byType(PhotoCrown), findsOneWidget);
     expect(find.byType(KitPortrait), findsNothing);
   });
-  testWidgets('texte agrandi : le prénom reste dans la case du joueur',
-      (tester) async {
-    final entry = MatchCompositionEntry.fromJson({
-      'participant_id': 'p',
-      'display_name': 'Léo',
-      'zone': 'field',
-      'x': .5,
-      'y': .94,
-    });
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
-          child: Scaffold(body: CompositionPitch(entries: [entry])),
-        ),
-      ),
-    );
-    // En bas du terrain, un prénom qui dépasse sa case serait coupé.
-    expect(
-      tester.getBottomLeft(find.text('Léo')).dy,
-      lessThan(tester.getBottomLeft(find.byType(CompositionPlayerTile)).dy),
-    );
-  });
-  testWidgets('le choix propose uniquement Type joueur et Autre',
-      (tester) async {
+  testWidgets('le choix propose avec fond ou sans fond', (tester) async {
     PlayerPhotoMode? selected;
     await tester.pumpWidget(MaterialApp(
         home: Builder(
@@ -65,9 +41,9 @@ void main() {
                 child: const Text('Photo')))));
     await tester.tap(find.text('Photo'));
     await tester.pumpAndSettle();
-    expect(find.text('Type joueur'), findsOneWidget);
-    expect(find.text('Autre'), findsOneWidget);
-    await tester.tap(find.text('Autre'));
+    expect(find.text('Mettre une image sans fond'), findsOneWidget);
+    expect(find.text('Mettre une image avec fond'), findsOneWidget);
+    await tester.tap(find.text('Mettre une image avec fond'));
     await tester.pumpAndSettle();
     expect(selected, PlayerPhotoMode.other);
   });
@@ -105,21 +81,14 @@ void main() {
   testWidgets('un fond opaque est refusé avant le recadrage joueur',
       (tester) async {
     await openCrop(tester, PlayerPhotoMode.player, transparent: false);
-    expect(find.textContaining('nécessite une photo à fond transparent'),
-        findsOneWidget);
-    final confirm = tester.widget<FilledButton>(find.byWidgetPredicate(
-        (widget) => widget is FilledButton && widget.onPressed == null));
-    expect(confirm.onPressed, isNull);
+    expect(find.text('Cette image a un fond'), findsOneWidget);
+    expect(bouton('Utiliser'), findsNothing);
   });
-  testWidgets(
-      'Type joueur montre maillot et couronne pour une photo transparente',
-      (tester) async {
+  testWidgets('sans fond : le maillot se pose sur la photo', (tester) async {
     await openCrop(tester, PlayerPhotoMode.player, transparent: true);
     expect(find.byType(KitPortrait), findsOneWidget);
-    expect(find.byType(PhotoCrown), findsOneWidget);
   });
-  testWidgets('un seul pixel transparent ne suffit plus pour Type joueur',
-      (tester) async {
+  testWidgets('un seul pixel transparent ne suffit pas', (tester) async {
     final source = img.Image(width: 40, height: 40, numChannels: 4);
     img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
     source.setPixelRgba(0, 0, 0, 0, 0, 0);
@@ -135,13 +104,10 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
-    expect(find.textContaining('nécessite une photo à fond transparent'),
-        findsOneWidget);
+    expect(find.text('Cette image a un fond'), findsOneWidget);
   });
-  testWidgets('Autre ne montre que la couronne pendant le cadrage',
-      (tester) async {
+  testWidgets('avec fond : pas de maillot pendant le cadrage', (tester) async {
     await openCrop(tester, PlayerPhotoMode.other, transparent: false);
     expect(find.byType(KitPortrait), findsNothing);
-    expect(find.byType(PhotoCrown), findsOneWidget);
   });
 }

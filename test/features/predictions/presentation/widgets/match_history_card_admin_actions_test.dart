@@ -25,10 +25,9 @@ void main() {
           home: Scaffold(
             body: MatchHistoryCard(
               match: match,
-              adminActions: const Icon(
-                Icons.edit_outlined,
-                key: Key('admin-actions'),
-              ),
+              boutons: const [
+                Icon(Icons.edit_outlined, key: Key('admin-actions'))
+              ],
             ),
           ),
         ),

@@ -5,9 +5,6 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   late BuildContext ici;
   Future<void> ouvre(WidgetTester t) async {
     t.view.physicalSize = const Size(390, 845);

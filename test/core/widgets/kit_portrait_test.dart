@@ -4,7 +4,7 @@ import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
@@ -208,9 +208,8 @@ void main() {
             body: CompositionKitScope(
       kit: kit,
       child: const Column(children: [
-        PlayerAvatar(photoUrl: null, name: 'Alex', size: 58),
-        PlayerAvatar(
-            photoUrl: null, name: 'Camille', size: 58, isGoalkeeper: true),
+        PlayerAvatar(photoUrl: null, size: 58),
+        PlayerAvatar(photoUrl: null, size: 58, isGoalkeeper: true),
       ]),
     ))));
     expect(find.byType(KitPortrait), findsNothing);
@@ -234,12 +233,10 @@ void main() {
               children: [
                 PlayerAvatar(
                   photoUrl: 'https://example.test/joueur.png',
-                  name: 'Alex',
                   size: 58,
                 ),
                 PlayerAvatar(
                   photoUrl: 'https://example.test/gardien.png',
-                  name: 'Camille',
                   size: 58,
                   isGoalkeeper: true,
                 ),
@@ -286,7 +283,6 @@ void main() {
           kit: kit,
           child: const PlayerAvatar(
             photoUrl: 'https://example.test/joueur.png',
-            name: 'Alex',
             size: 24,
           ),
         ),
@@ -316,22 +312,18 @@ void main() {
           children: [
             PlayerAvatar(
               photoUrl: 'https://example.test/profil.png',
-              name: 'Profil',
               size: 82,
             ),
             PlayerAvatar(
               photoUrl: 'https://example.test/effectif.png',
-              name: 'Effectif',
               size: 30,
             ),
             PlayerAvatar(
               photoUrl: 'https://example.test/fiche.png',
-              name: 'Fiche',
               size: 96,
             ),
             PlayerAvatar(
               photoUrl: 'https://example.test/gardien.png',
-              name: 'Gardien',
               size: 36,
               isGoalkeeper: true,
             ),
@@ -370,7 +362,6 @@ void main() {
       home: Scaffold(
         body: PlayerAvatar(
           photoUrl: 'https://example.test/joueur.png',
-          name: 'Alex',
           size: 56,
         ),
       ),
@@ -406,7 +397,6 @@ void main() {
       home: Scaffold(
         body: PlayerAvatar(
           photoUrl: 'https://example.test/joueur.png',
-          name: 'Alex',
           size: 112,
           kit: kit,
         ),
@@ -428,7 +418,7 @@ void main() {
         home: Scaffold(
             body: CompositionKitScope(
       kit: ClubKits.of(JerseyOption.france),
-      child: const PlayerAvatar(photoUrl: null, name: 'Alex', size: 58),
+      child: const PlayerAvatar(photoUrl: null, size: 58),
     ))));
     expect(find.byType(KitPortrait), findsNothing);
     expect(find.byIcon(Icons.checkroom), findsNothing);

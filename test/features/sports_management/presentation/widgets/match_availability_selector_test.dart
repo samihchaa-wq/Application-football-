@@ -28,8 +28,8 @@ void main() {
 
     expect(find.text('Ta disponibilité'), findsNothing);
     expect(find.textContaining('Mise à jour'), findsNothing);
-    expect(find.widgetWithText(OutlinedButton, 'Présent'), findsOneWidget);
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Présent'));
+    expect(find.text('Présent'), findsOneWidget);
+    await tester.tap(find.text('Présent'));
     await tester.pumpAndSettle();
 
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
@@ -43,7 +43,7 @@ void main() {
     await tester.pumpWidget(_harness(repository));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Absent'));
+    await tester.tap(find.text('Absent'));
     await tester.pumpAndSettle();
 
     expect(find.text('Signaler ton absence'), findsNothing);
@@ -60,7 +60,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Premier choix : aucune confirmation.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Présent'));
+    await tester.tap(find.text('Présent'));
     await tester.pumpAndSettle();
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
     expect(
@@ -69,7 +69,7 @@ void main() {
         findsNothing);
 
     // Changement Présent -> Absent : confirmation obligatoire.
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Absent'));
+    await tester.tap(find.text('Absent'));
     await tester.pumpAndSettle();
     expect(
         find.text(
@@ -77,13 +77,13 @@ void main() {
         findsOneWidget);
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
     expect(repository.lastStatus, MatchAvailabilityStatus.available);
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Absent'));
+    await tester.tap(find.text('Absent'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Passer à Absent'));
+    await tester.tap(find.text('Passer à Absent'));
     await tester.pumpAndSettle();
 
     expect(repository.lastStatus, MatchAvailabilityStatus.absent);
@@ -140,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Tu es déclaré indisponible'), findsOneWidget);
-    expect(find.widgetWithText(OutlinedButton, 'Présent'), findsNothing);
+    expect(find.text('Présent'), findsNothing);
   });
 }
 

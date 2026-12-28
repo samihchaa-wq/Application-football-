@@ -1,12 +1,11 @@
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/core/widgets/pf_loader.dart';
 import 'package:petit_filet/features/license/data/license_repository.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
@@ -64,47 +63,26 @@ class _LicensePageState extends ConsumerState<LicensePage> {
   }
 
   Future<void> _editExpense(LicenseExpense expense, String seasonId) async {
-    final choice = NouveauDesign.actif
-        ? await nuitFeuille<String>(
-            context,
-            titre: expense.label,
-            contenu: (context) => NuitLignesFeuille([
-              NuitLigne(
-                icone: NuitIcones.modifier,
-                nom: 'Renommer',
-                onTap: () => Navigator.pop(context, 'rename'),
-              ),
-              NuitLigne(
-                icone: NuitIcones.poubelle,
-                nom: 'Supprimer cette dépense',
-                onTap: () => Navigator.pop(context, 'delete'),
-              ),
-            ]),
-            bas: (context) => NuitBouton.noir(
-              'Fermer',
-              onTap: () => Navigator.pop(context),
-            ),
-          )
-        : await showModalBottomSheet<String>(
-            context: context,
-            builder: (_) => SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: const Text('Renommer'),
-                    onTap: () => Navigator.pop(context, 'rename'),
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: const Text('Supprimer cette dépense'),
-                    onTap: () => Navigator.pop(context, 'delete'),
-                  ),
-                ],
-              ),
-            ),
-          );
+    final choice = await nuitFeuille<String>(
+      context,
+      titre: expense.label,
+      contenu: (context) => NuitLignesFeuille([
+        NuitLigne(
+          icone: NuitIcones.modifier,
+          nom: 'Renommer',
+          onTap: () => Navigator.pop(context, 'rename'),
+        ),
+        NuitLigne(
+          icone: NuitIcones.poubelle,
+          nom: 'Supprimer cette dépense',
+          onTap: () => Navigator.pop(context, 'delete'),
+        ),
+      ]),
+      bas: (context) => NuitBouton.noir(
+        'Fermer',
+        onTap: () => Navigator.pop(context),
+      ),
+    );
     if (!mounted || choice == null) return;
     final repository = ref.read(licenseRepositoryProvider);
     if (choice == 'rename') {
@@ -128,7 +106,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(
-                NouveauDesign.actif ? 'Supprimer la dépense' : 'Supprimer',
+                'Supprimer la dépense',
               ),
             ),
           ],
@@ -143,46 +121,31 @@ class _LicensePageState extends ConsumerState<LicensePage> {
   @override
   Widget build(BuildContext context) {
     final seasonAsync = ref.watch(openSeasonIdProvider);
-    if (NouveauDesign.actif) {
-      return seasonAsync.when(
-        skipLoadingOnRefresh: true,
-        loading: () => _nuitSeule(
-          const PfDelayedReveal(child: NuitSeule.attend()),
-        ),
-        error: (error, _) => _nuitPanne(
-          error,
-          () => ref.invalidate(openSeasonIdProvider),
-        ),
-        data: (seasonId) => seasonId == null
-            ? _nuitSeule(
-                NuitSeule(
-                  ton: NuitTon.petit,
-                  ecart: 34,
-                  icone: NuitIcones.calendarMonth,
-                  titre: 'Aucune saison ouverte',
-                  texte: 'Les dépenses se comptent saison par saison. '
-                      'Ouvre d’abord une saison.',
-                  bouton: NuitBouton.noir(
-                    'Voir les saisons',
-                    onTap: () => context.push('/admin/season'),
-                  ),
-                ),
-              )
-            : _body(seasonId),
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Dépenses')),
-      body: seasonAsync.when(
-        loading: () => const Center(child: PfProgressIndicator()),
-        error: (error, _) => _Message(
-          'Impossible de charger la saison. ${humanizeError(error)}',
-          onRetry: () => ref.invalidate(openSeasonIdProvider),
-        ),
-        data: (seasonId) => seasonId == null
-            ? const _Message('Aucune saison ouverte.')
-            : _body(seasonId),
+    return seasonAsync.when(
+      skipLoadingOnRefresh: true,
+      loading: () => _nuitSeule(
+        const PfDelayedReveal(child: NuitSeule.attend()),
       ),
+      error: (error, _) => _nuitPanne(
+        error,
+        () => ref.invalidate(openSeasonIdProvider),
+      ),
+      data: (seasonId) => seasonId == null
+          ? _nuitSeule(
+              NuitSeule(
+                ton: NuitTon.petit,
+                ecart: 34,
+                icone: NuitIcones.calendarMonth,
+                titre: 'Aucune saison ouverte',
+                texte: 'Les dépenses se comptent saison par saison. '
+                    'Ouvre d’abord une saison.',
+                bouton: NuitBouton.noir(
+                  'Voir les saisons',
+                  onTap: () => context.push('/admin/season'),
+                ),
+              ),
+            )
+          : _body(seasonId),
     );
   }
 
@@ -339,8 +302,6 @@ class _LicensePageState extends ConsumerState<LicensePage> {
                         children: [
                           PlayerAvatar(
                             photoUrl: p.photoUrl,
-                            name: p.displayName,
-                            lastName: p.lastName,
                             isGoalkeeper: p.isGoalkeeper,
                             size: 44,
                           ),
@@ -398,7 +359,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
       ref.invalidate(licenseExpensesProvider(seasonId));
     }
 
-    if (error != null && NouveauDesign.actif) return _nuitPanne(error, relance);
+    if (error != null) return _nuitPanne(error, relance);
     if (error != null) {
       return _Message(
         'Impossible de charger les dépenses. ${humanizeError(error)}',
@@ -409,10 +370,7 @@ class _LicensePageState extends ConsumerState<LicensePage> {
     final paid = licensesAsync.asData?.value;
     final expenses = expensesAsync.asData?.value;
     if (roster == null || paid == null || expenses == null) {
-      if (NouveauDesign.actif) {
-        return _nuitSeule(const PfDelayedReveal(child: NuitSeule.attend()));
-      }
-      return const Center(child: PfProgressIndicator());
+      return _nuitSeule(const PfDelayedReveal(child: NuitSeule.attend()));
     }
 
     final players = roster.where((p) => p.isActive).toList()
@@ -425,132 +383,20 @@ class _LicensePageState extends ConsumerState<LicensePage> {
         : _onlyUnpaid
             ? players.where((p) => !upToDate(p)).toList()
             : players;
-    final repository = ref.read(licenseRepositoryProvider);
 
     Future<void> relit() async {
       relance();
       await ref.read(seasonLicensesProvider(seasonId).future);
     }
 
-    if (NouveauDesign.actif) {
-      return _nuit(
-        seasonId: seasonId,
-        players: players,
-        shown: shown,
-        paid: paid,
-        expenses: expenses,
-        upToDate: upToDate,
-        relit: relit,
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: relit,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Renommer / supprimer une dépense se fait ici, une seule
-                  // fois pour tout le club, pas sur chaque joueur.
-                  for (final e in expenses)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${e.label} : '
-                            '${players.where((p) => paid.hasPaidExpense(e.id, p.id)).length}'
-                            ' / ${players.length}',
-                          ),
-                        ),
-                        IconButton(
-                          tooltip:
-                              'Renommer ou supprimer «\u00A0${e.label}\u00A0»',
-                          icon: const Icon(Icons.more_horiz),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _editExpense(e, seasonId),
-                        ),
-                      ],
-                    ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => _addExpense(seasonId),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Ajouter une dépense'),
-                      ),
-                      FilterChip(
-                        label: const Text('Impayés seulement'),
-                        selected: _onlyUnpaid,
-                        onSelected: (value) =>
-                            setState(() => _onlyUnpaid = value),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (shown.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  players.isEmpty
-                      ? 'Aucun joueur dans l’effectif.'
-                      : expenses.isEmpty
-                          ? 'Aucune dépense pour l’instant.'
-                          : 'Tout le monde est à jour.',
-                ),
-              ),
-            ),
-          for (final player in shown)
-            Card(
-              key: ValueKey(player.id),
-              margin: const EdgeInsets.only(bottom: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                    child: Text(
-                      _playerName(player),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  // Nom du joueur dans ce qui est lu : sinon le lecteur
-                  // d'écran répétait « Survêtement, coché » sans dire pour
-                  // qui.
-                  for (final e in expenses)
-                    CheckboxListTile(
-                      dense: true,
-                      visualDensity: const VisualDensity(vertical: -3),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(
-                        e.label,
-                        semanticsLabel:
-                            '${e.label}\u00A0: ${_playerName(player)}',
-                      ),
-                      value: paid.hasPaidExpense(e.id, player.id),
-                      onChanged: (value) => _run(
-                        () => repository.setExpensePaid(
-                            e.id, player.id, value ?? false),
-                        seasonId: seasonId,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+    return _nuit(
+      seasonId: seasonId,
+      players: players,
+      shown: shown,
+      paid: paid,
+      expenses: expenses,
+      upToDate: upToDate,
+      relit: relit,
     );
   }
 }
@@ -607,41 +453,25 @@ class _LabelDialogState extends State<_LabelDialog> {
   Widget build(BuildContext context) => PfDialogue(
         scrollable: true,
         title: Text(widget.title),
-        content: NouveauDesign.actif
-            ? NuitChamp(
-                nom: 'Nom de la dépense',
-                controleur: _controller,
-                exemple: 'Licence',
-                autofocus: true,
-                max: 60,
-                majuscules: TextCapitalization.sentences,
-                erreur: _error,
-                surChange: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                surEnvoi: (_) => _submit(),
-              )
-            : TextField(
-                controller: _controller,
-                autofocus: true,
-                maxLength: 60,
-                decoration: InputDecoration(
-                  labelText: 'Nom de la dépense',
-                  errorText: _error,
-                ),
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                onSubmitted: (_) => _submit(),
-              ),
+        content: NuitChamp(
+          nom: 'Nom de la dépense',
+          controleur: _controller,
+          exemple: 'Licence',
+          autofocus: true,
+          max: 60,
+          majuscules: TextCapitalization.sentences,
+          erreur: _error,
+          surChange: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          surEnvoi: (_) => _submit(),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Annuler'),
           ),
-          FilledButton(
-              onPressed: _submit,
-              child: Text(NouveauDesign.actif ? 'Enregistrer' : 'Valider')),
+          FilledButton(onPressed: _submit, child: Text('Enregistrer')),
         ],
       );
 }

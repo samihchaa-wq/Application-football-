@@ -321,12 +321,6 @@ class PlatformAlert {
   /// Seules ces alertes se règlent chez Stripe.
   bool get regleChezStripe =>
       const {'dispute', 'refund_unmatched', 'payment_failed'}.contains(kind);
-
-  /// Ce que l'éditeur doit faire.
-  String get nextStep => regleChezStripe
-      ? 'À traiter dans le tableau de bord Stripe, puis marque-la comme '
-          'traitée.'
-      : 'Marque-la comme traitée une fois le problème réglé.';
 }
 
 /// Paiement par carte récent, pour « À faire ».

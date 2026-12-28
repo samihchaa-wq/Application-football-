@@ -169,9 +169,7 @@ void main() {
       appli(
         seule
             ? const MatchReportPage(matchId: 'm')
-            : nouveau
-                ? const FicheNuit(enfants: [vue])
-                : const SingleChildScrollView(child: vue),
+            : const FicheNuit(enfants: [vue]),
         onglet: 1,
         reglages: [
           matchSportReportRepositoryProvider.overrideWithValue(depot),
@@ -201,7 +199,6 @@ void main() {
   photographie('la saisie, juste après le match', (t) async {
     final depot = await ouvre(t, _rendu());
     await photo(t, 'rendu-effectif');
-    if (!nouveau) return;
 
     await touche(t, find.text('Ajouter'));
     await photo(t, 'rendu-ajouter');
@@ -226,7 +223,6 @@ void main() {
   });
 
   photographie('les faits du match, juste après', (t) async {
-    if (!nouveau) return;
     await ouvre(t, _rendu());
     await touche(t, find.text('Faits du match'));
     await photo(t, 'rendu-faits');
@@ -249,7 +245,6 @@ void main() {
   });
 
   photographie('saisir, compléter, valider', (t) async {
-    if (!nouveau) return;
     final depot = await ouvre(t, _rendu());
     // Un remplaçant prend la place d'un titulaire.
     await touche(t, find.byKey(const ValueKey('banc-Rayan')));
@@ -298,7 +293,7 @@ void main() {
 
   photographie('un but se déplace par sa poignée', (t) async {
     await ouvre(t, _rendu(), hauteur: 1700);
-    if (!nouveau) return;
+
     await touche(t, find.text('Faits du match'));
     double y(String nom) => t.getCenter(find.text(nom)).dy;
     final ecart = y('Gaël') - y('Corentin');
@@ -324,7 +319,7 @@ void main() {
     await photo(t, 'rendu-ferme');
     await ouvre(t, _rendu(joue: false, buts: const []), seule: true);
     await photo(t, 'rendu-pasjoue');
-    if (!nouveau) return;
+
     await ouvre(t, _rendu(buts: const []));
     await touche(t, find.text('Faits du match'));
     await photo(t, 'rendu-sansbut');

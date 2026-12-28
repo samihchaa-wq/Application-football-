@@ -33,14 +33,14 @@ enum PlayerStat {
         PlayerStat.goalsPerMatch => 'B/M',
       };
 
-  /// Le nom entier, sans abréviation (nouveau design).
+  /// Le nom entier, sans abréviation.
   String get fullLabel => switch (this) {
         PlayerStat.assists => 'Passes décisives',
         PlayerStat.goalsPerMatch => 'Buts par match',
         _ => label,
       };
 
-  /// L'en-tête de colonne en toutes lettres (nouveau design).
+  /// L'en-tête de colonne en toutes lettres.
   String get fullColumnLabel => switch (this) {
         PlayerStat.assists => 'Passes décisives',
         PlayerStat.manOfTheMatch => 'Fois',

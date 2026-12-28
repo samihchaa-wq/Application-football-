@@ -5,7 +5,6 @@ import 'package:petit_filet/core/club/match_kit_snapshot.dart';
 
 import 'dart:async';
 
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/widgets/match_detail_header_card.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
@@ -18,7 +17,6 @@ import 'package:petit_filet/features/sports_management/domain/match_availability
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/compo_nuit.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/stadium_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -70,7 +68,6 @@ CompositionPresentationData buildCompositionPresentationData({
     bench: bench,
     coach: coach,
     kickoffAt: fixture?.kickoffAt ?? fallbackKickoffAt,
-    matchType: fixture?.matchType,
     typeLabel: fixture == null
         ? null
         : calendarMatchTypeLabel(fixture.matchType, fixture.championshipRound),
@@ -243,39 +240,18 @@ class _PlayerCompositionTabState extends ConsumerState<PlayerCompositionTab> {
     final VoidCallback? play = _playing || !playable
         ? null
         : () {
-            // Pendant l'appui, avant toute attente : débloque la vidéo du
-            // stade.
-            primeStadiumVideo();
             unawaited(_play(composition));
           };
-    if (NouveauDesign.actif) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (composition != null)
-            HautPublieNuit(
-              code: composition.formationCode,
-              video: playable,
-              surVideo: play,
-            ),
-          widget.lineupBuilder(_landing),
-        ],
-      );
-    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.lineupBuilder(_landing),
-        if (playable) ...[
-          const SizedBox(height: 12),
-          Center(
-            child: OutlinedButton.icon(
-              onPressed: play,
-              icon: const Icon(Icons.play_circle_outlined),
-              label: const Text('Aperçu de la vidéo'),
-            ),
+        if (composition != null)
+          HautPublieNuit(
+            code: composition.formationCode,
+            video: playable,
+            surVideo: play,
           ),
-        ],
+        widget.lineupBuilder(_landing),
       ],
     );
   }

@@ -22,9 +22,17 @@
 3. Refaire les badges « par défaut ». Images montrées avant.
 4. Trois essais dans d'autres conversations d'IA (faux hacker, fausse foule, touche-à-tout), sur une copie locale avec de faux clubs : [consignes](essais/README.md). Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne.
 5. Le tour des sites qui servent à l'appli : regarder et proposer, ne rien changer ni acheter sans accord.
-6. Supprimer l'ancien design, quand tout va bien depuis quelques semaines : c'est le seul retour en arrière.
-7. Adapter l'appli aux ordinateurs. Avancé à la demande de Samih : voir juste en dessous.
+6. Supprimer l'ancien design. Fait dans le code, à la demande de Samih le 28 décembre ; reste la colonne dans la base. Voir plus bas.
+7. Adapter l'appli aux ordinateurs. Avancé à la demande de Samih : voir plus bas.
 8. La page vitrine, en dernier.
+
+## Ancien design supprimé du code (28 décembre)
+
+- **Fait** : l'appli n'a plus qu'un dessin. L'interrupteur `NouveauDesign`, les anciens écrans, leurs pièces et leurs essais sont partis. Les écrans ne changent pas : 598 photos prises avant et après, identiques. Appli construite ouverte sur une copie locale avec un faux club (visiteur, joueur, coach).
+- **Parti aussi** : les trois fonctions qui n'existaient que dans l'ancien dessin (accord de Samih) ; la vidéo filmée du stade, sa page `web/test-video` et ses outils (le film de la composition est dessiné) ; la police Oswald dans l'appli. Oswald Bold et Medium restent servies : la page « Découvrir » s'en sert.
+- **Retour en arrière** : annuler la fusion de la demande, puis laisser publier. L'interrupteur par club ne ramène plus l'ancien dessin. Rien n'a changé dans la base.
+- **Reste à faire, plus tard** : retirer la colonne `clubs.nouveau_design` avec ce qui la lit (`private.club_rule`, `private.club_module_enabled`, `get_club_rules`, `get_club_modules`, les déclencheurs sur `clubs`, les essais de la base). Attendre que plus aucun téléphone n'ait une version d'avant : l'ancienne version lit encore la colonne. Nouvelle migration, avec accord.
+- **À regarder un jour** : `/admin/matches` et `/players` s'ouvrent seulement par leur adresse, aucun bouton n'y mène. Gardées, faute de certitude. Le bilan de saison ouvert directement par son adresse : la croix ne mène nulle part (déjà vrai avant).
 
 ## Ordinateurs et tablettes (28 décembre 2026, branche `claude/inspiring-fermat-7rbkmt`)
 
@@ -34,12 +42,11 @@
 - **Fait** : menu à gauche, deux colonnes sur la fiche de match (compo, live, effectif, compte rendu), calendrier, stats, paramètres et formulaires ; fenêtres au milieu ; survol ; à la souris un joueur se glisse tout de suite (au doigt, toujours l'appui long) ; Échap ferme les fenêtres, le récap et la cérémonie.
 - **Vérifié sur une copie locale avec un faux club** : 768, 1180, 1280, 1440 et 1920 de large, live complet à la souris, fenêtre rétrécie puis agrandie pendant un live. Les 557 photos du téléphone sont identiques avant et après.
 - **Pas vérifié** : une vraie tablette, Safari et Firefox.
-- L'ancien design n'est pas adapté : un club remis à l'ancien garde l'agrandissement d'avant.
 
 ## Grand tri du 28 décembre
 
 - **Fait** : 22 sujets fermés, 10 vieux automatismes sans fichier retirés, vieilles photos et captures effacées, notes de lancement rangées dans `docs/archives/`. L'ancienne adresse GitHub Pages renvoie vers `app.petitfilet.fr` (vérifié).
-- **Gardé exprès** : les sujets #39 (juridique) et #42 (la mesure des tâches planifiées du test de charge peut échouer sans le dire) ; `web/test-video` ; les aides Superpowers en double, faute de savoir si le second compte a l'extension.
+- **Gardé exprès** : les sujets #39 (juridique) et #42 (la mesure des tâches planifiées du test de charge peut échouer sans le dire) ; les aides Superpowers en double, faute de savoir si le second compte a l'extension.
 - **Copie de l'ancienne appli AS Grinta : arrêtée pour de bon.** Vérifié avant, en lecture seule : les 27 tables principales comparées ligne à ligne, aucune donnée manquante ; les seuls écarts sont des arrondis, des cotes recalculées et des changements faits depuis dans Petit Filet. Pas recopiés, volontairement : abonnements à l'agenda et aux notifications, journaux techniques. Les images de badges et photos de maillots sont toutes là. Procédure d'origine : [archive](archives/COPIE_AS_GRINTA.md).
 - **Ancienne appli AS Grinta supprimée par Samih le 28 décembre** : projet Supabase, dépôt et site, vérifié. Il ne reste que Petit Filet.
 - **À contrôler après la publication du tri** : la fonction `sync-as-grinta` ne doit plus être en ligne (Samih l'a supprimée, mais la publication de la PR #665 peut l'avoir remise).

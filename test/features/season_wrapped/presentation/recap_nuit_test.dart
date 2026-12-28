@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/ceremony_repository.dart';
 import 'package:petit_filet/features/season_wrapped/data/season_wrapped_repository.dart';
@@ -12,7 +11,7 @@ import 'package:petit_filet/features/season_wrapped/presentation/season_wrapped_
 import 'package:petit_filet/features/season_wrapped/presentation/wrapped_slides.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Le récap de l'année et la cérémonie du Ballon d'or, nouveau design.
+/// Le récap de l'année et la cérémonie du Ballon d'or.
 class _Votes implements CeremonyRepository {
   final recus = <String, String>{};
   bool panne = false;
@@ -55,9 +54,7 @@ CeremonyState _vote() => CeremonyState.fromJson({
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({'wrapped_music_muted': true});
-    NouveauDesign.regle(actif: true);
   });
-  tearDown(() => NouveauDesign.regle(actif: false));
 
   Future<void> ouvre(
     WidgetTester t,

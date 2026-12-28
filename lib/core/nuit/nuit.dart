@@ -1,7 +1,6 @@
-/// Tous les morceaux du nouveau design, en un seul import.
+/// Tous les morceaux, en un seul import.
 library;
 
-export 'nouveau_design.dart';
 export 'nuit_boites.dart';
 export 'nuit_boutons.dart';
 export 'nuit_bulles.dart';

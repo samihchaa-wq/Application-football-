@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 
@@ -60,7 +59,7 @@ void main() {
   // l'administrateur ne pourrait plus créer de match.
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('statistiques coupées, $screen : le calendrier reste ouvert',
         (tester) async {
@@ -105,7 +104,7 @@ void main() {
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
     ('téléphone en largeur', Size(667, 375), 'Statistiques'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('$screen : un lecteur d’écran trouve le menu et la page',
         (tester) async {
@@ -126,10 +125,7 @@ void main() {
     (Size(768, 1024), 88.0),
     (Size(1280, 800), 220.0),
   ]) {
-    testWidgets('nouveau design, ${size.width} : le menu à sa place',
-        (tester) async {
-      NouveauDesign.regle(actif: true);
-      addTearDown(() => NouveauDesign.regle(actif: false));
+    testWidgets('${size.width} : le menu à sa place', (tester) async {
       final handle = tester.ensureSemantics();
       late Size place;
       await pumpShell(

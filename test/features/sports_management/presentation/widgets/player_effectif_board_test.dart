@@ -2,12 +2,13 @@ import 'package:petit_filet/features/feature_flags/presentation/feature_flags_co
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/sports_management/data/match_availability_board_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_availability_board.dart';
-import 'package:petit_filet/features/sports_management/domain/sport_waitlist_models.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/match_availability_board_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../core/nuit/gestes_nuit.dart';
 
 /// L'onglet Effectif des joueurs montre les mêmes personnes que la page des
 /// admins, de la même façon : photos, titres, compteur et ordre.
@@ -95,12 +96,6 @@ void main() {
         ['Zoé', 'Bruno'],
       );
     });
-
-    test('le coach est compté à part', () {
-      expect(effectifCountText(total: 15, coaches: 1), '14 + coach');
-      expect(effectifCountText(total: 3, coaches: 0), '3');
-      expect(effectifCountText(total: 5, coaches: 2), '3 + 2 coachs');
-    });
   });
 
   Future<void> pump(
@@ -148,11 +143,13 @@ void main() {
       (tester) async {
     await pump(tester);
 
-    expect(find.text('Convoqués (2 + coach)'), findsOneWidget);
-    expect(find.text('Liste d’attente (1)'), findsOneWidget);
-    expect(find.text('Absents (2)'), findsOneWidget);
-    expect(find.text('Sans réponse (1)'), findsOneWidget);
+    expect(dit('Convoqués 2'), findsOneWidget);
+    expect(dit('Liste d’attente 1'), findsOneWidget);
+    expect(dit('Absents 2'), findsOneWidget);
+    expect(dit('Sans réponse 1'), findsOneWidget);
     expect(find.textContaining('Disponibles'), findsNothing);
+    // Le coach est dans la liste, jamais dans le compte.
+    expect(find.text('Coach'), findsOneWidget);
 
     // Un avatar par personne, photo ou initiales.
     expect(find.byType(PlayerAvatar), findsNWidgets(7));
@@ -174,7 +171,7 @@ void main() {
 
     expect(find.textContaining('Liste d’attente'), findsNothing);
     expect(find.textContaining('limite indicative'), findsNothing);
-    expect(find.text('Convoqués (2 + coach)'), findsOneWidget);
+    expect(dit('Convoqués 2'), findsOneWidget);
   });
 
   testWidgets('match commencé : la liste reste affichée', (tester) async {
@@ -183,6 +180,6 @@ void main() {
       kickoff: DateTime.now().subtract(const Duration(hours: 1)),
     );
 
-    expect(find.text('Convoqués (2 + coach)'), findsOneWidget);
+    expect(dit('Convoqués 2'), findsOneWidget);
   });
 }

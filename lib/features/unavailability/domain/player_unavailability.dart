@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
@@ -131,9 +130,7 @@ String formatUnavailabilityPeriod(
     return 'le ${formatUnavailabilityDay(startsOn, today: today)}';
   }
   // « du 12 au 25 octobre » : le mois une seule fois.
-  if (NouveauDesign.actif &&
-      startsOn.year == endsOn.year &&
-      startsOn.month == endsOn.month) {
+  if (startsOn.year == endsOn.year && startsOn.month == endsOn.month) {
     return 'du ${AppFormats.dayOfMonth(startsOn.day)} '
         'au ${formatUnavailabilityDay(endsOn, today: today)}';
   }

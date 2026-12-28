@@ -1,4 +1,5 @@
-import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/match_termine_nuit.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -10,7 +11,7 @@ import 'package:petit_filet/features/sports_management/data/match_sport_report_r
 import 'package:petit_filet/features/sports_management/data/sport_motm_vote_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/domain/sport_motm_vote.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,7 +120,7 @@ void main() {
         ],
       }),
     );
-    expect(find.text('Joueurs (3)'), findsOneWidget);
+    expect(find.text('Joueurs  3'), findsOneWidget);
     expect(find.text('Hugo Ma.'), findsOneWidget);
     expect(find.text('Hugo Me.'), findsOneWidget);
     expect(find.text('Alex'), findsOneWidget);
@@ -156,11 +157,11 @@ void main() {
 
     await _pump(tester, _vote('open', []), composition: composition);
 
-    final pitch = tester.widget<CompositionPitch>(
-      find.byType(CompositionPitch),
+    final pitch = tester.widget<CompoTermineeNuit>(
+      find.byType(CompoTermineeNuit),
     );
     final photos = {
-      for (final entry in pitch.entries) entry.seasonPlayerId: entry.photoUrl,
+      for (final entry in pitch.onze) entry.seasonPlayerId: entry.photoUrl,
     };
     expect(photos['season-1'], 'https://example.invalid/france-alex.png');
     expect(photos['season-2'], 'https://example.invalid/france-bruno.png');
@@ -193,20 +194,20 @@ void main() {
 
     expect(find.text('Votes de l’Homme du match'), findsOneWidget);
     // Fermé à l'ouverture de la fiche : le classement s'affiche au toucher.
-    expect(find.text('4 voix'), findsNothing);
+    expect(find.text('4\u00A0voix').hitTestable(), findsNothing);
     await tester.tap(find.text('Votes de l’Homme du match'));
     await tester.pumpAndSettle();
     final card = find.ancestor(
       of: find.text('Votes de l’Homme du match'),
-      matching: find.byType(Card),
+      matching: find.byType(NuitBullePliable),
     );
     Finder inCard(Finder finder) => find.descendant(of: card, matching: finder);
     // Le surnom de la composition remplace le nom du scrutin, avec sa pastille.
     expect(inCard(find.text('Brunito')), findsOneWidget);
     expect(inCard(find.byType(PlayerAvatar)), findsNWidgets(3));
-    expect(find.text('4 voix'), findsOneWidget);
-    expect(find.text('2 voix'), findsOneWidget);
-    expect(find.text('1 voix'), findsOneWidget);
+    expect(find.text('4\u00A0voix'), findsOneWidget);
+    expect(find.text('2\u00A0voix'), findsOneWidget);
+    expect(find.text('1\u00A0voix'), findsOneWidget);
     expect(find.text('Chloé'), findsNothing);
     final bruno = tester.getTopLeft(inCard(find.text('Brunito'))).dy;
     final david = tester.getTopLeft(find.text('David')).dy;
@@ -333,14 +334,15 @@ void main() {
             .ancestor(of: find.text(name), matching: find.byType(Container))
             .first,
       );
-      final border = (row.decoration as BoxDecoration?)?.border as Border?;
+      final border =
+          (row.foregroundDecoration as BoxDecoration?)?.border as Border?;
       return border?.top.color;
     }
 
-    expect(frame('Exact'), const Color(0xFF9B6CFF));
-    expect(frame('Ecart'), AppTheme.reward);
-    expect(frame('UneEquipe'), AppTheme.reward);
-    expect(frame('Vainqueur'), AppTheme.success);
+    expect(frame('Exact'), RangProno.exact.couleur);
+    expect(frame('Ecart'), RangProno.proche.couleur);
+    expect(frame('UneEquipe'), RangProno.proche.couleur);
+    expect(frame('Vainqueur'), RangProno.vainqueur.couleur);
     expect(frame('Rate'), isNull);
   });
 

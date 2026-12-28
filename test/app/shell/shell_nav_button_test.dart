@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
 
 void main() {
-  // La vraie police des boutons (Oswald, étroite) : la police de test par
+  // La vraie police des boutons (étroite) : la police de test par
   // défaut dessine chaque lettre en carré et couperait n'importe quel mot.
   setUpAll(() async {
-    final loader = FontLoader('Oswald')
-      ..addFont(rootBundle.load('assets/fonts/Oswald-Regular.ttf'));
+    final loader = FontLoader('SofiaSansCondensed')
+      ..addFont(rootBundle.load('assets/fonts/SofiaSansCondensed-Regular.ttf'));
     await loader.load();
   });
 

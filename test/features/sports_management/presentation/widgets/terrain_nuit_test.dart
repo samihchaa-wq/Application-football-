@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -119,9 +118,6 @@ Future<_EcranState> _ouvre(
 }
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   final gardien = _places.firstWhere((s) => s.label == 'GB');
   final gauche = _places.firstWhere((s) => s.label == 'DG');
 
@@ -156,6 +152,21 @@ void main() {
     expect(ecran.place('Hugo'), 'DG');
     expect(ecran.choix.actif, isFalse);
   });
+
+  for (final (premier, second) in [('Hugo', 'Samba'), ('Samba', 'Hugo')]) {
+    testWidgets('$premier puis $second : le remplaçant prend la place',
+        (tester) async {
+      final ecran = await _ouvre(tester, [
+        _joueur('Hugo', place: gardien),
+        _joueur('Samba'),
+      ]);
+      await touche(tester, find.text(premier).last);
+      await touche(tester, find.text(second).last);
+      expect(ecran.place('Samba'), 'GB');
+      expect(ecran.place('Hugo'), isNull);
+      expect(ecran.choix.actif, isFalse);
+    });
+  }
 
   testWidgets('un joueur du terrain va sur le banc', (tester) async {
     final ecran = await _ouvre(tester, [_joueur('Hugo', place: gardien)]);

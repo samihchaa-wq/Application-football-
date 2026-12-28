@@ -153,7 +153,7 @@ class _ObtenuParNuit extends ConsumerWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PhotoMembre(profil: h.profileId, nom: h.name, taille: 32),
+                    PhotoMembre(profil: h.profileId, taille: 32),
                     const SizedBox(width: 8),
                     Flexible(child: Text(h.name, style: NuitTexte.texte)),
                   ],

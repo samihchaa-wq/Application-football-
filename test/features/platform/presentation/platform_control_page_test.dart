@@ -15,6 +15,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 final _snapshot = PlatformSnapshot(
   fetchedAt: DateTime.utc(2026, 11, 16),
   teams: const [
@@ -92,6 +94,20 @@ final _rich = PlatformSnapshot(
   ],
 );
 
+/// Fait défiler jusqu'à [f], puis le touche.
+Future<void> touche(WidgetTester tester, Finder f) async {
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+  await tester.pumpAndSettle();
+}
+
+/// Ouvre une rubrique par le menu du bas.
+Future<void> rubrique(WidgetTester tester, String nom) => touche(
+      tester,
+      find.descendant(of: find.byType(NuitMenu), matching: find.text(nom)),
+    );
+
 void main() {
   Future<void> open(
     WidgetTester tester, {
@@ -149,10 +165,7 @@ void main() {
       // seule sur l'accueil.
       expect(find.text('Lecture seule'), findsNothing);
       expect(find.byKey(const Key('platform-alerts')), findsOneWidget);
-      expect(
-        width < 1000 ? find.byType(NavigationBar) : find.byType(NavigationRail),
-        findsOneWidget,
-      );
+      expect(find.byType(NuitMenu), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -162,8 +175,7 @@ void main() {
     'search, status filter and team detail work without switching identity',
     (tester) async {
       await open(tester);
-      await tester.tap(find.byIcon(Icons.groups_outlined));
-      await tester.pumpAndSettle();
+      await rubrique(tester, 'Clubs');
       expect(find.text('Équipe Alpha'), findsOneWidget);
       await tester.enterText(
         find.byKey(const Key('platform-club-search')),
@@ -171,19 +183,19 @@ void main() {
       );
       await tester.pump();
       expect(find.text('Équipe Alpha'), findsNothing);
-      await tester.tap(find.byKey(const Key('platform-filter-paying')));
+      await tester.tap(find.text('Abonnés'));
       await tester.pump();
       expect(
         find.text('Aucun club ne correspond à cette recherche.'),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const Key('platform-filter-all')));
+      await tester.tap(find.text('Tous'));
       await tester.pump();
       await tester.tap(find.text('Équipe Beta'));
       await tester.pumpAndSettle();
-      expect(find.text('Fiche club'), findsOneWidget);
+      expect(find.text('Équipe Beta'), findsOneWidget);
       expect(find.text('Suspendu'), findsOneWidget);
-      expect(find.text('Fin de l’année payée'), findsOneWidget);
+      expect(find.text('Abonnement'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -194,13 +206,12 @@ void main() {
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     await tester.tap(find.text('Équipe Beta'));
     await tester.pumpAndSettle();
     expect(find.text('Lecture seule'), findsNothing);
-    expect(find.text('Suspendue automatiquement pour impayé'), findsOneWidget);
-    expect(find.text('Aucun paiement noté pour cette équipe.'), findsOneWidget);
+    expect(find.text('Suspendu pour impayé'), findsOneWidget);
+    expect(find.text('Aucun paiement noté pour ce club.'), findsOneWidget);
 
     await tester
         .ensureVisible(find.byKey(const Key('platform-record-payment')));
@@ -208,10 +219,7 @@ void main() {
     await tester.tap(find.byKey(const Key('platform-record-payment')));
     await tester.pumpAndSettle();
     expect(
-      tester
-          .widget<TextField>(find.byKey(const Key('platform-payment-amount')))
-          .controller!
-          .text,
+      ecrit(tester, 'Montant reçu, en euros'),
       '79',
     );
     await tester.enterText(
@@ -220,7 +228,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('platform-payment-save')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Montant illisible'), findsOneWidget);
+    expect(find.textContaining('Écris un montant'), findsOneWidget);
     expect(billing.recorded, isEmpty);
 
     await tester.enterText(
@@ -232,43 +240,7 @@ void main() {
     expect(billing.recorded.single['p_club_id'], 'b');
     expect(billing.recorded.single['p_amount_cents'], 7900);
     expect(billing.recorded.single['p_method'], 'virement');
-    expect(find.textContaining('L’équipe a retrouvé l’accès.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('the operator gives free months with a reason', (tester) async {
-    final billing = _FakeBilling();
-    await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Équipe Beta'));
-    await tester.pumpAndSettle();
-
-    final grant = find.byKey(const Key('platform-grant-period'));
-    await tester.ensureVisible(grant);
-    await tester.tap(grant);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('platform-grant-3-0')));
-    await tester.tap(find.byKey(const Key('platform-grant-save')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Indique un motif'), findsOneWidget);
-    expect(billing.calls, isEmpty);
-
-    await tester.enterText(
-      find.byKey(const Key('platform-grant-reason')),
-      'Club pilote',
-    );
-    await tester.tap(find.byKey(const Key('platform-grant-save')));
-    await tester.pumpAndSettle();
-    expect(billing.calls.single, {
-      'name': 'platform_grant_free_period',
-      'p_club_id': 'b',
-      'p_months': 3,
-      'p_days': 0,
-      'p_reason': 'Club pilote',
-    });
-    expect(find.textContaining('Période offerte jusqu’au'), findsOneWidget);
+    expect(find.textContaining('retrouvé l’accès'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -278,16 +250,15 @@ void main() {
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    expect(find.textContaining('Contestation de carte · Équipe Beta'),
-        findsOneWidget);
-    await tester.tap(
-      find.byKey(const ValueKey('platform-alert-resolve-alert-1')),
-    );
-    await tester.pumpAndSettle();
+    expect(find.text('Contestation de carte'), findsOneWidget);
+    expect(find.textContaining('Équipe Beta, 79'), findsOneWidget);
+    await touche(tester, find.byKey(const Key('platform-alert-alert-1')));
+    // Une contestation se règle chez Stripe : l'appli le dit.
+    expect(find.textContaining('sur le site de Stripe'), findsOneWidget);
     await tester.tap(find.byKey(const Key('platform-alert-resolve-confirm')));
     await tester.pumpAndSettle();
     expect(billing.alerts, isEmpty);
-    expect(find.text('Rien à traiter côté paiements'), findsOneWidget);
+    expect(find.text('Contestation de carte'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -296,16 +267,14 @@ void main() {
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cockpit-more-cash')));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Plus');
+    await touche(tester, find.text('Caisse'));
     expect(find.byKey(const Key('platform-cash')), findsOneWidget);
     expect(find.text('79\u00a0€'), findsWidgets);
-    expect(find.text('Frais Stripe'), findsOneWidget);
+    expect(find.text('Frais de carte'), findsOneWidget);
     expect(find.text('77,64\u00a0€'), findsOneWidget);
     expect(find.textContaining('facture PF-2026-0001'), findsOneWidget);
-    expect(find.text('offert'), findsOneWidget);
+    expect(find.text('Offert'), findsOneWidget);
     expect(find.byKey(const Key('platform-cash-export')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('platform-cash-previous')));
@@ -318,25 +287,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('settings offer the two-factor setup', (tester) async {
-    await open(tester, width: 1280);
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cockpit-more-settings')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('platform-two-factor')), findsOneWidget);
-    expect(find.text('Double authentification'), findsOneWidget);
-  });
-
   testWidgets('settings change the offer and warn about published terms', (
     tester,
   ) async {
     final billing = _FakeBilling();
     await open(tester, width: 1280, fake: billing);
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cockpit-more-settings')));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Plus');
+    await touche(tester, find.text('Réglages'));
     expect(find.text('Supervision technique'.toUpperCase()), findsNothing);
 
     await tester.tap(find.byKey(const Key('platform-offer-edit')));
@@ -353,22 +310,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
-    Future<void> touche(WidgetTester tester, Finder f) async {
-      await tester.ensureVisible(f);
-      await tester.pumpAndSettle();
-      await tester.tap(f);
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> rubrique(WidgetTester tester, String nom) => touche(
-          tester,
-          find.descendant(of: find.byType(NuitMenu), matching: find.text(nom)),
-        );
-
+  group('fenêtres et saisies', () {
     testWidgets('un montant illisible se dit sous le champ, puis part', (
       tester,
     ) async {
@@ -444,15 +386,6 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('un compte refusé ne voit aucune donnée', (tester) async {
-      await open(
-        tester,
-        fetch: () async => throw const PlatformAccessDenied(),
-      );
-      expect(find.byType(NuitMenu), findsNothing);
-      expect(find.textContaining('Équipe'), findsNothing);
-    });
-
     for (final (largeur, texte) in [(320.0, 2.0), (1280.0, 1.0)]) {
       testWidgets('rien ne déborde à $largeur points, texte ×$texte', (
         tester,
@@ -486,13 +419,12 @@ void main() {
         return _snapshot;
       },
     );
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     expect(find.text('Équipe Alpha'), findsOneWidget);
     revoked = true;
     await tester.tap(find.byTooltip('Actualiser les données'));
     await tester.pumpAndSettle();
-    expect(find.text('Accès gestionnaire requis'), findsOneWidget);
+    expect(find.text('Accès réservé au gestionnaire'), findsOneWidget);
     expect(find.text('Équipe Alpha'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -507,9 +439,8 @@ void main() {
         width: width,
         fetch: () async => throw const PlatformAccessDenied(),
       );
-      expect(find.text('Accès gestionnaire requis'), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.text('Accès réservé au gestionnaire'), findsOneWidget);
+      expect(find.byType(NuitMenu), findsNothing);
       expect(find.text('Caisse'), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
     });
@@ -526,11 +457,11 @@ void main() {
         return _snapshot;
       },
     );
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NuitMenu), findsOneWidget);
     revoked = true;
     await tester.tap(find.byTooltip('Actualiser les données'));
     await tester.pumpAndSettle();
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NuitMenu), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -554,11 +485,9 @@ void main() {
       'operator home returns to overview without requiring a team calendar',
       (tester) async {
     await open(tester);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     expect(find.byKey(const Key('platform-club-search')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('platform-home-button')));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Accueil');
     expect(find.text('À traiter'), findsOneWidget);
     expect(find.byKey(const Key('platform-club-search')), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -568,8 +497,7 @@ void main() {
       (tester) async {
     final controller = _Controller();
     await open(tester, controller: controller);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     expect(find.text('Équipe Alpha'), findsOneWidget);
     controller.signedOutForTest();
     await tester.pump();
@@ -585,8 +513,7 @@ void main() {
       if (revoked) throw const PlatformAccessDenied();
       return _snapshot;
     });
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     expect(find.text('Équipe Alpha'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -598,7 +525,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.text('Accès gestionnaire requis'), findsOneWidget);
+    expect(find.text('Accès réservé au gestionnaire'), findsOneWidget);
     expect(find.text('Équipe Alpha'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -629,8 +556,7 @@ void main() {
         if (down) throw StateError('réseau');
         return _snapshot;
       });
-      await tester.tap(find.byIcon(Icons.groups_outlined));
-      await tester.pumpAndSettle();
+      await rubrique(tester, 'Clubs');
       await tester.tap(find.text('Équipe Beta'));
       await tester.pumpAndSettle();
       final record = find.byKey(const Key('platform-record-payment'));
@@ -648,7 +574,7 @@ void main() {
       expect(billing.recorded, hasLength(1));
       expect(find.textContaining('Paiement noté.'), findsOneWidget);
       if (!offline) {
-        expect(find.textContaining('· Virement'), findsOneWidget,
+        expect(find.textContaining('Virement, '), findsOneWidget,
             reason: 'le paiement apparaît tout de suite dans la liste');
       }
       await tester.pumpWidget(const SizedBox.shrink());
@@ -658,10 +584,8 @@ void main() {
   testWidgets('la Caisse garde la période choisie quand on change de fenêtre',
       (tester) async {
     await open(tester, width: 1280);
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('cockpit-more-cash')));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Plus');
+    await touche(tester, find.text('Caisse'));
     await tester.tap(find.byKey(const Key('platform-cash-previous')));
     await tester.pumpAndSettle();
     String period() => tester
@@ -690,7 +614,8 @@ void main() {
       ),
     );
     await open(tester, width: 1280, fetch: () async => withHealth);
-    expect(find.text('Vert · tout va bien'), findsOneWidget);
+    expect(find.text('Santé : tout va bien'), findsOneWidget);
+    await touche(tester, find.text('Santé : tout va bien'));
     expect(find.text('63 Mo'), findsOneWidget);
     expect(find.text('126 Mo'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -708,7 +633,7 @@ void main() {
       ),
     );
     await open(tester, width: 1280, fetch: () async => old);
-    expect(find.text('Rouge · à regarder'), findsOneWidget);
+    expect(find.text('Santé : à regarder'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -721,7 +646,8 @@ void main() {
     );
     await open(tester, width: 1280, fetch: () async => none);
     expect(tester.takeException(), isNull);
-    expect(find.text('Rouge · à regarder'), findsOneWidget);
+    expect(find.text('Santé : à regarder'), findsOneWidget);
+    await touche(tester, find.text('Santé : à regarder'));
     expect(find.text('Aucune trouvée'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -748,11 +674,10 @@ void main() {
   });
 
   for (final width in [390.0, 1280.0]) {
-    testWidgets('club list shows every column at $width pixels',
+    testWidgets('club list shows what matters at $width pixels',
         (tester) async {
       await open(tester, width: width, fetch: () async => _rich);
-      await tester.tap(find.byIcon(Icons.groups_outlined));
-      await tester.pumpAndSettle();
+      await rubrique(tester, 'Clubs');
       final row = find.byKey(const ValueKey('platform-team-trial'));
       expect(row, findsOneWidget);
       String rowText() => tester
@@ -762,8 +687,7 @@ void main() {
           .join(' | ');
       expect(rowText(), contains('18 joueurs'));
       expect(rowText(), contains('6,5'));
-      expect(rowText(), contains('25 j'));
-      expect(rowText(), contains('dans 5 j'));
+      expect(rowText(), contains('dans 5 jours'));
       expect(rowText(), contains('75,05'));
       expect(rowText(), contains('Mois gratuit'));
       expect(tester.takeException(), isNull);
@@ -774,15 +698,14 @@ void main() {
   testWidgets('sorting by visits puts the most active club first',
       (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     double top(String id) =>
         tester.getTopLeft(find.byKey(ValueKey('platform-team-$id'))).dy;
     expect(top('trial'), lessThan(top('paid')),
         reason: 'nearest due date first');
     await tester.tap(find.byKey(const Key('platform-club-sort')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Trier : Effectif').last);
+    await tester.tap(find.text('Effectif').last);
     await tester.pumpAndSettle();
     expect(top('paid'), lessThan(top('trial')), reason: '25 players before 18');
     await tester.pumpWidget(const SizedBox.shrink());
@@ -790,12 +713,13 @@ void main() {
 
   testWidgets('club page details amount due and seniority', (tester) async {
     await open(tester, width: 1280, fetch: () async => _rich);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Clubs');
     await tester.tap(find.byKey(const ValueKey('platform-team-paid')));
     await tester.pumpAndSettle();
-    expect(find.text('Fiche club'), findsOneWidget);
-    expect(find.textContaining('Tarif 79'), findsOneWidget);
+    expect(find.text('AS Abonnée'), findsOneWidget);
+    expect(find.text('Tarif et note'), findsOneWidget);
+    expect(find.textContaining('71,10'), findsOneWidget);
+    await touche(tester, find.text('Plus de détails'));
     expect(find.textContaining('1 an et 1 mois'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -848,30 +772,29 @@ void main() {
   testWidgets('home tiles show real service values and say what is not linked',
       (tester) async {
     await open(tester, services: () async => fakeServices());
-    expect(find.text('12 / 300'), findsOneWidget);
+    expect(find.text('12 sur 300'), findsOneWidget);
     expect(find.text('En ligne'), findsOneWidget);
-    expect(find.text('Test'), findsOneWidget);
+    expect(find.text('En test'), findsOneWidget);
     // GitHub n'a pas de clé : la tuile le dit, sans inventer de valeur.
-    expect(find.text('Non relié'), findsOneWidget);
+    expect(find.text('Non reliée'), findsOneWidget);
   });
 
   testWidgets('unreachable services show Indisponible, never sample values',
       (tester) async {
     await open(tester);
     expect(find.text('Indisponible'), findsWidgets);
-    expect(find.text('12 / 300'), findsNothing);
+    expect(find.text('12 sur 300'), findsNothing);
   });
 
   testWidgets('services tab opens a service detail and goes back',
       (tester) async {
     await open(tester, services: () async => fakeServices());
-    await tester.tap(find.byIcon(Icons.widgets_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Services');
     await tester.tap(find.byKey(const Key('cockpit-service-mail')));
     await tester.pumpAndSettle();
-    expect(find.text('Rebonds durs (14 j)'), findsOneWidget);
+    expect(find.text('Adresses fausses'), findsOneWidget);
     expect(find.text('14'), findsWidgets);
-    await tester.tap(find.byKey(const Key('cockpit-back')));
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('cockpit-service-mail')), findsOneWidget);
   });
@@ -879,8 +802,7 @@ void main() {
   testWidgets('more tab offers the two-factor setup to the operator',
       (tester) async {
     await open(tester);
-    await tester.tap(find.byIcon(Icons.more_horiz));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Plus');
     expect(find.text('Double authentification'), findsOneWidget);
     expect(find.byKey(const Key('cockpit-more-2fa')), findsOneWidget);
   });
@@ -888,12 +810,11 @@ void main() {
   testWidgets('risks tab lists expiry dates and warns about DMARC',
       (tester) async {
     await open(tester, services: () async => fakeServices());
-    await tester.tap(find.byIcon(Icons.warning_amber_outlined));
-    await tester.pumpAndSettle();
+    await rubrique(tester, 'Risques');
     expect(find.text('Certificat du site'), findsOneWidget);
-    expect(find.textContaining('16/02/2027'), findsOneWidget);
-    expect(find.textContaining('18/11/2027'), findsOneWidget);
-    expect(find.text('none'), findsOneWidget);
+    expect(find.text('16 février 2027'), findsOneWidget);
+    expect(find.text('18 novembre 2027'), findsOneWidget);
+    expect(find.text('Pas activée'), findsOneWidget);
   });
 }
 

@@ -1,6 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_spacing.dart';
-import 'package:petit_filet/core/widgets/pf_app_bar.dart';
 import 'package:petit_filet/features/predictions/presentation/widgets/inline_match_prediction_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,27 +19,13 @@ class UpcomingMatchPredictionPage extends ConsumerWidget {
         context.replace('/matches/$matchId');
       }
     });
-    if (NouveauDesign.actif) {
-      return NuitPage(
-        titre: 'Ton prono',
-        surRetour: () async {
-          final fait = await Navigator.of(context).maybePop();
-          if (!fait && context.mounted) context.go('/matches');
-        },
-        enfants: [InlineMatchPredictionCard(matchId: matchId)],
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Ton prono')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenGutter,
-          AppSpacing.sectionGap,
-          AppSpacing.screenGutter,
-          40,
-        ),
-        children: [InlineMatchPredictionCard(matchId: matchId)],
-      ),
+    return NuitPage(
+      titre: 'Ton prono',
+      surRetour: () async {
+        final fait = await Navigator.of(context).maybePop();
+        if (!fait && context.mounted) context.go('/matches');
+      },
+      enfants: [InlineMatchPredictionCard(matchId: matchId)],
     );
   }
 }

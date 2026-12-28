@@ -76,7 +76,7 @@ class AdminSeasonItem {
   }
 }
 
-/// Phrase de fin de saison montrée à l'admin ([court] : nouveau design), et si elle demande d'agir
+/// Phrase de fin de saison montrée à l'admin ([court] : en une ligne), et si elle demande d'agir
 /// bientôt. La saison se finit toute seule le 1er juillet ; l'admin peut la
 /// finir avant.
 ({String text, bool urgent})? seasonEndNotice(

@@ -58,8 +58,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('PF-2027-0001 · 79,00 €'), findsOneWidget);
-    await tester.tap(find.byTooltip('Télécharger la facture'));
+    expect(find.text('Facture PF-2027-0001'), findsOneWidget);
+    expect(find.text('79\u00A0€'), findsOneWidget);
+    await tester.tap(find.text('Facture PF-2027-0001'));
     await tester.runAsync(() => Future<void>.delayed(
           const Duration(milliseconds: 500),
         ));
@@ -106,12 +107,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(calls, ['get_my_club_credit_notes']);
-    expect(find.text('Avoir AV-2027-0001 · 79,00 €'), findsOneWidget);
+    expect(find.text('Avoir AV-2027-0001'), findsOneWidget);
     expect(
-      find.text('Remboursement du 01/02/2027, facture PF-2027-0001'),
+      find.text('Remboursement du 1er février 2027, facture PF-2027-0001'),
       findsOneWidget,
     );
-    await tester.tap(find.byTooltip('Télécharger l’avoir'));
+    await tester.tap(find.text('Avoir AV-2027-0001'));
     await tester.runAsync(() => Future<void>.delayed(
           const Duration(milliseconds: 500),
         ));
@@ -134,7 +135,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('PF-2027-0001 · 79,00 €'), findsOneWidget);
+    expect(find.text('Facture PF-2027-0001'), findsOneWidget);
+    expect(find.text('79\u00A0€'), findsOneWidget);
     expect(
       find.text('Impossible de charger les avoirs pour le moment.'),
       findsOneWidget,
@@ -191,7 +193,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('il manque l’adresse postale du club'),
+    expect(find.textContaining('Il manque l’adresse postale du club'),
         findsOneWidget);
     expect(find.textContaining('Aucune facture'), findsNothing);
 
@@ -247,10 +249,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Incomplètes'), findsOneWidget);
-    expect(find.text('En attente (1)'), findsOneWidget);
-    expect(
-        find.textContaining('En attente de l’adresse du club'), findsOneWidget);
+    expect(find.text('Facture en attente'), findsOneWidget);
+    expect(find.textContaining('Il manque l’adresse du club'), findsOneWidget);
     // Rien n'est prêt : pas de bouton d'émission.
     expect(find.byKey(const Key('platform-invoices-issue')), findsNothing);
 
@@ -282,10 +282,7 @@ void main() {
         child: MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: PlatformInvoicesSection(
-                save: saved.call,
-                showSeller: false,
-              ),
+              child: PlatformInvoicesSection(save: saved.call),
             ),
           ),
         ),

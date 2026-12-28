@@ -1,7 +1,5 @@
 import 'package:petit_filet/features/matches/data/historical_match_detail_repository.dart';
 import 'package:petit_filet/features/matches/presentation/historical_match_detail_page.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/completed_match_composition_card.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -39,32 +37,5 @@ void main() {
       {for (final player in players) player.name: player.isMotm},
       {'Alban': false, 'Pipo': true},
     );
-  });
-
-  testWidgets('la couronne suit le prénom, avant le ballon aligné à droite', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: CompletedPlayersList(
-            players: [
-              CompletedPlayerSummary(name: 'Pipo', goals: 2, isMotm: true),
-              CompletedPlayerSummary(name: 'Alban', goals: 1),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    expect(find.text('👑'), findsOneWidget);
-    final name = tester.getRect(find.text('Pipo'));
-    final crown = tester.getRect(find.text('👑'));
-    final ball = tester.getRect(find.text('⚽ ×2'));
-    // Juste à droite du prénom, sur la même ligne.
-    expect(crown.left - name.right, lessThan(12));
-    expect((crown.center.dy - name.center.dy).abs(), lessThan(4));
-    // Le ballon reste tout à droite, séparé de la couronne.
-    expect(ball.left, greaterThan(crown.right + 100));
   });
 }

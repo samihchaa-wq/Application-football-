@@ -30,9 +30,6 @@ class _Clubs implements ClubRepository {
 }
 
 void main() {
-  setUp(() => NouveauDesign.regle(actif: true));
-  tearDown(() => NouveauDesign.regle(actif: false));
-
   Future<void> suite(WidgetTester t, String bouton) async {
     await t.tap(find.widgetWithText(NuitBouton, bouton));
     await t.pumpAndSettle();

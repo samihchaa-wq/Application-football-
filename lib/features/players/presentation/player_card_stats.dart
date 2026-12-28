@@ -38,172 +38,27 @@ class _StatGrid extends StatelessWidget {
           ),
         );
 
-    if (NouveauDesign.actif) {
-      return _ChiffresNuit([
-        for (final stat in PlayerStat.values)
-          if (stat == PlayerStat.assists && !tracksAssists)
-            (
-              stat: stat,
-              valeur: '–',
-              rang: null,
-              note: 'Pas suivies',
-              ouvre: null,
-            )
-          else
-            (
-              stat: stat,
-              valeur: stat.display(player),
-              rang: rankOf(stat, among: stat.isAverage ? eligible : null),
-              note: stat.isAverage && !eligible(player)
-                  ? 'Moins de $minMatches matchs'
-                  : null,
-              ouvre: openRanking(stat),
-            ),
-      ]);
-    }
-
-    _StatTile tile(PlayerStat stat) => _StatTile(
-          value: stat.display(player),
-          label: stat.label,
-          rank: rankOf(stat),
-          onTap: openRanking(stat),
-        );
-
-    // Moyennes : seuls les joueurs assez présents sont classés, entre eux.
-    _StatTile averageTile(PlayerStat stat) => _StatTile(
-          value: stat.display(player),
-          label: stat.label,
-          rank: eligible(player) ? rankOf(stat, among: eligible) : null,
-          rankNote: eligible(player) ? null : 'N/A',
-          onTap: openRanking(stat),
-        );
-
-    final tiles = <_StatTile>[
-      tile(PlayerStat.matches),
-      averageTile(PlayerStat.winRate),
-      tile(PlayerStat.goals),
-      // Les passes ne sont suivies que depuis leur mise en service : sur une
-      // période antérieure, un zéro ferait croire à un manque de saisie, et
-      // il n'y a pas de classement à ouvrir.
-      if (tracksAssists)
-        tile(PlayerStat.assists)
-      else
-        _StatTile(value: '–', label: PlayerStat.assists.label, rank: null),
-      tile(PlayerStat.manOfTheMatch),
-      averageTile(PlayerStat.goalsPerMatch),
-    ];
-
-    const gap = 8.0;
-    Widget row(List<_StatTile> items) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const SizedBox(width: gap),
-                Expanded(child: items[i]),
-              ],
-            ],
+    return _ChiffresNuit([
+      for (final stat in PlayerStat.values)
+        if (stat == PlayerStat.assists && !tracksAssists)
+          (
+            stat: stat,
+            valeur: '–',
+            rang: null,
+            note: 'Pas suivies',
+            ouvre: null,
+          )
+        else
+          (
+            stat: stat,
+            valeur: stat.display(player),
+            rang: rankOf(stat, among: stat.isAverage ? eligible : null),
+            note: stat.isAverage && !eligible(player)
+                ? 'Moins de $minMatches matchs'
+                : null,
+            ouvre: openRanking(stat),
           ),
-        );
-
-    return Column(
-      children: [
-        row(tiles.sublist(0, 3)),
-        const SizedBox(height: gap),
-        row(tiles.sublist(3)),
-      ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.value,
-    required this.label,
-    required this.rank,
-    this.rankNote,
-    this.onTap,
-  });
-
-  final String value;
-  final String label;
-
-  /// Ouvre le classement complet ; `null` quand il n'y en a pas.
-  final VoidCallback? onTap;
-
-  /// Remplace la ligne de rang quand le joueur n'est pas classé (« N/A » :
-  /// pas assez de matchs joués).
-  final String? rankNote;
-
-  /// Rang au club sur cette statistique ; `null` quand il n'a pas de sens
-  /// (valeur nulle, statistique non suivie sur la période).
-  final int? rank;
-
-  @override
-  Widget build(BuildContext context) {
-    final rank = this.rank;
-    final column = Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontFamily: _display,
-              fontSize: 28,
-              height: 1.1,
-              color: _medalColor(rank),
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label.toUpperCase(),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: .5,
-            color: AppTheme.textFaint,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          rankNote ?? (rank == null ? '–' : '${_ordinal(rank)} du club'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            color: rank != null && rank <= 3
-                ? _medalColor(rank)
-                : AppTheme.textSecondary,
-          ),
-        ),
-      ],
-    );
-    Widget box({Decoration? decoration}) => Container(
-          constraints: const BoxConstraints(minHeight: 96),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-          decoration: decoration,
-          child: column,
-        );
-
-    final onTap = this.onTap;
-    if (onTap == null) return box(decoration: _cardDecoration);
-    // Le fond de la case est porté par le Material : l'effet du toucher se
-    // dessine dessus, au lieu de disparaître sous un fond opaque.
-    return Semantics(
-      button: true,
-      hint: 'Voir le classement',
-      child: Material(
-        color: _cardDecoration.color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          side: _cardDecoration.border!.top,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: box()),
-      ),
-    );
+    ]);
   }
 }
 
@@ -221,75 +76,11 @@ class _RecordCard extends StatelessWidget {
     // La forme se lit de gauche à droite, le match le plus récent au bout.
     final form = recent.take(5).toList().reversed.toList();
 
-    if (NouveauDesign.actif) {
-      return _BilanNuit(
-        victoires: wins,
-        nuls: draws,
-        defaites: losses,
-        forme: form,
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Expanded(child: _SectionTitle('Bilan')),
-              for (final match in form) ...[
-                const SizedBox(width: 6),
-                _ResultSquare(result: match.result),
-              ],
-            ],
-          ),
-          if (wins + draws + losses > 0) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: SizedBox(
-                height: 8,
-                // Sans enfant, une ColoredBox prend la hauteur minimale
-                // permise : il faut l'étirer pour que la barre se voie.
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (wins > 0)
-                      Expanded(
-                        flex: wins,
-                        child: const ColoredBox(color: AppTheme.success),
-                      ),
-                    if (wins > 0 && draws + losses > 0)
-                      const SizedBox(width: 2),
-                    if (draws > 0)
-                      Expanded(
-                        flex: draws,
-                        child: ColoredBox(color: AppTheme.textFaint),
-                      ),
-                    if (draws > 0 && losses > 0) const SizedBox(width: 2),
-                    if (losses > 0)
-                      Expanded(
-                        flex: losses,
-                        child: const ColoredBox(color: AppTheme.error),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _Legend(value: wins, label: 'Victoires', color: AppTheme.success),
-              _Legend(value: draws, label: 'Nuls'),
-              _Legend(value: losses, label: 'Défaites', color: AppTheme.error),
-            ],
-          ),
-        ],
-      ),
+    return _BilanNuit(
+      victoires: wins,
+      nuls: draws,
+      defaites: losses,
+      forme: form,
     );
   }
 }
@@ -339,121 +130,23 @@ class _EvolutionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const failure = 'Évolution par saison indisponible.';
     return seasons.when(
-      loading: () => NouveauDesign.actif
-          ? const NuitSeule.attend()
-          : const SizedBox(height: 96, child: PfLoader.inline()),
-      error: (_, __) => NouveauDesign.actif
-          ? NuitSeule(
-              icone: NuitIcones.alerte,
-              titre: failure,
-              bouton: NuitBouton.noir('Réessayer', onTap: onRetry),
-            )
-          : PfInlineErrorRetry(message: failure, onRetry: onRetry),
+      loading: () => const NuitSeule.attend(),
+      error: (_, __) => NuitSeule(
+        icone: NuitIcones.alerte,
+        titre: failure,
+        bouton: NuitBouton.noir('Réessayer', onTap: onRetry),
+      ),
       data: (list) {
         if (list.length < 2) return const SizedBox.shrink();
-        if (NouveauDesign.actif) {
-          return _EvolutionNuit(
-            saisons: list,
-            stat: stat,
-            surStat: onStatChanged,
-          );
-        }
-        final last = list.last;
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: _cardDecoration,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _SectionTitle('Évolution'),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final option in _evolutionStats)
-                      _StatChoice(
-                        label: option.label,
-                        selected: option.stat == stat,
-                        onTap: () => onStatChanged(option.stat),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _SeasonBars(seasons: list, stat: stat),
-                if (last.isCurrent) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    'Saison ${last.seasonName} en cours.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textFaint,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+        return _EvolutionNuit(
+          saisons: list,
+          stat: stat,
+          surStat: onStatChanged,
         );
       },
     );
   }
 }
-
-class _StatChoice extends StatelessWidget {
-  const _StatChoice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final shape = StadiumBorder(
-      side: BorderSide(
-        color: selected
-            ? AppTheme.accent.withValues(alpha: .55)
-            : AppTheme.outline.withValues(alpha: .5),
-      ),
-    );
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Material(
-        // Même surface que l'onglet de période choisi.
-        color: selected ? AppTheme.selectedSurface : Colors.transparent,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: selected ? AppTheme.accent : AppTheme.textFaint,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Hauteur réservée aux barres et à leur valeur.
-const _barAreaHeight = 130.0;
-
-/// Largeur minimale d'une saison : en dessous, le graphique défile, la
-/// saison la plus récente d'abord visible.
-const _minSeasonSlot = 36.0;
 
 /// Matchs joués pour qu'une moyenne de saison compte comme la meilleure.
 const _seasonAverageMinMatches = 5;
@@ -490,180 +183,17 @@ class _SeasonBars extends StatelessWidget {
     }
     final bestLabel = best == null ? null : stat.format(best);
 
-    if (NouveauDesign.actif) {
-      return _BarresNuit([
-        for (final (i, season) in seasons.indexed)
-          (
-            saison: season,
-            dit: values[i] == null ? '–' : stat.format(values[i]!),
-            // Une petite valeur garde une barre visible ; zéro n'en a pas.
-            part: maxValue == 0 || (values[i] ?? 0) <= 0
-                ? 0
-                : math.max(values[i]! / maxValue, .03),
-            top: eligible(i) && stat.format(values[i]!) == bestLabel,
-          ),
-      ]);
-    }
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final fits = seasons.length * _minSeasonSlot <= constraints.maxWidth;
-        final slot =
-            fits ? constraints.maxWidth / seasons.length : _minSeasonSlot;
-        final row = Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < seasons.length; i++)
-              SizedBox(
-                width: slot,
-                child: _SeasonBar(
-                  season: seasons[i],
-                  value: values[i],
-                  label: values[i] == null ? '–' : stat.format(values[i]!),
-                  statLabel: stat.label,
-                  share: values[i] == null || maxValue == 0
-                      ? 0
-                      : values[i]! / maxValue,
-                  isBest: eligible(i) && stat.format(values[i]!) == bestLabel,
-                ),
-              ),
-          ],
-        );
-        if (fits) return row;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          reverse: true,
-          child: row,
-        );
-      },
-    );
-  }
-}
-
-class _SeasonBar extends StatelessWidget {
-  const _SeasonBar({
-    required this.season,
-    required this.value,
-    required this.label,
-    required this.statLabel,
-    required this.share,
-    required this.isBest,
-  });
-
-  final PlayerSeasonStats season;
-  final num? value;
-  final String label;
-  final String statLabel;
-
-  /// Part de la plus haute valeur affichée, entre 0 et 1.
-  final double share;
-  final bool isBest;
-
-  /// « 2023-2024 » devient « 23-24 ».
-  String get _shortSeason {
-    final name = season.seasonName;
-    return name.length == 9 && name[4] == '-'
-        ? '${name.substring(2, 4)}-${name.substring(7)}'
-        : name;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const valueHeight = 22.0;
-    final value = this.value;
-    // Une petite valeur garde une barre visible ; zéro n'en a pas.
-    final barHeight = value == null || value <= 0
-        ? 0.0
-        : (share * (_barAreaHeight - valueHeight)).clamp(3.0, double.infinity);
-    final color = isBest ? _gold : AppTheme.primaryBright;
-
-    return Semantics(
-      label: '${season.seasonName}${season.isCurrent ? ' (en cours)' : ''} : '
-          '$label, $statLabel',
-      excludeSemantics: true,
-      child: Column(
-        children: [
-          SizedBox(
-            height: _barAreaHeight,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                SizedBox(
-                  height: valueHeight,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontFamily: _display,
-                        fontSize: 13,
-                        color: isBest ? _gold : AppTheme.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutCubic,
-                  height: barHeight,
-                  width: 18,
-                  decoration: BoxDecoration(
-                    // La saison en cours, encore incomplète, s'efface un peu.
-                    color:
-                        season.isCurrent ? color.withValues(alpha: .45) : color,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(5),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(height: 1, color: AppTheme.outline.withValues(alpha: .6)),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              _shortSeason,
-              maxLines: 1,
-              style: TextStyle(
-                fontSize: 12,
-                color: season.isCurrent
-                    ? AppTheme.textSecondary
-                    : AppTheme.textFaint,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.value, required this.label, this.color});
-
-  final int value;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: '$value ',
-            style: TextStyle(
-              fontFamily: _display,
-              fontSize: 16,
-              color: color ?? AppTheme.textPrimary,
-            ),
-          ),
-          TextSpan(text: label),
-        ],
-      ),
-      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-    );
+    return _BarresNuit([
+      for (final (i, season) in seasons.indexed)
+        (
+          saison: season,
+          dit: values[i] == null ? '–' : stat.format(values[i]!),
+          // Une petite valeur garde une barre visible ; zéro n'en a pas.
+          part: maxValue == 0 || (values[i] ?? 0) <= 0
+              ? 0
+              : math.max(values[i]! / maxValue, .03),
+          top: eligible(i) && stat.format(values[i]!) == bestLabel,
+        ),
+    ]);
   }
 }

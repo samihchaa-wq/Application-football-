@@ -7,6 +7,8 @@ import 'package:petit_filet/features/badges/data/badge_admin_repository.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/badges/presentation/badge_threshold_editor.dart';
 
+import '../../../core/nuit/gestes_nuit.dart';
+
 /// Changer le seuil d'un badge : refusé tant que le nombre est vide, nul,
 /// au-delà de 10 000 ou inchangé ; une valeur valide est envoyée une seule
 /// fois ; un refus du serveur reste affiché sans fermer la fenêtre.
@@ -48,38 +50,65 @@ void main() {
     await tester.pump();
   }
 
-  bool saveEnabled(WidgetTester tester) => tester
-      .widget<FilledButton>(find.byKey(const Key('badge-threshold-save')))
-      .enabled;
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('badge-threshold-save')));
+    await tester.pumpAndSettle();
+  }
 
   testWidgets('le bouton affiche le seuil actuel et la fenêtre le propose',
       (tester) async {
     await open(tester);
-    expect(find.text('Seuil de «\u00A0Canonnier\u00A0»'), findsOneWidget);
-    expect(find.widgetWithText(TextField, '50'), findsOneWidget);
+    expect(find.text('Nombre à atteindre'), findsWidgets);
+    expect(ecrit(tester, 'Nombre à atteindre'), '50');
     // Valeur inchangée : rien à enregistrer.
-    expect(saveEnabled(tester), isFalse);
+    await save(tester);
+    expect(repository.sent, isEmpty);
+    expect(find.byKey(const Key('badge-threshold-field')), findsNothing);
   });
 
-  testWidgets('vide, zéro, trop grand ou inchangé : enregistrement bloqué',
+  testWidgets(
+      'vide, zéro ou trop grand : rien n’est envoyé, et on dit pourquoi',
       (tester) async {
     await open(tester);
-    for (final bad in ['', '0', '10001', '50']) {
-      await type(tester, bad);
-      expect(saveEnabled(tester), isFalse, reason: '« $bad » doit être refusé');
-    }
     // Les lettres sont filtrées à la saisie.
-    await type(tester, 'abc');
-    expect(saveEnabled(tester), isFalse);
-    expect(repository.sent, isEmpty);
+    for (final bad in ['', '0', '10001', 'abc']) {
+      await type(tester, bad);
+      await save(tester);
+      expect(repository.sent, isEmpty, reason: '« $bad » doit être refusé');
+      expect(find.text('Choisis un nombre à partir de 1.'), findsOneWidget);
+    }
   });
 
   testWidgets('bornes acceptées : 1 et 10 000', (tester) async {
-    await open(tester);
-    await type(tester, '1');
-    expect(saveEnabled(tester), isTrue);
-    await type(tester, '10000');
-    expect(saveEnabled(tester), isTrue);
+    for (final (ecrit, nombre) in [('1', 1), ('10000', 10000)]) {
+      await open(tester);
+      await type(tester, ecrit);
+      await save(tester);
+      expect(repository.sent, [('buts_50', nombre)]);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('le nombre reste entre les paliers voisins', (tester) async {
+    repository = _FakeAdminRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [badgeAdminRepositoryProvider.overrideWithValue(repository)],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: BadgeThresholdEditorButton(badge: badge, min: 26, max: 99),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('badge-threshold-edit')));
+    await tester.pumpAndSettle();
+    for (final bad in ['25', '100']) {
+      await type(tester, bad);
+      await save(tester);
+      expect(repository.sent, isEmpty);
+      expect(find.text('Choisis un nombre entre 26 et 99.'), findsOneWidget);
+    }
   });
 
   testWidgets('une valeur valide est envoyée une fois puis la fenêtre se ferme',
@@ -89,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const Key('badge-threshold-save')));
     await tester.pumpAndSettle();
     expect(repository.sent, [('buts_50', 40)]);
-    expect(find.text('Nouveau seuil : 40.'), findsOneWidget);
+    expect(find.text('Nouveau nombre à atteindre : 40.'), findsOneWidget);
     expect(find.byKey(const Key('badge-threshold-field')), findsNothing);
   });
 
@@ -100,11 +129,13 @@ void main() {
     await type(tester, '40');
     await tester.tap(find.byKey(const Key('badge-threshold-save')));
     await tester.pumpAndSettle();
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(find.text('Nouveau seuil : 40.'), findsNothing);
+    expect(find.byType(SnackBar), findsWidgets);
+    expect(find.text('Nouveau nombre à atteindre : 40.'), findsNothing);
     expect(find.byKey(const Key('badge-threshold-field')), findsOneWidget);
     // Après l'échec, on peut réessayer.
-    expect(saveEnabled(tester), isTrue);
+    repository.failWith = null;
+    await save(tester);
+    expect(repository.sent, [('buts_50', 40)]);
   });
 
   // La liste des badges reste affichée dessous : sans relecture, elle gardait

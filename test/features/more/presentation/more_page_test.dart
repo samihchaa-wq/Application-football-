@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:petit_filet/features/preferences/data/push_subscriptions_repository.dart';
+import 'package:petit_filet/features/club/data/club_subscription.dart';
+import 'package:petit_filet/features/matches/presentation/matches_controller.dart';
+import 'package:petit_filet/features/unavailability/data/player_unavailability_repository.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/features/admin/data/admin_repository.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
+import 'package:petit_filet/features/matches/data/matches_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
@@ -12,6 +17,7 @@ import 'package:petit_filet/features/more/presentation/calendar_subscription_til
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 
@@ -88,6 +94,12 @@ Future<_FakeAuthRepository> _pumpMorePage(
           (ref) => AuthController(repository),
         ),
         sportsManagementEnabledProvider.overrideWithValue(sportsEnabled),
+        clubSubscriptionProvider.overrideWith((ref) async => null),
+        myUnavailabilitiesProvider.overrideWith((ref) async => const []),
+        matchesControllerProvider.overrideWith(_Matchs.new),
+        pushStatusProvider.overrideWith(
+          (ref) async => (supported: true, subscribed: true),
+        ),
         adminRepositoryProvider.overrideWithValue(club),
         calendarSubscriptionLinkProvider.overrideWithValue(
           () async => Uri.parse(
@@ -143,9 +155,9 @@ void main() {
     // La carte du compte remplace l'ancienne ligne « Profil ».
     expect(find.text('Profil'), findsNothing);
 
-    expect(find.text('MON COMPTE'), findsOneWidget);
+    expect(find.text('Mon compte'), findsOneWidget);
     expect(find.text('Apple Calendrier, Google Agenda, Outlook'), findsNothing);
-    expect(find.text('CLUB · ADMIN'), findsOneWidget);
+    expect(find.text('Club'), findsOneWidget);
     // Les réglages de notifications ont leur ligne ici ; l'historique reste
     // derrière la cloche de l'en-tête.
     expect(find.text('Notifications'), findsOneWidget);
@@ -154,15 +166,15 @@ void main() {
       'Indisponibilité',
       'Liste d’attente',
       'Réglages du club',
-      'Maillots',
+      'Identité et maillots',
       'Effectif',
-      'Saison',
+      'Saison et cérémonie',
       'Ajouter des matchs passés',
       'Équipes et stades',
       'Abonnement',
       'Dépenses',
-      'Confidentialité',
-      'Conditions d’utilisation',
+      'Politique de confidentialité',
+      'Conditions générales d’utilisation',
       'Mentions légales',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
@@ -172,7 +184,7 @@ void main() {
     expect(find.text('Saisons'), findsNothing);
     // Finir la saison est rangé dans les Réglages du club.
     expect(find.text('Finir la saison'), findsNothing);
-    expect(find.text('INFORMATIONS LÉGALES'), findsOneWidget);
+    expect(find.text('Informations légales'), findsOneWidget);
     // Le bouton de déconnexion reste présent, après un défilement sur
     // téléphone.
     await tester.scrollUntilVisible(
@@ -185,14 +197,14 @@ void main() {
     // Les deux groupes sont chacun une seule carte.
     expect(
       find.ancestor(
-          of: find.text('Indisponibilité'), matching: find.byType(Card)),
+          of: find.text('Indisponibilité'), matching: find.byType(NuitBulle)),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: find.ancestor(
           of: find.text('Indisponibilité'),
-          matching: find.byType(Card),
+          matching: find.byType(NuitBulle),
         ),
         matching: find.text('Liste d’attente'),
       ),
@@ -213,8 +225,8 @@ void main() {
     expect(find.text('Gestion du club'), findsNothing);
     for (final entry in {
       'Réglages du club': '/admin/club',
-      'Maillots': '/admin/club/maillots',
-      'Saison': '/admin/season',
+      'Identité et maillots': '/admin/club/maillots',
+      'Saison et cérémonie': '/admin/season',
       'Ajouter des matchs passés': '/admin/history',
       'Abonnement': '/admin/abonnement',
       'Dépenses': '/admin/licence',
@@ -267,12 +279,12 @@ void main() {
     expect(find.text('Julien Martin'), findsOneWidget);
     expect(find.text('@julien · Utilisateur'), findsOneWidget);
     // L'abonnement aux matchs reste disponible même sans gestion sportive.
-    expect(find.text('MON COMPTE'), findsOneWidget);
+    expect(find.text('Mon compte'), findsOneWidget);
     expect(find.text('Synchroniser mon calendrier'), findsOneWidget);
     expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Se déconnecter'), findsOneWidget);
 
-    expect(find.text('CLUB · ADMIN'), findsNothing);
+    expect(find.text('Club'), findsNothing);
     // Effectif en lecture seule, ouvert à tous les membres.
     expect(find.text('Effectif'), findsOneWidget);
     expect(find.text('Gestion du club'), findsNothing);
@@ -289,7 +301,7 @@ void main() {
 
       await tester.tap(find.text('Synchroniser mon calendrier'));
       await tester.pumpAndSettle();
-      expect(find.text('S’abonner au calendrier'), findsOneWidget);
+      expect(find.text('Apple Calendrier'), findsOneWidget);
       expect(find.text('Apple Calendrier'), findsOneWidget);
       expect(find.text('Google Agenda'), findsOneWidget);
       expect(find.text('Outlook'), findsOneWidget);
@@ -315,7 +327,7 @@ void main() {
       await tester.tap(find.text('Synchroniser mon calendrier'));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const ValueKey('calendar-subscription-regenerate')),
+        find.text('Changer mon lien'),
       );
       await tester.pumpAndSettle();
 
@@ -328,7 +340,7 @@ void main() {
       await tester.tap(find.text('Synchroniser mon calendrier'));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.byKey(const ValueKey('calendar-subscription-regenerate')),
+        find.text('Changer mon lien'),
       );
       await tester.pumpAndSettle();
       await tester.tap(
@@ -341,7 +353,7 @@ void main() {
         find.text('Nouveau lien créé. L’ancien ne fonctionne plus.'),
         findsOneWidget,
       );
-      expect(find.text('S’abonner au calendrier'), findsOneWidget);
+      expect(find.text('Apple Calendrier'), findsOneWidget);
     },
   );
 
@@ -351,19 +363,11 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pumpMorePage(tester, profile: _admin, sportsEnabled: true);
 
-    expect(
-      tester.getSemantics(find.text('Karim Benali')),
-      isSemantics(
-        label: 'Karim Benali\n@karim.b · Admin',
-        hint: 'Ouvrir le profil',
-        isButton: true,
-        hasTapAction: true,
-      ),
-    );
-    expect(
-      tester.getSemantics(find.text('MON COMPTE')),
-      isSemantics(label: 'Mon compte', isHeader: true),
-    );
+    final carte = find.bySemanticsLabel(RegExp('Karim Benali'));
+    expect(carte, findsOneWidget);
+    final lu = tester.getSemantics(carte);
+    expect(lu.label, contains('@karim.b · Admin'));
+    expect(lu.flagsCollection.isButton, isTrue);
     semantics.dispose();
   });
 
@@ -421,13 +425,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.widgetWithText(FilledButton, 'Se déconnecter'),
+        of: find.byType(NuitBoite),
+        matching: find.widgetWithText(NuitBouton, 'Se déconnecter'),
       ),
     );
     await tester.pumpAndSettle();
     expect(repository.signOutCalls, 1);
   });
+}
+
+class _Matchs extends MatchesController {
+  _Matchs(Ref ref) : super(_SansMatchs(), ref) {
+    state = const MatchesState(isLoading: false);
+  }
+
+  @override
+  Future<void> load({
+    String? seasonId,
+    bool allSeasons = false,
+    bool forceRefresh = false,
+  }) async {}
+}
+
+class _SansMatchs implements MatchesRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeAuthRepository implements AuthRepository {

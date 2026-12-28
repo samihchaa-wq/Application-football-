@@ -1,6 +1,6 @@
 part of 'badge_admin_page.dart';
 
-/// Gestion des badges, nouveau design : les listes, la fiche d'un badge, le
+/// Gestion des badges : les listes, la fiche d'un badge, le
 /// décerner, en créer un.
 class _BadgesNuit extends StatefulWidget {
   const _BadgesNuit({
@@ -516,7 +516,7 @@ extension _DecerneNuit on _AwardSheetState {
                   for (final p in vus)
                     NuitLigne(
                       key: ValueKey('award-${p.id}'),
-                      avant: PhotoMembre(profil: p.id, nom: p.name, taille: 44),
+                      avant: PhotoMembre(profil: p.id, taille: 44),
                       nom: p.name,
                       occupe: _busy.contains(p.id),
                       chevron: false,

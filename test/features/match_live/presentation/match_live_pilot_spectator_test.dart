@@ -1,7 +1,8 @@
+import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
+import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.dart';
+import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/formation_pitch_editor.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
-import 'package:petit_filet/features/match_live/presentation/widgets/live_bench_tile.dart';
 import 'package:petit_filet/features/match_live/data/match_live_repository.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_add_player_options.dart';
 import 'package:petit_filet/features/match_live/domain/match_live_state_bundle.dart';
@@ -14,6 +15,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 /// Le pilote n'est plus simulé par un état local : le faux dépôt reproduit la
 /// réponse du serveur (personne / ce téléphone / un autre téléphone).
@@ -33,34 +36,31 @@ void main() {
       await _pump(tester, state: 'running');
       // Remise à 0 coupée : plus de bouton « Plus » du tout.
       expect(find.text('Plus'), findsNothing);
-      for (final tooltip in [
-        'Pause',
-        'Changer de dispositif',
-        'Ajouter un joueur',
-        'Retirer un joueur du banc'
-      ]) {
-        final button = tester.widget<InkWell>(find
-            .descendant(
-                of: find.byTooltip(tooltip), matching: find.byType(InkWell))
-            .first);
-        expect(button.onTap, isNull, reason: tooltip);
+      for (final mot in ['Pause', '4-2-1-3']) {
+        final rond = find.ancestor(
+          of: find.text(mot),
+          matching: find.byType(RondNuit),
+        );
+        expect(tester.widget<RondNuit>(rond).onTap, isNull, reason: mot);
       }
+      expect(repond(tester, bouton('Ajouter')), isFalse);
+      expect(repond(tester, bouton('Retirer')), isFalse);
       expect(find.text('Fin'), findsOneWidget); // pas de blocage de la clôture
       expect(tester.takeException(), isNull);
     });
 
     _liveTest('un changement préparé fait venir « Valider » à l’écran',
         (tester) async {
-      await _pump(tester, state: 'running');
+      await _pump(tester, state: 'running', fiche: true);
       // Écran d'un petit téléphone, barres du navigateur comprises.
       tester.view.physicalSize = const Size(1125, 1500);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Remplaçant'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Titulaire 0'));
+      await tester.ensureVisible(find.textContaining('Titulaire 0'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Titulaire 0'));
+      await tester.tap(find.textContaining('Titulaire 0'));
       await tester.pumpAndSettle();
 
       expect(find.text('Changement en attente'), findsOneWidget);
@@ -91,15 +91,11 @@ void main() {
         'live_next_out': 0
       });
       await _pump(tester, state: 'running');
-      final pitch = tester
-          .widget<FormationPitchEditor>(find.byType(FormationPitchEditor));
-      expect(pitch.namesOnly, isTrue);
-      expect(pitch.nameSuffixes, isEmpty);
-      expect(pitch.nameColors, isEmpty);
-      expect(pitch.finishedBenchCounts, isEmpty);
-      final bench = tester.widget<LiveBenchTile>(find.byType(LiveBenchTile));
-      expect(bench.namesOnly, isTrue);
-      expect(bench.timesBenched, 0);
+      final live = tester.widget<JeuNuit>(find.byType(JeuNuit)).equipe.live!;
+      expect(live.seuls, isTrue);
+      expect(live.minutes, isEmpty);
+      expect(live.couleurs, isEmpty);
+      expect(live.passages, isEmpty);
       expect(find.text('Remplaçant'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -360,7 +356,7 @@ void main() {
       await _settle(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(PfDialogue),
           matching: find.text('Prendre la main'),
         ),
       );
@@ -383,7 +379,7 @@ void main() {
       await _settle(tester);
       await tester.tap(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(PfDialogue),
           matching: find.text('Prendre la main'),
         ),
       );
@@ -399,7 +395,7 @@ void main() {
         await _pump(tester, state: 'not_started', coach: false);
         // La composition reste visible avant le coup d'envoi, sans bandeau
         // explicatif redondant ni commande réservée au coach.
-        expect(find.byType(CompositionPitchWithBench), findsOneWidget);
+        expect(find.byType(JeuNuit), findsOneWidget);
         expect(find.text('Le match n’a pas encore démarré'), findsNothing);
         expect(find.text('Démarrer le match'), findsNothing);
 
@@ -449,6 +445,7 @@ Future<ProviderContainer> _pump(
   bool otherPilot = false,
   bool tapPilot = true,
   bool failTakeOver = false,
+  bool fiche = false,
 }) async {
   tester.view
     ..physicalSize = const Size(1170, 2532)
@@ -475,13 +472,19 @@ Future<ProviderContainer> _pump(
           (ref, matchId) async => null,
         ),
       ],
-      child: const MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(child: MatchLiveTab(matchId: 'match-1')),
-        ),
+      child: MaterialApp(
+        // La fiche du match garde ses boutons en bas de l'écran.
+        home: fiche
+            ? const FicheNuit(enfants: [MatchLiveTab(matchId: 'match-1')])
+            : const Scaffold(
+                body: SingleChildScrollView(
+                  child: MatchLiveTab(matchId: 'match-1'),
+                ),
+              ),
       ),
     ),
   );
+  if (fiche) await _settle(tester);
   final container = ProviderScope.containerOf(
     tester.element(find.byType(MatchLiveTab)),
   );
@@ -642,6 +645,7 @@ void _liveTest(
   Future<void> Function(WidgetTester tester) body,
 ) {
   testWidgets(description, (tester) async {
+    await vraiePolice(tester);
     await body(tester);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));

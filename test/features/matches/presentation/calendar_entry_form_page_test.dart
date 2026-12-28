@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:petit_filet/features/matches/presentation/widgets/match_form_nuit.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
@@ -16,8 +17,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/features/matches/presentation/widgets/match_form_fields.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 /// Formulaire « Ajouter au calendrier » (point 13 de l'audit du 26/11) :
 /// les valeurs proposées par défaut ne doivent pas piéger l'administrateur.
@@ -28,68 +30,22 @@ void main() {
     await _openForm(tester);
 
     // Demain 21 h : le J-6 à 12 h est derrière nous.
-    expect(find.textContaining('est déjà passé'), findsOneWidget);
-    expect(find.textContaining('touche «\u00A0Choisir\u00A0»'), findsOneWidget);
+    expect(find.textContaining('c’est déjà passé'), findsOneWidget);
+    expect(find.textContaining('s’ouvrent tout de suite'), findsOneWidget);
   });
 
-  testWidgets(
-      'Ajouter reprend les retouches de Modifier : champs simples, '
-      'Autre stade, case sur une ligne', (tester) async {
+  testWidgets('la case « Garder » parle du bon stade, à domicile ou non',
+      (tester) async {
     await _openForm(tester);
 
-    // Champ « Adversaire » (4/5) + « + » seul, comme dans Modifier.
-    expect(find.text('Adversaire'), findsOneWidget);
-    expect(find.byTooltip('Ajouter un adversaire'), findsOneWidget);
-    // Journée : simple champ encadré, plus de ligne à menu.
-    expect(find.text('Journée de championnat :'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(MatchChampionshipRoundField),
-        matching: find.byType(TextFormField),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byIcon(Icons.unfold_more_outlined), findsNWidgets(2));
-    // Adresse : bouton « Autre stade » et case sur une ligne.
+    expect(choix('Adversaire'), findsOneWidget);
+    expect(compteur('Journée de championnat'), findsOneWidget);
     expect(find.byKey(const Key('match-form-other-venue')), findsOneWidget);
     // À domicile, la case change le terrain du club, pas celui de l'adversaire.
     expect(find.text('Garder pour nos matchs à domicile'), findsOneWidget);
     await tester.tap(find.text('Extérieur'));
     await tester.pump();
     expect(find.text('Garder cette adresse pour cette équipe'), findsOneWidget);
-    // Plus de champ « Stade de l’adversaire » avec phrase d’aide.
-    expect(find.text('Stade de l’adversaire'), findsNothing);
-  });
-
-  testWidgets('le « + » reprend le nom d’adversaire déjà tapé', (tester) async {
-    await _openForm(tester);
-
-    final field = find.widgetWithText(TextFormField, 'Adversaire');
-    await tester.ensureVisible(field);
-    await tester.enterText(field, 'FC Test');
-    await tester.pump();
-    await tester.tap(find.byTooltip('Ajouter un adversaire'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Nouvel adversaire'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('FC Test'),
-      ),
-      findsOneWidget,
-    );
-
-    // Le clavier se ferme pendant que la fenêtre disparaît : elle se redessine
-    // avec un champ encore vivant.
-    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-    addTearDown(tester.view.resetViewInsets);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Annuler'));
-    await tester.pump();
-    tester.view.resetViewInsets();
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('un match entre nous n’a ni adversaire ni case d’adresse',
@@ -117,24 +73,14 @@ void main() {
 
     await tester.binding.setSurfaceSize(const Size(900, 420));
     await tester.pumpAndSettle();
-    final submit = find.descendant(
-      of: find.byType(ListView),
-      matching: find.text('Ajouter'),
-    );
-    await tester.scrollUntilVisible(
-      submit,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(submit);
+    await tester.tap(bouton('Ajouter l’événement'));
     await tester.pumpAndSettle();
 
-    final error = find.text('Écris le nom de l’événement');
+    final error = find.text('Écris le nom de l’événement.');
     expect(error.hitTestable(), findsOneWidget);
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Nom de l’événement'),
+      champ('Nom de l’événement'),
       'Repas',
     );
     await tester.pumpAndSettle();
@@ -163,13 +109,10 @@ void main() {
       ],
     );
 
-    final field = tester.widget<TextFormField>(
-      find.descendant(
-        of: find.byType(MatchChampionshipRoundField),
-        matching: find.byType(TextFormField),
-      ),
+    expect(
+      tester.widget<NuitCompteur>(compteur('Journée de championnat')).valeur,
+      9,
     );
-    expect(field.controller!.text, '9');
   });
 
   testWidgets('un club tout neuf crée son premier match en tapant l’adversaire',
@@ -177,10 +120,10 @@ void main() {
     final created = _RecordingCreation();
     final controller = await _openForm(tester, opponents: [], created: created);
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Adversaire'),
-      'US Revel',
-    );
+    await choisitAdversaire(tester, 'US Revel');
+    // Le petit mot « US Revel ajouté. » se retire du bouton.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
 
@@ -194,10 +137,7 @@ void main() {
       (tester) async {
     final created = _RecordingCreation();
     await _openForm(tester, created: created, roundFails: true);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Adversaire'),
-      'FC Test',
-    );
+    await choisitAdversaire(tester, 'FC Test');
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
 
@@ -211,10 +151,7 @@ void main() {
       (tester) async {
     final created = _RecordingCreation();
     final controller = await _openForm(tester, created: created, season: false);
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Adversaire'),
-      'FC Test',
-    );
+    await choisitAdversaire(tester, 'FC Test');
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
     expect(find.textContaining('ta saisie est gardée'), findsOneWidget);
@@ -226,7 +163,7 @@ void main() {
 
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('season-required-create')));
+    await tester.tap(bouton('Créer la saison'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('saison retour=1'));
     await tester.pumpAndSettle();
@@ -240,63 +177,49 @@ void main() {
     expect(created.seasonIds, ['s1']);
   });
 
-  testWidgets(
-      'un nom tapé reprend l’équipe connue, mais n’en crée pas une qui lui '
-      'ressemble', (tester) async {
+  testWidgets('une équipe déjà connue est proposée, jamais ajoutée en double',
+      (tester) async {
     final created = _RecordingCreation();
     final controller = await _openForm(tester, created: created);
-    final field = find.widgetWithText(TextFormField, 'Adversaire');
-
-    // Nom incomplet : « FC Test » existe, l'admin doit trancher.
-    await tester.enterText(field, 'FC Te');
-    await tester.tap(_submitButton);
+    await tester.tap(choix('Adversaire'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Choisis l’équipe dans la liste'), findsOne);
-    expect(created.opponentIds, isEmpty);
+    final recherche = find.byKey(const Key('nuit-liste-recherche'));
+
+    // Nom incomplet : « FC Test » est montré.
+    await tester.enterText(recherche, 'FC Te');
+    await tester.pumpAndSettle();
+    expect(find.text('FC Test'), findsOneWidget);
 
     // Même nom, casse différente : c'est la même équipe.
-    await tester.enterText(field, 'fc test');
+    await tester.enterText(recherche, 'fc test');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('nuit-liste-ajouter')), findsNothing);
+    await tester.tap(find.text('FC Test'));
+    await tester.pumpAndSettle();
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
     expect(controller.addedOpponents, isEmpty);
     expect(created.opponentIds, ['o1']);
   });
 
-  testWidgets(
-      'sur un petit écran, le nom tapé reste et l’oubli de l’adversaire est '
-      'signalé', (tester) async {
+  testWidgets('sur un petit écran, l’oubli de l’adversaire est signalé',
+      (tester) async {
     final created = _RecordingCreation();
     await _openForm(tester, opponents: [], created: created);
     await tester.binding.setSurfaceSize(const Size(390, 420));
     await tester.pumpAndSettle();
-    final scrollable = find.byType(Scrollable).first;
-    final field = find.widgetWithText(TextFormField, 'Adversaire');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+    await tester.pumpAndSettle();
 
-    // Rien de tapé : l'envoi depuis le bas ramène l'erreur à l'écran.
-    await tester.scrollUntilVisible(_submitButton, 200, scrollable: scrollable);
+    // Rien de choisi : l'envoi depuis le bas ramène l'erreur à l'écran.
     await tester.tap(_submitButton);
     await tester.pumpAndSettle();
-    expect(
-      find.text('Écris le nom de l’adversaire').hitTestable(),
-      findsOneWidget,
-    );
+    expect(find.text('Choisis l’adversaire.').hitTestable(), findsOneWidget);
     expect(created.opponentIds, isEmpty);
-
-    await tester.enterText(field, 'US Revel');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.scrollUntilVisible(_submitButton, 200, scrollable: scrollable);
-    await tester.scrollUntilVisible(field, -200, scrollable: scrollable);
-    expect(
-      tester.widget<TextFormField>(field).controller!.text,
-      'US Revel',
-    );
   });
 }
 
-final _submitButton = find.descendant(
-  of: find.byType(ListView),
-  matching: find.text('Ajouter'),
-);
+final _submitButton = bouton('Ajouter le match');
 
 class _RecordingCreation implements ScheduledMatchCreationRepository {
   final opponentIds = <String>[];

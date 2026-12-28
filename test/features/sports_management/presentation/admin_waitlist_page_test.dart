@@ -1,8 +1,6 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'dart:async';
 
-import 'package:petit_filet/core/widgets/joueur_glisse.dart';
-import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/sticky_header_table.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/features/sports_management/data/sport_waitlist_repository.dart';
 import 'package:petit_filet/features/sports_management/domain/availability_reminder_models.dart';
@@ -13,6 +11,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/nuit/gestes_nuit.dart';
 
 void main() {
   testWidgets('sans saison ouverte : message clair, pas d’erreur', (
@@ -35,7 +35,7 @@ void main() {
     expect(find.text('Réessayer'), findsNothing);
   });
 
-  testWidgets('waitlist uses the sticky statistics table layout', (
+  testWidgets('la liste : rang, joueur, présences passées, fois en attente', (
     tester,
   ) async {
     final repository = _FakeSportWaitlistRepository();
@@ -49,22 +49,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(StickyHeaderTableCard), findsOneWidget);
     expect(find.text('Joueur'), findsOneWidget);
-    expect(find.text('Présences\nsaison passée'), findsOneWidget);
-    expect(find.text('Fois en attente\ncette saison'), findsOneWidget);
+    expect(dit('4 présences la saison passée'), findsOneWidget);
+    expect(find.text('Fois en attente cette saison'), findsOneWidget);
     expect(find.text('Prénoms'), findsNothing);
     expect(find.text('#'), findsNothing);
     expect(find.text('Tours'), findsNothing);
     expect(find.text('Actions'), findsNothing);
-    expect(find.text('Alice'), findsOneWidget);
-    expect(find.text('Bruno'), findsOneWidget);
-    expect(find.byType(CircleAvatar), findsNothing);
-
-    final table = tester.widget<StickyHeaderTableCard>(
-      find.byType(StickyHeaderTableCard),
-    );
-    expect(table.rows, hasLength(2));
+    expect(dit('Alice'), findsOneWidget);
+    expect(dit('Bruno'), findsOneWidget);
   });
 
   testWidgets('le nom le plus long s’affiche en entier', (tester) async {
@@ -96,7 +89,7 @@ void main() {
 
     final name = tester.renderObject<RenderParagraph>(
       find.descendant(
-        of: find.text('Jean-Philippe'),
+        of: dit('Jean-Philippe'),
         matching: find.byType(RichText),
       ),
     );
@@ -177,10 +170,10 @@ void main() {
       expect(find.text('Saison 2026-2027'), findsNothing);
       expect(find.textContaining('L’application commence'), findsNothing);
 
-      final table = tester.widget<StickyHeaderTableCard>(
-        find.byType(StickyHeaderTableCard),
-      );
-      expect(table.onRefresh, isNotNull);
+      final avant = repository.lectures;
+      await tester.fling(find.text('Joueur'), const Offset(0, 400), 1500);
+      await tester.pumpAndSettle();
+      expect(repository.lectures, avant + 1);
     },
   );
 
@@ -231,6 +224,9 @@ void main() {
     expect(rowY('alice'), lessThan(rowY('bruno')));
     await tester.tap(find.byKey(const ValueKey('waitlist-increment-bruno')));
     await tester.pumpAndSettle();
+    // La liste se reclasse une fois les touches finies.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(rowY('bruno'), lessThan(rowY('alice')));
     expect(repository.lastDelta, 1);
     expect(repository.lastManualCount, isNull);
@@ -253,13 +249,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('waitlist-increment-bruno')));
     await tester.pumpAndSettle();
     expect(find.textContaining('pas encore confirmée'), findsOneWidget);
-    final plus = tester.widget<IconButton>(
-      find.descendant(
-        of: find.byKey(const ValueKey('waitlist-increment-alice')),
-        matching: find.byType(IconButton),
-      ),
-    );
-    expect(plus.onPressed, isNull);
+    // Tant que ce n'est pas confirmé, les autres boutons attendent.
+    await tester.tap(find.byKey(const ValueKey('waitlist-increment-alice')));
+    await tester.pumpAndSettle();
+    expect(repository.requestIds, hasLength(1));
     await tester.tap(find.text('Réessayer'));
     await tester.pumpAndSettle();
     expect(repository.requestIds, hasLength(2));
@@ -383,9 +376,6 @@ void main() {
   });
 
   group('nouveau design', () {
-    setUp(() => NouveauDesign.regle(actif: true));
-    tearDown(() => NouveauDesign.regle(actif: false));
-
     Future<_FakeSportWaitlistRepository> ouvre(
       WidgetTester tester, {
       bool editable = true,
@@ -467,6 +457,7 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
   bool rejectAdjustment = false;
   Completer<SportWaitlist>? adjustmentCompleter;
   final List<String> requestIds = [];
+  int lectures = 0;
   final Set<String> _processedRequests = {};
   SportWaitlist? _currentWaitlist;
 
@@ -500,7 +491,10 @@ class _FakeSportWaitlistRepository implements SportWaitlistRepository {
       );
 
   @override
-  Future<SportWaitlist> fetchWaitlist({String? seasonId}) async => _waitlist;
+  Future<SportWaitlist> fetchWaitlist({String? seasonId}) async {
+    lectures += 1;
+    return _waitlist;
+  }
 
   @override
   Future<SportWaitlist> fetchWaitlistReadOnly({String? seasonId}) async =>

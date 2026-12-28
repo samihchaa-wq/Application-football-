@@ -100,9 +100,9 @@ void main() {
 
   photographie('les équipes adverses', (t) async {
     await ouvre(t);
-    if (nouveau) expect(find.text('5 équipes'), findsOneWidget);
+    expect(find.text('5 équipes'), findsOneWidget);
     await photo(t, 'equipes');
-    if (!nouveau) return;
+
     await t.enterText(find.byType(TextField).first, 'brevec');
     await attends(t);
     expect(find.text('1 équipe'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
 
   photographie('une équipe liée à des matchs reste', (t) async {
     await ouvre(t);
-    if (!nouveau) return;
+
     await t.tap(find.text('AS Montcornu'));
     await attends(t);
     await photo(t, 'equipe-modifier');
@@ -139,7 +139,7 @@ void main() {
   photographie('les stades', (t) async {
     await ouvre(t, onglet: TeamsStadiumsTab.venues);
     await photo(t, 'stades');
-    if (!nouveau) return;
+
     await t.tap(find.text('Ajouter un stade'));
     await attends(t);
     await t.enterText(find.byKey(const Key('venue-name')), 'Stade annexe');
@@ -160,7 +160,7 @@ void main() {
 
   photographie('supprimer un stade', (t) async {
     await ouvre(t, onglet: TeamsStadiumsTab.venues);
-    if (!nouveau) return;
+
     await t.tap(find.text('Gymnase du Parc'));
     await attends(t);
     await t.ensureVisible(find.text('Supprimer le stade'));

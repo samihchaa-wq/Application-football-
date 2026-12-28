@@ -6,7 +6,7 @@ import 'package:petit_filet/features/match_live/presentation/widgets/live_nuit.d
 import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_goal_action.dart';
 
-/// Les morceaux du compte rendu dans le nouveau design. Le score, le banc et le
+/// Les morceaux du compte rendu. Le score, le banc et le
 /// terrain sont ceux du Live.
 
 /// Le score à vérifier, puis le choix « Effectif » ou « Faits du match ».
