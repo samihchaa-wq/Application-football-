@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/utils/name_compare.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
@@ -161,6 +162,11 @@ class PlayerCardRepository {
   /// Les derniers matchs officiels, d'une saison à l'autre si besoin.
   static const recentMatchLimit = 5;
 
+  static const _playedStatuses = ['termine', 'archive'];
+
+  /// Les matchs « entre nous » ne comptent pas dans la forme.
+  static const _officialTypes = ['amical', 'championnat'];
+
   /// La clé de fiche d'un joueur de la saison, depuis son identifiant de
   /// joueur de saison (celui d'une composition). `null` si on ne le retrouve
   /// pas (invité, archive, coach).
@@ -183,7 +189,8 @@ class PlayerCardRepository {
   }
 
   Future<PlayerCardDetails> fetch(PlayerCardKey key) async {
-    final rows = await _client.from('season_players').select('''
+    final rows = await fetchAllRows(
+      () => _client.from('season_players').select('''
       id,
       first_name,
       last_name,
@@ -194,11 +201,12 @@ class PlayerCardRepository {
       player_id,
       joined_at,
       profiles!season_players_profile_id_fkey(first_name, surnom, photo_url)
-    ''');
+    ''').order('id'),
+    );
 
     final wantedName = nameKey(key.fullName);
     final all = [
-      for (final raw in rows as List) Map<String, dynamic>.from(raw as Map),
+      for (final raw in rows) Map<String, dynamic>.from(raw),
     ];
     final found = all.where((row) {
       if (row['is_coach'] == true) return false;
@@ -281,37 +289,40 @@ class PlayerCardRepository {
   Future<List<PlayerMatchLine>> _recentMatches(List<String> ids) async {
     // Même définition de « match joué » que les statistiques : présent,
     // auteur d'une ligne de stats ou élu Homme du match.
+    //
+    // Seuls les derniers de chaque liste sont demandés : un joueur de cinq
+    // saisons a plus de matchs que l'adresse d'une demande ne peut en porter.
+    Future<PostgrestList> latest(String table, String columns) => _client
+        .from(table)
+        .select('$columns, matches!inner(match_date)')
+        .inFilter('season_player_id', ids)
+        .inFilter('matches.status', _playedStatuses)
+        .inFilter('matches.match_type', _officialTypes)
+        .order('matches(match_date)')
+        .order('match_id')
+        .limit(recentMatchLimit);
     final results = await Future.wait([
-      _client
-          .from('match_player_stats')
-          .select('match_id, goals, assists')
-          .inFilter('season_player_id', ids),
-      _client
-          .from('match_man_of_match')
-          .select('match_id')
-          .inFilter('season_player_id', ids),
-      _client
-          .from('match_attendance')
-          .select('match_id')
-          .inFilter('season_player_id', ids),
+      latest('match_player_stats', 'match_id, goals, assists'),
+      latest('match_man_of_match', 'match_id'),
+      latest('match_attendance', 'match_id'),
     ]);
 
     final goals = <String, int>{};
     final assists = <String, int>{};
-    for (final raw in results[0] as List) {
-      final row = Map<String, dynamic>.from(raw as Map);
+    for (final raw in results[0]) {
+      final row = Map<String, dynamic>.from(raw);
       final id = row['match_id'].toString();
       goals[id] = (goals[id] ?? 0) + ((row['goals'] as num?)?.toInt() ?? 0);
       assists[id] =
           (assists[id] ?? 0) + ((row['assists'] as num?)?.toInt() ?? 0);
     }
     final motm = {
-      for (final raw in results[1] as List) (raw as Map)['match_id'].toString(),
+      for (final raw in results[1]) raw['match_id'].toString(),
     };
     final matchIds = {
       ...goals.keys,
       ...motm,
-      for (final raw in results[2] as List) (raw as Map)['match_id'].toString(),
+      for (final raw in results[2]) raw['match_id'].toString(),
     };
     if (matchIds.isEmpty) return const [];
 
@@ -322,10 +333,8 @@ class PlayerCardRepository {
           opponents(name)
         ''')
         .inFilter('id', matchIds.toList())
-        .inFilter('status', ['termine', 'archive'])
-        // Les matchs « entre nous » ne comptent pas dans la forme.
-        .inFilter('match_type', ['amical', 'championnat'])
         .order('match_date', ascending: false)
+        .order('id', ascending: false)
         .limit(recentMatchLimit);
 
     return [

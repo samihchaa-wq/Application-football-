@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
@@ -183,7 +184,13 @@ class CalendarHistoryRepository {
   }
 
   Future<List<HistoricalMatchResult>> _fetchAllFromServer() async {
-    final response = await _client.rpc('get_all_historical_match_results');
+    final response = await fetchAllRows(
+      () => _client
+          .rpc<PostgrestList>('get_all_historical_match_results')
+          .order('match_date')
+          .order('match_time')
+          .order('id'),
+    );
     final parsed = _parseRows(response);
     _allCache = parsed;
     _allCacheAt = DateTime.now();

@@ -20,6 +20,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 final Random _scoreOperationRandom = Random.secure();
 const Duration matchLiveFallbackPollInterval = Duration(seconds: 30);
+
+/// Attente avant de relire le Live après un message du temps réel, pour réunir
+/// ceux d'un même geste.
+const Duration matchLiveChangesWindow = Duration(milliseconds: 150);
 const Duration matchLivePilotHeartbeatInterval = Duration(seconds: 15);
 
 /// Vrai si le serveur a répondu par une panne passagère (surcharge, coupure
@@ -227,6 +231,7 @@ class MatchLiveStateController
   StreamSubscription<void>? _subscription;
   Timer? _fallbackPollTimer;
   Timer? _reconnectTimer;
+  Timer? _changesTimer;
   int _stateGeneration = 0;
 
   @override
@@ -239,7 +244,7 @@ class MatchLiveStateController
       (_) {
         ref.read(matchLiveRealtimeDegradedProvider(matchId).notifier).state =
             false;
-        unawaited(_refresh());
+        _refreshSoon();
       },
       onError: (Object error, StackTrace stackTrace) {
         AppLogger.error('match_live.watch_changes', error, stackTrace);
@@ -256,10 +261,21 @@ class MatchLiveStateController
       _subscription?.cancel();
       _fallbackPollTimer?.cancel();
       _reconnectTimer?.cancel();
+      _changesTimer?.cancel();
+      _changesTimer = null;
     });
     unawaited(_refresh());
     unawaited(_restorePendingScores());
     return initial;
+  }
+
+  /// Un but écrit plusieurs lignes, donc plusieurs messages d'un coup : chaque
+  /// téléphone qui suit le direct ne relit qu'une fois.
+  void _refreshSoon() {
+    _changesTimer ??= Timer(matchLiveChangesWindow, () {
+      _changesTimer = null;
+      unawaited(_refresh());
+    });
   }
 
   Future<void> _refresh() async {

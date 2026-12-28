@@ -1,5 +1,11 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
+## Essai « la foule » (28 décembre 2026, branche `claude/great-dirac-uy6i5s`)
+
+- **Résultats** : [la foule, palier par palier](essais/foule-resultats.md). Copie locale seulement.
+- **Corrigé** : réponses en masse d'un gros club et rafale d'annonces (migration `20261228120000`, pas appliquée en ligne) ; direct relu une fois par but au lieu de trois ; fiche d'un joueur de plus de 175 matchs ; historique importé au-delà de 1 000 matchs ; dessin de l'accueil allégé quand l'appareil peine.
+- **Reste** : aucune fusion sans le mot « fusionne ». Juger la fluidité à 30 joueurs sur un vieux téléphone. Vérifier la formule Supabase réelle : les notes se contredisent (gratuite ou Pro).
+
 ## Refonte en ligne, allumée pour les deux clubs (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).

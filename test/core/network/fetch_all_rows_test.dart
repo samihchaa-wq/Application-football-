@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/license/data/license_repository.dart';
+import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthClientOptions, SupabaseClient;
 
@@ -92,5 +93,28 @@ void main() {
     for (final paid in season.expensePaid.values) {
       expect(paid, hasLength(120));
     }
+  });
+
+  test('les archives d’un vieux club arrivent en entier', () async {
+    tables['get_all_historical_match_results'] = [
+      for (var i = 0; i < 1100; i++)
+        {
+          'id': 'h$i',
+          'match_date': '2019-05-12',
+          'opponent_name': 'Ancien',
+          'score_as_grinta': 2,
+          'score_adverse': 1,
+        },
+    ];
+
+    final history = await CalendarHistoryRepository(client).fetchAll();
+
+    expect(history.map((match) => match.id).toSet(), hasLength(1100));
+    expect(
+      requests.map((uri) => uri.queryParameters['order']).toSet(),
+      hasLength(1),
+      reason: 'un tri fixe : deux pages ne se recouvrent pas',
+    );
+    expect(requests.first.queryParameters['order'], contains('id.desc'));
   });
 }
