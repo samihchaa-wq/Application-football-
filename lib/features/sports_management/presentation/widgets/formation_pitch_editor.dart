@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/widgets/drag_auto_scroll.dart';
 import 'package:petit_filet/features/sports_management/domain/football_formation.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -708,7 +709,7 @@ class _FormationPitchEditorState extends State<FormationPitchEditor> {
           );
           if (!widget.editable) return marker;
           final autoScroll = DragAutoScroller(context);
-          return LongPressDraggable<MatchCompositionEntry>(
+          return JoueurGlisse<MatchCompositionEntry>(
             data: entry,
             feedback: Material(
               type: MaterialType.transparency,

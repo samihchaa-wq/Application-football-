@@ -573,7 +573,7 @@ class _ClassicBenchBox extends StatelessWidget {
       child: tile,
     );
     if (!draggable) return highlighted;
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: entry,
       feedback: Material(type: MaterialType.transparency, child: tile),
       childWhenDragging: Opacity(opacity: .35, child: tile),

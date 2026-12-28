@@ -142,7 +142,7 @@ class _BenchBox extends StatelessWidget {
     );
     if (!draggable) return selectableTile;
     final autoScroll = DragAutoScroller(context);
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: entry,
       dragAnchorStrategy: pointerDragAnchorStrategy,
       feedback: Material(type: MaterialType.transparency, child: tile),

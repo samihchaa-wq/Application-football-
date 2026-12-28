@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
@@ -134,7 +135,7 @@ class _CompositionPitchState extends State<CompositionPitch> {
       width: markerWidth,
       height: markerHeight,
       child: widget.editable && entry.canBeSelected
-          ? LongPressDraggable<MatchCompositionEntry>(
+          ? JoueurGlisse<MatchCompositionEntry>(
               data: entry,
               feedback: Material(
                 type: MaterialType.transparency,
@@ -374,7 +375,7 @@ class CompositionPlayerChip extends StatelessWidget {
       onPressed: onTap,
     );
     if (!editable || !entry.canBeSelected) return chip;
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: entry,
       feedback: Material(type: MaterialType.transparency, child: chip),
       childWhenDragging: Opacity(opacity: 0.3, child: chip),

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/features/matches/presentation/widgets/fiche_match_nuit.dart';
