@@ -1,4 +1,4 @@
-/// Tous les morceaux du nouveau design, en un seul import.
+/// Tous les morceaux, en un seul import.
 library;
 
 export 'nuit_boites.dart';

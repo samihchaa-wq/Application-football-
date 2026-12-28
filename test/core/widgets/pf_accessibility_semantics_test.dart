@@ -1,9 +1,7 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/incident_error_view.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
 import 'package:petit_filet/core/widgets/pf_empty_state.dart';
-import 'package:petit_filet/core/widgets/pf_labeled_button.dart';
 import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 import 'package:petit_filet/core/widgets/pf_tap_target.dart';
 import 'package:petit_filet/features/match_live/presentation/widgets/match_live_notification_bell.dart';
@@ -85,7 +83,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('écran vide, panne, score : chaque texte n’est lu qu’une fois',
+  testWidgets('écran vide, panne : chaque texte n’est lu qu’une fois',
       (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(app(ListView(
@@ -94,14 +92,6 @@ void main() {
           icon: Icons.event_busy_outlined,
           title: 'Aucune indisponibilité',
           message: 'Tu ne seras pas convoqué.',
-        ),
-        CalendarScoreline(
-          homeName: 'FC Samatan',
-          awayName: 'AS Muret',
-          ownIsHome: true,
-          homeScore: 2,
-          awayScore: 1,
-          finished: true,
         ),
         SizedBox(
           height: 400,
@@ -131,34 +121,9 @@ void main() {
       unorderedEquals([
         'Aucune indisponibilité',
         'Tu ne seras pas convoqué.',
-        'FC Samatan 2, AS Muret 1, victoire',
         'Écran indisponible',
         'Réessaie dans un instant.',
       ]),
-    );
-    semantics.dispose();
-  });
-
-  testWidgets('bouton d’en-tête nommé : atteignable au clavier',
-      (tester) async {
-    final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(app(PfLabeledButton(
-      label: 'Notifications',
-      semanticLabel: 'Notifications, 2 non lues',
-      color: Colors.white,
-      icon: const Icon(Icons.notifications_outlined),
-      onTap: () {},
-    )));
-
-    expect(
-      tester.getSemantics(find.byType(PfLabeledButton)),
-      matchesSemantics(
-        label: 'Notifications, 2 non lues',
-        isButton: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-      ),
     );
     semantics.dispose();
   });

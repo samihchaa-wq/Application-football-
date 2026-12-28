@@ -47,7 +47,6 @@ abstract final class ClubIdentity {
   static ValueListenable<int> get revision => _revision;
 
   static String get name => _name;
-  static String get shortName => _shortName;
 
   static void set({required String name, required String shortName}) {
     final nextName = name.trim().isEmpty ? defaultName : name.trim();

@@ -3,9 +3,6 @@ import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
-import 'package:petit_filet/core/theme/pf_card_border.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
-import 'package:petit_filet/core/theme/calendar_card_palette.dart';
 import 'package:petit_filet/core/widgets/calendar_scoreline.dart';
 import 'package:petit_filet/core/widgets/match_address_sheet.dart';
 import 'package:flutter/material.dart';
@@ -47,7 +44,6 @@ class MatchDetailHeaderCard extends StatelessWidget {
     this.address,
     this.motmActionLabel,
     this.onMotmTap,
-    this.compact = false,
   });
 
   final String homeName;
@@ -69,17 +65,6 @@ class MatchDetailHeaderCard extends StatelessWidget {
   final String? motmActionLabel;
   final VoidCallback? onMotmTap;
 
-  /// En-tête des fiches de match : plus serré, noms et écusson plus petits
-  /// (identiques sur toutes les fiches), et aucun texte coupé par « … » :
-  /// un nom ou une adresse trop longs passent simplement à la ligne.
-  final bool compact;
-
-  /// Taille des noms d'équipes et du score dans l'en-tête compact.
-  static const double compactNameSize = 15;
-
-  /// Taille de l'écusson du club dans l'en-tête compact.
-  static const double compactCrestSize = 24;
-
   bool get _isInternal => matchType == 'entre_nous';
 
   @override
@@ -97,7 +82,7 @@ class MatchDetailHeaderCard extends StatelessWidget {
   }
 }
 
-/// La fenêtre du match dans le nouveau design : quand, qui, où. Sa couleur
+/// La fenêtre du match : quand, qui, où. Sa couleur
 /// suit le type de match. Rien n'est coupé ni rétréci : elle grandit.
 class _FenetreNuit extends StatelessWidget {
   const _FenetreNuit({required this.card, required this.adresse, this.vote});

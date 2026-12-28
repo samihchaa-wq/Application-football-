@@ -38,7 +38,7 @@ bool shouldRefocusMatchesAfterRouteReturn({
 int highlightedShellTab({required int branchIndex, required String path}) {
   final match = path.startsWith('/matches/');
   if (branchIndex == 1 && path != '/matches' && !match) return -1;
-  // Nouveau design : un match ouvert depuis l'accueil est dans le calendrier.
+  // Un match ouvert depuis l'accueil est dans le calendrier.
   return match ? 1 : branchIndex;
 }
 

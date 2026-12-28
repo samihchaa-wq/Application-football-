@@ -17,7 +17,6 @@ import 'package:petit_filet/features/badges/data/badge_repository.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/club/data/club_subscription.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
-import 'package:petit_filet/features/home/presentation/home_last_notification.dart';
 import 'package:petit_filet/features/home/presentation/home_page.dart';
 import 'package:petit_filet/features/matches/data/calendar_history_repository.dart';
 import 'package:petit_filet/features/matches/data/club_events_repository.dart';
@@ -264,7 +263,6 @@ List<Override> _donnees({
       ),
       matchKitSnapshotProvider.overrideWith((ref, id) async => null),
       avatarsDuMatchProvider.overrideWith((ref, id) async => const {}),
-      lastNotificationProvider.overrideWith((ref) async => null),
       sportMotmVoteProvider.overrideWith((ref, id) async => null),
       inlineMatchPredictionProvider.overrideWith((ref, id) async => null),
       myArmoireProvider.overrideWith(

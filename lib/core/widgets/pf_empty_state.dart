@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 /// Message vide, informatif, positif ou d'erreur cohérent dans l'application.
@@ -10,7 +9,6 @@ class PfEmptyState extends StatelessWidget {
     required this.title,
     this.message,
     this.action,
-    this.compact = false,
     this.tone = PfEmptyTone.neutral,
   });
 
@@ -18,7 +16,7 @@ class PfEmptyState extends StatelessWidget {
   final String title;
   final String? message;
   final Widget? action;
-  final bool compact;
+
   final PfEmptyTone tone;
 
   @override

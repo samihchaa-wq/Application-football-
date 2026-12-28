@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 enum PfStatusTone { info, success, warning, error }
@@ -11,14 +10,12 @@ class PfStatusBanner extends StatelessWidget {
     this.title,
     this.tone = PfStatusTone.info,
     this.action,
-    this.compact = false,
   });
 
   final String? title;
   final String message;
   final PfStatusTone tone;
   final Widget? action;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {

@@ -26,8 +26,7 @@ class _PfPageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 abstract final class AppTheme {
-  // Habillage « Nuit » : fond nuit, cartes en relief, rouge vif et ambre,
-  // titres et scores en condensée de stade (Oswald).
+  // Fond nuit, bulles unies, rouge vif et ambre.
   static const Color background = Color(0xFF0B0F14);
   static Color get surface => NuitTeinte.ardoise.fond;
   static Color get surfaceHigh => NuitTeinte.ardoise.bandeau;
@@ -139,14 +138,9 @@ abstract final class AppTheme {
   static const Color reward = Color(0xFFFFC24A);
   static const Color success = Color(0xFF34C98A);
   static const Color warning = Color(0xFFFFB020);
-  static const Color admin = Color(0xFF9AA8B5);
+
   static const Color error = Color(0xFFFF5A6A);
 
-  /// Messages d'information : bleu du calendrier, pour ne pas se confondre
-  /// avec le rouge de la marque, qui sert aussi aux erreurs.
-  static const Color info = Color(0xFF6EA8FF);
-  static const Color errorContainer = Color(0xFF3B1A21);
-  static const Color onErrorContainer = Color(0xFFFFD9DE);
   static const Color textPrimary = Color(0xFFF2F4F7);
   static const Color textSecondary = Color(0xFFC3CBD4);
   static Color get textFaint => NuitCouleurs.gris;
@@ -167,11 +161,6 @@ abstract final class AppTheme {
   static const Color resultDraw = warning;
   static const Color resultLoss = error;
 
-  /// Réponse choisie (Présent / Absent) : aplats plus profonds que
-  /// [success] et [error], pour du texte blanc à plus de 4,5:1.
-  static const Color availabilityInSolid = Color(0xFF14805A);
-  static const Color availabilityOutSolid = Color(0xFFC62F3F);
-
   static const Color availabilityIn = success;
   static const Color availabilityWaiting = warning;
   static const Color availabilityOut = error;
@@ -183,9 +172,9 @@ abstract final class AppTheme {
   // Grille de 8 px et niveaux de surfaces communs.
   static const double spaceXs = 8;
   static const double spaceSm = 12;
-  static const double spaceMd = 16;
+
   static const double spaceLg = 24;
-  static const double radiusSm = 12;
+
   static double get radiusMd => 26;
   static double get radiusLg => 26;
 
@@ -202,26 +191,6 @@ abstract final class AppTheme {
 
   /// Relief des cartes : ombre profonde et fine lueur rouge.
   static List<BoxShadow> get cardShadows => const [];
-
-  static List<BoxShadow> get _relief => [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: .55),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
-        ),
-        BoxShadow(
-          color: defaultPrimary.withValues(alpha: .06),
-          blurRadius: 30,
-          offset: const Offset(0, 2),
-        ),
-      ];
-
-  static TextStyle get _display => TextStyle(
-        fontFamily: displayFont,
-        fontWeight: FontWeight.w500,
-        color: textPrimary,
-        letterSpacing: .8,
-      );
 
   static const _transitions = PageTransitionsTheme(
     builders: {

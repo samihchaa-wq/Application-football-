@@ -5,39 +5,24 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 
 /// Une question ou un petit formulaire au milieu de l'écran.
 ///
-/// Mêmes réglages qu'un [AlertDialog]. Avec le nouveau design, les boutons
+/// Mêmes réglages qu'un [AlertDialog]. Les boutons
 /// prennent toute la largeur : noir à gauche pour renoncer, rouge à droite.
 class PfDialogue extends StatelessWidget {
   const PfDialogue({
     super.key,
-    this.icon,
     this.title,
     this.content,
     this.actions,
     this.scrollable = false,
-    this.insetPadding,
-    this.contentPadding,
-    this.titlePadding,
-    this.actionsPadding,
-    this.actionsAlignment,
-    this.backgroundColor,
-    this.shape,
     this.semanticLabel,
     this.constraints,
   });
 
-  final Widget? icon;
   final Widget? title;
   final Widget? content;
   final List<Widget>? actions;
   final bool scrollable;
-  final EdgeInsets? insetPadding;
-  final EdgeInsetsGeometry? contentPadding;
-  final EdgeInsetsGeometry? titlePadding;
-  final EdgeInsetsGeometry? actionsPadding;
-  final MainAxisAlignment? actionsAlignment;
-  final Color? backgroundColor;
-  final ShapeBorder? shape;
+
   final String? semanticLabel;
   final BoxConstraints? constraints;
 

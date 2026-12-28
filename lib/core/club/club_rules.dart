@@ -33,15 +33,6 @@ abstract final class ClubRules {
   static const String yearCeremonyDaysKey = 'year_ceremony_days';
   static const String yearCeremonyEndHourKey = 'year_ceremony_end_hour';
 
-  /// Unité des règles enregistrées en dixièmes de multiplicateur (20 = × 2).
-  static const String multiplierUnit = '×';
-
-  /// Unité des règles oui/non (1 = oui, 0 = non) : un interrupteur.
-  static const String boolUnit = 'bool';
-
-  /// Unité des règles à choix : une liste déroulante.
-  static const String modeUnit = 'mode';
-
   /// Libellés des choix des règles à choix (index = valeur enregistrée).
   /// La liste d'attente a son propre menu, plus détaillé ([WaitlistMode]).
   static const Map<String, List<String>> modeLabels = {
@@ -53,41 +44,6 @@ abstract final class ClubRules {
       'Coach et personnes choisies',
     ],
   };
-
-  /// Pas des boutons +/− : 1 par défaut, plus grand pour les longues durées
-  /// (sinon passer de 15 à 60 minutes demanderait 45 appuis).
-  static int stepFor(String key) => switch (key) {
-        'odds_form_memory_days' => 30,
-        'odds_h2h_memory_days' => 90,
-        'match_duration_minutes' => 5,
-        predictionCloseMinutesKey => 5,
-        'prediction_reminder_lead_minutes' => 15,
-        'motm_window_hours' => 6,
-        correctionWindowHoursKey => 6,
-        predictionPointsExactKey ||
-        predictionPointsGoalDifferenceKey ||
-        predictionPointsOneScoreKey ||
-        predictionPointsWinnerKey =>
-          5,
-        _ => 1,
-      };
-
-  /// Valeur suivante (ou précédente) d'un bouton +/− : on se cale sur un
-  /// multiple du pas, pour retomber sur des valeurs rondes même si la valeur
-  /// enregistrée n'en est pas une, sans sortir des bornes.
-  static int stepValue(
-    String key,
-    int value, {
-    required bool up,
-    required int min,
-    required int max,
-  }) {
-    final step = stepFor(key);
-    final next = up
-        ? (value ~/ step + 1) * step
-        : ((value + step - 1) ~/ step - 1) * step;
-    return next.clamp(min, max);
-  }
 
   static final Map<String, int> defaults = {
     for (final feature in ClubFeature.values)
@@ -220,13 +176,6 @@ abstract final class ClubRules {
   /// Les 9 catégories du bilan sont visibles par défaut.
   static int get wrappedStatsMask => _get(wrappedStatsMaskKey);
 
-  /// « × 1,5 » pour une règle enregistrée en dixièmes (15).
-  static String formatMultiplier(int tenths) {
-    final whole = tenths ~/ 10;
-    final decimal = tenths % 10;
-    return '× $whole,$decimal';
-  }
-
   /// Remplace les valeurs connues ; les clés absentes reprennent leur défaut.
   static void set(Map<String, int> values) {
     final next = {
@@ -252,32 +201,27 @@ enum WaitlistMode {
   lastSeasonAttendance(
     0,
     'Historique',
-    'Le classement historique de l’équipe départage les joueurs. '
-        'Le réglage séparé détermine si les +1 modifient ce classement.',
   ),
 
   /// Premier à se dire disponible, premier convoqué.
   arrivalOrder(
     1,
     'Ordre d’arrivée',
-    'Les premiers joueurs présents prennent les places disponibles. '
-        'Si la priorité des +1 est activée, ceux qui en ont le plus '
-        'passent en premier.',
   ),
 
   /// Tout le monde est convoqué ; l'admin met lui-même en attente.
   adminChoice(
     2,
     'Par choix',
-    'Tous les présents sont initialement convoqués. L’admin décide '
-        'manuellement qui attend ou n’est pas retenu.',
   );
 
-  const WaitlistMode(this.value, this.label, this.description);
+  const WaitlistMode(
+    this.value,
+    this.label,
+  );
 
   final int value;
   final String label;
-  final String description;
 
   static WaitlistMode fromValue(int value) => WaitlistMode.values.firstWhere(
         (mode) => mode.value == value,

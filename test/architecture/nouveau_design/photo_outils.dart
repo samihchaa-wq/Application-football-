@@ -77,12 +77,6 @@ Future<void> _polices() async {
     for (final e in ['Regular', 'Medium', 'SemiBold'])
       'assets/fonts/SofiaSansCondensed-$e.ttf',
   ]);
-  await charge('Oswald', [
-    'assets/fonts/Oswald-Light.ttf',
-    'assets/fonts/Oswald-Regular.ttf',
-    'assets/fonts/Oswald-Medium.ttf',
-    'assets/fonts/Oswald-Bold.ttf',
-  ]);
 }
 
 /// Un essai qui sert à photographier. Le club s'appelle toujours pareil : c'est le faux club de l'audit.

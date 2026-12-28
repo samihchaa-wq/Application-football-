@@ -54,25 +54,6 @@ String firstNameOf(String fullName) {
 String? lastNameInitialOf(String fullName) =>
     splitFullName(fullName).lastName?[0].toUpperCase();
 
-/// Initiales affichées à la place d'une photo de profil, calculées sur le
-/// seul nom affiché (surnom, ou prénom) : les deux premiers mots quand il y
-/// en a plusieurs, sinon ses deux premières lettres ; « ? » s'il est vide.
-///
-/// Le nom de famille n'y entre plus : il donnait « LB » pour « Le Mur » en
-/// mélangeant surnom et nom, et les mêmes initiales changeaient selon qu'un
-/// écran connaissait ou non ce nom de famille.
-String avatarInitials(String name) {
-  final words = name
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
-      .toList(growable: false);
-  if (words.isEmpty) return '?';
-  if (words.length > 1) return '${words[0][0]}${words[1][0]}'.toUpperCase();
-  final word = words.first;
-  return (word.length >= 2 ? word.substring(0, 2) : word).toUpperCase();
-}
-
 const _accentFolding = {
   'à': 'a',
   'â': 'a',

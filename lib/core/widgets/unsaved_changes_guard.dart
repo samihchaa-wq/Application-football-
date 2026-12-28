@@ -31,7 +31,7 @@ Future<bool> confirmDiscardChanges(
   return leave ?? false;
 }
 
-/// La même, quand on modifie ce qui existe déjà : le nouveau design parle alors
+/// La même, quand on modifie ce qui existe déjà : l'appli parle alors
 /// de changements.
 Future<bool> confirmDiscardEdits(BuildContext context) => confirmDiscardChanges(
       context,

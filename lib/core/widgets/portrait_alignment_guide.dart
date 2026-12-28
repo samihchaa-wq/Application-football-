@@ -1,38 +1,4 @@
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:flutter/material.dart';
-
-/// Patron de l'Homme du match : utilise EXACTEMENT la couronne du terrain.
-///
-/// Sa largeur et sa hauteur de police sont définies par [PhotoCrown], le
-/// composant posé sur les vrais hommes du match en composition. L'éditeur
-/// ajoute au-dessus du carré photo le débord correspondant à
-/// [-PhotoCrown.topOffset] : rien n'est coupé par le cadre de recadrage.
-///
-/// Cette prévisualisation n'intercepte pas les gestes et n'est jamais
-/// enregistrée dans la photo.
-class PortraitAlignmentGuide extends StatelessWidget {
-  const PortraitAlignmentGuide({
-    super.key,
-    required this.photoSize,
-  });
-
-  final double photoSize;
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-        child: Semantics(
-          label: 'Couronne Homme du match, à la même place que sur le terrain',
-          image: true,
-          child: Center(
-            heightFactor: 1,
-            child: PhotoCrown(
-              key: const ValueKey('portrait-crown-guide'),
-              photoSize: photoSize,
-            ),
-          ),
-        ),
-      );
-}
 
 /// Le damier montre la transparence réelle sans la remplacer par du blanc.
 class TransparentPhotoBackground extends StatelessWidget {

@@ -1,6 +1,5 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/widgets/pf_status_banner.dart';
 
 /// Bandeau « Connexion perdue », en haut de tous les écrans.
 ///

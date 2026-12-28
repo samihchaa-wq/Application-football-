@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 /// Contour et fond travaillés des cartes « Nuit » : un dégradé de lumière
@@ -48,24 +46,8 @@ class PfCardBorder extends ShapeBorder {
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
-    // Nouveau design : des bulles unies, sans contour ni lumière.
+    // Des bulles unies, sans contour ni lumière.
     return;
-  }
-
-  void _paintPitch(Canvas canvas, Rect rect) {
-    final motif = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: .055);
-    final r = math.min(rect.height * .55, 74.0);
-    final c = Offset(rect.right - r * .55, rect.bottom - r * .35);
-    canvas.drawCircle(c, r, motif);
-    canvas.drawLine(
-      Offset(c.dx - r * 1.6, c.dy + r * 1.2),
-      Offset(c.dx + r * 1.6, c.dy - r * 1.2),
-      motif,
-    );
-    canvas.drawCircle(c, 2.2, motif..style = PaintingStyle.fill);
   }
 
   @override

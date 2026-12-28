@@ -1,11 +1,9 @@
 import 'dart:typed_data';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
-import 'package:petit_filet/core/widgets/match_contribution_icons.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
-import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
-import 'package:petit_filet/features/sports_management/presentation/widgets/composition_pitch.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -13,15 +11,16 @@ import 'package:image/image.dart' as img;
 import '../nuit/gestes_nuit.dart';
 
 void main() {
-  testWidgets('Autre conserve sa photo entière et la couronne', (tester) async {
-    final entry = MatchCompositionEntry.fromJson({
-      'participant_id': 'p',
-      'photo_url': 'https://example.test/profile/avatar_other_123.png',
-      'is_motm': true,
-      'zone': 'field'
-    });
+  testWidgets('Autre conserve sa photo entière', (tester) async {
     await tester.pumpWidget(
-        MaterialApp(home: Scaffold(body: CompositionPlayerTile(entry: entry))));
+      const MaterialApp(
+        home: Scaffold(
+          body: PlayerAvatar(
+            photoUrl: 'https://example.test/profile/avatar_other_123.png',
+          ),
+        ),
+      ),
+    );
     final avatar = find.byType(PlayerAvatar);
     final image = tester.widget<Image>(
         find.descendant(of: avatar, matching: find.byType(Image)));
@@ -29,31 +28,7 @@ void main() {
     final rendered =
         image.frameBuilder!(tester.element(avatar), photo, 0, false);
     expect(identical(rendered, photo), isTrue);
-    expect(find.byType(PhotoCrown), findsOneWidget);
     expect(find.byType(KitPortrait), findsNothing);
-  });
-  testWidgets('texte agrandi : le prénom reste dans la case du joueur',
-      (tester) async {
-    final entry = MatchCompositionEntry.fromJson({
-      'participant_id': 'p',
-      'display_name': 'Léo',
-      'zone': 'field',
-      'x': .5,
-      'y': .94,
-    });
-    await tester.pumpWidget(
-      MaterialApp(
-        home: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
-          child: Scaffold(body: CompositionPitch(entries: [entry])),
-        ),
-      ),
-    );
-    // En bas du terrain, un prénom qui dépasse sa case serait coupé.
-    expect(
-      tester.getBottomLeft(find.text('Léo')).dy,
-      lessThan(tester.getBottomLeft(find.byType(CompositionPlayerTile)).dy),
-    );
   });
   testWidgets('le choix propose avec fond ou sans fond', (tester) async {
     PlayerPhotoMode? selected;

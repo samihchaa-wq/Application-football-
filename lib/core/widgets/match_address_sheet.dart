@@ -59,14 +59,6 @@ String _gpsAppLabel(MatchGpsApp app) {
   };
 }
 
-IconData _gpsAppIcon(MatchGpsApp app) {
-  return switch (app) {
-    MatchGpsApp.plans => Icons.map_outlined,
-    MatchGpsApp.googleMaps => Icons.public_outlined,
-    MatchGpsApp.waze => Icons.navigation_outlined,
-  };
-}
-
 Future<MatchGpsApp?> _showGpsPicker(BuildContext context) {
   final apps = matchGpsAppsForPlatform(defaultTargetPlatform);
 
@@ -118,14 +110,6 @@ Future<void> showMatchAddressSheet(BuildContext context, String address) {
         const SnackBar(content: Text('Impossible d’ouvrir la carte.')),
       );
     }
-  }
-
-  Future<void> openMaps(BuildContext sheetContext) async {
-    final selectedApp = await _showGpsPicker(sheetContext);
-    if (selectedApp == null || !sheetContext.mounted) return;
-
-    Navigator.pop(sheetContext);
-    await navigate(selectedApp);
   }
 
   Future<void> copy(BuildContext sheetContext) async {

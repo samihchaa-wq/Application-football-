@@ -8,7 +8,7 @@ import 'package:petit_filet/core/nuit/nuit_style.dart';
 /// au-dessus des boutons du bas, ceux d'une feuille ouverte ou ceux de la page,
 /// à la taille de leur texte, et laissent passer les touches.
 ///
-/// Rien ne change pour ceux qui les envoient, ni dans l'ancien design.
+/// Rien ne change pour ceux qui les envoient.
 class MessagesNuit extends ScaffoldMessenger {
   const MessagesNuit({required super.child, super.key});
 

@@ -207,9 +207,6 @@ abstract final class ClubKits {
   static List<ClubKit> get all =>
       _saved ?? defaultsFor(primary: _clubPrimary, secondary: _clubSecondary);
 
-  /// Vrai quand le club n'a encore rien réglé.
-  static bool get usesDefaults => _saved == null;
-
   /// Les maillots actifs proposés aux matchs ordinaires.
   static List<ClubKit> get enabled => [
         for (final kit in all)

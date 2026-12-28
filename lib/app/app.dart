@@ -212,7 +212,7 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
         // On garde le confort de lecture de base en plancher, et un plafond
         // pour ne pas casser les mises en page denses.
         final systemScale = MediaQuery.textScalerOf(context).scale(1);
-        // Le nouveau design est dessiné à sa vraie taille : pas de plancher.
+        // Le texte garde sa vraie taille : pas de plancher.
         final taille = systemScale.clamp(1.0, 1.60);
         return DesktopZoom(
           builder: (context) => MediaQuery(
