@@ -7,7 +7,7 @@
 - **Nouveau design en ligne pour tout le monde** : « Démo 11 », AS Grinta, les futurs clubs et les visiteurs (PR #660 puis #664, commit `385327a9`, en ligne le 28 décembre à 3 h 15, 277 migrations). Le [bilan](refonte/controle-660/bilan-27-decembre.md) dit ce qui a été vérifié et ce qui ne l'a pas été.
 - **Compteur de jours sur l'appli** : parti de zéro le 28 décembre pour tout le monde.
 - **Textes légaux** : pas d'e-mail aux membres, l'appli demande à chacun d'accepter à l'ouverture.
-- **En attente** : la PR #665 (pelouse de l'accueil : traceur à la vraie vitesse, date nette).
+- **Pelouse de l'accueil** (PR #665, fusionnée le 28 décembre) : le traceur avance à la vraie vitesse sur les sept jours avant l'ouverture et ferme le cercle quand la convocation part ; la date redevient nette dès que le téléphone suit. Essai : `test/web/pelouse_reste.cjs`. Mise en ligne pas encore vérifiée ici.
 
 ## Ordre des étapes, décidé par Samih
 
@@ -25,10 +25,8 @@
 - **Fait** : 22 sujets fermés, 10 vieux automatismes sans fichier retirés, vieilles photos et captures effacées, notes de lancement rangées dans `docs/archives/`. L'ancienne adresse GitHub Pages renvoie vers `app.petitfilet.fr` (vérifié).
 - **Gardé exprès** : les sujets #39 (juridique) et #42 (la mesure des tâches planifiées du test de charge peut échouer sans le dire) ; `web/test-video` ; les aides Superpowers en double, faute de savoir si le second compte a l'extension.
 - **Copie de l'ancienne appli AS Grinta : arrêtée pour de bon.** Vérifié avant, en lecture seule : les 27 tables principales comparées ligne à ligne, aucune donnée manquante ; les seuls écarts sont des arrondis, des cotes recalculées et des changements faits depuis dans Petit Filet. Pas recopiés, volontairement : abonnements à l'agenda et aux notifications, journaux techniques. Les images de badges et photos de maillots sont toutes là. Procédure d'origine : [archive](archives/COPIE_AS_GRINTA.md).
-- **Reste à faire par Samih** :
-  - effacer les 11 vieilles branches sur la page « Branches » de GitHub (refusé aux sessions Claude) : toutes sauf `main`, `claude/awesome-davinci-lfklq9`, `claude/eager-meitner-aiuk3o` et celle de la demande de fusion du tri ;
-  - supprimer la fonction `sync-as-grinta` encore en ligne (Supabase, Edge Functions) et le secret `AS_GRINTA_SERVICE_KEY` ;
-  - supprimer l'ancienne appli AS Grinta (projet Supabase, dépôt, site), quand il le décide.
+- **Ancienne appli AS Grinta supprimée par Samih le 28 décembre** : projet Supabase, dépôt et site, vérifié. Il ne reste que Petit Filet.
+- **À contrôler après la publication du tri** : la fonction `sync-as-grinta` ne doit plus être en ligne (Samih l'a supprimée, mais la publication de la PR #665 peut l'avoir remise).
 
 ## Reste ouvert, côté Samih
 

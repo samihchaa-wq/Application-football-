@@ -33,8 +33,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - **Aperçu visuel avant toute fusion** (11/12) : captures avant/après de chaque
   changement visible, un commit par changement visuel. Il vote ensuite
   (garder l'original / correctif / autre).
-- **Référence produit = l'ancienne appli AS Grinta** : en cas de doute sur un
-  comportement, comparer à elle (lecture seule, jamais d'écriture).
+- **Référence produit** : l'ancienne appli AS Grinta a été supprimée le
+  28/12/2026. En cas de doute sur un comportement : `docs/regles-metier.md`,
+  l'historique Git, puis Samih.
 - Une seule vérité par fait : ne pas dupliquer ces règles ailleurs ; corriger
   ce fichier si une règle change.
 
