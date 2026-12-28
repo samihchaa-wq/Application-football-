@@ -141,10 +141,20 @@ void main() {
     expect(card.top, greaterThan(entete.bottom));
     expect(card.top - entete.bottom, lessThan(200));
 
-    // Le match d'avant est passé sous l'en-tête.
+    // Le match d'avant est passé sous le bandeau du mois, qui le cache.
+    final bandeau = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Terminés').hitTestable().first,
+            matching: find.byWidgetPredicate(
+              (w) => w is Container && w.color == NuitCouleurs.sol,
+            ),
+          )
+          .first,
+    );
     expect(
       tester.getRect(find.text('Clubpast2')).bottom,
-      lessThanOrEqualTo(entete.bottom),
+      lessThanOrEqualTo(bandeau.bottom),
     );
 
     await disposeCalendar(tester);
