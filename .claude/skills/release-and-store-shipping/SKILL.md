@@ -15,7 +15,7 @@ description: >-
   crash, chasing size, or diagnosing an upload rejection or a blocked submission.
 ---
 
-> **Ce projet (adaptation locale)** : aujourd'hui l'appli est publiée en **web** (Cloudflare) via un workflow automatique déclenché par chaque push sur `main` (voir docs/CHANTIER.md). La publication sur les stores n'est pas encore en place. Ne jamais créer de compte, de clé de signature ou de soumission store sans accord explicite du propriétaire.
+> **Ce projet (adaptation locale)** : aujourd'hui l'appli est publiée en **web** (Cloudflare) via un workflow automatique déclenché par chaque push sur `main` (voir docs/archives/CHANTIER.md). La publication sur les stores n'est pas encore en place. Ne jamais créer de compte, de clé de signature ou de soumission store sans accord explicite du propriétaire.
 
 
 # Release and store shipping

@@ -592,7 +592,7 @@ PF.terrain={
     for(let i=la.length;i<tot;i++)c.arrive(.15+.05*(i-la.length));c.entre();if(o.plus)c.venir(.15+.05*Math.max(0,tot-la.length));
     if(b.m!=='air')c.pose(0,REPOS);b.pret=c.t+(was===m?.2:1.1)}}
   if(o.tond)c.tond=c.tond&&!c.tond.part?c.tond:{d:TONTE.heure(Date.now()/1000)};else if(c.tond)c.tond.part=1;
-  c.arcT=o.trace||1;if(o.trace&&c.arc>o.trace)c.arc=0;
+  c.arcT=o.trace||1;if(o.trace&&c.arc>o.trace+.01)c.arc=0;
   c.cp=m==='cercle'&&!!o.coach;
   c.traitS.t=o.trait===undefined?1:o.trait;c.vueLarge=o.large||0;c.balle=o.balle===undefined?1:o.balle;c.mes=.9},
 
@@ -736,7 +736,7 @@ PF.terrain={
   if(c.mes>0){c.mes-=dt;c.mesure()}
   c.tjS.t=c.taille();c.Tj=c.tjS.step(dt);c.traitS.step(dt);
   c.trou=lerp(c.trou===undefined?1:c.trou,c.trouT===0?0:1,Math.min(1,dt*4));
-  if(c.arc<c.arcT)c.arc=Math.min(c.arcT,c.arc+dt*(c.traceur?(c.traceur.vite?.32:.19):.9));else if(c.traceur&&c.arcT<.98)c.arc=c.arcT=Math.min(.9,c.arcT+dt*.0016);
+  if(c.arc<c.arcT)c.arc=Math.min(c.arcT,c.arc+dt*(c.traceur?(c.traceur.vite?.32:Math.min(.19,.004+1.6*(c.arcT-c.arc))):.9)); /* le traceur rejoint en douceur l'endroit où en est la semaine */
   c.places.forEach(p=>{p.a+=clamp((p.ta-p.a)*5,-.68,.68)*dt});
   if(c.mode==='horloge')c.horloge(dt);
   c.secou=(c.secou||0)*Math.exp(-5.5*dt);if(c.onde){c.onde.r+=dt*24;c.onde.f*=Math.exp(-2.1*dt);if(c.onde.f<.01)c.onde=null}

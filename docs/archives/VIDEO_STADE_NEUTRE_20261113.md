@@ -22,3 +22,5 @@
 - L'original AS Grinta, sa base et ses médias n'ont jamais été modifiés ; aucune opération Supabase.
 
 **La PR ne vaut pas un déploiement : ses MP4 ne seront utilisés par l'application que si la PR est fusionnée et publiée.**
+
+> Note du 28/12/2026 : les images et scripts cités ici ont été effacés lors du grand tri ; ils restent dans l'historique Git.

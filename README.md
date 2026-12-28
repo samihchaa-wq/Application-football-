@@ -100,10 +100,10 @@ config/       valeurs publiques de configuration de production
 Chaque modification passe par une pull request et des contrôles automatiques :
 
 - formatage, analyse statique stricte (aucun avertissement toléré), plus de
-  1 300 tests Flutter, plancher de couverture de tests, build web et budget
+  2 400 tests Flutter, plancher de couverture de tests, build web et budget
   de poids de l’application ;
 - base de test installée dans un environnement isolé (jamais la production),
-  environ 180 fichiers de tests pgTAP (règles métier, cloisonnement entre clubs
+  près de 300 fichiers de tests pgTAP (règles métier, cloisonnement entre clubs
   et droits d’accès) et lint SQL ;
 - test de charge sur base éphémère (200 clubs, 6 000 comptes, 50 connexions
   simultanées) : lectures, saisies de score simultanées, durée des tâches
@@ -165,6 +165,7 @@ pour ignorer un écart observé directement en production.
 Références à maintenir à jour :
 
 - `docs/regles-metier.md` — fonctionnement détaillé de chaque module ;
+- `docs/regles-techniques.md` — pièges déjà rencontrés et règles qui les évitent ;
 - `docs/NOTIFICATIONS_V2.md` — contrat des notifications ;
 - `docs/MATCH_WEATHER.md` — météo du prochain match ;
 - `docs/business-security-matrix.md` — invariants de sécurité métier ;
@@ -176,8 +177,9 @@ Références à maintenir à jour :
 - `docs/repository-protection.md` — protections GitHub ;
 - `docs/ui-foundations.md` — fondations UI.
 
-Pilotage et lancement : `docs/HANDOFF.md`, `docs/CHANTIER.md`,
-`docs/COMMERCIAL_LAUNCH_CHECKLIST.md`, `docs/MISE_EN_LIGNE.md`.
+Pilotage : `docs/HANDOFF.md` (état et suite), `docs/INDEX.md` (sommaire),
+`docs/MISE_EN_LIGNE.md`. Les plans et stratégies de lancement sont dans
+`docs/archives/`.
 
 `docs/changes/` rassemble les notes de décision et de correctif rédigées au
 fil des évolutions marquantes ; `CHANGELOG.md` retrace les versions. Les
