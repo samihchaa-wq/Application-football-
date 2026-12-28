@@ -330,6 +330,11 @@ bool nuitAnneeEvidente(DateTime d) {
   return d.year == ici.year || (dans >= 0 && dans < 240);
 }
 
+/// Ce qui s'ouvre avant un match, et quand. [heure] : « 12h00 ».
+String nuitOuverture(DateTime d, String heure, {required bool pronos}) =>
+    '${pronos ? 'Les présences et les pronos' : 'Les présences'} ouvrent le '
+    '${nuitJourDeMatch(d)} à\u00A0$heure';
+
 /// Le jour d'un match, sans son année s'il est à moins de six mois : en janvier,
 /// celui de décembre se comprend tout seul.
 String nuitJourDeMatch(DateTime d, {DateTime? maintenant}) {

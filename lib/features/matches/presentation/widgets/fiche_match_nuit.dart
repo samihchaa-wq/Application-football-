@@ -6,6 +6,7 @@ import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/match_window.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/feature_flags/presentation/feature_flags_controller.dart';
 import 'package:petit_filet/features/matches/data/match_info_repository.dart';
 import 'package:petit_filet/features/sports_management/presentation/match_availability_provider.dart';
@@ -420,8 +421,15 @@ class MaReponseNuit extends ConsumerWidget {
                 ),
                 Expanded(
                   child: Text(
-                    'Ouverture le ${nuitJourDeMatch(ouverture.toClub())} '
-                    'à ${AppFormats.time(ouverture)}',
+                    nuitOuverture(
+                      ouverture.toClub(),
+                      AppFormats.time(ouverture),
+                      pronos: !info.isInternal &&
+                          (ref.watch(
+                                clubModuleStateProvider(ClubModule.predictions),
+                              ) ??
+                              true),
+                    ),
                     style: NuitTexte.texte,
                   ),
                 ),
