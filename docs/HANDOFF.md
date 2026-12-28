@@ -9,6 +9,12 @@
 - **Textes légaux** : pas d'e-mail aux membres, l'appli demande à chacun d'accepter à l'ouverture.
 - **Pelouse de l'accueil** (PR #665, fusionnée le 28 décembre) : le traceur avance à la vraie vitesse sur les sept jours avant l'ouverture et ferme le cercle quand la convocation part ; la date redevient nette dès que le téléphone suit. Essai : `test/web/pelouse_reste.cjs`. Mise en ligne pas encore vérifiée ici.
 
+## Essai « touche à tout » du 28 décembre (PR #667)
+
+- **Fait** : deux défauts corrigés avec leur essai (limite de l'effectif, ancien lien du direct). Détail : [résultats](essais/touche-a-tout-resultats.md).
+- **Attend Samih** : « Remettre le match », « Reprendre le Live », texte de la question « Mi-temps ». Photos avant / après montrées dans la conversation.
+- **Reste** : la liste « Pas essayé » de la même note.
+
 ## Ordre des étapes, décidé par Samih
 
 1. Essai complet sur « Démo 11 », au téléphone, par Samih. En cours.
