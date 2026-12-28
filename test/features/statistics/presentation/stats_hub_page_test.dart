@@ -498,7 +498,7 @@ void main() {
     for (final period in StatisticsPeriod.values) {
       repository.players[period] = [_player('Karim', played: 12, goals: 7)];
     }
-    await pumpStats(tester);
+    await pumpStats(tester, size: const Size(690, 1200));
 
     for (final label in ['Actuelle', 'Précédente', 'Toutes']) {
       expect(find.text(label), findsOneWidget);

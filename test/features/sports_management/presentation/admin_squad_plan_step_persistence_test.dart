@@ -117,7 +117,7 @@ void main() {
 
     Future<void> compose(WidgetTester tester) async {
       tester.view
-        ..physicalSize = const Size(900, 2400)
+        ..physicalSize = const Size(690, 2400)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       signals = StreamController<SharedDataChangeSignal?>.broadcast();
@@ -264,7 +264,7 @@ void main() {
 
     Future<void> open(WidgetTester tester) async {
       tester.view
-        ..physicalSize = const Size(900, 2400)
+        ..physicalSize = const Size(690, 2400)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       squad = _FakeSportWaitlistRepository(_convocations());
@@ -342,7 +342,7 @@ void main() {
 
     Future<void> open(WidgetTester tester) async {
       tester.view
-        ..physicalSize = const Size(900, 2400)
+        ..physicalSize = const Size(690, 2400)
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       signals = StreamController<SharedDataChangeSignal?>.broadcast();

@@ -59,7 +59,7 @@ void main() {
   // l'administrateur ne pourrait plus créer de match.
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('statistiques coupées, $screen : le calendrier reste ouvert',
         (tester) async {
@@ -104,7 +104,7 @@ void main() {
   for (final (screen, size, stats) in const [
     ('téléphone', Size(390, 844), 'Stats'),
     ('téléphone en largeur', Size(667, 375), 'Statistiques'),
-    ('ordinateur', Size(1280, 800), 'Statistiques'),
+    ('ordinateur', Size(1280, 800), 'Stats'),
   ]) {
     testWidgets('$screen : un lecteur d’écran trouve le menu et la page',
         (tester) async {
