@@ -39,7 +39,7 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
     if (!force && keepsRestoredIdentity()) return;
     ClubIdentityCache.restoredUserId = null;
     ClubIdentity.reset();
-    if (!gardeDesign) NouveauDesign.regle(actif: false);
+    if (!gardeDesign) NouveauDesign.regle(actif: NouveauDesign.auDepart);
     AppTheme.resetClubColors();
     ClubKits.reset();
     ClubTime.reset();
