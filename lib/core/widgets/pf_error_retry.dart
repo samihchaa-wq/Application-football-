@@ -23,7 +23,7 @@ class PfErrorRetry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PfEmptyState(
-      icon: NouveauDesign.actif ? NuitIcones.sansReseau : Icons.error_outlined,
+      icon: NuitIcones.sansReseau,
       title: title,
       message: message,
       compact: compact,

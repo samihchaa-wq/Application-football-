@@ -54,24 +54,6 @@ class PfDialogue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!NouveauDesign.actif) {
-      return AlertDialog(
-        icon: icon,
-        title: title,
-        content: content,
-        actions: actions,
-        scrollable: scrollable,
-        insetPadding: insetPadding,
-        contentPadding: contentPadding,
-        titlePadding: titlePadding,
-        actionsPadding: actionsPadding,
-        actionsAlignment: actionsAlignment,
-        backgroundColor: backgroundColor,
-        shape: shape,
-        semanticLabel: semanticLabel,
-        constraints: constraints,
-      );
-    }
     final theme = Theme.of(context);
     // Un contenu qui défile lui-même garde sa place ; sinon tout défile.
     Widget? corps = content == null

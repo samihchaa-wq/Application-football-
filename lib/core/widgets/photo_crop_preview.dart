@@ -60,14 +60,7 @@ Future<Uint8List?> cropProfilePhoto(
         requireTransparent: requireTransparent,
         surMode: surMode,
       );
-  return NouveauDesign.actif
-      // Glisser déplace l'image, pas la feuille.
-      ? nuitFeuilleLibre(context, contenu: cadre, glisse: false)
-      : showDialog<Uint8List?>(
-          context: context,
-          barrierDismissible: false,
-          builder: cadre,
-        );
+  return nuitFeuilleLibre(context, contenu: cadre, glisse: false);
 }
 
 class _PhotoCropDialog extends StatefulWidget {
@@ -449,112 +442,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return PopScope(canPop: !_busy, child: _nuit());
-    }
-    final screen = MediaQuery.sizeOf(context);
-    // Fenêtre compacte, sans panneaux d'explications ni aperçu secondaire.
-    final dialogWidth = math.min(screen.width - 32, 520.0);
-    return Dialog(
-      backgroundColor: _background,
-      insetPadding: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: _outline),
-      ),
-      child: SizedBox(
-        width: dialogWidth,
-        height: math.min(screen.height - 32, dialogWidth * 1.36 + 210),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 12),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.checkroom_outlined,
-                    size: 27,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.title == 'Recadrer la photo'
-                          ? 'Ajouter la photo du joueur'
-                          : widget.title,
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: dialogWidth < 400 ? 18 : 23,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Fermer',
-                    onPressed:
-                        _busy ? null : () => Navigator.pop(context, null),
-                    icon: const Icon(Icons.close, color: Colors.white),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(color: _outline, height: 1),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(14),
-                child: _imageError == null
-                    ? _mainPreview()
-                    : Text(
-                        _imageError!,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-              ),
-            ),
-            const Divider(color: _outline, height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed:
-                          _busy ? null : () => Navigator.pop(context, null),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: const BorderSide(color: _outline),
-                      ),
-                      child: const Text('Annuler'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      onPressed: !_ready || _busy ? null : _confirm,
-                      icon: _busy
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.black,
-                              ),
-                            )
-                          : const Icon(Icons.check_circle_outlined),
-                      label: Text(widget.confirmLabel),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFE3B45E),
-                        foregroundColor: const Color(0xFF101723),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return PopScope(canPop: !_busy, child: _nuit());
   }
 }

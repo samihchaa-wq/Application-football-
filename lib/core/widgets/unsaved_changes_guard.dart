@@ -34,13 +34,11 @@ Future<bool> confirmDiscardChanges(
 
 /// La même, quand on modifie ce qui existe déjà : le nouveau design parle alors
 /// de changements.
-Future<bool> confirmDiscardEdits(BuildContext context) => NouveauDesign.actif
-    ? confirmDiscardChanges(
-        context,
-        message: 'Tes changements seront perdus.',
-        reste: 'Rester',
-      )
-    : confirmDiscardChanges(context);
+Future<bool> confirmDiscardEdits(BuildContext context) => confirmDiscardChanges(
+      context,
+      message: 'Tes changements seront perdus.',
+      reste: 'Rester',
+    );
 
 final _guards = <_UnsavedChangesGuardState>{};
 

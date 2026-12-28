@@ -29,12 +29,6 @@ class _MessagesNuitState extends ScaffoldMessengerState {
     SnackBar snackBar, {
     AnimationStyle? snackBarAnimationStyle,
   }) {
-    if (!NouveauDesign.actif) {
-      return super.showSnackBar(
-        snackBar,
-        snackBarAnimationStyle: snackBarAnimationStyle,
-      );
-    }
     final message = _Message(snackBar);
     final suivi = super.showSnackBar(
       _Muet(message),

@@ -150,9 +150,7 @@ Future<T?> nuitFeuilleLibre<T>(
 
 /// La même fenêtre dans les deux designs : une feuille dans le nouveau.
 Future<T?> nuitFenetre<T>(BuildContext context, WidgetBuilder contenu) =>
-    NouveauDesign.actif
-        ? nuitFeuilleLibre<T>(context, contenu: contenu)
-        : showDialog<T>(context: context, builder: contenu);
+    nuitFeuilleLibre<T>(context, contenu: contenu);
 
 /// Une feuille du match, souvent longue : le titre et sa croix restent en haut,
 /// le reste défile dessous. [annule] : un mot à la place de la croix. [bords] :

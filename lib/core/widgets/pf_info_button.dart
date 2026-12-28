@@ -18,7 +18,7 @@ class PfInfoButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         tooltip: 'Informations : $title',
         icon: Icon(
-          NouveauDesign.actif ? NuitIcones.info : Icons.info_outlined,
+          NuitIcones.info,
           size: 20,
         ),
         onPressed: () => showDialog<void>(

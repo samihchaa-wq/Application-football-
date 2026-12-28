@@ -39,62 +39,18 @@ class PfSwitchTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Row(
-        children: [
-          Expanded(
-            child: NuitInterrupteur(
-              texte: label,
-              aide: help,
-              valeur: value,
-              onChange: onChanged,
-            ),
+    return Row(
+      children: [
+        Expanded(
+          child: NuitInterrupteur(
+            texte: label,
+            aide: help,
+            valeur: value,
+            onChange: onChanged,
           ),
-          if (trailingInfo != null) trailingInfo!,
-        ],
-      );
-    }
-    final theme = Theme.of(context);
-    final enabled = onChanged != null;
-    final titleStyle = theme.listTileTheme.titleTextStyle ??
-        theme.textTheme.bodyLarge ??
-        const TextStyle();
-    return InkWell(
-      // La ligne entière bascule au toucher, comme avant ; l'action est
-      // portée par l'interrupteur dans l'arbre d'accessibilité.
-      excludeFromSemantics: true,
-      canRequestFocus: false,
-      onTap: enabled ? () => onChanged!(!value) : null,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Row(
-          children: [
-            Expanded(
-              // Le libellé est annoncé par l'interrupteur : pas de doublon.
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExcludeSemantics(
-                    child: Text(
-                      label,
-                      style: enabled
-                          ? titleStyle
-                          : titleStyle.copyWith(color: theme.disabledColor),
-                    ),
-                  ),
-                  if (help != null) ExcludeSemantics(child: help!),
-                ],
-              ),
-            ),
-            if (trailingInfo != null) trailingInfo!,
-            Semantics(
-              label: label,
-              hint: hint,
-              child: Switch.adaptive(value: value, onChanged: onChanged),
-            ),
-          ],
         ),
-      ),
+        if (trailingInfo != null) trailingInfo!,
+      ],
     );
   }
 }

@@ -40,8 +40,7 @@ abstract final class PfButtonStyles {
   /// plus clair et plus rose que le rouge de la marque, la distingue d'un
   /// « Confirmer » ordinaire dans une même fenêtre.
   /// Dans le nouveau design, un seul rouge : celui de tous les boutons.
-  static ButtonStyle get danger =>
-      NouveauDesign.actif ? const ButtonStyle() : solid(AppTheme.error);
+  static ButtonStyle get danger => const ButtonStyle();
 
   /// « Présent » choisi.
   static ButtonStyle get success => solid(AppTheme.success);

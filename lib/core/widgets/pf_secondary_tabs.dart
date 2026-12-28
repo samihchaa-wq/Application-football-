@@ -34,47 +34,22 @@ class PfSecondaryTabs<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Padding(
-        padding: padding ??
-            const EdgeInsets.fromLTRB(
-              NuitMesures.espace,
-              0,
-              NuitMesures.espace,
-              NuitMesures.espace,
-            ),
-        child: NuitOnglets<T>.libre(
-          choix: [
-            for (final s in segments)
-              (s.value, s.label ?? s.icon ?? const SizedBox.shrink()),
-          ],
-          valeur: selected.firstOrNull,
-          onChange: (v) => onSelectionChanged({v}),
-          dedans: subtle,
-        ),
-      );
-    }
     return Padding(
       padding: padding ??
           const EdgeInsets.fromLTRB(
-            AppSpacing.screenGutter,
-            2,
-            AppSpacing.screenGutter,
-            AppSpacing.sectionGap,
+            NuitMesures.espace,
+            0,
+            NuitMesures.espace,
+            NuitMesures.espace,
           ),
-      child: Row(
-        children: [
-          for (var i = 0; i < segments.length; i++) ...[
-            if (i > 0) const SizedBox(width: AppSpacing.contentGap),
-            Expanded(
-                child: _Pill(
-              segment: segments[i],
-              isSelected: selected.contains(segments[i].value),
-              subtle: subtle,
-              onTap: () => onSelectionChanged({segments[i].value}),
-            )),
-          ],
+      child: NuitOnglets<T>.libre(
+        choix: [
+          for (final s in segments)
+            (s.value, s.label ?? s.icon ?? const SizedBox.shrink()),
         ],
+        valeur: selected.firstOrNull,
+        onChange: (v) => onSelectionChanged({v}),
+        dedans: subtle,
       ),
     );
   }

@@ -33,52 +33,29 @@ class _ConnectionLostBannerState extends State<ConnectionLostBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return Material(
-        color: NuitCouleurs.sol,
-        child: SafeArea(
-          bottom: false,
-          child: NuitAvis(
-            dehors: const EdgeInsets.fromLTRB(
-              NuitMesures.espace,
-              NuitMesures.espace,
-              NuitMesures.espace,
-              0,
-            ),
-            icone: NuitIcones.sansReseau,
-            titre: 'Connexion perdue',
-            texte: _stillLost
-                ? 'Toujours pas de réseau. Tout se rechargera à son retour.'
-                : 'Les données affichées peuvent être obsolètes.',
-            bouton: NuitBouton.noir(
-              _checking ? 'Essai…' : 'Réessayer',
-              large: false,
-              haut: 46,
-              marge: 17,
-              occupe: _checking,
-              onTap: _retry,
-            ),
-          ),
-        ),
-      );
-    }
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: NuitCouleurs.sol,
       child: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: PfStatusBanner(
-            title: 'Connexion perdue',
-            message: _stillLost
-                ? 'Toujours pas de réseau. Tout se rechargera à son retour.'
-                : 'Les données affichées peuvent être obsolètes.',
-            tone: PfStatusTone.warning,
-            compact: true,
-            action: TextButton(
-              onPressed: _checking ? null : _retry,
-              child: Text(_checking ? 'Essai…' : 'Réessayer'),
-            ),
+        child: NuitAvis(
+          dehors: const EdgeInsets.fromLTRB(
+            NuitMesures.espace,
+            NuitMesures.espace,
+            NuitMesures.espace,
+            0,
+          ),
+          icone: NuitIcones.sansReseau,
+          titre: 'Connexion perdue',
+          texte: _stillLost
+              ? 'Toujours pas de réseau. Tout se rechargera à son retour.'
+              : 'Les données affichées peuvent être obsolètes.',
+          bouton: NuitBouton.noir(
+            _checking ? 'Essai…' : 'Réessayer',
+            large: false,
+            haut: 46,
+            marge: 17,
+            occupe: _checking,
+            onTap: _retry,
           ),
         ),
       ),
