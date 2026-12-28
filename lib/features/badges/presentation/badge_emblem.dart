@@ -4,7 +4,6 @@ import 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 import 'package:petit_filet/features/badges/presentation/badge_emblem_body.dart';
 import 'package:petit_filet/features/badges/presentation/starry_badge_background.dart';
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 export 'package:petit_filet/features/badges/presentation/badge_descriptor.dart';
 

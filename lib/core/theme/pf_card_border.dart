@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 /// Contour et fond travaillés des cartes « Nuit » : un dégradé de lumière
 /// qui part du coin haut-gauche, un liseré lumineux en haut, et un très

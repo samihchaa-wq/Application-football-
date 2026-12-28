@@ -1,7 +1,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_equilibre.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 

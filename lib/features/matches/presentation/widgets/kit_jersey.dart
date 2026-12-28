@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/kit_pattern_paint.dart';
 import 'package:flutter/material.dart';
 

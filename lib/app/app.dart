@@ -10,7 +10,6 @@ import 'package:petit_filet/core/network/connectivity_service.dart';
 import 'package:petit_filet/core/push/push_client.dart';
 import 'package:petit_filet/core/sync/resume_refresh_policy.dart';
 import 'package:petit_filet/core/sync/shared_data_sync.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/pf_accessibility_scope.dart';
@@ -48,7 +47,6 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
     WidgetsBinding.instance.addObserver(this);
     // Nouvelles couleurs de club : le thème est recalculé.
     AppTheme.colorsRevision.addListener(_onClubColorsChanged);
-    NouveauDesign.changements.addListener(_onClubColorsChanged);
     // Session restaurée au lancement ou nouvelle connexion : l'abonnement
     // aux notifications de cet appareil est recollé au compte connecté.
     ref.listenManual<bool>(
@@ -94,7 +92,6 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
   @override
   void dispose() {
     AppTheme.colorsRevision.removeListener(_onClubColorsChanged);
-    NouveauDesign.changements.removeListener(_onClubColorsChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -260,14 +257,12 @@ class _PetitFiletAppState extends ConsumerState<PetitFiletApp>
                             ClubIdentity.revision,
                             ClubRules.revision,
                             AppTheme.colorsRevision,
-                            NouveauDesign.changements,
                           ]),
                           builder: (context, _) => KeyedSubtree(
                             key: ValueKey(
                               'club-identity-${ClubIdentity.revision.value}-'
                               '${ClubRules.revision.value}-'
-                              '${AppTheme.colorsRevision.value}-'
-                              '${NouveauDesign.actif}',
+                              '${AppTheme.colorsRevision.value}',
                             ),
                             child: child ?? const SizedBox.shrink(),
                           ),

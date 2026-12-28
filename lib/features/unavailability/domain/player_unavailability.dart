@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';

@@ -9,7 +9,6 @@ import 'package:petit_filet/app/router/fiche_match_differee.dart';
 import 'package:petit_filet/app/router/initial_app_location.dart';
 import 'package:petit_filet/app/router/not_found_page.dart';
 import 'package:petit_filet/app/shell/app_shell.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';

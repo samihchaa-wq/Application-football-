@@ -1,4 +1,3 @@
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';

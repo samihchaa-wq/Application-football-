@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 
 /// Styles de boutons pleins à couleur propre.
 ///

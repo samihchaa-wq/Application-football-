@@ -1,5 +1,4 @@
 import 'package:petit_filet/core/nuit/nuit_style.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/nuit/nuit_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';

@@ -1,7 +1,6 @@
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 
 /// Demande « Quitter sans enregistrer ? ». Vrai si la personne veut quitter.
