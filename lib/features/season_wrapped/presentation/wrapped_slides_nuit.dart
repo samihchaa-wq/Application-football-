@@ -203,14 +203,19 @@ class _PhotosNuit extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) {
           final l = c.maxWidth;
+          // De l'air entre deux portraits : les épaules remplissent leur
+          // carré, collées elles ne faisaient qu'un bloc.
+          const ecart = 20.0;
           final t = switch (gens.length) {
             1 => math.min(seule, l),
-            2 => math.min(l / 2, 176.0),
-            _ => math.min(l / 3, 130.0),
+            2 => math.min((l - ecart) / 2, 168.0),
+            _ => math.min((l - 2 * ecart) / 3, 124.0),
           }
               .floorToDouble();
           return Wrap(
             alignment: WrapAlignment.center,
+            spacing: ecart,
+            runSpacing: 8,
             children: [
               for (final g in gens)
                 PlayerAvatar(

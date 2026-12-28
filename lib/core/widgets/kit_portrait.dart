@@ -239,6 +239,10 @@ class PortraitJerseyPainter extends CustomPainter {
     final luma = this.luma;
     final collar = this.collar;
     if (luma != null && collar != null) {
+      // Bords francs sur les côtés : lissés, l'aplat et la découpe ne
+      // couvraient qu'une partie de la colonne du bord, qui gardait alors un
+      // reste de couleur — un trait vertical de chaque côté du portrait.
+      canvas.clipRect(area, doAntiAlias: false);
       canvas.saveLayer(area, Paint());
       // L'aplat démarre un peu sous le haut de la zone, là où le modèle est
       // encore transparent (ses premiers 3,3 % le sont). Peint depuis le bord
@@ -247,7 +251,9 @@ class PortraitJerseyPainter extends CustomPainter {
       // alors qu'une partie de cette rangée.
       canvas.drawRect(
         Rect.fromLTRB(0, _PortraitGeometry.jerseyTop + .02, 1, 1),
-        Paint()..color = _lifted(body),
+        Paint()
+          ..color = _lifted(body)
+          ..isAntiAlias = false,
       );
       paintKitPattern(
         canvas,
@@ -279,6 +285,7 @@ class PortraitJerseyPainter extends CustomPainter {
         area,
         Paint()
           ..blendMode = BlendMode.dstIn
+          ..isAntiAlias = false
           ..filterQuality = FilterQuality.medium,
       );
       canvas.restore();
