@@ -11,12 +11,18 @@ const lent=()=>c.tond&&!c.tond.vite&&c.tondS===1&&Math.abs(c.V.ya.x-c.V.ya.t)<.0
 const montre=()=>visible&&hote&&hote.isConnected&&!document.hidden;
 function loop(t){raf=0;if(!c||!montre())return;if(lent()&&t-last<28){mesurer(t);suite();return}
   const dt=Math.min(.034,Math.max(.001,(t-last)/1000));last=t;try{c.step(dt);c.draw()}catch(e){panne(e);return}mesurer(t);suite()}
-/* si l'appareil peine, on allège le dessin d'un cran ; si ça ne change rien, on revient au cran d'avant */
-let me={t:0,n:0,l:0,av:0,fini:0};
+/* si l'appareil peine, on allège le dessin d'un cran ; si ça ne change rien, on revient au cran d'avant.
+   Un ralenti passager (l'appli qui démarre) ne doit pas le laisser flou : dès que tout va bien quelques secondes, on remonte d'un cran.
+   Si la gêne revient, on redescend et on n'essaie plus */
+let me={};
+const mesure0=()=>{me={t:0,n:0,l:0,av:0,fini:0,bien:0,essai:0,bute:0,deb:performance.now()}};mesure0();
+const cran=n=>{PF.trois.finesse(n,c);try{c.draw()}catch(e){panne(e)}};
 function mesurer(t){
-  const d=t-me.l;me.l=t;if(me.fini||d>250||d<=0){me.t=me.n=0;return}me.t+=d;if(++me.n<50)return;const m=me.t/me.n,Q=PF.trois;me.t=me.n=0;
-  if(me.av&&m>me.av*.86&&m<45){Q.finesse(Q.niveau-1,c);me.fini=1;return}
-  if(m>24&&Q.niveau<3){me.av=m;Q.finesse(Q.niveau+1,c)}else me.av=0}
+  const d=t-me.l;me.l=t;if(d>250||d<=0||t-me.deb<2500){me.t=me.n=0;return}me.t+=d;if(++me.n<50)return;const m=me.t/me.n,n=PF.trois.niveau;me.t=me.n=0;
+  if(me.essai){const pire=m>24&&m>me.essai*1.15;me.essai=0;if(pire){me.bute=1;cran(n+1);return}}
+  if(me.av&&m>me.av*.86&&m<45){me.av=0;me.fini=1;cran(n-1);return}
+  if(m>24&&n<3&&!me.fini){me.av=m;me.bien=0;cran(n+1);return}
+  me.av=0;if(n&&!me.bute&&m<36){if(++me.bien>3){me.bien=0;me.essai=m;cran(n-1)}}else me.bien=0}
 function suite(){if(PF.still)return;clearTimeout(garde);raf=requestAnimationFrame(loop);garde=setTimeout(()=>{cancelAnimationFrame(raf);raf=0;if(c&&montre())loop(performance.now())},400)}
 /* pendant le passage vers la fiche du match : une seule image, sans la date quand c'est elle qui voyage */
 let gele=0;
@@ -93,7 +99,7 @@ function applique(e,doux){
   c.mes=.9}
 
 function monter(){
-  arret();me={t:0,n:0,l:0,av:0,fini:0};nomme=null;
+  arret();mesure0();nomme=null;
   hote.replaceChildren();const e=E;E=null;
   c=Object.create(T);c.W=e.w;c.H=e.h;c.kit=tenue(e.kit);cadre(e);
   c.cv=PF.trois.monter(c);c.cv.style.cssText=`position:absolute;left:0;top:0;width:100%;height:${c.H}px;display:block;pointer-events:none`;hote.append(c.cv);bulle();

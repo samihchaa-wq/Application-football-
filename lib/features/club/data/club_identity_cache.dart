@@ -40,7 +40,7 @@ abstract final class ClubIdentityCache {
       ClubKits.setClubColors();
       final logo = data['logo'];
       ClubIdentity.setLogoUrl(logo is String ? logo : null);
-      NouveauDesign.regle(actif: data['design'] == true);
+      NouveauDesign.regle(actif: data['design'] != false);
       restoredUserId = userId;
     } catch (_) {
       // Copie illisible : l'application démarre comme avant.

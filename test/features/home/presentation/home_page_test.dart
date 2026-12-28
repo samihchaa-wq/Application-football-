@@ -838,7 +838,8 @@ void main() {
       expect(find.text('Info'), findsOneWidget);
       expect(find.text('Compo'), findsNothing);
       expect(find.text('Présent'), findsNothing);
-      expect(find.textContaining('Ouverture le'), findsOneWidget);
+      expect(find.textContaining('Les présences et les pronos ouvrent le '),
+          findsOneWidget);
     });
 
     testWidgets('aucun match, et réseau coupé', (tester) async {

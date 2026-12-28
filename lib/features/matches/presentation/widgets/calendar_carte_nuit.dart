@@ -26,6 +26,11 @@ enum CalendarGenreNuit {
   inconnu(Color(0xFF1F2733), Color(0xFF364152), Color(0xFF151B24));
 
   const CalendarGenreNuit(this.fond, this.bandeau, this.pied);
+
+  /// Le trait entre le jour et l'heure : la même couleur, en clair.
+  Color get trait => this == championnat
+      ? const Color(0xFF55ACF5)
+      : Color.lerp(bandeau, Colors.white, .5)!;
   final Color fond;
   final Color bandeau;
   final Color pied;
@@ -53,6 +58,21 @@ class CalendarMesuresNuit {
 
   final double largeur;
   final TextScaler echelle;
+
+  /// La colonne de la date, à gauche de la carte, et l'espace qui la suit.
+  late final double colonne = 84 * echelle.scale(18) / 18;
+  static const ecart = 8.0;
+
+  /// Ce qu'il reste à la carte à droite de la date. Nul quand il en reste trop
+  /// peu (texte agrandi, tout petit téléphone) : la date passe dans la carte.
+  late final CalendarMesuresNuit? carte =
+      largeur - colonne - ecart < 240 * echelle.scale(18) / 18
+          ? null
+          : CalendarMesuresNuit(
+              largeur: largeur - colonne - ecart,
+              echelle: echelle,
+            );
+
   final _deja = <(String, TextStyle, double), (Size, double)>{};
 
   (Size, double) _mesure(String t, TextStyle s, double max) =>
@@ -97,8 +117,9 @@ class CalendarMesuresNuit {
   }
 }
 
-/// Un rendez-vous du calendrier : une seule bulle. En haut le jour, l'heure et
-/// le type ; au milieu qui joue ; dessous ce qu'on peut faire, puis l'adresse.
+/// Un rendez-vous du calendrier. À gauche, sa date ; à droite, le type en haut,
+/// qui joue au milieu, dessous ce qu'on peut faire, puis l'adresse. Quand la
+/// place manque, la date passe en haut de la carte.
 ///
 /// Le jour, les noms, l'adresse et ce qu'ouvre un appui viennent de [ligne],
 /// la même que dans l'ancien dessin.
@@ -130,12 +151,13 @@ class CalendarCarteNuit extends StatelessWidget {
 
   static final _fort = NuitTexte.texte.enFort;
   static final _nom = NuitTexte.texte.enDemi;
+  static final _date = _nom.copyWith(height: 24 / 18, color: Colors.white);
   static final _type =
       NuitTexte.petit.copyWith(height: 18 / 15, color: const Color(0xFFE6ECF8));
+  static final _typeSeul = _type.enDemi.copyWith(color: Colors.white);
   static final _vs = NuitTexte.petit.copyWith(color: Colors.white);
   static final _chiffres =
       NuitTexte.grand.copyWith(fontWeight: NuitTexte.fort, height: 27 / 24);
-  static final _mot = NuitTexte.petit.copyWith(height: 17 / 15);
   static final _annule = NuitTexte.texte.enDemi;
   static final _adresse = NuitTexte.petit.copyWith(
     color: const Color(0xFFDBE3EC),
@@ -155,6 +177,8 @@ class CalendarCarteNuit extends StatelessWidget {
   String get _buts => nousAGauche
       ? '${score!.$1} – ${score!.$2}'
       : '${score!.$2} – ${score!.$1}';
+
+  /// Lu par le lecteur d'écran ; à l'œil, la couleur du score suffit.
   String get _resultat => score!.$1 > score!.$2
       ? 'Victoire'
       : score!.$1 < score!.$2
@@ -186,8 +210,13 @@ class CalendarCarteNuit extends StatelessWidget {
 
   String get _quand => _heure.isEmpty ? _jour : '$_jour   $_heure';
 
-  double _hauteurBandeau(CalendarMesuresNuit m) {
+  double _hauteurBandeau(CalendarMesuresNuit m, {required bool dateAGauche}) {
     final l = _largeurBandeau(m);
+    if (dateAGauche) {
+      // « Match entre nous » se dit déjà au milieu.
+      if (type.isEmpty) return 0;
+      return math.max(34, 12 + m.hauteurDe(type, _typeSeul, l));
+    }
     return math.max(
       36,
       10 +
@@ -205,13 +234,22 @@ class CalendarCarteNuit extends StatelessWidget {
         Size(m.largeurDe(t, s), m.hauteurDe(t, s, double.infinity));
     if (ligne.strikeTitle) return t('Annulé', _annule);
     if (score == null) return t('VS', _vs);
-    final a = t(_buts, _chiffres);
-    final b = t(_resultat, _mot);
-    return Size(math.max(a.width, b.width), a.height + b.height);
+    return t(_buts, _chiffres);
   }
 
-  double _placeEquipe(CalendarMesuresNuit m) =>
-      (m.largeur - 28 - 24 - _milieu(m).width) / 2;
+  /// La place de chaque équipe : la moitié, sauf si l'une en veut plus et que
+  /// l'autre peut lui en laisser.
+  double _placeEquipe(CalendarMesuresNuit m, {required bool gauche}) {
+    final tout = m.largeur - 28 - 24 - _milieu(m).width;
+    double besoin(bool g) =>
+        m.largeurDe(g ? ligne.homeName! : ligne.awayName!, _nom) +
+        (_ecusson && g == nousAGauche ? 37 : 0);
+    final (moi, lui) = (besoin(gauche), besoin(!gauche));
+    final moitie = tout / 2;
+    if (moi > moitie && lui < moitie) return math.min(moi, tout - lui);
+    if (lui > moitie && moi < moitie) return math.max(moi, tout - lui);
+    return moitie;
+  }
 
   /// La largeur de notre écusson : il se serre quand notre nom est long, pour
   /// que le nom garde ses deux lignes.
@@ -227,7 +265,7 @@ class CalendarCarteNuit extends StatelessWidget {
       _ecusson && nous ? place - 9 - _largeurEcusson(m, place) : place;
 
   double _placeNom(CalendarMesuresNuit m, {required bool gauche}) =>
-      _reste(m, _placeEquipe(m), nous: gauche == nousAGauche);
+      _reste(m, _placeEquipe(m, gauche: gauche), nous: gauche == nousAGauche);
 
   /// Texte agrandi : les équipes l'une sous l'autre plutôt qu'un mot coupé.
   bool _empile(CalendarMesuresNuit m) =>
@@ -235,7 +273,11 @@ class CalendarCarteNuit extends StatelessWidget {
       m.motDe(ligne.awayName!, _nom) > _placeNom(m, gauche: false);
 
   double _placeSeul(CalendarMesuresNuit m) =>
-      m.largeur - 28 - (score == null ? 0 : 12 + m.largeurDe(_buts, _chiffres));
+      m.largeur -
+      28 -
+      (score == null ? 0 : 12 + m.largeurDe(_buts, _chiffres)) -
+      // Sans bandeau, le chevron est sur cette ligne.
+      (type.isEmpty && _ouvre ? 24 : 0);
 
   double _hauteurQui(CalendarMesuresNuit m) {
     double nom(String n, double l, bool nous) =>
@@ -278,35 +320,123 @@ class CalendarCarteNuit extends StatelessWidget {
   /// des centaines d'anciens matchs sans les construire.
   double hauteur(CalendarMesuresNuit m) {
     assert(action == null, 'Une réponse a sa propre hauteur.');
-    return _hauteurBandeau(m) + _hauteurQui(m) + _hauteurPied(m);
+    final droite = m.carte;
+    final c = droite ?? m;
+    final h = _hauteurBandeau(c, dateAGauche: droite != null) +
+        _hauteurQui(c) +
+        _hauteurPied(c);
+    return droite == null ? h : math.max(h, _hauteurDate(m));
   }
+
+  double get _hauteurTrait => _heure.isEmpty ? 0 : 19;
+
+  double _hauteurDate(CalendarMesuresNuit m) =>
+      16 +
+      _hauteurTrait +
+      m.hauteurDe('A', _date, double.infinity) * (_heure.isEmpty ? 2 : 3);
 
   // ---- le dessin ----
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, c) => _carte(
-          context,
-          CalendarMesuresNuit(
+        builder: (context, c) {
+          final m = CalendarMesuresNuit(
             largeur: c.maxWidth,
             echelle: MediaQuery.textScalerOf(context),
-          ),
-        ),
+          );
+          final droite = m.carte;
+          if (droite == null) return _carte(context, m, _hauteurQui(m));
+          // La carte n'est jamais plus basse que sa date.
+          final reste = _hauteurDate(m) -
+              _hauteurBandeau(droite, dateAGauche: true) -
+              _hauteurPied(droite);
+          final qui = _hauteurQui(droite);
+          return Stack(
+            children: [
+              Padding(
+                padding: EdgeInsets.only(
+                  left: m.colonne + CalendarMesuresNuit.ecart,
+                ),
+                child: _carte(
+                  context,
+                  droite,
+                  action == null ? math.max(qui, reste) : qui,
+                  dateAGauche: true,
+                ),
+              ),
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: m.colonne,
+                child: _colonneDate(),
+              ),
+            ],
+          );
+        },
       );
 
-  Widget _carte(BuildContext context, CalendarMesuresNuit m) {
+  /// « Jeudi / 7 janvier », un trait, « 20h30 ». Lue avec la carte.
+  Widget _colonneDate() {
+    final espace = _jour.indexOf(' ');
+    Widget mot(String t) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(t, style: _date, softWrap: false),
+        );
+    return ExcludeSemantics(
+      child: Material(
+        color: genre.bandeau,
+        borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: ligne.onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                mot(_jour.substring(0, espace)),
+                mot(_jour.substring(espace + 1)),
+                if (_heure.isNotEmpty) ...[
+                  Container(
+                    width: 42,
+                    height: 3,
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    color: genre.trait,
+                  ),
+                  mot(_heure),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _carte(
+    BuildContext context,
+    CalendarMesuresNuit m,
+    double hauteurQui, {
+    bool dateAGauche = false,
+  }) {
+    final hautBandeau = _hauteurBandeau(m, dateAGauche: dateAGauche);
     final haut = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: _hauteurBandeau(m), child: _bandeau(m)),
+        if (hautBandeau > 0)
+          SizedBox(
+            height: hautBandeau,
+            child: dateAGauche ? _bandeauType() : _bandeau(m),
+          ),
         SizedBox(
-          height: _hauteurQui(m),
+          height: hauteurQui,
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: NuitMesures.marge,
               vertical: 8,
             ),
-            child: _qui(m),
+            child: _qui(m, chevron: hautBandeau == 0),
           ),
         ),
       ],
@@ -320,12 +450,11 @@ class CalendarCarteNuit extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           MergeSemantics(
-            child: _ouvre
-                ? Semantics(
-                    button: true,
-                    child: InkWell(onTap: ligne.onTap, child: haut),
-                  )
-                : haut,
+            child: Semantics(
+              button: _ouvre ? true : null,
+              label: dateAGauche ? _quand : null,
+              child: _ouvre ? InkWell(onTap: ligne.onTap, child: haut) : haut,
+            ),
           ),
           if (action != null)
             Padding(
@@ -337,6 +466,25 @@ class CalendarCarteNuit extends StatelessWidget {
       ),
     );
   }
+
+  Widget _bandeauType() => Ink(
+        color: genre.bandeau,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: NuitMesures.marge,
+            right: _ouvre ? 8 : NuitMesures.marge,
+          ),
+          child: Row(
+            children: [
+              Expanded(child: Text(type, style: _typeSeul)),
+              if (_ouvre) ...[
+                const SizedBox(width: 4),
+                const Icon(NuitIcones.suiv, size: 20),
+              ],
+            ],
+          ),
+        ),
+      );
 
   Widget _bandeau(CalendarMesuresNuit m) => Ink(
         color: genre.bandeau,
@@ -391,16 +539,14 @@ class CalendarCarteNuit extends StatelessWidget {
       );
     }
     if (score == null) return Text('VS', style: _vs);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_buts, style: _chiffres.copyWith(color: _couleur)),
-        Text(_resultat, style: _mot.copyWith(color: _couleur)),
-      ],
+    return Text(
+      _buts,
+      semanticsLabel: '$_buts, $_resultat',
+      style: _chiffres.copyWith(color: _couleur),
     );
   }
 
-  Widget _qui(CalendarMesuresNuit m) {
+  Widget _qui(CalendarMesuresNuit m, {required bool chevron}) {
     final style = ligne.strikeTitle
         ? _nom.copyWith(
             color: NuitCouleurs.gris,
@@ -416,6 +562,10 @@ class CalendarCarteNuit extends StatelessWidget {
             const SizedBox(width: 12),
             Text(_buts, style: _chiffres),
           ],
+          if (chevron && _ouvre) ...[
+            const SizedBox(width: 4),
+            const Icon(NuitIcones.suiv, size: 20),
+          ],
         ],
       );
     }
@@ -423,7 +573,7 @@ class CalendarCarteNuit extends StatelessWidget {
     Widget equipe(String nom, {required bool gauche}) {
       final nous = _ecusson && gauche == nousAGauche;
       final droite = !gauche && !empile;
-      final large = empile ? m.largeur - 28 : _placeEquipe(m);
+      final large = empile ? m.largeur - 28 : _placeEquipe(m, gauche: gauche);
       final place = _reste(m, large, nous: nous);
       final ecusson = !nous
           ? const SizedBox.shrink()
@@ -436,8 +586,7 @@ class CalendarCarteNuit extends StatelessWidget {
               ),
             );
       return Row(
-        mainAxisAlignment:
-            droite ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           if (nous && !droite) ...[ecusson, const SizedBox(width: 9)],
           SizedBox(
@@ -445,7 +594,7 @@ class CalendarCarteNuit extends StatelessWidget {
             child: Text(
               nom,
               style: style,
-              textAlign: droite ? TextAlign.right : TextAlign.left,
+              textAlign: empile ? TextAlign.left : TextAlign.center,
             ),
           ),
           if (nous && droite) ...[const SizedBox(width: 9), ecusson],
@@ -470,11 +619,10 @@ class CalendarCarteNuit extends StatelessWidget {
     }
     return Row(
       children: [
-        Expanded(child: a),
-        const SizedBox(width: 12),
-        _entre(),
-        const SizedBox(width: 12),
-        Expanded(child: b),
+        a,
+        // Au milieu de ce qui reste entre les deux noms.
+        Expanded(child: Center(child: _entre())),
+        b,
       ],
     );
   }

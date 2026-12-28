@@ -309,6 +309,7 @@ class TerrainNuit extends StatelessWidget {
                     deux: noms[i]!.surDeuxLignes,
                     choisi: touche == i,
                     petit: petit,
+                    dore: equipe.onze[i]!.isMotm,
                     minutes: live?.minutes[equipe.onze[i]!.participantId],
                     couleur: live?.couleurs[equipe.onze[i]!.participantId],
                   ),
@@ -476,8 +477,8 @@ class TerrainNuit extends StatelessWidget {
       centre: centre,
       uneLigne: un,
       deuxLignes: deux,
-      buts: ReperesNuit.largeur(21, e.goals),
-      passes: ReperesNuit.largeur(28, e.assists),
+      buts: ReperesNuit.largeur(e.goals),
+      passes: ReperesNuit.largeur(e.assists),
       couronne: e.isMotm,
       passage: live?.passages[e.participantId] == null
           ? null
@@ -500,6 +501,7 @@ class NomSurPelouse extends StatelessWidget {
     this.couleur,
     this.seul = false,
     this.petit = false,
+    this.dore = false,
     super.key,
   });
 
@@ -516,6 +518,9 @@ class NomSurPelouse extends StatelessWidget {
 
   /// Sur le petit terrain du Live et du match terminé.
   final bool petit;
+
+  /// L'homme du match.
+  final bool dore;
 
   static Color fond(bool petit) =>
       petit ? NuitCouleurs.sol : const Color(0xD6091810);
@@ -549,7 +554,11 @@ class NomSurPelouse extends StatelessWidget {
         ),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: choisi ? NuitCouleurs.rouge : fond(petit),
+          color: choisi
+              ? NuitCouleurs.rouge
+              : dore
+                  ? NuitCouleurs.or
+                  : fond(petit),
           borderRadius: BorderRadius.circular(9),
         ),
         child: ExcludeSemantics(
@@ -564,7 +573,13 @@ class NomSurPelouse extends StatelessWidget {
             style: style(
               seul ? (deux ? 17 : 24) : (deux ? 16 : 19),
               petit,
-            ).copyWith(color: choisi ? null : couleur),
+            ).copyWith(
+              color: choisi
+                  ? null
+                  : dore
+                      ? NuitCouleurs.sol
+                      : couleur,
+            ),
           ),
         ),
       );

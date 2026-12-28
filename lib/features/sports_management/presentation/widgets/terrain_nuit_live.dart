@@ -554,7 +554,7 @@ class _BancGauche extends StatelessWidget {
           const Duration(milliseconds: 150),
         ),
         // La couronne de l'Homme du match dépasse au-dessus de sa photo.
-        padding: EdgeInsets.only(top: e.isMotm ? 20 : 7, bottom: 4),
+        padding: EdgeInsets.only(top: e.isMotm ? 15 : 7, bottom: 4),
         decoration: BoxDecoration(
           color: choisi ? NuitCouleurs.rouge : NuitCouleurs.rouge.withAlpha(0),
           borderRadius: BorderRadius.circular(18),
@@ -585,7 +585,6 @@ class _BancGauche extends StatelessWidget {
                         Offset(milieu, 20),
                         40,
                         tour: equipe._tour(e),
-                        banc: true,
                       ),
                       if (passage != null)
                         Positioned(

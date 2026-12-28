@@ -811,7 +811,17 @@ class _LigneDuTemps extends StatelessWidget {
                   Positioned(
                     left: x - 8,
                     top: -6,
-                    child: const DessinNuit.ballon(hauteur: 15),
+                    // Cerné de noir : le trait qu'il pousse est blanc aussi.
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: NuitCouleurs.sol,
+                        boxShadow: [
+                          BoxShadow(color: NuitCouleurs.sol, spreadRadius: 1.5),
+                        ],
+                      ),
+                      child: DessinNuit.ballon(hauteur: 15),
+                    ),
                   ),
                 ],
               );

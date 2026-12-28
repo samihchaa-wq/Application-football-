@@ -263,10 +263,11 @@ class _Prochain extends ConsumerWidget {
   /// Le direct se termine pendant qu'on le regarde.
   final VoidCallback surSifflet;
 
-  /// La semaine qui précède l'ouverture des réponses : le cercle se trace.
+  /// La semaine qui précède l'ouverture des réponses : le cercle se trace à la
+  /// vraie vitesse, et se ferme au moment où la convocation part.
   static double _trace(DateTime maintenant, DateTime ouverture) =>
       (1 - ouverture.difference(maintenant).inMinutes / (7 * 24 * 60))
-          .clamp(.06, .95);
+          .clamp(.06, 1);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -454,8 +455,12 @@ class _Prochain extends ConsumerWidget {
         if (!ouvert && effectifActif)
           _Creux(
             icone: NuitIcones.hourglass,
-            texte: 'Ouverture le ${nuitJourDeMatch(ouverture.toClub())} '
-                'à ${_heure(ouverture)}',
+            texte: nuitOuverture(
+              ouverture.toClub(),
+              _heure(ouverture),
+              pronos: !match.isInternal &&
+                  ref.watch(clubModuleEnabledProvider(ClubModule.predictions)),
+            ),
             reponse: true,
           ),
         if (repond)

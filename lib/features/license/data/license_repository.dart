@@ -1,11 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:petit_filet/core/network/fetch_all_rows.dart';
 import 'package:petit_filet/core/providers/supabase_provider.dart';
-import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Lecture et écriture des licences. Tout est réservé aux administrateurs du
+/// Les dépenses de la saison et qui les a payées. Tout est réservé aux administrateurs du
 /// club : le serveur refuse les autres comptes.
 class LicenseRepository {
   LicenseRepository(this._client);
@@ -42,11 +41,6 @@ class LicenseRepository {
   }
 
   Future<SeasonLicenses> fetchSeason(String seasonId) async {
-    final licenses = await _client
-        .from('season_player_licenses')
-        .select(
-            'season_player_id, license_paid, season_players!inner(season_id)')
-        .eq('season_players.season_id', seasonId);
     // Grand club : 100 joueurs et 10 dépenses font déjà 1 000 paiements.
     final payments = await fetchAllRows(
       () => _client
@@ -64,21 +58,7 @@ class LicenseRepository {
           .putIfAbsent(row['expense_id'].toString(), () => <String>{})
           .add(row['season_player_id'].toString());
     }
-    return SeasonLicenses(
-      licensePaid: {
-        for (final row in licenses)
-          if (row['license_paid'] == true) row['season_player_id'].toString(),
-      },
-      expensePaid: expensePaid,
-    );
-  }
-
-  Future<void> setLicensePaid(String playerId, bool paid) async {
-    await _client.from('season_player_licenses').upsert({
-      'season_player_id': playerId,
-      'license_paid': paid,
-      'updated_at': ServerClock.now().toUtc().toIso8601String(),
-    }, onConflict: 'season_player_id');
+    return SeasonLicenses(expensePaid: expensePaid);
   }
 
   Future<void> setExpensePaid(

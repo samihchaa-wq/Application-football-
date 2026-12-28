@@ -1,5 +1,9 @@
 begin;
 
+
+-- Ces essais partent de l'ancien design, où ces réglages comptent encore.
+alter table public.clubs alter column nouveau_design set default false;
+update public.clubs set nouveau_design = false where nouveau_design;
 -- Ancienne(s) RPC retirée(s) aux comptes connectés par la migration
 -- 20261125000000 (l'appli ne les appelle plus). Ce test exerce encore leur
 -- logique interne : le droit est rendu le temps du test, annulé au rollback.

@@ -5,3 +5,5 @@
 - Bandeau de notifications : boutons sous le texte (moins haut sur ordinateur).
 - Vérifié : analyse du code propre, tous les tests verts, captures réelles (serveur local, comptes de démo) téléphone + ordinateur dans docs/archives/captures/.
 - Non vérifié : essai sur vrai téléphone ; écrans rares (mode live, compositions en édition) revus seulement par le code ; composition passée de démo entassée au centre (données de démo).
+
+> Note du 28/12/2026 : les images et scripts cités ici ont été effacés lors du grand tri ; ils restent dans l'historique Git.

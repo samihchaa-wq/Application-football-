@@ -221,7 +221,7 @@ class _CalendarSubscriptionTileState
   Future<void> _nuitChoix(Uri httpsUri) async {
     final action = await nuitFeuille<Future<void> Function()>(
       context,
-      titre: 'S’abonner au calendrier',
+      titre: 'Synchroniser mon calendrier',
       contenu: (context) {
         Widget ligne(
           String nom,

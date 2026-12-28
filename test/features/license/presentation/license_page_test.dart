@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide LicensePage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/core/nuit/nouveau_design.dart';
 import 'package:petit_filet/features/license/data/license_repository.dart';
 import 'package:petit_filet/features/license/domain/license_models.dart';
 import 'package:petit_filet/features/license/presentation/license_page.dart';
@@ -24,7 +25,6 @@ class _MemoryLicenseRepository implements LicenseRepository {
   final expenses = <LicenseExpense>[
     const LicenseExpense(id: 'e1', label: 'Survêtement'),
   ];
-  final licensePaid = <String>{'p1'};
   final expensePaid = <String, Set<String>>{
     'e1': {'p1'},
   };
@@ -41,20 +41,11 @@ class _MemoryLicenseRepository implements LicenseRepository {
 
   @override
   Future<SeasonLicenses> fetchSeason(String seasonId) async => SeasonLicenses(
-        licensePaid: Set.of(licensePaid),
         expensePaid: {
           for (final entry in expensePaid.entries)
             entry.key: Set.of(entry.value),
         },
       );
-
-  @override
-  Future<void> setLicensePaid(String playerId, bool paid) async {
-    calls.add('licence $playerId $paid');
-    final error = failure;
-    if (error != null) throw error;
-    paid ? licensePaid.add(playerId) : licensePaid.remove(playerId);
-  }
 
   @override
   Future<void> setExpensePaid(
@@ -63,6 +54,8 @@ class _MemoryLicenseRepository implements LicenseRepository {
     bool paid,
   ) async {
     calls.add('dépense $expenseId $playerId $paid');
+    final error = failure;
+    if (error != null) throw error;
     final set = expensePaid.putIfAbsent(expenseId, () => <String>{});
     paid ? set.add(playerId) : set.remove(playerId);
   }
@@ -84,8 +77,10 @@ class _MemoryLicenseRepository implements LicenseRepository {
 Future<_MemoryLicenseRepository> _pump(
   WidgetTester tester, {
   String? seasonId = 'season-1',
+  bool depenses = true,
 }) async {
   final repository = _MemoryLicenseRepository();
+  if (!depenses) repository.expenses.clear();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -111,7 +106,8 @@ void main() {
       (tester) async {
     final repository = await _pump(tester);
 
-    expect(find.text('Licences payées : 1 / 2'), findsOneWidget);
+    // La licence n'est plus posée d'avance : le club l'ajoute s'il la veut.
+    expect(find.textContaining('Licence'), findsNothing);
     expect(find.text('Survêtement : 1 / 2'), findsOneWidget);
     expect(repository.expenseSeasons.toSet(), {'season-1'},
         reason: 'les dépenses lues sont celles de la saison ouverte');
@@ -136,19 +132,29 @@ void main() {
     expect(find.text('Zoé Test'), findsOneWidget);
   });
 
-  testWidgets('cocher la licence l’enregistre et met le résumé à jour',
+  testWidgets('sans dépense, la page le dit et permet d’en ajouter une',
       (tester) async {
-    final repository = await _pump(tester);
+    for (final nuit in [false, true]) {
+      NouveauDesign.regle(actif: nuit);
+      addTearDown(() => NouveauDesign.regle(actif: false));
+      await tester.pumpWidget(const SizedBox());
+      final repository = await _pump(tester, depenses: false);
 
-    final zoeLicence = find.descendant(
-      of: find.byKey(const ValueKey('p2')),
-      matching: find.widgetWithText(CheckboxListTile, 'Licence'),
-    );
-    await tester.tap(zoeLicence);
-    await tester.pumpAndSettle();
+      expect(find.textContaining('Aucune dépense'), findsOneWidget);
+      // Personne n'est « à jour » de rien.
+      expect(find.text('Adam Test'), findsNothing);
+      expect(find.textContaining('jour'), findsNothing);
 
-    expect(repository.calls, ['licence p2 true']);
-    expect(find.text('Licences payées : 2 / 2'), findsOneWidget);
+      await tester.tap(find.text('Ajouter une dépense'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Licence');
+      await tester.tap(find.text(nuit ? 'Enregistrer' : 'Valider'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls, ['ajout season-1 Licence']);
+      expect(find.text('Adam Test'), findsOneWidget);
+      expect(find.textContaining('Licence'), findsWidgets);
+    }
   });
 
   testWidgets('cocher une dépense l’enregistre pour ce joueur', (tester) async {
@@ -171,12 +177,12 @@ void main() {
 
     await tester.tap(find.descendant(
       of: find.byKey(const ValueKey('p2')),
-      matching: find.widgetWithText(CheckboxListTile, 'Licence'),
+      matching: find.widgetWithText(CheckboxListTile, 'Survêtement'),
     ));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Enregistrement impossible.'), findsOneWidget);
-    expect(find.text('Licences payées : 1 / 2'), findsOneWidget);
+    expect(find.text('Survêtement : 1 / 2'), findsOneWidget);
   });
 
   testWidgets('ajouter une dépense demande son nom', (tester) async {

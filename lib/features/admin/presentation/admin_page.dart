@@ -336,7 +336,7 @@ class AdminSeasonPage extends ConsumerWidget {
         : context.go('/players');
     if (NouveauDesign.actif) {
       return NuitPage(
-        titre: 'Saison',
+        titre: 'Saison et cérémonie',
         centre: !dashboardAsync.hasValue,
         enfants: dashboardAsync.when(
           skipLoadingOnReload: true,

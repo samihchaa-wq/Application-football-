@@ -41,7 +41,7 @@ void main() {
   const longue = 'Stade municipal des Grands Peupliers, 12 bis chemin de la '
       'Vieille Rivière, bâtiment B';
 
-  for (final largeur in [300.0, 370.0, 740.0]) {
+  for (final largeur in [300.0, 340.0, 370.0, 740.0]) {
     for (final echelle in [1.0, 1.3, 1.6, 2.0]) {
       testWidgets('la hauteur annoncée est celle affichée ($largeur, $echelle)',
           (tester) async {

@@ -139,7 +139,7 @@ class MorePage extends ConsumerWidget {
                     onTap: () => context.push('/admin/abonnement'),
                   ),
                   _SettingsTile(
-                    title: 'Licence',
+                    title: 'Dépenses',
                     onTap: () => context.push('/admin/licence'),
                   ),
                 ],
@@ -306,11 +306,15 @@ class _NuitParametres extends ConsumerWidget {
             droite: 'Admin',
             child: NuitLignes([
               ligne(NuitIcones.settings, 'Réglages du club', '/admin/club'),
-              ligne(NuitIcones.maillot, 'Maillots', '/admin/club/maillots'),
+              ligne(
+                NuitIcones.maillot,
+                'Identité et maillots',
+                '/admin/club/maillots',
+              ),
               ligne(NuitIcones.groupe, 'Effectif', '/admin'),
               ligne(
                 NuitIcones.drapeau,
-                'Saison',
+                'Saison et cérémonie',
                 '/admin/season',
                 etat: ref.watch(
                   matchesControllerProvider.select(
@@ -350,7 +354,7 @@ class _NuitParametres extends ConsumerWidget {
                   ClubSubscriptionState.canceled => 'Arrêté',
                 },
               ),
-              ligne(NuitIcones.licence, 'Licence', '/admin/licence'),
+              ligne(NuitIcones.depense, 'Dépenses', '/admin/licence'),
             ]),
           ),
         NuitBulle(
@@ -358,11 +362,14 @@ class _NuitParametres extends ConsumerWidget {
           child: NuitLignes([
             ligne(
               NuitIcones.cadenas,
-              'Confidentialité',
+              'Politique de confidentialité',
               '/legal/confidentialite',
             ),
             ligne(
-                NuitIcones.document, 'Conditions d’utilisation', '/legal/cgu'),
+              NuitIcones.document,
+              'Conditions générales d’utilisation',
+              '/legal/cgu',
+            ),
             ligne(NuitIcones.info, 'Mentions légales', '/legal/mentions'),
           ]),
         ),

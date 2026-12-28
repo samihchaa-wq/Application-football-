@@ -217,14 +217,11 @@ class _PfTitleBar extends StatelessWidget {
 
 /// [labeled] écrit le nom à droite des boutons ; la barre se réduit
 /// légèrement si l'écran est trop étroit.
-///
-/// [enPremier] : un bouton de la page, juste avant l'armoire à badges.
 List<Widget> pfHomeActions(
   BuildContext context, {
   bool labeled = false,
-  Widget? enPremier,
 }) {
-  return _homeActions(context, labeled, enPremier);
+  return _homeActions(context, labeled);
 }
 
 /// Repère : sépare les actions collées à gauche de celles collées à droite.
@@ -234,9 +231,8 @@ class _ActionsGap extends SizedBox {
 
 List<Widget> _homeActions(
   BuildContext context,
-  bool labeled, [
-  Widget? enPremier,
-]) =>
+  bool labeled,
+) =>
     [
       // Pages aux boutons nommés : la cloche à gauche, le reste à droite.
       if (labeled) const NotificationInboxButton(compact: true),
@@ -244,7 +240,6 @@ List<Widget> _homeActions(
       // La cérémonie à gauche du récap.
       const CeremonyEntryButton(),
       const SeasonWrappedEntryButton(),
-      if (enPremier != null) enPremier,
       BadgeTrophyButton(showLabel: labeled),
       if (!labeled) ...[
         if (!NouveauDesign.actif) const SizedBox(width: 2),

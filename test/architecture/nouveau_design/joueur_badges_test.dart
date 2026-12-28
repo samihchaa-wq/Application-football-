@@ -147,19 +147,19 @@ final _clutch = _b(
 
 /// Les quatre badges des jours où il a ouvert l'appli.
 final _jours = [
-  for (final (n, nom, geste, couleur) in const [
-    (10, 'Apprenti jongleur', 'ne fait plus tomber le ballon', '#4FA9E8'),
-    (20, 'Jongleur', 'jongle aussi de la tête et de la cuisse', '#1E3A8A'),
-    (50, 'Technicien', 'jongle aussi du talon et de l’épaule', '#7C3AED'),
-    (
-      100,
-      'Magicien du ballon',
-      'apprend le contrôle de la nuque et le tour du monde',
-      '#1C1C24'
-    ),
+  for (final (n, niveau, couleur) in const [
+    (10, 1, '#4FA9E8'),
+    (20, 2, '#1E3A8A'),
+    (50, 3, '#7C3AED'),
+    (100, 4, '#1C1C24'),
   ])
-    _b('app_days__$n', nom,
-        'Ouvrir l’appli $n jours différents. Ton avatar $geste.', '🤹', couleur,
+    _b(
+        'app_days__$n',
+        'Jongle niveau $niveau',
+        'Se connecter $n jours sur l’appli. '
+            'Ton avatar passe au niveau $niveau de jongles.',
+        '🤹',
+        couleur,
         cat: 'joueur_all_time',
         metric: 'app_days',
         seuil: n,
@@ -422,12 +422,12 @@ void main() {
       await feuille('Meilleur buteur', 'armoire-porte');
       await feuille('Le Boucher', 'armoire-boucher');
     }
-    await t.tap(find.text('Jongleur'));
+    await t.tap(find.text('Jongle niveau 2'));
     await attends(t);
     await photo(t, 'armoire-jours');
     await ouvre(t, const ArmoirePage(), 'armoire-admin',
         onglet: 0, reglages: _r(admin: true));
-    await t.tap(find.text('Apprenti jongleur'), warnIfMissed: false);
+    await t.tap(find.text('Jongle niveau 1'), warnIfMissed: false);
     await attends(t);
     await photo(t, 'armoire-jours-badge');
     await ouvre(t, const ArmoirePage(), 'armoire-vide',

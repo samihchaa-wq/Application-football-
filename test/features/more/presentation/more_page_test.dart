@@ -160,7 +160,7 @@ void main() {
       'Ajouter des matchs passés',
       'Équipes et stades',
       'Abonnement',
-      'Licence',
+      'Dépenses',
       'Confidentialité',
       'Conditions d’utilisation',
       'Mentions légales',
@@ -217,7 +217,7 @@ void main() {
       'Saison': '/admin/season',
       'Ajouter des matchs passés': '/admin/history',
       'Abonnement': '/admin/abonnement',
-      'Licence': '/admin/licence',
+      'Dépenses': '/admin/licence',
     }.entries) {
       await tester.ensureVisible(find.text(entry.key));
       await tester.tap(find.text(entry.key));

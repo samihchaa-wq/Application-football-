@@ -272,7 +272,7 @@ class CeremonyCategorySetup {
   final int? year;
 
   static const kindLabels = {
-    'attaque': 'Joueurs de champ : buts, passes',
+    'attaque': 'Joueurs de champ : buts, passes décisives',
     'presence': 'Présence et esprit de groupe',
     'gardien': 'Gardiens : clean sheets',
     'general': 'Général',

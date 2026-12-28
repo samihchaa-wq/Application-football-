@@ -19,8 +19,8 @@ String pageTitleForPath(String path) {
 
 const _legalLabels = {
   'mentions': 'Mentions légales',
-  'cgu': 'Conditions d’utilisation',
-  'confidentialite': 'Confidentialité',
+  'cgu': 'Conditions générales d’utilisation',
+  'confidentialite': 'Politique de confidentialité',
   'cgv': 'Conditions d’abonnement',
   'donnees-club': 'Traitement des données',
 };
@@ -56,7 +56,7 @@ String? _pageLabel(String path) {
     case 'admin':
       return 'Administration';
     case 'more':
-      return 'Plus';
+      return 'Paramètres';
     case 'effectif' || 'players':
       return 'Effectif';
     case 'profile':
@@ -66,7 +66,7 @@ String? _pageLabel(String path) {
     case 'notifications' || 'notification-settings':
       return 'Notifications';
     case 'unavailability':
-      return 'Absences';
+      return 'Indisponibilité';
     case 'stats' || 'statistics':
       return 'Statistiques';
     case 'pronos' || 'predictions':

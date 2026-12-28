@@ -124,10 +124,10 @@ annoncent quelque chose de faux :
 - **Médiateur de la consommation** : question au juriste. La loi l'impose
   pour un contrat avec un consommateur, même gratuit ; il est payant.
 
-- **E-mail quand un texte change** : les textes promettent de prévenir dans
-  l'appli **et par e-mail** avant qu'un changement important s'applique.
-  L'appli montre bien « Les conditions ont changé », mais n'envoie aucun
-  e-mail toute seule : c'est à l'éditeur de l'envoyer (27/12/2026).
+- **Quand un texte change** : l'appli prévient chaque membre à l'ouverture
+  (« Les conditions ont changé ») et lui demande d'accepter. Elle n'envoie pas
+  d'e-mail. Le texte parle encore d'un e-mail : enlever ces mots à sa prochaine
+  modification (28/12/2026).
 
 ## Règles de conception à garder
 
