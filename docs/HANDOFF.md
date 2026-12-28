@@ -1,5 +1,11 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
+## Essai « touche à tout » (28 décembre 2026, branche claude/practical-hypatia-4yj1ns)
+
+- **Fait** : deux défauts corrigés avec leur essai (limite de l'effectif, ancien lien du direct). Détail : [résultats](essais/touche-a-tout-resultats.md).
+- **Attend Samih** : « Remettre le match », « Reprendre le Live », texte de la question « Mi-temps ». Photos avant / après montrées dans la conversation.
+- **Reste** : la liste « Pas essayé » de la même note. Rien n'est fusionné, pas de demande de fusion ouverte.
+
 ## Refonte finie dans le code, en attente d'essai et d'accord (27 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
