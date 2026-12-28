@@ -5,8 +5,8 @@ Coût : le nom de domaine seulement (~10 €/an). Cloudflare et Brevo sont
 gratuits à ce niveau d'usage.
 
 **Pourquoi quitter GitHub Pages ?** Les conditions de GitHub interdisent d'y
-héberger un service commercial. GitHub Pages reste utilisable pour les tests
-à clubs fictifs, mais l'appli vendue doit être ailleurs. Cloudflare Pages est
+héberger un service commercial. L'ancienne adresse GitHub Pages ne fait plus que
+renvoyer vers l'appli (28/12/2026). Cloudflare Pages est
 gratuit, autorise l'usage commercial et fonctionne même si le dépôt passe en
 privé.
 
@@ -79,8 +79,8 @@ Supabase > projet `application-football` > Authentication > **URL
 Configuration** :
 
 - Site URL : `https://app.<domaine>/`
-- Redirect URLs : ajoute `https://app.<domaine>/**` (garde l'adresse GitHub
-  Pages tant que des tests y tournent).
+- Redirect URLs : ajoute `https://app.<domaine>/**` (l'adresse GitHub
+  Pages ne sert plus).
 
 Sans ce réglage, les liens « mot de passe oublié »
 renvoient vers une mauvaise adresse.

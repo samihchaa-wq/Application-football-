@@ -9,9 +9,8 @@
 >
 > Certains workflows commerciaux sont actifs dans `.github/workflows/`.
 > La présence d'un workflow vert n'est pas une preuve de test réellement exécuté.
-> Lire `docs/HANDOFF.md` sur `main` et `docs/CHANTIER.md` dans la PR #29
-> tant qu'elle n'est pas fusionnée. Les documents peuvent être périmés :
-> vérifier les faits sur GitHub et Supabase commercial en lecture seule.
+> Lire `docs/HANDOFF.md` sur `main`, puis `docs/regles-techniques.md` avant de
+> toucher au code. Les documents peuvent être périmés : vérifier les faits sur GitHub et Supabase commercial en lecture seule.
 >
 > Le contrat technique et métier ci-dessous provient de l'application
 > historique : il sert de référence fonctionnelle **à vérifier**, pas de
@@ -34,8 +33,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - **Aperçu visuel avant toute fusion** (11/12) : captures avant/après de chaque
   changement visible, un commit par changement visuel. Il vote ensuite
   (garder l'original / correctif / autre).
-- **Référence produit = l'ancienne appli AS Grinta** : en cas de doute sur un
-  comportement, comparer à elle (lecture seule, jamais d'écriture).
+- **Référence produit** : l'ancienne appli AS Grinta a été supprimée le
+  28/12/2026. En cas de doute sur un comportement : `docs/regles-metier.md`,
+  l'historique Git, puis Samih.
 - Une seule vérité par fait : ne pas dupliquer ces règles ailleurs ; corriger
   ce fichier si une règle change.
 
@@ -52,17 +52,15 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 
 ## Règles commerciales et de club
 - **Aucune règle propre à un club.** Toute règle est commune à tous les clubs ;
-  AS Grinta n'a pas de traitement à part dans le code (sauf la copie
-  temporaire de l'ancienne appli, jusqu'à la bascule).
+  AS Grinta n'a pas de traitement à part dans le code.
 - Prix unique : 79 € par club et par an. Pas de parrainage (retiré le 13/12).
-- Pas de club de démo en production (10/12, confirmé 16/12) : « FC Démo » et
-  « Demo 10 » à supprimer, reset nocturne de démo à désactiver ; les bancs de
-  test locaux gardent `club_demo.sql`.
+- Un seul club de démo en production : « Démo 11 » (`clubs.is_demo`, 22/12).
+  Les anciens ont été supprimés ; les bancs de test locaux gardent
+  `club_demo.sql`.
 - Connexion par **e-mail OU identifiant (pseudo)** (PR 521). Les nouveaux
   comptes se créent par e-mail ; AS Grinta garde ses pseudos.
-- Bascule AS Grinta → Petit Filet prévue **samedi 19/12/2026**, date que Samih
-  peut encore changer : demander avant d'agir. Juste après la bascule, la copie
-  automatique de l'ancienne appli est coupée (16/12).
+- AS Grinta est passé à Petit Filet le 19/12/2026. La copie automatique de
+  l'ancienne appli est arrêtée et retirée du code (28/12).
 
 ## Matchs, pronostics
 - **Un seul match par jour et par club** (TA8) : voulu, ne pas lever. Un match
@@ -119,7 +117,8 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   d'AS Grinta est la référence.
 - **Nouveau design** (27/12) : chaque écran exactement comme sa maquette
   (`docs/refonte`), avec toutes les fonctions, sauf les réglages que Samih a
-  retirés. Un seul rendu final, la PR #660.
+  retirés. En ligne pour tous les clubs depuis le 28/12 ; l'ancien design reste
+  dans le code quelques semaines, seul retour en arrière possible.
 - **Série du moment** de l'équipe (victoires d'affilée, matchs sans défaite) :
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
 - **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi
