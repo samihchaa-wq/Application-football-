@@ -33,17 +33,26 @@ class _CeremonieNuit extends StatelessWidget {
   final List<Widget> bas;
 
   @override
-  Widget build(BuildContext context) => SceneNuit(
-        titre: titre,
-        encre: orCeremonie,
-        faits: faits,
-        total: total,
-        surFerme: () => _leave(context),
-        bas: bas,
-        corps: CorpsNuit(
-          marge: const EdgeInsets.only(bottom: 8),
-          pose: centre ? MainAxisAlignment.center : MainAxisAlignment.start,
-          enfants: corps,
+  Widget build(BuildContext context) => CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () =>
+              _leave(context),
+        },
+        child: Focus(
+          autofocus: true,
+          child: SceneNuit(
+            titre: titre,
+            encre: orCeremonie,
+            faits: faits,
+            total: total,
+            surFerme: () => _leave(context),
+            bas: bas,
+            corps: CorpsNuit(
+              marge: const EdgeInsets.only(bottom: 8),
+              pose: centre ? MainAxisAlignment.center : MainAxisAlignment.start,
+              enfants: corps,
+            ),
+          ),
         ),
       );
 }

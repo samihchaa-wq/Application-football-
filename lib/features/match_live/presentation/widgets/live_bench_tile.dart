@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/joueur_glisse.dart';
 import 'package:petit_filet/core/club/club_rules.dart';
 import 'package:petit_filet/core/widgets/drag_auto_scroll.dart';
 import 'package:petit_filet/features/match_live/domain/substitution_salvos.dart';
@@ -20,7 +21,7 @@ String benchNameLines(String name) => name.length <= 7
 
 /// Vignette d'un joueur sur le banc, avec le compteur 🔄 (nombre de fois sur
 /// le banc, suivi de la série de sa dernière sortie : « 2.1 »). Reprend la même mécanique de glisser-déposer que la composition
-/// pré-match (LongPressDraggable + DragAutoScroller).
+/// pré-match (JoueurGlisse + DragAutoScroller).
 class LiveBenchTile extends StatelessWidget {
   const LiveBenchTile({
     super.key,
@@ -132,7 +133,7 @@ class LiveBenchTile extends StatelessWidget {
     );
     if (!draggable) return selectableTile;
     final autoScroll = DragAutoScroller(context);
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: entry,
       feedback: Material(color: Colors.transparent, child: box),
       childWhenDragging: Opacity(opacity: .3, child: box),
@@ -215,7 +216,7 @@ class LiveBenchTile extends StatelessWidget {
     );
     if (!draggable) return selectable;
     final autoScroll = DragAutoScroller(context);
-    return LongPressDraggable<MatchCompositionEntry>(
+    return JoueurGlisse<MatchCompositionEntry>(
       data: entry,
       feedback: Material(color: Colors.transparent, child: sized(content)),
       childWhenDragging: Opacity(opacity: .3, child: sized(content)),

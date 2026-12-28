@@ -63,6 +63,7 @@ class MatchReportPage extends ConsumerWidget {
     if (NouveauDesign.actif) {
       return FicheNuit(
         titre: 'Compte rendu',
+        cote: !cancelled,
         enfants: [
           cancelled
               ? const CancelledMatchBanner()
@@ -999,7 +1000,7 @@ class _MatchReportViewState extends ConsumerState<MatchReportView>
             onglet: _tabs.index,
             child: _tabs.index == 0
                 ? _effectifNuit(context, lineup)
-                : _goalsTab(report),
+                : PanDroit(child: _goalsTab(report)),
           ),
         ],
       ),

@@ -121,7 +121,8 @@ extension _ReglagesNuit on _ClubSettingsPageState {
               ),
           ]),
         ),
-        NuitBulle(
+        ADroite(
+            child: NuitBulle(
           titre: 'Matchs',
           child: NuitLignes([
             if (_regle('match_duration_minutes') case final r?)
@@ -172,8 +173,9 @@ extension _ReglagesNuit on _ClubSettingsPageState {
                   ),
               ],
           ]),
-        ),
-        NuitBulle(
+        )),
+        ADroite(
+            child: NuitBulle(
           titre: 'Jeux et récompenses',
           child: NuitLignes([
             _module(
@@ -220,7 +222,7 @@ extension _ReglagesNuit on _ClubSettingsPageState {
               'Un résumé personnel pour chaque joueur.',
             ),
           ]),
-        ),
+        )),
         if (!perime) _invitation(club),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),

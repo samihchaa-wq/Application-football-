@@ -171,6 +171,19 @@ extension on _MergedMatchesViewState {
     required bool isAdmin,
   }) {
     final m = _mesuresNuit!;
+    // Avec la place, plusieurs rendez-vous par ligne, dans le même ordre.
+    final colonnes = (m.largeur / 400).floor().clamp(1, 3);
+    if (colonnes == 1) {
+      _mesuresCarte = m;
+    } else {
+      final largeur =
+          (m.largeur - NuitMesures.espace * (colonnes - 1)) / colonnes;
+      if (_mesuresCarte?.largeur != largeur ||
+          _mesuresCarte?.echelle != m.echelle) {
+        _mesuresCarte =
+            CalendarMesuresNuit(largeur: largeur, echelle: m.echelle);
+      }
+    }
     return [
       for (final (i, mois) in _parMois(entrees).indexed) ...[
         if (i > 0) const SliverToBoxAdapter(child: SizedBox(height: 8)),
@@ -186,7 +199,14 @@ extension on _MergedMatchesViewState {
                 m,
               ),
             ),
-            _cartesNuit(context, mois, focusKey, isAdmin, m),
+            _cartesNuit(
+              context,
+              mois,
+              focusKey,
+              isAdmin,
+              _mesuresCarte!,
+              colonnes,
+            ),
           ],
         ),
       ],
@@ -199,6 +219,7 @@ extension on _MergedMatchesViewState {
     String? focusKey,
     bool isAdmin,
     CalendarMesuresNuit m,
+    int colonnes,
   ) {
     const ecart = NuitMesures.espace;
     final entrees = mois.entrees;
@@ -206,11 +227,17 @@ extension on _MergedMatchesViewState {
     // droit au bon match sans construire les centaines d'anciens au-dessus.
     final hauteurs = mois.genre == _FeedSectionKind.finished
         ? [
-            for (final e in entrees)
-              ecart + _carteNuit(context, e, isAdmin).hauteur(m),
+            for (var i = 0; i < entrees.length; i += colonnes)
+              ecart +
+                  entrees
+                      .skip(i)
+                      .take(colonnes)
+                      .map((e) => _carteNuit(context, e, isAdmin).hauteur(m))
+                      .reduce(math.max),
           ]
         : null;
-    final vise = entrees.indexWhere((e) => _entryKey(e) == focusKey);
+    final rang = entrees.indexWhere((e) => _entryKey(e) == focusKey);
+    final vise = rang < 0 ? -1 : rang ~/ colonnes;
     if (vise >= 0) {
       _focusOffsetInList = 0;
       for (var i = 0; i < vise; i += 1) {
@@ -218,16 +245,32 @@ extension on _MergedMatchesViewState {
       }
     }
 
-    Widget carte(BuildContext context, int i) {
-      final e = entrees[i];
+    Widget dessin(BuildContext context, _FeedEntry e) =>
+        switch (_buildEntryCard(e, isAdmin)) {
+          final MatchHistoryCard c => _carteJouee(context, c, isAdmin),
+          final c => c,
+        };
+
+    Widget ligne(BuildContext context, int i) {
+      final debut = i * colonnes;
       return Padding(
         key: i == vise ? _focusMatchKey : null,
         padding: const EdgeInsets.only(bottom: ecart),
         child: hauteurs == null || _revealed
-            ? switch (_buildEntryCard(e, isAdmin)) {
-                final MatchHistoryCard c => _carteJouee(context, c, isAdmin),
-                final c => c,
-              }
+            ? colonnes == 1
+                ? dessin(context, entrees[i])
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: ecart,
+                    children: [
+                      for (var j = debut; j < debut + colonnes; j++)
+                        Expanded(
+                          child: j < entrees.length
+                              ? dessin(context, entrees[j])
+                              : const SizedBox.shrink(),
+                        ),
+                    ],
+                  )
             : null,
       );
     }
@@ -236,9 +279,12 @@ extension on _MergedMatchesViewState {
       key: vise >= 0 ? _focusListKey : null,
       padding: const EdgeInsets.symmetric(horizontal: ecart),
       sliver: hauteurs == null
-          ? SliverList.builder(itemCount: entrees.length, itemBuilder: carte)
+          ? SliverList.builder(
+              itemCount: (entrees.length / colonnes).ceil(),
+              itemBuilder: ligne,
+            )
           : SliverVariedExtentList(
-              delegate: _KnownHeightsDelegate(carte, hauteurs),
+              delegate: _KnownHeightsDelegate(ligne, hauteurs),
               itemExtentBuilder: (i, _) =>
                   i < hauteurs.length ? hauteurs[i] : null,
             ),

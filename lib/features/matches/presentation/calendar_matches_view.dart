@@ -213,8 +213,8 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: NuitMesures.largeurMax,
+                constraints: BoxConstraints(
+                  maxWidth: NuitPlace.maximum(context),
                 ),
                 child: NuitBouton.rouge(
                   'Nouvel événement',
@@ -240,6 +240,7 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
       titre: 'Calendrier',
       retour: false,
       actions: pfHomeActions(context),
+      large: true,
       corps: corps,
     );
   }

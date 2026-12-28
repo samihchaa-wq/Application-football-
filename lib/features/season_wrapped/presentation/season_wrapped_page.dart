@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 part 'season_wrapped_nuit.dart';
@@ -384,6 +385,14 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
     }
   }
 
+  /// Ouvert par un lien, il n'y a rien derrière : on va à l'accueil.
+  void _quitte() {
+    final navigateur = Navigator.of(context);
+    navigateur.canPop()
+        ? navigateur.maybePop()
+        : GoRouter.maybeOf(context)?.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     // Clavier : flèches pour changer d'écran, Espace pour suspendre ou
@@ -397,8 +406,7 @@ class _WrappedStoryState extends ConsumerState<_WrappedStory>
             _goTo(_index - 1),
         const SingleActivator(LogicalKeyboardKey.space): () =>
             setState(() => _suspended ? _resume() : _pause()),
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): _quitte,
       },
       child: Focus(autofocus: true, child: _buildStory(context)),
     );

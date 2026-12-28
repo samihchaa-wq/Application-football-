@@ -1134,7 +1134,8 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                       ? null
                       : _simulateComposition,
                 ),
-                Padding(
+                PanDroit(
+                    child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: NuitMesures.espace,
                   ),
@@ -1143,7 +1144,7 @@ extension _AdminSquadPlanComposition on _AdminSquadPlanPageState {
                     choix: _choix,
                     terrainKey: _publishedLanding.pitch,
                   ),
-                ),
+                )),
                 BancNuit(equipe: equipe, choix: _choix),
               ],
             ),

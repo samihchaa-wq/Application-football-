@@ -161,7 +161,12 @@ extension on _AdminSquadPlanPageState {
               ],
             ),
           ),
-          ...groupes,
+          PanDroit(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: groupes,
+            ),
+          ),
         ],
       ),
     );

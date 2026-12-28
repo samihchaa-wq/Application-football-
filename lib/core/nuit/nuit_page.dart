@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:petit_filet/core/nuit/nuit_boutons.dart';
 import 'package:petit_filet/core/nuit/nuit_icones.dart';
 import 'package:petit_filet/core/nuit/nuit_messages.dart';
+import 'package:petit_filet/core/nuit/nuit_place.dart';
 import 'package:petit_filet/core/nuit/nuit_style.dart';
 import 'package:petit_filet/core/nuit/passage_match_nuit.dart';
 
@@ -21,6 +22,8 @@ class NuitPage extends StatefulWidget {
     this.centre = false,
     this.surTire,
     this.defilement,
+    this.large = false,
+    this.fondu = true,
     super.key,
   });
 
@@ -45,6 +48,13 @@ class NuitPage extends StatefulWidget {
   /// Tirer vers le bas pour relire.
   final RefreshCallback? surTire;
   final ScrollController? defilement;
+
+  /// Prend toute la place d'un grand écran, au lieu d'une largeur de lecture.
+  /// Une page avec des [ADroite] la prend toujours.
+  final bool large;
+
+  /// Ce qui défile s'efface sous le titre.
+  final bool fondu;
 
   @override
   State<NuitPage> createState() => _NuitPageState();
@@ -71,8 +81,42 @@ class _NuitPageState extends State<NuitPage> {
     }
   }
 
+  bool get _aDeuxColonnes => widget.enfants.any((w) => w is ADroite);
+
+  /// Le bouton du bas passe sous la colonne de droite.
+  bool _surDeux(BuildContext context) =>
+      _aDeuxColonnes && NuitPlace.deuxPour(context);
+
+  /// Une bulle qui a une clé garde ce qu'on y a commencé quand la fenêtre
+  /// change de taille.
+  final _cles = <Key, GlobalKey>{};
+
+  Widget _garde(Widget w) => w.key == null
+      ? w
+      : KeyedSubtree(key: _cles.putIfAbsent(w.key!, GlobalKey.new), child: w);
+
+  List<Widget> _contenu(bool deux) => !deux
+      ? _aDeuxColonnes
+          ? [for (final w in widget.enfants) _garde(w)]
+          : widget.enfants
+      : [
+          NuitColonnes(
+            gauche: [
+              for (final w in widget.enfants)
+                if (w is! ADroite) _garde(w),
+            ],
+            droite: [
+              for (final w in widget.enfants)
+                if (w is ADroite) _garde(w),
+              if (widget.bas != null) NuitBas(child: widget.bas!),
+            ],
+          ),
+        ];
+
   @override
   Widget build(BuildContext context) {
+    final deux = _surDeux(context);
+    final bas = deux ? null : widget.bas;
     Widget corps = widget.corps ??
         LayoutBuilder(
           builder: (context, c) => SingleChildScrollView(
@@ -87,7 +131,7 @@ class _NuitPageState extends State<NuitPage> {
                     ? MainAxisAlignment.center
                     : MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: widget.enfants,
+                children: _contenu(deux),
               ),
             ),
           ),
@@ -106,57 +150,56 @@ class _NuitPageState extends State<NuitPage> {
           PorteeNuit.enRouteDe(context) ? Colors.transparent : NuitCouleurs.sol,
       body: SafeArea(
         bottom: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: NuitMesures.largeurMax),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Ni retour, ni titre, ni bouton : pas de bandeau vide.
-                if (widget.retour ||
-                    widget.titre.isNotEmpty ||
-                    widget.actions.isNotEmpty)
-                  MorceauNuit(PieceNuit.entete, child: _entete()),
-                if (widget.fixe != null) widget.fixe!,
-                Expanded(
-                  child: MorceauNuit(
-                    PieceNuit.corps,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        NotificationListener<ScrollNotification>(
-                          onNotification: _surDefile,
-                          child: corps,
+        child: NuitAuMilieu(
+          largeur: widget.large || _aDeuxColonnes
+              ? NuitPlace.maximum(context)
+              : NuitMesures.largeurMax,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Ni retour, ni titre, ni bouton : pas de bandeau vide.
+              if (widget.retour ||
+                  widget.titre.isNotEmpty ||
+                  widget.actions.isNotEmpty)
+                MorceauNuit(PieceNuit.entete, child: _entete()),
+              if (widget.fixe != null) widget.fixe!,
+              Expanded(
+                child: MorceauNuit(
+                  PieceNuit.corps,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      NotificationListener<ScrollNotification>(
+                        onNotification: _surDefile,
+                        child: corps,
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: 16,
+                        child: IgnorePointer(
+                          child: AnimatedOpacity(
+                            opacity: _defile && widget.fondu ? 1 : 0,
+                            duration: const Duration(milliseconds: 200),
+                            child: const _Fondu(versLeBas: true),
+                          ),
                         ),
-                        Positioned(
+                      ),
+                      if (bas != null)
+                        const Positioned(
                           left: 0,
                           right: 0,
-                          top: 0,
-                          height: 16,
-                          child: IgnorePointer(
-                            child: AnimatedOpacity(
-                              opacity: _defile ? 1 : 0,
-                              duration: const Duration(milliseconds: 200),
-                              child: const _Fondu(versLeBas: true),
-                            ),
-                          ),
+                          bottom: 0,
+                          height: 18,
+                          child: IgnorePointer(child: _Fondu(versLeBas: false)),
                         ),
-                        if (widget.bas != null)
-                          const Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: 18,
-                            child:
-                                IgnorePointer(child: _Fondu(versLeBas: false)),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
-                if (widget.bas != null) NuitBas(child: widget.bas!),
-              ],
-            ),
+              ),
+              if (bas != null) NuitBas(child: bas),
+            ],
           ),
         ),
       ),

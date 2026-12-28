@@ -19,20 +19,29 @@ class _EquipeNuit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) {
+          final deux = c.maxWidth >= NuitPlace.deuxColonnes;
           final m = CalendarMesuresNuit(
-            largeur: c.maxWidth - 2 * NuitMesures.espace,
+            largeur:
+                (deux ? (c.maxWidth + NuitMesures.espace) / 2 : c.maxWidth) -
+                    2 * NuitMesures.espace,
             echelle: MediaQuery.textScalerOf(context),
           );
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              NuitBulle(titre: 'Bilan', child: _bilan(m)),
-              NuitBulle(titre: 'Buts', child: _buts(m)),
-              if (s.scoreMarginDistribution.isNotEmpty)
-                NuitBulle(titre: 'Écart de score', child: _ecarts(m)),
-              NuitBulle(titre: 'Séries', child: _series(m)),
-            ],
-          );
+          final bilan = NuitBulle(titre: 'Bilan', child: _bilan(m));
+          final buts = NuitBulle(titre: 'Buts', child: _buts(m));
+          final ecarts = [
+            if (s.scoreMarginDistribution.isNotEmpty)
+              NuitBulle(titre: 'Écart de score', child: _ecarts(m)),
+          ];
+          final series = NuitBulle(titre: 'Séries', child: _series(m));
+          return deux
+              ? NuitColonnes(
+                  gauche: [bilan, ...ecarts],
+                  droite: [buts, series],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [bilan, buts, ...ecarts, series],
+                );
         },
       );
 

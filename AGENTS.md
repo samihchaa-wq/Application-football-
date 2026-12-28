@@ -102,8 +102,17 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
 - Un badge par catégorie, remis quand le gagnant a vu sa révélation.
 
 ## Interface
-- Sur ordinateur : **même mise en page qu'en mobile, agrandie
-  proportionnellement**. Pas de deux colonnes.
+- Tablette et ordinateur : **une vraie mise en page, choisie selon la place
+  disponible, jamais selon le type d'appareil**. Les mesures sont dans
+  `NuitPlace` (`lib/core/nuit/nuit_place.dart`), nulle part ailleurs.
+  - Fenêtre d'au moins 700 × 500 : menu à gauche, fenêtres au milieu.
+  - Au moins 840 pour la page : deux colonnes là où ça sert (match : la fiche à
+    gauche, le terrain ou les listes à droite). Contenu limité à 1120.
+  - En dessous, téléphone couché compris : la mise en page du téléphone.
+  - Mêmes couleurs, textes, tailles et fonctions partout. Rétrécir la fenêtre
+    ne perd rien. Tout marche à la souris et au clavier (Tab, Entrée, Échap).
+  - Toute modification laisse les photos du téléphone identiques.
+  - L'ancien design garde son agrandissement.
 - Ne pas retirer de fonction sans accord ; l'ancienne interface d'admin
   d'AS Grinta est la référence.
 - **Nouveau design** (27/12) : chaque écran exactement comme sa maquette
