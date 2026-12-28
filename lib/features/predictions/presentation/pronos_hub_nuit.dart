@@ -118,11 +118,35 @@ class _ClassementNuit extends StatelessWidget {
     );
   }
 
+  /// Un mot trop long rétrécit au lieu de se couper en deux, comme dans
+  /// « Joueurs ».
+  Widget _nom(_PronoLigne l) {
+    final style = l.moi
+        ? NuitTexte.texte.enDemi.copyWith(color: NuitCouleurs.sol)
+        : NuitTexte.texte;
+    return LayoutBuilder(
+      builder: (context, c) {
+        final echelle = MediaQuery.textScalerOf(context);
+        final mot = CalendarMesuresNuit(largeur: c.maxWidth, echelle: echelle)
+            .motDe(l.nom, style);
+        return Text(
+          l.nom,
+          style: style,
+          textScaler: mot <= c.maxWidth
+              ? echelle
+              : TextScaler.linear(
+                  echelle.scale(18) / 18 * c.maxWidth / mot,
+                ),
+        );
+      },
+    );
+  }
+
   Widget _joueur(_PronoLigne l, double t, bool serre) {
     final ligne = Container(
       color: l.moi ? Colors.white : null,
-      constraints: const BoxConstraints(minHeight: 52),
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       alignment: Alignment.center,
       child: _rangee(
         t: t,
@@ -143,14 +167,10 @@ class _ClassementNuit extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l.nom,
-                  style: l.moi
-                      ? NuitTexte.texte.enDemi.copyWith(color: NuitCouleurs.sol)
-                      : NuitTexte.texte,
-                ),
-              ),
+              PhotoMembre(profil: l.profileId, nom: l.nom, taille: 32),
+              const SizedBox(width: 6),
+              Expanded(child: _nom(l)),
+              BadgeDuJoueur(profileId: l.profileId, hauteur: 46),
             ],
           ),
         ),

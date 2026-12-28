@@ -14,6 +14,8 @@ import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/badges/presentation/badge_display_scope.dart';
 import 'package:petit_filet/features/badges/presentation/name_with_badges.dart';
 import 'package:petit_filet/features/matches/presentation/calendar_matches_view.dart';
+import 'package:petit_filet/features/matches/presentation/widgets/calendar_carte_nuit.dart';
+import 'package:petit_filet/features/players/presentation/photo_membre.dart';
 import 'package:petit_filet/features/players/presentation/player_card_link.dart';
 import 'package:petit_filet/features/predictions/data/leaderboard_repository.dart';
 import 'package:petit_filet/features/statistics/data/statistics_repository.dart';
