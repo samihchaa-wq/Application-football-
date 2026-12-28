@@ -1,5 +1,14 @@
 # Relais entre assistants — Petit Filet (application commerciale)
 
+## L'ancien design est supprimé du code (28 décembre 2026)
+
+- **Fait** : l'appli n'a plus qu'un dessin, celui de la refonte. L'interrupteur `NouveauDesign`, les anciens écrans, leurs pièces et leurs essais sont partis. Les écrans ne changent pas : 598 photos prises avant et après.
+- **Retiré avec, accord de Samih** : les trois fonctions qui n'existaient que dans l'ancien dessin.
+- **Parti aussi** : l'ancienne vidéo filmée du stade (le film de la composition est dessiné) avec ses outils de contrôle, et la police Oswald dans l'appli. Oswald Bold et Medium restent servies : la page « Découvrir » s'en sert.
+- **Retour en arrière** : annuler la fusion de la demande, puis laisser publier. L'interrupteur par club ne ramène plus l'ancien dessin. Rien n'a changé dans la base.
+- **Reste à faire, plus tard** : retirer la colonne `clubs.nouveau_design` de la base, avec ce qui la lit (`private.club_rule`, `private.club_module_enabled`, `get_club_rules`, `get_club_modules`, les déclencheurs sur `clubs`). Attendre que plus aucun téléphone n'ait une version de l'appli d'avant cette suppression : l'ancienne version lit encore la colonne. Une nouvelle migration, avec accord.
+- **À regarder un jour** : `/admin/matches` et `/players` s'ouvrent seulement par leur adresse, aucun bouton n'y mène. Gardées, faute de certitude. Le bilan de saison ouvert directement par son adresse : la croix ne mène nulle part (déjà vrai avant).
+
 ## Refonte en ligne, allumée pour les deux clubs (28 décembre 2026)
 
 **À lire en premier : [le bilan](refonte/controle-660/bilan-27-decembre.md)** (vérifié, corrigé, gardé exprès, avant d'allumer un club, pas vérifié).
@@ -16,7 +25,7 @@
   5. Trois essais dans trois autres conversations d'IA, lancées par Samih avec ChatGPT : un faux hacker, une fausse foule, un touche-à-tout. Toujours sur une copie locale avec de faux clubs, jamais sur l'appli en ligne. Dépôt public : ne décrire une faille nulle part ici avant qu'elle soit corrigée et en ligne. Consignes prêtes, avec la ligne à coller : [essais](essais/README.md).
   6. Le tour des sites qui servent à l'appli, avec l'extension Chrome : regarder et proposer, ne rien changer ni acheter sans accord. Après les essais, pour tout régler en une fois.
   7. AS Grinta et tous les futurs clubs, en une seule fois, dans une deuxième demande de fusion. Demander alors à Samih si les jours ouverts entre la fusion et cet allumage comptent (aujourd'hui : oui).
-  8. Supprimer l'ancien design, quand tous les clubs sont au nouveau et que tout va bien depuis quelques semaines : c'est le seul retour en arrière. Avant les ordinateurs, pour n'avoir qu'un design à adapter.
+  8. Supprimer l'ancien design. Fait dans le code, reste la colonne dans la base (voir plus haut).
   9. Adapter l'appli aux ordinateurs.
   10. La page vitrine.
 - **Brésilienne** : la V9 est la version retenue. Samih, le 27 décembre au soir : « elle est très bien comme ça ». Ne pas la retravailler.
@@ -256,7 +265,7 @@ Nom commercial **Petit Filet** (précédemment « Lucarne », changement intégr
 - Issue [#67](https://github.com/samihchaa-wq/Application-football-/issues/67) : choisir des couleurs distinctes **joueurs et gardiens** pour chaque tenue, et afficher correctement ces couleurs avant, pendant et après chaque match, y compris en vidéo et historique.
 - Issue [#68](https://github.com/samihchaa-wq/Application-football-/issues/68), PR [#105](https://github.com/samihchaa-wq/Application-football-/pull/105) : **aucun +1 automatique en liste d'attente** ; seuls les administrateurs utilisent +/−. La migration `20261116000000` avait réactivé les crédits au coup d'envoi. La PR #105 prépare une **nouvelle migration corrective**, sans remise à zéro des compteurs. **Le cron reste actif sur Supabase commercial tant que la nouvelle migration n'est pas appliquée avec autorisation distincte**. Voir [le diagnostic](changes/waitlist-admin-only-correctif-20261113.md).
 - Issue [#70](https://github.com/samihchaa-wq/Application-football-/issues/70), PR [#72](https://github.com/samihchaa-wq/Application-football-/pull/72) : retrouver **exactement** l'Administration récente d'AS Grinta sur Petit Filet, hors adaptations obligatoires de sécurité multiclub. La PR est en validation Flutter/QA.
-- Issue [#71](https://github.com/samihchaa-wq/Application-football-/issues/71) : **supprimer toute inscription « AS Grinta » des tribunes/public** de la vidéo de composition, sans ajouter de texte remplaçant ; traiter `stade.mp4`, `stade-720.mp4` et le poster `stade.jpg`. Pas encore traité dans les médias.
+- Issue [#71](https://github.com/samihchaa-wq/Application-football-/issues/71) : **supprimer toute inscription « AS Grinta » des tribunes/public** de la vidéo de composition, sans ajouter de texte remplaçant ; sans objet depuis le 28 décembre : la vidéo filmée du stade n'est plus dans l'appli.
 
 ## Intégrations vérifiées pendant le 13/11
 
