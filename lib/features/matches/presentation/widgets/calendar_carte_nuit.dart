@@ -135,7 +135,6 @@ class CalendarCarteNuit extends StatelessWidget {
   static final _vs = NuitTexte.petit.copyWith(color: Colors.white);
   static final _chiffres =
       NuitTexte.grand.copyWith(fontWeight: NuitTexte.fort, height: 27 / 24);
-  static final _mot = NuitTexte.petit.copyWith(height: 17 / 15);
   static final _annule = NuitTexte.texte.enDemi;
   static final _adresse = NuitTexte.petit.copyWith(
     color: const Color(0xFFDBE3EC),
@@ -155,6 +154,8 @@ class CalendarCarteNuit extends StatelessWidget {
   String get _buts => nousAGauche
       ? '${score!.$1} – ${score!.$2}'
       : '${score!.$2} – ${score!.$1}';
+
+  /// Lu par le lecteur d'écran ; à l'œil, la couleur du score suffit.
   String get _resultat => score!.$1 > score!.$2
       ? 'Victoire'
       : score!.$1 < score!.$2
@@ -205,9 +206,7 @@ class CalendarCarteNuit extends StatelessWidget {
         Size(m.largeurDe(t, s), m.hauteurDe(t, s, double.infinity));
     if (ligne.strikeTitle) return t('Annulé', _annule);
     if (score == null) return t('VS', _vs);
-    final a = t(_buts, _chiffres);
-    final b = t(_resultat, _mot);
-    return Size(math.max(a.width, b.width), a.height + b.height);
+    return t(_buts, _chiffres);
   }
 
   double _placeEquipe(CalendarMesuresNuit m) =>
@@ -391,12 +390,10 @@ class CalendarCarteNuit extends StatelessWidget {
       );
     }
     if (score == null) return Text('VS', style: _vs);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_buts, style: _chiffres.copyWith(color: _couleur)),
-        Text(_resultat, style: _mot.copyWith(color: _couleur)),
-      ],
+    return Text(
+      _buts,
+      semanticsLabel: '$_buts, $_resultat',
+      style: _chiffres.copyWith(color: _couleur),
     );
   }
 

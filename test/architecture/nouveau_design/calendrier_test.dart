@@ -274,6 +274,18 @@ void main() {
     for (final MapEntry(key: nom, value: c) in cas.entries) {
       await ouvre(t, c);
       await photo(t, nom);
+      if (nouveau) {
+        // Le score suffit : sa couleur dit déjà le résultat.
+        for (final mot in ['Victoire', 'Nul', 'Défaite']) {
+          expect(find.text(mot), findsNothing, reason: nom);
+        }
+        // Le grand bouton rouge en haut de la liste, pour l'admin seulement.
+        expect(
+          find.widgetWithText(NuitBouton, 'Nouvel événement'),
+          c.admin ? findsOneWidget : findsNothing,
+          reason: nom,
+        );
+      }
     }
   });
 
@@ -294,11 +306,12 @@ void main() {
     final un = MediaQuery.textScalerOf(t.element(find.text('Calendrier').first))
             .scale(10) ==
         10;
-    // Le « + » est collé aux autres boutons du haut.
+    // Le bouton est au-dessus de la liste, pas parmi les icônes du haut.
     expect(
-      t.getCenter(find.byIcon(NuitIcones.workspacePremium)).dx -
-          t.getCenter(find.byIcon(NuitIcones.plus)).dx,
-      50,
+      t.getTopLeft(find.byKey(const ValueKey('calendar-new-event-action'))).dy,
+      greaterThan(
+        t.getBottomLeft(find.byIcon(NuitIcones.workspacePremium)).dy,
+      ),
     );
     if (!un) return;
     double haut(String mot) => t.getTopLeft(find.text(mot).first).dy;
