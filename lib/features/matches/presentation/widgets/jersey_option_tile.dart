@@ -43,44 +43,18 @@ class JerseyOptionPicker extends StatelessWidget {
       for (final option in JerseyOption.values)
         if (option.kit.enabled || option == selected) option,
     ];
-    if (NouveauDesign.actif) {
-      return NuitGrille(
-        dehors: EdgeInsets.zero,
-        [
-          for (final o in options)
-            _MaillotNuit(
-              option: o,
-              choisi: o == selected,
-              onTap: onChanged == null
-                  ? null
-                  : () => onChanged!(o == selected ? null : o),
-            ),
-        ],
-      );
-    }
-    // Le nombre de maillots n'est plus plafonné : défilement horizontal
-    // plutôt qu'une rangée qui devient illisible ou déborde.
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (i > 0) const SizedBox(width: _spacing),
-            SizedBox(
-              width: 94,
-              child: JerseyOptionTile(
-                option: options[i],
-                selected: selected == options[i],
-                onTap: onChanged == null
-                    ? null
-                    : () => onChanged!(
-                          selected == options[i] ? null : options[i],
-                        ),
-              ),
-            ),
-          ],
-        ],
-      ),
+    return NuitGrille(
+      dehors: EdgeInsets.zero,
+      [
+        for (final o in options)
+          _MaillotNuit(
+            option: o,
+            choisi: o == selected,
+            onTap: onChanged == null
+                ? null
+                : () => onChanged!(o == selected ? null : o),
+          ),
+      ],
     );
   }
 }

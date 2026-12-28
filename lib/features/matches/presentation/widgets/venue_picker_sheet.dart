@@ -15,44 +15,36 @@ Future<ClubVenue?> showVenuePickerSheet({
   required List<ClubVenue> venues,
   required Future<ClubVenue> Function(String name, String address)? onAdd,
 }) {
-  if (NouveauDesign.actif) {
-    final tries = [...venues]..sort((a, b) => compareNames(a.name, b.name));
-    return nuitListe<ClubVenue>(
-      context,
-      titre: 'Choisir un stade',
-      vide: 'Aucun stade trouvé.',
-      choix: [for (final v in tries) NuitChoixListe(v, v.name, v.address)],
-      ajoute: onAdd == null
-          ? null
-          : (context, saisi) async {
-              // Un stade n'a de sens qu'avec son adresse : on la demande.
-              final draft = await showVenueForm(context, name: saisi);
-              if (draft == null) return null;
-              try {
-                return await onAdd(draft.name, draft.address);
-              } catch (_) {
-                if (context.mounted) {
-                  await showDialog<void>(
-                    context: context,
-                    builder: (context) => NuitBoite(
-                      titre: 'Impossible d’enregistrer ce stade',
-                      bas: NuitBouton.noir(
-                        'Fermer',
-                        onTap: () => Navigator.pop(context),
-                      ),
+  final tries = [...venues]..sort((a, b) => compareNames(a.name, b.name));
+  return nuitListe<ClubVenue>(
+    context,
+    titre: 'Choisir un stade',
+    vide: 'Aucun stade trouvé.',
+    choix: [for (final v in tries) NuitChoixListe(v, v.name, v.address)],
+    ajoute: onAdd == null
+        ? null
+        : (context, saisi) async {
+            // Un stade n'a de sens qu'avec son adresse : on la demande.
+            final draft = await showVenueForm(context, name: saisi);
+            if (draft == null) return null;
+            try {
+              return await onAdd(draft.name, draft.address);
+            } catch (_) {
+              if (context.mounted) {
+                await showDialog<void>(
+                  context: context,
+                  builder: (context) => NuitBoite(
+                    titre: 'Impossible d’enregistrer ce stade',
+                    bas: NuitBouton.noir(
+                      'Fermer',
+                      onTap: () => Navigator.pop(context),
                     ),
-                  );
-                }
-                return null;
+                  ),
+                );
               }
-            },
-    );
-  }
-  return showModalBottomSheet<ClubVenue>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => _VenuePickerSheet(venues: venues, onAdd: onAdd),
+              return null;
+            }
+          },
   );
 }
 
@@ -164,9 +156,7 @@ Future<({String name, String address})?> showVenueForm(
     taken: taken,
     onDelete: onDelete,
   );
-  return NouveauDesign.actif
-      ? nuitFeuilleLibre(context, contenu: (_) => form)
-      : showDialog(context: context, builder: (_) => form);
+  return nuitFeuilleLibre(context, contenu: (_) => form);
 }
 
 /// Fenêtre nom + adresse (les deux obligatoires) pour créer ou modifier un
@@ -271,49 +261,6 @@ class _VenueFormDialogState extends State<VenueFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return PfDialogue(
-      scrollable: true,
-      title:
-          Text(widget.initial == null ? 'Nouveau stade' : 'Modifier le stade'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              key: const Key('venue-name'),
-              controller: _name,
-              maxLength: 120,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Nom du stade'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Nom obligatoire' : null,
-            ),
-            TextFormField(
-              key: const Key('venue-address'),
-              controller: _address,
-              maxLength: 300,
-              minLines: 2,
-              maxLines: 3,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Adresse'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Adresse obligatoire' : null,
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: _enregistre,
-          child: const Text('Enregistrer'),
-        ),
-      ],
-    );
+    return _nuit();
   }
 }

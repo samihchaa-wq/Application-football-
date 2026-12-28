@@ -195,204 +195,87 @@ class MatchDetailsPage extends ConsumerWidget {
           ],
         ];
 
-    if (NouveauDesign.actif) {
-      return detailsAsync.when(
-        loading: () => FicheNuit(
-          surTire: refresh,
-          enfants: [
-            const SizedBox(height: 120),
-            if (offline)
-              const NuitSeule(
-                key: Key('match-offline'),
-                icone: NuitIcones.sansReseau,
-                titre: 'Indisponible hors ligne',
-                texte: 'Ce match s’affichera dès le retour du réseau.',
-              )
-            else
-              const NuitSeule.attend(),
-          ],
-        ),
-        error: (error, _) => FicheNuit(
-          surTire: refresh,
-          enfants: [
-            const SizedBox(height: 60),
-            if (error is MatchNotFoundException)
-              NuitSeule(
-                key: const Key('match-not-found'),
-                icone: NuitIcones.absence,
-                titre: error.message,
-                texte: 'Il a peut-être été supprimé, ou le lien est '
-                    'incorrect.',
-                bouton: NuitBouton.rouge(
-                  'Retour au calendrier',
-                  onTap: () => context.go('/matches'),
-                ),
-              )
-            else
-              PfInlineErrorRetry(
-                message: humanizeError(error),
-                onRetry: () => ref.invalidate(matchDetailsProvider(matchId)),
+    return detailsAsync.when(
+      loading: () => FicheNuit(
+        surTire: refresh,
+        enfants: [
+          const SizedBox(height: 120),
+          if (offline)
+            const NuitSeule(
+              key: Key('match-offline'),
+              icone: NuitIcones.sansReseau,
+              titre: 'Indisponible hors ligne',
+              texte: 'Ce match s’affichera dès le retour du réseau.',
+            )
+          else
+            const NuitSeule.attend(),
+        ],
+      ),
+      error: (error, _) => FicheNuit(
+        surTire: refresh,
+        enfants: [
+          const SizedBox(height: 60),
+          if (error is MatchNotFoundException)
+            NuitSeule(
+              key: const Key('match-not-found'),
+              icone: NuitIcones.absence,
+              titre: error.message,
+              texte: 'Il a peut-être été supprimé, ou le lien est '
+                  'incorrect.',
+              bouton: NuitBouton.rouge(
+                'Retour au calendrier',
+                onTap: () => context.go('/matches'),
               ),
-          ],
-        ),
-        data: (details) => FicheNuit(
-          surTire: refresh,
-          fenetre: Padding(
-            padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-            child: details.isValidated && !details.isCancelled
-                ? _CompletedHeader(
-                    details: details,
-                    motmActionLabel: motmActionLabel,
-                    onMotmTap: () => showMotmVoteSheet(context, matchId),
-                  )
-                : _UpcomingHeader(details: details),
-          ),
-          enfants: [
-            if (details.isCancelled)
-              const CancelledMatchBanner()
-            else if (details.isValidated)
-              // D'un seul bloc : rien ne se recharge quand on remonte.
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, bloc) in termine(details, ecart: 0).indexed)
-                    // Le banc et le terrain ont leur propre trajet.
-                    i == 0
-                        ? bloc
-                        : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
-                ],
-              )
-            else if (sportsEnabled)
-              _UpcomingModules(
-                matchId: matchId,
-                isAdmin: isAdmin,
-                liveOpen: liveOpen(details),
-              )
-            else if (!sportsKnown)
-              const NuitSeule.attend()
-            else
-              const NuitAvis(
-                texte: 'Gestion sportive indisponible.',
-                icone: NuitIcones.info,
-                or: false,
-              ),
-          ],
-        ),
-      );
-    }
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: refresh,
-          child: detailsAsync.when(
-            loading: () => MatchSheetListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                const MatchSheetTopRow(),
-                if (offline)
-                  const PfEmptyState(
-                    key: Key('match-offline'),
-                    icon: Icons.cloud_off_outlined,
-                    title: 'Indisponible hors ligne',
-                    message: 'Ce match s’affichera dès le retour du réseau.',
-                    tone: PfEmptyTone.warning,
-                  )
-                else ...const [
-                  SizedBox(height: 170),
-                  Center(child: PfProgressIndicator()),
-                ],
-              ],
+            )
+          else
+            PfInlineErrorRetry(
+              message: humanizeError(error),
+              onRetry: () => ref.invalidate(matchDetailsProvider(matchId)),
             ),
-            error: (error, _) => MatchSheetListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              children: [
-                const MatchSheetTopRow(),
-                if (error is MatchNotFoundException)
-                  PfEmptyState(
-                    key: const Key('match-not-found'),
-                    icon: Icons.event_busy_outlined,
-                    title: error.message,
-                    message: 'Il a peut-être été supprimé, ou le lien est '
-                        'incorrect.',
-                    action: FilledButton(
-                      onPressed: () => context.go('/matches'),
-                      child: const Text('Retour au calendrier'),
-                    ),
-                  )
-                else
-                  PfInlineErrorRetry(
-                    message: humanizeError(error),
-                    onRetry: () =>
-                        ref.invalidate(matchDetailsProvider(matchId)),
-                  ),
-              ],
-            ),
-            data: (details) {
-              // Match annulé : la fiche le dit clairement et ne propose plus
-              // rien (ni direct, ni effectif, ni composition, ni pronostic).
-              if (details.isCancelled) {
-                return MatchSheetListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    MatchSheetTopRow(
-                      header: _UpcomingHeader(details: details),
-                      bottomSpacing: 0,
-                    ),
-                    const SizedBox(height: 16),
-                    const CancelledMatchBanner(),
-                  ],
-                );
-              }
-              if (!details.isValidated) {
-                return MatchSheetListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    MatchSheetTopRow(
-                      header: _UpcomingHeader(details: details),
-                      bottomSpacing: 0,
-                    ),
-                    const SizedBox(height: 16),
-                    if (sportsEnabled)
-                      _UpcomingModules(
-                        matchId: matchId,
-                        isAdmin: isAdmin,
-                        liveOpen: liveOpen(details),
-                      )
-                    else if (!sportsKnown)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 24),
-                        child: Center(child: PfProgressIndicator()),
-                      )
-                    else
-                      const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(18),
-                          child: Text('Gestion sportive indisponible.'),
-                        ),
-                      ),
-                  ],
-                );
-              }
-
-              return MatchSheetListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                children: [
-                  MatchSheetTopRow(
-                    bottomSpacing: 0,
-                    header: _CompletedHeader(
-                      details: details,
-                      motmActionLabel: motmActionLabel,
-                      onMotmTap: () => showMotmVoteSheet(context, matchId),
-                    ),
-                  ),
-                  ...termine(details, ecart: 16),
-                ],
-              );
-            },
-          ),
+        ],
+      ),
+      data: (details) => FicheNuit(
+        surTire: refresh,
+        fenetre: Padding(
+          padding: const EdgeInsets.only(bottom: NuitMesures.espace),
+          child: details.isValidated && !details.isCancelled
+              ? _CompletedHeader(
+                  details: details,
+                  motmActionLabel: motmActionLabel,
+                  onMotmTap: () => showMotmVoteSheet(context, matchId),
+                )
+              : _UpcomingHeader(details: details),
         ),
+        enfants: [
+          if (details.isCancelled)
+            const CancelledMatchBanner()
+          else if (details.isValidated)
+            // D'un seul bloc : rien ne se recharge quand on remonte.
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, bloc) in termine(details, ecart: 0).indexed)
+                  // Le banc et le terrain ont leur propre trajet.
+                  i == 0
+                      ? bloc
+                      : MorceauNuit(PieceNuit.bloc, rang: i, child: bloc),
+              ],
+            )
+          else if (sportsEnabled)
+            _UpcomingModules(
+              matchId: matchId,
+              isAdmin: isAdmin,
+              liveOpen: liveOpen(details),
+            )
+          else if (!sportsKnown)
+            const NuitSeule.attend()
+          else
+            const NuitAvis(
+              texte: 'Gestion sportive indisponible.',
+              icone: NuitIcones.info,
+              or: false,
+            ),
+        ],
       ),
     );
   }
@@ -495,9 +378,7 @@ class _PostgameAdminActions extends ConsumerWidget {
     const texte = 'Modifier les statistiques';
     return _PostgameDeadlineGate(
       deadline: deadline,
-      child: NouveauDesign.actif
-          ? LigneBoutonNuit(texte, onTap: modifie)
-          : FilledButton(onPressed: modifie, child: const Text(texte)),
+      child: LigneBoutonNuit(texte, onTap: modifie),
     );
   }
 
@@ -709,65 +590,15 @@ class _UpcomingModules extends ConsumerWidget {
       );
     }
 
-    if (NouveauDesign.actif) {
-      return Column(
-        children: [
-          if (liveOpen)
-            LigneBoutonNuit('Suivre le Live', onTap: () => ouvre('live')),
-          if (showEffectif)
-            LigneBoutonNuit('Effectif', onTap: () => ouvre('effectif')),
-          if (showComposition)
-            LigneBoutonNuit('Composition', onTap: () => ouvre('composition')),
-        ],
-      );
-    }
-    final live = liveOpen
-        ? _MatchModule(title: 'Suivre le Live', onTap: () => ouvre('live'))
-        : null;
-    if (!showEffectif && !showComposition) {
-      return live ?? const SizedBox.shrink();
-    }
-
-    final modulesView = LayoutBuilder(
-      builder: (context, constraints) {
-        final compact = constraints.maxWidth < 520;
-        final effectif = _MatchModule(
-          title: 'Effectif',
-          onTap: () => ouvre('effectif'),
-        );
-        final composition = _MatchModule(
-          title: 'Composition',
-          onTap: () => ouvre('composition'),
-        );
-        final modules = [
-          if (showEffectif) effectif,
-          if (showComposition) composition,
-        ];
-        if (compact || modules.length == 1) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < modules.length; index += 1) ...[
-                if (index > 0) const SizedBox(height: 12),
-                modules[index],
-              ],
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: effectif),
-            const SizedBox(width: 12),
-            Expanded(child: composition),
-          ],
-        );
-      },
-    );
-    if (live == null) return modulesView;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [live, const SizedBox(height: 12), modulesView],
+      children: [
+        if (liveOpen)
+          LigneBoutonNuit('Suivre le Live', onTap: () => ouvre('live')),
+        if (showEffectif)
+          LigneBoutonNuit('Effectif', onTap: () => ouvre('effectif')),
+        if (showComposition)
+          LigneBoutonNuit('Composition', onTap: () => ouvre('composition')),
+      ],
     );
   }
 }
@@ -803,43 +634,10 @@ class CancelledMatchBanner extends StatelessWidget {
     const titre = 'Match annulé';
     const texte = 'Ce match n’aura pas lieu. Pronostics, effectif, '
         'composition et Live sont fermés.';
-    if (NouveauDesign.actif) {
-      return const NuitAvis(
-        titre: titre,
-        texte: texte,
-        icone: NuitIcones.evenementNon,
-      );
-    }
-    return Semantics(
-      container: true,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.error.withValues(alpha: .12),
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: Border.all(color: AppTheme.error.withValues(alpha: .5)),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    titre,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppTheme.error,
-                        ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(texte),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+    return const NuitAvis(
+      titre: titre,
+      texte: texte,
+      icone: NuitIcones.evenementNon,
     );
   }
 }
@@ -912,22 +710,15 @@ class _CompletedFactsSection extends ConsumerWidget {
     // n'a rien à afficher.
     final goals = ref.watch(matchGoalActionsProvider(matchId)).valueOrNull;
     if (goals == null || goals.isEmpty) return const SizedBox.shrink();
-    if (NouveauDesign.actif) {
-      return FaitsNuit(
-        buts: goals,
-        noms: ref
-                .watch(publishedMatchCompositionProvider(matchId))
-                .valueOrNull
-                ?.namesByParticipant ??
-            const {},
-        chezNous:
-            ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ??
-                ownIsHome,
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: MatchFaitsDuMatchCard(matchId: matchId),
+    return FaitsNuit(
+      buts: goals,
+      noms: ref
+              .watch(publishedMatchCompositionProvider(matchId))
+              .valueOrNull
+              ?.namesByParticipant ??
+          const {},
+      chezNous: ref.watch(matchCoreProvider(matchId)).valueOrNull?.ownIsHome ??
+          ownIsHome,
     );
   }
 }
@@ -984,9 +775,7 @@ class _CompletedCompositionCard extends ConsumerWidget {
     if (composition == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: NouveauDesign.actif
-          ? const EdgeInsets.symmetric(horizontal: NuitMesures.espace)
-          : const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
       child: MatchCompositionKitScope(
         matchId: matchId,
         child: CompletedCompositionCard(
@@ -1064,45 +853,7 @@ class _MotmVotesCard extends ConsumerWidget {
         voix: votes,
       ));
     }
-    if (NouveauDesign.actif) return VotesNuit(classes);
-
-    final rows = [
-      for (final c in classes)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '${c.rang}',
-                  style: const TextStyle(color: AppTheme.textSecondary),
-                ),
-              ),
-              PlayerAvatar(
-                photoUrl: c.photo,
-                name: c.nom,
-                lastName: c.initiale,
-                isGoalkeeper: c.gardien,
-                size: 36,
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: Text(c.nom, overflow: TextOverflow.ellipsis)),
-              Text('${c.voix} voix'),
-            ],
-          ),
-        ),
-    ];
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: CollapsibleSectionCard(
-        storageKey: 'match-$matchId-votes-hdm',
-        title: 'Votes de l’Homme du match',
-        childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-        children: rows,
-      ),
-    );
+    return VotesNuit(classes);
   }
 }
 
@@ -1209,27 +960,16 @@ class _PredictionsTable extends StatelessWidget {
         ),
       );
 
-    if (NouveauDesign.actif) {
-      return PronosNuit([
-        for (final p in sortedPredictions)
-          (
-            rang: _rangDe(p),
-            nom: p.name,
-            score: isHome
-                ? '${p.scoreOwn} – ${p.scoreOpponent}'
-                : '${p.scoreOpponent} – ${p.scoreOwn}',
-            points: AppFormats.points(p.points),
-          ),
-      ]);
-    }
-    return CollapsibleSectionCard(
-      storageKey: 'match-$matchId-prono',
-      title: 'Prono',
-      childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-      children: [
-        for (final prediction in sortedPredictions)
-          _predictionRow(context, prediction),
-      ],
-    );
+    return PronosNuit([
+      for (final p in sortedPredictions)
+        (
+          rang: _rangDe(p),
+          nom: p.name,
+          score: isHome
+              ? '${p.scoreOwn} – ${p.scoreOpponent}'
+              : '${p.scoreOpponent} – ${p.scoreOwn}',
+          points: AppFormats.points(p.points),
+        ),
+    ]);
   }
 }

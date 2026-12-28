@@ -61,7 +61,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     // Le cercle se trace, les réponses ouvrent, le Live ouvre, le match finit :
     // sans rien recharger.
     _horloge = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && NouveauDesign.actif) setState(() {});
+      if (mounted) setState(() {});
     });
   }
 
@@ -127,108 +127,22 @@ class _HomePageState extends ConsumerState<HomePage> {
         !(state.isLoading && state.matches.isEmpty) &&
         state.error == null &&
         ref.watch(clubStartGuideVisibleProvider(active.isNotEmpty));
-    if (NouveauDesign.actif) {
-      return AccueilNuit(
-        prochain: next.firstOrNull,
-        dernier: last,
-        dernierEstPasse: lastIsHistory,
-        charge: active.isEmpty &&
-            ((state.isLoading && state.matches.isEmpty) ||
-                (last == null && historyState.isLoading)),
-        erreur: state.error != null,
-        guide: showsStartGuide
-            ? ClubStartGuide(
-                hasMatches: active.isNotEmpty,
-                onCreateMatch: _createFirstMatch,
-                surAccueil: true,
-              )
-            : null,
-        recharge: _recharge,
-      );
-    }
-    final badgesOn = ref.watch(clubModuleEnabledProvider(ClubModule.badges));
-    final statsOn = ref.watch(clubModuleEnabledProvider(ClubModule.statistics));
-
-    return Scaffold(
-      appBar: PfAppBar(
-        title: const Text('Accueil'),
-        actions: pfHomeActions(context),
-      ),
-      // Tout tient sur un écran : le contenu est réduit si besoin (petits
-      // téléphones). Avec un texte très agrandi, on revient au défilement
-      // pour garder la lisibilité.
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final lastMatch = last != null
-              ? _Spaced(
-                  child:
-                      _LastMatchBubble(match: last, isHistory: lastIsHistory),
-                )
-              : null;
-          final nextMatch = next.isNotEmpty
-              ? _Spaced(child: _NextMatchBubble(match: next.first))
-              : (last != null
-                  ? const _Spaced(child: _NoNextMatchBubble())
-                  : null);
-          final loading = last == null &&
-              active.isEmpty &&
-              ((state.isLoading && state.matches.isEmpty) ||
-                  historyState.isLoading);
-          final placeholder = loading
-              ? const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : (last == null && next.isEmpty
-                  ? (state.error != null
-                      ? _LoadError(
-                          message: state.error!,
-                          onRetry: () => ref
-                              .read(matchesControllerProvider.notifier)
-                              .load(allSeasons: true, forceRefresh: true),
-                        )
-                      : const Padding(
-                          padding: EdgeInsets.all(32),
-                          child: Center(
-                            child: Text('Aucun match pour le moment.'),
-                          ),
-                        ))
-                  : null);
-          final content = Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _Spaced(child: HomeLastNotification()),
-              const HomeSubscriptionNotice(),
-              if (showsStartGuide)
-                _Spaced(
-                  child: ClubStartGuide(
-                    hasMatches: active.isNotEmpty,
-                    onCreateMatch: _createFirstMatch,
-                  ),
-                ),
-              if (placeholder != null) placeholder,
-              if (lastMatch != null) lastMatch,
-              if (nextMatch != null) nextMatch,
-              HomeZone(
-                matches: [...state.matches, ...history],
-                badgesEnabled: badgesOn,
-                statsEnabled: statsOn,
-              ),
-              const SizedBox(height: 8),
-            ],
-          );
-          final scale = MediaQuery.textScalerOf(context).scale(1);
-          if (scale > 1.15 || showsStartGuide) {
-            return SingleChildScrollView(child: content);
-          }
-          return _FitHeightFullWidth(
-            availableHeight: constraints.maxHeight,
-            width: constraints.maxWidth,
-            child: content,
-          );
-        },
-      ),
+    return AccueilNuit(
+      prochain: next.firstOrNull,
+      dernier: last,
+      dernierEstPasse: lastIsHistory,
+      charge: active.isEmpty &&
+          ((state.isLoading && state.matches.isEmpty) ||
+              (last == null && historyState.isLoading)),
+      erreur: state.error != null,
+      guide: showsStartGuide
+          ? ClubStartGuide(
+              hasMatches: active.isNotEmpty,
+              onCreateMatch: _createFirstMatch,
+              surAccueil: true,
+            )
+          : null,
+      recharge: _recharge,
     );
   }
 }

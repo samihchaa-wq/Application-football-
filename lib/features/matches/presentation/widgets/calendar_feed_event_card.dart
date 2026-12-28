@@ -38,10 +38,7 @@ class CalendarFeedEventCard extends ConsumerWidget {
       await ref.read(clubEventsProvider.future);
     }
 
-    if (NouveauDesign.actif) {
-      return carte(onEdit: () => _options(context, edit));
-    }
-    return row(onEdit: edit);
+    return carte(onEdit: () => _options(context, edit));
   }
 
   /// La même, dans le nouveau design.

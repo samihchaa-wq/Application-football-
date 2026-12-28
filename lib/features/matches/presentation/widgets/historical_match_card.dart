@@ -18,8 +18,7 @@ class HistoricalMatchCard extends StatelessWidget {
   final HistoricalMatchResult match;
 
   @override
-  Widget build(BuildContext context) =>
-      NouveauDesign.actif ? carte(context) : row(context);
+  Widget build(BuildContext context) => carte(context);
 
   /// La même, dans le nouveau design.
   CalendarCarteNuit carte(BuildContext context) => CalendarCarteNuit(

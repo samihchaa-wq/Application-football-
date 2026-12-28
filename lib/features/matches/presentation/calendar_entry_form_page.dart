@@ -157,9 +157,8 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
 
   /// Nouveau design : le premier maillot du club tant que le coach n'en a pas
   /// choisi un autre, que le match soit à domicile ou non.
-  JerseyOption? get _jersey => _jerseyChosen || !NouveauDesign.actif
-      ? _selectedJersey
-      : ClubKits.enabled.firstOrNull?.slot;
+  JerseyOption? get _jersey =>
+      _jerseyChosen ? _selectedJersey : ClubKits.enabled.firstOrNull?.slot;
   double? _oddsWin;
   double? _oddsDraw;
   double? _oddsLoss;
@@ -281,95 +280,13 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
     }
 
     final busy = _saving || state.isLoading;
-    if (NouveauDesign.actif) {
-      return _nuit(
-        seasons: seasons,
-        opponents: opponents,
-        seasonRounds: seasonRounds,
-        sportsEnabled: sportsEnabled,
-        canManage: isAdmin,
-        busy: busy,
-      );
-    }
-
-    return UnsavedChangesGuard(
-      hasChanges: () => _hasUnsavedInput,
-      saving: _saving,
-      child: Scaffold(
-        appBar: PfAppBar(
-          title: Text(
-            widget.event == null ? 'Nouvel événement' : 'Modifier l’événement',
-          ),
-          actions: [
-            if (widget.event != null && isAdmin)
-              IconButton(
-                tooltip: 'Supprimer l’événement',
-                onPressed: busy ? null : _confirmDeleteEvent,
-                icon: const Icon(Icons.delete_outlined),
-              ),
-          ],
-        ),
-        body: Form(
-          key: _formKey,
-          autovalidateMode: _autovalidate,
-          child: ListView(
-            // Tout le formulaire reste construit : un champ sorti de l'écran
-            // était détruit, son texte effacé et son contrôle sauté.
-            scrollCacheExtent: const ScrollCacheExtent.pixels(5000),
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
-            children: [
-              if (widget.event == null && _isEvent) ...[
-                MatchFormSection(
-                  title: 'Type',
-                  children: [
-                    _EntryKindPicker(
-                      value: _kind,
-                      enabled: !busy,
-                      onChanged: _changeKind,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-              ],
-              if (_isEvent)
-                ..._buildEventFields(busy: busy, seasons: seasons)
-              else
-                ..._buildMatchFields(
-                  opponents: opponents,
-                  seasonRounds: seasonRounds,
-                  sportsEnabled: sportsEnabled,
-                  canManage: isAdmin,
-                  busy: busy,
-                ),
-              const SizedBox(height: 24),
-              if (_saving) ...[
-                const PfLinearProgressIndicator(),
-                const SizedBox(height: 12),
-              ],
-              FilledButton(
-                onPressed: isAdmin && !busy ? _submit : null,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (busy) ...[
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: PfProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 8)
-                  ],
-                  Text(
-                    _saving
-                        ? 'Enregistrement…'
-                        : widget.event == null
-                            ? 'Ajouter'
-                            : 'Enregistrer',
-                  )
-                ]),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return _nuit(
+      seasons: seasons,
+      opponents: opponents,
+      seasonRounds: seasonRounds,
+      sportsEnabled: sportsEnabled,
+      canManage: isAdmin,
+      busy: busy,
     );
   }
 
@@ -1367,7 +1284,7 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
         messenger.showSnackBar(
           const SnackBar(content: Text(championshipRoundNotSaved)),
         );
-      } else if (NouveauDesign.actif) {
+      } else {
         messenger.showSnackBar(
           SnackBar(
             persist: false,
@@ -1393,41 +1310,20 @@ class _CalendarEntryFormPageState extends ConsumerState<CalendarEntryFormPage> {
   Future<void> _confirmDeleteEvent() async {
     final event = widget.event;
     if (event == null) return;
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: 'Supprimer cet événement\u00A0?',
-            texte: 'Il disparaît du calendrier pour tout le monde. Cette '
-                'action est irréversible.',
-            oui: 'Supprimer l’événement',
-          )
-        : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text('Supprimer cet événement\u00A0?'),
-                content: const Text('Cette action est irréversible.'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Supprimer'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final confirmed = await nuitQuestion(
+      context,
+      titre: 'Supprimer cet événement\u00A0?',
+      texte: 'Il disparaît du calendrier pour tout le monde. Cette '
+          'action est irréversible.',
+      oui: 'Supprimer l’événement',
+    );
     if (!confirmed || !mounted) return;
     setState(() => _saving = true);
     try {
       await ref.read(clubEventsRepositoryProvider).deleteEvent(event.id);
       ref.invalidate(clubEventsProvider);
       if (!mounted) return;
-      if (NouveauDesign.actif) nuitMot(context, 'Événement supprimé.');
+      nuitMot(context, 'Événement supprimé.');
       Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;

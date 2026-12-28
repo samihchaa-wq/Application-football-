@@ -342,56 +342,7 @@ class MatchAddressFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) return _nuit();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextFormField(
-          controller: controller,
-          enabled: enabled,
-          onChanged: (_) => onEdited(),
-          textCapitalization: TextCapitalization.words,
-          keyboardType: TextInputType.multiline,
-          minLines: 1,
-          maxLines: 3,
-          maxLength: 300,
-          buildCounter: (context,
-                  {required currentLength, required isFocused, maxLength}) =>
-              null,
-          decoration: const InputDecoration(
-            labelText: 'Adresse (facultatif)',
-          ),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            key: const Key('match-form-other-venue'),
-            onPressed: enabled ? onPickVenue : null,
-            child: const Text('Autre stade'),
-          ),
-        ),
-        if (showRemember)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            value: remember,
-            onChanged: enabled && onRememberChanged != null
-                ? (value) => onRememberChanged!(value ?? false)
-                : null,
-            title: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                isHome
-                    ? 'Garder pour nos matchs à domicile'
-                    : 'Garder cette adresse pour cette équipe',
-                maxLines: 1,
-                softWrap: false,
-              ),
-            ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-      ],
-    );
+    return _nuit();
   }
 }
 

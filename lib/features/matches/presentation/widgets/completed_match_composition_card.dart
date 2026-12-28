@@ -119,42 +119,16 @@ class CompletedCompositionCard extends StatelessWidget {
         onPlayerTap: onPlayerTap,
       );
     }
-    if (NouveauDesign.actif) {
-      return PresentsNuit([
-        for (final p in fallbackPlayers)
-          (
-            nom: p.name,
-            photo: p.photoUrl,
-            initiale: p.lastInitial,
-            buts: p.goals,
-            couronne: p.isMotm,
-          ),
-      ]);
-    }
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              fallbackPlayers.isEmpty
-                  ? 'Joueurs'
-                  : 'Joueurs (${fallbackPlayers.length})',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w400),
-            ),
-            const SizedBox(height: 12),
-            if (fallbackPlayers.isEmpty)
-              const Text('Aucun joueur renseigné.')
-            else
-              CompletedPlayersList(players: fallbackPlayers),
-          ],
+    return PresentsNuit([
+      for (final p in fallbackPlayers)
+        (
+          nom: p.name,
+          photo: p.photoUrl,
+          initiale: p.lastInitial,
+          buts: p.goals,
+          couronne: p.isMotm,
         ),
-      ),
-    );
+    ]);
   }
 }
 
@@ -173,56 +147,10 @@ class _MpgCompletedCard extends StatelessWidget {
       composition.formationCode,
       composition.entriesFor(MatchCompositionZone.field),
     );
-    if (NouveauDesign.actif) {
-      return CompoTermineeNuit(
-        onze: field,
-        banc: bench,
-        surJoueur: onPlayerTap,
-      );
-    }
-    final hasVacantSlots = field.any((entry) => entry.isVacant);
-    return Card(
-      // Marges latérales réduites : l'espace gagné agrandit le terrain.
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (hasVacantSlots) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  'Les emplacements grisés sont des postes dont la feuille '
-                  'de match n’a pas gardé le nom du joueur.',
-                  style: Theme.of(
-                    context,
-                  )
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: AppTheme.textSecondary),
-                ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            if (bench.isEmpty)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: CompositionPitch(
-                    entries: field,
-                    onPlayerTap: onPlayerTap,
-                  ),
-                ),
-              )
-            else
-              _PitchWithBench(
-                field: field,
-                bench: bench,
-                onPlayerTap: onPlayerTap,
-              ),
-          ],
-        ),
-      ),
+    return CompoTermineeNuit(
+      onze: field,
+      banc: bench,
+      surJoueur: onPlayerTap,
     );
   }
 }

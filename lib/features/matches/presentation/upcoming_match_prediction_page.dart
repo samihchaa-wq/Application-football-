@@ -21,27 +21,13 @@ class UpcomingMatchPredictionPage extends ConsumerWidget {
         context.replace('/matches/$matchId');
       }
     });
-    if (NouveauDesign.actif) {
-      return NuitPage(
-        titre: 'Ton prono',
-        surRetour: () async {
-          final fait = await Navigator.of(context).maybePop();
-          if (!fait && context.mounted) context.go('/matches');
-        },
-        enfants: [InlineMatchPredictionCard(matchId: matchId)],
-      );
-    }
-    return Scaffold(
-      appBar: PfAppBar(title: const Text('Ton prono')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenGutter,
-          AppSpacing.sectionGap,
-          AppSpacing.screenGutter,
-          40,
-        ),
-        children: [InlineMatchPredictionCard(matchId: matchId)],
-      ),
+    return NuitPage(
+      titre: 'Ton prono',
+      surRetour: () async {
+        final fait = await Navigator.of(context).maybePop();
+        if (!fait && context.mounted) context.go('/matches');
+      },
+      enfants: [InlineMatchPredictionCard(matchId: matchId)],
     );
   }
 }

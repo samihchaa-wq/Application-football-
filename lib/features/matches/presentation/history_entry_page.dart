@@ -110,34 +110,13 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
   /// avant, au lieu de les vider sans prévenir.
   Future<void> _changeFormation(String? code) async {
     if (_draft.starters.isNotEmpty && code != _draft.formation) {
-      final confirmed = NouveauDesign.actif
-          ? await nuitQuestion(
-              context,
-              titre: 'Changer de dispositif\u00A0?',
-              texte: 'Les titulaires déjà placés seront retirés de la '
-                  'composition.',
-              oui: 'Changer de dispositif',
-            )
-          : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text('Changer de dispositif\u00A0?'),
-                content: const Text(
-                  'Les titulaires déjà placés seront retirés de la composition.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(false),
-                    child: const Text('Annuler'),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(true),
-                    child: const Text('Changer'),
-                  ),
-                ],
-              ),
-            );
+      final confirmed = await nuitQuestion(
+        context,
+        titre: 'Changer de dispositif\u00A0?',
+        texte: 'Les titulaires déjà placés seront retirés de la '
+            'composition.',
+        oui: 'Changer de dispositif',
+      );
       if (confirmed != true || !mounted) {
         // Reconstruit la liste pour qu'elle affiche de nouveau le dispositif
         // d'avant.
@@ -166,48 +145,12 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
   }
 
   Future<void> _addFormerPlayer() async {
-    if (NouveauDesign.actif) {
-      final nom = await nuitAncienJoueur(
-        context,
-        dejaLa: (nom) => _allPlayers.contains(HistoryPlayer.former(nom)),
-      );
-      if (nom != null && mounted) _placeFormer(nom);
-      return;
-    }
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => DisposeWith(
-        onDispose: controller.dispose,
-        child: PfDialogue(
-          scrollable: true,
-          title: const Text('Ancien joueur'),
-          content: TextField(
-            key: const Key('history-former-player-name'),
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Prénom et nom',
-            ),
-            onSubmitted: (value) => Navigator.pop(dialogContext, value),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Ajouter'),
-            ),
-          ],
-        ),
-      ),
+    final nom = await nuitAncienJoueur(
+      context,
+      dejaLa: (nom) => _allPlayers.contains(HistoryPlayer.former(nom)),
     );
-    final clean = name?.trim() ?? '';
-    if (clean.length < 2 || !mounted) return;
-    _placeFormer(clean);
+    if (nom != null && mounted) _placeFormer(nom);
+    return;
   }
 
   void _placeFormer(String clean) {
@@ -229,11 +172,7 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     );
     final missing = draft.missingRequirement(context.lastAllowedDate);
     if (missing != null) {
-      if (NouveauDesign.actif) {
-        _signale(missing, adversaire: draft.opponent.trim().length < 2);
-      } else {
-        _showMessage(missing);
-      }
+      _signale(missing, adversaire: draft.opponent.trim().length < 2);
       return;
     }
 
@@ -304,13 +243,8 @@ class _HistoryEntryPageState extends ConsumerState<HistoryEntryPage> {
     return UnsavedChangesGuard(
       hasChanges: _hasUnsavedInput,
       saving: _saving,
-      confirm: NouveauDesign.actif ? nuitQuitte : confirmDiscardChanges,
-      child: NouveauDesign.actif
-          ? _nuit()
-          : Scaffold(
-              appBar: PfAppBar(title: const Text('Ajouter un match passé')),
-              body: _body(context),
-            ),
+      confirm: nuitQuitte,
+      child: _nuit(),
     );
   }
 

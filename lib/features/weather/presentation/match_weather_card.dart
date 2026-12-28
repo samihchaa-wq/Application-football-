@@ -38,11 +38,7 @@ class MatchWeatherCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    if (NouveauDesign.actif) return _MeteoNuit(weather);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: _WeatherBody(weather: weather),
-    );
+    return _MeteoNuit(weather);
   }
 }
 

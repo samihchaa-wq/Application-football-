@@ -30,64 +30,16 @@ class MatchWheelPicker {
     );
     final minimum = DateUtils.dateOnly(firstDate);
     final maximum = DateUtils.dateOnly(lastDate);
-    if (NouveauDesign.actif) {
-      return nuitJour(
-        context,
-        titre: switch (title) {
-          'Date' => 'Quel jour\u00A0?',
-          'Date du match' => 'Quand s’est joué ce match\u00A0?',
-          _ => title,
-        },
-        valeur: choisi ? initial : null,
-        premier: minimum,
-        dernier: maximum,
-      );
-    }
-    final scheme = Theme.of(context).colorScheme;
-
-    return showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: minimum,
-      lastDate: maximum,
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-      helpText: title,
-      cancelText: 'Annuler',
-      confirmText: 'Valider',
-      builder: (pickerContext, child) {
-        final theme = Theme.of(pickerContext);
-        return Theme(
-          data: theme.copyWith(
-            datePickerTheme: theme.datePickerTheme.copyWith(
-              backgroundColor: scheme.surface,
-              surfaceTintColor: Colors.transparent,
-              headerBackgroundColor: scheme.surface,
-              headerForegroundColor: scheme.onSurface,
-              dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return scheme.secondary;
-                }
-                return null;
-              }),
-              dayForegroundColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.selected)) {
-                  return scheme.onSecondary;
-                }
-                if (states.contains(WidgetState.disabled)) {
-                  return scheme.onSurface.withValues(alpha: .38);
-                }
-                return scheme.onSurface;
-              }),
-              todayForegroundColor: WidgetStateProperty.all(scheme.secondary),
-              todayBorder: BorderSide(color: scheme.secondary, width: 1.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-          ),
-          child: child ?? const SizedBox.shrink(),
-        );
+    return nuitJour(
+      context,
+      titre: switch (title) {
+        'Date' => 'Quel jour\u00A0?',
+        'Date du match' => 'Quand s’est joué ce match\u00A0?',
+        _ => title,
       },
+      valeur: choisi ? initial : null,
+      premier: minimum,
+      dernier: maximum,
     );
   }
 
@@ -96,25 +48,16 @@ class MatchWheelPicker {
     required DateTime initialDateTime,
     String title = 'Heure',
   }) async {
-    if (NouveauDesign.actif) {
-      final jour = _wall(initialDateTime);
-      final heure = await nuitRoue(
-        context,
-        titre: title == 'Heure' ? 'À quelle heure\u00A0?' : title,
-        valeur: jour,
-      );
-      if (heure == null) return null;
-      return ClubTime.fromWallClock(
-        DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
-      );
-    }
-    final picked = await _showDateTimeSheet(
-      context: context,
-      title: title,
-      initialDateTime: _wall(initialDateTime),
-      mode: CupertinoDatePickerMode.time,
+    final jour = _wall(initialDateTime);
+    final heure = await nuitRoue(
+      context,
+      titre: title == 'Heure' ? 'À quelle heure\u00A0?' : title,
+      valeur: jour,
     );
-    return picked == null ? null : ClubTime.fromWallClock(picked);
+    if (heure == null) return null;
+    return ClubTime.fromWallClock(
+      DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
+    );
   }
 
   static Future<DateTime?> pickDateTime({
@@ -127,36 +70,25 @@ class MatchWheelPicker {
     final minimum = _wall(minimumDate);
     final maximum = _wall(maximumDate);
     final initial = _clampDateTime(_wall(initialDateTime), minimum, maximum);
-    if (NouveauDesign.actif) {
-      // Le jour, puis l'heure. Le formulaire vérifie ensuite les bornes : il
-      // dit ce qui ne va pas au lieu de corriger en silence.
-      final jour = await nuitJour(
-        context,
-        titre: title,
-        valeur: initial,
-        premier: minimum,
-        dernier: maximum,
-      );
-      if (jour == null || !context.mounted) return null;
-      final heure = await nuitRoue(
-        context,
-        titre: 'À quelle heure\u00A0?',
-        valeur: initial,
-      );
-      if (heure == null) return null;
-      return ClubTime.fromWallClock(
-        DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
-      );
-    }
-    final picked = await _showDateTimeSheet(
-      context: context,
-      title: title,
-      initialDateTime: initial,
-      mode: CupertinoDatePickerMode.dateAndTime,
-      minimumDate: minimum,
-      maximumDate: maximum,
+    // Le jour, puis l'heure. Le formulaire vérifie ensuite les bornes : il
+    // dit ce qui ne va pas au lieu de corriger en silence.
+    final jour = await nuitJour(
+      context,
+      titre: title,
+      valeur: initial,
+      premier: minimum,
+      dernier: maximum,
     );
-    return picked == null ? null : ClubTime.fromWallClock(picked);
+    if (jour == null || !context.mounted) return null;
+    final heure = await nuitRoue(
+      context,
+      titre: 'À quelle heure\u00A0?',
+      valeur: initial,
+    );
+    if (heure == null) return null;
+    return ClubTime.fromWallClock(
+      DateTime(jour.year, jour.month, jour.day, heure.$1, heure.$2),
+    );
   }
 
   /// Les champs du club (jour, heure, minute) dans une date simple, que les

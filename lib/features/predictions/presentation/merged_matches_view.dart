@@ -85,15 +85,12 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
   final GlobalKey _focusListKey = GlobalKey();
   double _focusOffsetInList = 0;
 
-  CalendarRowHeights? _rowHeights;
-
-  /// Les mêmes mesures, pour les cartes du nouveau design.
+  /// Les hauteurs des cartes, mesurées une fois par largeur.
   CalendarMesuresNuit? _mesuresNuit;
 
   /// Une police chargée après coup (un émoji dans une adresse) peut faire
   /// passer un texte à la ligne : les hauteurs sont à refaire.
   void _remeasureRows() => setState(() {
-        _rowHeights = null;
         _mesuresNuit = null;
       });
 
@@ -337,7 +334,6 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     entries.addAll(historicalMatches.map(_FeedEntry.historical));
 
     entries.sort(_compareFeedEntries);
-    final feedSections = _buildFeedSections(entries);
 
     final requestedIndex = widget.focusMatchId == null
         ? -1
@@ -388,7 +384,6 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
     );
 
     const cacheExtent = 1800.0;
-    final nuit = NouveauDesign.actif;
 
     // À l'ouverture, rien n'est montré tant que la liste n'est pas placée sur
     // le bon match : seulement l'indicateur de chargement. Une erreur ou un
@@ -421,26 +416,15 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                     // fait défiler même pointée sur les côtés.
                     final inset = ((constraints.maxWidth - _feedMaxWidth) / 2)
                         .clamp(0.0, double.infinity);
-                    final cardWidth = constraints.maxWidth -
-                        2 *
-                            (inset +
-                                (nuit
-                                    ? NuitMesures.espace
-                                    : AppSpacing.screenGutter));
+                    final cardWidth =
+                        constraints.maxWidth - 2 * (inset + NuitMesures.espace);
                     final echelle = MediaQuery.textScalerOf(context);
-                    if (nuit &&
-                        (_mesuresNuit?.largeur != cardWidth ||
-                            _mesuresNuit?.echelle != echelle)) {
+                    if (_mesuresNuit?.largeur != cardWidth ||
+                        _mesuresNuit?.echelle != echelle) {
                       _mesuresNuit = CalendarMesuresNuit(
                         largeur: cardWidth,
                         echelle: echelle,
                       );
-                    }
-                    if (_rowHeights?.width != cardWidth ||
-                        _rowHeights?.textScaler !=
-                            MediaQuery.textScalerOf(context)) {
-                      _rowHeights =
-                          CalendarRowHeights(context, width: cardWidth);
                     }
                     return CustomScrollView(
                       controller: _scrollController,
@@ -453,10 +437,6 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           sliver: SliverMainAxisGroup(
                             slivers: [
-                              if (!nuit)
-                                const SliverToBoxAdapter(
-                                  child: SizedBox(height: AppSpacing.microGap),
-                                ),
                               if (isAdmin &&
                                   !hasPlayed &&
                                   !state.isLoading &&
@@ -464,16 +444,8 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                 SliverPadding(
                                   // Marge au-dessus : le guide ne doit pas coller
                                   // (ni passer sous) le bouton « Nouvel événement ».
-                                  padding: nuit
-                                      ? const EdgeInsets.symmetric(
-                                          horizontal: NuitMesures.espace,
-                                        )
-                                      : const EdgeInsets.fromLTRB(
-                                          AppSpacing.screenGutter,
-                                          12,
-                                          AppSpacing.screenGutter,
-                                          0,
-                                        ),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: NuitMesures.espace),
                                   sliver: SliverToBoxAdapter(
                                     child: ClubStartGuide(
                                       hasMatches: hasMatches,
@@ -481,69 +453,16 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
                                     ),
                                   ),
                                 ),
-                              if (nuit &&
-                                  (state.isLoading ||
-                                      state.error != null ||
-                                      entries.isEmpty))
+                              if (state.isLoading ||
+                                  state.error != null ||
+                                  entries.isEmpty)
                                 SliverToBoxAdapter(child: _sansMatchNuit(state))
-                              else if (state.isLoading)
-                                const SliverPadding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.screenGutter,
-                                  ),
-                                  sliver: SliverToBoxAdapter(
-                                    child: PfSkeleton.list(
-                                      itemCount: 4,
-                                      itemHeight: 108,
-                                    ),
-                                  ),
-                                )
-                              else if (state.error != null)
-                                SliverPadding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.screenGutter,
-                                  ),
-                                  sliver: SliverToBoxAdapter(
-                                    child: _MessageCard(
-                                      title: 'Matchs indisponibles',
-                                      icon: Icons.wifi_off_outlined,
-                                      message: state.error!,
-                                      tone: PfEmptyTone.alert,
-                                    ),
-                                  ),
-                                )
-                              else if (entries.isEmpty)
-                                const SliverPadding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.screenGutter,
-                                  ),
-                                  sliver: SliverToBoxAdapter(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        _MessageCard(
-                                          title: 'Aucun match',
-                                          message:
-                                              'Le premier match apparaîtra ici dès qu’il sera créé.',
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
                               // Une liste encore cachée et incomplète serait
                               // construite pour rien.
-                              else if (nuit && (_revealed || dataComplete))
+                              else if (_revealed || dataComplete)
                                 ..._moisNuit(
                                   context,
                                   entrees: entries,
-                                  focusKey: focusKey,
-                                  isAdmin: isAdmin,
-                                )
-                              else if (_revealed || dataComplete)
-                                ..._buildFeedSlivers(
-                                  context,
-                                  sections: feedSections,
                                   focusKey: focusKey,
                                   isAdmin: isAdmin,
                                 ),
@@ -582,141 +501,6 @@ class _MergedMatchesViewState extends ConsumerState<MergedMatchesView> {
               titre: 'Aucun match',
               texte: 'Le premier match apparaîtra ici dès qu’il sera créé.',
             );
-
-  /// Regroupe les sections d'une même phase (« Terminés », « À venir ») dans un
-  /// bloc de défilement.
-  ///
-  /// Un en-tête collant reste épinglé au bloc qui le contient : celui de la
-  /// phase précédente se fait pousser hors de l'écran par le suivant au lieu de
-  /// s'empiler avec lui et de rogner le haut des cartes.
-  List<Widget> _buildFeedSlivers(
-    BuildContext context, {
-    required List<_FeedSection> sections,
-    required String? focusKey,
-    required bool isAdmin,
-  }) {
-    final slivers = <Widget>[];
-    var group = <Widget>[];
-
-    void closeGroup() {
-      if (group.isEmpty) return;
-      slivers.add(SliverMainAxisGroup(slivers: group));
-      group = <Widget>[];
-    }
-
-    for (var index = 0; index < sections.length; index += 1) {
-      final section = sections[index];
-      final next = index + 1 < sections.length ? sections[index + 1] : null;
-      if (section.showPhaseTitle) closeGroup();
-      group.addAll(
-        _buildFeedSectionSlivers(
-          context,
-          section: section,
-          isFirstSection: index == 0,
-          endsGroup: next == null || next.showPhaseTitle,
-          focusKey: focusKey,
-          isAdmin: isAdmin,
-        ),
-      );
-    }
-    closeGroup();
-
-    return slivers;
-  }
-
-  List<Widget> _buildFeedSectionSlivers(
-    BuildContext context, {
-    required _FeedSection section,
-    required bool isFirstSection,
-    required bool endsGroup,
-    required String? focusKey,
-    required bool isAdmin,
-  }) {
-    final title = section.showPhaseTitle && section.titleVisible
-        ? section.titleFor(isAdmin: isAdmin)
-        : null;
-    final entries = section.entries;
-
-    double gapAfter(int index) => endsGroup && index == entries.length - 1
-        ? 0
-        : CalendarCardSpacing.betweenRows;
-
-    // Un rendez-vous passé a une hauteur connue d'avance : le calendrier va
-    // droit au bon match et ne construit que les cartes à l'écran, même avec
-    // des centaines d'anciens matchs au-dessus.
-    final heights = section.kind == _FeedSectionKind.finished
-        ? [
-            for (var index = 0; index < entries.length; index += 1)
-              gapAfter(index) +
-                  _rowHeights!.of(_pastRow(context, entries[index], isAdmin)),
-          ]
-        : null;
-
-    Widget buildEntry(BuildContext context, int index) {
-      final entry = entries[index];
-      final isFocusCard = focusKey != null && _entryKey(entry) == focusKey;
-      return Padding(
-        key: isFocusCard ? _focusMatchKey : null,
-        padding: EdgeInsets.only(bottom: gapAfter(index)),
-        // Tant que la liste est cachée, le temps de se placer, la hauteur
-        // suffit : les cartes se construisent une seule fois, à l'affichage.
-        child: heights == null || _revealed
-            ? _buildEntryCard(entry, isAdmin)
-            : null,
-      );
-    }
-
-    final focusIndex =
-        entries.indexWhere((entry) => _entryKey(entry) == focusKey);
-    if (focusIndex >= 0) {
-      _focusOffsetInList = 0;
-      for (var index = 0; index < focusIndex; index += 1) {
-        _focusOffsetInList += heights?[index] ?? _upcomingCardHeight;
-      }
-    }
-
-    return [
-      // L'espace qui sépare deux phases appartient à la phase suivante. Laissé
-      // sous la dernière carte « Terminés », il gardait l'en-tête « Terminés »
-      // épinglé au-dessus de « À venir » alors qu'il n'y avait plus rien
-      // dessous : un bloc garde son en-tête tant qu'une partie de lui, même
-      // vide, reste à l'écran.
-      if (title != null && !isFirstSection)
-        const SliverToBoxAdapter(
-          child: SizedBox(height: CalendarCardSpacing.betweenCards),
-        ),
-      // La clé de focus ne doit jamais être posée sur cet en-tête épinglé :
-      // `Scrollable.ensureVisible` ne sait pas viser un en-tête collé et part
-      // alors jusqu'en bas de la liste, ce qui laisse la carte visée coupée
-      // sous les en-têtes. Elle reste donc toujours sur la carte elle-même.
-      if (title != null)
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _FeedSectionHeaderDelegate(title: title),
-        ),
-      if (title != null)
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.microGap)),
-      if (section.showSeasonTitle)
-        SliverToBoxAdapter(
-          child: _SeasonDivider(seasonName: section.seasonName),
-        ),
-      SliverPadding(
-        key: focusIndex >= 0 ? _focusListKey : null,
-        padding:
-            const EdgeInsets.symmetric(horizontal: AppSpacing.screenGutter),
-        sliver: heights == null
-            ? SliverList.builder(
-                itemCount: entries.length,
-                itemBuilder: buildEntry,
-              )
-            : SliverVariedExtentList(
-                delegate: _KnownHeightsDelegate(buildEntry, heights),
-                itemExtentBuilder: (index, _) =>
-                    index < heights.length ? heights[index] : null,
-              ),
-      ),
-    ];
-  }
 }
 
 /// Durée pendant laquelle le dernier match joué reste en haut du calendrier
@@ -1059,7 +843,6 @@ class _UpcomingMatchCard extends ConsumerWidget {
       actions: actionsLine,
       onTap: match.isCancelled ? null : () => context.push(detailsRoute),
     );
-    if (!NouveauDesign.actif) return ligne;
 
     final genre = CalendarGenreNuit.duMatch(
       match.matchType,

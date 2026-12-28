@@ -66,59 +66,14 @@ class _PronosHubPageState extends ConsumerState<PronosHubPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (NouveauDesign.actif) {
-      return switch (_category) {
-        _PronosCategory.matches =>
-          CalendrierNuit(focusMatchId: widget.focusMatchId),
-        _PronosCategory.general => const NuitPage(
-            titre: 'Classements',
-            corps: _GeneralRankingsSection(),
-          ),
-      };
-    }
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final content = switch (_category) {
+    return switch (_category) {
       _PronosCategory.matches =>
-        CalendarMatchesView(focusMatchId: widget.focusMatchId),
-      _PronosCategory.general => const _GeneralRankingsSection(),
-    };
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: PfAppBar(
-        title: switch (_category) {
-          _PronosCategory.matches => const Text('Calendrier'),
-          _PronosCategory.general => const Text('Classements'),
-        },
-        actions: pfHomeActions(context),
-      ),
-      body: Material(
-        type: MaterialType.transparency,
-        child: AnimatedSwitcher(
-          duration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 240),
-          reverseDuration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final offset = Tween<Offset>(
-              begin: const Offset(.025, 0),
-              end: Offset.zero,
-            ).animate(animation);
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(position: offset, child: child),
-            );
-          },
-          child: KeyedSubtree(
-            key: ValueKey(_category),
-            child: content,
-          ),
+        CalendrierNuit(focusMatchId: widget.focusMatchId),
+      _PronosCategory.general => const NuitPage(
+          titre: 'Classements',
+          corps: _GeneralRankingsSection(),
         ),
-      ),
-    );
+    };
   }
 }
 

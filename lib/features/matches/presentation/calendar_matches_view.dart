@@ -131,70 +131,7 @@ class _CalendarMatchesViewState extends ConsumerState<CalendarMatchesView> {
     });
 
     final isAdmin = ref.watch(isAdminViewProvider);
-    if (NouveauDesign.actif) return _nuit(context, isAdmin);
-
-    final state = ref.watch(matchesControllerProvider);
-    final events =
-        ref.watch(clubEventsProvider).valueOrNull ?? const <ClubEvent>[];
-    final seasons = [...state.seasons]
-      ..sort((a, b) => b['name'].toString().compareTo(a['name'].toString()));
-    final currentSeason = seasons.cast<Map<String, dynamic>?>().firstWhere(
-          (season) => season?['status']?.toString() == 'open',
-          orElse: () => null,
-        );
-    final currentSeasonName = currentSeason?['name']?.toString();
-    final selectedSeason =
-        _seasonForMonth(seasons, _monthCursor) ?? currentSeason;
-    final selectedSeasonName = selectedSeason?['name']?.toString();
-    final selectedSeasonId = selectedSeason?['id']?.toString();
-    final bounds = _monthBounds(seasons);
-    final canGoPrevious = bounds != null && _monthCursor.isAfter(bounds.$1);
-    final canGoNext = bounds != null && _monthCursor.isBefore(bounds.$2);
-
-    return Column(
-      children: [
-        _CalendarToolbar(
-          displayMode: _displayMode,
-          onCreate: isAdmin ? _openCreate : null,
-          seasons: seasons,
-          selectedSeasonName: selectedSeasonName,
-          currentSeasonName: currentSeasonName,
-          monthCursor: _monthCursor,
-          canGoPrevious: canGoPrevious,
-          canGoNext: canGoNext,
-          onSeasonChanged: (value) => _selectSeason(value, seasons),
-          onPreviousMonth: () => _moveMonth(-1, seasons),
-          onNextMonth: () => _moveMonth(1, seasons),
-        ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final contentWidth = math.min(constraints.maxWidth, 1120.0);
-              return Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: contentWidth,
-                  height: constraints.maxHeight,
-                  child: IndexedStack(
-                    index: _displayMode == _CalendarDisplayMode.scroll ? 0 : 1,
-                    children: [
-                      MergedMatchesView(focusMatchId: widget.focusMatchId),
-                      _buildMonthView(
-                        state: state,
-                        selectedSeason: selectedSeason,
-                        selectedSeasonName: selectedSeasonName,
-                        selectedSeasonId: selectedSeasonId,
-                        events: events,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
+    return _nuit(context, isAdmin);
   }
 
   Widget _nuit(BuildContext context, bool isAdmin) {

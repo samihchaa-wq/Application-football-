@@ -26,50 +26,7 @@ class MatchMeetingTimePicker extends StatelessWidget {
       kickoffAt: kickoffAt,
       customMeetingAt: customMeetingAt,
     );
-    if (NouveauDesign.actif) return _nuit(context, effective);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Heure de rendez-vous',
-          style: Theme.of(context)
-              .textTheme
-              .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w400),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _ChoiceButton(
-                label: '30 min avant',
-                selected: customMeetingAt == null,
-                enabled: enabled,
-                onPressed: () => onChanged(null),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _ChoiceButton(
-                label: 'Choisir',
-                semanticLabel: 'Choisir l’heure de rendez-vous',
-                selected: customMeetingAt != null,
-                enabled: enabled,
-                onPressed: () => _pickCustom(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          customMeetingAt == null
-              ? 'Rendez-vous à ${_formatTime(effective)}'
-              : _formatDateTime(effective),
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-      ],
-    );
+    return _nuit(context, effective);
   }
 
   Widget _nuit(BuildContext context, DateTime effective) {

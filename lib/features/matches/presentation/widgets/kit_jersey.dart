@@ -36,7 +36,7 @@ class KitJersey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nuit = NouveauDesign.actif ? tour : null;
+    final nuit = tour;
     final cadre = nuit == TourMaillot.fin
         ? const Rect.fromLTWH(8, 16, 504, 576)
         : const Rect.fromLTWH(0, 0, 520, 600);

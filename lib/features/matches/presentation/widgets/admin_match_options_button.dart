@@ -45,34 +45,13 @@ class AdminMatchOptionsButton extends ConsumerWidget {
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
     const titre = 'Annuler ce match\u00A0?';
     const texte = 'Il reste visible dans le calendrier, marqué annulé.';
-    final confirmed = NouveauDesign.actif
-        ? await nuitQuestion(
-            context,
-            titre: titre,
-            texte: texte,
-            oui: 'Annuler le match',
-            non: 'Retour',
-          )
-        : await showDialog<bool>(
-              context: context,
-              builder: (dialogContext) => PfDialogue(
-                scrollable: true,
-                title: const Text(titre),
-                content: const Text(texte),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
-                    child: const Text('Retour'),
-                  ),
-                  FilledButton(
-                    style: PfButtonStyles.danger,
-                    onPressed: () => Navigator.pop(dialogContext, true),
-                    child: const Text('Annuler le match'),
-                  ),
-                ],
-              ),
-            ) ??
-            false;
+    final confirmed = await nuitQuestion(
+      context,
+      titre: titre,
+      texte: texte,
+      oui: 'Annuler le match',
+      non: 'Retour',
+    );
     if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
@@ -116,40 +95,18 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     // Un match déjà joué emporte son score, ses stats et les classements :
     // un simple appui ne suffit pas, il faut taper le mot de confirmation.
     final joue = isPlayedMatch(match, now: now);
-    final confirmed = NouveauDesign.actif
-        ? joue
-            ? await nuitFeuille<bool>(
-                context,
-                titre: 'Supprimer ce match joué\u00A0?',
-                texte: warning,
-                contenu: (_) => const _SuppressionForteNuit(),
-              )
-            : await nuitQuestion(
-                context,
-                titre: 'Supprimer ce match\u00A0?',
-                texte: warning,
-                oui: 'Supprimer',
-              )
-        : await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => joue
-                ? StrongDeleteMatchDialog(warning: warning)
-                : PfDialogue(
-                    scrollable: true,
-                    title: const Text('Supprimer ce match\u00A0?'),
-                    content: Text(warning),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext, false),
-                        child: const Text('Annuler'),
-                      ),
-                      FilledButton(
-                        style: PfButtonStyles.danger,
-                        onPressed: () => Navigator.pop(dialogContext, true),
-                        child: const Text('Supprimer'),
-                      ),
-                    ],
-                  ),
+    final confirmed = joue
+        ? await nuitFeuille<bool>(
+            context,
+            titre: 'Supprimer ce match joué\u00A0?',
+            texte: warning,
+            contenu: (_) => const _SuppressionForteNuit(),
+          )
+        : await nuitQuestion(
+            context,
+            titre: 'Supprimer ce match\u00A0?',
+            texte: warning,
+            oui: 'Supprimer',
           );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -243,55 +200,11 @@ class AdminMatchOptionsButton extends ConsumerWidget {
     // supprimer. Le bouton ouvrirait un menu vide, on ne l'affiche pas.
     if (!options.any) return const SizedBox.shrink();
 
-    if (NouveauDesign.actif) {
-      return IconButton(
-        tooltip: 'Options du match',
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        icon: const Icon(NuitIcones.crayon, size: 24),
-        onPressed: () => _feuille(context, ref, options),
-      );
-    }
-    return PopupMenuButton<String>(
+    return IconButton(
       tooltip: 'Options du match',
-      iconSize: 26,
-      padding: const EdgeInsets.all(10),
-      icon: Icon(icon),
-      onSelected: (value) => _choisit(context, ref, value),
-      itemBuilder: (context) => [
-        if (options.canEditIdentity)
-          const PopupMenuItem(
-            value: 'edit',
-            child: _MenuRow(Icons.edit_outlined, 'Modifier'),
-          ),
-        if (options.canEnterStats)
-          const PopupMenuItem(
-            value: 'stats',
-            child: _MenuRow(Icons.bar_chart_outlined, 'Saisir les stats'),
-          ),
-        if (options.canCancel)
-          const PopupMenuItem(
-            value: 'cancel',
-            child: _MenuRow(Icons.event_busy_outlined, 'Annuler le match'),
-          ),
-        if (options.canDelete) ...[
-          // Séparée des autres actions, et nommée sans ambiguïté pour un
-          // match déjà joué : c'était le seul choix du menu, à un appui.
-          if (options.canEditIdentity ||
-              options.canEnterStats ||
-              options.canCancel)
-            const PopupMenuDivider(),
-          PopupMenuItem(
-            value: 'delete',
-            child: _MenuRow(
-              Icons.delete_outline,
-              isPlayedMatch(match, now: ServerClock.now())
-                  ? 'Supprimer définitivement…'
-                  : 'Supprimer',
-              color: AppTheme.error,
-            ),
-          ),
-        ],
-      ],
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      icon: const Icon(NuitIcones.crayon, size: 24),
+      onPressed: () => _feuille(context, ref, options),
     );
   }
 }

@@ -48,71 +48,46 @@ class HomeSubscriptionNotice extends ConsumerWidget {
     final message =
         subscription == null ? null : messageFor(subscription, ClubTime.now());
     if (message == null) return const SizedBox.shrink();
-    if (NouveauDesign.actif) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-        child: Semantics(
-          button: true,
-          child: NuitAppui(
-            key: const Key('home-subscription-notice'),
-            onTap: () => context.push('/admin/abonnement'),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.fromLTRB(14, 8, 11, 8),
-              decoration: BoxDecoration(
-                color: NuitTeinte.or.fond,
-                borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Abonnement  ',
-                            style: NuitTexte.texte.enFort
-                                .copyWith(color: NuitCouleurs.ambre),
-                          ),
-                          TextSpan(text: message),
-                        ],
-                      ),
-                      style: NuitTexte.texte,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: Semantics(
+        button: true,
+        child: NuitAppui(
+          key: const Key('home-subscription-notice'),
+          onTap: () => context.push('/admin/abonnement'),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.fromLTRB(14, 8, 11, 8),
+            decoration: BoxDecoration(
+              color: NuitTeinte.or.fond,
+              borderRadius: BorderRadius.circular(NuitMesures.rayonBouton),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Abonnement  ',
+                          style: NuitTexte.texte.enFort
+                              .copyWith(color: NuitCouleurs.ambre),
+                        ),
+                        TextSpan(text: message),
+                      ],
                     ),
+                    style: NuitTexte.texte,
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    NuitIcones.suiv,
-                    size: 22,
-                    color: NuitCouleurs.gris,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  NuitIcones.suiv,
+                  size: 22,
+                  color: NuitCouleurs.gris,
+                ),
+              ],
             ),
           ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: PfBubble(
-        key: const Key('home-subscription-notice'),
-        surface: CalendarCardPalette.eventSurface,
-        border: AppTheme.warning,
-        title: 'ABONNEMENT',
-        padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-        onTap: () => context.push('/admin/abonnement'),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                message,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
-          ],
         ),
       ),
     );
