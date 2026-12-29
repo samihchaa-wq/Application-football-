@@ -26,6 +26,17 @@ class AvatarRepository {
         },
       );
 
+  /// Le niveau de jonglage : un par badge « Jongle niveau » gagné, avec les
+  /// mêmes seuils que l'accueil.
+  Future<int> niveau(String profileId) async {
+    final rows = await _client
+        .from('profile_badges')
+        .select('badges!inner(metric)')
+        .eq('profile_id', profileId)
+        .eq('badges.metric', 'app_days');
+    return rows.length.clamp(0, 4);
+  }
+
   /// Les avatars des joueurs d'un match, rangés par participation.
   Future<Map<String, AvatarDuMatch>> duMatch(String matchId) async {
     final raw = await _client.rpc(
@@ -52,6 +63,12 @@ final monAvatarProvider = FutureProvider.autoDispose<Avatar>((ref) async {
   final id = ref.watch(authControllerProvider.select((s) => s.profile?.id));
   if (id == null) return Avatar.base;
   return ref.watch(avatarRepositoryProvider).lisLeMien();
+});
+
+final monNiveauProvider = FutureProvider.autoDispose<int>((ref) async {
+  final id = ref.watch(authControllerProvider.select((s) => s.profile?.id));
+  if (id == null) return 0;
+  return ref.watch(avatarRepositoryProvider).niveau(id);
 });
 
 /// Les joueurs du match, avec le dessin de base en l’absence de choix.

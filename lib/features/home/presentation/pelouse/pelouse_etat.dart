@@ -71,7 +71,31 @@ class PelouseEtat {
     this.marche = false,
     this.duree = 90,
     this.but,
+    this.solo = false,
   });
+
+  /// « Mon avatar » : [joueur] jongle seul, vu de près.
+  PelouseEtat.solo(PelouseJoueur joueur, {required this.maillot})
+      : scene = PelouseScene.cercle,
+        match = '',
+        haut = '',
+        texte = '',
+        bas = '',
+        trace = null,
+        tond = false,
+        large = false,
+        trait = 0,
+        charge = false,
+        arrose = false,
+        places = 1,
+        joueurs = [joueur],
+        coach = null,
+        score = null,
+        chrono = null,
+        marche = false,
+        duree = 90,
+        but = null,
+        solo = true;
 
   final PelouseScene scene;
   final String match;
@@ -117,6 +141,9 @@ class PelouseEtat {
   /// Le dernier but, tel qu'on l'annonce : « Prénom, 24ᵉ minute ».
   final String? but;
 
+  /// Un seul joueur, de près : voir [PelouseEtat.solo].
+  final bool solo;
+
   static List<Object> _tenue(ClubKit? k, {required bool gardien}) => k == null
       ? (gardien ? ['#ffc21f', '#1d2622', 0] : ['#d71932', '#ffffff', 0])
       : [
@@ -132,6 +159,7 @@ class PelouseEtat {
         'txt': texte,
         'hb': chrono != null && marche ? 'chrono' : bas,
         if (trace != null) 'trace': trace,
+        if (solo) 'solo': 1,
         if (tond) 'tond': 1,
         if (large) 'large': 1,
         'trait': trait,

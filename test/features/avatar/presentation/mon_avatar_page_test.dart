@@ -87,7 +87,8 @@ void main() {
 
   testWidgets('la silhouette reste en changeant de coupe', (tester) async {
     final depot = await ouvre(tester);
-    expect(find.bySemanticsLabel('Ton avatar en pied'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel('Ton avatar en pied, il jongle'), findsOneWidget);
     for (final (nom, fin) in [
       ('Taille', true),
       ('Corpulence', false),

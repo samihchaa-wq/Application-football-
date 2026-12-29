@@ -39,6 +39,12 @@ void main() {
     expect(r.exitCode, 0, reason: '${r.stderr}');
   });
 
+  test('Dans Mon avatar, il jongle seul puis rend la pelouse à l\'accueil',
+      () async {
+    final r = await Process.run('node', ['test/web/jongleur_seul.cjs']);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+  });
+
   test('L\'appli dessine les joueurs comme la maquette', () {
     String lis(String f) => File(f).readAsStringSync();
     expect(lis('web/pelouse/scene3d.js'), lis('$_maquette/scene3d.js'));

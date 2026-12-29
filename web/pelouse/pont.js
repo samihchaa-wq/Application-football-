@@ -98,17 +98,32 @@ function applique(e,doux){
   if(e.charge){const boucle=()=>{if(!E||!E.charge)return;c.traitS.set(0);c.traitS.t=1;c.dans(2.6,boucle)};if(!was||!was.charge)boucle()}
   c.mes=.9}
 
+/* « Mon avatar » : lui seul, vu comme sur l'accueil. La vue ne suit pas sa taille : on la voit changer */
+const vueSolo=c=>{const z=c.zone,t=c.taille(),p=z.h/(2.65*t);return{x:0,z:-9.15,pxm:p,ya:0,f:2400*c.W/390,cy:z.y+z.h-.42*t*p}};
+/* une fois sur trois, le ballon perdu file hors du cadre (demandé par Samih) : il sort le chercher, puis revient à sa place en jonglant, un peu à chaque touche */
+function cadrer(){
+  c.vue=()=>vueSolo(c);
+  c.perd=function(j){T.perd.call(this,j);if(Math.random()<.34)this.b.vx*=2.3};
+  c.lance=function(j,d,n,meme,...o){T.lance.call(this,j,d,n,meme,...o);if(!meme)return;
+    const b=this.b,a=j.appel,[x,y]=this.xy(j.p),dx=x-a.x,dy=y-a.y,l=Math.hypot(dx,dy);if(l<.01)return;
+    const k=Math.min(1,Math.max(.25,.16*this.Tj/l));a.x+=dx*k;a.y+=dy*k;b.x1+=dx*k;b.y1+=dy*k;j.ox=j.oy=0}}
+/* il est déjà là, le ballon devant lui : ni entrée en courant, ni caméra qui descend */
+function seul(){const j=c.moi;for(const k in c.V)c.V[k].set(c.V[k].t);if(!j)return;
+  c.faceLocale();[j.x,j.y]=c.xy(j.p);j.w=0;j.arr=1;j.d=Math.PI/2;Object.assign(c.b,{x:j.x,y:j.y+1.7,z:0,m:'sol',pret:c.t+.3})}
+
 function monter(){
   arret();mesure0();nomme=null;
   hote.replaceChildren();const e=E;E=null;
   c=Object.create(T);c.W=e.w;c.H=e.h;c.kit=tenue(e.kit);cadre(e);
   c.cv=PF.trois.monter(c);c.cv.style.cssText=`position:absolute;left:0;top:0;width:100%;height:${c.H}px;display:block;pointer-events:none`;hote.append(c.cv);bulle();
+  if(e.solo)cadrer();
   c.mount();
   c.surBut=n=>{const q=E,b=q&&q.but||{};c.txt.n=[n?'But !':'But adverse','',b.dit||''];c.dans(n?2.9:2.2,()=>{enBut=0;textes()});if(n)c.confettis(110)};
   c.apres=()=>{suit();c.tourT=E.scene==='horloge'?Math.min(1,Math.floor(chrono()/60)*60/(E.duree||5400)):0;c.chronoTxt=E.hb==='chrono'?mm():''};
   applique(e,false);c.monteCam();c.tjS.set(c.taille());
   /* les lignes se tracent à l'ouverture, sauf pendant un match : elles sont déjà peintes */
-  if(E.scene!=='horloge'){const t=c.traitS.t;c.traitS.set(0);c.traitS.t=t}
+  if(E.solo)seul();
+  else if(E.scene!=='horloge'){const t=c.traitS.t;c.traitS.set(0);c.traitS.t=t}
   c.step(1/60);c.draw();run()}
 PF.rejouer=()=>{if(hote&&E)try{monter()}catch(e){panne(e)}};
 
@@ -116,12 +131,16 @@ PF.rejouer=()=>{if(hote&&E)try{monter()}catch(e){panne(e)}};
 let ecriture=null;
 const polices=()=>ecriture||(ecriture=Promise.race([(async()=>{const f=new FontFace('Sofia Sans Condensed',`url(${PF.ici}sofia.woff2)`,{weight:'1 1000'});document.fonts.add(await f.load())})().catch(()=>{}),new Promise(r=>setTimeout(r,1200))]));
 
+/* un seul dessin pour toute l'appli : quand un autre écran le prend, celui d'avant attend et le retrouve après */
+const attente=[];
+function ouvrir(el,e,prevenu){hote=el;gele=0;enBut=0;c=null;surPanne=prevenu;E=e;hote.style.cssText+='position:relative;overflow:hidden;pointer-events:none;background:#277539';
+  if(oeil)oeil.disconnect();visible=true;let vu=false;
+  if('IntersectionObserver' in window){oeil=new IntersectionObserver(l=>{const i=l[l.length-1].isIntersecting;if(i)vu=true;visible=i||!vu;revient()});oeil.observe(el)}
+  polices().then(()=>{if(hote!==el||c)return;try{monter()}catch(x){panne(x)}})}
+
 window.PFPelouse={
-  monter(el,json,prevenu){hote=el;gele=0;surPanne=prevenu;E=JSON.parse(json);hote.style.cssText+='position:relative;overflow:hidden;pointer-events:none;background:#277539';
-    if(oeil)oeil.disconnect();visible=true;let vu=false;
-    if('IntersectionObserver' in window){oeil=new IntersectionObserver(l=>{const i=l[l.length-1].isIntersecting;if(i)vu=true;visible=i||!vu;revient()});oeil.observe(el)}
-    polices().then(()=>{if(hote!==el)return;try{monter()}catch(e){panne(e)}})},
-  etat(el,json){if(hote!==el)return;const e=JSON.parse(json);if(!c){E=e;return}
+  monter(el,json,prevenu){if(hote&&hote!==el&&E){arret();attente.push({el:hote,E,surPanne})}ouvrir(el,JSON.parse(json),prevenu)},
+  etat(el,json){const e=JSON.parse(json);if(hote!==el){const q=attente.find(q=>q.el===el);if(q)q.E=e;return}if(!c){E=e;return}
     if(e.w!==c.W||Math.abs(e.h-c.H)>1){E=e;PF.rejouer();return}
     try{applique(e,true)}catch(x){panne(x);return}run();if(PF.still)pose()},
   /* où est peint chaque mot de la date : son milieu, et la taille de ses lettres. Rien s'il n'y a pas de date */
@@ -131,5 +150,7 @@ window.PFPelouse={
   fige(el,oui,sansDate){if(hote!==el||!c)return;arret();gele=oui?sansDate?2:1:0;c.recale();image();if(!gele)run()},
   /* vrai si un joueur a été touché, ou si un prénom était affiché */
   touche(el,x,y){if(hote!==el||!c||!E||E.scene!=='cercle')return false;const j=vise(x,y);if(j){nommer(j);return true}if(nomme){nommer(null);return true}return false},
-  fin(el){if(hote!==el)return;arret();if(oeil)oeil.disconnect();hote=null;c=null;E=null;nomme=null}};
+  fin(el){if(hote!==el){const i=attente.findIndex(q=>q.el===el);if(i>=0)attente.splice(i,1);return}
+    arret();if(oeil)oeil.disconnect();hote=null;c=null;E=null;nomme=null;
+    const q=attente.pop();if(q)ouvrir(q.el,q.E,q.surPanne)}};
 })();
