@@ -206,6 +206,7 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
     sur la photo.
   - Le maillot par défaut se choisit sur la page du maillot. Il est aussi
     proposé d’office pour un nouveau match.
+  - Supprimer un maillot est définitif. Les matchs déjà joués le gardent.
   - Une photo par maillot : celle du maillot par défaut est la photo habituelle.
     Elle est demandée d’abord, et sert hors des matchs et quand la photo du
     maillot porté manque. Changer de choix n’efface aucune photo.
