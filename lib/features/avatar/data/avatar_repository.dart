@@ -19,6 +19,9 @@ class AvatarRepository {
           'p_coupe': a.coupe,
           'p_cheveux': a.cheveux,
           'p_barbe': a.barbe,
+          'p_taille': a.taille,
+          'p_corpulence': a.corpulence,
+          'p_epaules': a.epaules,
         },
       );
 
@@ -50,7 +53,7 @@ final monAvatarProvider = FutureProvider.autoDispose<Avatar>((ref) async {
   return ref.watch(avatarRepositoryProvider).lisLeMien();
 });
 
-/// L'accueil marche sans : un joueur dont on ne sait rien a l'avatar de base.
+/// Les joueurs du match, y compris les silhouettes proposées par le serveur.
 final avatarsDuMatchProvider = FutureProvider.autoDispose
     .family<Map<String, AvatarDuMatch>, String>((ref, matchId) {
   return ref.watch(avatarRepositoryProvider).duMatch(matchId);

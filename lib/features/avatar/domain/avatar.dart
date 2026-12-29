@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// L'avatar d'un joueur : celui qui jongle sur l'accueil. Quatre choix, gardés
-/// sous forme de numéros ; les couleurs sont ici.
+/// L'avatar d'un joueur sur l'accueil. Les choix sont des indices de dessin,
+/// sans mesure physique du joueur.
 @immutable
 class Avatar {
   const Avatar({
@@ -9,15 +9,39 @@ class Avatar {
     this.coupe = 2,
     this.cheveux = 1,
     this.barbe = 0,
+    this.taille = 2,
+    this.corpulence = 2,
+    this.epaules = 1,
   });
 
-  /// Celui de tous ceux qui ne l'ont pas personnalisé.
+  /// Repli si le serveur ne connaît pas encore le dessin.
   static const base = Avatar();
 
   final int peau;
   final int coupe;
   final int cheveux;
   final int barbe;
+  final int taille;
+  final int corpulence;
+  final int epaules;
+
+  static const tailles = [
+    'Très petite',
+    'Petite',
+    'Moyenne',
+    'Grande',
+    'Très grande',
+  ];
+
+  static const corpulences = [
+    'Très fine',
+    'Fine',
+    'Moyenne',
+    'Forte',
+    'Très forte',
+  ];
+
+  static const largeurs = ['Étroites', 'Moyennes', 'Larges'];
 
   static const peaux = [
     ('#f8dcc4', 'Teinte 1 sur 8'),
@@ -65,19 +89,31 @@ class Avatar {
     'Complète',
   ];
 
-  Avatar copyWith({int? peau, int? coupe, int? cheveux, int? barbe}) => Avatar(
+  Avatar copyWith({
+    int? peau,
+    int? coupe,
+    int? cheveux,
+    int? barbe,
+    int? taille,
+    int? corpulence,
+    int? epaules,
+  }) =>
+      Avatar(
         peau: peau ?? this.peau,
         coupe: coupe ?? this.coupe,
         cheveux: cheveux ?? this.cheveux,
         barbe: barbe ?? this.barbe,
+        taille: taille ?? this.taille,
+        corpulence: corpulence ?? this.corpulence,
+        epaules: epaules ?? this.epaules,
       );
 
   /// Un choix inconnu (serveur plus récent que l'appli) devient celui de base.
   factory Avatar.fromJson(Object? raw) {
     if (raw is! Map) return base;
     int lis(String cle, int combien, int sinon) {
-      final v = (raw[cle] as num?)?.toInt();
-      return v == null || v < 0 || v >= combien ? sinon : v;
+      final v = raw[cle];
+      return v is int && v >= 0 && v < combien ? v : sinon;
     }
 
     return Avatar(
@@ -85,6 +121,9 @@ class Avatar {
       coupe: lis('coupe', coupes.length, base.coupe),
       cheveux: lis('cheveux', teintes.length, base.cheveux),
       barbe: lis('barbe', barbes.length, base.barbe),
+      taille: lis('taille', tailles.length, base.taille),
+      corpulence: lis('corpulence', corpulences.length, base.corpulence),
+      epaules: lis('epaules', largeurs.length, base.epaules),
     );
   }
 
@@ -94,6 +133,9 @@ class Avatar {
         'cf': coupes[coupe].$1,
         'ch': teintes[cheveux].$1,
         'ba': barbe,
+        'taille': taille,
+        'corpulence': corpulence,
+        'epaules': epaules,
       };
 
   @override
@@ -102,10 +144,14 @@ class Avatar {
       other.peau == peau &&
       other.coupe == coupe &&
       other.cheveux == cheveux &&
-      other.barbe == barbe;
+      other.barbe == barbe &&
+      other.taille == taille &&
+      other.corpulence == corpulence &&
+      other.epaules == epaules;
 
   @override
-  int get hashCode => Object.hash(peau, coupe, cheveux, barbe);
+  int get hashCode =>
+      Object.hash(peau, coupe, cheveux, barbe, taille, corpulence, epaules);
 }
 
 /// Un joueur attendu à un match : son avatar, et son niveau de jonglage.

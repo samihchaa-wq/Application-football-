@@ -84,4 +84,38 @@ void main() {
     expect(find.text('ouvre'), findsOneWidget);
     expect(depot.garde_, isNull);
   });
+
+  testWidgets('la silhouette reste en changeant de coupe', (tester) async {
+    final depot = await ouvre(tester);
+    expect(find.bySemanticsLabel('Ton avatar en pied'), findsOneWidget);
+    for (final (nom, fin) in [
+      ('Taille', true),
+      ('Corpulence', false),
+      ('Épaules', true),
+    ]) {
+      final choix = find.byKey(ValueKey(nom));
+      await tester.ensureVisible(choix);
+      final rect = tester.getRect(choix);
+      final point = fin
+          ? rect.centerRight - const Offset(20, 0)
+          : rect.centerLeft + const Offset(20, 0);
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Coupe'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Afro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Corps'));
+    await tester.pumpAndSettle();
+    expect(find.text('Très grande'), findsOneWidget);
+    expect(find.text('Très fine'), findsOneWidget);
+    expect(find.text('Larges'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer mon avatar'));
+    await tester.pumpAndSettle();
+    expect(
+      depot.garde_,
+      const Avatar(coupe: 5, taille: 4, corpulence: 0, epaules: 2),
+    );
+  });
 }

@@ -6,10 +6,10 @@ import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 
-enum _Partie { peau, coupe, couleur, barbe }
+enum _Partie { corps, peau, coupe, couleur, barbe }
 
-/// « Mon avatar » : le visage en grand, et ce qu'on peut changer. Rien n'est
-/// gardé tant qu'on n'a pas enregistré.
+/// En pied pour la silhouette, en gros plan pour le visage.
+/// Rien n'est gardé tant qu'on n'a pas enregistré.
 class MonAvatarPage extends ConsumerStatefulWidget {
   const MonAvatarPage({required this.depart, required this.gardien, super.key});
 
@@ -22,7 +22,7 @@ class MonAvatarPage extends ConsumerStatefulWidget {
 
 class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
   late Avatar _choisi = widget.depart;
-  _Partie _partie = _Partie.peau;
+  _Partie _partie = _Partie.corps;
   bool _occupe = false;
 
   bool get _change => _choisi != widget.depart;
@@ -44,10 +44,10 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
     setState(() => _occupe = true);
     try {
       await ref.read(avatarRepositoryProvider).garde(_choisi);
+      if (!mounted) return;
       ref
         ..invalidate(monAvatarProvider)
         ..invalidate(avatarsDuMatchProvider);
-      if (!mounted) return;
       nuitMot(
           context, 'Avatar enregistré. C’est lui qui jongle sur l’accueil.');
       Navigator.of(context).pop();
@@ -60,7 +60,45 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bas = MediaQuery.sizeOf(context).height < 700;
+    final hauteur = MediaQuery.sizeOf(context).height;
+    final defile = hauteur < 540;
+    final entier = _partie == _Partie.corps;
+    final apercu = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          image: true,
+          label: entier ? 'Ton avatar en pied' : 'Ton avatar',
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: NuitTeinte.ardoise.fond,
+              borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
+            ),
+            child: VisageAvatar(
+              avatar: _choisi,
+              hauteur: hauteur < 700 ? 176 : 240,
+              gardien: widget.gardien,
+              entier: entier,
+            ),
+          ),
+        ),
+        const SizedBox(height: NuitMesures.espace),
+        NuitOnglets<_Partie>(
+          nom: 'Ce que tu changes',
+          valeur: _partie,
+          onChange: (p) => setState(() => _partie = p),
+          choix: const [
+            (_Partie.corps, 'Corps'),
+            (_Partie.peau, 'Peau'),
+            (_Partie.coupe, 'Coupe'),
+            (_Partie.couleur, 'Couleur'),
+            (_Partie.barbe, 'Barbe'),
+          ],
+        ),
+      ],
+    );
     return PopScope(
       canPop: !_change && !_occupe,
       onPopInvokedWithResult: (parti, _) {
@@ -69,43 +107,11 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
       child: NuitPage(
         titre: 'Mon avatar',
         surRetour: _quitte,
-        fixe: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              image: true,
-              label: 'Ton avatar',
-              child: Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: NuitMesures.espace,
-                ),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: NuitTeinte.ardoise.fond,
-                  borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
-                ),
-                child: VisageAvatar(
-                  avatar: _choisi,
-                  hauteur: bas ? 176 : 240,
-                  gardien: widget.gardien,
-                ),
-              ),
-            ),
-            const SizedBox(height: NuitMesures.espace),
-            NuitOnglets<_Partie>(
-              nom: 'Ce que tu changes',
-              valeur: _partie,
-              onChange: (p) => setState(() => _partie = p),
-              choix: const [
-                (_Partie.peau, 'Peau'),
-                (_Partie.coupe, 'Coupe'),
-                (_Partie.couleur, 'Couleur'),
-                (_Partie.barbe, 'Barbe'),
-              ],
-            ),
-          ],
-        ),
-        enfants: [_grille()],
+        fixe: defile ? null : apercu,
+        enfants: [
+          if (defile) apercu,
+          _grille(),
+        ],
         bas: NuitBouton.rouge(
           'Enregistrer mon avatar',
           occupe: _occupe,
@@ -115,8 +121,54 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
     );
   }
 
+  Widget _reglage(
+    String nom,
+    List<String> choix,
+    int valeur,
+    Avatar Function(int) change,
+  ) =>
+      NuitBulle(
+        titre: nom,
+        droite: choix[valeur],
+        child: Semantics(
+          label: nom,
+          child: Slider(
+            key: ValueKey(nom),
+            value: valeur.toDouble(),
+            max: choix.length - 1.0,
+            divisions: choix.length - 1,
+            activeColor: NuitCouleurs.rouge,
+            inactiveColor: NuitCouleurs.bord,
+            semanticFormatterCallback: (v) => choix[v.round()],
+            onChanged: _occupe
+                ? null
+                : (v) => setState(() => _choisi = change(v.round())),
+          ),
+        ),
+      );
+
   Widget _grille() {
     final cases = switch (_partie) {
+      _Partie.corps => [
+          _reglage(
+            'Taille',
+            Avatar.tailles,
+            _choisi.taille,
+            (i) => _choisi.copyWith(taille: i),
+          ),
+          _reglage(
+            'Corpulence',
+            Avatar.corpulences,
+            _choisi.corpulence,
+            (i) => _choisi.copyWith(corpulence: i),
+          ),
+          _reglage(
+            'Épaules',
+            Avatar.largeurs,
+            _choisi.epaules,
+            (i) => _choisi.copyWith(epaules: i),
+          ),
+        ],
       // Pour la peau, sans la barbe : on voit mieux la couleur.
       _Partie.peau => [
           for (final (i, c) in Avatar.peaux.indexed)
@@ -136,6 +188,7 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
             _case(c, _choisi.copyWith(barbe: i), i == _choisi.barbe),
         ],
     };
+    if (_partie == _Partie.corps) return Column(children: cases);
     return LayoutBuilder(
       builder: (context, c) {
         const ecart = 8.0;
