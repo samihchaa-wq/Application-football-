@@ -199,7 +199,11 @@ void main() {
 
   // Agrandir les photos ne doit jamais cacher un visage, quel que soit le
   // dispositif et la largeur du terrain.
-  for (final (petit, largeur) in [(true, 246.0), (true, 283.0), (false, 373.0)])
+  for (final (petit, largeur) in [
+    (true, 246.0),
+    (true, 283.0),
+    (false, 373.0)
+  ]) {
     test('aucun nom ni voisin sur un visage, terrain de $largeur', () {
       const prenoms = [
         'Samih', 'Amine', 'Julien', 'Poulain', 'Samuel', 'Hakim', //
@@ -238,4 +242,5 @@ void main() {
         }
       }
     });
+  }
 }
