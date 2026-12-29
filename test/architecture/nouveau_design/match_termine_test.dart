@@ -427,6 +427,15 @@ void main() {
     );
   });
 
+  photographie('Sans remplaçant', (t) async {
+    await photos(
+      t,
+      'sans-banc',
+      (h) => ouvre(t, voix: _voix, banc: const [], hauteur: h),
+    );
+    expect(find.text('Banc'), findsNothing);
+  });
+
   // Sans bouton sur la page, la feuille s'ouvre depuis une notification.
   photographie('La feuille du vote, à chaque moment', (t) async {
     for (final (nom, mot, ouvrePage) in [

@@ -245,6 +245,7 @@ class JeuNuit extends StatelessWidget {
     required this.equipe,
     this.choix,
     this.pied,
+    this.sansBanc = false,
     this.dehors = const EdgeInsets.fromLTRB(
       NuitMesures.espace,
       0,
@@ -259,6 +260,9 @@ class JeuNuit extends StatelessWidget {
 
   /// Les boutons au bas du banc.
   final List<Widget>? pied;
+
+  /// Aucun remplaçant : le terrain garde sa taille, seul au milieu.
+  final bool sansBanc;
   final EdgeInsets dehors;
 
   static const _ecart = 8.0;
@@ -279,7 +283,13 @@ class JeuNuit extends StatelessWidget {
           spacing: _ecart,
           children: [
             terrain,
-            _BancGauche(equipe: equipe, choix: choix, pied: pied, large: true),
+            if (!sansBanc)
+              _BancGauche(
+                equipe: equipe,
+                choix: choix,
+                pied: pied,
+                large: true,
+              ),
           ],
         ),
       );
@@ -300,7 +310,9 @@ class JeuNuit extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, c) {
-              final haut = (c.maxWidth - gauche - _ecart) / TerrainNuit.forme;
+              final largeur = c.maxWidth - gauche - _ecart;
+              if (sansBanc) return SizedBox(width: largeur, child: terrain);
+              final haut = largeur / TerrainNuit.forme;
               return Stack(
                 clipBehavior: Clip.none,
                 children: [

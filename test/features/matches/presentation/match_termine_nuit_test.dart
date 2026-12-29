@@ -389,6 +389,36 @@ void main() {
     expect(saisie['Thomas Pe.']!.top - saisie['Driss']!.top, 73);
   });
 
+  testWidgets('sans remplaçant, le terrain garde sa taille, au milieu',
+      (t) async {
+    for (final taille in [const Size(390, 1200), const Size(1000, 1200)]) {
+      await t.binding.setSurfaceSize(taille);
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      final compo = _compo();
+      final onze = compo.entriesFor(MatchCompositionZone.field);
+      Future<Rect> terrain(List<MatchCompositionEntry> banc) async {
+        await t.pumpWidget(_appli(
+          Scaffold(
+            body: ListView(
+              children: [CompoTermineeNuit(onze: onze, banc: banc)],
+            ),
+          ),
+          const [],
+        ));
+        await t.pumpAndSettle();
+        return t.getRect(find.byType(PelouseNuit));
+      }
+
+      final avec = await terrain([
+        compo.entriesFor(MatchCompositionZone.bench).first,
+      ]);
+      final sans = await terrain(const []);
+      expect(sans.size, avec.size);
+      expect(sans.center.dx, moreOrLessEquals(taille.width / 2, epsilon: .6));
+      expect(find.textContaining('Banc'), findsNothing);
+    }
+  });
+
   testWidgets('la couronne d’un remplaçant pousse sa photo', (t) async {
     final compo = _compo();
     final banc = [
