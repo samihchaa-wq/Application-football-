@@ -257,8 +257,6 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
               color: NuitCouleurs.sol,
               borderRadius: BorderRadius.circular(20),
             ),
-            // La couronne dépasse au-dessus du cadre.
-            padding: const EdgeInsets.only(top: 22),
             child: SizedBox.square(
               dimension: 190,
               child: FittedBox(
