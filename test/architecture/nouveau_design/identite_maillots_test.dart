@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/features/admin/presentation/club_kits_page.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/features/players/data/kit_photos_repository.dart';
 
 import 'photo_outils.dart';
 
@@ -31,6 +33,21 @@ class _Club implements ClubRepository {
       const ClubContact(contactName: 'Franck Morel', email: 'club@exemple.fr');
   @override
   String? logoUrl(Club club) => null;
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Photos implements KitPhotosRepository {
+  String mode = 'single';
+  bool panne = false;
+  @override
+  Future<Object?> fetch() async => {'mode': mode, 'photos': const {}};
+  @override
+  Future<void> setMode(ClubPhotoMode choix) async {
+    if (panne) throw StateError('panne');
+    mode = choix.id;
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -91,6 +108,29 @@ void main() {
     await t.tap(find.text('Extérieur'));
     await attends(t);
     await photo(t, 'maillots-noir');
+  });
+
+  photographie('photos des joueurs', (t) async {
+    final photos = _Photos();
+    r.add(kitPhotosRepositoryProvider.overrideWithValue(photos));
+    addTearDown(r.removeLast);
+    addTearDown(KitPhotos.reset);
+    await ouvre(t, _maillots, 1700);
+    expect(KitPhotos.mode, ClubPhotoMode.single);
+    for (final choix in [ClubPhotoMode.perKit, ClubPhotoMode.drawnKit]) {
+      final ligne = find.byKey(ValueKey('photo-mode-${choix.id}'));
+      await t.ensureVisible(ligne);
+      await t.tap(ligne);
+      await attends(t);
+      expect(photos.mode, choix.id);
+      expect(KitPhotos.mode, choix);
+    }
+    // Refusé par le serveur : l'ancien choix reste.
+    photos.panne = true;
+    await t.tap(find.byKey(const ValueKey('photo-mode-single')));
+    await attends(t);
+    expect(KitPhotos.mode, ClubPhotoMode.drawnKit);
+    expect(find.text('Le réglage n’a pas pu être enregistré.'), findsOneWidget);
   });
 
   photographie('identite, le reste', (t) async {

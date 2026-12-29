@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/utils/club_time.dart';
 import 'package:petit_filet/features/club/data/club_identity_cache.dart';
@@ -47,9 +48,22 @@ final clubIdentitySyncProvider = Provider<void>((ref) {
   // rendu. Les réponses de l'ancien provider ne sont plus écoutées.
   unawaited(
     Future<void>.microtask(() {
-      if (!disposed) reset();
+      if (disposed) return;
+      KitPhotos.reset();
+      reset();
     }),
   );
+
+  // Une panne garde les photos déjà connues ; sans elles, tout le monde a sa
+  // photo habituelle.
+  ref.listen<AsyncValue<Object?>>(kitPhotosProvider, (_, next) {
+    if (next.isLoading || next.hasError) return;
+    unawaited(
+      Future<void>.microtask(() {
+        if (!disposed) KitPhotos.setFromJson(next.value);
+      }),
+    );
+  }, fireImmediately: true);
 
   ref.listen<AsyncValue<Club>>(myClubProvider, (_, next) {
     final currentGeneration = ++generation;

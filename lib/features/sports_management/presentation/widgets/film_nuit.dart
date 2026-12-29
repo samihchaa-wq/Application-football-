@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/storage/profile_photo_urls.dart';
 import 'package:petit_filet/core/utils/app_formats.dart';
@@ -213,10 +214,11 @@ class FilmNuitState extends State<FilmNuit>
 
   /// L'affiche laisse le temps aux photos d'arriver.
   Future<void> _chargePhotos() async {
+    final slot = widget.data.kit?.slot;
     final urls = {
       for (final e in [...widget.data.field, ...widget.data.bench])
-        e.photoUrl?.trim(),
-      widget.data.coach?.photoUrl?.trim(),
+        KitPhotos.resolve(e.photoUrl, slot: slot)?.trim(),
+      KitPhotos.resolve(widget.data.coach?.photoUrl, slot: slot)?.trim(),
     };
     for (final url in urls) {
       if (url == null || url.isEmpty) continue;

@@ -201,6 +201,21 @@ Le contrat détaillé est dans `docs/NOTIFICATIONS_V2.md`.
   - Le nombre exact de jours n’est montré qu’à la personne elle-même. Les autres,
     responsables compris, ne voient que le badge et son palier.
 - Photos de profil, de joueur et d’invité.
+  - L’administrateur choisit pour tout le club (« Identité et maillots ») : une
+    seule photo (choix de départ), une photo par maillot, ou le maillot dessiné
+    sur la photo.
+  - Le maillot par défaut se choisit sur la page du maillot. Il est aussi
+    proposé d’office pour un nouveau match.
+  - Une photo par maillot : celle du maillot par défaut est la photo habituelle.
+    Elle est demandée d’abord, et sert hors des matchs et quand la photo du
+    maillot porté manque. Changer de choix n’efface aucune photo.
+    Si le maillot par défaut change, chaque photo reste avec son maillot.
+  - Le maillot dessiné ne se met que sur les photos sans fond.
+  - Le coach suit exactement les mêmes règles que les joueurs.
+  - Une photo sans fond reste sans fond ; une photo avec fond s’affiche dans un
+    rond. L’appli le reconnaît seule.
+  - La couronne de l’Homme du match sert de patron pendant le cadrage. Elle
+    n’est jamais enregistrée dans la photo.
 - L’accueil (dernier match, série en cours) tient compte des matchs passés
   ajoutés par le club.
 

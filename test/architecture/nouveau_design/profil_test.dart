@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
-import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:petit_filet/features/auth/data/auth_repository.dart';
 import 'package:petit_filet/features/auth/domain/auth_profile.dart';
@@ -33,7 +33,8 @@ class _Compte implements AuthRepository {
 }
 
 class _Etat extends AuthController {
-  _Etat(String? ok, String? attente, {bool admin = false, bool gardien = false})
+  _Etat(String? ok, String? attente,
+      {bool admin = false, bool gardien = false, String? photo})
       : super(_Compte()) {
     state = AuthState(
       isLoading: false,
@@ -50,6 +51,7 @@ class _Etat extends AuthController {
         mustChangePassword: false,
         contactEmail: ok,
         pendingContactEmail: attente,
+        photoUrl: photo,
       ),
     );
   }
@@ -152,6 +154,62 @@ void main() {
     expect(find.text(enregistre), findsNothing);
   });
 
+  photographie('profil, une photo par maillot', (t) async {
+    ClubKits.setFromJson([
+      ClubKits.all.first.toJson(),
+      {
+        ...ClubKits.all.first.toJson(),
+        'slot': 'kit_ext',
+        'label': 'Extérieur',
+      },
+    ]);
+    addTearDown(ClubKits.reset);
+    addTearDown(KitPhotos.reset);
+    Future<void> ouvre(String? photo) async {
+      telephone(t, 1150);
+      await t.pumpWidget(appli(const ProfilePage(), onglet: 0, reglages: [
+        authControllerProvider.overrideWith(
+          (ref) => _Etat('karim@exemple.fr', null, photo: photo),
+        ),
+        personalDataRepositoryProvider.overrideWithValue(_Donnees(null)),
+        monAvatarProvider.overrideWith((ref) async => Avatar.base),
+      ]));
+      await attends(t);
+      // La page a remis les photos du club à zéro en s'ouvrant.
+      KitPhotos.setFromJson({
+        'mode': 'per_kit',
+        'photos': {
+          'm': {'kit_ext': 'm/avatar_other_2.jpg'},
+        },
+      });
+      await attends(t);
+    }
+
+    NuitLigne ligne(String slot) =>
+        t.widget<NuitLigne>(find.byKey(ValueKey('photo-$slot')));
+
+    // Sans photo : le premier maillot d'abord.
+    await ouvre(null);
+    expect(find.text('Mets d’abord la photo « Maillot 1 ».'), findsOneWidget);
+    expect(ligne('france').onTap, isNotNull);
+    expect(ligne('kit_ext').onTap, isNull);
+    await photo(t, 'profil-photos-vide');
+
+    await t.pumpWidget(const SizedBox());
+    await ouvre('m/avatar_other_1.jpg');
+    expect(ligne('kit_ext').onTap, isNotNull);
+    expect(ligne('kit_ext').etat, 'Changer');
+    await photo(t, 'profil-photos');
+
+    // Les deux autres choix du club : une seule photo.
+    for (final mode in ['single', 'drawn_kit']) {
+      KitPhotos.setFromJson({'mode': mode});
+      await attends(t);
+      expect(find.byKey(const ValueKey('photo-kit_ext')), findsNothing);
+      expect(find.text('Changer ma photo'), findsOneWidget);
+    }
+  });
+
   photographie('avatar', (t) async {
     telephone(t);
     await t.pumpWidget(appli(
@@ -187,21 +245,12 @@ void main() {
       }
     }
     final detoure = Uint8List.fromList(img.encodePng(image));
-    PlayerPhotoMode? garde;
-    Future<void> ouvre(Uint8List bytes, PlayerPhotoMode mode) async {
+    Future<void> ouvre(Uint8List bytes) async {
       await t.pumpWidget(const SizedBox());
-      garde = null;
       await t.pumpWidget(appli(
         Builder(
           builder: (context) => TextButton(
-            onPressed: () => cropProfilePhoto(
-              context,
-              bytes,
-              kit: ClubKits.enabled.first,
-              mode: mode,
-              requireTransparent: mode == PlayerPhotoMode.player,
-              surMode: (m) => garde = m,
-            ),
+            onPressed: () => cropProfilePhoto(context, bytes),
             child: const Text('Photo'),
           ),
         ),
@@ -216,24 +265,22 @@ void main() {
       await attends(t);
     }
 
-    await ouvre(fond, PlayerPhotoMode.player);
-    await photo(t, 'profil-refus');
-    feuilleBoutons(t, 190);
-    await t.tap(find.text('Garder le fond'));
-    await attends(t);
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
-    await attends(t);
-    expect(garde, PlayerPhotoMode.other);
+    await ouvre(fond);
     expect(
       find.text('Elle sera affichée avec son fond, dans un rond.'),
       findsOneWidget,
     );
     await photo(t, 'profil-cadre');
-    feuilleBoutons(t, 456);
+    feuilleBoutons(t, 477);
 
-    await ouvre(detoure, PlayerPhotoMode.player);
+    await ouvre(detoure);
+    expect(find.text('Elle sera affichée sans fond.'), findsOneWidget);
+    await photo(t, 'profil-cadre-sans-fond');
+
+    // Le club a choisi le maillot dessiné.
+    KitPhotos.setFromJson({'mode': 'drawn_kit'});
+    addTearDown(KitPhotos.reset);
+    await ouvre(detoure);
     await photo(t, 'profil-cadre-joueur');
     // Descendre l'image la déplace : la feuille ne se ferme pas.
     await t.drag(

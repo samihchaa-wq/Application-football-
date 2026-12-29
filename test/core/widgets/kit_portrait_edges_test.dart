@@ -22,8 +22,8 @@ void main() {
       body: const ui.Color(0xFF40D0F0),
       trim: const ui.Color(0xFF109090),
       pattern: KitPattern.values.first,
-      luma: await _image('assets/composition/portrait_jersey_luma.png'),
-      collar: await _image('assets/composition/portrait_jersey_collar.png'),
+      luma: await _image('assets/composition/portrait_jersey_luma.webp'),
+      collar: await _image('assets/composition/portrait_jersey_collar.webp'),
     );
     for (final decalage in [0.0, .25, .5, .75]) {
       final recorder = ui.PictureRecorder();

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
 import 'package:petit_filet/features/badges/presentation/badge_nuit.dart';

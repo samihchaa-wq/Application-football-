@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
+import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_presentation.dart';
@@ -33,6 +36,8 @@ final _onze = [
 ];
 
 /// La vidéo de la compo.
+const _photoCoach = 'coach/avatar_1.png';
+
 void main() {
   tearDown(() => TerrainNuit.enFilm.value = false);
 
@@ -98,6 +103,37 @@ void main() {
   }
 
   FilmNuitState film(WidgetTester t) => t.state(find.byType(FilmNuit));
+
+  testWidgets('le coach a la photo du maillot porté, comme un joueur',
+      (t) async {
+    KitPhotos.setFromJson({
+      'mode': 'per_kit',
+      'photos': {
+        'coach': {'orange': 'coach/avatar_other_2.jpg'},
+      },
+    });
+    addTearDown(KitPhotos.reset);
+    expect(
+      KitPhotos.resolve(_photoCoach, slot: JerseyOption.orange),
+      'coach/avatar_other_2.jpg',
+    );
+    await ouvre(
+      t,
+      coach: const CompositionPresentationCoach(
+        id: 'c',
+        name: 'Franck',
+        photoUrl: _photoCoach,
+      ),
+    );
+    film(t).arrete(film(t).moments['Coach']!);
+    await t.pump();
+    expect(
+      t
+          .widgetList<PlayerAvatar>(find.byType(PlayerAvatar))
+          .map((a) => a.photoUrl),
+      contains(_photoCoach),
+    );
+  });
 
   testWidgets('une ligne à la fois, puis la page reprend la main', (t) async {
     await ouvre(

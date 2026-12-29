@@ -291,6 +291,8 @@ class TerrainNuit extends StatelessWidget {
               p,
               tour: equipe._tour(equipe.onze[i]!),
               aDroite: noms[i]!.aDroite,
+              // Une petite photo est au milieu d'une case de 44.
+              baisse: (math.max(p, 44) - p) / 2,
             ),
         if (!seuls)
           for (final i in presents)

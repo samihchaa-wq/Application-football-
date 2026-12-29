@@ -126,6 +126,23 @@ extension _IdentiteNuit on _ClubKitsPageState {
     );
   }
 
+  Future<void> _reglePhotos(ClubPhotoMode choix) async {
+    _redessine(() => _enregistrePhotos = true);
+    final boite = ProviderScope.containerOf(context, listen: false);
+    final depot = boite.read(kitPhotosRepositoryProvider);
+    try {
+      await depot.setMode(choix);
+      KitPhotos.setFromJson(await depot.fetch());
+      if (mounted) {
+        _showMessage('Choix enregistré.');
+      }
+    } catch (_) {
+      if (mounted) _showMessage('Le réglage n’a pas pu être enregistré.');
+    } finally {
+      if (mounted) _redessine(() => _enregistrePhotos = false);
+    }
+  }
+
   Widget _nuit() {
     final club = _club;
     return NuitPage(
@@ -212,9 +229,11 @@ extension _IdentiteNuit on _ClubKitsPageState {
                       key: ValueKey('kit-row-${k.slot.id}'),
                       avant: _Paire(k),
                       nom: k.label,
-                      dit: k.enabled
-                          ? 'Proposé pour les matchs'
-                          : 'Pas proposé pour les matchs',
+                      dit: k.slot == _parDefaut?.slot
+                          ? 'Maillot par défaut'
+                          : k.enabled
+                              ? 'Proposé pour les matchs'
+                              : 'Pas proposé pour les matchs',
                       onTap: _saving ? null : () => _ouvreMaillot(k),
                     ),
               ]),
@@ -228,6 +247,28 @@ extension _IdentiteNuit on _ClubKitsPageState {
                 ),
               ),
             ],
+          ),
+        ),
+        NuitBulle(
+          titre: 'Photos des joueurs',
+          child: ValueListenableBuilder(
+            valueListenable: KitPhotos.revision,
+            builder: (context, _, __) => NuitLignes([
+              for (final choix in ClubPhotoMode.values)
+                NuitCoche(
+                  key: ValueKey('photo-mode-${choix.id}'),
+                  marge: NuitMesures.marge,
+                  ronde: true,
+                  texte: choix.label,
+                  dit: choix.description,
+                  valeur: KitPhotos.mode == choix,
+                  onChange: _enregistrePhotos
+                      ? null
+                      : (_) {
+                          if (KitPhotos.mode != choix) _reglePhotos(choix);
+                        },
+                ),
+            ]),
           ),
         ),
         if (_kits.any((k) => k.archived))
@@ -273,9 +314,16 @@ extension _IdentiteNuit on _ClubKitsPageState {
     );
   }
 
+  /// Le maillot par défaut est le premier proposé.
+  ClubKit? get _parDefaut =>
+      _kits.where((k) => k.enabled && !k.archived).firstOrNull;
+
   /// Enregistre un maillot, nouveau ou changé. En cas d'échec, rien ne bouge.
-  Future<bool> _garde(ClubKit kit, String fait) async {
+  /// [premier] : il devient le maillot par défaut. Sinon le maillot par défaut
+  /// ne change pas, même si un maillot rangé avant lui est de nouveau proposé.
+  Future<bool> _garde(ClubKit kit, String fait, {bool premier = false}) async {
     final kits = List.of(_kits);
+    final defaut = premier ? kit.slot : _parDefaut?.slot;
     final noms = [for (final c in _labels) c.text];
     final i = _kits.indexWhere((k) => k.slot == kit.slot);
     _redessine(() {
@@ -286,11 +334,18 @@ extension _IdentiteNuit on _ClubKitsPageState {
         _kits[i] = kit;
         _labels[i].text = kit.label;
       }
+      final d = _kits.indexWhere((k) => k.slot == defaut && k.enabled);
+      if (d > 0) {
+        _kits.insert(0, _kits.removeAt(d));
+        _labels.insert(0, _labels.removeAt(d));
+      }
     });
     if (await _save(fait)) return true;
     if (!mounted) return false;
     _redessine(() {
-      if (i < 0) _labels.removeLast().dispose();
+      while (_labels.length > noms.length) {
+        _labels.removeLast().dispose();
+      }
       _kits = kits;
       for (final (j, nom) in noms.indexed) {
         _labels[j].text = nom;
@@ -310,6 +365,13 @@ extension _IdentiteNuit on _ClubKitsPageState {
             neuf: kit == null,
             dernier: kit != null && _dernier(kit),
             enregistre: (k) => _garde(k, 'Maillot enregistré.'),
+            parDefaut: kit == null || kit.slot == _parDefaut?.slot
+                ? null
+                : (k) => _garde(
+                      k.copyWith(enabled: true),
+                      '${k.label} est le maillot par défaut.',
+                      premier: true,
+                    ),
             supprime: () => _garde(
               kit!.copyWith(archived: true, enabled: false),
               'Maillot supprimé.',
@@ -352,6 +414,7 @@ class _PageMaillot extends StatefulWidget {
     required this.neuf,
     required this.dernier,
     required this.enregistre,
+    required this.parDefaut,
     required this.supprime,
   });
 
@@ -361,6 +424,9 @@ class _PageMaillot extends StatefulWidget {
   /// Le seul maillot proposé : ni coupé, ni supprimé.
   final bool dernier;
   final Future<bool> Function(ClubKit kit) enregistre;
+
+  /// Null pour un nouveau maillot, ou s'il l'est déjà.
+  final Future<bool> Function(ClubKit kit)? parDefaut;
   final Future<bool> Function() supprime;
 
   @override
@@ -416,12 +482,12 @@ class _PageMaillotState extends State<_PageMaillot> {
     if (bon) Navigator.pop(context);
   }
 
-  void _enregistre() {
+  void _enregistre(Future<bool> Function(ClubKit kit) action) {
     if (_nom.text.trim().isEmpty) {
       setState(() => _faute = 'Donne un nom au maillot.');
       return;
     }
-    _envoie(() => widget.enregistre(_saisi));
+    _envoie(() => action(_saisi));
   }
 
   Future<void> _supprime() async {
@@ -742,6 +808,20 @@ class _PageMaillotState extends State<_PageMaillot> {
               ],
             ),
           ),
+          if (widget.parDefaut case final parDefaut?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                NuitMesures.espace,
+                0,
+                NuitMesures.espace,
+                NuitMesures.espace,
+              ),
+              child: NuitBouton.noir(
+                'Mettre par défaut',
+                key: ValueKey('kit-default-${widget.depart.slot.id}'),
+                onTap: _occupe ? null : () => _enregistre(parDefaut),
+              ),
+            ),
           if (!widget.neuf)
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -761,7 +841,7 @@ class _PageMaillotState extends State<_PageMaillot> {
           'Enregistrer',
           key: const ValueKey('club-kits-save'),
           occupe: _occupe,
-          onTap: _change ? _enregistre : null,
+          onTap: _change ? () => _enregistre(widget.enregistre) : null,
         ),
       ),
     );

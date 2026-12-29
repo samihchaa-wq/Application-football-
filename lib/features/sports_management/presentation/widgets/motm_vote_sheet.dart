@@ -1,3 +1,4 @@
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -304,7 +305,7 @@ class _VoteNuit extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (c.isWinner) ...[
-                    const DessinNuit.couronne(hauteur: 18),
+                    const Couronne(hauteur: 18),
                     const SizedBox(width: 12),
                   ],
                   Text('${c.votesCount}\u00A0voix', style: NuitTexte.texte),

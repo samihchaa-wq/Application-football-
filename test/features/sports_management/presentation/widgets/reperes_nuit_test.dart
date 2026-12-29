@@ -3,8 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
+import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/terrain_nuit.dart';
 
 MatchCompositionEntry _joueur(
@@ -30,7 +32,7 @@ MatchCompositionEntry _joueur(
 
 Finder _dessin(String repere) => find.descendant(
       of: find.byKey(ValueKey(repere)),
-      matching: find.byType(DessinNuit),
+      matching: find.byWidgetPredicate((w) => w is DessinNuit || w is Couronne),
     );
 
 /// Sa hauteur sur l'écran, et à quel point on le voit.
@@ -178,5 +180,16 @@ void main() {
     page.jumpTo(0);
     await t.pump();
     expect(_ou(t, 'couronne-Hugo'), (repos, 1));
+  });
+
+  testWidgets('la couronne est posée sur la photo comme au cadrage', (t) async {
+    await pose(t, _joueur('Hugo', couronne: true));
+    await t.pump(const Duration(seconds: 3));
+    final photo = t.getRect(find.byType(PlayerAvatar).first);
+    final attendue = Couronne.surPhoto(photo.width).shift(photo.topLeft);
+    final vue = t.getRect(find.byType(Couronne).first);
+    expect(vue.bottom, moreOrLessEquals(attendue.bottom, epsilon: .6));
+    expect(vue.center.dx, moreOrLessEquals(attendue.center.dx, epsilon: .6));
+    expect(vue.width, moreOrLessEquals(attendue.width, epsilon: .6));
   });
 }

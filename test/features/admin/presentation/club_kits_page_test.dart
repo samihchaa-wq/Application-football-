@@ -70,6 +70,59 @@ void main() {
     expect(ClubKits.enabled, hasLength(2));
   });
 
+  testWidgets('l’admin choisit le maillot par défaut', (tester) async {
+    final base = ClubKits.defaultsFor().first.toJson();
+    ClubKits.setFromJson([
+      base,
+      {...base, 'slot': 'kit_ext', 'label': 'Extérieur'},
+    ]);
+    await pumpPage(tester);
+    NuitLigne ligne(String slot) =>
+        tester.widget<NuitLigne>(find.byKey(ValueKey('kit-row-$slot')));
+    expect(ligne('france').dit, 'Maillot par défaut');
+
+    // Celui qui l'est déjà ne propose pas de le devenir.
+    await ouvre(tester);
+    expect(find.text('Mettre par défaut'), findsNothing);
+    await tester.tap(find.byTooltip('Retour').last);
+    await tester.pumpAndSettle();
+
+    Future<void> met(String slot) async {
+      await tester.tap(find.byKey(ValueKey('kit-row-$slot')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mettre par défaut'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    }
+
+    await met('kit_ext');
+    expect(
+        [for (final k in repository.saved!) k.slot.id], ['kit_ext', 'france']);
+    expect([for (final k in repository.saved!) k.label],
+        ['Extérieur', base['label']]);
+    expect(ClubKits.enabled.first.slot.id, 'kit_ext');
+    expect(ligne('kit_ext').dit, 'Maillot par défaut');
+    expect(ligne('france').dit, 'Proposé pour les matchs');
+  });
+
+  testWidgets('restaurer un maillot ne change pas celui par défaut',
+      (tester) async {
+    final base = ClubKits.defaultsFor().first.toJson();
+    ClubKits.setFromJson([
+      {...base, 'enabled': false, 'archived': true},
+      {...base, 'slot': 'kit_ext', 'label': 'Extérieur'},
+    ]);
+    await pumpPage(tester);
+    await tester.tap(find.text('Maillots supprimés'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('kit-restore-france')));
+    await tester.pumpAndSettle();
+    expect(ClubKits.enabled, hasLength(2));
+    expect(ClubKits.enabled.first.slot.id, 'kit_ext');
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('l’admin peut choisir et enregistrer la couleur du gardien',
       (tester) async {
     await pumpPage(tester);

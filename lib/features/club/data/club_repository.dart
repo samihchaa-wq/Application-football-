@@ -10,6 +10,7 @@ import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/utils/server_clock.dart';
 import 'package:petit_filet/features/auth/presentation/auth_state.dart';
 import 'package:petit_filet/features/feature_flags/domain/feature_flags.dart';
+import 'package:petit_filet/features/players/data/kit_photos_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -798,10 +799,17 @@ final clubModuleStateProvider = Provider.family<bool?, ClubModule>((
   return modules.valueOrNull?.isEnabled(module);
 });
 
+/// Le choix du club pour les photos des joueurs, et ses photos par maillot.
+final kitPhotosProvider = FutureProvider<Object?>((ref) async {
+  if (ref.watch(clubSessionIdentityProvider) == null) return null;
+  return ref.watch(kitPhotosRepositoryProvider).fetch();
+});
+
 /// Même invalidation après un signal distant, un retour au premier plan et
 /// une écriture locale. Les règles métiers restent autoritaires côté SQL.
 void refreshClubConfiguration(void Function(ProviderOrFamily) invalidate) {
   invalidate(myClubProvider);
   invalidate(clubModulesProvider);
   invalidate(clubRulesProvider);
+  invalidate(kitPhotosProvider);
 }

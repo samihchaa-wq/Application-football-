@@ -642,7 +642,7 @@ class _MatchNuit extends StatelessWidget {
                                 ),
                               if (m.isManOfTheMatch)
                                 _fait(
-                                  const DessinNuit.couronne(),
+                                  const Couronne(hauteur: 14),
                                   'Homme du match',
                                 ),
                             ],

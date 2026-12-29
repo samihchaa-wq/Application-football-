@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/storage/avatar_image.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
 import 'package:flutter/material.dart';
@@ -61,7 +63,7 @@ Future<Uint8List?> _crop(
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async {
-            exported = await cropProfilePhoto(context, source);
+            exported = (await cropProfilePhoto(context, source))?.bytes;
           },
           child: const Text('recadrer'),
         ),
@@ -91,16 +93,20 @@ Future<Uint8List?> _crop(
 
 void main() {
   setUp(ClubKits.reset);
-  tearDown(ClubKits.reset);
+  tearDown(() {
+    ClubKits.reset();
+    KitPhotos.reset();
+  });
 
   testWidgets(
-    'le recadrage montre la photo sous le maillot du club',
+    'le recadrage montre la photo telle quelle, sous le patron de la couronne',
     (tester) async {
       final exported = await _crop(
         tester,
         _photo(400, 400),
         beforeExport: () async {
-          expect(find.byType(KitPortrait), findsOneWidget);
+          expect(find.byType(KitPortrait), findsNothing);
+          expect(find.byType(Couronne), findsOneWidget);
           expect(find.byType(InteractiveViewer), findsOneWidget);
         },
       );
@@ -136,7 +142,7 @@ void main() {
   );
 
   testWidgets(
-    'le maillot laisse passer les gestes sur la photo',
+    'la couronne laisse passer les gestes sur la photo',
     (tester) async {
       // Moitié gauche rouge, moitié droite bleue.
       final halves = img.Image(width: 400, height: 400);
@@ -152,7 +158,7 @@ void main() {
         beforeExport: () async {
           final viewer = find.byType(InteractiveViewer);
           final rect = tester.getRect(viewer);
-          final start = Offset(rect.center.dx, rect.top + rect.height * .2);
+          final start = Offset(rect.center.dx, rect.top + rect.height * .08);
           final controller = tester
               .widget<InteractiveViewer>(viewer)
               .transformationController!;
@@ -182,38 +188,24 @@ void main() {
   );
 
   testWidgets(
-    'le maillot n’est pas enregistré dans la photo',
+    'ni la couronne ni le maillot dessiné ne sont enregistrés',
     (tester) async {
-      ClubKits.setFromJson([
-        for (final kit in ClubKits.all)
-          kit.copyWith(dressPlayers: true).toJson(),
-      ]);
-      final solid = img.Image(width: 600, height: 600);
-      img.fill(solid, color: img.ColorRgb8(40, 120, 200));
+      KitPhotos.setFromJson({'mode': 'drawn_kit'});
       final exported = await _crop(
         tester,
-        Uint8List.fromList(img.encodeJpg(solid, quality: 95)),
+        _cutout(400),
         beforeExport: () async {
-          expect(find.byType(InteractiveViewer), findsOneWidget);
-          // Présent sur l'écran, jamais dans l'image exportée.
+          expect(find.byType(Couronne), findsOneWidget);
           expect(find.byType(KitPortrait), findsOneWidget);
         },
       );
 
-      expect(exported, isNotNull);
       final decoded = img.decodeImage(exported!)!;
-      var worst = 0;
-      for (final pixel in decoded) {
-        worst = [
-          worst,
-          (pixel.r - 40).abs().toInt(),
-          (pixel.g - 120).abs().toInt(),
-          (pixel.b - 200).abs().toInt(),
-        ].reduce((a, b) => a > b ? a : b);
+      // Sous la couronne et sous le maillot, la photo est transparente.
+      for (final part in [.06, .95]) {
+        final y = (avatarStorageSide * part).round();
+        expect(decoded.getPixel(avatarStorageSide ~/ 2, y).a, 0);
       }
-      // Seules les approximations du JPEG séparent la photo exportée de la
-      // couleur unie d'origine : aucun maillot par-dessus.
-      expect(worst, lessThan(8));
     },
   );
 
