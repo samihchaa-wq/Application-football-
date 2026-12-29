@@ -41,9 +41,6 @@ class NomTerrain {
   bool get surDeuxLignes => _ensemble[_f].deux;
   bool get aDroite => (buts != null || passes != null) && _cote == 1;
 
-  /// Du milieu de la photo au bord des repères.
-  double get ecart => ReperesNuit.ecart;
-
   bool get _marque => buts != null || passes != null || couronne;
   double _l = 0, _y = 0, _w = 0, _h = 0, _dx = 0, _gene = 0;
   int _f = 0, _cote = 0;
@@ -99,7 +96,9 @@ void rangeNoms(
   final formes = seuls ? _formesSeuls : _formes;
   final w = terrain.width;
   final h = terrain.height;
-  final a = rayon + 2;
+  // Un nom peut mordre un peu sur l'épaule d'un voisin, jamais sur son visage.
+  final a = math.min(rayon + 2, math.max(22, rayon * .85));
+  final ecart = ReperesNuit.ecart(rayon * 2);
   for (final b in noms) {
     b
       .._f = 0
@@ -125,9 +124,7 @@ void rangeNoms(
     b
       .._cotes = [
         for (final d in const [0, 1])
-          if (d == 1
-              ? x + b.ecart + m <= w
-              : x - b.ecart - ReperesNuit.large >= 0)
+          if (d == 1 ? x + ecart + m <= w : x - ecart - ReperesNuit.large >= 0)
             d,
       ]
       .._repres = [
@@ -146,15 +143,15 @@ void rangeNoms(
             ])
               d == 1
                   ? Rect.fromLTRB(
-                      x + b.ecart - 2,
+                      x + ecart - 2,
                       haut,
-                      x + b.ecart + l,
+                      x + ecart + l,
                       haut + ReperesNuit.haut,
                     )
                   : Rect.fromLTRB(
-                      x - b.ecart - ReperesNuit.large,
+                      x - ecart - ReperesNuit.large,
                       haut,
-                      x - b.ecart - ReperesNuit.large + l,
+                      x - ecart - ReperesNuit.large + l,
                       haut + ReperesNuit.haut,
                     ),
             if (b.couronne)

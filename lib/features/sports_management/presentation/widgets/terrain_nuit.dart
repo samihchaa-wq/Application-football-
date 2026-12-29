@@ -132,14 +132,12 @@ class TerrainNuit extends StatelessWidget {
   static Offset surPelouse(Offset p, {bool petit = false}) =>
       petit ? p : Offset(.5 + (p.dx - .5) * .9, p.dy);
 
-  /// La taille d'une photo : petite, c'est la pelouse autour qui fait
-  /// respirer.
+  /// La taille d'une photo : la plus grande où, dans tous les dispositifs,
+  /// aucun nom ni aucun voisin ne couvre un visage. Un nom garde sa taille :
+  /// sur un terrain étroit, il laisse moins de place aux photos.
   static double photo(double largeur) =>
-      2 *
-      (largeur > 300
-              ? (largeur * .059).round().clamp(20, 25)
-              : (17 + (largeur - 242) / 9).round().clamp(17, 20))
-          .toDouble();
+      2.0 *
+      math.min(largeur * .115 - 6.5, largeur * .0905).round().clamp(17, 32);
 
   /// Pendant la vidéo de la compo, c'est elle qui montre le terrain : celui
   /// de la page attend dessous.
@@ -236,7 +234,7 @@ class TerrainNuit extends StatelessWidget {
         if (!equipe.onze[i]!.isVacant) i,
     ];
     final noms = TerrainNuit.noms(equipe, t, echelle, petit: petit);
-    final large = math.max(t.width * .175, 44.0);
+    final large = [t.width * .175, 44.0, p].reduce(math.max);
     final duree = NuitMouvement.dureeDe(context, _Vols.duree);
     return Stack(
       clipBehavior: Clip.none,

@@ -196,4 +196,51 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('poste libre'), findsNothing);
   });
+
+  // Agrandir les photos ne doit jamais cacher un visage, quel que soit le
+  // dispositif et la largeur du terrain.
+  for (final (petit, largeur) in [
+    (true, 246.0),
+    (true, 283.0),
+    (false, 373.0)
+  ]) {
+    test('aucun nom ni voisin sur un visage, terrain de $largeur', () {
+      const prenoms = [
+        'Samih', 'Amine', 'Julien', 'Poulain', 'Samuel', 'Hakim', //
+        'Alyoun', 'Flo', 'Nicolas', 'Pipo', 'Allan',
+      ];
+      final t = Size(largeur, largeur / TerrainNuit.forme);
+      final p = TerrainNuit.photo(largeur);
+      for (final f in footballFormations) {
+        final noms = TerrainNuit.noms(
+          EquipeNuit.lecture([
+            for (final (i, s) in f.slots.indexed) _joueur(prenoms[i], place: s),
+          ]),
+          t,
+          // L'écriture des essais est deux fois plus large que la vraie.
+          const TextScaler.linear(.5),
+          petit: petit,
+        );
+        for (final MapEntry(key: i, value: a) in noms.entries) {
+          final visage = Rect.fromCenter(
+            center: a.centre.translate(0, -p * .1),
+            width: p * .44,
+            height: p * .52,
+          );
+          for (final MapEntry(key: j, value: b) in noms.entries) {
+            if (i == j) continue;
+            final epaules = Rect.fromLTRB(
+              b.centre.dx - p / 2,
+              b.centre.dy + p * .16,
+              b.centre.dx + p / 2,
+              b.centre.dy + p / 2,
+            );
+            final quoi = '${f.code} : ${prenoms[j]} sur ${prenoms[i]}';
+            expect(b.place.deflate(1).overlaps(visage), isFalse, reason: quoi);
+            expect(epaules.deflate(1).overlaps(visage), isFalse, reason: quoi);
+          }
+        }
+      }
+    });
+  }
 }
