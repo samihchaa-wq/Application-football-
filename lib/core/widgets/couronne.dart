@@ -15,7 +15,7 @@ class Couronne extends StatelessWidget {
   static Rect surPhoto(double cote) {
     final large = cote * .35;
     final haut = large / rapport;
-    return Rect.fromLTWH((cote - large) / 2, cote * .13 - haut, large, haut);
+    return Rect.fromLTWH((cote - large) / 2, cote * .17 - haut, large, haut);
   }
 
   @override
