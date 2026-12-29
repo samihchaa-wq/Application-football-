@@ -1,9 +1,11 @@
-import 'dart:typed_data';
-
+import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
+import 'package:petit_filet/core/logging/app_logger.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/players/data/kit_photos_repository.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
-import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/security/password_policy.dart';
 import 'package:petit_filet/core/utils/name_validation.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
@@ -39,6 +41,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   // pas, pour ne jamais effacer une valeur existante.
   PrivateDetails? _savedDetails;
   bool _detailsFailed = false;
+  bool _envoiePhoto = false;
   String? _phoneError;
   // Les erreurs de saisie sont portées par le champ concerné
   // (InputDecoration.errorText) : un texte voisin est bien lu par les lecteurs
@@ -110,29 +113,56 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   void _redessine(VoidCallback change) => setState(change);
 
-  Future<void> _cadreEtEnvoie(Uint8List bytes, PlayerPhotoMode choisi) async {
-    var mode = choisi;
-    final cropped = await cropProfilePhoto(
+  /// Choisir, cadrer, envoyer. [kit] : le maillot de cette photo ; null pour
+  /// la photo habituelle, celle du maillot par défaut.
+  Future<void> _changePhoto({ClubKit? kit}) async {
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    final photo = await cropProfilePhoto(
       context,
       bytes,
-      mode: mode,
-      requireTransparent: mode == PlayerPhotoMode.player,
       isGoalkeeper:
           ref.read(authControllerProvider).profile?.isGoalkeeper ?? false,
-      surMode: (m) => mode = m,
     );
-    if (cropped == null) return;
-    await ref
-        .read(authControllerProvider.notifier)
-        .uploadPhoto(bytes: cropped, fileExt: 'png', mode: mode);
+    if (photo == null || !mounted) return;
+    setState(() => _envoiePhoto = true);
+    final boite = ProviderScope.containerOf(context, listen: false);
+    String? erreur;
+    final avant = ref.read(authControllerProvider).profile?.photoUrl;
+    final depot = boite.read(kitPhotosRepositoryProvider);
+    try {
+      if (kit != null) {
+        await depot.upload(
+          photoUrl: avant!,
+          slot: kit.slot,
+          bytes: photo.bytes,
+          mode: photo.mode,
+        );
+      } else {
+        await boite.read(authControllerProvider.notifier).uploadPhoto(
+              bytes: photo.bytes,
+              fileExt: 'png',
+              mode: photo.mode,
+            );
+        erreur = boite.read(authControllerProvider).error;
+        final premier = KitPhotos.defaultKit.slot;
+        // Un ancien deuxième maillot passé premier : sa photo à lui cacherait
+        // la nouvelle.
+        if (erreur == null && KitPhotos.specific(avant, premier) != null) {
+          await depot.remove(photoUrl: avant!, slot: premier);
+        }
+      }
+    } catch (error, stack) {
+      AppLogger.error('profile.kit_photo', error, stack);
+      erreur = 'La photo n’a pas pu être enregistrée.';
+    }
+    boite.invalidate(kitPhotosProvider);
     if (!mounted) return;
-    final error = ref.read(authControllerProvider).error;
+    setState(() => _envoiePhoto = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ?? 'Image enregistrée. Elle s’affiche partout.',
-        ),
-      ),
+      SnackBar(content: Text(erreur ?? 'Photo enregistrée.')),
     );
   }
 

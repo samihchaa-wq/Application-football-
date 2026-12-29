@@ -5,6 +5,8 @@ import 'package:petit_filet/core/club/club_identity.dart';
 import 'dart:convert';
 
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
+import 'package:petit_filet/features/players/data/kit_photos_repository.dart';
 import 'package:petit_filet/core/theme/app_theme.dart';
 import 'package:petit_filet/core/widgets/unsaved_changes_guard.dart';
 import 'package:petit_filet/features/club/data/club_repository.dart';
@@ -61,6 +63,7 @@ class _ClubKitsPageState extends ConsumerState<ClubKitsPage> {
   String? _fauteNom;
   bool _panne = false;
   bool _envoieLogo = false;
+  bool _enregistrePhotos = false;
 
   void _redessine(VoidCallback change) => setState(change);
 

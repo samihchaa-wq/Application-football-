@@ -5,7 +5,7 @@ extension _ProfilNuit on _ProfilePageState {
   Widget _nuit() {
     final auth = ref.watch(authControllerProvider);
     final p = auth.profile;
-    final occupe = auth.isBusy;
+    final occupe = auth.isBusy || _envoiePhoto;
     final attente = p?.pendingContactEmail;
     final confirme = p?.contactEmail;
     return NuitPage(
@@ -54,22 +54,9 @@ extension _ProfilNuit on _ProfilePageState {
             ],
           ),
         ),
-        NuitBulle(
-          titre: 'Ma photo',
-          child: NuitLignes([
-            NuitLigne(
-              icone: NuitIcones.photo,
-              nom: 'Mettre une image avec fond',
-              dit: 'Elle s’affiche telle quelle, dans un rond.',
-              onTap: occupe ? null : () => _photoNuit(PlayerPhotoMode.other),
-            ),
-            NuitLigne(
-              icone: NuitIcones.maillot,
-              nom: 'Mettre une image sans fond',
-              dit: 'Le maillot du club se met par-dessus.',
-              onTap: occupe ? null : () => _photoNuit(PlayerPhotoMode.player),
-            ),
-          ]),
+        ValueListenableBuilder(
+          valueListenable: KitPhotos.revision,
+          builder: (context, _, __) => _photos(p?.photoUrl, occupe),
         ),
         // La base ne connaît pas encore les avatars : la ligne n'est pas là.
         if (ref.watch(monAvatarProvider).valueOrNull case final avatar?)
@@ -195,10 +182,57 @@ extension _ProfilNuit on _ProfilePageState {
     );
   }
 
-  Future<void> _photoNuit(PlayerPhotoMode mode) async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (mounted) await _cadreEtEnvoie(bytes, mode);
+  /// Une photo, ou une par maillot si le club le propose.
+  Widget _photos(String? photo, bool occupe) {
+    final aPhoto = (photo ?? '').isNotEmpty;
+    if (!KitPhotos.perKit) {
+      return NuitBulle(
+        titre: 'Ma photo',
+        child: NuitLignes([
+          NuitLigne(
+            icone: NuitIcones.photo,
+            nom: aPhoto ? 'Changer ma photo' : 'Mettre une photo',
+            dit: KitPhotos.drawnKit
+                ? 'Sans fond, le maillot du club se met par-dessus.'
+                : 'Avec ou sans fond, elle s’affiche telle quelle.',
+            onTap: occupe ? null : _changePhoto,
+          ),
+        ]),
+      );
+    }
+    final premier = KitPhotos.defaultKit;
+    return NuitBulle(
+      titre: 'Mes photos',
+      child: NuitLignes([
+        for (final kit in ClubKits.enabled)
+          () {
+            final principal = kit.slot == premier.slot;
+            final mise = principal
+                ? aPhoto
+                : KitPhotos.specific(photo, kit.slot) != null;
+            return NuitLigne(
+              key: ValueKey('photo-${kit.slot.id}'),
+              avant: PlayerAvatar(
+                photoUrl: mise ? photo : null,
+                kit: kit,
+                size: 46,
+              ),
+              nom: kit.label,
+              dit: principal
+                  ? 'Ta photo par défaut, affichée partout.'
+                  : !aPhoto
+                      ? 'Mets d’abord la photo « ${premier.label} ».'
+                      : mise
+                          ? 'Affichée quand le match se joue avec ce maillot.'
+                          : 'Pas de photo : c’est celle par défaut qui '
+                              's’affiche.',
+              etat: mise ? 'Changer' : 'Ajouter',
+              onTap: occupe || (!principal && !aPhoto)
+                  ? null
+                  : () => _changePhoto(kit: principal ? null : kit),
+            );
+          }(),
+      ]),
+    );
   }
 }

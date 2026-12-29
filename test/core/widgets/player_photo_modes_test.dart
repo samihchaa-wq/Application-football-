@@ -1,17 +1,18 @@
 import 'dart:typed_data';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/core/widgets/photo_crop_preview.dart';
-import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/player_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
-import '../nuit/gestes_nuit.dart';
-
 void main() {
+  tearDown(KitPhotos.reset);
+
   testWidgets('Autre conserve sa photo entière', (tester) async {
+    KitPhotos.setFromJson({'mode': 'drawn_kit'});
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -29,85 +30,52 @@ void main() {
         image.frameBuilder!(tester.element(avatar), photo, 0, false);
     expect(identical(rendered, photo), isTrue);
     expect(find.byType(KitPortrait), findsNothing);
+    expect(find.byType(ClipOval), findsOneWidget);
   });
-  testWidgets('le choix propose avec fond ou sans fond', (tester) async {
-    PlayerPhotoMode? selected;
-    await tester.pumpWidget(MaterialApp(
-        home: Builder(
-            builder: (context) => TextButton(
-                onPressed: () async {
-                  selected = await choosePlayerPhotoMode(context);
-                },
-                child: const Text('Photo')))));
-    await tester.tap(find.text('Photo'));
-    await tester.pumpAndSettle();
-    expect(find.text('Mettre une image sans fond'), findsOneWidget);
-    expect(find.text('Mettre une image avec fond'), findsOneWidget);
-    await tester.tap(find.text('Mettre une image avec fond'));
-    await tester.pumpAndSettle();
-    expect(selected, PlayerPhotoMode.other);
-  });
-  Future<void> openCrop(WidgetTester tester, PlayerPhotoMode mode,
-      {required bool transparent}) async {
-    final source = img.Image(width: 40, height: 40, numChannels: 4);
-    img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
-    if (transparent) {
-      // Joueur détouré : un disque opaque, le reste transparent.
-      for (var y = 0; y < 40; y++) {
-        for (var x = 0; x < 40; x++) {
-          final dx = x - 20;
-          final dy = y - 20;
-          if (dx * dx + dy * dy >= 13 * 13) {
-            source.setPixelRgba(x, y, 0, 0, 0, 0);
-          }
-        }
-      }
-    }
+  Future<CroppedPhoto?> crop(WidgetTester tester, img.Image source) async {
+    CroppedPhoto? photo;
     final bytes = Uint8List.fromList(img.encodePng(source));
     await tester.pumpWidget(MaterialApp(
         home: Builder(
             builder: (context) => TextButton(
-                onPressed: () => cropProfilePhoto(context, bytes,
-                    mode: mode,
-                    requireTransparent: mode == PlayerPhotoMode.player),
+                onPressed: () async =>
+                    photo = await cropProfilePhoto(context, bytes),
                 child: const Text('Photo')))));
     await tester.tap(find.text('Photo'));
     await tester.pumpAndSettle();
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Utiliser'));
+      for (var i = 0; i < 40 && photo == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    return photo;
   }
 
-  testWidgets('un fond opaque est refusé avant le recadrage joueur',
-      (tester) async {
-    await openCrop(tester, PlayerPhotoMode.player, transparent: false);
-    expect(find.text('Cette image a un fond'), findsOneWidget);
-    expect(bouton('Utiliser'), findsNothing);
+  img.Image opaque() {
+    final source = img.Image(width: 40, height: 40, numChannels: 4);
+    return img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
+  }
+
+  testWidgets('une photo avec fond est reconnue toute seule', (tester) async {
+    expect((await crop(tester, opaque()))?.mode, PlayerPhotoMode.other);
   });
-  testWidgets('sans fond : le maillot se pose sur la photo', (tester) async {
-    await openCrop(tester, PlayerPhotoMode.player, transparent: true);
-    expect(find.byType(KitPortrait), findsOneWidget);
+  testWidgets('une photo sans fond reste sans fond', (tester) async {
+    final source = opaque();
+    for (final pixel in source) {
+      final (dx, dy) = (pixel.x - 20, pixel.y - 20);
+      if (dx * dx + dy * dy >= 13 * 13) pixel.a = 0;
+    }
+    final photo = await crop(tester, source);
+    expect(photo?.mode, PlayerPhotoMode.player);
+    expect(img.decodeImage(photo!.bytes)!.getPixel(2, 2).a, 0);
   });
   testWidgets('un seul pixel transparent ne suffit pas', (tester) async {
-    final source = img.Image(width: 40, height: 40, numChannels: 4);
-    img.fill(source, color: img.ColorRgba8(150, 80, 30, 255));
-    source.setPixelRgba(0, 0, 0, 0, 0, 0);
-    final bytes = Uint8List.fromList(img.encodePng(source));
-    await tester.pumpWidget(MaterialApp(
-        home: Builder(
-            builder: (context) => TextButton(
-                onPressed: () => cropProfilePhoto(context, bytes,
-                    mode: PlayerPhotoMode.player, requireTransparent: true),
-                child: const Text('Photo')))));
-    await tester.tap(find.text('Photo'));
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pumpAndSettle();
-    expect(find.text('Cette image a un fond'), findsOneWidget);
-  });
-  testWidgets('avec fond : pas de maillot pendant le cadrage', (tester) async {
-    await openCrop(tester, PlayerPhotoMode.other, transparent: false);
-    expect(find.byType(KitPortrait), findsNothing);
+    final source = opaque()..setPixelRgba(0, 0, 0, 0, 0, 0);
+    expect((await crop(tester, source))?.mode, PlayerPhotoMode.other);
   });
 }

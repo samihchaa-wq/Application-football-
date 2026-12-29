@@ -30,4 +30,12 @@ void main() {
             'avatar_other_123.png/avatar_1.png?mode=other'),
         PlayerPhotoMode.player);
   });
+  test('un JPEG a toujours un fond', () {
+    for (final path in [
+      'profile/avatar_1.jpg',
+      'season/a/avatar_player_1.JPEG'
+    ]) {
+      expect(PlayerPhotoMode.fromPhotoUrl(path), PlayerPhotoMode.other);
+    }
+  });
 }

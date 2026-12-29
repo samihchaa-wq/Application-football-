@@ -1,89 +1,55 @@
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/deferred_code.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/widgets/transparent_background_check.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/storage/player_photo_mode.dart';
-import 'package:petit_filet/core/club/club_kits.dart';
-import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
+import 'package:petit_filet/core/utils/image_redraw.dart';
 import 'package:petit_filet/core/widgets/portrait_alignment_guide.dart';
 import 'package:petit_filet/core/storage/avatar_image.dart';
 import 'package:petit_filet/core/storage/avatar_image_codec.dart'
     deferred as avatar_codec;
 import 'package:flutter/material.dart';
 
-/// Ouvre l'éditeur utilisé pour les photos de profil : déplacement libre,
+/// Une photo cadrée, prête à envoyer. [mode] dit si elle a un fond.
+typedef CroppedPhoto = ({Uint8List bytes, PlayerPhotoMode mode});
+
+/// Ouvre l'éditeur utilisé pour les photos de joueur : déplacement libre,
 /// pinch-to-zoom / dézoom et export JPEG, ou PNG si la photo a des zones
 /// transparentes.
 ///
-/// Deux seuls patrons sont posés sur l'aperçu : le maillot du club et
-/// l'emplacement de la couronne Homme du match, au-dessus de la tête.
-/// Aucun d'eux n'est enregistré dans la photo exportée.
+/// Une image sans fond reste sans fond ; une image avec fond s'affiche dans un
+/// rond. L'appli le reconnaît toute seule.
 ///
 /// L'export est calculé directement depuis l'image source et la matrice de
 /// transformation. On ne capture pas le widget à l'écran : cela évite les
 /// échecs de RenderRepaintBoundary sur Flutter Web / iOS PWA et garantit un
 /// rendu identique à l'aperçu.
-Future<Uint8List?> cropProfilePhoto(
+Future<CroppedPhoto?> cropProfilePhoto(
   BuildContext context,
   Uint8List bytes, {
-  String title = 'Recadrer la photo',
-  String instructions = 'Déplace et pince pour zoomer : place la tête '
-      'sous la couronne et le cou dans le maillot.',
-  String confirmLabel = 'Utiliser cette photo',
-  Color previewColor = const Color(0xFF174936),
-  Color previewBorderColor = const Color(0xFF6DAD8B),
-  ClubKit? kit,
   bool isGoalkeeper = false,
-  PlayerPhotoMode mode = PlayerPhotoMode.player,
-  bool requireTransparent = false,
-
-  /// Une image refusée parce qu'elle a un fond peut être mise
-  /// avec son fond. Le mode change alors, et l'écran appelant l'apprend ici.
-  ValueChanged<PlayerPhotoMode>? surMode,
-}) {
-  Widget cadre(BuildContext _) => _PhotoCropDialog(
+}) =>
+    nuitFeuilleLibre(
+      context,
+      contenu: (_) => _PhotoCropDialog(
         bytes: bytes,
-        instructions: instructions,
-        previewColor: previewColor,
-        previewBorderColor: previewBorderColor,
-        kit: kit,
         isGoalkeeper: isGoalkeeper,
-        mode: mode,
-        requireTransparent: requireTransparent,
-        surMode: surMode,
-      );
-  return nuitFeuilleLibre(context, contenu: cadre, glisse: false);
-}
+      ),
+      glisse: false,
+    );
 
 class _PhotoCropDialog extends StatefulWidget {
-  const _PhotoCropDialog({
-    required this.bytes,
-    required this.instructions,
-    required this.previewColor,
-    required this.previewBorderColor,
-    required this.kit,
-    required this.isGoalkeeper,
-    required this.mode,
-    required this.requireTransparent,
-    this.surMode,
-  });
+  const _PhotoCropDialog({required this.bytes, required this.isGoalkeeper});
 
   final Uint8List bytes;
-
-  final String instructions;
-
-  final Color previewColor;
-  final Color previewBorderColor;
-  final ClubKit? kit;
   final bool isGoalkeeper;
-  final PlayerPhotoMode mode;
-  final bool requireTransparent;
-  final ValueChanged<PlayerPhotoMode>? surMode;
 
   @override
   State<_PhotoCropDialog> createState() => _PhotoCropDialogState();
@@ -96,6 +62,8 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
   /// de l'aperçu : c'est ce qui décide du poids réel de la photo à télécharger.
   static const double _exportScale = avatarStorageSide / _cropSize;
 
+  static final _couronne = Couronne.surPhoto(_cropSize);
+
   final _transformationController = TransformationController();
   double _childWidth = _cropSize;
   double _childHeight = _cropSize;
@@ -103,11 +71,8 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
   bool _busy = false;
   String? _imageError;
 
-  late PlayerPhotoMode _mode = widget.mode;
-  late bool _sansFond = widget.requireTransparent;
-
-  /// L'image a un fond alors qu'il n'en faut pas.
-  bool _refus = false;
+  /// Reconnu à la lecture de l'image.
+  PlayerPhotoMode _mode = PlayerPhotoMode.other;
 
   @override
   void initState() {
@@ -129,31 +94,16 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     final codec = await ui.instantiateImageCodec(widget.bytes);
     final frame = await codec.getNextFrame();
     final image = frame.image;
-    if (_sansFond) {
-      final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      final transparent = pixels != null &&
-          hasTransparentBackground(
-            pixels.buffer.asUint8List(
-              pixels.offsetInBytes,
-              pixels.lengthInBytes,
-            ),
-            image.width,
-            image.height,
-          );
-      if (!transparent) {
-        image.dispose();
-        codec.dispose();
-        if (mounted) {
-          setState(() {
-            _refus = true;
-            _imageError =
-                'Le mode Type joueur nécessite une photo à fond transparent. '
-                'Fournis une photo détourée ou choisis Autre.';
-          });
-        }
-        return;
-      }
-    }
+    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final sansFond = pixels != null &&
+        hasTransparentBackground(
+          pixels.buffer.asUint8List(
+            pixels.offsetInBytes,
+            pixels.lengthInBytes,
+          ),
+          image.width,
+          image.height,
+        );
     final coverScale = math.max(
       _cropSize / image.width,
       _cropSize / image.height,
@@ -167,6 +117,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     setState(() {
       _childWidth = childWidth;
       _childHeight = childHeight;
+      _mode = sansFond ? PlayerPhotoMode.player : PlayerPhotoMode.other;
       _transformationController.value = Matrix4.identity()
         ..translateByDouble(
           -(childWidth - _cropSize) / 2,
@@ -225,7 +176,7 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     try {
       final jpeg = await _renderCrop();
       if (!mounted) return;
-      closeWindow(context, jpeg);
+      closeWindow(context, (bytes: jpeg, mode: _mode));
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -237,10 +188,11 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     }
   }
 
-  ClubKit get _previewKit => widget.kit ?? ClubKits.enabled.first;
+  /// Le club dessine son maillot sur les photos sans fond.
+  bool get _habille => _mode == PlayerPhotoMode.player && KitPhotos.drawnKit;
 
-  /// Une seule image source, déplacée sous les deux patrons non exportés.
-  /// Le maillot conserve le cou visible, la couronne reste fixe au-dessus.
+  /// L'image, le damier là où elle est transparente, et le maillot dessiné si
+  /// le club l'a choisi. Il n'est pas enregistré dans la photo.
   Widget _photoFrame() {
     final photo = !_ready
         ? const ColoredBox(color: Color(0x1FFFFFFF))
@@ -265,9 +217,9 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
         fit: StackFit.expand,
         children: [
           const TransparentPhotoBackground(),
-          if (_mode == PlayerPhotoMode.player)
+          if (_habille)
             KitPortrait(
-              kit: _previewKit,
+              kit: KitPhotos.defaultKit,
               isGoalkeeper: widget.isGoalkeeper,
               child: photo,
             )
@@ -278,40 +230,8 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
     );
   }
 
-  Future<void> _gardeLeFond() async {
-    setState(() {
-      _mode = PlayerPhotoMode.other;
-      _sansFond = false;
-      _refus = false;
-      _imageError = null;
-    });
-    widget.surMode?.call(_mode);
-    try {
-      await _prepare();
-    } catch (_) {
-      if (mounted) {
-        setState(() => _imageError = 'Impossible de lire cette image.');
-      }
-    }
-  }
-
   Widget _nuit() {
     void ferme() => Navigator.pop(context, null);
-    if (_refus) {
-      return NuitCorps(
-        titre: 'Cette image a un fond',
-        texte: widget.surMode == null
-            ? 'Choisis une image déjà sans fond.'
-            : 'Choisis une image déjà sans fond, ou mets celle-ci avec son '
-                'fond.',
-        bas: widget.surMode == null
-            ? NuitBouton.noir('Fermer', onTap: ferme)
-            : NuitDuo(
-                NuitBouton.noir('Annuler', onTap: ferme),
-                NuitBouton.rouge('Garder le fond', onTap: _gardeLeFond),
-              ),
-      );
-    }
     if (_imageError != null) {
       return NuitCorps(
         titre: 'Image illisible',
@@ -325,7 +245,9 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
       ecart: 16,
       texte: rond
           ? 'Elle sera affichée avec son fond, dans un rond.'
-          : 'Place ton visage au-dessus du maillot.',
+          : _habille
+              ? 'Place ton visage au-dessus du maillot.'
+              : 'Elle sera affichée sans fond.',
       contenu: Column(
         children: [
           Container(
@@ -335,15 +257,36 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
               color: NuitCouleurs.sol,
               borderRadius: BorderRadius.circular(20),
             ),
+            // La couronne dépasse au-dessus du cadre.
+            padding: const EdgeInsets.only(top: 12),
             child: SizedBox.square(
-              dimension: 200,
+              dimension: 190,
               child: FittedBox(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(rond ? _cropSize : 16),
-                  child: SizedBox.square(
-                    key: const ValueKey('portrait-crop-frame'),
-                    dimension: _cropSize,
-                    child: _photoFrame(),
+                child: SizedBox.square(
+                  dimension: _cropSize,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius:
+                            BorderRadius.circular(rond ? _cropSize : 16),
+                        child: SizedBox.square(
+                          key: const ValueKey('portrait-crop-frame'),
+                          dimension: _cropSize,
+                          child: _photoFrame(),
+                        ),
+                      ),
+                      // Le patron : elle n'est pas enregistrée dans la photo.
+                      Positioned.fromRect(
+                        rect: _couronne,
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: .8,
+                            child: Couronne(hauteur: _couronne.height),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -351,7 +294,8 @@ class _PhotoCropDialogState extends State<_PhotoCropDialog> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Déplace l’image, et pince pour zoomer.',
+            'Déplace l’image et pince pour zoomer : place le haut de la tête '
+            'dans la couronne. Elle ne s’affiche que pour l’Homme du match.',
             textAlign: TextAlign.center,
             style: NuitTexte.petit.enGris.copyWith(height: 21 / 15),
           ),

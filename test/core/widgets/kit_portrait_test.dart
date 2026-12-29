@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
@@ -10,6 +11,10 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // Le club a choisi le maillot dessiné sur les photos sans fond.
+  setUp(() => KitPhotos.setFromJson({'mode': 'drawn_kit'}));
+  tearDown(KitPhotos.reset);
+
   setUp(ClubKits.reset);
   tearDown(ClubKits.reset);
 

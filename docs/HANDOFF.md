@@ -9,6 +9,12 @@
 - **Textes légaux** : pas d'e-mail aux membres, l'appli demande à chacun d'accepter à l'ouverture.
 - **Pelouse de l'accueil** (PR #665, fusionnée le 28 décembre) : le traceur avance à la vraie vitesse sur les sept jours avant l'ouverture et ferme le cercle quand la convocation part ; la date redevient nette dès que le téléphone suit. Essai : `test/web/pelouse_reste.cjs`. Mise en ligne pas encore vérifiée ici.
 
+## Photos des joueurs (29 décembre, branche `claude/affectionate-babbage-i5mk23`)
+
+- **Fait** : trois choix pour l'administrateur (une seule photo, une par maillot, maillot dessiné) et nouvelle couronne, qui sert de patron au cadrage. Règles : [règles de fonctionnement](regles-metier.md).
+- **Migration `20261229100000`** : pas appliquée en ligne. À la mise en ligne, tous les clubs passent sur « Une seule photo » : le maillot dessiné disparaît jusqu'à ce que l'administrateur le choisisse.
+- **Attend Samih** : son avis sur les images, puis « fusionne ».
+
 ## Essai « touche à tout » du 28 décembre (PR #667)
 
 - **Fait** : deux défauts corrigés avec leur essai (limite de l'effectif, ancien lien du direct). Détail : [résultats](essais/touche-a-tout-resultats.md).

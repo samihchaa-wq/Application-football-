@@ -3,8 +3,11 @@ import 'package:petit_filet/features/players/presentation/effectif_nuit.dart';
 import 'package:petit_filet/core/widgets/pf_dialogue.dart';
 import 'package:petit_filet/core/widgets/close_window.dart';
 import 'package:petit_filet/core/widgets/pf_error_retry.dart';
-import 'package:petit_filet/core/widgets/player_photo_mode_picker.dart';
-import 'package:petit_filet/core/storage/player_photo_mode.dart';
+import 'package:petit_filet/core/club/club_kits.dart';
+import 'package:petit_filet/core/club/kit_photos.dart';
+import 'package:petit_filet/features/club/data/club_repository.dart';
+import 'package:petit_filet/features/matches/domain/jersey_option.dart';
+import 'package:petit_filet/features/players/data/kit_photos_repository.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/players/data/roster_repository.dart';
 import 'package:petit_filet/core/widgets/dispose_with.dart';
@@ -243,41 +246,83 @@ class _RosterList extends ConsumerWidget {
   }
 }
 
-/// Une photo unique partagée par toutes les tenues.
+/// L'administrateur met la photo d'un joueur : la sienne, ou celle d'un maillot
+/// si le club propose une photo par maillot.
 Future<void> _chooseRosterPhoto(
   BuildContext context,
   WidgetRef ref, {
   required String seasonId,
   required RosterPlayer player,
 }) async {
-  final choisi = await choosePlayerPhotoMode(
-    context,
-    current: PlayerPhotoMode.fromPhotoUrl(player.photoUrl),
-  );
-  if (choisi == null || !context.mounted) return;
-  var mode = choisi;
+  final avant = player.photoUrl;
+  final premier = KitPhotos.defaultKit.slot;
+  var slot = premier;
+  // Les autres maillots attendent la photo par défaut.
+  if (KitPhotos.perKit &&
+      (avant ?? '').isNotEmpty &&
+      ClubKits.enabled.length > 1) {
+    final choisi = await nuitFeuille<JerseyOption>(
+      context,
+      titre: 'Photo de ${player.displayName}',
+      contenu: (context) => NuitLignesFeuille([
+        for (final kit in ClubKits.enabled)
+          NuitLigne(
+            avant: PlayerAvatar(
+              photoUrl: kit.slot == premier ||
+                      KitPhotos.specific(avant, kit.slot) != null
+                  ? avant
+                  : null,
+              kit: kit,
+              size: 46,
+            ),
+            nom: kit.label,
+            dit: kit.slot == premier ? 'Photo par défaut' : null,
+            onTap: () => Navigator.pop(context, kit.slot),
+          ),
+      ]),
+      bas: (context) =>
+          NuitBouton.noir('Fermer', onTap: () => Navigator.pop(context)),
+    );
+    if (choisi == null || !context.mounted) return;
+    slot = choisi;
+  }
   final file = await ImagePicker().pickImage(source: ImageSource.gallery);
   if (file == null) return;
   final bytes = await file.readAsBytes();
   if (!context.mounted) return;
-  final cropped = await cropProfilePhoto(
+  final photo = await cropProfilePhoto(
     context,
     bytes,
-    mode: mode,
-    requireTransparent: mode == PlayerPhotoMode.player,
     isGoalkeeper: player.isGoalkeeper,
-    surMode: (m) => mode = m,
   );
-  if (cropped == null || !context.mounted) return;
+  if (photo == null || !context.mounted) return;
+  final boite = ProviderScope.containerOf(context, listen: false);
+  final depot = boite.read(kitPhotosRepositoryProvider);
   try {
-    await ref.read(rosterRepositoryProvider).uploadPlayerPhoto(
-          seasonPlayerId: player.id,
-          linkedProfileId: player.linkedProfileId,
-          bytes: cropped,
-          fileExt: 'png',
-          mode: mode,
-        );
-    ref.invalidate(rosterProvider(seasonId));
+    if (slot != premier) {
+      await depot.upload(
+        photoUrl: avant!,
+        slot: slot,
+        bytes: photo.bytes,
+        mode: photo.mode,
+      );
+    } else {
+      await boite.read(rosterRepositoryProvider).uploadPlayerPhoto(
+            seasonPlayerId: player.id,
+            linkedProfileId: player.linkedProfileId,
+            bytes: photo.bytes,
+            fileExt: 'png',
+            mode: photo.mode,
+          );
+      // Un ancien deuxième maillot passé premier : sa photo à lui cacherait la
+      // nouvelle.
+      if (KitPhotos.specific(avant, premier) != null) {
+        await depot.remove(photoUrl: avant!, slot: premier);
+      }
+    }
+    boite
+      ..invalidate(rosterProvider(seasonId))
+      ..invalidate(kitPhotosProvider);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Photo de ${player.displayName} mise à jour.')),
