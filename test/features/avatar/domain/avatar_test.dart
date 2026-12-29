@@ -66,6 +66,10 @@ void main() {
       TraitsVisage.fromJson([1, 8, '4', null, -1, 0, 3, 5]),
       traits,
     );
-    expect(Avatar.fromJson(const {'traits': [0, 0]}), Avatar.base);
+    expect(
+        Avatar.fromJson(const {
+          'traits': [0, 0]
+        }),
+        Avatar.base);
   });
 }
