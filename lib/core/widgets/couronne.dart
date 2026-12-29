@@ -7,13 +7,13 @@ class Couronne extends StatelessWidget {
   final double hauteur;
 
   /// Largeur sur hauteur de l'image.
-  static const rapport = 1636 / 844;
+  static const rapport = 1501 / 980;
 
   /// Sa place sur une photo de joueur de ce côté, coin en haut à gauche à
   /// zéro : elle dépasse un peu au-dessus. Le cadrage la montre au même
   /// endroit, pour que le joueur glisse sa tête dessous.
   static Rect surPhoto(double cote) {
-    final large = cote * .5;
+    final large = cote * .46;
     final haut = large / rapport;
     return Rect.fromLTWH((cote - large) / 2, cote * .13 - haut, large, haut);
   }
