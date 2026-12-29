@@ -10,12 +10,12 @@ class Couronne extends StatelessWidget {
   static const rapport = 1501 / 980;
 
   /// Sa place sur une photo de joueur de ce côté, coin en haut à gauche à
-  /// zéro : posée sur le front. Le cadrage la montre au même
+  /// zéro : entière dans le carré, tout en haut. Le cadrage la montre au même
   /// endroit, pour que le joueur glisse sa tête dessous.
   static Rect surPhoto(double cote) {
     final large = cote * .35;
     final haut = large / rapport;
-    return Rect.fromLTWH((cote - large) / 2, cote * .22 - haut, large, haut);
+    return Rect.fromLTWH((cote - large) / 2, cote * .03, large, haut);
   }
 
   @override
