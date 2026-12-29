@@ -15,9 +15,11 @@ abstract final class ReperesNuit {
   static const haut = 15.0;
   static const pas = haut + 2;
 
-  /// Du milieu de la photo au bord de la case, et du haut de la photo à la
-  /// première.
-  static const ecart = 16.0;
+  /// Du milieu d'une photo de cette taille au bord de la case : les dessins
+  /// s'écartent quand la tête grandit.
+  static double ecart(double taille) => math.max(16, taille * .4);
+
+  /// Du haut de la photo à la première case.
   static const retrait = 1.0;
 
   /// La place d'un dessin et de son nombre, écrit en petit en haut à droite,
@@ -50,6 +52,7 @@ abstract final class ReperesNuit {
   }) {
     final cime = centre.dy - taille / 2;
     final couronne = Couronne.surPhoto(taille);
+    final ecart = ReperesNuit.ecart(taille);
 
     Widget repere(double top, int nombre, {required bool but}) => Positioned(
           key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
