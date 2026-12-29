@@ -271,38 +271,6 @@ extension _IdentiteNuit on _ClubKitsPageState {
             ]),
           ),
         ),
-        if (_kits.any((k) => k.archived))
-          NuitBullePliable(
-            titre: 'Maillots supprimés',
-            child: NuitLignes([
-              for (final k in _kits)
-                if (k.archived)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                            width: 38,
-                            child: KitJersey(tour: TourMaillot.fin, kit: k)),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(k.label, style: NuitTexte.texte)),
-                        const SizedBox(width: 12),
-                        NuitBouton.noir(
-                          'Restaurer',
-                          key: ValueKey('kit-restore-${k.slot.id}'),
-                          large: false,
-                          onTap: _saving
-                              ? null
-                              : () => _garde(
-                                    k.copyWith(archived: false, enabled: true),
-                                    '${k.label} est de nouveau proposé.',
-                                  ),
-                        ),
-                      ],
-                    ),
-                  ),
-            ]),
-          ),
       ],
       bas: _identiteChange
           ? NuitBouton.rouge(
@@ -495,8 +463,7 @@ class _PageMaillotState extends State<_PageMaillot> {
     final oui = await nuitQuestion(
       context,
       titre: 'Supprimer ${widget.depart.label}\u00A0?',
-      texte: 'Il ne sera plus proposé. Les matchs déjà joués le gardent, et '
-          'tu pourras le restaurer.',
+      texte: 'C’est définitif. Les matchs déjà joués le gardent.',
       oui: 'Supprimer le maillot',
     );
     if (oui && mounted) await _envoie(widget.supprime);

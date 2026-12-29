@@ -13,9 +13,9 @@ class Couronne extends StatelessWidget {
   /// zéro : entière dans le carré, tout en haut. Le cadrage la montre au même
   /// endroit, pour que le joueur glisse sa tête dessous.
   static Rect surPhoto(double cote) {
-    final large = cote * .35;
+    final large = cote * .42;
     final haut = large / rapport;
-    return Rect.fromLTWH((cote - large) / 2, cote * .03, large, haut);
+    return Rect.fromLTWH((cote - large) / 2, cote * .01, large, haut);
   }
 
   @override

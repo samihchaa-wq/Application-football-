@@ -106,18 +106,21 @@ void main() {
     expect(ligne('france').dit, 'Proposé pour les matchs');
   });
 
-  testWidgets('restaurer un maillot ne change pas celui par défaut',
+  testWidgets('proposer de nouveau un maillot ne change pas celui par défaut',
       (tester) async {
     final base = ClubKits.defaultsFor().first.toJson();
     ClubKits.setFromJson([
-      {...base, 'enabled': false, 'archived': true},
+      {...base, 'enabled': false},
       {...base, 'slot': 'kit_ext', 'label': 'Extérieur'},
     ]);
     await pumpPage(tester);
-    await tester.tap(find.text('Maillots supprimés'));
+    await tester.tap(find.byKey(const ValueKey('kit-row-france')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('kit-restore-france')));
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('kit-enabled-france')));
+    await tester.tap(find.byKey(const ValueKey('kit-enabled-france')));
     await tester.pumpAndSettle();
+    await enregistre(tester);
     expect(ClubKits.enabled, hasLength(2));
     expect(ClubKits.enabled.first.slot.id, 'kit_ext');
     await tester.pump(const Duration(seconds: 6));
@@ -272,7 +275,9 @@ void main() {
     expect(repository.saved!.last.archived, isTrue);
     expect(repository.saved!.last.enabled, isFalse);
     expect(ClubKits.enabled, hasLength(1));
-    expect(find.text('Maillots supprimés'), findsOneWidget);
+    // Gardé pour les matchs déjà joués, mais plus montré nulle part.
+    expect(find.text('Maillot 2'), findsNothing);
+    expect(find.text('Maillots supprimés'), findsNothing);
   });
 }
 
