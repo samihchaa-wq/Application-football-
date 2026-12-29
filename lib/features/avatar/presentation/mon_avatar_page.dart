@@ -4,17 +4,26 @@ import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/utils/app_errors.dart';
 import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
+import 'package:petit_filet/features/avatar/presentation/jongleur.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 
 enum _Partie { corps, visage, peau, coupe, couleur, barbe }
 
-/// En pied pour la silhouette, en gros plan pour le visage.
+/// Pour la silhouette, il jongle sur la pelouse ; en gros plan pour le visage.
 /// Rien n'est gardé tant qu'on n'a pas enregistré.
 class MonAvatarPage extends ConsumerStatefulWidget {
-  const MonAvatarPage({required this.depart, required this.gardien, super.key});
+  const MonAvatarPage({
+    required this.depart,
+    required this.gardien,
+    this.joueur = 'moi',
+    super.key,
+  });
 
   final Avatar depart;
   final bool gardien;
+
+  /// Qui c'est : les mêmes chaussures que sur l'accueil.
+  final String joueur;
 
   @override
   ConsumerState<MonAvatarPage> createState() => _MonAvatarPageState();
@@ -63,13 +72,14 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
   Widget build(BuildContext context) {
     final hauteur = MediaQuery.sizeOf(context).height;
     final defile = hauteur < 540;
+    final grand = hauteur < 700 ? 176.0 : 240.0;
     final entier = _partie == _Partie.corps;
     final apercu = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           image: true,
-          label: entier ? 'Ton avatar en pied' : 'Ton avatar',
+          label: entier ? 'Ton avatar en pied, il jongle' : 'Ton avatar',
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: NuitMesures.espace),
             alignment: Alignment.center,
@@ -77,12 +87,20 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
               color: NuitTeinte.ardoise.fond,
               borderRadius: BorderRadius.circular(NuitMesures.rayonBulle),
             ),
-            child: VisageAvatar(
-              avatar: _choisi,
-              hauteur: hauteur < 700 ? 176 : 240,
-              gardien: widget.gardien,
-              entier: entier,
-            ),
+            clipBehavior: Clip.antiAlias,
+            child: entier
+                ? Jongleur(
+                    id: widget.joueur,
+                    avatar: _choisi,
+                    niveau: ref.watch(monNiveauProvider).valueOrNull ?? 0,
+                    hauteur: grand,
+                    gardien: widget.gardien,
+                  )
+                : VisageAvatar(
+                    avatar: _choisi,
+                    hauteur: grand,
+                    gardien: widget.gardien,
+                  ),
           ),
         ),
         const SizedBox(height: NuitMesures.espace),

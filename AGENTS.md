@@ -122,6 +122,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   gardée dans Stats › Équipe, en haut de la bulle « Séries » (27/12).
 - **Jonglage de l'accueil** : la règle des niveaux du 24/12 fait foi
   (`docs/refonte/ETAT.md`), sans bandeau ni chaussure de couleur (27/12).
+- **Mon avatar** : dans l'onglet Corps, il jongle seul sur la pelouse, à son
+  niveau ; les autres onglets gardent le gros plan fixe. Au premier niveau, il
+  sort parfois du cadre pour chercher son ballon : voulu, c'est drôle (29/12).
 - **Badges « jours sur l'appli »** : les quatre se font avec le nouveau
   design, pas plus tard. Celui qui en gagne un reçoit la notification
   « nouveau badge », comme pour les autres (27/12). Le compteur n'est pas
