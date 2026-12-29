@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_kits.dart';
 import 'package:petit_filet/core/club/kit_photos.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/widgets/kit_portrait.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/composition_kit_scope.dart';
@@ -114,8 +115,8 @@ void main() {
       return frame.image;
     }
 
-    final luma = await load('assets/composition/portrait_jersey_luma.png');
-    final collar = await load('assets/composition/portrait_jersey_collar.png');
+    final luma = await load('assets/composition/portrait_jersey_luma.webp');
+    final collar = await load('assets/composition/portrait_jersey_collar.webp');
     // 720 x 288 px = 60 % -> 100 % de la hauteur d'un portrait carré.
     expect(luma.width, 720);
     expect(luma.height, 288);
@@ -429,6 +430,45 @@ void main() {
     expect(find.byIcon(Icons.checkroom), findsNothing);
   });
 
+  test('les couleurs vives du club gardent leur teinte', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    Future<ui.Image> load(String asset) async {
+      final bytes = await rootBundle.load(asset);
+      final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+      return (await codec.getNextFrame()).image;
+    }
+
+    final luma = await load('assets/composition/portrait_jersey_luma.webp');
+    final collar = await load('assets/composition/portrait_jersey_collar.webp');
+    // Jaune d'or : éclairci sans précaution, il virait au citron.
+    const or = Color(0xFFFFC107);
+    final recorder = ui.PictureRecorder();
+    PortraitJerseyPainter(
+      body: or,
+      trim: or,
+      pattern: KitPattern.plain,
+      luma: luma,
+      collar: collar,
+    ).paint(Canvas(recorder), const Size(300, 300));
+    final image = await recorder.endRecording().toImage(300, 300);
+    final data = (await image.toByteData())!;
+    for (final (x, y) in [(150, 231), (150, 260), (120, 270)]) {
+      final p = (y * 300 + x) * 4;
+      final rouge = data.getUint8(p);
+      final vert = data.getUint8(p + 1);
+      expect(vert / rouge, closeTo(or.g / or.r, .02), reason: '($x, $y)');
+      expect(rouge, greaterThan(200), reason: '($x, $y)');
+    }
+  });
+
+  test('la couronne garde les proportions de son image', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final bytes = await rootBundle.load('assets/images/couronne.webp');
+    final codec = await ui.instantiateImageCodec(bytes.buffer.asUint8List());
+    final image = (await codec.getNextFrame()).image;
+    expect(image.width / image.height, closeTo(Couronne.rapport, .01));
+  });
+
   test('aucune ligne parasite en haut du maillot', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     Future<ui.Image> load(String asset) async {
@@ -441,8 +481,8 @@ void main() {
       return frame.image;
     }
 
-    final luma = await load('assets/composition/portrait_jersey_luma.png');
-    final collar = await load('assets/composition/portrait_jersey_collar.png');
+    final luma = await load('assets/composition/portrait_jersey_luma.webp');
+    final collar = await load('assets/composition/portrait_jersey_collar.webp');
     // 246 px = avatar du profil (82 points) sur un écran x3 : le haut du
     // maillot (60 %) tombe à 147,6 px, entre deux rangées de pixels.
     for (final dimension in [222, 246, 287]) {

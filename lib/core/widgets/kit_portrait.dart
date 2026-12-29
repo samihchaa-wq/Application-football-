@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:petit_filet/core/club/club_kits.dart';
@@ -52,8 +53,8 @@ class KitPortrait extends StatelessWidget {
   static Future<_PortraitJerseyImages?> _loadImages() async {
     try {
       return _PortraitJerseyImages(
-        luma: await _decode('assets/composition/portrait_jersey_luma.png'),
-        collar: await _decode('assets/composition/portrait_jersey_collar.png'),
+        luma: await _decode('assets/composition/portrait_jersey_luma.webp'),
+        collar: await _decode('assets/composition/portrait_jersey_collar.webp'),
       );
     } catch (_) {
       // Degradation gracieuse en mode hors ligne / moteur Flutter réduit.
@@ -211,16 +212,21 @@ class PortraitJerseyPainter extends CustomPainter {
   final ui.Image? collar;
 
   /// La carte de lumière ne sait qu'assombrir : la teinte de départ est
-  /// éclaircie d'autant, pour que les zones moyennes retrouvent exactement
-  /// la couleur de la tenue.
-  static const _lift = 1.18;
+  /// éclaircie d'autant, pour que les zones moyennes (230 sur 255)
+  /// retrouvent la couleur de la tenue. Jamais plus que ce que permet sa
+  /// composante la plus vive : au-delà, un jaune d'or virait au citron.
+  static const _lift = 255 / 230;
 
-  static Color _lifted(Color c) => Color.from(
-        alpha: 1,
-        red: (c.r * _lift).clamp(0.0, 1.0),
-        green: (c.g * _lift).clamp(0.0, 1.0),
-        blue: (c.b * _lift).clamp(0.0, 1.0),
-      );
+  static Color _lifted(Color c) {
+    final vif = math.max(c.r, math.max(c.g, c.b));
+    final gain = vif * _lift > 1 ? 1 / vif : _lift;
+    return Color.from(
+      alpha: 1,
+      red: c.r * gain,
+      green: c.g * gain,
+      blue: c.b * gain,
+    );
+  }
 
   static Rect _source(ui.Image image) =>
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble());
