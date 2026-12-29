@@ -57,5 +57,18 @@ const avant={scene:'vide',trace:.35,match:'m',ha:'Jeudi\n7 janvier',txt:'20h30',
  assert(niv()>0,'il reste allégé');assert(change<=6,`sans hésiter sans fin : ${change}`);
  // l'économie d'énergie limite à 30 images par seconde : alléger ne change rien, donc on reste net
  a=appareil();await a.ouvre(cercle);a.joue(30,33);assert.equal(niv(),0,'net en économie d\'énergie');
+ // Un changement dans Profil se voit sans faire sortir et revenir le joueur.
+ const joueur={id:'a',nom:'A',peau:'#dba278',ch:'#3a2417',cf:0,ba:0,niv:3,taille:0,corpulence:4,epaules:1};
+ a.etat({...cercle,joueurs:[joueur]});a.joue(5);
+ const j=a.c.j.find(q=>q.pid==='a');
+ assert.deepEqual([j.gr,j.corpulence,j.epaules,j.niv],[.87,2,0,3]);
+ a.etat({...cercle,joueurs:[{...joueur,taille:4,corpulence:0,epaules:2,traits:[3,2,1,0,1,2,3]}]});
+ assert.equal(j,a.c.j.find(q=>q.pid==='a'));
+ assert.deepEqual([j.gr,j.corpulence,j.epaules,j.niv],[1.065,-2,1,3]);
+ assert.deepEqual(j.traits,[3,2,1,0,1,2,3]);
+ a.etat({...cercle,joueurs:[{...joueur,taille:2}]});
+ assert.equal(j.traits,undefined);
+ assert.equal(j.gr,.96+((7*31+97)>>>5)%9*.01);
+ a.joue(3);
  console.log('Le traceur suit la semaine ; le dessin redevient net');
 })().catch(e=>{process.exitCode=1;process.stderr.write(String(e&&e.stack||e)+'\n')});

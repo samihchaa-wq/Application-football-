@@ -9,18 +9,20 @@ import 'package:petit_filet/features/avatar/presentation/visage_dessin_stub.dart
     if (dart.library.js_interop) 'package:petit_filet/features/avatar/presentation/visage_dessin_web.dart';
 import 'package:petit_filet/features/matches/domain/jersey_option.dart';
 
-/// Le visage d'un avatar : la tête et le haut du maillot, sans fond.
+/// Le joueur en pied ou en gros plan, sans fond.
 class VisageAvatar extends StatefulWidget {
   const VisageAvatar({
     required this.avatar,
     required this.hauteur,
     this.gardien = false,
+    this.entier = false,
     super.key,
   });
 
   final Avatar avatar;
   final double hauteur;
   final bool gardien;
+  final bool entier;
 
   @override
   State<VisageAvatar> createState() => _VisageAvatarState();
@@ -46,6 +48,7 @@ class _VisageAvatarState extends State<VisageAvatar> {
       'f': colorToHex(g ? kit.goalkeeperTrim : kit.trim).toLowerCase(),
       'p': (g ? kit.goalkeeperPattern : kit.pattern).index,
       if (g) 'gb': 1,
+      if (widget.entier) 'entier': true,
     };
     final h = widget.hauteur;
     final finesse = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 3.0);

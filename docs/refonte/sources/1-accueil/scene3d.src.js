@@ -108,7 +108,8 @@ function construire(){
   const V=x=>({value:x});
   R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
   const sol=new T.Mesh(new T.PlaneGeometry(900,900).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));sol.renderOrder=-1;sc.add(sol);
-  R.G=pieces(3200,16,3);R.H=pieces(700,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
+  // Les 47 places peuvent cumuler coiffure, barbe, marques et monture.
+  R.G=pieces(4200,16,3);R.H=pieces(1200,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
   ballon();buts();ombres();anneaux();numeros();confettis();poudres();jets();
   return R}
 
@@ -473,7 +474,7 @@ Object.assign(PF.terrain,{
   const volumes=c.mode==='cercle'&&b.vu>.02?volumesBallon(c,b,cs,sn):null;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
-   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
    if(c.mode==='cercle'&&j.role==='rond')o.ombre=R.ombres.segment;
    posture(c,j,o);corps(o);
@@ -595,14 +596,15 @@ PF.terrain.aplat=function(){
       const M=[],G=R.G,H=R.H,loin=(y,z)=>y*SI+z*CO;let crane;
       R.G={seg(a,b,z,d,e,f,ra,rb,color){if(crane)return;const v=M[M.length-1];v.p.push([a,z,d,f,(ra+rb)*k,'#'+color.getHexString()]);v.z+=loin(b,z)+loin(e,f)}};
       R.H={seg(a,b,z,d,e,f){crane=crane||c.S((a+d)/2,(z+f)/2)}};
-      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
+      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
       try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
       /* les bras devant ou derrière le buste, le maillot par-dessus le short, le cou dans son col */
       const z=v=>v.z/v.p.length,[g1,g2,buste,...bras]=M,cou=bras.pop(),devant=q=>bras.filter(v=>z(v)>=z(buste)===q);cou.p.reverse();
       const L=[...devant(false),...(z(g1)<z(g2)?[g1,g2]:[g2,g1]),buste,...devant(true),cou].flatMap(v=>v.p);
       const pieces=(plus,h)=>{for(const[a,z,d,f,l,q]of L)trait([c.S(a,z),c.S(d,f)],Math.max(.5,l)+plus,h||q)};
       pieces(1.8,NOIR);bord(crane);pieces(0);tete(crane);return}
-    const M=[[[P(-.10,.42),P(-.10+f,.04)],.15,t.b],[[P(.10,.42),P(.10-f,.04)],.15,t.b],[[P(-.09,.46),P(.09,.46)],.26,t.s],[[P(-.24,.84),P(-.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(.24,.84),P(.29-f*.5,.54)],.12,j===c.co?t.m:j.peau],[[P(-.12,.80),P(.12,.80)],.24,m],[[P(-.07,.62),P(.07,.62)],.26,m]];
+    const largeur=1+.09*(j.corpulence||0),haut=largeur+.14*(j.epaules||0);
+    const M=[[[P(-.10,.42),P(-.10+f,.04)],.15*largeur,t.b],[[P(.10,.42),P(.10-f,.04)],.15*largeur,t.b],[[P(-.09,.46),P(.09,.46)],.26*largeur,t.s],[[P(-.24*haut,.84),P(-.29*largeur-f*.5,.54)],.12*largeur,j===c.co?t.m:j.peau],[[P(.24*haut,.84),P(.29*largeur-f*.5,.54)],.12*largeur,j===c.co?t.m:j.peau],[[P(-.12*haut,.80),P(.12*haut,.80)],.24,m],[[P(-.07*largeur,.62),P(.07*largeur,.62)],.26*largeur,m]];
     for(const[a,w]of M)trait(a,w*u+3,NOIR);bord(P(0,1.12));for(const[a,w,h]of M)trait(a,w*u,h);tete(P(0,1.12))}]);
   if(b.vu>.02)L.push([b.y+.01,()=>{const r=.125*c.Tj*c.gB*k*b.vu,[X,Y]=c.S(b.x,b.y,b.z+(b.m==='horl'?0:.125*c.Tj*c.gB));for(const[a,h]of[[r+1.5,NOIR],[r,'#fff'],[r*.42,NOIR]]){x.beginPath();x.arc(X,Y,a,0,TAU);x.fillStyle=h;x.fill()}}]);
   L.sort((a,b)=>a[0]-b[0]).forEach(p=>p[1]());
@@ -612,6 +614,22 @@ PF.terrain.aplat=function(){
 /* la taille des lettres de la date, en pixels, quand un mètre fait pxm pixels */
 PF.terrain.lettre=function(pxm){return(this.gT||150)*2*GT/1024*pxm};
 PF.trois={
+ // L’aperçu utilise le même modèle, avec ses propres matériaux pour ne
+ // modifier ni les contours ni la lumière de la partie en cours.
+ portrait(sc){
+  const trait={value:0},jeu={value:0},balle={value:new T.Vector4(0,0,0,0)};
+  const G=pieces(260,20,5,trait,jeu,balle),H=pieces(120,26,9,trait,jeu,balle);
+  sc.add(G.M,G.B,H.M,H.B);
+  return (a,p)=>{
+   const entier=!!a.entier,forme=PF.silhouette(a);
+   trait.value=(entier?1.45:1.15)/p;jeu.value=entier?1:0;
+   G.vide();H.vide();
+   corps({...a,...forme,traits:PF.traitsVisage(a.traits),x:0,z:0,y:0,d:PI/2,s:entier?forme.gr:1,t:0,id:1,
+    sh:'#ffd23c',ten:PF.tenue(a.m||'#d71932',a.f||'#ffffff',a.p||0,a.gb?1:0),
+    gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},{G,H});
+   G.fin();H.fin();
+  };
+ },
  monter(c){ /* renvoie la toile ; le stade n'est construit qu'une fois */
   if(!R)try{construire();surveiller()}catch(e){simplifier(/creating webgl/i.test(e.message)?'':e.message)}
   PF.trois.finesse(R.niv||0,c);R.cf=[];R.pd=[];return R.cv},

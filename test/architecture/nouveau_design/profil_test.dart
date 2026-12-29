@@ -222,6 +222,7 @@ void main() {
     await attends(t);
     await photo(t, 'avatar');
     for (final (onglet, nom) in [
+      ('Peau', 'avatar-peau'),
       ('Coupe', 'avatar-coupe'),
       ('Couleur', 'avatar-couleur'),
       ('Barbe', 'avatar-barbe'),

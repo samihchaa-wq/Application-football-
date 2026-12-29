@@ -22,6 +22,11 @@ void main() {
     });
   }
 
+  test('Les 75 silhouettes du profil sont distinctes', () async {
+    final r = await Process.run('node', ['test/web/silhouettes.cjs']);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+  });
+
   test('Vers la fiche du match, la date peinte est rendue mot par mot',
       () async {
     final r = await Process.run('node', ['test/web/passage.cjs']);

@@ -1,7 +1,7 @@
 // Le scénario joue les mêmes passes aux trois cadences d'affichage.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'..','terrain.js'),'utf8');
-function jouer(hz,n){
+function jouer(hz,n,varie){
  const PF={lerp:(x,y,t)=>x+(y-x)*t,clamp:(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),
   smooth(a,b,x){const t=PF.clamp((x-a)/(b-a));return t*t*(3-2*t)}};
  let seed=127;
@@ -16,7 +16,7 @@ function jouer(hz,n){
  c.rond(n);c.Tj=c.taille();c.tjS=new Ressort(c.Tj);
  for(const p of c.ordre){
   const [x,y]=c.xy(p);
-  const j={x,y,d:Math.atan2(-y,-x),s:new Ressort(1),vx:0,vy:0,w:0,arr:1,gr:1,
+  const j={x,y,d:Math.atan2(-y,-x),s:new Ressort(1),vx:0,vy:0,w:0,arr:1,gr:varie?(p.i%2?.87:1.065):1,
    niv:4,cote:1,ge:[],ph:p.i};
   c.j.push(j);c.prend(j,p);
  }
@@ -66,8 +66,8 @@ function jouer(hz,n){
  assert(n===2?offres===0:offres>0);
  return bilan;
 }
-for(const n of [2,6,12,22]){
- const reference=jouer(120,n);
- for(const hz of [30,60])assert.deepEqual(jouer(hz,n),reference);
+for(const varie of [false,true])for(const n of [2,6,12,22]){
+ const reference=jouer(120,n,varie);
+ for(const hz of [30,60])assert.deepEqual(jouer(hz,n,varie),reference);
 }
 console.log('Démarquages, approches et appuis fixes vérifiés à 30, 60 et 120 Hz dans quatre groupes.');

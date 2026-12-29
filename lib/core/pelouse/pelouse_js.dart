@@ -8,15 +8,15 @@ import 'package:web/web.dart' as web;
 abstract final class PelouseJs {
   static final _charges = <String, Future<void>>{};
 
-  static const scene = [
+  static const _modele = [
     'socle.js',
     'trois.js',
     'terrain.js',
     'horloge.js',
     'scene3d.js',
-    'pont.js',
   ];
-  static const visage = ['trois.js', 'visage.js'];
+  static const scene = [..._modele, 'pont.js'];
+  static const visage = [..._modele, 'visage.js'];
 
   static Future<void> charge(List<String> fichiers) async {
     for (final f in fichiers) {

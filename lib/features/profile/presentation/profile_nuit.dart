@@ -82,7 +82,7 @@ extension _ProfilNuit on _ProfilePageState {
                   ),
                 ),
                 nom: 'Personnaliser mon avatar',
-                dit: 'Il jongle sur l’accueil.',
+                dit: 'Ton joueur dans la Brésilienne.',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => MonAvatarPage(

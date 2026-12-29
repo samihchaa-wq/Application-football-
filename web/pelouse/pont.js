@@ -58,7 +58,7 @@ T.entre=function(){for(;;){const p=this.ordre.find(q=>!q.q),i=this.file.findInde
 const hache=s=>{let h=7;for(const x of s)h=(h*31+x.charCodeAt(0))>>>0;return h};
 const kits={},tenue=k=>{const q=JSON.stringify(k);return kits[q]||(kits[q]={j:PF.tenue(k.j[0],k.j[1],k.j[2]||0),g:PF.tenue(k.g[0],k.g[1],k.g[2]||0,1)})};
 const PIEDS=['#ffd23c','#ffffff','#ff7a2e','#5cc8ff','#1d2622'];
-const traits=(q,i)=>{const h=hache(q.id);return{pid:q.id,nom:q.nom,peau:q.peau,ch:q.ch,cf:q.cf,ba:q.ba,niv:q.niv||0,num:q.gb?1:(h%29)+2,gb:!!q.gb,cap:false,gr:.96+(h>>>5)%9*.01,sh:PIEDS[(h>>>9)%5],att:!!q.att,toi:q.toi?1:0,ten:q.gb?c.kit.g:c.kit.j}};
+const traits=(q,i)=>{const h=hache(q.id);return{pid:q.id,nom:q.nom,peau:q.peau,ch:q.ch,cf:q.cf,ba:q.ba,niv:q.niv||0,num:q.gb?1:(h%29)+2,gb:!!q.gb,cap:false,...PF.silhouette(q,.96+(h>>>5)%9*.01),traits:PF.traitsVisage(q.traits),sh:PIEDS[(h>>>9)%5],att:!!q.att,toi:q.toi?1:0,ten:q.gb?c.kit.g:c.kit.j}};
 function joueurs(L,vite){
   const la=new Map(c.nous().filter(j=>j.pid).map(j=>[j.pid,j])),veut=new Set(L.map(q=>q.id));
   for(const j of c.nous())if(!j.pid||!veut.has(j.pid)){if(c.moi===j)c.moi=null;c.sortir(j)}
