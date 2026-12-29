@@ -16,7 +16,7 @@ function jouer(hz,n,varie){
  c.rond(n);c.Tj=c.taille();c.tjS=new Ressort(c.Tj);
  for(const p of c.ordre){
   const [x,y]=c.xy(p);
-  const j={x,y,d:Math.atan2(-y,-x),s:new Ressort(1),vx:0,vy:0,w:0,arr:1,gr:varie?(p.i%2?.87:1.13):1,
+  const j={x,y,d:Math.atan2(-y,-x),s:new Ressort(1),vx:0,vy:0,w:0,arr:1,gr:varie?(p.i%2?.87:1.065):1,
    niv:4,cote:1,ge:[],ph:p.i};
   c.j.push(j);c.prend(j,p);
  }

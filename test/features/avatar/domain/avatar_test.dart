@@ -51,4 +51,21 @@ void main() {
       Avatar.base,
     );
   });
+
+  test('les traits du visage restent facultatifs et indépendants', () {
+    final traits = TraitsVisage.base
+        .avec(TraitVisage.yeux, 1)
+        .avec(TraitVisage.lunettes, 3);
+    final a = Avatar.base.copyWith(traits: traits);
+    expect(a, isNot(Avatar.base));
+    expect(a.versDessin()['traits'], [1, 0, 0, 0, 0, 0, 3]);
+    expect(a.copyWith(coupe: 4).traits, traits);
+    expect(Avatar.fromJson({'traits': traits.valeurs}), a);
+    expect(TraitsVisage.base.valeurs, [0, 0, 0, 0, 0, 0, 0]);
+    expect(
+      TraitsVisage.fromJson([1, 8, '4', null, -1, 0, 3, 5]),
+      traits,
+    );
+    expect(Avatar.fromJson(const {'traits': [0, 0]}), Avatar.base);
+  });
 }

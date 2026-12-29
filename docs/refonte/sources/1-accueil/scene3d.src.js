@@ -108,7 +108,8 @@ function construire(){
   const V=x=>({value:x});
   R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
   const sol=new T.Mesh(new T.PlaneGeometry(900,900).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));sol.renderOrder=-1;sc.add(sol);
-  R.G=pieces(3200,16,3);R.H=pieces(700,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
+  // Les 47 places peuvent cumuler coiffure, barbe, marques et monture.
+  R.G=pieces(4200,16,3);R.H=pieces(1200,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
   ballon();buts();ombres();anneaux();numeros();confettis();poudres();jets();
   return R}
 
@@ -473,7 +474,7 @@ Object.assign(PF.terrain,{
   const volumes=c.mode==='cercle'&&b.vu>.02?volumesBallon(c,b,cs,sn):null;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
-   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
    if(c.mode==='cercle'&&j.role==='rond')o.ombre=R.ombres.segment;
    posture(c,j,o);corps(o);
@@ -595,7 +596,7 @@ PF.terrain.aplat=function(){
       const M=[],G=R.G,H=R.H,loin=(y,z)=>y*SI+z*CO;let crane;
       R.G={seg(a,b,z,d,e,f,ra,rb,color){if(crane)return;const v=M[M.length-1];v.p.push([a,z,d,f,(ra+rb)*k,'#'+color.getHexString()]);v.z+=loin(b,z)+loin(e,f)}};
       R.H={seg(a,b,z,d,e,f){crane=crane||c.S((a+d)/2,(z+f)/2)}};
-      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
+      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
       try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
       /* les bras devant ou derrière le buste, le maillot par-dessus le short, le cou dans son col */
       const z=v=>v.z/v.p.length,[g1,g2,buste,...bras]=M,cou=bras.pop(),devant=q=>bras.filter(v=>z(v)>=z(buste)===q);cou.p.reverse();
@@ -623,7 +624,7 @@ PF.trois={
    const entier=!!a.entier,forme=PF.silhouette(a);
    trait.value=(entier?1.45:1.15)/p;jeu.value=entier?1:0;
    G.vide();H.vide();
-   corps({...a,...forme,x:0,z:0,y:0,d:PI/2,s:entier?forme.gr:1,t:0,id:1,
+   corps({...a,...forme,traits:PF.traitsVisage(a.traits),x:0,z:0,y:0,d:PI/2,s:entier?forme.gr:1,t:0,id:1,
     sh:'#ffd23c',ten:PF.tenue(a.m||'#d71932',a.f||'#ffffff',a.p||0,a.gb?1:0),
     gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},{G,H});
    G.fin();H.fin();

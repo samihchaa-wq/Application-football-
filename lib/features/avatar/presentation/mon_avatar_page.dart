@@ -6,7 +6,7 @@ import 'package:petit_filet/features/avatar/data/avatar_repository.dart';
 import 'package:petit_filet/features/avatar/domain/avatar.dart';
 import 'package:petit_filet/features/avatar/presentation/visage_avatar.dart';
 
-enum _Partie { corps, peau, coupe, couleur, barbe }
+enum _Partie { corps, visage, peau, coupe, couleur, barbe }
 
 /// En pied pour la silhouette, en gros plan pour le visage.
 /// Rien n'est gardé tant qu'on n'a pas enregistré.
@@ -23,6 +23,7 @@ class MonAvatarPage extends ConsumerStatefulWidget {
 class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
   late Avatar _choisi = widget.depart;
   _Partie _partie = _Partie.corps;
+  TraitVisage _trait = TraitVisage.yeux;
   bool _occupe = false;
 
   bool get _change => _choisi != widget.depart;
@@ -91,6 +92,7 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
           onChange: (p) => setState(() => _partie = p),
           choix: const [
             (_Partie.corps, 'Corps'),
+            (_Partie.visage, 'Visage'),
             (_Partie.peau, 'Peau'),
             (_Partie.coupe, 'Coupe'),
             (_Partie.couleur, 'Couleur'),
@@ -110,6 +112,10 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
         fixe: defile ? null : apercu,
         enfants: [
           if (defile) apercu,
+          if (_partie == _Partie.visage) ...[
+            _onglets(TraitVisage.values.take(4)),
+            _onglets(TraitVisage.values.skip(4)),
+          ],
           _grille(),
         ],
         bas: NuitBouton.rouge(
@@ -120,6 +126,14 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
       ),
     );
   }
+
+  Widget _onglets(Iterable<TraitVisage> traits) => NuitOnglets<TraitVisage>(
+        nom: 'Trait du visage',
+        hauteur: 44,
+        valeur: _trait,
+        choix: [for (final t in traits) (t, t.nom)],
+        onChange: (t) => setState(() => _trait = t),
+      );
 
   Widget _reglage(
     String nom,
@@ -168,6 +182,14 @@ class _MonAvatarPageState extends ConsumerState<MonAvatarPage> {
             _choisi.epaules,
             (i) => _choisi.copyWith(epaules: i),
           ),
+        ],
+      _Partie.visage => [
+          for (final (i, c) in _trait.choix.indexed)
+            _case(
+              c,
+              _choisi.copyWith(traits: _choisi.traits.avec(_trait, i)),
+              i == _choisi.traits[_trait],
+            ),
         ],
       // Pour la peau, sans la barbe : on voit mieux la couleur.
       _Partie.peau => [

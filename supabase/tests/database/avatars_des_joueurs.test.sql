@@ -35,25 +35,30 @@ $f$;
 -- Mon avatar
 select pg_temp.deviens('7b000000-0000-0000-0000-000000000001');
 set local role authenticated;
-select ok(
-  public.get_my_avatar() ?& array['taille','corpulence','epaules','coupe'],
-  'une silhouette est proposée dès le départ'
-);
-select is(public.get_my_avatar(), public.get_my_avatar(), 'la proposition est stable');
+select is(public.get_my_avatar(), null, 'aucun changement sans choix du joueur');
 select lives_ok($$ select public.set_my_avatar(4, 11, 0, 4) $$, 'on enregistre son avatar');
 select lives_ok($$ select public.set_my_avatar(5, 3, 2, 1) $$, 'et on peut en changer');
 select is(
   public.get_my_avatar(),
-  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 2, "corpulence": 2, "epaules": 1}'::jsonb,
+  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 2, "corpulence": 2, "epaules": 1, "traits": [0,0,0,0,0,0,0]}'::jsonb,
   'un ancien client peut encore créer son avatar'
 );
 select lives_ok($$ select public.set_my_avatar(3, 2, 1, 0, 4, 0, 2) $$, 'choix du corps et du visage');
+select lives_ok(
+  $$ select public.set_my_avatar(3,2,1,0,4,0,2,array[1,2,3,4,0,2,1]) $$,
+  'choix de chaque trait du visage'
+);
+select lives_ok($$ select public.set_my_avatar(2,2,1,0,4,0,2) $$, 'la version à sept choix conserve les traits');
 select lives_ok($$ select public.set_my_avatar(5, 3, 2, 1) $$, 'ancien client après un nouveau');
 select is(
   public.get_my_avatar(),
-  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2}'::jsonb,
-  'le changement de visage conserve la silhouette'
+  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1]}'::jsonb,
+  'les anciens clients conservent la silhouette et les traits'
 );
+select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[1]) $$, '23514', null, 'liste incomplète');
+select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[]::int[]) $$, '23514', null, 'liste vide');
+select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[0,0,0,5,0,0,0]) $$, '23514', null, 'nez inconnu');
+select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,0,array[0,0,0,0,0,null,0]) $$, '23514', null, 'trait manquant');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,5,0,0) $$, '23514', null, 'taille hors limites');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,-1,0) $$, '23514', null, 'corpulence hors limites');
 select throws_ok($$ select public.set_my_avatar(0,0,0,0,0,0,3) $$, '23514', null, 'épaules hors limites');
@@ -82,12 +87,17 @@ select throws_ok(
   $$ select public.set_my_avatar(0,0,0,0,0,0,0) $$, '42501', null,
   'un compte archivé ne change pas sa silhouette'
 );
+select throws_ok(
+  $$ select public.set_my_avatar(0,0,0,0,0,0,0,array[0,0,0,0,0,0,0]) $$, '42501', null,
+  'un compte archivé ne change pas ses traits'
+);
 reset role;
 
 select ok(
   not has_function_privilege('anon', 'public.get_my_avatar()', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer)', 'execute')
   and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer)', 'execute')
+  and not has_function_privilege('anon', 'public.set_my_avatar(integer,integer,integer,integer,integer,integer,integer,integer[])', 'execute')
   and not has_function_privilege('anon', 'public.get_match_avatars(uuid)', 'execute'),
   'rien n''est ouvert sans être connecté'
 );
@@ -129,7 +139,7 @@ set local role authenticated;
 select is(
   (select e -> 'avatar' from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e
    where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000001'),
-  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2}'::jsonb,
+  '{"peau": 5, "coupe": 3, "cheveux": 2, "barbe": 1, "taille": 4, "corpulence": 0, "epaules": 2, "traits": [1,2,3,4,0,2,1]}'::jsonb,
   'l''avatar choisi est montré'
 );
 select is(
@@ -145,13 +155,13 @@ select is(
   (select e from jsonb_array_elements(public.get_match_avatars((select id from test_match))) e
    where e ->> 'participant_id' = '7d000000-0000-0000-0000-000000000002'),
   jsonb_build_object('participant_id', '7d000000-0000-0000-0000-000000000002',
-    'avatar', public.get_my_avatar(), 'niveau', 2),
-  'même proposition que dans Profil et niveau 2, sans dire le compte'
+    'avatar', null, 'niveau', 2),
+  'avatar inchangé et niveau 2, sans dire le compte'
 );
 reset role;
 select is(
   (select count(*)::int from public.profile_avatars where profile_id = '7b000000-0000-0000-0000-000000000002'),
-  0, 'aucune écriture pour proposer une silhouette'
+  0, 'aucune écriture pour un joueur sans choix'
 );
 
 select pg_temp.deviens('7b000000-0000-0000-0000-000000000004');

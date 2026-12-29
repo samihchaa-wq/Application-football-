@@ -118,4 +118,22 @@ void main() {
       const Avatar(coupe: 5, taille: 4, corpulence: 0, epaules: 2),
     );
   });
+
+  testWidgets('on combine deux traits sans changer le reste', (tester) async {
+    final depot = await ouvre(tester);
+    for (final nom in ['Visage', 'Ronds', 'Lunettes', 'Carrées']) {
+      final choix = find.text(nom);
+      await tester.ensureVisible(choix);
+      await tester.tap(choix);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Enregistrer mon avatar'));
+    await tester.pumpAndSettle();
+    expect(
+      depot.garde_,
+      Avatar.fromJson(const {
+        'traits': [1, 0, 0, 0, 0, 0, 2],
+      }),
+    );
+  });
 }

@@ -23,6 +23,7 @@ Audit préparatoire réalisé sur le projet de production le 20 juillet 2026, sa
 | `get_my_avatar()` | identité courante ; vide pour un profil non actif | lire son avatar sans exposer la table |
 | `set_my_avatar(integer,integer,integer,integer)` | identité courante, profil actif | enregistrer son avatar sans écriture directe |
 | `set_my_avatar(integer,integer,integer,integer,integer,integer,integer)` | identité courante, profil actif | enregistrer visage et silhouette ensemble |
+| `set_my_avatar(integer,integer,integer,integer,integer,integer,integer,integer[])` | identité courante, profil actif | enregistrer aussi les traits personnalisés |
 | `get_match_avatars(uuid)` | profil actif, club courant | montrer les avatars d’un match et leur niveau, sans donner le nombre de jours d’ouverture |
 | `get_my_unread_notification_count()` | identité courante ; zéro pour un profil non actif | compter les non-lues de la cloche et de la pastille de l’icône |
 | `mark_my_notifications_read()` | identité courante, profil actif | marquer comme lu l’historique du demandeur à l’ouverture de l’écran |

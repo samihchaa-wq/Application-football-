@@ -124,15 +124,19 @@ const HA=.60,CU=.29,TI=.30,BR=.175; /* hauteur de hanche, cuisse, tibia, bras */
 const BLANC='#ffffff';
 // En profil comme sur la pelouse, la taille pilote aussi les contacts.
 // Les deux autres choix agissent sur les volumes, jamais sur le niveau.
-PF.silhouette=a=>{
+PF.silhouette=(a,origine=1)=>{
   const choix=(v,m)=>Number.isInteger(v)&&v>=0&&v<=2*m?v-m:0;
-  return {gr:1+choix(a.taille,2)*.065,corpulence:choix(a.corpulence,2),epaules:choix(a.epaules,1)};
+  // Le centre garde la taille historique du participant. Aux extrêmes,
+  // rester dans les tolérances de contact des deux pieds (mouvement.cjs).
+  const gr=[.87,.935,origine,(origine+1.065)/2,1.065][choix(a.taille,2)+2];
+  return {gr,corpulence:choix(a.corpulence,2),epaules:choix(a.epaules,1)};
 };
 function corps(o,rendu=R){
   const G=rendu.G,s=o.s,Fx=Math.cos(o.d),Fz=Math.sin(o.d),Rx=-Fz,Rz=Fx,t=o.t,run=o.run||0,ph=o.ph||0,A=o.A||0,k=o.k||0,kg=o.kg||1,fin=o.fin;
   /* repère du joueur : r à sa droite, h vers le haut, f devant lui ; puis on le couche vers le haut de l'écran */
   const W=(r,h,f)=>{const dz=(Rz*r+Fz*f)*s,hh=(h+(o.y||0))*s;return[o.x+(Rx*r+Fx*f)*s,hh*CO+dz*SI+LEV,o.z+dz*CO-hh*SI]};
-  const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);if(o.volume&&bout>=.5)o.volume(p,q,ra*s,rb*s,plat,bout);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
+  let volume=o.volume;
+  const pose=(X,a,b,ra,rb,c,plat,bout,trait,mo,c2)=>{const p=W(a[0],a[1],a[2]),q=W(b[0],b[1],b[2]);if(volume&&bout>=.5)volume(p,q,ra*s,rb*s,plat,bout);X.seg(p[0],p[1],p[2],q[0],q[1],q[2],ra*s,rb*s,c,Rx,Rz*SI,Rz*CO,plat,bout,trait,mo,c2)};
   const seg=(a,b,ra,rb,c,plat=1,bout=1,trait=1,mo=0,c2=0)=>pose(G,a,b,ra,rb,c,plat,bout,trait,mo,c2);
   const rep=o.aw?1-run:0,w=o.aw||[1,0,0,0,0],rb=rep*w[2]*(o.cheville?.016*Math.sin(t*4.8+o.id):Math.max(0,Math.sin(t*7+o.id))*.05),ap=rep*(Math.sin(t*.55+o.id*3)>0?1:-1)*smooth(0,.5,Math.abs(Math.sin(t*.55+o.id*3)))*.035;
   const veille=o.veille,angle=o.bassin||0;
@@ -146,7 +150,7 @@ function corps(o,rendu=R){
   const gabarit=o.corpulence||0,carrure=o.epaules||0;
   const taille=1+gabarit*.145,poitrine=1+gabarit*.083+carrure*.14;
   const membreLarge=1+gabarit*.082,bras=1+gabarit*.085+carrure*.048;
-  const largeur=.17*poitrine,lacet=Math.atan2(tw,largeur)+(veille?.epaule||0);
+  const largeur=.17,lacet=Math.atan2(tw,largeur)+(veille?.epaule||0);
   const ep=g=>X(g*largeur*Math.cos(lacet),-.060+(g===o.eg?(o.ep||0)*.045:0)
     +g*((o.clavicule||0)+.29*(veille?.bras||0)),-g*largeur*Math.sin(lacet));
   const T1=o.ten,cha=o.cha>.5,m=C(T1.m),mf=C(T1.f),sh=C(T1.s),pe=C(o.peau),to=cha?C(T1.z):m,cl=CODE(C(T1.l||T1.m)),cb=CODE(C(T1.b)),cs=CODE(o.sh===BLANC?C('#b9c4cf'):TEINTE(o.sh,1.72));
@@ -229,8 +233,6 @@ function corps(o,rendu=R){
     if(rep&&k<.4){let r=1,X=0,Y=0,Z=0;const vers=(p,x,y,z)=>{p*=rep;r-=p;X+=p*x;Y+=p*y;Z+=p*z}; /* où va la main, selon l'attitude */
      vers(.6*(w[0]+w[2]),g*.305,cou[1]-.285+Math.sin(t*2.6+o.id+g)*.02,.13);vers(.92*w[1],g*.190,hip+.075,.060);vers(w[3],-g*.075,cou[1]-.19-(g>0?.03:0),.21+(g>0?.03:0));vers(w[4],g*.165,hip+.050,.110);
      mx=mx*r+X;mh=mh*r+Y;mf2=mf2*r+Z}
-    // Laisser les mains le long du maillot, même quand les épaules s'élargissent.
-    mx+=g*(.10*(taille-1)+.09*(poitrine-1))*(1-rep*w[3]);
     if(o.eq){mx=lerp(mx,g*(.37+Math.sin(t*2.1+o.id+g)*.02),o.eq*(1-run));mh=lerp(mh,cou[1]-.17+Math.sin(t*3+o.id*2+g)*.03,o.eq*(1-run))}
     if(o.pousse){mx=g*.15;mh=.70;mf2=.33}
     if(o.assis){mx=g*.12;mh=.80;mf2=.30}
@@ -261,6 +263,14 @@ function corps(o,rendu=R){
       }
     }
     const ma=genou(e[0],e[1],e[2],mx,mh,mf2,BR,BR,g*.5+.42*(o.coude||0),-.5+g*.45*(o.coude||0),-.8),co=P0.slice();
+    // Résoudre le geste sur le squelette d'origine puis décaler tout le
+    // bras avec la manche. Changer la carrure ne peut pas inverser le coude.
+    if(poitrine!==1){
+      const large=g*largeur*(poitrine-1),dx=large*Math.cos(lacet),dz=-large*Math.sin(lacet);
+      for(const p of [e,co,ma]){
+        p[0]+=dx*cG;p[1]-=dx*sG*cB+dz*sB;p[2]+=dz*cB-dx*sG*sB;
+      }
+    }
     if(o.ombre){o.ombre(o,e,co,.066*bras);o.ombre(o,co,ma,.046*bras)}
     if(o.coach){seg(e,co,.088,.070,m,1,1,1,g>0?8:9,CODE(mf));seg(co,ma,.068,.058,m,1,.5)} /* une veste */
     else{seg(mel(e,co,.55),co,.055*bras,.052*bras,o.gant?m:pe);seg(co,ma,.053*bras,.042,o.gant?m:pe);
@@ -304,7 +314,18 @@ function corps(o,rendu=R){
   for(const g of[-1,1]){seg(H(g*.204,-.012,-.008),H(g*.208,.018,-.012),.036,.043,pe);if(fin)seg(H(g*.226,-.002,.006),H(g*.228,.010,.004),.018,.021,TEINTE(o.peau,.80),1,1,0)}
   if(o.ombre)o.ombre(o,hc,hc,.202,2);
   coiffure(tet,H,o);
-  if(fin)visage(seg,tet,H,o,X,C(T1.n),cha,taille,poitrine);
+  if(fin){
+    // Le ballon ne voit que la tête d'origine, lunettes comprises ou non.
+    // Les volumes ne sont demandés que près du ballon.
+    if(o.traits&&volume){
+      const contact=(a,b,ra,rb,c,plat=1,bout=1)=>{
+        if(bout>=.5)volume(W(...a),W(...b),ra*s,rb*s,plat,bout);
+      };
+      visage(contact,contact,H,o,X,C(T1.n),cha,taille,poitrine);
+      volume=null;
+    }
+    visage(seg,tet,H,o,X,C(T1.n),cha,taille,poitrine,o.traits);
+  }
   /* le numéro : au milieu du dos, incliné comme lui. o.dos : le point ; o.axe : vers la droite, vers le haut, vers l'arrière */
   const dh=v1[1]-v0[1],df=v1[2]-v0[2],dl=hyp(dh,df),ah=dh/dl,af=df/dl,vers=(r,h,f)=>{const dz=Rz*r+Fz*f;return[Rx*r+Fx*f,h*CO+dz*SI,dz*CO-h*SI]};
   const dos=.143*lerp(taille,poitrine,.66);
@@ -314,7 +335,13 @@ function corps(o,rendu=R){
 /* ---------- le visage : pensé pour être lu de loin, vu un peu d'en haut -------------------------------- */
 /* la surface de la peau, à r de l'axe et à la hauteur h : tout y est posé, rien ne flotte ni ne s'enfonce */
 const PEAU=(r,h)=>{const a=.0346-r*r-(h+.050)*(h+.050),b=.0458-r*r-(h-.030)*(h-.030);return Math.max(a>0?.014+Math.sqrt(a):0,b>0?-.004+Math.sqrt(b):0)+.001};
-function visage(seg,tet,H,o,X,bl,cha,taille,poitrine){
+const TRAITS_BASE=[0,0,0,0,0,0,0];
+PF.traitsVisage=valeurs=>{
+  if(!Array.isArray(valeurs))return;
+  const choix=TRAITS_BASE.map((_,i)=>Number.isInteger(valeurs[i])&&valeurs[i]>=0&&valeurs[i]<=4?valeurs[i]:0);
+  return choix.some(Boolean)?choix:undefined;
+};
+function visage(seg,tet,H,o,X,bl,cha,taille,poitrine,options=TRAITS_BASE){
   const t=o.t,V=(r,h,e=0)=>H(r,h,PEAU(r,h)+e),noir=C('#17100c'),cil=(t*.31+o.id*.37)%1<.035,so=C(o.ch==='#c9963f'?'#8a6535':o.ch==='#8d8d8d'?'#666a6c':'#17100c'),lev=C('#5c211b');
   // Un regard très court précède la tête. Paupières décalées d'un
   // joueur à l'autre, sourcils relevés sur les balles hautes.
@@ -324,23 +351,82 @@ function visage(seg,tet,H,o,X,bl,cha,taille,poitrine){
   const ferme=jeu?smooth(.938,.973,rythme)*(1-smooth(.975,1,rythme))*(1-.98*attention):Number(cil);
   const regard=jeu?clamp(o.hd||0,-1,1)*.008:0;
   const haut=jeu?.011*hauteur:0;
+  // Chaque choix à zéro reproduit le modèle initial. Tous les traits sont
+  // posés sur la surface du crâne, dans le repère animé de la tête.
+  const [yeux,ecart,sourcils,nez,bouche,marque,lunettes]=options;
+  const axe=[.079,.062,.071,.087,.096][ecart],rose=MELE(o.peau,'#e0483c',.22);
   for(const g of[-1,1]){
-    const x=g*.079+regard,y=.025+haut,ouvert=1-ferme;
+    const x=g*axe+regard,y=.025+haut,ouvert=1-ferme;
     if(ferme>.86)seg(V(x-.025,y,.002),V(x+.023,y,.002),.0085,.0085,noir,1,1,0);
-    else{
-      const r=.0275-.013*ferme;
-      tet(V(x,y-.019*ouvert,-.008),V(x,y+.019*ouvert,-.010),r,r,noir,1,1,0);
+    else if(yeux===4){
+      const a=V(x,y+.012*ouvert,.004);
+      for(const k of[-1,1])seg(a,V(x+k*.027,y-.008*ouvert,.002),.010,.008,noir,1,1,0);
+    }else{
+      const r=[.0275,.031,.018,.020][yeux]-.013*ferme;
+      const dh=[.019,.001,.022,.005][yeux]*ouvert;
+      const dx=yeux===3?g*.013:0;
+      tet(V(x-dx,y-dh,-.008),V(x+dx,y+dh,-.010),r,r,noir,1,1,0);
       if(ouvert>.26){
-        const h=y+.021*ouvert;
-        seg(V(x-.009,h,.018*ouvert),V(x-.009,h+.001,.018*ouvert),.0095*ouvert,.0095*ouvert,C(BLANC),1,1,0);
+        const h=y+dh+.002*ouvert,reflet=Math.min(.0095,r*.36)*ouvert;
+        const z=yeux===0?.018*ouvert:(r-.009)*ouvert;
+        seg(V(x+dx-.009,h,z),V(x+dx-.009,h+.001,z),reflet,reflet,C(BLANC),1,1,0);
       }
     }
     const sourcil=jeu?.016*hauteur+.007*joie-.012*ferme:0;
-    seg(V(g*.046,.097+sourcil-.008*attention),V(g*.112,.093+sourcil),.0125,.0100,so,1,1,0);
-    seg(V(g*.122,-.036,-.012),V(g*.126,-.034,-.012),.026,.026,MELE(o.peau,'#e0483c',.22),1,1,0)}
-  seg(V(0,-.010,-.006),V(0,-.022,-.004),.016,.021,TEINTE(o.peau,.90),1,1,0);
+    const h=.097+sourcil+(lunettes?.017:0),debut=h-.008*attention;
+    const a=V(g*(axe-.033),debut-(sourcils===2?.018:0));
+    const b=V(g*(axe+.033),h+(sourcils===2?.013:sourcils===4?-.024:-.004));
+    if(sourcils===3){
+      const sommet=V(g*axe,h+.014);
+      seg(a,sommet,.010,.011,so,1,1,0);seg(sommet,b,.011,.007,so,1,1,0);
+    }else{
+      const r=[.0125,.021,.017,.010,.008][sourcils];
+      seg(a,b,r,sourcils===0?.010:r*.77,so,1,1,0);
+    }
+    seg(V(g*.122,-.036,-.012),V(g*.126,-.034,-.012),.026,.026,rose,1,1,0);
+    if(marque===1||marque===2){
+      const c=TEINTE(o.peau,.46);
+      for(const [u,v] of [[.065,-.034],[.093,-.048],[.118,-.036]]){
+        const p=V(g*u,v,.016);seg(p,p,.0058,.0058,c,1,1,0);
+      }
+      if(marque===2)for(const u of [.047,.094,.145]){
+        const p=V(g*u,-.058,.009);seg(p,p,.005,.005,c,1,1,0);
+      }
+    }
+    if(marque===(g>0?3:4)){
+      const p=V(g*.106,-.054,.012);seg(p,p,.009,.009,noir,1,1,0);
+    }
+  }
+  const rn=[.021,.014,.026,.020,.019][nez],large=nez===4?.013:0;
+  seg(V(-large,nez===3?.010:nez===4?-.022:-.010,-.006),V(large,nez===3?-.030:-.022,-.004),
+    nez===0?.016:rn*.8,rn,TEINTE(o.peau,nez===0?.90:.80),1,1,0);
   const y=-.066+.003*joie,q=o.cf===2||o.cf===11?.020:.001;
-  seg(V(-.040,y+.010+.012*joie,q),V(-.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(-.014,y-.002,q),V(.014,y-.002,q),.0085,.0085,lev,1,1,0);seg(V(.014,y-.002,q),V(.040,y+.010+.012*joie,q),.0085,.0085,lev,1,1,0);
+  const l=[.040,.054,.034,.045,.052][bouche],rise=[.010,.018,-.002,.000,.010][bouche]+.012*joie;
+  const coin=V(-l,y+rise,q),fin=V(l,y+(bouche===3?.017:rise),q);
+  const u=V(-.014,y-.002,q),v=V(.014,y-.002,q);
+  seg(coin,u,.0085,.0085,lev,1,1,0);seg(u,v,.0085,.0085,lev,1,1,0);seg(v,fin,.0085,.0085,lev,1,1,0);
+  if(bouche===4){
+    seg(V(-.024,y-.006,q),V(.024,y-.006,q),.020,.020,lev,1,1,0);
+    seg(V(-.025,y-.003,q+.014),V(.025,y-.003,q+.014),.009,.009,C(BLANC),1,1,0);
+  }
+  if(lunettes){
+    const c=lunettes===3?C('#96361f'):lunettes===4?C('#c99436'):C('#151a25');
+    const carre=lunettes===2||lunettes===3,w=Math.min(.065,axe-.009),h=carre?.046:.057;
+    // Monture légèrement cintrée, branches jusqu'aux oreilles.
+    const point=(x,y)=>H(x,.026+y,.235-.86*x*x);
+    const bord=(a,b)=>seg(a,b,.0078,.0078,c,1,1,0);
+    bord(point(-axe+w,.003),point(axe-w,.003));
+    for(const g of [-1,1]){
+      const N=carre?8:12;
+      const coin=i=>{
+        const angle=i*TAU/N,arrondi=v=>carre?clamp(v*1.25,-1,1):v;
+        return point(g*(axe+w*arrondi(Math.cos(angle))),h*arrondi(Math.sin(angle)));
+      };
+      let p=coin(0);
+      bord(p,H(g*.206,.033,.005));
+      for(let i=1;i<=N;i++){const suivant=coin(i);bord(p,suivant);p=suivant}
+    }
+  }
   /* l'écusson du club, sur le cœur */
   if(!cha){
     const motif=(h,f)=>{const l=lerp(taille,poitrine,clamp((h+.38)/.27));return X(-.072*l,h,f*l)};
@@ -1041,7 +1127,8 @@ function construire(){
   const V=x=>({value:x});
   R={cv,gl,sc,cam,u:{uTexte:V(vide),uTxt:V(new T.Vector4(8,1,0,0)),uTrait:V(new T.Vector4(1,1,1,1)),uOnde:V(new T.Vector2()),uFait:V(new T.Vector2()),uLw:V(.13),uTrou:V(0),uArc:V(1),uTemps:V(0),uTxtP:V(0),uPx:V(.09),uCap:V(new T.Vector2(1,0)),uTond:V(new T.Vector3()),uVertA:V(col('#226c37')),uVertB:V(col('#2c7f41'))}};
   const sol=new T.Mesh(new T.PlaneGeometry(900,900).rotateX(-PI/2),new T.ShaderMaterial({depthWrite:false,uniforms:R.u,vertexShader:'varying vec2 vSol;void main(){vSol=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:SOL}));sol.renderOrder=-1;sc.add(sol);
-  R.G=pieces(3200,16,3);R.H=pieces(700,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
+  // Les 47 places peuvent cumuler coiffure, barbe, marques et monture.
+  R.G=pieces(4200,16,3);R.H=pieces(1200,22,7);R.D=pieces(60,14,4);for(const q of[R.G,R.H,R.D])sc.add(q.M,q.B);
   ballon();buts();ombres();anneaux();numeros();confettis();poudres();jets();
   return R}
 
@@ -1406,7 +1493,7 @@ Object.assign(PF.terrain,{
   const volumes=c.mode==='cercle'&&b.vu>.02?volumesBallon(c,b,cs,sn):null;
   c.fig.forEach(j=>{if(j.w&&t<j.w)return;const assis=!!j.assis,s=assis?j.assis*smooth(0,.6,c.tondS):c.Tj*Math.max(.04,j.s.x)*(j.gr||1),trace=!!c.traceur&&j===c.traceur.j,seul=trace||assis,coach=j===c.co,d=j.d+ya;let[jx,jz]=ici(j.x,j.y);
    const tr=assis&&!PF.still?Math.sin(t*41)*.018:0;if(assis){tondeuse(G,jx,jz,d,s,c.tond.d/s,tr);jx-=Math.cos(d)*.36*s;jz-=Math.sin(d)*.36*s}
-   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
+   const o={aw:assis?null:j.aw,coach,assis,x:jx,z:jz,y:assis?tr:0,d,s,t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:assis?.42*Math.sin(t*.8)*smooth(-.2,.6,Math.sin(t*.37)):trace?0:j.hd,leve:seul?0:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:j.ten,cha:j.oc||0,gant:j.ten.g,cap:j.cap,fin:fin||assis,pousse:trace};
    if(volumes&&Math.abs(j.x-b.x)<2.4*s&&Math.abs(j.y-b.y)<3*s)o.volume=volumes.ajouter;
    if(c.mode==='cercle'&&j.role==='rond')o.ombre=R.ombres.segment;
    posture(c,j,o);corps(o);
@@ -1528,7 +1615,7 @@ PF.terrain.aplat=function(){
       const M=[],G=R.G,H=R.H,loin=(y,z)=>y*SI+z*CO;let crane;
       R.G={seg(a,b,z,d,e,f,ra,rb,color){if(crane)return;const v=M[M.length-1];v.p.push([a,z,d,f,(ra+rb)*k,'#'+color.getHexString()]);v.z+=loin(b,z)+loin(e,f)}};
       R.H={seg(a,b,z,d,e,f){crane=crane||c.S((a+d)/2,(z+f)/2)}};
-      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
+      const o={membre:()=>M.push({p:[],z:0}),aw:j.aw,x:j.x,z:j.y,y:0,d:j.d,s:u/k,t:c.t,id:j.ph,run:j.run||0,ph:j.fo||0,A:j.A||0,eq:j.eqs||0,piv:j.piv||0,hd:j.hd,leve:j.lev||0,peau:j.peau,ch:j.ch,cf:j.cf,ba:j.ba,traits:j.traits,corpulence:j.corpulence,epaules:j.epaules,sh:j.sh,ten:t,cha:j.oc||0,gant:t.g};
       try{posture(c,j,o);corps(o)}finally{R.G=G;R.H=H}
       /* les bras devant ou derrière le buste, le maillot par-dessus le short, le cou dans son col */
       const z=v=>v.z/v.p.length,[g1,g2,buste,...bras]=M,cou=bras.pop(),devant=q=>bras.filter(v=>z(v)>=z(buste)===q);cou.p.reverse();
@@ -1556,7 +1643,7 @@ PF.trois={
    const entier=!!a.entier,forme=PF.silhouette(a);
    trait.value=(entier?1.45:1.15)/p;jeu.value=entier?1:0;
    G.vide();H.vide();
-   corps({...a,...forme,x:0,z:0,y:0,d:PI/2,s:entier?forme.gr:1,t:0,id:1,
+   corps({...a,...forme,traits:PF.traitsVisage(a.traits),x:0,z:0,y:0,d:PI/2,s:entier?forme.gr:1,t:0,id:1,
     sh:'#ffd23c',ten:PF.tenue(a.m||'#d71932',a.f||'#ffffff',a.p||0,a.gb?1:0),
     gant:a.gb,fin:true,aw:[1,0,0,0,0],hd:-.22,leve:.45},{G,H});
    G.fin();H.fin();
