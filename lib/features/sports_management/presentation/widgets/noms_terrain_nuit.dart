@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/features/sports_management/presentation/widgets/reperes_nuit.dart';
 
 /// Un joueur sur la pelouse, vu par le rangement des noms.
@@ -157,7 +158,7 @@ void rangeNoms(
                       haut + ReperesNuit.haut,
                     ),
             if (b.couronne)
-              Rect.fromLTRB(x - 8, c - rayon - 12, x + 8, c - rayon + 1),
+              Couronne.surPhoto(rayon * 2).translate(x - rayon, c - rayon),
           ],
       ]
       .._cote = b._cotes.isEmpty ? 1 : b._cotes.first;

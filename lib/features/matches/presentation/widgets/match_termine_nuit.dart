@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/club/club_identity.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
@@ -100,8 +101,7 @@ class LegendeNuit extends StatelessWidget {
           if (buts) _un(const DessinNuit.ballon(hauteur: 15), 'But'),
           if (passes)
             _un(const DessinNuit.chaussure(hauteur: 15), 'Passe décisive'),
-          if (couronne)
-            _un(const DessinNuit.couronne(hauteur: 14), 'Homme du match'),
+          if (couronne) _un(const Couronne(hauteur: 14), 'Homme du match'),
         ],
       ),
     );
@@ -169,8 +169,7 @@ class PresentsNuit extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 spacing: 6,
                                 children: [
-                                  if (j.couronne)
-                                    const DessinNuit.couronne(hauteur: 16),
+                                  if (j.couronne) const Couronne(hauteur: 16),
                                   if (j.buts > 0)
                                     const DessinNuit.ballon(hauteur: 20),
                                   if (j.buts > 1)

@@ -1,7 +1,7 @@
-Deux petits dessins tracés dans l'appli viennent d'une bibliothèque libre (la
-chaussure à crampons, elle, est dessinée pour l'appli) :
+Un petit dessin tracé dans l'appli vient d'une bibliothèque libre (la chaussure
+à crampons est dessinée pour l'appli, la couronne est fournie par Petit Filet) :
 
-- Ballon et couronne : Phosphor Icons (soccer-ball, crown-simple), licence MIT.
+- Ballon : Phosphor Icons (soccer-ball), licence MIT.
   https://github.com/phosphor-icons/core
 
 MIT License

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 
-/// Le ballon d'un but, la chaussure à crampons d'une passe décisive et la
-/// couronne de l'homme du match, sans cadre. Sur la pelouse, une [ombre] douce
-/// les détache du vert et des maillots.
-/// Licence du ballon et de la couronne : `assets/fonts/LICENSE-dessins.txt`.
+/// Le ballon d'un but et la chaussure à crampons d'une passe décisive, sans
+/// cadre. Sur la pelouse, une [ombre] douce les détache du vert et des photos.
+/// Licence du ballon : `assets/fonts/LICENSE-dessins.txt`.
 class DessinNuit extends StatelessWidget {
   const DessinNuit.ballon({
     this.hauteur = 18,
@@ -23,14 +22,6 @@ class DessinNuit extends StatelessWidget {
     super.key,
   })  : _trace = _chaussure,
         _boite = const Size(22, 15.5);
-
-  const DessinNuit.couronne({
-    this.hauteur = 14,
-    this.couleur = NuitCouleurs.or,
-    this.ombre = false,
-    super.key,
-  })  : _trace = _couronne,
-        _boite = const Size(28.3, 23);
 
   final double hauteur;
   final Color couleur;
@@ -90,16 +81,6 @@ const _chaussure = 'M0.76 3.74C0.96 2.94 1.76 2.44 2.56 2.84'
     'C3.49 13.84 3.27 14.04 2.91 14.04L2.31 14.04'
     'C1.94 14.04 1.72 13.84 1.66 13.44L1.33 11.2'
     'C0.84 11 0.49 10.6 0.36 9.94C0.06 8.34 0.16 5.94 0.76 3.74Z';
-
-const _couronne = 'M28.12 8.35C28.12 8.37 28.12 8.38 28.11 8.39L25.27 21.38'
-    'C25.09 22.32 24.27 23 23.31 23L4.99 23C4.03 23 3.2 22.32 3.02 21.38'
-    'L0.19 8.39C0.19 8.38 0.18 8.37 0.18 8.35'
-    'C0.02 7.47 0.47 6.59 1.28 6.2C2.09 5.8 3.06 6 3.65 6.67L7.86 11.21'
-    'L12.33 1.17C12.33 1.17 12.33 1.17 12.33 1.16'
-    'C12.66 0.45 13.37 -0 14.15 -0C14.93 -0 15.64 0.45 15.97 1.16'
-    'C15.97 1.17 15.97 1.17 15.97 1.17L20.44 11.21L24.65 6.67'
-    'C25.24 6.01 26.21 5.81 27.02 6.2C27.82 6.59 28.27 7.47 28.11 8.35'
-    'L28.12 8.35Z';
 
 class _Peintre extends CustomPainter {
   const _Peintre(this.trace, this.boite, this.couleur, this.ombre);

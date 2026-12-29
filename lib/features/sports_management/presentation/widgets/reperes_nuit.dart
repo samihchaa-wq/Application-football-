@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:petit_filet/core/widgets/couronne.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/features/players/presentation/dessins_nuit.dart';
 import 'package:petit_filet/features/sports_management/domain/match_composition.dart';
@@ -28,9 +29,6 @@ abstract final class ReperesNuit {
         _ => large + 10,
       };
 
-  /// La couronne, juste au-dessus de la tête.
-  static const couronne = 12.0;
-
   /// Les mots que lit un lecteur d'écran.
   static List<String> dit(MatchCompositionEntry e) => [
         if (e.goals > 0) '${e.goals} but${e.goals > 1 ? 's' : ''}',
@@ -48,8 +46,10 @@ abstract final class ReperesNuit {
     double taille, {
     int tour = 1,
     bool aDroite = false,
+    double baisse = 0,
   }) {
     final cime = centre.dy - taille / 2;
+    final couronne = Couronne.surPhoto(taille);
 
     Widget repere(double top, int nombre, {required bool but}) => Positioned(
           key: ValueKey('${but ? 'buts' : 'passes'}-${e.participantId}'),
@@ -77,10 +77,9 @@ abstract final class ReperesNuit {
       if (e.isMotm)
         Positioned(
           key: ValueKey('couronne-${e.participantId}'),
-          left: centre.dx - 12,
-          width: 24,
-          top: cime - couronne,
-          child: const IgnorePointer(child: Center(child: CouronneNuit())),
+          left: centre.dx - taille / 2 + couronne.left,
+          top: cime + baisse + couronne.top,
+          child: IgnorePointer(child: CouronneNuit(hauteur: couronne.height)),
         ),
     ];
   }
@@ -281,7 +280,9 @@ class _Repere extends StatelessWidget {
 /// La couronne de l'Homme du match. Elle tombe une seule fois, à l'ouverture
 /// de la page, dès que celle-ci est posée.
 class CouronneNuit extends StatefulWidget {
-  const CouronneNuit({super.key});
+  const CouronneNuit({required this.hauteur, super.key});
+
+  final double hauteur;
 
   @override
   State<CouronneNuit> createState() => _CouronneNuitState();
@@ -326,10 +327,7 @@ class _CouronneNuitState extends State<CouronneNuit>
     super.build(context);
     return AnimatedBuilder(
       animation: _temps,
-      child: const DessinNuit.couronne(
-        hauteur: ReperesNuit.couronne,
-        ombre: true,
-      ),
+      child: Couronne(hauteur: widget.hauteur),
       builder: (context, child) => _chute.pose(_temps.value, child!),
     );
   }
