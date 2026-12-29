@@ -36,15 +36,11 @@ class CompoTermineeNuit extends StatelessWidget {
       children: [
         MorceauNuit(
           PieceNuit.jeu,
-          child: banc.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: NuitMesures.espace),
-                  child: TerrainNuit(equipe: equipe, petit: true),
-                )
-              : JeuNuit(
-                  equipe: equipe,
-                  dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
-                ),
+          child: JeuNuit(
+            equipe: equipe,
+            sansBanc: banc.isEmpty,
+            dehors: const EdgeInsets.only(bottom: NuitMesures.espace),
+          ),
         ),
         MorceauNuit(
           PieceNuit.bloc,

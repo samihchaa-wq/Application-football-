@@ -152,11 +152,8 @@ void main() {
       ],
       1500,
     );
-    await photo(t, 'identite-supprimes');
-    await t.tap(find.text('Maillots supprimés'));
-    await attends(t);
-    await photo(t, 'identite-restaurer');
-    expect(find.text('Restaurer'), findsOneWidget);
+    // Un maillot supprimé n'est plus montré.
+    expect(find.text(_maillots.last.label), findsNothing);
     await t.tap(find.text('Domicile'));
     await attends(t);
     await photo(t, 'maillots');
@@ -164,7 +161,7 @@ void main() {
     await t.tap(find.text('Supprimer ce maillot'));
     await attends(t);
     await photo(t, 'maillots-supprime');
-    question(t, 190);
+    question(t, 169);
     await t.tap(find.text('Annuler'));
     await attends(t);
     await t.ensureVisible(find.text('Gardien'));
