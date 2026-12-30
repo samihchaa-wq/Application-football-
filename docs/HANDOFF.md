@@ -1,6 +1,6 @@
 # Relais entre assistants : Petit Filet
 
-État au 28 décembre 2026. Ce qui fait foi : la branche `main`, les demandes de fusion ouvertes et la base en ligne. Tout l'historique d'avant est dans l'[ancien relais](archives/HANDOFF_20261228.md), les pièges techniques dans [règles techniques](regles-techniques.md), les décisions de Samih dans `AGENTS.md`.
+État au 30 décembre 2026. Ce qui fait foi : la branche `main`, les demandes de fusion ouvertes et la base en ligne. Tout l'historique d'avant est dans l'[ancien relais](archives/HANDOFF_20261228.md), les pièges techniques dans [règles techniques](regles-techniques.md), les décisions de Samih dans `AGENTS.md`.
 
 ## Où on en est
 
@@ -14,6 +14,17 @@
 - **Fait** : trois choix pour l'administrateur (une seule photo, une par maillot, maillot dessiné) et nouvelle couronne, qui sert de patron au cadrage. Règles : [règles de fonctionnement](regles-metier.md).
 - **Migration `20261229100000`** : pas appliquée en ligne. À la mise en ligne, tous les clubs passent sur « Une seule photo » : le maillot dessiné disparaît jusqu'à ce que l'administrateur le choisisse.
 - **Attend Samih** : son avis sur les images, puis « fusionne ».
+
+## Nouveaux avatars (30 décembre, branche `claude/eager-volta-0k2jlx`)
+
+**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon d'après une image dessinée par ChatGPT ; personnaliser tête, coupe, barbe, lunettes, yeux, forme du visage ; « du pur réalisme » pour le ballon et les mouvements.
+
+- **Fait** : un essai hors de l'appli, [page privée de Samih](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6). Ses sources sont dans la même page, fichier `sources.json`. Aucun fichier de l'appli n'a changé.
+- **Vérifié en photos** : 8 visages très différents, 22 formes de visage extrêmes, 7 corpulences, 7 motifs de maillot. Poids : 138 Ko pour tous les joueurs de l'accueil, 692 Ko de plus pour « Mon avatar ».
+- **Pas vérifié** : la fluidité sur un vrai téléphone. Le jonglage est calculé, pas relevé sur un vrai joueur ; le ballon mord parfois d'un centimètre sur la chaussette. Les gestes de la brésilienne ne sont pas refaits.
+- **À trancher** : corps réaliste veut dire tête plus petite, donc visages moins lisibles sur l'accueil. Essai montré : tête agrandie de 26 % et joueur de 12 %, sur l'accueil seulement.
+- **Vrais gestes** : le [pack gratuit d'Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) contient 21 mouvements de foot relevés sur un joueur, dont 3 de jonglage. Usage commercial permis, revente et redistribution interdites : ne jamais déposer ses fichiers bruts dans ce dépôt public. Il demande un e-mail, donc c'est Samih qui le télécharge. Pas encore essayé.
+- **Attend Samih** : son avis sur le design, puis le pack. Aucun code d'appli avant son accord.
 
 ## Essai « touche à tout » du 28 décembre (PR #667)
 
