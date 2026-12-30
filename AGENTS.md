@@ -138,6 +138,9 @@ français, sans jargon, avec une réponse proposée), puis noter la réponse ici
   valeurs ne comptent plus, la règle fixe s'applique (27/12, au soir).
 - **Nom court du club** : plus demandé dans le nouveau design, qui ne
   l'affiche nulle part (27/12, au soir).
+- **Badges, armoire et fiche joueur** : cinq par ligne au téléphone, le nom
+  seul dessous (ni « Matchs, carrière » ni équivalent). Derniers matchs de la
+  fiche joueur : le score en couleur, sans « Gagné / Nul / Perdu » (30/12).
 - **Pas de nouveauté pour l'instant** : réponse aux événements, coupe, cartons
   et entraînements proposés le 27/12 au soir, non retenus. Ne pas les faire
   sans une nouvelle demande.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:petit_filet/core/nuit/nuit.dart';
 import 'package:petit_filet/core/widgets/word_safe_text.dart';
@@ -73,37 +75,51 @@ String badgeCompteNuit(BadgeDef def, {int? annee}) {
   return def.category == 'faits_de_jeu' ? 'En un match' : '';
 }
 
-/// Trois badges par ligne.
+/// Cinq badges par ligne au téléphone, six ou plus dès que la place le permet.
 class GrilleBadgesNuit extends StatelessWidget {
   const GrilleBadgesNuit(this.tuiles, {super.key});
 
   final List<Widget> tuiles;
 
+  static const _ecart = 8.0;
+
+  /// Largeur d'une tuile à partir de laquelle on en ajoute une de plus.
+  static const _tuile = 76.0;
+
+  static int parLigne(double largeur) =>
+      math.max(5, (largeur + _ecart) ~/ (_tuile + _ecart));
+
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(10, 14, 10, 16),
-        child: Column(
-          children: [
-            for (var i = 0; i < tuiles.length; i += 3) ...[
-              if (i > 0) const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var j = i; j < i + 3; j++) ...[
-                    if (j > i) const SizedBox(width: 8),
-                    Expanded(
-                      child: j < tuiles.length ? tuiles[j] : const SizedBox(),
-                    ),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, place) {
+            final n = parLigne(place.maxWidth);
+            return Column(
+              children: [
+                for (var i = 0; i < tuiles.length; i += n) ...[
+                  if (i > 0) const SizedBox(height: 16),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var j = i; j < i + n; j++) ...[
+                        if (j > i) const SizedBox(width: _ecart),
+                        Expanded(
+                          child:
+                              j < tuiles.length ? tuiles[j] : const SizedBox(),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
-              ),
-            ],
-          ],
+              ],
+            );
+          },
         ),
       );
 }
 
-/// Un badge, son nom, et ce qu'il compte.
+/// Un badge et son nom. Ce qu'il compte est déjà écrit dessus.
 class TuileBadgeNuit extends StatelessWidget {
   const TuileBadgeNuit({
     required this.nom,
@@ -132,7 +148,7 @@ class TuileBadgeNuit extends StatelessWidget {
             ? 'Arboré'
             : neuf && b.isNew
                 ? 'Nouveau'
-                : badgeCompteNuit(b.def, annee: b.wonYear),
+                : '',
         styleDit = porte
             ? NuitTexte.petit.copyWith(color: orNuit)
             : neuf && b.isNew
@@ -157,17 +173,22 @@ class TuileBadgeNuit extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = Column(
       children: [
-        Container(
-          height: 134,
-          alignment: Alignment.bottomCenter,
-          child: embleme,
+        // Le badge rétrécit avec sa tuile, sans changer de forme.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Container(
+            width: 84,
+            height: 134,
+            alignment: Alignment.bottomCenter,
+            child: embleme,
+          ),
         ),
         const SizedBox(height: 7),
         WordSafeText(
           nom,
           textAlign: TextAlign.center,
           minScale: .4,
-          style: NuitTexte.texte.copyWith(height: 19 / 18),
+          style: NuitTexte.petit.copyWith(height: 17 / 15),
         ),
         if (dit.isNotEmpty)
           WordSafeText(
