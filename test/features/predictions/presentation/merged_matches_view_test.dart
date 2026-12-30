@@ -583,11 +583,13 @@ void main() {
     await pumpCalendar(tester, pastMatches: 80, upcomingMatches: 4);
 
     // Le calendrier s'ouvre près des derniers matchs joués : les plus anciens
-    // ne sont construits qu'en y défilant.
+    // ne sont construits qu'en y défilant. Un mois lointain construit quand
+    // même sa première carte : on compte donc, car viser un match précis
+    // échoue les jours où il se retrouve seul dans son mois.
     expect(find.text('Clubpast1'), findsOneWidget);
     expect(
-      find.text('Clubpast80', skipOffstage: false),
-      findsNothing,
+      find.textContaining('Clubpast', skipOffstage: false).evaluate().length,
+      lessThan(40),
     );
 
     await disposeCalendar(tester);
