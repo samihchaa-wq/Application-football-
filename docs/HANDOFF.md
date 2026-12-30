@@ -17,14 +17,17 @@
 
 ## Nouveaux avatars (30 décembre, branche `claude/eager-volta-0k2jlx`)
 
-**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon d'après une image dessinée par ChatGPT ; personnaliser tête, coupe, barbe, lunettes, yeux, forme du visage ; « du pur réalisme » pour le ballon et les mouvements.
+**Demande de Samih** : garder les mêmes fonctions, mais refaire corps, têtes, mouvements et ballon. Copier le **style** de son image, pas le personnage : « un visage simplifié et un corps cohérent mais ultra bien fini ». Personnaliser davantage tête, coupe, barbe, lunettes, yeux, forme du visage. « Du pur réalisme » pour le ballon et les mouvements.
 
-- **Fait** : un essai hors de l'appli, [page privée de Samih](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6). Ses sources sont dans la même page, fichier `sources.json`. Aucun fichier de l'appli n'a changé.
-- **Vérifié en photos** : 8 visages très différents, 22 formes de visage extrêmes, 7 corpulences, 7 motifs de maillot. Poids : 138 Ko pour tous les joueurs de l'accueil, 692 Ko de plus pour « Mon avatar ».
-- **Pas vérifié** : la fluidité sur un vrai téléphone. Le jonglage est calculé, pas relevé sur un vrai joueur ; le ballon mord parfois d'un centimètre sur la chaussette. Les gestes de la brésilienne ne sont pas refaits.
-- **À trancher** : corps réaliste veut dire tête plus petite, donc visages moins lisibles sur l'accueil. Essai montré : tête agrandie de 26 % et joueur de 12 %, sur l'accueil seulement.
+- **Refusés** : le premier essai (« très loin »), puis les visages modelés à la main (« immonde »). Ne pas y revenir.
+- **Montré, sans réponse encore** : huit joueurs et joueuses inventés, en 3D, à tourner du doigt, sur la [page privée de Samih](https://claude.ai/artifact/FuhYvVDhnE5bCFkBEWKeb6). Aucun fichier de l'appli n'a changé.
+- **Méthode** : dessins puis volumes faits ici par deux modèles libres (FLUX.2 klein 4B, licence Apache 2.0 ; TripoSG, licence MIT), nettoyés ensuite par calcul. Coupes et barbes entièrement calculées. Aucun module à acheter, rien d'envoyé dehors.
+- **Pour reprendre** : tout l'atelier est rangé à côté de la page, dans `sources.json` (programmes, mode d'emploi en tête) et `matieres.json` (volumes et dessins).
+- **Vérifié en photos** : les huit joueurs de face, de profil et de dos ; page de 320 à 1600 points de large ; sans 3D, elle montre des photos ; aucune erreur, aucune demande vers l'extérieur.
+- **Pas vérifié** : un vrai téléphone.
+- **Reste, après accord** : 1. brancher toute la personnalisation (il manque trois coupes : Court, Crête, Bandeau) ; 2. jonglage, brésilienne et gestes avec ce corps ; 3. une version légère pour l'accueil, car un joueur pèse ici environ 95 000 triangles. À savoir : bras très écartés, la manche tire encore sur le maillot ; à refaire avant les mouvements.
 - **Vrais gestes** : le [pack gratuit d'Anderson Rohr](https://andersonrohr.gumroad.com/l/mocap_pack5) contient 21 mouvements de foot relevés sur un joueur, dont 3 de jonglage. Usage commercial permis, revente et redistribution interdites : ne jamais déposer ses fichiers bruts dans ce dépôt public. Il demande un e-mail, donc c'est Samih qui le télécharge. Pas encore essayé.
-- **Attend Samih** : son avis sur le design, puis le pack. Aucun code d'appli avant son accord.
+- **Attend Samih** : son avis sur le style. Aucun code d'appli avant son accord.
 
 ## Essai « touche à tout » du 28 décembre (PR #667)
 
